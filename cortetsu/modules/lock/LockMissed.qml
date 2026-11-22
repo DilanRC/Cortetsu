@@ -81,7 +81,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 48
                     height: 48
-                    radius: 24
+                    radius: height / 2
                     color: Qt.alpha(CortetsuDesign.colorWashi, 0.9)
                     Image {
                         id: appIcon

@@ -266,7 +266,7 @@ ColumnLayout {
                         anchors.bottom: parent.bottom
                         width: 5
                         height: Math.max(3, 36 * modelData / parent.peak)
-                        radius: 2
+                        radius: width / 2
                         color: CortetsuDesign.colorPrimary
                     }
                 }

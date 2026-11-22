@@ -22,7 +22,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        radius: 32
+        radius: CortetsuDesign.radiusSurface
         color: Qt.alpha(CortetsuDesign.colorPrimaryContainer, 0.82)
         border.width: 1
         border.color: Qt.alpha(CortetsuDesign.colorPrimary, 0.35)
@@ -166,12 +166,12 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
                     height: 4
-                    radius: 2
+                    radius: height / 2
                     color: Qt.alpha(CortetsuDesign.colorOnPrimaryContainer, 0.3)
                     Rectangle {
                         width: parent.width * seekBox.shown
                         height: parent.height
-                        radius: 2
+                        radius: height / 2
                         color: CortetsuDesign.colorOnPrimaryContainer
                     }
                 }

@@ -81,7 +81,7 @@ WlSessionLockSurface {
         anchors.fill: parent
         // Nebula keeps the wallpaper in view, tinted by the accent; the
         // cards carry the contrast.
-        color: Qt.alpha(Qt.rgba(0.02, 0.02, 0.06, 1), 0.5)
+        color: Qt.alpha(CortetsuDesign.colorScrim, 0.5)
     }
 
     Item {

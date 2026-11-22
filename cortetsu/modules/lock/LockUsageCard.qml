@@ -20,10 +20,11 @@ Item {
 
     readonly property real level: Math.max(0, Math.min(1, fraction))
     property real wave: 0
+    readonly property int wavePeriodMs: 4000
     NumberAnimation on wave {
         from: 0
         to: Math.PI * 2
-        duration: 4000
+        duration: root.wavePeriodMs
         loops: Animation.Infinite
         running: root.visible && root.fraction > 0.01 && root.fraction < 0.99 && !CortetsuDesign.reducedMotion
     }
@@ -34,7 +35,7 @@ Item {
     Rectangle {
         id: card
         anchors.fill: parent
-        radius: 24
+        radius: CortetsuDesign.radiusSurface
         color: Qt.alpha(CortetsuDesign.colorSurfaceHigh, 0.9)
         border.width: 1
         border.color: Qt.alpha(CortetsuDesign.colorWashi, 0.08)
@@ -54,10 +55,7 @@ Item {
         }
     }
 
-    // Text takes the colour of what is under it: white keeps 4.5:1 only on
-    // a fill darker than luminance 0.18 (WCAG); above that, dark ink. The
-    // light fill, light on a dark one) once the fill reaches it.
-    readonly property color fillInk: CortetsuDesign.luminance(root.fill) > 0.18 ? "#14121c" : "#f4f1fb"
+    readonly property color fillInk: CortetsuDesign.readable(CortetsuDesign.colorOnSurface, [root.fill, Qt.lighter(root.fill, 1.12)])
     readonly property color ink: root.fraction >= 0 && root.level > 0.1 ? root.fillInk : CortetsuDesign.colorOnSurface
     readonly property color headInk: root.fraction >= 0 && root.level > 0.72 ? root.fillInk : CortetsuDesign.colorOnSurfaceVariant
 
@@ -68,7 +66,7 @@ Item {
         Rectangle {
             width: 24
             height: 24
-            radius: 12
+            radius: height / 2
             color: Qt.alpha(root.fill, 0.28)
             CortetsuIcon {
                 // Fill the disc and centre the glyph in it: the icon font's

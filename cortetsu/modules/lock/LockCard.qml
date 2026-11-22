@@ -179,15 +179,16 @@ Item {
             Rectangle {
                 objectName: "lockAcceptedHalo"
                 anchors.centerIn: parent
-                width: parent.width * (root.accepted ? 1.25 : 1.1)
+                width: parent.width
                 height: width
+                scale: root.accepted ? 1.25 : 1.1
                 radius: width / 2
                 color: Qt.alpha(root.accepted ? CortetsuDesign.colorSuccess : root.rejected ? CortetsuDesign.colorVermillion : CortetsuDesign.colorPrimary,
                     root.accepted ? 0.22 : root.rejected ? 0.2 : 0.10)
                 border.width: root.accepted ? 3 : 0
                 border.color: Qt.alpha(CortetsuDesign.colorSuccess, 0.6)
-                Behavior on width { enabled: !CortetsuDesign.reducedMotion; NumberAnimation { duration: 700; easing.type: Easing.OutCubic } } // design-lint: allow token-literal-duration: fits the 900 ms hold
-                Behavior on color { ColorAnimation { duration: 200 } } // design-lint: allow token-literal-duration: a state flash
+                Behavior on scale { enabled: !CortetsuDesign.reducedMotion; NumberAnimation { duration: CortetsuDesign.motionPanelMs; easing.type: Easing.OutCubic } }
+                Behavior on color { ColorAnimation { duration: CortetsuDesign.motionPopoverMs } }
             }
             CortetsuEvolvingMark {
                 id: mark
@@ -285,7 +286,7 @@ Item {
                 elide: Text.ElideLeft
             }
 
-            // One dot per character, in the scheme's colours, popping in
+            // One dot per character fades in using the scheme's colours
             // (Nebula's input), at most twelve.
             Row {
                 objectName: "lockTypedDots"
@@ -303,9 +304,9 @@ Item {
                         radius: [7, 4, 7][index % 3]
                         rotation: index % 3 === 1 ? 45 : 0
                         color: [CortetsuDesign.colorPrimary, CortetsuDesign.colorIndicator, CortetsuDesign.colorSecondary][index % 3]
-                        scale: 0
-                        Component.onCompleted: scale = 1
-                        Behavior on scale { enabled: !CortetsuDesign.reducedMotion; NumberAnimation { duration: 260; easing.type: Easing.OutBack } } // design-lint: allow token-literal-duration: a dot popping in
+                        opacity: 0
+                        Component.onCompleted: opacity = 1
+                        Behavior on opacity { enabled: !CortetsuDesign.reducedMotion; NumberAnimation { duration: CortetsuDesign.motionFastMs } }
                     }
                 }
             }
@@ -372,7 +373,7 @@ Item {
                 Rectangle {
                     Layout.preferredWidth: 7
                     Layout.preferredHeight: 7
-                    radius: 3.5
+                    radius: height / 2
                     color: root.checking ? CortetsuDesign.colorWarning : CortetsuDesign.colorSuccess
                 }
                 CortetsuText {
@@ -452,11 +453,11 @@ Item {
                         required property var modelData
                         width: 150
                         height: 26
-                        radius: 13
+                        radius: height / 2
                         color: Qt.alpha(CortetsuDesign.colorSurfaceGlassStrong, 0.7)
                         Rectangle {
                             x: 3; anchors.verticalCenter: parent.verticalCenter
-                            width: 20; height: 20; radius: 10
+                            width: 20; height: 20; radius: height / 2
                             color: Qt.alpha(CortetsuDesign.colorIndicator, 0.22)
                             CortetsuIcon { anchors.centerIn: parent; text: parent.parent.modelData[0]; iconSize: 13; color: CortetsuDesign.colorIndicator }
                         }

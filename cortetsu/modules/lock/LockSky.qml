@@ -14,6 +14,9 @@ Item {
     readonly property var palette: [CortetsuDesign.colorPrimary, CortetsuDesign.colorIndicator,
         CortetsuDesign.colorSecondary, CortetsuDesign.colorPrimaryContainer, CortetsuDesign.colorVermillion]
     readonly property real unit: Math.max(0.7, height / 1080)
+    readonly property int orbitPeriodMs: 120000
+    readonly property color starlight: CortetsuDesign.readable(CortetsuDesign.colorWashi, [CortetsuDesign.colorScrim], 7)
+    onStarlightChanged: staticStars?.requestPaint()
 
     function rand(seed: real): real {
         const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
@@ -23,7 +26,7 @@ Item {
     NumberAnimation on drift {
         from: 0
         to: Math.PI * 2
-        duration: 120000
+        duration: root.orbitPeriodMs
         loops: Animation.Infinite
         running: root.visible && !CortetsuDesign.reducedMotion
     }
@@ -53,13 +56,14 @@ Item {
     }
 
     Canvas {
+        id: staticStars
         anchors.fill: parent
         onWidthChanged: requestPaint()
         onHeightChanged: requestPaint()
         onPaint: {
             const ctx = getContext("2d");
             ctx.reset();
-            ctx.fillStyle = "#e9e4ff";
+            ctx.fillStyle = root.starlight;
             for (let i = 0; i < 260; ++i) {
                 const big = root.rand(i + 1) > 0.9;
                 ctx.globalAlpha = big ? 0.9 : 0.45;
@@ -73,20 +77,24 @@ Item {
     Repeater {
         model: 18
         delegate: Rectangle {
+            id: star
             required property int index
             x: root.rand(index * 7 + 101) * root.width
             y: root.rand(index * 7 + 102) * root.height
             width: 2
             height: 2
-            radius: 1
-            color: "#e9e4ff"
+            radius: height / 2
+            color: root.starlight
             opacity: 0
+            readonly property real twinkleDelay: 400 + root.rand(index + 300) * 3200
+            readonly property int brightenMs: 900
+            readonly property int dimMs: 1300
             SequentialAnimation on opacity {
                 loops: Animation.Infinite
                 running: root.visible && !CortetsuDesign.reducedMotion
-                PauseAnimation { duration: 400 + root.rand(index + 300) * 3200 }
-                NumberAnimation { to: 0.9; duration: 900; easing.type: Easing.InOutSine } // design-lint: allow token-literal-duration: a star's twinkle, not interface motion
-                NumberAnimation { to: 0; duration: 1300; easing.type: Easing.InOutSine } // design-lint: allow token-literal-duration: a star's twinkle, not interface motion
+                PauseAnimation { duration: star.twinkleDelay }
+                NumberAnimation { to: 0.9; duration: star.brightenMs; easing.type: Easing.InOutSine }
+                NumberAnimation { to: 0; duration: star.dimMs; easing.type: Easing.InOutSine }
             }
         }
     }
