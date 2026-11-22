@@ -135,7 +135,7 @@ hl.bind(
 
 -- Wallpaper Manager QML nativo
 hl.bind(
-    "SUPER + SHIFT + W",
+    "SUPER + W",
     hl.dsp.global("cortetsu:wallpapermanager")
 )
 
@@ -184,18 +184,9 @@ hl.bind(
 -- SUPER+V       -> Clipboard
 -- SUPER+H       -> Hardware Center
 -- SUPER+SHIFT+O -> Display Manager
--- SUPER+SHIFT+W -> Wallpaper Manager
+-- SUPER+W -> Wallpaper Manager
 -- SUPER+SHIFT+C -> Calendar
 -- ============================================================
-
--- ============================================================
--- WALLPAPER ENGINE
--- ============================================================
-
-hl.bind(
-    "SUPER + W",
-    hl.dsp.exec_cmd(os.getenv("HOME") .. "/.local/bin/linux-wallpaper-engine-once")
-)
 
 -- Overwolf exposes its dock as a separate blank XWayland window. Keep the
 -- AlecaFrame and Warframe windows visible while parking only that dock.

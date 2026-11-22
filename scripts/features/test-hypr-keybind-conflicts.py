@@ -19,7 +19,7 @@ def literal_bindings(source: str) -> list[str]:
 literal_counts = Counter(literal_bindings(keybinds) + literal_bindings(user))
 if "create_bind(vars.kbScreenshot" in keybinds:
     literal_counts["Print"] += 1
-for key in ("SUPER + SLASH", "SUPER + SHIFT + 7", "SUPER + I", "Print"):
+for key in ("SUPER + SLASH", "SUPER + SHIFT + 7", "SUPER + I", "SUPER + W", "Print"):
     assert literal_counts[key] == 1, (key, literal_counts)
 assert 'move_key = "SUPER + SHIFT + F7"' in user
 
@@ -29,7 +29,9 @@ assert 'kbColorPicker              = "SUPER + SHIFT + P"' in variables
 assert 'create_bind(vars.kbClipboard,' not in keybinds
 assert 'create_bind(vars.kbClipboardDel,' not in keybinds
 assert '"SUPER + CTRL + " .. key' not in user
-assert '"SUPER + W"' in user and "linux-wallpaper-engine-once" in user
+assert literal_counts["SUPER + SHIFT + W"] == 0
+assert re.search(r'hl\.bind\(\s*"SUPER \+ W",\s*hl\.dsp\.global\("cortetsu:wallpapermanager"\)\s*\)', user)
+assert "linux-wallpaper-engine-once" not in user
 assert '"SUPER + V"' in user and '/home/dilan/.local/bin/cortetsu shell ipc clipboard toggle' in user
 assert '"SUPER + SHIFT + C"' in user and 'cortetsu:calendar' in user
 print("PASS: browser, calendar, OSD, Settings, screenshot and clipboard keybind ownership is single-layer")

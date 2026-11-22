@@ -1,6 +1,6 @@
 # Wallpaper Manager
 
-`SUPER + SHIFT + W` opens the native Cortetsu Wallpaper Manager on the focused screen. The Bottom Hub thumbnail opens it on that Hub's screen.
+`SUPER + W` opens the native Cortetsu Wallpaper Manager on the focused screen. The Bottom Hub thumbnail opens it on that Hub's screen.
 
 The manager uses the first-party `CortetsuWallpapers` service for preview, apply, random and category metadata. It never invokes a second wallpaper command or assumes a wallpaper directory. Previewed dynamic colours remain owned by `CortetsuWallpapers` and `CortetsuColours`.
 

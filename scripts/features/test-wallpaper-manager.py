@@ -165,7 +165,7 @@ assert frame.count("ShapePath {") == 1
 wire_line = next(line for line in canonical.splitlines() if line.startswith("WIRE_JSON="))
 assert "wire_sad_shell.py" in wire_line
 assert "--features" not in wire_line, "canonical wiring must include all retained features"
-assert '"SUPER + SHIFT + W"' in hypr and '"SUPER + W"' in hypr
+assert '"SUPER + SHIFT + W"' not in hypr and '"SUPER + W"' in hypr
 assert '"SUPER + SHIFT + E"' not in hypr
 assert "customDock\", \"launcher" in shortcuts
 for needle in ("previewGeneration += 1", "requestGeneration === root.previewGeneration", "root.showPreview", "previewPalette.running = false"):

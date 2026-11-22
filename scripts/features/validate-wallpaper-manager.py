@@ -44,7 +44,7 @@ def main() -> None:
     require(ROOT / "cortetsu/modules/WallpaperController.qml", "wallpaperManager", "RetainedSurfaceController {", 'shortcutName: "wallpapermanager"')
     require(ROOT / "cortetsu/modules/RetainedSurfaceController.qml", "CortetsuShortcut", "name: root.shortcutName")
     require(ROOT / "cortetsu/modules/BottomHub.qml", "openWallpaperFor")
-    require(ROOT / "config/hypr-user.lua", "SUPER + SHIFT + W", "cortetsu:wallpapermanager")
+    require(ROOT / "config/hypr-user.lua", "SUPER + W", "cortetsu:wallpapermanager")
     service = ROOT / "cortetsu/modules/CortetsuWallpapers.qml"
     require(service, "pragma Singleton", "cortetsu-wallpaper-select", "previewGeneration", "requestGeneration", "cortetsu/wallpaper/path.txt")
     assert "caelestia" not in service.read_text(encoding="utf-8").lower()

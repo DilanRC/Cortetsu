@@ -253,6 +253,8 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 
 ## `wallpapermanager`
 
+El atajo global **Super+W** llama a `cortetsu:wallpapermanager` y alterna el gestor en la pantalla activa.
+
 - `cortetsu/modules/WallpaperController.qml` (vía `cortetsu/modules/RetainedSurfaceController.qml`)
   - `toggle(): void`
   - `open(): void`
