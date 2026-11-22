@@ -138,8 +138,13 @@ def main() -> int:
                 session.ipc("bottomHub", "notifications")
                 H.wait_for(lambda: not inspect(session, name)["sidebar"], f"panel de avisos cerrado en {anchor}")
 
-            # One monitor moves; the other keeps the default.
+            # A popout already open must release its previous edge on relocation.
+            assert session.ipc("bottomHub", "control", "audio").stdout.strip() == "true"
+            H.wait_for(lambda: inspect(session, name)["open"], "popout antes de mover el Hub")
             assert session.ipc("bottomHub", "anchor", "", "bottom-center").stdout.strip() == "true"
+            H.wait_for(lambda: not inspect(session, name)["open"], "popout cerrado al mover el Hub")
+
+            # One monitor moves; the other keeps the default.
             assert session.ipc("bottomHub", "anchor", name, "top-right").stdout.strip() == "true"
             H.wait_for(lambda: on_edge(hub_layer(session, name), monitor(), "top"), "anclaje propio del monitor")
             placed = json.loads(session.ipc("bottomHub", "anchors").stdout)

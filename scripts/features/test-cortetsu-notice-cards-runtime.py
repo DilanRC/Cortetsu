@@ -148,6 +148,7 @@ ShellRoot {
             verify(message.hidden && message.notificationActions.length === 0, "private mode hides the sender actions");
             verify(badge(transfer).icon === "notifications", "private badge hides content type");
             verify(picture.hidden && !picture.showPicture, "private mode hides the image");
+            verify(!find(picture, item => item.objectName === "notificationBody").visible, "private mode removes the body row from layout");
             verify(!find(transfer, item => item.objectName === "notificationProgress").visible, "private mode hides progress details");
             verify(!find(media, item => item.objectName === "notificationMediaControls").visible, "private mode hides media controls");
             grab(surface.contentItem, "private");
@@ -192,7 +193,7 @@ Singleton {
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "NOTICE_RUNTIME_PASS 20" in output, output
+    assert "NOTICE_RUNTIME_PASS 21" in output, output
     for marker in ("NOTICE_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 

@@ -188,7 +188,9 @@ CortetsuSurface {
         }
 
         RowLayout {
+            objectName: "notificationBody"
             Layout.fillWidth: true
+            visible: !root.hidden && (root.showPicture || root.bodyText.length > 0)
             spacing: CortetsuDesign.spacingStandard
 
             // A message's picture is its sender: a round avatar. A capture
