@@ -23,6 +23,7 @@ Singleton {
     property string errorCode: ""
     property bool available: false
     property bool steamRequested: false
+    property string requestedMonitor: ""
     property int failures: 0
     // A context that holds animated wallpapers keeps the static cover on
     // every monitor until it is deactivated (CortetsuContexts owns it).
@@ -75,7 +76,8 @@ Singleton {
     function inspect(location: string): void {
         if (location && available) send({ op: "inspect", location });
     }
-    function requestSteam(): void {
+    function requestSteam(monitor = ""): void {
+        requestedMonitor = monitor;
         steamRequested = true;
         ensure();
     }

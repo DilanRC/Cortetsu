@@ -19,12 +19,37 @@ ColumnLayout {
     required property var context
 
     readonly property string status: CortetsuWallpapers.applyStatus
+    property string requestedMonitor: context.screen?.name ?? ""
+    readonly property string monitor: Quickshell.screens.some(screen => screen.name === requestedMonitor)
+        ? requestedMonitor : Quickshell.screens[0]?.name || ""
+    readonly property var output: Orbital.output(monitor)
+    readonly property string activeLocation: output.state === "active" ? output.selection?.location ?? "" : ""
+    readonly property var activeEntry: Orbital.libraryCatalog?.entries.find(entry => entry.location === root.activeLocation)
+    readonly property string previewPath: activeLocation ? activeEntry?.preview ?? "" : CortetsuWallpapers.actualCurrent
 
     spacing: CortetsuDesign.spacingSection
 
     SettingsGroup {
         title: qsTr("Fondo actual")
         icon: "wallpaper"
+
+        Flow {
+            Layout.fillWidth: true
+            Layout.leftMargin: CortetsuDesign.spacingStandard
+            Layout.rightMargin: CortetsuDesign.spacingStandard
+            spacing: CortetsuDesign.spacingCompact
+            Repeater {
+                model: Quickshell.screens
+                delegate: CortetsuButton {
+                    required property var modelData
+                    compact: true
+                    icon: "monitor"
+                    label: modelData.name
+                    active: root.monitor === modelData.name
+                    onClicked: root.requestedMonitor = modelData.name
+                }
+            }
+        }
 
         // The picture itself, at the screen's proportions, beside what it is
         // and what can be done with it.
@@ -50,7 +75,7 @@ ColumnLayout {
                     objectName: "wallpaperPreview"
                     anchors.fill: parent
                     radius: CortetsuDesign.radiusMedium
-                    source: CortetsuWallpapers.actualCurrent ? `file://${CortetsuWallpapers.actualCurrent}` : ""
+                    source: root.previewPath ? "file://" + root.previewPath.split("/").map(encodeURIComponent).join("/") : ""
                 }
 
                 // Loading, missing or unreadable: say which instead of a bare icon.
@@ -63,7 +88,7 @@ ColumnLayout {
 
                     CortetsuIcon {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        text: !CortetsuWallpapers.actualCurrent ? "hide_image"
+                        text: !root.previewPath ? "hide_image"
                             : preview.status === Image.Loading ? "wallpaper" : "broken_image"
                         iconSize: CortetsuTypography.iconLargePx
                         color: CortetsuDesign.colorOnSurfaceVariant
@@ -72,7 +97,9 @@ ColumnLayout {
                         width: parent.width
                         horizontalAlignment: Text.AlignHCenter
                         wrapMode: Text.WordWrap
-                        text: !CortetsuWallpapers.actualCurrent ? qsTr("Sin fondo de Cortetsu")
+                        text: !root.previewPath ? (root.activeLocation
+                            ? (Orbital.libraryCatalog ? qsTr("Portada no disponible") : qsTr("Abre la biblioteca para leer la portada"))
+                            : qsTr("Sin fondo de Cortetsu"))
                             : preview.status === Image.Loading ? qsTr("Cargando vista previa…")
                             : qsTr("No se puede abrir la imagen")
                         textSize: CortetsuTypography.labelSmallPx
@@ -90,18 +117,21 @@ ColumnLayout {
                     objectName: "wallpaperFile"
                     Layout.leftMargin: -CortetsuDesign.spacingStandard
                     Layout.rightMargin: -CortetsuDesign.spacingStandard
-                    title: root.status === "applying"
+                    title: root.activeLocation ? qsTr("Orbital activo")
+                        : root.status === "applying"
                         ? qsTr("Aplicando")
                         : root.status === "failed" ? qsTr("No se pudo aplicar") : qsTr("Imagen")
-                    detail: root.status === "failed"
+                    detail: root.activeLocation ? (root.previewPath ? qsTr("Portada del proyecto") : qsTr("Vista previa disponible en la biblioteca si el proyecto tiene portada"))
+                        : root.status === "failed"
                         ? (CortetsuWallpapers.applyError || CortetsuWallpapers.applyStatusPath.split("/").pop())
                         : CortetsuWallpapers.actualCurrent
-                    status: root.status === "failed" ? "error" : ""
+                    status: !root.activeLocation && root.status === "failed" ? "error" : ""
                     statusText: CortetsuWallpapers.applyError || qsTr("El fondo anterior sigue puesto")
-                    value: root.status === "applying"
+                    value: root.activeLocation ? root.activeEntry?.title || root.activeLocation.split("/").pop()
+                        : root.status === "applying"
                         ? CortetsuWallpapers.applyStatusPath.split("/").pop()
                         : root.context.wallpaperName.length > 0 ? root.context.wallpaperName : qsTr("Sin fondo")
-                    attention: root.status === "failed"
+                    attention: !root.activeLocation && root.status === "failed"
                 }
 
                 Flow {
@@ -113,14 +143,7 @@ ColumnLayout {
                         icon: "collections"
                         label: qsTr("Elegir otro fondo")
                         active: true
-                        onClicked: root.context.openSurface("wallpaperManager")
-                    }
-
-                    CortetsuButton {
-                        objectName: "openOrbitalSteam"
-                        icon: "animation"
-                        label: qsTr("Fondos animados de Steam")
-                        onClicked: { Orbital.requestSteam(); root.context.openSurface("wallpaperManager"); }
+                        onClicked: { Orbital.requestSteam(root.monitor); root.context.openSurface("wallpaperManager"); }
                     }
 
                     CortetsuButton {

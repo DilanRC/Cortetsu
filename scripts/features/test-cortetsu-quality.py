@@ -73,9 +73,11 @@ assert "onClicked: {}" not in sidebar, "interactive-looking no-op remains"
 # History rows are not a read-only list any more (a2a49b7b): each row is
 # legible and its one control removes it through the notification owner.
 # No row may look pressable without doing something.
-history = sidebar[sidebar.index("id: historyList"):]
+history_start = sidebar.index('objectName: "notificationsHistory"')
+history_end = sidebar.index("visible: root.showHistory && root.filteredHistory.length === 0", history_start)
+history = sidebar[history_start:history_end]
 assert "onClicked: CortetsuNotifications.dismiss(row.modelData.id)" in history, "history row lacks its remove action"
-assert "MouseArea" not in history[:history.index("CortetsuStateMessage")], "history row has a pointer target without an action"
+assert all(handler not in history for handler in ("MouseArea", "TapHandler")), "history row has a pointer target without an action"
 
 for consumer in (hub, status, surface):
     assert 'import "../theme"' in consumer and "CortetsuDesign.js" not in consumer

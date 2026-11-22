@@ -24,6 +24,7 @@ FocusScope {
     property string query: ""
     property bool gridMode: false
     property bool steamLibrary: false
+    property string steamMonitor: ""
     property string pendingStaticMonitor: ""
     property int currentIndex: -1
     property int windowIndex: -1
@@ -294,7 +295,9 @@ FocusScope {
 
     function openManager(): void {
         // The wide library is the default view; the orbit is the compact option.
-        steamLibrary = Orbital.takeSteamRequest() || !CortetsuConfig.wallpaperCompact;
+        const requested = Orbital.takeSteamRequest();
+        steamMonitor = requested ? Orbital.requestedMonitor : "";
+        steamLibrary = requested || !CortetsuConfig.wallpaperCompact;
         if (!steamLibrary)
             CortetsuWallpapers.reload();
         presentationReady = false;
@@ -402,6 +405,7 @@ FocusScope {
         function onSteamRequestedChanged(): void {
             if (Orbital.steamRequested && root.visible) {
                 root.cancelPreview();
+                root.steamMonitor = Orbital.requestedMonitor;
                 root.steamLibrary = Orbital.takeSteamRequest();
             }
         }
@@ -898,7 +902,7 @@ FocusScope {
         z: 3
         active: root.steamLibrary
         sourceComponent: SteamLibrary {
-            initialMonitor: root.screen?.name ?? ""
+            initialMonitor: root.steamMonitor || root.screen?.name || ""
             onApplyStatic: (path, monitor) => root.applyStatic(path, monitor)
             // «Vista compacta»: the orbit, remembered.
             onBack: {

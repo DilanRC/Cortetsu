@@ -153,7 +153,7 @@ FocusScope {
         }
         CortetsuButton { compact: true; label: qsTr("Actualizar"); icon: "refresh"; disabled: scan.running; onClicked: { CortetsuWallpapers.reload(); root.reload(); } }
         CortetsuButton { visible: !root.wide; compact: true; icon: "filter_list"; tooltipText: qsTr("Filtros y carpetas"); active: root.navigationOpen; onClicked: { root.navigationOpen = !root.navigationOpen; root.inspectorOpen = false; } }
-        CortetsuButton { visible: !root.wide && !!root.selected; compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; } }
+        CortetsuButton { visible: !root.wide && !!root.selected; compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; if (root.inspectorOpen) inspector.forceActiveFocus(); else grid.forceActiveFocus(); } }
         // The Workshop itself lives in Steam: it opens there, where
         // subscribing downloads into the library this view reads.
         CortetsuButton {
@@ -293,6 +293,7 @@ FocusScope {
             if (!root.wide) {
                 root.navigationOpen = false;
                 root.inspectorOpen = true;
+                inspector.forceActiveFocus();
             }
         }
         // The whole card is the target: picture, title and type together.
@@ -326,7 +327,7 @@ FocusScope {
                     radius: CortetsuDesign.radiusMedium
                     visible: picture.status !== Image.Ready
                     color: CortetsuDesign.colorSurfaceHigh
-                    CortetsuText { anchors.centerIn: parent; text: qsTr("Sin portada"); color: CortetsuDesign.colorOnSurfaceVariant }
+                    CortetsuText { anchors.centerIn: parent; text: picture.status === Image.Loading ? qsTr("Cargando portada…") : qsTr("Sin portada"); color: CortetsuDesign.colorOnSurfaceVariant }
                 }
                 // The title over a dark fade at the foot of the picture.
                 Rectangle {
@@ -433,7 +434,7 @@ FocusScope {
             CortetsuText { visible: !!root.selected && root.selected.source !== "static"; width: parent.width; wrapMode: Text.Wrap; text: root.selected ? qsTr("Tipo: %1\nFuente: %2\nCompatibilidad: %3").arg(root.selected.type || qsTr("Desconocido")).arg(root.selected.source === "steam" ? "Steam Workshop" : qsTr("Carpeta personalizada")).arg(root.selected.compatibility === "read-error" ? qsTr("Error de lectura")
                 : Orbital.inspections[root.selected.location]?.supported === true ? qsTr("Reproducible con Almamu Wayland")
                 : Orbital.inspections[root.selected.location] ? qsTr("No reproducible") : qsTr("Comprobando…")) : "" }
-            CortetsuText { width: parent.width; wrapMode: Text.WrapAnywhere; text: root.selected?.location || ""; color: CortetsuDesign.colorOnSurfaceVariant }
+            CortetsuText { visible: !!root.selected?.author; width: parent.width; wrapMode: Text.Wrap; text: root.selected?.author || ""; color: CortetsuDesign.colorOnSurfaceVariant }
             CortetsuText { width: parent.width; wrapMode: Text.Wrap; text: (root.selected?.errors || []).join("\n") }
             // A static image: shown large, applied as the wallpaper.
             CortetsuRoundedImage {
