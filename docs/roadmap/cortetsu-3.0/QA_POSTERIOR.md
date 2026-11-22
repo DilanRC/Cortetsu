@@ -508,3 +508,29 @@ cortetsu rollback && cortetsu shell restart    # ensayo de vuelta atrás
 | Otras superficies | Las pruebas aisladas de Launcher, controles del Hub, centro rápido, historial, tarjetas de aviso y estados del bloqueo pasaron. La revisión visual y de interacción de todos los temas, tamaños y variantes sigue pendiente. |
 
 Las mediciones y las capturas originales permanecen en el registro local de ejecución, bajo `~/.local/state/cortetsu/cierre-orbital-20261122/`. La comparación visual por varianza de píxeles quedó como dato exploratorio, porque el rediseño desplaza las celdas y el umbral también puede activarse con contenido ajeno a la portada. Faltan una medición comparable de primera apertura, límites de aplicación por tipo de proyecto y tiempos de fotograma. Usar las cifras de esta sesión como observaciones, no como certificación de fluidez.
+
+## Continuación del 22 de noviembre de 2026
+
+La medición con capturas de Wayland en una salida eDP-1 de 1920×1080 a 144 Hz y
+escala 1, con corriente, separó la cabecera de la galería de una portada
+conocida. Contra `b54d4807`, la mediana de la portada en reapertura bajó de
+797,2 a 252,9 ms. La primera apertura quedó en 1260,5 y 1266,0 ms. El primer
+muestreo de la portada tuvo nueve coincidencias en diez reaperturas frente a
+diez en diez en la revisión con caché. La comparación usa el final del
+intervalo de captura que contiene la coincidencia, con muestras y rangos en
+el registro privado `continuacion/`.
+
+El arranque del inspector animado se difiere hasta seleccionar el proyecto.
+Escape cierra la biblioteca y se recupera el desplazamiento una vez calculada
+la cuadrícula. La aplicación de la misma escena rondó 1,7 s en ambas
+revisiones. El vídeo mostró más variación entre ejecuciones, mientras siguió
+usando la misma política de decodificación. Las muestras de una franja del
+escritorio y el estado del supervisor sirven para detectar cambios
+presentados y delimitar la aplicación, con resolución insuficiente para
+reconstruir los tiempos de fotograma del motor a 144 Hz.
+
+En el Hub, la prueba de hover apunta al botón real de batería en cada
+anclaje. Un porcentaje visible puede separar el botón de la campana. La
+bandeja probó desaparición, reaparición, teclado y submenús en el compositor
+anidado. Una notificación privada muestra un icono genérico y oculta
+controles multimedia, progreso y acciones cuyo texto proviene del emisor.

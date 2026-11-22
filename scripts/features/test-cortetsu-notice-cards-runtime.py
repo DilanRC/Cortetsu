@@ -22,14 +22,28 @@ import Quickshell
 import "modules/notifications" as N
 import "modules/utilities/toasts" as T
 import "theme"
+import "modules"
 
 ShellRoot {
     id: root
     property int checks: 0
     property int step: 0
+    property int actionsInvoked: 0
+    property int pendingGrabs: 0
     readonly property string renderDir: Quickshell.env("CORTETSU_RENDER_DIR")
     function verify(value, reason) { if (!value) console.log("NOTICE_FAIL", reason); else checks++; }
-    function grab(item, name) { if (renderDir) item.grabToImage(r => r.saveToFile(`${renderDir}/notice-${name}.png`)); }
+    function grab(item, name) {
+        if (!renderDir) return;
+        pendingGrabs++;
+        if (!item.grabToImage(result => {
+            if (!result.saveToFile(`${renderDir}/notice-${name}.png`))
+                console.log("NOTICE_FAIL capture", name);
+            pendingGrabs--;
+        })) {
+            pendingGrabs--;
+            console.log("NOTICE_FAIL grab", name);
+        }
+    }
     function find(item, test) {
         if (test(item)) return item;
         const kids = item.children ?? [];
@@ -37,8 +51,8 @@ ShellRoot {
         return null;
     }
     function badge(item) { return find(item, c => c.tone !== undefined && c.icon !== undefined); }
-    function fake(urgency) {
-        return Qt.createQmlObject(`import QtQuick
+    function fake(urgency, hints = {}, picture = "", title = "") {
+        const note = Qt.createQmlObject(`import QtQuick
             QtObject {
                 property bool closed: false
                 property int urgency: ${urgency}
@@ -46,6 +60,7 @@ ShellRoot {
                 property string appName: "%LONG%"
                 property string timeStr: "12:04"
                 property string image: ""
+                property var hints: ({})
                 property string body: "%LONG%"
                 property var actions: []
                 property bool interactionActive: false
@@ -53,16 +68,48 @@ ShellRoot {
                 function unlock(item) {}
                 function close() { closed = true; }
             }`, root);
+        note.hints = hints;
+        note.image = picture;
+        if (title) {
+            note.summary = title;
+            note.appName = "Emisor de prueba";
+            note.body = "Contenido sintético";
+        }
+        return note;
     }
 
     Window {
-        width: 900; height: 700; visible: true; color: CortetsuDesign.colorSumi
+        id: surface
+        width: 1920; height: 1080; visible: true; color: CortetsuDesign.colorSumi
         Column {
             x: 16; y: 16; spacing: 16; width: 360
             N.Notification { id: normal; width: 360; modelData: root.fake(1); props: ({}); expanded: false; screenState: null }
             N.Notification { id: urgent; width: 360; modelData: root.fake(2); props: ({}); expanded: true; screenState: null }
             T.ToastItem { id: toast; toast: ({ type: 0, icon: "", title: "%LONG%", message: "%LONG%" }) }
             T.ToastItem { id: urgentToast; toast: ({ type: 2, icon: "warning", title: "Disco al 93 %", message: "" }) }
+        }
+        Column {
+            x: 405; y: 16; spacing: 16; width: 360
+            N.Notification {
+                id: message; width: 360; expanded: true; props: ({}); screenState: null
+                modelData: {
+                    const note = root.fake(1, {category: "im.received"}, "", "Mensaje de prueba");
+                    note.actions = [{text: "Abrir conversación", invoke: () => root.actionsInvoked++}];
+                    return note;
+                }
+            }
+            N.Notification {
+                id: transfer; width: 360; expanded: true; props: ({}); screenState: null
+                modelData: root.fake(1, {category: "transfer", value: 42}, "", "Transferencia de prueba")
+            }
+            N.Notification {
+                id: picture; width: 360; expanded: true; props: ({}); screenState: null
+                modelData: root.fake(1, {}, Qt.resolvedUrl("assets/texture/brushed.png"), "Vista previa")
+            }
+            N.Notification {
+                id: media; width: 360; expanded: true; props: ({}); screenState: null
+                modelData: root.fake(1, {"desktop-entry": "qa-player"}, "", "Reproducción de prueba")
+            }
         }
     }
 
@@ -79,11 +126,34 @@ ShellRoot {
                 const end = text.mapToItem(card, text.width, 0).x;
                 verify(end <= card.width, `${name}: long text ends at ${end}, card is ${card.width}`);
             }
+            verify(message.kind === "message", "freedesktop IM category selects the message card");
+            verify(transfer.kind === "progress" && transfer.progress === 42, "numeric hint selects determinate progress");
+            verify(picture.kind === "image" && picture.showPicture, "image data selects an image card");
+            verify(media.kind === "media" && !!media.player, "desktop entry resolves the player");
+            const action = find(message, node => node.label === "Abrir conversación" && node.visible);
+            verify(!!action, "sender action is visible");
+            if (action) action.clicked();
+            verify(root.actionsInvoked === 1, "the card invokes the sender action once");
+            grab(surface.contentItem, "variants");
             grab(normal, "normal"); grab(urgent, "urgent"); grab(toast, "toast"); grab(urgentToast, "toast-urgent");
             normal.modelData.close();
             return true; },
         () => normal.opacity === 0,
-        () => { verify(normal.opacity === 0, "a closed notification fades out"); return true; }
+        () => {
+            verify(normal.opacity === 0, "a closed notification fades out");
+            CortetsuConfig.notificationPrivate = true;
+            return true;
+        },
+        () => {
+            verify(message.hidden && message.notificationActions.length === 0, "private mode hides the sender actions");
+            verify(badge(transfer).icon === "notifications", "private badge hides content type");
+            verify(picture.hidden && !picture.showPicture, "private mode hides the image");
+            verify(!find(transfer, item => item.objectName === "notificationProgress").visible, "private mode hides progress details");
+            verify(!find(media, item => item.objectName === "notificationMediaControls").visible, "private mode hides media controls");
+            grab(surface.contentItem, "private");
+            return true;
+        },
+        () => root.pendingGrabs === 0
     ]
 
     Timer {
@@ -103,6 +173,14 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-notice-") as temporary:
         if (ROOT / name).exists():
             shutil.copytree(ROOT / name, folder / name)
     shutil.copy(ROOT / "base/services/VPN.qml", folder / "services/VPN.qml")
+    (folder / "services/Players.qml").write_text("""pragma Singleton
+import QtQuick
+import Quickshell
+Singleton {
+    readonly property var list: [{ desktopEntry: "qa-player", canTogglePlaying: true,
+        isPlaying: false, canGoPrevious: false, canGoNext: true }]
+}
+""")
     (folder / "shell.qml").write_text(SHELL)
     home = folder / "home"
     (home / ".config").mkdir(parents=True)
@@ -114,8 +192,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-notice-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "NOTICE_RUNTIME_PASS 9" in output, output
+    assert "NOTICE_RUNTIME_PASS 20" in output, output
     for marker in ("NOTICE_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 
-print("PASS: notification and toast badges use the shared tones, long text stays inside and closing fades out")
+print("PASS: notification and toast variants, sender actions, privacy, long text and dismissal")

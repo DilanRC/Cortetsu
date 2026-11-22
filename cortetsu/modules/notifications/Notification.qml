@@ -24,7 +24,7 @@ CortetsuSurface {
     readonly property string timeLabel: hasModelData ? modelData.timeStr : ""
     readonly property string imagePath: hasModelData ? modelData.image : ""
     readonly property string bodyText: hasModelData ? modelData.body : ""
-    readonly property var notificationActions: hasModelData && modelData.actions ? modelData.actions : []
+    readonly property var notificationActions: !hidden && hasModelData && modelData.actions ? modelData.actions : []
     readonly property bool urgent: urgency >= 2
     // The card's shape follows what the sender declares (NotificationKind.js).
     readonly property var players: Players.list
@@ -149,7 +149,7 @@ CortetsuSurface {
             CortetsuIconBadge {
                 Layout.preferredWidth: implicitWidth
                 Layout.preferredHeight: implicitHeight
-                icon: NotificationKind.icon(root.kind, root.modelData)
+                icon: root.hidden ? "notifications" : NotificationKind.icon(root.kind, root.modelData)
                 iconSize: CortetsuTypography.iconMediumPx
                 tone: root.urgent ? CortetsuDesign.colorVermillion : CortetsuDesign.colorIndicator
             }
@@ -234,7 +234,7 @@ CortetsuSurface {
         RowLayout {
             objectName: "notificationProgress"
             Layout.fillWidth: true
-            visible: root.kind === "progress" && root.progress >= 0
+            visible: !root.hidden && root.kind === "progress" && root.progress >= 0
             spacing: CortetsuDesign.spacingStandard
             CortetsuProgressBar {
                 Layout.fillWidth: true
@@ -253,7 +253,7 @@ CortetsuSurface {
         RowLayout {
             objectName: "notificationMediaControls"
             Layout.fillWidth: true
-            visible: !!root.player
+            visible: !root.hidden && !!root.player
             spacing: CortetsuDesign.spacingCompact
             CortetsuButton {
                 compact: true
