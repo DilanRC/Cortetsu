@@ -42,6 +42,11 @@ El Hub se apoya en uno de ocho anclajes, el mismo para todas las pantallas o
 uno propio por salida. `modules/HubAnchor.js` es el modelo: geometría pura,
 sin compositor, probada en `tests/qml/bottomhub/tst_HubAnchor.qml`.
 
+En el modo de edición, arrastra la silueta a cualquier punto de los cuatro
+bordes y pulsa Enter para guardar por monitor. Las islas se agrupan en el
+punto elegido. Escape cancela y Home recupera la posición inferior común.
+Los ocho puntos siguen disponibles con clic o flechas.
+
 | Anclaje | Borde | Islas |
 | --- | --- | --- |
 | `bottom-center` (por defecto), `top-center` | inferior, superior | repartidas: modo a un extremo, aplicaciones al centro, bandeja y estado al otro |

@@ -174,6 +174,29 @@ TestCase {
         compare(anchor.packedStart("start", 500, 8, 600, 100), 8);
     }
 
+    function test_drag_position_matches_preview_on_all_edges() {
+        compare(HubAnchor.dragAnchor(2, 100, 1920, 1080), "middle-left");
+        compare(HubAnchor.dragAnchor(1918, 1000, 1920, 1080), "middle-right");
+        compare(HubAnchor.dragAnchor(192, 2, 1920, 1080), "top-left");
+        compare(HubAnchor.dragAnchor(1536, 1078, 1920, 1080), "bottom-right");
+        const gap = 16;
+        for (const id of ["top-center", "bottom-center", "middle-left", "middle-right"]) {
+            const vertical = HubAnchor.describe(id).vertical;
+            const extent = vertical ? 1080 : 1920;
+            const point = extent * 0.56;
+            const fraction = HubAnchor.fractionAt(point, extent, gap, 600);
+            const rect = HubAnchor.footprint(id, 1920, 1080, 56, 600, 8, 8, 2, fraction);
+            const start = vertical ? rect.y : rect.x;
+            verify(fraction > 0 && fraction < 1);
+            fuzzyCompare(start + 300, point, 0.01);
+            fuzzyCompare(start, 8 + HubAnchor.fractionStart(fraction, extent - 16, 8, 600), 0.01);
+        }
+        compare(HubAnchor.fractionAt(-40, 1080, gap, 600), 0);
+        compare(HubAnchor.fractionAt(2000, 1080, gap, 600), 1);
+        compare(HubAnchor.sanitizePositions({ "eDP-1": 0.53, "HDMI-A-1": 1, bad: -1, string: "0.7" }),
+            { "eDP-1": 0.53, "HDMI-A-1": 1 });
+    }
+
     function test_offsets_drop_what_is_not_a_distance() {
         const out = HubAnchor.sanitizeOffsets({ "eDP-1": 240.4, "HDMI-A-1": -3, "x": "12", "": 5, "DP-1": Infinity });
         compare(JSON.stringify(out), JSON.stringify({ "eDP-1": 240 }));

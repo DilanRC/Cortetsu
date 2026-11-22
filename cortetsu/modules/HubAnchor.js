@@ -156,19 +156,19 @@ function move(id, dx, dy) {
 // icon. Measure both orientations if a preview ever needs to be exact.
 // `margin` is the space left at the ends of the edge, `edgeMargin` the gap
 // between the Hub and its own edge (the margin when not given).
-function footprint(id, screenW, screenH, thickness, packedLength, margin, edgeGap, edgeMargin) {
+function footprint(id, screenW, screenH, thickness, packedLength, margin, edgeGap, edgeMargin, fraction = -1, offset = 0) {
     const anchor = describe(id);
     const toEdge = edgeMargin === undefined ? margin : edgeMargin;
-    if (anchor.vertical) {
-        const x = anchor.edge === "left" ? toEdge : screenW - toEdge - thickness;
-        return { x: x, y: margin, width: thickness, height: Math.max(0, screenH - margin * 2) };
-    }
-    const y = anchor.edge === "top" ? toEdge : screenH - toEdge - thickness;
-    if (anchor.pack === "spread")
-        return { x: margin, y: y, width: Math.max(0, screenW - margin * 2), height: thickness };
-    const length = clamp(packedLength, thickness, screenW - (margin + edgeGap) * 2);
-    const x = anchor.pack === "start" ? margin + edgeGap : screenW - margin - edgeGap - length;
-    return { x: x, y: y, width: length, height: thickness };
+    const extent = anchor.vertical ? screenH : screenW;
+    const edge = anchor.edge === "top" || anchor.edge === "left" ? toEdge
+        : (anchor.vertical ? screenW : screenH) - toEdge - thickness;
+    const spread = anchor.pack === "spread" && fraction < 0;
+    const gap = margin + edgeGap;
+    const length = spread ? Math.max(0, extent - 2 * margin) : clamp(packedLength, thickness, extent - 2 * gap);
+    const start = spread ? margin : fraction >= 0 ? fractionStart(fraction, extent, gap, length)
+        : packedStart(anchor.pack, extent, gap, length, offset);
+    return anchor.vertical ? { x: edge, y: start, width: thickness, height: length }
+        : { x: start, y: edge, width: length, height: thickness };
 }
 
 // The anchor a Hub dropped at (`x`, `y`) snaps to: the screen cut in thirds,
@@ -187,6 +187,16 @@ function nearest(x, y, screenW, screenH) {
     if (toSide < toEnd)
         return fx < 0.5 ? "middle-left" : "middle-right";
     return fy < 0.5 ? "top-center" : "bottom-center";
+}
+
+// Free dragging follows the nearest physical edge, even near a corner.
+function dragAnchor(x, y, screenW, screenH) {
+    const distances = [y, screenH - y, x, screenW - x];
+    const edge = distances.indexOf(Math.min(...distances));
+    if (edge === 2) return "middle-left";
+    if (edge === 3) return "middle-right";
+    const pack = x < screenW / 3 ? "left" : x > 2 * screenW / 3 ? "right" : "center";
+    return (edge === 0 ? "top-" : "bottom-") + pack;
 }
 
 // What the Hub takes from each edge of its monitor, for the surfaces that
@@ -219,6 +229,29 @@ function sanitizeOffsets(value) {
         const px = value[name];
         if (name.length > 0 && name.length <= 64 && typeof px === "number" && Number.isFinite(px) && px >= 0)
             out[name] = Math.min(8192, Math.round(px));
+    }
+    return out;
+}
+
+// The distance of a packed Hub from the start of any edge, proportional to
+// the usable travel so it remains in bounds when monitor geometry changes.
+function fractionAt(pointer, length, gap, packedLength) {
+    const travel = Math.max(0, length - 2 * gap - packedLength);
+    return travel > 0 ? clamp((pointer - gap - packedLength / 2) / travel, 0, 1) : 0;
+}
+
+function fractionStart(fraction, length, gap, packedLength) {
+    return gap + clamp(fraction, 0, 1) * Math.max(0, length - 2 * gap - packedLength);
+}
+
+function sanitizePositions(value) {
+    const out = {};
+    if (!value || typeof value !== "object" || Array.isArray(value))
+        return out;
+    for (const name of Object.keys(value)) {
+        const fraction = value[name];
+        if (name.length > 0 && name.length <= 64 && Number.isFinite(fraction) && fraction >= 0 && fraction <= 1)
+            out[name] = fraction;
     }
     return out;
 }

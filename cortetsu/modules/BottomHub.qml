@@ -1058,6 +1058,7 @@ Scope {
 
                 anchor: win.hubAnchor
                 offset: CortetsuConfig.bottomHub.offsetFor(win.screen?.name ?? "")
+                position: CortetsuConfig.bottomHub.positionFor(win.screen?.name ?? "")
                 x: win.hubPlace.edge === "right" ? win.width - width : 0
                 y: win.hubPlace.edge === "bottom" ? win.height - height : 0
                 width: win.hubVertical ? thickness : win.width

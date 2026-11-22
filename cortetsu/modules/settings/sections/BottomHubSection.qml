@@ -52,8 +52,8 @@ SettingsColumns {
             objectName: "hubEditMode"
             title: qsTr("Mover el Hub")
             detail: root.anchorMonitor.length > 0
-                ? qsTr("Arrástralo sobre %1; se ajusta a la posición más cercana y queda guardado para esa pantalla").arg(root.anchorMonitor)
-                : qsTr("Arrástralo sobre la pantalla activa; se ajusta a la posición más cercana y queda guardado para esa pantalla")
+                ? qsTr("Arrástralo a cualquier punto de un borde de %1 y guarda la posición").arg(root.anchorMonitor)
+                : qsTr("Arrástralo a cualquier punto de un borde de la pantalla activa y guarda la posición")
             actionLabel: qsTr("Mover")
             actionIcon: "open_with"
             onActivated: HubEditState.begin(root.anchorMonitor.length > 0 ? root.anchorMonitor : (CortetsuShellState.forActive()?.modelData?.name ?? ""))
@@ -65,7 +65,8 @@ SettingsColumns {
             readonly property string monitor: root.anchorMonitor.length > 0
                 ? root.anchorMonitor : (CortetsuShellState.forActive()?.modelData?.name ?? "")
             objectName: "hubOffset"
-            visible: HubAnchor.describe(CortetsuConfig.bottomHub.anchorFor(monitor)).pack !== "spread"
+            visible: CortetsuConfig.bottomHub.positionFor(monitor) < 0
+                && HubAnchor.describe(CortetsuConfig.bottomHub.anchorFor(monitor)).pack !== "spread"
             title: qsTr("Distancia a la esquina · %1").arg(monitor)
             valueText: qsTr("%1 px").arg(CortetsuConfig.bottomHub.offsetFor(monitor))
             from: 0

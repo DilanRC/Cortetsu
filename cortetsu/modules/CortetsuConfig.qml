@@ -49,12 +49,27 @@ QtObject {
         }
         // How far a corner Hub sits from its corner along its edge, in
         // pixels, per monitor (HubAnchor.packedStart keeps it on screen).
+        property var positions: ({})
+        onPositionsChanged: if (root.loaded) root.save()
+        function positionFor(monitorName: string): real {
+            return positions[monitorName] ?? -1;
+        }
+        function setPosition(monitorName: string, fraction: real): void {
+            const next = Object.assign({}, positions);
+            if (fraction < 0)
+                delete next[monitorName];
+            else
+                next[monitorName] = fraction;
+            positions = HubAnchor.sanitizePositions(next);
+        }
+
         property var offsets: ({})
         onOffsetsChanged: if (root.loaded) root.save()
         function offsetFor(monitorName: string): real {
             return offsets[monitorName] ?? 0;
         }
         function setOffset(monitorName: string, px: real): void {
+            if (positionFor(monitorName) >= 0) setPosition(monitorName, -1);
             const next = Object.assign({}, offsets);
             next[monitorName] = Math.max(0, Math.min(8192, Math.round(px)));
             offsets = HubAnchor.sanitizeOffsets(next);
@@ -67,11 +82,13 @@ QtObject {
                 anchor = id;
                 return;
             }
+            if (positionFor(monitorName) >= 0) setPosition(monitorName, -1);
             const next = Object.assign({}, anchors);
             next[monitorName] = id;
             anchors = next;
         }
         function clearAnchor(monitorName: string): void {
+            if (positionFor(monitorName) >= 0) setPosition(monitorName, -1);
             if (anchors[monitorName] === undefined)
                 return;
             const next = Object.assign({}, anchors);
@@ -555,6 +572,7 @@ QtObject {
                 bottomHub.anchor = HubAnchor.normalize(data.bottomHub.anchor);
                 bottomHub.anchors = HubAnchor.sanitizeMap(data.bottomHub.anchors);
                 bottomHub.offsets = HubAnchor.sanitizeOffsets(data.bottomHub.offsets);
+                bottomHub.positions = HubAnchor.sanitizePositions(data.bottomHub.positions);
                 if (typeof data.bottomHub.windowPreviews === "boolean")
                     bottomHub.windowPreviews = data.bottomHub.windowPreviews;
                 if (typeof data.bottomHub.windowThumbnails === "boolean")
@@ -895,6 +913,7 @@ QtObject {
                 anchor: bottomHub.anchor,
                 anchors: bottomHub.anchors,
                 offsets: bottomHub.offsets,
+                positions: bottomHub.positions,
                 windowPreviews: bottomHub.windowPreviews,
                 windowThumbnails: bottomHub.windowThumbnails,
                 spacing: bottomHub.spacing,

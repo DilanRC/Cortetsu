@@ -15,6 +15,8 @@ QtObject {
     readonly property bool active: monitor.length > 0
     property string original: HubAnchor.fallback
     property string pending: HubAnchor.fallback
+    property real originalPosition: -1
+    property real pendingPosition: -1
 
     signal saved(string monitor, string id)
 
@@ -23,13 +25,17 @@ QtObject {
             return false;
         original = CortetsuConfig.bottomHub.anchorFor(monitorName);
         pending = original;
+        originalPosition = CortetsuConfig.bottomHub.positionFor(monitorName);
+        pendingPosition = originalPosition;
         monitor = monitorName;
         return true;
     }
 
-    function target(id: string): void {
-        if (active && HubAnchor.valid(id))
-            pending = id;
+    function target(id: string, position = -1): void {
+        if (!active || !HubAnchor.valid(id))
+            return;
+        pending = id;
+        pendingPosition = position;
     }
 
     // The place the Hub had before 3.0, and the one it falls back to.
@@ -44,8 +50,10 @@ QtObject {
         const name = monitor;
         const id = pending;
         monitor = "";
-        if (id !== original)
+        if (id !== original || pendingPosition !== originalPosition) {
             CortetsuConfig.bottomHub.setAnchor(name, id);
+            CortetsuConfig.bottomHub.setPosition(name, pendingPosition);
+        }
         saved(name, id);
         return true;
     }

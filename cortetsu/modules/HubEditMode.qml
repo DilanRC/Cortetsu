@@ -27,9 +27,10 @@ PanelWindow {
     readonly property real edgeMargin: 2
     readonly property real edgeGap: 8
 
-    function place(id: string): var {
+    function place(id: string, position = -1): var {
         return HubAnchor.footprint(id, root.width, root.height, root.thickness, root.packedLength,
-            root.endMargin, root.edgeGap, root.edgeMargin);
+            root.endMargin, root.edgeGap, root.edgeMargin, position,
+            CortetsuConfig.bottomHub.offsetFor(HubEditState.monitor));
     }
 
     // The shape being dragged, in this window's coordinates (for the IPC).
@@ -82,7 +83,6 @@ PanelWindow {
                 required property string modelData
                 readonly property var rect: root.place(modelData)
                 readonly property bool chosen: HubEditState.pending === modelData
-                readonly property bool current: HubEditState.original === modelData
                 readonly property bool lateral: HubAnchor.describe(modelData).vertical
 
                 objectName: `hubEditSlot-${modelData}`
@@ -90,23 +90,6 @@ PanelWindow {
                 y: rect.y
                 width: rect.width
                 height: rect.height
-
-                Rectangle {
-                    anchors.fill: parent
-                    visible: (slot.chosen && drag.active) || (slot.current && !slot.chosen)
-                    radius: Math.min(width / 2, height / 2, CortetsuDesign.radiusSurface)
-                    color: slot.chosen ? Qt.alpha(CortetsuDesign.colorIndigo, 0.26) : "transparent"
-                    border.width: slot.chosen ? 2 : 1
-                    border.color: slot.chosen ? Qt.alpha(CortetsuDesign.colorIndigo, 0.92) : Qt.alpha(CortetsuDesign.colorWashi, 0.42)
-
-                    CortetsuText {
-                        anchors.centerIn: parent
-                        visible: slot.current && !slot.chosen
-                        text: qsTr("Ahora")
-                        textSize: CortetsuTypography.labelSmallPx
-                        color: CortetsuDesign.colorWashi
-                    }
-                }
 
                 Rectangle {
                     anchors.centerIn: parent
@@ -139,13 +122,29 @@ PanelWindow {
             }
         }
 
+        Rectangle {
+            readonly property var current: root.place(HubEditState.original, HubEditState.originalPosition)
+            readonly property var pending: root.place(HubEditState.pending, HubEditState.pendingPosition)
+            readonly property var outline: drag.active ? pending : current
+            visible: drag.active || HubEditState.pending !== HubEditState.original
+                || HubEditState.pendingPosition !== HubEditState.originalPosition
+            x: outline.x
+            y: outline.y
+            width: outline.width
+            height: outline.height
+            radius: Math.min(width / 2, height / 2, CortetsuDesign.radiusSurface)
+            color: drag.active ? Qt.alpha(CortetsuDesign.colorIndigo, 0.26) : "transparent"
+            border.width: drag.active ? 2 : 1
+            border.color: drag.active ? CortetsuDesign.colorIndigo : CortetsuDesign.colorOutline
+        }
+
         // The Hub being moved. At rest it covers the place it will take;
         // dragged, it is a short bar in that place's orientation under the
         // pointer, and dropped it settles into the place that lit up.
         Rectangle {
             id: ghost
 
-            readonly property var home: root.place(HubEditState.pending)
+            readonly property var home: root.place(HubEditState.pending, HubEditState.pendingPosition)
             readonly property bool lateral: HubAnchor.describe(HubEditState.pending).vertical
             readonly property point grab: drag.centroid.scenePosition
             readonly property real handle: Math.min(240, (lateral ? root.height : root.width) / 3)
@@ -196,8 +195,15 @@ PanelWindow {
             DragHandler {
                 id: drag
                 target: null
-                onCentroidChanged: if (active)
-                    HubEditState.target(HubAnchor.nearest(centroid.scenePosition.x, centroid.scenePosition.y, root.width, root.height))
+                onCentroidChanged: {
+                    if (!active) return;
+                    const point = centroid.scenePosition;
+                    const id = HubAnchor.dragAnchor(point.x, point.y, root.width, root.height);
+                    const vertical = HubAnchor.describe(id).vertical;
+                    const length = vertical ? root.height : root.width;
+                    const gap = root.endMargin + root.edgeGap;
+                    HubEditState.target(id, HubAnchor.fractionAt(vertical ? point.y : point.x, length, gap, root.packedLength));
+                }
             }
         }
 
@@ -237,7 +243,7 @@ PanelWindow {
                         icon: "restart_alt"
                         label: qsTr("Predeterminada")
                         tooltipText: qsTr("Abajo, a lo ancho (Inicio)")
-                        disabled: HubEditState.pending === HubAnchor.fallback
+                        disabled: HubEditState.pending === HubAnchor.fallback && HubEditState.pendingPosition < 0
                         onClicked: HubEditState.restoreDefault()
                     }
 
