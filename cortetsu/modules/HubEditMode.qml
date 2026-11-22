@@ -202,7 +202,9 @@ PanelWindow {
                     const vertical = HubAnchor.describe(id).vertical;
                     const length = vertical ? root.height : root.width;
                     const gap = root.endMargin + root.edgeGap;
-                    HubEditState.target(id, HubAnchor.fractionAt(vertical ? point.y : point.x, length, gap, root.packedLength));
+                    const bounds = root.place(id, 0);
+                    HubEditState.target(id, HubAnchor.fractionAt(vertical ? point.y : point.x, length, gap,
+                        vertical ? bounds.height : bounds.width));
                 }
             }
         }

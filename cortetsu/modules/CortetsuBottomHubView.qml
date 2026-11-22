@@ -295,7 +295,9 @@ Item {
         y: root.vertical ? root.appsAt : root.across(appSegment)
         items: root.dockItems
         delegateModel: root.dockDelegateModel
-        maxWidth: root.appRailMaxWidth
+        maxWidth: root.position < 0 ? root.appRailMaxWidth : Math.min(root.appRailMaxWidth,
+            Math.max(root.thickness, root.length - root.edgeGap * 2 - root.modeLength - root.systemLength
+                - root.gap * 2 - HubAnchor.dragTravel(root.length)))
         onActivateRequested: key => root.appActivateRequested(key)
         onTogglePinnedRequested: key => root.appTogglePinnedRequested(key)
         onCloseRequested: key => root.appCloseRequested(key)

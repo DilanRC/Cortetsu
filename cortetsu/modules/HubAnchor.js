@@ -164,7 +164,8 @@ function footprint(id, screenW, screenH, thickness, packedLength, margin, edgeGa
         : (anchor.vertical ? screenW : screenH) - toEdge - thickness;
     const spread = anchor.pack === "spread" && fraction < 0;
     const gap = margin + edgeGap;
-    const length = spread ? Math.max(0, extent - 2 * margin) : clamp(packedLength, thickness, extent - 2 * gap);
+    const travel = fraction >= 0 ? dragTravel(extent) : 0;
+    const length = spread ? Math.max(0, extent - 2 * margin) : clamp(packedLength, thickness, extent - 2 * gap - travel);
     const start = spread ? margin : fraction >= 0 ? fractionStart(fraction, extent, gap, length)
         : packedStart(anchor.pack, extent, gap, length, offset);
     return anchor.vertical ? { x: edge, y: start, width: thickness, height: length }
@@ -235,6 +236,10 @@ function sanitizeOffsets(value) {
 
 // The distance of a packed Hub from the start of any edge, proportional to
 // the usable travel so it remains in bounds when monitor geometry changes.
+function dragTravel(extent) {
+    return Math.min(120, extent / 6);
+}
+
 function fractionAt(pointer, length, gap, packedLength) {
     const travel = Math.max(0, length - 2 * gap - packedLength);
     return travel > 0 ? clamp((pointer - gap - packedLength / 2) / travel, 0, 1) : 0;

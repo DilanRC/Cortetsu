@@ -191,6 +191,9 @@ TestCase {
             fuzzyCompare(start + 300, point, 0.01);
             fuzzyCompare(start, 8 + HubAnchor.fractionStart(fraction, extent - 16, 8, 600), 0.01);
         }
+        const fullSidebar = HubAnchor.footprint("middle-left", 1920, 1080, 56, 1100, 8, 8, 2, 0.5);
+        compare(fullSidebar.height, 928);
+        compare(fullSidebar.y, 76);
         compare(HubAnchor.fractionAt(-40, 1080, gap, 600), 0);
         compare(HubAnchor.fractionAt(2000, 1080, gap, 600), 1);
         compare(HubAnchor.sanitizePositions({ "eDP-1": 0.53, "HDMI-A-1": 1, bad: -1, string: "0.7" }),
