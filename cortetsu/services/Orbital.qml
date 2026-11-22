@@ -15,6 +15,8 @@ Singleton {
     property var outputs: ({})
     property var preferences: ({ monitors: {}, previous: {}, favorites: [], collections: {}, playlists: {}, profiles: {}, libraryRoots: [] })
     property var backends: []
+    property var libraryCatalog: null
+    property var libraryView: ({})
     // location -> verdict from the backend: {supported, capabilities | code, message}
     property var inspections: ({})
     property string error: ""

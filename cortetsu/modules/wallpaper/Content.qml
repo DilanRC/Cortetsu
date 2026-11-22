@@ -24,7 +24,7 @@ FocusScope {
     property string query: ""
     property bool gridMode: false
     property bool steamLibrary: false
-    property bool pendingStaticOwnership: false
+    property string pendingStaticMonitor: ""
     property int currentIndex: -1
     property int windowIndex: -1
     property int queuedDirection: 0
@@ -234,24 +234,26 @@ FocusScope {
             Qt.callLater(() => grid.positionViewAtIndex(root.currentIndex, GridView.Contain));
     }
 
-    function apply(): void {
-        if (!currentPath || applying)
+    function apply(): void { applyStatic(currentPath, screen.name); }
+
+    function applyStatic(path: string, monitor: string): void {
+        if (!path || applying)
             return;
         previewTimer.stop();
         pendingPreviewPath = "";
-        if (CortetsuWallpapers.actualCurrent !== currentPath) {
+        if (CortetsuWallpapers.actualCurrent !== path) {
             if (previewActive || CortetsuWallpapers.showPreview)
                 CortetsuWallpapers.stopPreview();
             previewActive = false;
-            const accepted = CortetsuWallpapers.apply(currentPath);
-            pendingStaticOwnership = accepted;
+            const accepted = CortetsuWallpapers.apply(path);
+            pendingStaticMonitor = accepted ? monitor : "";
             if (accepted && CortetsuConfig.smartScheme)
                 CortetsuWallpapers.previewColourLock = true;
             else if (!accepted)
                 CortetsuWallpapers.previewColourLock = false;
         } else {
             // Choosing the static wallpaper already applied hands this monitor back to it.
-            if (Orbital.activeOn(screen.name) || Orbital.output(screen.name).state === "paused") Orbital.send({op: "stop", monitor: screen.name});
+            if (Orbital.activeOn(monitor) || Orbital.output(monitor).state === "paused") Orbital.send({op: "stop", monitor});
             cancelPreview();
             screenState.cortetsuState?.setRetained("wallpaperManager", false);
         }
@@ -293,15 +295,18 @@ FocusScope {
     function openManager(): void {
         // The wide library is the default view; the orbit is the compact option.
         steamLibrary = Orbital.takeSteamRequest() || !CortetsuConfig.wallpaperCompact;
-        // The catalog is read on demand; there is no background rescan.
-        CortetsuWallpapers.reload();
+        if (!steamLibrary)
+            CortetsuWallpapers.reload();
         presentationReady = false;
         gridMode = false;
         query = "";
         searchBar.clear();
         resync(CortetsuWallpapers.actualCurrent);
         Qt.callLater(updatePresentationReady);
-        keyTarget.forceActiveFocus();
+        if (steamLibrary)
+            steamLoader.item?.focusSearch();
+        else
+            keyTarget.forceActiveFocus();
     }
 
     function closeManager(): void { cancel(); }
@@ -408,16 +413,20 @@ FocusScope {
         function onActualCurrentChanged(): void { root.resync(CortetsuWallpapers.actualCurrent); }
         function onWallpaperApplySucceeded(path: string, generation: int): void {
             // A static wallpaper applied from this monitor replaces its animated one.
-            const orbitalState = Orbital.output(root.screen.name).state;
-            if (root.pendingStaticOwnership && Orbital.available && orbitalState && orbitalState !== "stopped")
-                Orbital.send({op: "stop", monitor: root.screen.name});
-            root.pendingStaticOwnership = false;
+            const monitor = root.pendingStaticMonitor;
+            const orbitalState = Orbital.output(monitor).state;
+            if (monitor && Orbital.available && orbitalState && orbitalState !== "stopped")
+                Orbital.send({op: "stop", monitor});
+            root.pendingStaticMonitor = "";
             root.cosmicPulse = true;
             cosmicPulseTimer.restart();
             root.resync(CortetsuWallpapers.actualCurrent);
         }
         // The candidate stays selected so Reintentar has something to retry.
-        function onWallpaperApplyFailed(path: string, generation: int): void { root.resync(root.currentPath); }
+        function onWallpaperApplyFailed(path: string, generation: int): void {
+            root.pendingStaticMonitor = "";
+            root.resync(root.currentPath);
+        }
         function onListChanged(): void { root.resync(root.currentPath); }
     }
 
@@ -883,11 +892,14 @@ FocusScope {
     }
 
     Loader {
+        id: steamLoader
         anchors.fill: panelSurface
         anchors.margins: CortetsuDesign.spacingComfortable
         z: 3
         active: root.steamLibrary
         sourceComponent: SteamLibrary {
+            initialMonitor: root.screen?.name ?? ""
+            onApplyStatic: (path, monitor) => root.applyStatic(path, monitor)
             // «Vista compacta»: the orbit, remembered.
             onBack: {
                 CortetsuConfig.wallpaperCompact = true;

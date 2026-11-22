@@ -11,28 +11,57 @@ import "../CortetsuTypography.js" as CortetsuTypography
 
 FocusScope {
     id: root
+    required property string initialMonitor
+    signal applyStatic(string path, string monitor)
     signal back()
     signal closeRequested()
-    property var entries: []
+    readonly property string rootsKey: JSON.stringify(Orbital.preferences.libraryRoots || [])
+    readonly property var catalog: Orbital.libraryCatalog?.key === root.rootsKey ? Orbital.libraryCatalog : null
+    readonly property var entries: root.catalog?.entries || []
     // One library: the static images of the wallpaper folder next to the
     // Steam Workshop projects, filtered and searched together.
     readonly property var staticEntries: CortetsuWallpapers.list.map(item => ({
         title: item.name.replace(/\.[^.]+$/, ""), type: "image", source: "static",
         location: item.path, preview: item.path }))
     readonly property var allEntries: root.staticEntries.concat(root.entries)
-    property var assets: []
-    property bool favoritesOnly: false
-    property string collection: ""
+    readonly property var assets: root.catalog?.assets || []
+    readonly property bool wide: width >= 1040
+    property bool ready: false
+    property bool navigationOpen: false
+    property bool inspectorOpen: false
+    property int cardSize: Orbital.libraryView.cardSize ?? 224
+    property bool sortByTitle: Orbital.libraryView.sortByTitle ?? false
+    property string requestedMonitor: initialMonitor
+    readonly property string monitor: Quickshell.screens.some(screen => screen.name === root.requestedMonitor)
+        ? root.requestedMonitor : Quickshell.screens[0]?.name || ""
+    readonly property var output: Orbital.output(root.monitor)
     property string errorText: ""
     property var scannedRoots: []
-    property string query: ""
-    property string kind: "all"
-    property var selected: null
-    readonly property var filtered: allEntries.filter(entry =>
-        (!favoritesOnly || (Orbital.preferences.favorites || []).includes(entry.location)) &&
-        (!collection || (Orbital.preferences.collections?.[collection] || []).includes(entry.location)) &&
-        (kind === "all" || entry.type === kind) &&
-        String(entry.title || entry.location || "").toLocaleLowerCase().includes(query.toLocaleLowerCase()))
+    property string query: Orbital.libraryView.query ?? ""
+    property string kind: Orbital.libraryView.kind ?? "all"
+    property bool favoritesOnly: Orbital.libraryView.favoritesOnly ?? false
+    property string collection: Orbital.libraryView.collection ?? ""
+    property string selectedPath: Orbital.libraryView.selection ?? ""
+    readonly property var selected: root.allEntries.find(entry => entry.location === root.selectedPath) ?? null
+    readonly property var filtered: {
+        const needle = root.query.trim().toLocaleLowerCase();
+        const favorites = Orbital.preferences.favorites || [];
+        const collectionEntries = Orbital.preferences.collections?.[root.collection] || [];
+        const matching = root.allEntries.filter(entry =>
+            (!root.favoritesOnly || favorites.includes(entry.location)) &&
+            (!root.collection || collectionEntries.includes(entry.location)) &&
+            (root.kind === "all" || entry.type === root.kind) &&
+            (!needle || String(entry.title || entry.location || "").toLocaleLowerCase().includes(needle)));
+        if (root.sortByTitle)
+            matching.sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+        return matching;
+    }
+
+    function focusSearch(): void { search.forceActiveFocus(); }
+
+    function selectEntry(entry: var): void {
+        root.selectedPath = entry.location;
+    }
 
     function reload(): void {
         if (scan.running) return;
@@ -41,15 +70,37 @@ FocusScope {
         scan.running = true;
     }
 
-    Component.onCompleted: { Orbital.ensure(); reload(); search.forceActiveFocus(); }
-    // Library folders saved by the supervisor may arrive after the first scan.
-    Connections {
-        target: Orbital
-        function onPreferencesChanged(): void {
-            if (JSON.stringify(Orbital.preferences.libraryRoots || []) !== JSON.stringify(root.scannedRoots)) root.reload();
+    Component.onCompleted: {
+        root.ready = true;
+        Orbital.ensure();
+        if (!root.catalog) root.reload();
+        root.focusSearch();
+        if (root.catalog) grid.contentY = Math.min(Orbital.libraryView.scroll ?? 0, Math.max(0, grid.contentHeight - grid.height));
+    }
+    Component.onDestruction: {
+        Orbital.libraryView = {
+            query: root.query, kind: root.kind, collection: root.collection,
+            favoritesOnly: root.favoritesOnly, selection: root.selectedPath,
+            scroll: grid.contentY, cardSize: root.cardSize, sortByTitle: root.sortByTitle
+        };
+    }
+    onRootsKeyChanged: if (root.ready && !root.catalog) root.reload()
+    Keys.onEscapePressed: {
+        if (!root.wide && (root.inspectorOpen || root.navigationOpen)) {
+            root.inspectorOpen = false;
+            root.navigationOpen = false;
+            grid.forceActiveFocus();
+        } else {
+            root.back();
         }
     }
-    Keys.onEscapePressed: back()
+    Keys.onPressed: event => {
+        if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
+            search.forceActiveFocus();
+            search.selectAll();
+            event.accepted = true;
+        }
+    }
 
     // startup inventory: cortetsu:orbital-steam-catalog (on open only)
     Process {
@@ -59,7 +110,10 @@ FocusScope {
         stderr: StdioCollector { id: errors }
         onExited: code => {
             // Folders changed while this scan ran: read the catalog again.
-            if (JSON.stringify(Orbital.preferences.libraryRoots || []) !== JSON.stringify(root.scannedRoots)) Qt.callLater(root.reload);
+            if (root.rootsKey !== JSON.stringify(root.scannedRoots)) {
+                Qt.callLater(root.reload);
+                return;
+            }
             if (code !== 0) {
                 root.errorText = errors.text.trim() || qsTr("No se pudo leer el catálogo Steam. Comprueba que el runtime de Orbital esté instalado.");
                 return;
@@ -67,10 +121,12 @@ FocusScope {
             try {
                 const result = JSON.parse(output.text);
                 if (!Array.isArray(result.entries)) throw new Error("entries");
-                root.entries = result.entries;
-                root.assets = result.assets || [];
-                root.selected = null;
-                root.errorText = (result.errors || []).map(item => item.path + ": " + item.error).join("\n");
+                Orbital.libraryCatalog = {
+                    key: root.rootsKey,
+                    entries: result.entries,
+                    assets: result.assets || [],
+                    errors: (result.errors || []).map(item => item.path + ": " + item.error).join("\n")
+                };
             } catch (_) {
                 root.errorText = qsTr("El runtime devolvió un catálogo no válido.");
             }
@@ -89,73 +145,127 @@ FocusScope {
         }
         CortetsuSearchBar {
             id: search
-            width: Math.max(160, Math.min(520, root.width - 760))
+            width: Math.max(125, Math.min(520, root.width - (root.wide ? 390 : 300)))
             compact: true
+            text: root.query
             placeholderText: qsTr("Buscar fondos")
             onTextChanged: root.query = text
         }
         CortetsuButton { compact: true; label: qsTr("Actualizar"); icon: "refresh"; disabled: scan.running; onClicked: { CortetsuWallpapers.reload(); root.reload(); } }
+        CortetsuButton { visible: !root.wide; compact: true; icon: "filter_list"; tooltipText: qsTr("Filtros y carpetas"); active: root.navigationOpen; onClicked: { root.navigationOpen = !root.navigationOpen; root.inspectorOpen = false; } }
+        CortetsuButton { visible: !root.wide && !!root.selected; compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; } }
         // The Workshop itself lives in Steam: it opens there, where
         // subscribing downloads into the library this view reads.
         CortetsuButton {
             objectName: "steamWorkshop"
+            visible: root.wide
             compact: true
             label: qsTr("Steam Workshop")
             icon: "storefront"
-            tooltipText: qsTr("Abre la Workshop de Wallpaper Engine en Steam; lo que suscribas aparece aquí al actualizar")
+            tooltipText: qsTr("Abre Wallpaper Engine en Steam. Pulsa Actualizar después de suscribirte.")
             onClicked: Quickshell.execDetached(["xdg-open", "steam://url/SteamWorkshopPage/431960"])
         }
-        CortetsuButton { compact: true; label: qsTr("Vista compacta"); icon: "close_fullscreen"; onClicked: root.back() }
+        CortetsuButton { compact: true; label: root.wide ? qsTr("Vista compacta") : ""; tooltipText: qsTr("Vista compacta"); icon: "close_fullscreen"; onClicked: root.back() }
         CortetsuButton { compact: true; label: ""; icon: "close"; tooltipText: qsTr("Cerrar"); onClicked: root.closeRequested() }
     }
 
-    Flow {
-        id: libraryTools
-        anchors.top: filters.bottom
-        anchors.topMargin: CortetsuDesign.spacingCompact
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        CortetsuButton { compact: true; icon: "star"; label: qsTr("Favoritos"); active: root.favoritesOnly; onClicked: root.favoritesOnly = !root.favoritesOnly }
-        CortetsuButton { compact: true; icon: "collections_bookmark"; label: root.collection || qsTr("Colecciones"); tooltipText: qsTr("Cambia de colección; la última vuelve a mostrar todo"); onClicked: { const names = [""].concat(Object.keys(Orbital.preferences.collections || {})); root.collection = names[(names.indexOf(root.collection) + 1) % names.length]; } }
-        OrbitalField { id: libraryPath; width: Math.max(120, Math.min(280, root.width - 220)); placeholderText: qsTr("Directorio adicional de fondos"); maximumLength: 4096 }
-        CortetsuButton { compact: true; icon: "create_new_folder"; label: qsTr("Añadir carpeta"); disabled: !libraryPath.text.startsWith("/") || !Orbital.available; onClicked: { Orbital.send({op: "library", roots: [...new Set((Orbital.preferences.libraryRoots || []).concat([libraryPath.text]))]}); libraryPath.text = ""; } }
-        Repeater {
-            model: Orbital.preferences.libraryRoots || []
-            delegate: CortetsuButton {
-                required property string modelData
-                compact: true; label: qsTr("Quitar %1").arg(modelData.split("/").pop()); tooltipText: modelData
-                onClicked: Orbital.send({op: "library", roots: Orbital.preferences.libraryRoots.filter(p => p !== modelData)})
+    Flickable {
+        id: navigation
+        anchors.top: status.bottom
+        anchors.topMargin: CortetsuDesign.spacingStandard
+        anchors.bottom: parent.bottom
+        width: root.wide || root.navigationOpen ? Math.min(190, root.width * 0.4) : 0
+        visible: width > 0
+        clip: true
+        contentHeight: navigationItems.implicitHeight
+        Column {
+            id: navigationItems
+            width: parent.width
+            spacing: CortetsuDesign.spacingStandard
+            CortetsuSectionHeader { title: qsTr("Biblioteca") }
+            CortetsuButton { compact: true; icon: "sort_by_alpha"; label: qsTr("Orden alfabético"); active: root.sortByTitle; onClicked: root.sortByTitle = !root.sortByTitle }
+            CortetsuButton { compact: true; icon: "grid_view"; label: root.cardSize === 224 ? qsTr("Tarjetas grandes") : qsTr("Tarjetas pequeñas"); onClicked: root.cardSize = root.cardSize === 224 ? 288 : 224 }
+            CortetsuButton {
+                visible: !root.wide
+                compact: true
+                label: qsTr("Steam Workshop")
+                icon: "storefront"
+                onClicked: Quickshell.execDetached(["xdg-open", "steam://url/SteamWorkshopPage/431960"])
             }
+            Column {
+                id: filters
+                spacing: CortetsuDesign.spacingCompact
+                Repeater {
+                    model: [{ key: "all", label: qsTr("Todos") }, { key: "scene", label: qsTr("Escenas") }, { key: "video", label: qsTr("Vídeos") }, { key: "web", label: qsTr("Web") }, { key: "image", label: qsTr("Imágenes") }]
+                    delegate: CortetsuButton {
+                        required property var modelData
+                        compact: true
+                        label: modelData.label
+                        active: root.kind === modelData.key
+                        onClicked: root.kind = modelData.key
+                    }
+                }
+            }
+
+            CortetsuSectionHeader { title: qsTr("Colecciones y carpetas") }
+            Column {
+                id: libraryTools
+                width: parent.width
+                spacing: CortetsuDesign.spacingCompact
+                CortetsuButton { compact: true; icon: "star"; label: qsTr("Favoritos"); active: root.favoritesOnly; onClicked: root.favoritesOnly = !root.favoritesOnly }
+                CortetsuButton { compact: true; icon: "collections_bookmark"; label: root.collection || qsTr("Colecciones"); tooltipText: qsTr("Cambia de colección; la última vuelve a mostrar todo"); onClicked: { const names = [""].concat(Object.keys(Orbital.preferences.collections || {})); root.collection = names[(names.indexOf(root.collection) + 1) % names.length]; } }
+                OrbitalField { id: libraryPath; width: parent.width; placeholderText: qsTr("Directorio adicional de fondos"); maximumLength: 4096 }
+                CortetsuButton { compact: true; icon: "create_new_folder"; label: qsTr("Añadir carpeta"); disabled: !libraryPath.text.startsWith("/") || !Orbital.available; onClicked: { Orbital.send({op: "library", roots: [...new Set((Orbital.preferences.libraryRoots || []).concat([libraryPath.text]))]}); libraryPath.text = ""; } }
+                Repeater {
+                    model: Orbital.preferences.libraryRoots || []
+                    delegate: CortetsuButton {
+                        required property string modelData
+                        compact: true; label: qsTr("Quitar %1").arg(modelData.split("/").pop()); tooltipText: modelData
+                        onClicked: Orbital.send({op: "library", roots: Orbital.preferences.libraryRoots.filter(p => p !== modelData)})
+                    }
+                }
+            }
+
         }
     }
 
-    Row {
-        id: filters
+    Flow {
+        id: monitorBar
         anchors.top: toolbar.bottom
-        anchors.topMargin: CortetsuDesign.spacingStandard
+        anchors.topMargin: CortetsuDesign.spacingCompact
+        width: parent.width
         spacing: CortetsuDesign.spacingCompact
         Repeater {
-            model: [{ key: "all", label: qsTr("Todos") }, { key: "scene", label: qsTr("Escenas") }, { key: "video", label: qsTr("Vídeos") }, { key: "web", label: qsTr("Web") }, { key: "image", label: qsTr("Imágenes") }]
+            model: Quickshell.screens
             delegate: CortetsuButton {
                 required property var modelData
                 compact: true
-                label: modelData.label
-                active: root.kind === modelData.key
-                onClicked: root.kind = modelData.key
+                icon: "monitor"
+                label: modelData.name
+                active: root.monitor === modelData.name
+                onClicked: root.requestedMonitor = modelData.name
             }
+        }
+        CortetsuText {
+            topPadding: CortetsuDesign.spacingCompact
+            text: root.output.state === "active" ? qsTr("Fondo animado activo")
+                : root.output.state === "paused" ? qsTr("En pausa · fondo estático")
+                : ["preparing", "applying"].includes(root.output.state) ? qsTr("Cambiando fondo…")
+                : root.output.state === "error" ? qsTr("Error · fondo estático") : qsTr("Fondo estático")
+            color: CortetsuDesign.colorOnSurfaceVariant
         }
     }
 
     CortetsuText {
         id: status
-        anchors.top: libraryTools.bottom
+        anchors.top: monitorBar.bottom
         anchors.topMargin: CortetsuDesign.spacingStandard
         width: parent.width
         wrapMode: Text.Wrap
         maximumLineCount: 3
         elide: Text.ElideRight
         text: scan.running ? qsTr("Leyendo bibliotecas de Steam…") : root.errorText
-            || qsTr("%1 imágenes · %2 de Steam Workshop · Pulsa un fondo para ver sus opciones; doble clic lo aplica")
+            || root.catalog?.errors || qsTr("%1 imágenes · %2 de Steam Workshop · Pulsa un fondo para ver sus opciones; doble clic lo aplica")
                 .arg(root.staticEntries.length).arg(root.entries.length)
         color: CortetsuDesign.colorOnSurfaceVariant
     }
@@ -164,20 +274,37 @@ FocusScope {
         id: grid
         anchors.top: status.bottom
         anchors.topMargin: CortetsuDesign.spacingStandard
-        anchors.left: parent.left
+        anchors.left: navigation.right
+        anchors.leftMargin: navigation.visible ? CortetsuDesign.spacingStandard : 0
+        anchors.right: root.wide ? inspector.left : parent.right
+        anchors.rightMargin: root.wide ? CortetsuDesign.spacingStandard : 0
         anchors.bottom: parent.bottom
-        width: root.selected ? parent.width * 0.68 : parent.width
+        visible: root.wide || !root.inspectorOpen
         clip: true
-        cellWidth: width / Math.max(1, Math.floor(width / 280))
-        cellHeight: cellWidth
+        cellWidth: width / Math.max(1, Math.floor(width / root.cardSize))
+        cellHeight: cellWidth * 0.68
         model: root.filtered
+        activeFocusOnTab: true
+        keyNavigationEnabled: true
+        onActiveFocusChanged: if (activeFocus && currentIndex < 0 && count) currentIndex = 0
+        Keys.onReturnPressed: {
+            if (!currentItem) return;
+            root.selectEntry(currentItem.modelData);
+            if (!root.wide) {
+                root.navigationOpen = false;
+                root.inspectorOpen = true;
+            }
+        }
         // The whole card is the target: picture, title and type together.
         delegate: Item {
             id: cell
             required property var modelData
+            required property int index
             readonly property bool isStatic: modelData.source === "static"
-            readonly property bool current: isStatic && modelData.location === CortetsuWallpapers.actualCurrent
-            readonly property bool chosen: root.selected === modelData
+            readonly property bool current: isStatic
+                ? root.output.state !== "active" && modelData.location === CortetsuWallpapers.actualCurrent
+                : root.output.state === "active" && modelData.location === root.output.selection?.location
+            readonly property bool chosen: root.selectedPath === modelData.location
             width: grid.cellWidth
             height: grid.cellHeight
 
@@ -191,12 +318,12 @@ FocusScope {
                 CortetsuRoundedImage {
                     id: picture
                     anchors.fill: parent
-                    radius: 16
+                    radius: CortetsuDesign.radiusMedium
                     source: cell.modelData.preview ? "file://" + cell.modelData.preview.split("/").map(encodeURIComponent).join("/") : ""
                 }
                 Rectangle {
                     anchors.fill: parent
-                    radius: 16
+                    radius: CortetsuDesign.radiusMedium
                     visible: picture.status !== Image.Ready
                     color: CortetsuDesign.colorSurfaceHigh
                     CortetsuText { anchors.centerIn: parent; text: qsTr("Sin portada"); color: CortetsuDesign.colorOnSurfaceVariant }
@@ -207,10 +334,10 @@ FocusScope {
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
                     height: 64
-                    radius: 16
+                    radius: CortetsuDesign.radiusMedium
                     gradient: Gradient {
                         GradientStop { position: 0; color: "transparent" }
-                        GradientStop { position: 1; color: Qt.rgba(0, 0, 0, 0.78) }
+                        GradientStop { position: 1; color: CortetsuDesign.colorSurfaceHigh }
                     }
                 }
                 CortetsuText {
@@ -221,7 +348,7 @@ FocusScope {
                     text: cell.modelData.title || qsTr("Sin título")
                     textSize: CortetsuTypography.bodyPx
                     font.weight: Font.DemiBold
-                    color: "white"
+                    color: CortetsuDesign.colorOnSurface
                     elide: Text.ElideRight
                 }
                 // What it is, and a dot when it is the wallpaper now.
@@ -230,14 +357,14 @@ FocusScope {
                     y: 10
                     height: 22
                     width: kindText.implicitWidth + 16
-                    radius: 11
-                    color: Qt.rgba(0, 0, 0, 0.55)
+                    radius: height / 2
+                    color: CortetsuDesign.colorSurfaceHigh
                     CortetsuText {
                         id: kindText
                         anchors.centerIn: parent
                         text: ({ image: qsTr("Imagen"), scene: qsTr("Escena"), video: qsTr("Vídeo"), web: qsTr("Web") })[cell.modelData.type] ?? qsTr("Otro")
                         textSize: CortetsuTypography.labelSmallPx
-                        color: "white"
+                        color: CortetsuDesign.colorOnSurface
                     }
                 }
                 Rectangle {
@@ -247,14 +374,14 @@ FocusScope {
                     anchors.margins: 12
                     width: 10
                     height: 10
-                    radius: 5
+                    radius: height / 2
                     color: CortetsuDesign.colorSuccess
                 }
                 Rectangle {
                     anchors.fill: parent
-                    radius: 16
+                    radius: CortetsuDesign.radiusMedium
                     color: "transparent"
-                    border.width: cell.chosen ? 3 : cardMouse.containsMouse ? 1.5 : 0
+                    border.width: cell.chosen || (grid.activeFocus && cell.GridView.isCurrentItem) ? 3 : cardMouse.containsMouse ? 1.5 : 0
                     border.color: cell.chosen ? CortetsuDesign.colorPrimary : Qt.alpha(CortetsuDesign.colorWashi, 0.5)
                 }
                 MouseArea {
@@ -262,15 +389,20 @@ FocusScope {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.selected = cell.modelData
+                    onClicked: { grid.currentIndex = cell.index; grid.forceActiveFocus(); root.selectEntry(cell.modelData); }
                     // Double click applies: an image as the wallpaper, a Steam
                     // project on this monitor with its saved settings.
                     onDoubleClicked: {
                         if (cell.isStatic)
-                            CortetsuWallpapers.apply(cell.modelData.location);
+                            root.applyStatic(cell.modelData.location, root.monitor);
                         else {
-                            root.selected = cell.modelData;
-                            Qt.callLater(() => playback.applyWhenReady());
+                            const path = cell.modelData.location;
+                            const monitor = root.monitor;
+                            root.selectedPath = path;
+                            Qt.callLater(() => {
+                                if (playback.entry?.location === path && root.monitor === monitor)
+                                    playback.applyWhenReady();
+                            });
                         }
                     }
                 }
@@ -284,41 +416,45 @@ FocusScope {
     }
 
     Flickable {
+        id: inspector
         anchors.top: grid.top
-        anchors.left: grid.right
-        anchors.leftMargin: CortetsuDesign.spacingStandard
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        visible: !!root.selected
+        width: root.wide ? Math.min(390, root.width * 0.3) : root.width
+        visible: root.wide || root.inspectorOpen
         clip: true
         contentHeight: details.height
         Column {
             id: details
             width: parent.width
             spacing: CortetsuDesign.spacingStandard
-            CortetsuText { width: parent.width; wrapMode: Text.Wrap; text: root.selected?.title || qsTr("Sin título"); font.bold: true }
-            CortetsuText { visible: root.selected?.source !== "static"; width: parent.width; wrapMode: Text.Wrap; text: root.selected ? qsTr("Tipo: %1\nFuente: %2\nCompatibilidad: %3").arg(root.selected.type || qsTr("Desconocido")).arg(root.selected.source === "steam" ? "Steam Workshop" : qsTr("Carpeta personalizada")).arg(root.selected.compatibility === "read-error" ? qsTr("Error de lectura")
+            CortetsuSectionHeader { title: qsTr("Propiedades") }
+            CortetsuText { width: parent.width; wrapMode: Text.Wrap; text: root.selected?.title || qsTr("Selecciona un fondo"); font.bold: true }
+            CortetsuText { visible: !!root.selected && root.selected.source !== "static"; width: parent.width; wrapMode: Text.Wrap; text: root.selected ? qsTr("Tipo: %1\nFuente: %2\nCompatibilidad: %3").arg(root.selected.type || qsTr("Desconocido")).arg(root.selected.source === "steam" ? "Steam Workshop" : qsTr("Carpeta personalizada")).arg(root.selected.compatibility === "read-error" ? qsTr("Error de lectura")
                 : Orbital.inspections[root.selected.location]?.supported === true ? qsTr("Reproducible con Almamu Wayland")
                 : Orbital.inspections[root.selected.location] ? qsTr("No reproducible") : qsTr("Comprobando…")) : "" }
             CortetsuText { width: parent.width; wrapMode: Text.WrapAnywhere; text: root.selected?.location || ""; color: CortetsuDesign.colorOnSurfaceVariant }
             CortetsuText { width: parent.width; wrapMode: Text.Wrap; text: (root.selected?.errors || []).join("\n") }
             // A static image: shown large, applied as the wallpaper.
             CortetsuRoundedImage {
-                visible: root.selected?.source === "static"
+                visible: !!root.selected?.preview
                 width: parent.width
                 height: width * 9 / 16
-                radius: 14
-                source: visible ? "file://" + String(root.selected?.location ?? "").split("/").map(encodeURIComponent).join("/") : ""
+                radius: CortetsuDesign.radiusMedium
+                source: visible ? "file://" + String(root.selected?.preview ?? "").split("/").map(encodeURIComponent).join("/") : ""
             }
             CortetsuButton {
                 visible: root.selected?.source === "static"
                 active: true
                 icon: "wallpaper"
-                label: root.selected?.location === CortetsuWallpapers.actualCurrent ? qsTr("Es el fondo actual") : qsTr("Aplicar")
-                disabled: root.selected?.location === CortetsuWallpapers.actualCurrent || CortetsuWallpapers.applying
-                onClicked: CortetsuWallpapers.apply(root.selected.location)
+                label: root.selected?.location === CortetsuWallpapers.actualCurrent ? qsTr("Es el fondo estático actual") : qsTr("Aplicar imagen estática")
+                disabled: CortetsuWallpapers.applying
+                    || (root.selected?.location === CortetsuWallpapers.actualCurrent
+                        && !["active", "paused"].includes(root.output.state))
+                tooltipText: qsTr("Actualiza el fondo estático compartido y devuelve este monitor a la imagen")
+                onClicked: root.applyStatic(root.selected.location, root.monitor)
             }
-            SteamPlayback { id: playback; visible: root.selected?.source !== "static"; width: parent.width; entry: root.selected?.source !== "static" ? root.selected : null; assets: root.assets }
+            SteamPlayback { id: playback; visible: !!root.selected && root.selected.source !== "static"; width: parent.width; entry: root.selected?.source !== "static" ? root.selected : null; assets: root.assets; monitor: root.monitor }
         }
     }
 }

@@ -17,7 +17,7 @@ Column {
 
     required property var entry
     required property var assets
-    property string monitor: Quickshell.screens.length ? Quickshell.screens[0].name : ""
+    required property string monitor
     property int fps: 30
     property int volume: 15
     property bool muted: false
@@ -140,7 +140,7 @@ Column {
         Orbital.send({ op: "playlist", monitor, playlist: Object.assign({}, playlist, changes) });
     }
 
-    onMonitorChanged: loadPreferences()
+    onMonitorChanged: { applyPending = false; loadPreferences(); }
     // A pending double-click apply belongs to the card that asked for it.
     onEntryChanged: { applyPending = false; loadPreferences(); if (entry) Orbital.inspect(entry.location); }
     Component.onCompleted: Orbital.ensure()
@@ -239,23 +239,6 @@ Column {
     }
 
     // --- Monitor and actions -------------------------------------------------
-    CortetsuSectionHeader { title: qsTr("Monitor"); detail: qsTr("Cada pantalla tiene su propio fondo") }
-    Flow {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        Repeater {
-            model: Quickshell.screens
-            delegate: CortetsuButton {
-                required property var modelData
-                compact: true
-                icon: "monitor"
-                label: modelData.name
-                active: root.monitor === modelData.name
-                tooltipText: Orbital.output(modelData.name).state === "active" ? qsTr("Fondo animado activo") : qsTr("Fondo estático")
-                onClicked: root.monitor = modelData.name
-            }
-        }
-    }
     Flow {
         width: parent.width
         spacing: CortetsuDesign.spacingCompact

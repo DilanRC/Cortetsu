@@ -1,11 +1,15 @@
 # Orbital: fondos animados de Steam
 
-Estado: **IMPLEMENTADO_SIN_VERIFICAR**. La cadena completa está escrita:
-Orbital QML → catálogo Steam → supervisor Rust → renderizador Wayland de
-Almamu → ownership por monitor → reproducción o fondo estático → `orbital.json`.
-No se compiló, no se ejecutaron pruebas ni el motor, y la generación instalada
-no cambió. Nada de este documento afirma que un fondo se reproduzca: eso lo
-decide la QA de [QA_POSTERIOR.md](QA_POSTERIOR.md#orbital-reproducción-escenarios-sin-ejecutar).
+Orbital conecta la biblioteca QML y el catálogo de Steam con el supervisor
+Rust y el motor Wayland de Almamu. El supervisor conserva el estado por monitor
+y registra el último fondo confirmado en `orbital.json`. Las pruebas y sus
+condiciones están en [QA_POSTERIOR.md](QA_POSTERIOR.md).
+
+Pulsa **Super+W** para alternar el gestor. La biblioteca conserva en memoria el
+último catálogo de las carpetas configuradas y recupera búsqueda, filtros y
+selección al volver. Tras suscribirte a un proyecto en Steam o editar una
+carpeta, pulsa **Actualizar** para leer su contenido de nuevo. Cambiar la lista
+de carpetas vuelve a solicitar el catálogo automáticamente.
 
 ## Arquitectura
 
