@@ -18,6 +18,7 @@ Column {
     required property var entry
     required property var assets
     required property string monitor
+    property Item actionsParent: root
     property int fps: 30
     property int volume: 15
     property bool muted: false
@@ -267,8 +268,9 @@ Column {
         textSize: CortetsuTypography.bodySmallPx
     }
 
-    // --- Monitor and actions -------------------------------------------------
     Flow {
+        parent: root.actionsParent
+        visible: root.visible && !!root.entry
         width: parent.width
         spacing: CortetsuDesign.spacingCompact
         CortetsuButton {
@@ -287,6 +289,7 @@ Column {
             disabled: root.busy
             icon: "undo"
             label: qsTr("Restablecer cambios")
+            tooltipText: qsTr("Descarta los ajustes que todavía no se han aplicado")
             onClicked: root.loadPreferences()
         }
         CortetsuButton {
@@ -303,6 +306,11 @@ Column {
             tooltipText: Orbital.preferences.previous?.[root.monitor]?.location.split("/").pop() || ""
             onClicked: Orbital.send({ op: "restore", monitor: root.monitor })
         }
+    }
+
+    Flow {
+        width: parent.width
+        spacing: CortetsuDesign.spacingCompact
         // The scheme follows the animated wallpaper while it plays here. Off
         // the screen it would be overwritten by the static one, so only the
         // wallpaper active on this monitor offers it.
@@ -335,7 +343,7 @@ Column {
 
     // --- Playback settings ---------------------------------------------------
     CortetsuSectionHeader { title: qsTr("Reproducción"); detail: root.draftChanged
-        ? qsTr("Cambios pendientes. Aplica para guardarlos antes de cambiar de fondo o monitor.")
+        ? qsTr("Cambios pendientes")
         : qsTr("Ajustes de reproducción para este monitor") }
     CortetsuText { text: qsTr("Límite de FPS: %1").arg(root.fps); textSize: CortetsuTypography.bodySmallPx }
     CortetsuSlider { width: parent.width; from: 1; to: 144; step: 1; value: root.fps; accessibleName: qsTr("Límite de FPS"); accessibleValue: root.fps + " FPS"; onMoved: value => root.fps = Math.round(value) }
@@ -347,6 +355,7 @@ Column {
             delegate: CortetsuButton { required property int modelData; compact: true; label: modelData + " FPS"; active: root.fps === modelData; onClicked: root.fps = modelData }
         }
     }
+    CortetsuSectionHeader { title: qsTr("Audio") }
     CortetsuText { text: root.muted ? qsTr("Volumen: silenciado") : qsTr("Volumen: %1 %").arg(root.volume); textSize: CortetsuTypography.bodySmallPx }
     CortetsuSlider { width: parent.width; from: 0; to: 100; step: 1; value: root.volume; disabled: root.muted; accessibleName: qsTr("Volumen"); accessibleValue: root.volume + " %"; onMoved: value => root.volume = Math.round(value) }
     Flow {

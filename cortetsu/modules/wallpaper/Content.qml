@@ -895,8 +895,17 @@ FocusScope {
         }
     }
 
+    CortetsuText {
+        anchors.centerIn: steamLoader
+        z: 3
+        visible: root.steamLibrary && steamLoader.status === Loader.Loading
+        text: qsTr("Abriendo biblioteca…")
+        color: CortetsuDesign.colorOnSurfaceVariant
+    }
+
     Loader {
         id: steamLoader
+        asynchronous: true
         anchors.fill: panelSurface
         anchors.margins: CortetsuDesign.spacingComfortable
         z: 3

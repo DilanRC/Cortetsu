@@ -419,11 +419,20 @@ FocusScope {
         }
     }
 
+    Column {
+        id: inspectorActions
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        width: inspector.width
+        visible: inspector.visible && !!root.selected
+    }
+
     Flickable {
         id: inspector
         anchors.top: grid.top
         anchors.right: parent.right
-        anchors.bottom: parent.bottom
+        anchors.bottom: inspectorActions.visible ? inspectorActions.top : parent.bottom
+        anchors.bottomMargin: inspectorActions.visible ? CortetsuDesign.spacingStandard : 0
         width: root.wide ? Math.min(390, root.width * 0.3) : root.width
         visible: root.wide || root.inspectorOpen
         clip: true
@@ -448,6 +457,7 @@ FocusScope {
                 source: visible ? "file://" + String(root.selected?.preview ?? "").split("/").map(encodeURIComponent).join("/") : ""
             }
             CortetsuButton {
+                parent: inspectorActions
                 visible: root.selected?.source === "static"
                 active: true
                 icon: "wallpaper"
@@ -458,7 +468,7 @@ FocusScope {
                 tooltipText: qsTr("Actualiza el fondo estático compartido y devuelve este monitor a la imagen")
                 onClicked: root.applyStatic(root.selected.location, root.monitor)
             }
-            SteamPlayback { id: playback; visible: !!root.selected && root.selected.source !== "static"; width: parent.width; entry: root.selected?.source !== "static" ? root.selected : null; assets: root.assets; monitor: root.monitor }
+            SteamPlayback { id: playback; visible: !!root.selected && root.selected.source !== "static"; width: parent.width; entry: root.selected?.source !== "static" ? root.selected : null; assets: root.assets; monitor: root.monitor; actionsParent: inspectorActions }
         }
     }
 }
