@@ -541,3 +541,8 @@ cambian sin sustituir la tarjeta ni su ID en el historial. Un reemplazo
 con el mismo plazo reinicia la expiración de un aviso visible que está
 contando. La prueba usa la API D-Bus de notificaciones y el historial
 nativo sobre un bus privado.
+
+La búsqueda del centro filtra tanto las tarjetas de la sesión como las
+guardadas, dentro de la pestaña elegida. El modo privado permite buscar por
+emisor y excluye el contenido oculto de las coincidencias. El centro vacío
+conserva su tamaño compacto.

@@ -42,19 +42,19 @@ Item {
     property string filter: "all"
     // Groups the user folded, by app name.
     property var folded: ({})
-    readonly property var filteredHistory: {
-        const needle = root.query.trim().toLocaleLowerCase();
-        if (needle.length === 0)
-            return root.history;
-        // Private mode searches who sent it only: matching the hidden text
-        // would tell, through the count, what it says.
-        return root.history.filter(entry => (CortetsuConfig.notificationPrivate ? [entry.appName] : [entry.summary, entry.body, entry.appName])
-            .some(value => typeof value === "string" && value.toLocaleLowerCase().includes(needle)));
+    readonly property string needle: query.trim().toLocaleLowerCase()
+    function matchesSearch(entry: var): bool {
+        if (!root.needle) return true;
+        // A private search only matches the sender. Otherwise the result
+        // count could disclose the hidden title or body.
+        const fields = CortetsuConfig.notificationPrivate ? [entry.appName] : [entry.appName, entry.summary, entry.body];
+        return fields.some(value => typeof value === "string" && value.toLocaleLowerCase().includes(root.needle));
     }
+    readonly property var filteredHistory: root.history.filter(entry => root.matchesSearch(entry))
     // How many live notifications each app has, for its group heading.
     readonly property var groupCounts: {
         const counts = {};
-        for (const item of root.activeNotifications) {
+        for (const item of root.shownNotifications) {
             const key = item?.appName ?? "";
             counts[key] = (counts[key] ?? 0) + 1;
         }
@@ -63,10 +63,9 @@ Item {
     readonly property bool hasActive: root.activeNotifications.length > 0
     readonly property bool hasHistory: root.history.length > 0
     // "active" keeps the ones still shown as a toast; "earlier" the rest.
-    readonly property var shownNotifications: root.filter === "active"
-        ? root.activeNotifications.filter(item => item?.popup)
-        : root.filter === "earlier" ? root.activeNotifications.filter(item => !item?.popup)
-        : root.activeNotifications
+    readonly property var shownNotifications: root.activeNotifications.filter(item =>
+        (root.filter === "all" || (root.filter === "active" ? item?.popup : !item?.popup))
+        && root.matchesSearch(item))
     readonly property int onScreenCount: root.activeNotifications.filter(item => item?.popup).length
     readonly property bool showActive: root.shownNotifications.length > 0
     readonly property bool showHistory: root.hasHistory && root.filter === "all"
@@ -208,14 +207,14 @@ Item {
                 onSelected: index => root.filter = ["all", "active", "earlier"][index]
             }
 
-            // History search, once the history is long enough to need it.
+            // Search the same cards the selected tab can show.
             CortetsuSearchBar {
-                id: historySearch
+                id: noticeSearch
                 objectName: "notificationsSearch"
                 Layout.fillWidth: true
-                visible: root.showHistory && root.history.length > 8
+                visible: !root.empty
                 compact: true
-                placeholderText: qsTr("Buscar en el historial")
+                placeholderText: qsTr("Buscar notificaciones")
                 text: root.query
                 onTextChanged: root.query = text
                 Keys.onEscapePressed: event => {
@@ -238,7 +237,7 @@ Item {
                 readonly property real chrome: CortetsuDesign.spacingComfortable * 2
                     + header.implicitHeight + footer.implicitHeight + CortetsuDesign.spacingStandard * 3
                     + (filters.visible ? filters.implicitHeight + CortetsuDesign.spacingStandard : 0)
-                    + (historySearch.visible ? historySearch.implicitHeight + CortetsuDesign.spacingStandard : 0)
+                    + (noticeSearch.visible ? noticeSearch.implicitHeight + CortetsuDesign.spacingStandard : 0)
                 Layout.preferredHeight: Math.min(listColumn.implicitHeight,
                     Math.max(CortetsuDesign.rowHeight * 2, root.maxHeight - chrome))
                 contentHeight: listColumn.implicitHeight
@@ -389,7 +388,8 @@ Item {
                     }
 
                     CortetsuText {
-                        visible: root.showHistory && root.filteredHistory.length === 0 && root.query.length > 0
+                        objectName: "notificationsNoMatches"
+                        visible: !!root.needle && !root.showActive && (!root.showHistory || root.filteredHistory.length === 0)
                         width: listColumn.width
                         text: qsTr("Nada coincide con «%1»").arg(root.query)
                         textSize: CortetsuTypography.bodySmallPx

@@ -74,7 +74,7 @@ assert "onClicked: {}" not in sidebar, "interactive-looking no-op remains"
 # legible and its one control removes it through the notification owner.
 # No row may look pressable without doing something.
 history_start = sidebar.index('objectName: "notificationsHistory"')
-history_end = sidebar.index("visible: root.showHistory && root.filteredHistory.length === 0", history_start)
+history_end = sidebar.index('objectName: "notificationsNoMatches"', history_start)
 history = sidebar[history_start:history_end]
 assert "onClicked: CortetsuNotifications.dismiss(row.modelData.id)" in history, "history row lacks its remove action"
 assert all(handler not in history for handler in ("MouseArea", "TapHandler")), "history row has a pointer target without an action"

@@ -124,3 +124,20 @@ Revisión estática adicional del checkout instalado. Tampoco se ejecutó nada.
   `zwlr_foreign_toplevel_management_v1`, disponible en Hyprland.
 - **Web**: `WebBrowser/WebBrowserContext.cpp:87` fija `settings.no_sandbox = true`.
   Queda bloqueado hasta disponer de un backend aislado.
+
+### Diagnóstico de vídeo en la laptop de referencia
+
+El paquete observado fue `linux-wallpaperengine-git r643.a0ddce58-1`.
+En un vídeo 1080p con GPU integrada y `--hwdec no`, los contadores del
+descriptor DRM de Almamu confirmaron trabajo gráfico en AMD. El mismo PID
+abrió también dispositivos NVIDIA y cargó CUDA. Esa apertura no prueba
+decodificación ni composición en NVIDIA.
+
+La [implementación instalada de GLPlayer](https://github.com/Almamu/linux-wallpaperengine/blob/a0ddce58/src/WallpaperEngine/VideoPlayback/MPV/GLPlayer.cpp)
+desactiva la configuración externa de mpv y crea un contexto OpenGL de
+libmpv. Según el [manual de mpv](https://mpv.io/manual/stable/),
+el modo automático de interoperabilidad de esa salida sondea todos sus
+backends al crear el contexto. Almamu no expone el interruptor de
+interoperabilidad en su CLI. Se requiere exponer ese ajuste en el motor o
+disponer de una versión que ayude a aislarlo antes de atribuir a Cortetsu
+una corrección del sondeo.
