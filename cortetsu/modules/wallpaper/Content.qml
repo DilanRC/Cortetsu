@@ -235,7 +235,7 @@ FocusScope {
             Qt.callLater(() => grid.positionViewAtIndex(root.currentIndex, GridView.Contain));
     }
 
-    function apply(): void { applyStatic(currentPath, screen.name); }
+    function apply(): void { applyStatic(currentPath, screen?.name ?? ""); }
 
     function applyStatic(path: string, monitor: string): void {
         if (!path || applying)
