@@ -286,6 +286,8 @@ FocusScope {
         model: root.filtered
         activeFocusOnTab: true
         keyNavigationEnabled: true
+        reuseItems: true
+        cacheBuffer: cellHeight
         onActiveFocusChanged: if (activeFocus && currentIndex < 0 && count) currentIndex = 0
         Keys.onReturnPressed: {
             if (!currentItem) return;
@@ -319,6 +321,8 @@ FocusScope {
                 CortetsuRoundedImage {
                     id: picture
                     anchors.fill: parent
+                    decodeScale: Math.max(1, Math.min(3, Screen.devicePixelRatio))
+                    cache: true
                     radius: CortetsuDesign.radiusMedium
                     source: cell.modelData.preview ? "file://" + cell.modelData.preview.split("/").map(encodeURIComponent).join("/") : ""
                 }

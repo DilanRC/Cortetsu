@@ -122,3 +122,11 @@ con los 503,8 MiB de cgroup del arranque).
   mini OSD) está verificado en vivo; no se inyectan teclas en la sesión real.
 
 Nota: abrir la Workshop arranca Steam, y Steam despierta la dGPU; Orbital no.
+
+## Seguimiento del 22 de noviembre de 2026
+
+La tabla de cierre anterior documenta la revisión de aquella entrega. Para
+el atajo, el nuevo diseño de la biblioteca, Ajustes → Fondo y el arrastre
+por bordes, consulta [la QA de la sesión posterior](QA_POSTERIOR.md#seguimiento-del-22-de-noviembre-de-2026).
+Quedan pendientes la comparación visual completa con las referencias en
+los tres temas y la validación de rendimiento de todos los tipos de fondo.

@@ -492,3 +492,19 @@ cortetsu rollback && cortetsu shell restart    # ensayo de vuelta atrás
   éxito (Cosmic) con la contraseña real; música y avisos en las alas.
 - Centro de notificaciones con `showOnHover` activo: abrirlo desde el borde
   derecho a media altura; el cierre por puntero sigue la ventana, no el panel.
+
+## Seguimiento del 22 de noviembre de 2026
+
+| Área | Resultado observado |
+| --- | --- |
+| Atajo | Pulsaciones sintetizadas en Hyprland real. Super+W abrió el gestor, Escape lo cerró y Super+Shift+W lo dejó cerrado. IPC confirmó cada transición. |
+| Biblioteca | Búsqueda y selección con teclado y ratón en eDP-1. Se observó la portada del elemento y se comprobó que el fondo aplicado no cambió al seleccionarlo. |
+| Catálogo | 13 ejecuciones nativas sobre 153 proyectos, 168 399 bytes, 0 errores. Mediana inicial 56,79 ms, rango 50,26–60,31 ms. La reapertura reutiliza el último catálogo de las mismas carpetas. |
+| Apertura | Diez reaperturas por revisión. En la primera iteración, el tiempo desde entrada hasta estado abierto por IPC pasó de mediana 149,6 ms (133,1–285,4) a 243,5 ms (231,8–352,9). La consulta incluye entrega de entrada y sondeo. No mide la primera portada ni el primer clic aceptado. |
+| Aplicación | Una reproducción del proyecto guardado en eDP-1 alcanzó activo con revelado a los 4,10 s observados por IPC. HDMI-A-1 seguía detenido. Se detuvo desde Ajustes y se comprobó el regreso al fondo estático y la igualdad de las preferencias de Orbital. |
+| Reproducción | El proceso del motor usó 7,5 % de un núcleo y 242 780 KiB de RSS en una muestra de 4 s. La configuración era 144 FPS. La medición carece de línea base y no mide los FPS entregados. |
+| Hub | Gestos de arrastre por los cuatro bordes y comprobación de persistencia/cancelación. La primera prueba lateral ocupaba casi todo el alto. El límite del carril de aplicaciones deja espacio de desplazamiento cuando el Hub se coloca libremente. |
+| Ajustes | El escenario Wi-Fi pasó 74 comprobaciones aisladas. No se reprodujo localmente el límite de altura de CI. La suite completa local también recorrió el host bajo Weston. |
+| Otras superficies | Las pruebas aisladas de Launcher, controles del Hub, centro rápido, historial, tarjetas de aviso y estados del bloqueo pasaron. La revisión visual y de interacción de todos los temas, tamaños y variantes sigue pendiente. |
+
+Las mediciones y las capturas originales permanecen en el registro local de ejecución, bajo `~/.local/state/cortetsu/cierre-orbital-20261122/`. La comparación visual por varianza de píxeles quedó como dato exploratorio, porque el rediseño desplaza las celdas y el umbral también puede activarse con contenido ajeno a la portada. Faltan una medición comparable de primera apertura, límites de aplicación por tipo de proyecto y tiempos de fotograma. Usar las cifras de esta sesión como observaciones, no como certificación de fluidez.

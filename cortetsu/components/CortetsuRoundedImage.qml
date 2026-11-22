@@ -7,6 +7,8 @@ Item {
     id: root
     property alias source: image.source
     property real radius: 0
+    property real decodeScale: 2
+    property bool cache: false
     readonly property alias status: image.status
 
     Image {
@@ -14,10 +16,10 @@ Item {
         anchors.fill: parent
         visible: false
         asynchronous: true
-        cache: false
+        cache: root.cache
         fillMode: Image.PreserveAspectCrop
-        sourceSize.width: Math.ceil(root.width * 2)
-        sourceSize.height: Math.ceil(root.height * 2)
+        sourceSize.width: Math.ceil(root.width * root.decodeScale)
+        sourceSize.height: Math.ceil(root.height * root.decodeScale)
     }
 
     Rectangle {

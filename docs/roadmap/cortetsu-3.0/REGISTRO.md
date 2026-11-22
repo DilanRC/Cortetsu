@@ -462,3 +462,11 @@ Detalle, requisitos y evidencias en
   `orbital_session.rs`); `cortetsu-background` en `bottom` sin otros clientes
   en esa capa en la sesión real.
 - Gate: `cortetsu test` en verde.
+
+## 22 de noviembre de 2026 — seguimiento de Orbital
+
+- Sesión real CachyOS, Hyprland 0.57.2, Quickshell 0.3.2 y Qt 6.12.0. Panel eDP 1920×1080 a 144 Hz y HDMI 1920×1080 a 60 Hz. El checkout y el remoto partían de `0bfffd0d`; el shell ejecutaba `0697a43f` en la generación `20261122-001345-728475`. La migración ARCH mencionada no apareció bajo el directorio personal.
+- Super+W alterna el gestor de fondos en la pantalla activa. El gestor conserva catálogo y vista al reabrir. Ajustes → Fondo usa el estado del supervisor para el monitor seleccionado y etiqueta la portada de un proyecto animado.
+- El Hub guarda una posición relativa sobre cualquiera de los cuatro bordes. Los ocho anclajes y las distancias de esquina de configuraciones anteriores siguen disponibles.
+- Se registraron las consultas de sesión del bloqueo en el inventario de arranque. La enumeración utiliza argv estructurado y la capacidad del gestor de sesiones se sigue confirmando mediante D-Bus.
+- Evidencia y alcance de esta entrega en [QA_POSTERIOR.md](QA_POSTERIOR.md#seguimiento-del-22-de-noviembre-de-2026).
