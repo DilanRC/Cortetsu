@@ -57,6 +57,18 @@ FocusScope {
         return matching;
     }
 
+    function previewUrl(path: string): string {
+        if (!path) return "";
+        const encoded = path.split("/").map(encodeURIComponent).join("/");
+        return `file://${encoded}?v=${Orbital.libraryPreviewRevision}`;
+    }
+
+    function refresh(): void {
+        Orbital.libraryPreviewRevision++;
+        CortetsuWallpapers.reload();
+        root.reload();
+    }
+
     function focusSearch(): void { search.forceActiveFocus(); }
 
     function selectEntry(entry: var): void {
@@ -157,7 +169,7 @@ FocusScope {
             placeholderText: qsTr("Buscar fondos")
             onTextChanged: root.query = text
         }
-        CortetsuButton { compact: true; label: qsTr("Actualizar"); icon: "refresh"; disabled: scan.running; onClicked: { CortetsuWallpapers.reload(); root.reload(); } }
+        CortetsuButton { compact: true; label: qsTr("Actualizar"); icon: "refresh"; disabled: scan.running; onClicked: root.refresh() }
         CortetsuButton { visible: !root.wide; compact: true; icon: "filter_list"; tooltipText: qsTr("Filtros y carpetas"); active: root.navigationOpen; onClicked: { root.navigationOpen = !root.navigationOpen; root.inspectorOpen = false; } }
         CortetsuButton { visible: !root.wide && !!root.selected; compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; if (root.inspectorOpen) inspector.forceActiveFocus(); else grid.forceActiveFocus(); } }
         // The Workshop itself lives in Steam: it opens there, where
@@ -329,7 +341,8 @@ FocusScope {
                     anchors.fill: parent
                     decodeScale: Math.max(1, Math.min(3, Screen.devicePixelRatio))
                     radius: CortetsuDesign.radiusMedium
-                    source: cell.modelData.preview ? "file://" + cell.modelData.preview.split("/").map(encodeURIComponent).join("/") : ""
+                    cache: true
+                    source: root.previewUrl(cell.modelData.preview ?? "")
                 }
                 Rectangle {
                     anchors.fill: parent
@@ -460,7 +473,7 @@ FocusScope {
                 width: parent.width
                 height: width * 9 / 16
                 radius: CortetsuDesign.radiusMedium
-                source: visible ? "file://" + String(root.selected?.preview ?? "").split("/").map(encodeURIComponent).join("/") : ""
+                source: visible ? root.previewUrl(root.selected?.preview ?? "") : ""
             }
             CortetsuButton {
                 parent: inspectorActions

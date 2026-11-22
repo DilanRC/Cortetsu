@@ -17,6 +17,7 @@ Singleton {
     property var backends: []
     property var libraryCatalog: null
     property var libraryView: ({})
+    property int libraryPreviewRevision: 0
     // location -> verdict from the backend: {supported, capabilities | code, message}
     property var inspections: ({})
     property string error: ""

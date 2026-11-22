@@ -11,6 +11,14 @@ selección al volver. Tras suscribirte a un proyecto en Steam o editar una
 carpeta, pulsa **Actualizar** para leer su contenido de nuevo. Cambiar la lista
 de carpetas vuelve a solicitar el catálogo automáticamente.
 
+La galería guarda el desplazamiento respecto al origen de la cuadrícula.
+Al reabrir, lo recupera una vez calculado el contenido. Las miniaturas usan
+la caché de imágenes de Qt y un tamaño de decodificación acorde con el
+monitor. **Actualizar** cambia la clave de las portadas, incluso si el
+archivo nuevo conservó su ruta. Los controles de reproducción se crean al
+seleccionar un proyecto animado. Escape cierra la biblioteca en la vista
+principal y en un panel estrecho vuelve primero a la galería.
+
 ## Arquitectura
 
 | Pieza | Archivo | Responsabilidad |
