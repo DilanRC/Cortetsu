@@ -43,10 +43,11 @@ RowLayout {
         root.handBackFocus();
     }
 
-    // Installed sessions, read once from their desktop files.
+    // startup inventory: cortetsu:lock-sessions (on demand, while locked)
     Process {
+        id: installedSessions
         running: true
-        command: ["find", "/usr/share/wayland-sessions", "/usr/share/xsessions",
+        command: ["find", "-H", "/usr/share/wayland-sessions", "/usr/share/xsessions",
             "-maxdepth", "1", "-name", "*.desktop", "-exec", "awk",
             "FNR == 1 { entry = 0 } /^\\[/ { entry = ($0 == \"[Desktop Entry]\") } entry && /^Name=/ { print substr($0, 6); entry = 0 }",
             "{}", "+"]
@@ -57,8 +58,9 @@ RowLayout {
             }
         }
     }
-    // The display manager can show its greeter while this session stays.
+    // startup inventory: cortetsu:lock-can-switch (on demand, while locked)
     Process {
+        id: sessionSwitchCapability
         running: true
         command: ["busctl", "--system", "get-property", "org.freedesktop.DisplayManager",
             "/org/freedesktop/DisplayManager/Seat0", "org.freedesktop.DisplayManager.Seat", "CanSwitch"]

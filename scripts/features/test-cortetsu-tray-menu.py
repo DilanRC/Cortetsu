@@ -42,12 +42,12 @@ assert "stack.push(menuComponent, { handle: entry, subMenu: true })" in source
 assert "BottomHubTray.nextSelectable" in source
 assert "BottomHubTray.indexOfEntry" in source
 assert "activeFocusOnTab: enabled" in source
-assert "focused: activeFocus" in source
-assert "outlined: activeFocus" in source
+assert "focused: keyboardRow" in source
+assert "index === menu.focusedIndex" in source and "root.popouts?.keyboardHeld" in source
+assert "outlined: keyboardRow" in source
 assert "menuMaxWidth: 220" in source
 assert "TextMetrics" in source and "Text.ElideRight" in source
 assert "property real naturalWidth" in source
-assert "outlined: activeFocus" in source
 assert "implicitSize: 16" in source
 assert "modelData?.icon ?? \"\"" in source
 assert "modelData?.text ?? \"\"" in source

@@ -21,7 +21,7 @@ criteria = {
     "typed menu delegates": "required property QsMenuEntry modelData" in source,
     "shared popup surface": "CortetsuPopupSurface" in source,
     "content-fit width cap": all(token in source for token in ("menuMaxWidth: 220", "fittedWidth", "naturalWidth", "TextMetrics")),
-    "flat focusable rows with game icons": all(token in source for token in ("radiusValue: 0", "outlined: activeFocus", "implicitSize: 16")),
+    "flat focusable rows with game icons": all(token in source for token in ("radiusValue: 0", "outlined: keyboardRow", "implicitSize: 16")),
     "async DBus entries are null-safe": all(token in source for token in ("modelData?.icon", "modelData?.text", "modelData?.hasChildren")),
     "single visible panel": "PanelBg" not in source,
     "keyboard navigation preserved": all(token in source for token in ("Keys.onPressed", "Qt.Key_Right", "Qt.Key_Left", "Qt.Key_Escape")),

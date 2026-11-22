@@ -365,6 +365,39 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:lock-sessions",
+    "name": "Installed login sessions",
+    "source": "modules/lock/LockSessionControls.qml",
+    "qmlId": "installedSessions",
+    "startupPhase": "on-demand",
+    "condition": "Mientras se muestran los controles de sesión del bloqueo",
+    "command": [
+      "find",
+      "-H",
+      "/usr/share/wayland-sessions",
+      "/usr/share/xsessions"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:lock-can-switch",
+    "name": "Display manager switch capability",
+    "source": "modules/lock/LockSessionControls.qml",
+    "qmlId": "sessionSwitchCapability",
+    "startupPhase": "on-demand",
+    "condition": "Mientras se muestran los controles de sesión del bloqueo",
+    "command": [
+      "busctl",
+      "--system",
+      "get-property",
+      "org.freedesktop.DisplayManager",
+      "/org/freedesktop/DisplayManager/Seat0",
+      "org.freedesktop.DisplayManager.Seat",
+      "CanSwitch"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:launcher-scheme-list",
     "name": "Scheme list query",
     "source": "modules/launcher/services/Schemes.qml",
