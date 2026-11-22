@@ -8,7 +8,6 @@ Item {
     property alias source: image.source
     property real radius: 0
     property real decodeScale: 2
-    property bool cache: false
     readonly property alias status: image.status
 
     Image {
@@ -16,7 +15,7 @@ Item {
         anchors.fill: parent
         visible: false
         asynchronous: true
-        cache: root.cache
+        cache: false
         fillMode: Image.PreserveAspectCrop
         sourceSize.width: Math.ceil(root.width * root.decodeScale)
         sourceSize.height: Math.ceil(root.height * root.decodeScale)

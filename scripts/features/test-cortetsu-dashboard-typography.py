@@ -29,7 +29,7 @@ zones = dashboard + focus + (ROOT / "cortetsu/modules/dashboard/Today.qml").read
 for role in ("inkHeroPx", "inkDisplayPx", "inkTitlePx", "inkLinePx"):
     assert f"var {role} =" in typography, role
     assert f"CortetsuTypography.{role}" in zones, role
-assert not re.search(r"Typography\.\w+Px[ \t]*(?:[+*-]|/(?!/))", zones), "a size computed from a role"
+assert not re.search(r"Typography\.\w+Px\s*(?:[+*-]|/(?![/*]))", zones), "a size computed from a role"
 assert not re.search(r"textSize:\s*[\w.]*size\s*\*", zones), "a text size scaled from a box"
 
 # Gauges are one size with one figure size; a zone cannot pass its own.

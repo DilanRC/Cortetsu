@@ -296,7 +296,8 @@ Item {
         items: root.dockItems
         delegateModel: root.dockDelegateModel
         maxWidth: root.position < 0 ? root.appRailMaxWidth : Math.min(root.appRailMaxWidth,
-            Math.max(root.thickness, root.length - root.edgeGap * 2 - root.modeLength - root.systemLength
+            Math.max(root.thickness + CortetsuDesign.spacingStandard,
+                root.length - root.edgeGap * 2 - root.modeLength - root.systemLength
                 - root.gap * 2 - HubAnchor.dragTravel(root.length)))
         onActivateRequested: key => root.appActivateRequested(key)
         onTogglePinnedRequested: key => root.appTogglePinnedRequested(key)

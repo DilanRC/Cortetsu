@@ -92,23 +92,49 @@ Column {
             return qsTr("Es una imagen: aplícala desde la biblioteca estática para conservar la paleta de colores.");
         return (verdict.code === "invalid" ? qsTr("Proyecto incompleto: ") : qsTr("Incompatible: ")) + verdict.message;
     }
-    function loadPreferences(): void {
-        const s = Orbital.preferences.monitors?.[monitor];
-        fps = s?.fps || 30;
-        volume = s?.volume ?? 15;
-        muted = s?.muted || false;
-        scaling = s?.scaling || "fill";
-        gpu = s?.gpu || "integrated";
-        battery = s?.pauseOnBattery ?? true;
-        fullscreen = s?.pauseFullscreen ?? true;
-        restore = s?.restoreOnStart ?? true;
-        values = s && entry && s.location === entry.location ? (s.properties || {}) : ({});
+    readonly property var savedDraft: {
+        const saved = Orbital.preferences.monitors?.[root.monitor];
+        return {
+            fps: saved?.fps || 30, volume: saved?.volume ?? 15, muted: saved?.muted ?? false,
+            scaling: saved?.scaling || "fill", gpu: saved?.gpu || "integrated",
+            pauseOnBattery: saved?.pauseOnBattery ?? true, pauseFullscreen: saved?.pauseFullscreen ?? true,
+            restoreOnStart: saved?.restoreOnStart ?? true,
+            properties: saved?.location === root.entry?.location ? saved?.properties || {} : {}
+        };
     }
-    readonly property bool canApply: Orbital.available && root.supported && root.engineReady && !root.busy && !!root.monitor && root.assets.length > 0
+    readonly property var draft: ({
+        fps, volume, muted, scaling, gpu, properties: values,
+        pauseOnBattery: battery, pauseFullscreen: fullscreen, restoreOnStart: restore
+    })
+    readonly property bool draftChanged: Object.keys(draft).some(key => {
+        if (key !== "properties") return draft[key] !== savedDraft[key];
+        const saved = savedDraft.properties;
+        const current = draft.properties;
+        return Object.keys(saved).length !== Object.keys(current).length
+            || Object.keys(current).some(name => current[name] !== saved[name]);
+    })
+    readonly property bool unchangedActive: showsThis && phase === "active" && !draftChanged
+
+    function loadPreferences(): void {
+        const saved = savedDraft;
+        fps = saved.fps;
+        volume = saved.volume;
+        muted = saved.muted;
+        scaling = saved.scaling;
+        gpu = saved.gpu;
+        battery = saved.pauseOnBattery;
+        fullscreen = saved.pauseFullscreen;
+        restore = saved.restoreOnStart;
+        values = saved.properties;
+    }
+    readonly property bool canApply: Orbital.available && root.supported && root.engineReady && !root.busy
+        && !root.unchangedActive && !!root.monitor && root.assets.length > 0
     // A double click in the library asks for this: apply as soon as the
     // project is known to play (its inspection may still be on its way).
     property bool applyPending: false
     function applyWhenReady(): void {
+        if (root.busy || root.unchangedActive)
+            return;
         root.applyPending = true;
         root.tryPendingApply();
     }
@@ -128,8 +154,7 @@ Column {
     onVerdictChanged: tryPendingApply()
 
     function selection(): var {
-        return { location: entry.location, backend: "almamu-wayland", assets: assets[0] || "", fps, volume, muted,
-            scaling, gpu, properties: values, pauseOnBattery: battery, pauseFullscreen: fullscreen, restoreOnStart: restore };
+        return Object.assign({ location: entry.location, backend: "almamu-wayland", assets: assets[0] || "" }, draft);
     }
     function setValue(key: string, value: var): void {
         const next = Object.assign({}, values);
@@ -245,11 +270,20 @@ Column {
         CortetsuButton {
             objectName: "orbitalApply"
             icon: root.busy ? "hourglass_top" : "play_arrow"
-            label: root.busy ? root.phaseLabels[root.phase] + "…" : root.showsThis && root.phase === "active" ? qsTr("Aplicar cambios") : qsTr("Aplicar")
+            label: root.busy ? root.phaseLabels[root.phase] + "…"
+                : root.unchangedActive ? qsTr("Aplicado")
+                : root.showsThis && root.phase === "active" ? qsTr("Aplicar cambios") : qsTr("Aplicar")
             active: true
-            disabled: !Orbital.available || !root.supported || !root.engineReady || root.busy || !root.monitor || !root.assets.length
+            disabled: !root.canApply
             tooltipText: !root.assets.length ? qsTr("No se encontraron los assets de Wallpaper Engine en Steam") : ""
             onClicked: Orbital.apply(root.monitor, root.selection())
+        }
+        CortetsuButton {
+            visible: root.draftChanged
+            disabled: root.busy
+            icon: "undo"
+            label: qsTr("Restablecer cambios")
+            onClicked: root.loadPreferences()
         }
         CortetsuButton {
             icon: "stop"
@@ -296,7 +330,9 @@ Column {
     }
 
     // --- Playback settings ---------------------------------------------------
-    CortetsuSectionHeader { title: qsTr("Reproducción"); detail: qsTr("Se aplican al pulsar Aplicar; el motor se reinicia solo en este monitor") }
+    CortetsuSectionHeader { title: qsTr("Reproducción"); detail: root.draftChanged
+        ? qsTr("Cambios pendientes. Aplica para guardarlos antes de cambiar de fondo o monitor.")
+        : qsTr("Ajustes de reproducción para este monitor") }
     CortetsuText { text: qsTr("Límite de FPS: %1").arg(root.fps); textSize: CortetsuTypography.bodySmallPx }
     CortetsuSlider { width: parent.width; from: 1; to: 144; step: 1; value: root.fps; accessibleName: qsTr("Límite de FPS"); accessibleValue: root.fps + " FPS"; onMoved: value => root.fps = Math.round(value) }
     Flow {

@@ -322,7 +322,6 @@ FocusScope {
                     id: picture
                     anchors.fill: parent
                     decodeScale: Math.max(1, Math.min(3, Screen.devicePixelRatio))
-                    cache: true
                     radius: CortetsuDesign.radiusMedium
                     source: cell.modelData.preview ? "file://" + cell.modelData.preview.split("/").map(encodeURIComponent).join("/") : ""
                 }
