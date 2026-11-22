@@ -46,9 +46,15 @@ RowLayout {
     // Installed sessions, read once from their desktop files.
     Process {
         running: true
-        command: ["sh", "-c", "grep -h -m1 '^Name=' /usr/share/wayland-sessions/*.desktop /usr/share/xsessions/*.desktop 2>/dev/null | cut -d= -f2- | sort -u"]
+        command: ["find", "/usr/share/wayland-sessions", "/usr/share/xsessions",
+            "-maxdepth", "1", "-name", "*.desktop", "-exec", "awk",
+            "FNR == 1 { entry = 0 } /^\\[/ { entry = ($0 == \"[Desktop Entry]\") } entry && /^Name=/ { print substr($0, 6); entry = 0 }",
+            "{}", "+"]
         stdout: StdioCollector {
-            onStreamFinished: root.sessions = text.split("\n").map(s => s.trim()).filter(s => s.length > 0)
+            onStreamFinished: {
+                const names = text.split("\n").map(name => name.trim()).filter(name => name.length > 0);
+                root.sessions = [...new Set(names)].sort((a, b) => a.localeCompare(b));
+            }
         }
     }
     // The display manager can show its greeter while this session stays.

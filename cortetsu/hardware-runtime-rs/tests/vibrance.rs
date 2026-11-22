@@ -128,4 +128,3 @@ fn vibrance_rejects_bad_values_and_keeps_the_profile_when_hyprland_refuses() {
     assert!(!unread.status.success());
     assert_eq!(fs::read(&stable).unwrap(), accepted);
 }
-

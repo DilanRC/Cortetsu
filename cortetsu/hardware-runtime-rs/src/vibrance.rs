@@ -119,7 +119,10 @@ fn resolve(profile: &Map<String, Value>) -> Result<Vec<Output>> {
         .into_iter()
         .map(|(id, name)| Output {
             id,
-            value: profile.get(&name).and_then(Value::as_i64).unwrap_or(DEFAULT),
+            value: profile
+                .get(&name)
+                .and_then(Value::as_i64)
+                .unwrap_or(DEFAULT),
             name,
         })
         .collect())
@@ -128,12 +131,7 @@ fn resolve(profile: &Map<String, Value>) -> Result<Vec<Output>> {
 // content hash: setting a new path is what makes Hyprland recompile.
 fn apply(p: &Map<String, Value>) -> Result<Value> {
     let outputs = resolve(p)?;
-    let source = render(
-        &outputs
-            .iter()
-            .map(|o| (o.id, o.value))
-            .collect::<Vec<_>>(),
-    );
+    let source = render(&outputs.iter().map(|o| (o.id, o.value)).collect::<Vec<_>>());
     let hash = format!("{:x}", Sha256::digest(source.as_bytes()));
     let live = directory().join(format!("screen-shader-{}.glsl", &hash[..12]));
     // The stable copy is written only once Hyprland took the shader: a
@@ -162,9 +160,7 @@ fn apply(p: &Map<String, Value>) -> Result<Value> {
             let _ = fs::remove_file(old);
         }
     }
-    Ok(
-        json!({"ok":true,"shader":live,"stableError":stable_error,"outputs":outputs}),
-    )
+    Ok(json!({"ok":true,"shader":live,"stableError":stable_error,"outputs":outputs}))
 }
 fn value(raw: &str) -> Result<i64> {
     raw.parse::<i64>()
