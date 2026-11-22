@@ -64,8 +64,9 @@ ShellRoot {
                 property string body: "%LONG%"
                 property var actions: []
                 property bool interactionActive: false
-                function lock(item) {}
-                function unlock(item) {}
+                property int locks: 0
+                function lock(item) { locks++ }
+                function unlock(item) { locks-- }
                 function close() { closed = true; }
             }`, root);
         note.hints = hints;
@@ -154,7 +155,15 @@ ShellRoot {
             grab(surface.contentItem, "private");
             return true;
         },
-        () => root.pendingGrabs === 0
+        () => root.pendingGrabs === 0,
+        () => {
+            const previous = message.modelData;
+            const replacement = root.fake(1, {}, "", "Otra coincidencia");
+            message.modelData = replacement;
+            verify(previous.locks === 0 && replacement.locks === 1,
+                "reusing a card at the same index transfers its notification lock");
+            return true;
+        }
     ]
 
     Timer {
@@ -193,7 +202,7 @@ Singleton {
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "NOTICE_RUNTIME_PASS 21" in output, output
+    assert "NOTICE_RUNTIME_PASS 22" in output, output
     for marker in ("NOTICE_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 

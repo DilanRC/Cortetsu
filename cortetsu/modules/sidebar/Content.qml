@@ -44,6 +44,7 @@ Item {
     property var folded: ({})
     readonly property string needle: query.trim().toLocaleLowerCase()
     function matchesSearch(entry: var): bool {
+        if (!entry) return false;
         if (!root.needle) return true;
         // A private search only matches the sender. Otherwise the result
         // count could disclose the hidden title or body.

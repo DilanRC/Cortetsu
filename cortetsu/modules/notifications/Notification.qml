@@ -43,9 +43,24 @@ CortetsuSurface {
     readonly property bool showPicture: !hidden && imagePath.length > 0
     readonly property real nonAnimHeight: contentLayout.implicitHeight + CortetsuDesign.spacingComfortable * 2
 
+    property var lockedData: null
+    property bool readyToLock: false
+
     function syncInteraction(): void {
-        if (root.hasModelData)
-            root.modelData.interactionActive = root.hovered || root.activeFocus;
+        if (root.lockedData)
+            root.lockedData.interactionActive = root.hovered || root.activeFocus;
+    }
+
+    function lockFor(next: var): void {
+        const previous = root.lockedData;
+        if (previous === next) return;
+        root.lockedData = next;
+        if (next) next.lock(root);
+        if (previous) {
+            previous.interactionActive = false;
+            previous.unlock(root);
+        }
+        root.syncInteraction();
     }
 
     implicitHeight: nonAnimHeight
@@ -87,17 +102,14 @@ CortetsuSurface {
     onHoveredChanged: root.syncInteraction()
     onActiveFocusChanged: root.syncInteraction()
 
+    onModelDataChanged: if (root.readyToLock) root.lockFor(root.modelData ?? null)
     Component.onCompleted: {
-        if (root.hasModelData) {
-            root.modelData.lock(root);
-            root.syncInteraction();
-        }
+        root.readyToLock = true;
+        root.lockFor(root.modelData ?? null);
     }
     Component.onDestruction: {
-        if (root.hasModelData) {
-            root.modelData.interactionActive = false;
-            root.modelData.unlock(root);
-        }
+        root.readyToLock = false;
+        root.lockFor(null);
     }
 
     // The card and its action row are one hover island. A child action can
