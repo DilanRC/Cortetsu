@@ -76,16 +76,34 @@ QtObject {
             dismissAndRemove();
     }
 
-    Component.onCompleted: {
-        if (!notification) return;
-        notificationId = notification.id; summary = notification.summary; body = notification.body;
-        appIcon = notification.appIcon; appName = notification.appName; image = notification.image;
-        hints = notification.hints;
-        expireTimeout = NotificationModel.popupTimeout(notification.expireTimeout,
+    readonly property var liveContent: notification ? ({
+        sentTimeout: notification.expireTimeout,
+        fields: {
+            summary: notification.summary, body: notification.body,
+            appIcon: notification.appIcon, appName: notification.appName, image: notification.image,
+            hints: notification.hints, urgency: notification.urgency,
+            resident: notification.resident, hasActionIcons: notification.hasActionIcons,
+            actions: notification.actions.map(action => ({
+                identifier: action.identifier, text: action.text, invoke: () => action.invoke()
+            }))
+        }
+    }) : null
+
+    function refreshLiveContent(): void {
+        if (root.closed || !root.liveContent) return;
+        Object.assign(root, root.liveContent.fields);
+        root.expireTimeout = NotificationModel.popupTimeout(root.liveContent.sentTimeout,
             CortetsuConfig.notificationDefaultExpireTimeout, CortetsuConfig.notificationExpire,
             Notifs.hasFullscreen() ? CortetsuConfig.notificationFullscreenExpireTimeout : undefined);
-        urgency = notification.urgency;
-        resident = notification.resident; hasActionIcons = notification.hasActionIcons;
-        actions = notification.actions.map(action => ({identifier: action.identifier, text: action.text, invoke: () => action.invoke()}));
+        if (timer.running) timer.restart();
+        Notifs.refreshCollections();
+    }
+
+    onLiveContentChanged: if (notificationId && liveContent) Qt.callLater(root.refreshLiveContent)
+
+    Component.onCompleted: {
+        if (!notification) return;
+        notificationId = notification.id;
+        refreshLiveContent();
     }
 }

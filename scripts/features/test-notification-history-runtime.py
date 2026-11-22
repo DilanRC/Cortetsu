@@ -182,11 +182,14 @@ def main() -> int:
                 def snapshot():
                     return json.loads(history.read_text()) if history.exists() else []
 
-                def notify(summary, timeout="0"):
+                def notify(summary, timeout="0", replaces=None):
                     # timeout=None sends the client default, expire_timeout -1.
                     flags = [] if timeout is None else ["-t", timeout]
-                    subprocess.run(["notify-send", "-a", "Prueba", *flags, summary, "cuerpo"],
-                        env=env, check=True, timeout=4, capture_output=True)
+                    if replaces is not None:
+                        flags += ["--replace-id", str(replaces)]
+                    result = subprocess.run(["notify-send", "--print-id", "-a", "Prueba", *flags, summary, "cuerpo"],
+                        env=env, check=True, timeout=4, capture_output=True, text=True)
+                    return int(result.stdout)
 
                 def cli(*args):
                     return subprocess.run([str(native), *args], env=env, check=True, timeout=4,
@@ -212,9 +215,13 @@ def main() -> int:
 
                 start()
                 assert json.loads(status.read_text())["dnd"] is False
-                notify("Uno")
+                live_id = notify("Uno provisional")
                 notify("Dos")
+                expect_live(["Uno provisional", "Dos"])
+                old = next(entry for entry in snapshot() if entry["summary"] == "Uno provisional")
+                assert notify("Uno", replaces=live_id) == live_id
                 expect_live(["Uno", "Dos"])
+                assert next(entry for entry in snapshot() if entry["summary"] == "Uno")["id"] == old["id"]
                 first = next(entry for entry in snapshot() if entry["summary"] == "Uno")
                 assert {"id", "summary", "body", "appName", "time"} <= first.keys()
 
@@ -280,6 +287,14 @@ def main() -> int:
                 assert "Breve" in ipc()["live"], "an expired popup stays in the history"
                 wait_for(lambda: (s := ipc()) and "Breve" in s["facadeSummaries"] and not s["writing"]
                     and "Breve" in [entry["summary"] for entry in snapshot()], "expired popup persisted in history")
+                timed = notify("Temporizada", "2200")
+                wait_for(lambda: (s := ipc()) and "Temporizada" in s["popups"], "timed popup shown")
+                time.sleep(1.15)
+                assert notify("Renovada", "2200", timed) == timed
+                wait_for(lambda: (s := ipc()) and "Renovada" in s["popups"], "replacement remains a popup")
+                time.sleep(1.2)
+                assert "Renovada" in ipc()["popups"], "equal-timeout replacement must outlive the old deadline"
+                wait_for(lambda: (s := ipc()) and "Renovada" not in s["popups"], "replacement eventually expires")
                 log.flush()
                 output = (base / "qs.log").read_text()
                 assert "ReferenceError" not in output and "TypeError" not in output, output

@@ -534,3 +534,10 @@ anclaje. Un porcentaje visible puede separar el botón de la campana. La
 bandeja probó desaparición, reaparición, teclado y submenús en el compositor
 anidado. Una notificación privada muestra un icono genérico y oculta
 controles multimedia, progreso y acciones cuyo texto proviene del emisor.
+
+El emisor de prueba del centro sustituyó una transferencia que seguía
+mostrando el progreso inicial. La corrección sincroniza los campos que
+cambian sin sustituir la tarjeta ni su ID en el historial. Un reemplazo
+con el mismo plazo reinicia la expiración de un aviso visible que está
+contando. La prueba usa la API D-Bus de notificaciones y el historial
+nativo sobre un bus privado.
