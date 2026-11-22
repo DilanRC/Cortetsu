@@ -70,18 +70,24 @@ FocusScope {
         scan.running = true;
     }
 
+    function restoreScroll(): void {
+        grid.forceLayout();
+        const travel = Math.max(0, grid.contentHeight - grid.height);
+        grid.contentY = grid.originY + Math.max(0, Math.min(Orbital.libraryView.scroll ?? 0, travel));
+    }
+
     Component.onCompleted: {
         root.ready = true;
         Orbital.ensure();
         if (!root.catalog) root.reload();
         root.focusSearch();
-        if (root.catalog) grid.contentY = Math.min(Orbital.libraryView.scroll ?? 0, Math.max(0, grid.contentHeight - grid.height));
+        if (root.catalog) Qt.callLater(root.restoreScroll);
     }
     Component.onDestruction: {
         Orbital.libraryView = {
             query: root.query, kind: root.kind, collection: root.collection,
             favoritesOnly: root.favoritesOnly, selection: root.selectedPath,
-            scroll: grid.contentY, cardSize: root.cardSize, sortByTitle: root.sortByTitle
+            scroll: Math.max(0, grid.contentY - grid.originY), cardSize: root.cardSize, sortByTitle: root.sortByTitle
         };
     }
     onRootsKeyChanged: if (root.ready && !root.catalog) root.reload()
@@ -91,7 +97,7 @@ FocusScope {
             root.navigationOpen = false;
             grid.forceActiveFocus();
         } else {
-            root.back();
+            root.closeRequested();
         }
     }
     Keys.onPressed: event => {
@@ -404,8 +410,8 @@ FocusScope {
                             const monitor = root.monitor;
                             root.selectedPath = path;
                             Qt.callLater(() => {
-                                if (playback.entry?.location === path && root.monitor === monitor)
-                                    playback.applyWhenReady();
+                                if (playback.item?.entry?.location === path && root.monitor === monitor)
+                                    playback.item.applyWhenReady();
                             });
                         }
                     }
@@ -468,7 +474,18 @@ FocusScope {
                 tooltipText: qsTr("Actualiza el fondo estático compartido y devuelve este monitor a la imagen")
                 onClicked: root.applyStatic(root.selected.location, root.monitor)
             }
-            SteamPlayback { id: playback; visible: !!root.selected && root.selected.source !== "static"; width: parent.width; entry: root.selected?.source !== "static" ? root.selected : null; assets: root.assets; monitor: root.monitor; actionsParent: inspectorActions }
+            Loader {
+                id: playback
+                width: parent.width
+                active: !!root.selected && root.selected.source !== "static"
+                visible: active
+                sourceComponent: SteamPlayback {
+                    entry: root.selected
+                    assets: root.assets
+                    monitor: root.monitor
+                    actionsParent: inspectorActions
+                }
+            }
         }
     }
 }

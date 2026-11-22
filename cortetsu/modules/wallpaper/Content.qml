@@ -306,10 +306,14 @@ FocusScope {
         searchBar.clear();
         resync(CortetsuWallpapers.actualCurrent);
         Qt.callLater(updatePresentationReady);
-        if (steamLibrary)
-            steamLoader.item?.focusSearch();
-        else
+        if (steamLibrary) {
+            if (steamLoader.item)
+                steamLoader.item.focusSearch();
+            else
+                root.forceActiveFocus();
+        } else {
             keyTarget.forceActiveFocus();
+        }
     }
 
     function closeManager(): void { cancel(); }
@@ -437,8 +441,7 @@ FocusScope {
     Keys.onPressed: event => {
         if (steamLibrary) {
             if (event.key === Qt.Key_Escape) {
-                steamLibrary = false;
-                keyTarget.forceActiveFocus();
+                root.cancel();
                 event.accepted = true;
             }
             return;
@@ -901,6 +904,18 @@ FocusScope {
         visible: root.steamLibrary && steamLoader.status === Loader.Loading
         text: qsTr("Abriendo biblioteca…")
         color: CortetsuDesign.colorOnSurfaceVariant
+    }
+
+    CortetsuButton {
+        anchors.centerIn: steamLoader
+        z: 3
+        visible: root.steamLibrary && steamLoader.status === Loader.Error
+        onVisibleChanged: if (visible) forceActiveFocus()
+        label: qsTr("No se pudo abrir la biblioteca · Volver a vista compacta")
+        onClicked: {
+            root.steamLibrary = false;
+            keyTarget.forceActiveFocus();
+        }
     }
 
     Loader {
