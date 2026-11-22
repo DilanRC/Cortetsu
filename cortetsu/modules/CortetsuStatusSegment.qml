@@ -49,6 +49,7 @@ Item {
 
     // Read by Bottom Hub to locate the bell for the retained-surfaces scrim.
     readonly property Item notificationsButton: bellButton
+    readonly property Item batteryControl: batteryButton
     property alias notificationCountBadge: countBadge
 
     property bool vertical: false

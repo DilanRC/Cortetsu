@@ -116,12 +116,12 @@ def main() -> int:
                 session.focus_monitor(name)
                 bell = [float(value) for value in session.ipc("bottomHub", "notificationsButton").stdout.split()]
                 assert len(bell) == 4 and bell[2] > 0, (anchor, bell)
-                # Hover: the battery control sits just before the bell along
-                # the Hub. Resting on it opens its popout, and the popout
-                # stays while the pointer crosses the gap and rests inside.
-                lateral = edge in ("left", "right")
+                # The reading and spacing can put the battery at a different
+                # distance from the bell. Hit the actual button on every edge.
+                battery = [float(value) for value in session.ipc("bottomHub", "batteryButton").stdout.split()]
+                assert len(battery) == 4 and battery[2] > 0, (anchor, battery)
                 bx, by = int(bell[0] + bell[2] / 2), int(bell[1] + bell[3] / 2)
-                session.move(bx if lateral else int(bell[0]) - 22, int(bell[1]) - 22 if lateral else by)
+                session.move(int(battery[0] + battery[2] / 2), int(battery[1] + battery[3] / 2))
                 H.wait_for(lambda: inspect(session, name)["popup"] == "battery" and inspect(session, name)["open"],
                            f"popout por hover en {anchor}")
                 time.sleep(0.4)

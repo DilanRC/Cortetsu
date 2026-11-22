@@ -140,6 +140,7 @@ Item {
     signal sessionRequested()
 
     readonly property Item notificationsButton: statusSegment.notificationsButton
+    readonly property Item batteryControl: statusSegment.batteryControl
     readonly property Item traySegmentItem: traySegment
     readonly property Item appRailItem: appSegment
     readonly property Item launcherButton: leftSegment.launcherButtonItem

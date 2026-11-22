@@ -18,6 +18,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `hide(): void`
   - `isShown(): bool`
   - `notificationsButton(): string`
+  - `batteryButton(): string` devuelve x, y, ancho y alto del botón en la pantalla enfocada.
   - `trayButton(): string`
   - `apps(): string`
   - `appButton(key: string): string`

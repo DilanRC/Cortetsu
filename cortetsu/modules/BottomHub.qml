@@ -263,6 +263,13 @@ Scope {
                 return "";
             return `${state.modelData.x + r.x} ${state.modelData.y + r.y} ${r.width} ${r.height}`;
         }
+        function batteryButton(): string {
+            const state = CortetsuShellState.forActive();
+            const r = state?.cortetsuState?.bottomHub?.batteryButtonRect();
+            if (!r || r.width <= 0)
+                return "";
+            return `${state.modelData.x + r.x} ${state.modelData.y + r.y} ${r.width} ${r.height}`;
+        }
         // Read-only: the tray segment of the focused screen, same format.
         function trayButton(): string {
             const state = CortetsuShellState.forActive();
@@ -865,14 +872,15 @@ Scope {
                     item.scroll(delta, horizontal);
             }
 
-            // The bell in screen coordinates.
-            function notificationsButtonRect(): rect {
-                const bell = bottomHubView.notificationsButton;
-                if (!visible || !hubRoot.shown || !bell?.visible)
+            function statusButtonRect(button: Item): rect {
+                if (!visible || !hubRoot.shown || !button?.visible)
                     return Qt.rect(0, 0, 0, 0);
-                const p = bell.mapToItem(contentItem, 0, 0);
-                return Qt.rect(originX + p.x, originY + p.y, bell.width, bell.height);
+                const p = button.mapToItem(contentItem, 0, 0);
+                return Qt.rect(originX + p.x, originY + p.y, button.width, button.height);
             }
+
+            function notificationsButtonRect(): rect { return statusButtonRect(bottomHubView.notificationsButton); }
+            function batteryButtonRect(): rect { return statusButtonRect(bottomHubView.batteryControl); }
 
             function appButtonRect(key: string): rect {
                 const button = bottomHubView.appRailItem?.buttonFor(key);
