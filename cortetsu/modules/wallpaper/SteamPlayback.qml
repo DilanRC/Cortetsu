@@ -106,7 +106,7 @@ Column {
         fps, volume, muted, scaling, gpu, properties: values,
         pauseOnBattery: battery, pauseFullscreen: fullscreen, restoreOnStart: restore
     })
-    readonly property bool draftChanged: Object.keys(draft).some(key => {
+    readonly property bool draftChanged: !!savedDraft && !!draft && Object.keys(draft).some(key => {
         if (key !== "properties") return draft[key] !== savedDraft[key];
         const saved = savedDraft.properties;
         const current = draft.properties;
@@ -117,6 +117,7 @@ Column {
 
     function loadPreferences(): void {
         const saved = savedDraft;
+        if (!saved) return;
         fps = saved.fps;
         volume = saved.volume;
         muted = saved.muted;
@@ -168,7 +169,10 @@ Column {
     onMonitorChanged: { applyPending = false; loadPreferences(); }
     // A pending double-click apply belongs to the card that asked for it.
     onEntryChanged: { applyPending = false; loadPreferences(); if (entry) Orbital.inspect(entry.location); }
-    Component.onCompleted: Orbital.ensure()
+    Component.onCompleted: {
+        loadPreferences();
+        Orbital.ensure();
+    }
     Connections {
         target: Orbital
         function onAvailableChanged(): void {

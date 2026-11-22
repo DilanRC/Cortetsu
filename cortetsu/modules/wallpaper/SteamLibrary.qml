@@ -214,7 +214,7 @@ FocusScope {
                 spacing: CortetsuDesign.spacingCompact
                 CortetsuButton { compact: true; icon: "star"; label: qsTr("Favoritos"); active: root.favoritesOnly; onClicked: root.favoritesOnly = !root.favoritesOnly }
                 CortetsuButton { compact: true; icon: "collections_bookmark"; label: root.collection || qsTr("Colecciones"); tooltipText: qsTr("Cambia de colección; la última vuelve a mostrar todo"); onClicked: { const names = [""].concat(Object.keys(Orbital.preferences.collections || {})); root.collection = names[(names.indexOf(root.collection) + 1) % names.length]; } }
-                OrbitalField { id: libraryPath; width: parent.width; placeholderText: qsTr("Directorio adicional de fondos"); maximumLength: 4096 }
+                OrbitalField { id: libraryPath; width: parent.width; placeholderText: qsTr("Ruta de carpeta"); maximumLength: 4096 }
                 CortetsuButton { compact: true; icon: "create_new_folder"; label: qsTr("Añadir carpeta"); disabled: !libraryPath.text.startsWith("/") || !Orbital.available; onClicked: { Orbital.send({op: "library", roots: [...new Set((Orbital.preferences.libraryRoots || []).concat([libraryPath.text]))]}); libraryPath.text = ""; } }
                 Repeater {
                     model: Orbital.preferences.libraryRoots || []

@@ -281,12 +281,11 @@ GridView {
             CortetsuSurface {
                 anchors.fill: parent
                 anchors.margins: CortetsuDesign.spacingUnit
-                radius: CortetsuDesign.radiusLarge
-                color: app.selected
-                    ? CortetsuDesign.colorSecondaryContainer
-                    : "transparent"
-                // Premium sobria: a cell has an edge only while it is the selection.
-                outlined: app.selected
+                radiusValue: CortetsuDesign.radiusLarge
+                baseColor: Qt.alpha(CortetsuDesign.colorSurfaceGlassStrong, 0.74)
+                active: app.selected
+                activeColor: CortetsuDesign.colorSecondaryContainer
+                focused: app.activeFocus
             }
 
             CortetsuStateLayer {
