@@ -27,6 +27,8 @@ Item {
     property real maxHeight: 900
     // Wide view: the side column fits next to the list.
     property bool wide: false
+    property bool canExpand: false
+    signal toggleExpanded()
     property var activeNotifications: []
     // cortetsu-notifications keeps every notification not yet dismissed
     // (notifs.json, keyed by NotifData.key); those already loaded are listed
@@ -170,6 +172,17 @@ Item {
                         color: CortetsuNotifications.dnd ? CortetsuDesign.colorPrimary : CortetsuDesign.colorOnSurfaceVariant
                         elide: Text.ElideRight
                     }
+                }
+
+                CortetsuButton {
+                    objectName: "notificationsExpandButton"
+                    visible: root.canExpand
+                    compact: true
+                    pill: true
+                    icon: root.wide ? "close_fullscreen" : "open_in_full"
+                    label: ""
+                    tooltipText: root.wide ? qsTr("Volver a la vista compacta") : qsTr("Ampliar centro de notificaciones")
+                    onClicked: root.toggleExpanded()
                 }
 
                 // Narrow view: do not disturb as a bell in the header.

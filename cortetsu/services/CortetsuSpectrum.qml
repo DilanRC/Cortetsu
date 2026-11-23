@@ -18,8 +18,9 @@ QtObject {
     readonly property int barCount: CortetsuConfig.visualiserBars
     property list<real> values: Array(barCount).fill(0)
     property bool available: false
+    property int consumers: 0
     // Eager singleton construction must never spawn cava while disabled.
-    readonly property bool shouldRun: CortetsuConfig.visualiserEnabled
+    readonly property bool shouldRun: CortetsuConfig.visualiserEnabled || consumers > 0
     // The configuration file for the current bar count is on disk.
     property bool configReady: false
     readonly property string configPath: `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/cortetsu-cava.conf`

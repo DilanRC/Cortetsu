@@ -42,6 +42,12 @@ Item {
     anchors.margins: borderThickness
     anchors.leftMargin: bar.implicitWidth
 
+    function miniClearance(left: real, panelWidth: real): real {
+        if (miniOsd.opacity <= 0 || left >= miniOsd.x + miniOsd.width || left + panelWidth <= miniOsd.x)
+            return 0;
+        return miniOsd.height + CortetsuDesign.spacingStandard * 2;
+    }
+
     Component.onCompleted: CortetsuShellState.registerComponents(root.screen, root)
     Component.onDestruction: CortetsuShellState.unregisterComponents(root.screen, root)
 
@@ -107,6 +113,7 @@ Item {
         // The same inset as the notification drawer on this edge
         // (sidebar/Wrapper.qml), so a card never touches the screen corner.
         anchors.topMargin: CortetsuDesign.spacingCompact + root.hubReserved.top
+            + root.miniClearance(x, width)
         anchors.rightMargin: CortetsuDesign.spacingCompact + root.hubReserved.right
     }
 
@@ -177,8 +184,10 @@ Item {
         screenState: root.screenState
         hubReserved: root.hubReserved
         travel: HubAnchor.popoutTravel(hubAnchorId)
-        availableHeight: root.height - 16 - root.hubReserved.top - root.hubReserved.bottom
-        x: spot.x
-        y: spot.y
+        readonly property real miniGap: root.miniClearance(x, width)
+        availableHeight: root.height - 16 - root.hubReserved.top - root.hubReserved.bottom - miniGap
+        x: HubAnchor.popoutPosition(hubAnchorId, along, width, 0,
+            root.width, root.height, CortetsuDesign.bottomHubHeight, 8, 8).x
+        y: miniGap > 0 ? Math.max(spot.y, root.hubReserved.top + miniGap) : spot.y
     }
 }

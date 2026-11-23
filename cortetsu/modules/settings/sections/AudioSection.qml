@@ -8,11 +8,19 @@ import "../../../services"
 import "../../../theme"
 import "../.."
 import "../controls"
+import "../../desktop" as Desktop
 
 ColumnLayout {
     id: root
 
     required property var context
+    property bool spectrumRequested: false
+    onVisibleChanged: if (!visible) spectrumRequested = false
+
+    Desktop.ServiceUse {
+        target: CortetsuSpectrum
+        active: root.visible && root.spectrumRequested
+    }
 
     spacing: CortetsuDesign.spacingSection
 
@@ -240,6 +248,49 @@ ColumnLayout {
             title: qsTr("Margen contra la saturación")
             detail: qsTr("La señal baja lo que sube el punto más alto de la curva, contando el solape entre bandas")
             value: qsTr("%1 dB").arg(CortetsuEqualizer.preamp.toFixed(1))
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Espectro de audio")
+        icon: "graphic_eq"
+        SettingToggleRow {
+            objectName: "audioSpectrum"
+            title: qsTr("Mostrar espectro")
+            detail: qsTr("Usa CAVA mientras esta página está abierta")
+            checked: root.spectrumRequested
+            onToggled: enabled => root.spectrumRequested = enabled
+        }
+        SettingValueRow {
+            visible: root.spectrumRequested && !CortetsuSpectrum.available
+            title: qsTr("Espectro sin datos")
+            detail: qsTr("Requiere CAVA y una fuente de audio compatible")
+        }
+        Item {
+            Layout.fillWidth: true
+            Layout.preferredHeight: 72
+            Layout.margins: CortetsuDesign.spacingStandard
+            visible: root.spectrumRequested && CortetsuSpectrum.available
+            Accessible.role: Accessible.Graphic
+            Accessible.name: qsTr("Espectro del audio activo")
+            Row {
+                id: spectrum
+                anchors.fill: parent
+                spacing: CortetsuDesign.spacingUnit
+                readonly property int bins: Math.min(32, CortetsuSpectrum.barCount)
+                Repeater {
+                    model: spectrum.visible ? spectrum.bins : 0
+                    delegate: Rectangle {
+                        required property int index
+                        anchors.bottom: parent.bottom
+                        width: Math.max(1, (spectrum.width - spectrum.spacing * (spectrum.bins - 1)) / spectrum.bins)
+                        height: Math.max(2, spectrum.height * (CortetsuSpectrum.values[
+                            Math.floor(index * CortetsuSpectrum.barCount / spectrum.bins)] ?? 0))
+                        color: CortetsuDesign.colorPrimary
+                        radius: width / 2
+                    }
+                }
+            }
         }
     }
 

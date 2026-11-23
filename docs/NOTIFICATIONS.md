@@ -1,5 +1,10 @@
 # Notifications (Zero-Caelestia Task 9)
 
+The Hub opens the compact notification center. On a screen with enough room,
+the expand button opens the list and its controls side by side. The search,
+groups, and live notifications are shared between both sizes. The next open
+from the Hub starts compact.
+
 ## What this covers
 
 `caelestia/patches/services__NotificationConfig.qml.patch` touches four upstream

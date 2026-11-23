@@ -16,6 +16,11 @@ Item {
     // The room between the Hub and the opposite edge; the center is as tall
     // as its content up to this, and scrolls past it.
     property real availableHeight: 800
+    readonly property real availableWidth: (root.parent?.width ?? 0) - hubReserved.left - hubReserved.right - 16
+    readonly property bool canExpand: availableWidth >= 740
+    property bool expanded: false
+    onVisibleChanged: if (!visible) expanded = false
+    onCanExpandChanged: if (!canExpand) expanded = false
     // The way it opens, away from the Hub (HubAnchor.popoutTravel); it
     // slides in from the Hub's side.
     property var travel: ({ x: 0, y: 1 })
@@ -46,9 +51,9 @@ Item {
         sourceComponent: Content {
             screenState: root.screenState
             maxHeight: root.availableHeight
-            // Wide view on a screen with room for the side column next to
-            // the list and the Hub's own reach.
-            wide: (root.parent?.width ?? 0) >= 1600
+            canExpand: root.canExpand
+            wide: root.expanded
+            onToggleExpanded: root.expanded = !root.expanded
         }
     }
 }
