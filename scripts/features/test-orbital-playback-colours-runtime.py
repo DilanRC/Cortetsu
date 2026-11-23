@@ -8,6 +8,7 @@ from an animated wallpaper must only work for the wallpaper that is active
 on this monitor, with a preview image, while the scheme follows the
 wallpaper; and it must send exactly that preview path.
 """
+import base64
 import json
 import os
 import shutil
@@ -24,19 +25,37 @@ Singleton {
     property bool available: true
     property var backends: [{ id: "almamu-wayland", available: true }]
     property var inspections: ({ "/w/1": { supported: true, capabilities: {} } })
-    property var preferences: ({ monitors: {}, previous: {}, favorites: [], collections: {}, playlists: {}, profiles: {} })
+    property var preferences: ({ monitors: {}, previous: {}, favorites: [], collections: {}, libraryRoots: ["/one", "/two"], playlists: {}, profiles: {} })
     property var outputs: ({})
+    property var diagnostics: ({})
+    property var libraryView: ({})
+    function saveLibraryView(view: var): void { libraryView = view; }
+    property int libraryPreviewRevision: 0
+    property string previewData: ""
+    function requestPreview(location: string): bool {
+        previewData = "file://" + Quickshell.env("CORTETSU_TEST_GIF");
+        return true;
+    }
+    function clearPreview(): void { previewData = ""; }
+    property var libraryCatalog: ({
+        key: '["/one","/two"]', assets: ["/assets"], entries: [
+            { location: "/one/scene", libraryRoots: ["/one"], title: "Scene", type: "scene", almamuCandidate: true, animatedPreview: true, preview: Quickshell.env("CORTETSU_TEST_GIF") },
+            { location: "/one/web", libraryRoots: ["/one"], title: "Web", type: "web", almamuCandidate: false },
+            { location: "/two/video", libraryRoots: ["/two"], title: "Video", type: "video", almamuCandidate: true }
+        ]
+    })
     property string error: ""
     property string errorCode: ""
     property string colourState: ""
     property string colourError: ""
     property string colourPreview: ""
     property var adopted: []
+    property var messages: []
     function output(monitor: string): var { return outputs[monitor] || {}; }
     function ensure(): void {}
     function inspect(location: string): void {}
     function apply(monitor: string, selection: var): bool { return true; }
-    function send(message: var): bool { return true; }
+    function send(message: var): bool { messages = messages.concat([message]); return true; }
     function adoptColours(preview: string): bool { adopted = adopted.concat([preview]); return true; }
 }
 """
@@ -75,9 +94,66 @@ ShellRoot {
         }
     }
 
+    FloatingWindow {
+        width: 1200; height: 800; visible: true
+        SteamLibrary { id: library; anchors.fill: parent; initialMonitor: "eDP-1" }
+    }
+
+    Timer {
+        id: previewCheck
+        interval: 300
+        onTriggered: {
+            const animation = shell.find(library, "orbitalAnimatedPreview");
+            shell.check(animation?.status === Image.Ready && animation.frameCount === 2,
+                "safely supplied GIF data decodes both frames");
+            library.visible = false;
+            shell.check(Orbital.previewData === "" && !library.animatePreview,
+                "hiding Studio releases the animation and its data");
+            console.log(shell.failures === 0 ? "COLOURS_PASS" : "COLOURS_DONE");
+            Qt.quit();
+        }
+    }
+
     Timer {
         interval: 300; running: true
         onTriggered: {
+            shell.check(library.filtered.length === 3, "studio starts with all entries");
+            library.folder = "/one";
+            shell.check(library.filtered.length === 2, "folder scopes the catalog");
+            library.compatibleOnly = true;
+            shell.check(library.filtered.length === 1 && library.filtered[0].type === "scene",
+                "compatibility and folder filters combine");
+            Orbital.preferences = Object.assign({}, Orbital.preferences, { favorites: ["/two/video"] });
+            library.showFavorites();
+            shell.check(library.filtered.length === 1 && library.filtered[0].type === "video",
+                "opening favorites clears conflicting filters");
+            library.folder = "/two";
+            library.compatibleOnly = true;
+            shell.check(library.filtered.length === 1, "compatible favorite is visible with engine");
+            Orbital.backends = [];
+            shell.check(library.filtered.length === 0, "an unavailable backend has no playable entries");
+            Orbital.preferences = Object.assign({}, Orbital.preferences, { libraryRoots: ["/one"] });
+            shell.check(library.folder === "", "removing the selected folder clears its filter");
+
+            Orbital.preferences = Object.assign({}, Orbital.preferences, {
+                libraryRoots: ["/one", "/two"],
+                collections: { cycle: ["/one/scene", "/one/web", "/two/video"] },
+                playlists: { [library.monitor]: { interval: 600, enabled: false, shuffle: false, entries: [
+                    { location: "/two/video", fps: 60, properties: {} }
+                ] } }
+            });
+            Orbital.backends = [{ id: "almamu-wayland", available: true }];
+            Orbital.outputs = ({ [library.monitor]: { state: "active", selection: {
+                location: "/one/scene", fps: 90, properties: { tint: 1 }
+            } } });
+            library.collection = "cycle";
+            library.rotateCollection();
+            const rotation = Orbital.messages[Orbital.messages.length - 1];
+            shell.check(rotation?.op === "playlist-collection" && rotation.name === "cycle"
+                && rotation.assets === "/assets" && rotation.monitor === library.monitor,
+                "rotation sends a bounded request for the monitor and collection");
+            Orbital.outputs = ({});
+
             const button = shell.find(panel, "orbitalColours");
             shell.check(button !== null, "the colour button exists");
             shell.check(button.disabled, "stopped on this monitor: no colours to take");
@@ -116,8 +192,9 @@ ShellRoot {
             Orbital.colourState = "busy";
             shell.check(button.disabled && button.label.includes("Aplicando"), "a request in flight blocks a second one");
 
-            console.log(shell.failures === 0 ? "COLOURS_PASS" : "COLOURS_DONE");
-            Qt.quit();
+            library.selectedPath = "/one/scene";
+            library.animatePreview = true;
+            previewCheck.start();
         }
     }
 }
@@ -137,15 +214,18 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-orbital-colours-") as temporar
     config = folder / "home/.config/cortetsu"
     config.mkdir(parents=True)
     (config / "preferences.json").write_text(json.dumps({"schema": 1, "smartScheme": True}))
-    env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "HOME": str(folder / "home"),
+    preview = folder / "fixture.gif"
+    preview.write_bytes(base64.b64decode("R0lGODlhAgACAPAAAP8AAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACAAAACwAAAAAAgACAAACAoRRACH5BAAIAAAALAAAAAACAAIAgAAA/wAAAAIChFEAOw=="))
+    env = {**os.environ, "CORTETSU_TEST_GIF": str(preview), "QT_QPA_PLATFORM": "offscreen", "HOME": str(folder / "home"),
            "XDG_CONFIG_HOME": str(folder / "home/.config"), "XDG_STATE_HOME": str(folder / "state"),
            "XDG_CACHE_HOME": str(folder / "cache")}
     env.pop("WAYLAND_DISPLAY", None)
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=60)
     output = result.stdout + result.stderr
-    assert "COLOURS_PASS" in output, output
+    assert "COLOURS_PASS" in output, (result.returncode, output)
     for marker in ("TypeError", "ReferenceError", "is not a type", "Binding loop"):
         assert marker not in output, output
 
+print("PASS: Orbital Studio folder, compatibility, favorites and rotation respect engine availability and monitor settings")
 print("PASS: Orbital's colour button is offered only for the wallpaper playing here, with a preview, while the scheme follows the wallpaper, and sends that preview")

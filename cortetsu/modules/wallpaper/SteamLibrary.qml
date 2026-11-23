@@ -29,27 +29,39 @@ FocusScope {
     property bool ready: false
     property bool navigationOpen: false
     property bool inspectorOpen: false
-    property int cardSize: Orbital.libraryView.cardSize ?? 224
-    property bool sortByTitle: Orbital.libraryView.sortByTitle ?? false
+    property bool animatePreview: false
+    property int cardSize: Orbital.libraryView.cardSize === 288 ? 288 : 224
+    property bool sortByTitle: Orbital.libraryView.sortByTitle === true
     property string requestedMonitor: initialMonitor
     readonly property string monitor: Quickshell.screens.some(screen => screen.name === root.requestedMonitor)
         ? root.requestedMonitor : Quickshell.screens[0]?.name || ""
     readonly property var output: Orbital.output(root.monitor)
     property string errorText: ""
     property var scannedRoots: []
-    property string query: Orbital.libraryView.query ?? ""
-    property string kind: Orbital.libraryView.kind ?? "all"
-    property bool favoritesOnly: Orbital.libraryView.favoritesOnly ?? false
-    property string collection: Orbital.libraryView.collection ?? ""
-    property string selectedPath: Orbital.libraryView.selection ?? ""
+    property string query: typeof Orbital.libraryView.query === "string" ? Orbital.libraryView.query.slice(0, 4096) : ""
+    property string kind: ["scene", "video", "web", "image"].includes(Orbital.libraryView.kind) ? Orbital.libraryView.kind : "all"
+    property bool compatibleOnly: Orbital.libraryView.compatibleOnly === true
+    property string folder: typeof Orbital.libraryView.folder === "string" ? Orbital.libraryView.folder : ""
+    readonly property bool almamuAvailable: Orbital.backends.some(backend => backend.id === "almamu-wayland" && backend.available) && root.assets.length > 0
+    property bool favoritesOnly: Orbital.libraryView.favoritesOnly === true
+    property string collection: typeof Orbital.libraryView.collection === "string" ? Orbital.libraryView.collection : ""
+    property string selectedPath: typeof Orbital.libraryView.selection === "string" ? Orbital.libraryView.selection : ""
+    readonly property var collectionEntries: root.collection
+        ? new Set(Orbital.preferences.collections?.[root.collection] || []) : null
+    readonly property var rotationCandidates: root.collectionEntries && root.almamuAvailable
+        ? root.entries.filter(entry => entry.almamuCandidate === true && root.collectionEntries.has(entry.location))
+        : []
+    readonly property bool canRotateCollection: Orbital.available && root.output.state === "active"
+        && !!root.output.selection && root.rotationCandidates.length >= 2 && root.rotationCandidates.length <= 100
     readonly property var selected: root.allEntries.find(entry => entry.location === root.selectedPath) ?? null
     readonly property var filtered: {
         const needle = root.query.trim().toLocaleLowerCase();
         const favorites = root.favoritesOnly ? new Set(Orbital.preferences.favorites || []) : null;
-        const collectionEntries = root.collection ? new Set(Orbital.preferences.collections?.[root.collection] || []) : null;
         const matching = root.allEntries.filter(entry =>
             (!favorites || favorites.has(entry.location)) &&
-            (!collectionEntries || collectionEntries.has(entry.location)) &&
+            (!root.collectionEntries || root.collectionEntries.has(entry.location)) &&
+            (!root.folder || entry.libraryRoots?.includes(root.folder)) &&
+            (!root.compatibleOnly || entry.source === "static" || (root.almamuAvailable && entry.almamuCandidate === true)) &&
             (root.kind === "all" || entry.type === root.kind) &&
             (!needle || String(entry.title || entry.location || "").toLocaleLowerCase().includes(needle)));
         if (root.sortByTitle)
@@ -69,6 +81,27 @@ FocusScope {
         root.reload();
     }
 
+    function rotateCollection(): void {
+        if (!root.canRotateCollection)
+            return;
+        Orbital.send({ op: "playlist-collection", monitor: root.monitor,
+            name: root.collection, assets: root.assets[0] });
+    }
+
+    function showFavorites(selection = ""): void {
+        root.query = "";
+        root.kind = "all";
+        root.folder = "";
+        root.collection = "";
+        root.compatibleOnly = false;
+        root.favoritesOnly = true;
+        const favorites = Orbital.preferences.favorites || [];
+        if (selection && favorites.includes(selection))
+            root.selectedPath = selection;
+        else if (!favorites.includes(root.selectedPath))
+            root.selectedPath = "";
+    }
+
     function focusSearch(): void { search.forceActiveFocus(); }
 
     function selectEntry(entry: var): void {
@@ -85,7 +118,8 @@ FocusScope {
     function restoreScroll(): void {
         grid.forceLayout();
         const travel = Math.max(0, grid.contentHeight - grid.height);
-        grid.contentY = grid.originY + Math.max(0, Math.min(Orbital.libraryView.scroll ?? 0, travel));
+        const saved = Orbital.libraryView.scroll;
+        grid.contentY = grid.originY + Math.max(0, Math.min(Number.isFinite(saved) ? saved : 0, travel));
     }
 
     Component.onCompleted: {
@@ -96,13 +130,35 @@ FocusScope {
         if (root.catalog) Qt.callLater(root.restoreScroll);
     }
     Component.onDestruction: {
-        Orbital.libraryView = {
+        if (root.animatePreview)
+            Orbital.clearPreview();
+        Orbital.saveLibraryView({
             query: root.query, kind: root.kind, collection: root.collection,
-            favoritesOnly: root.favoritesOnly, selection: root.selectedPath,
+            favoritesOnly: root.favoritesOnly, compatibleOnly: root.compatibleOnly,
+            folder: root.folder, selection: root.selectedPath,
             scroll: Math.max(0, grid.contentY - grid.originY), cardSize: root.cardSize, sortByTitle: root.sortByTitle
-        };
+        });
     }
-    onRootsKeyChanged: if (root.ready && !root.catalog) root.reload()
+    onAnimatePreviewChanged: {
+        if (animatePreview) {
+            if (!Orbital.requestPreview(root.selectedPath))
+                animatePreview = false;
+        } else {
+            Orbital.clearPreview();
+        }
+    }
+    Timer {
+        interval: 15000
+        running: root.animatePreview
+        onTriggered: root.animatePreview = false
+    }
+    onSelectedPathChanged: root.animatePreview = false
+    onVisibleChanged: if (!visible) root.animatePreview = false
+    onRootsKeyChanged: {
+        if (root.folder && !(Orbital.preferences.libraryRoots || []).includes(root.folder))
+            root.folder = "";
+        if (root.ready && !root.catalog) root.reload();
+    }
     Keys.onEscapePressed: {
         if (!root.wide && (root.inspectorOpen || root.navigationOpen)) {
             root.inspectorOpen = false;
@@ -232,14 +288,61 @@ FocusScope {
                 spacing: CortetsuDesign.spacingCompact
                 CortetsuButton { compact: true; icon: "star"; label: qsTr("Favoritos"); active: root.favoritesOnly; onClicked: root.favoritesOnly = !root.favoritesOnly }
                 CortetsuButton { compact: true; icon: "collections_bookmark"; label: root.collection || qsTr("Colecciones"); tooltipText: qsTr("Cambia de colección; la última vuelve a mostrar todo"); onClicked: { const names = [""].concat(Object.keys(Orbital.preferences.collections || {})); root.collection = names[(names.indexOf(root.collection) + 1) % names.length]; } }
+                CortetsuButton {
+                    visible: !!root.collection
+                    compact: true
+                    icon: "autorenew"
+                    label: qsTr("Rotar colección")
+                    disabled: !root.canRotateCollection
+                    tooltipText: qsTr("Reemplaza la rotación del monitor. Requiere un fondo animado activo y entre 2 y 100 proyectos compatibles.")
+                    onClicked: root.rotateCollection()
+                }
+                CortetsuButton {
+                    objectName: "orbitalCompatibleFilter"
+                    compact: true
+                    icon: "verified"
+                    label: qsTr("Compatibles")
+                    tooltipText: qsTr("Muestra imágenes y proyectos que cumplen los requisitos iniciales de Almamu")
+                    active: root.compatibleOnly
+                    onClicked: root.compatibleOnly = !root.compatibleOnly
+                }
                 OrbitalField { id: libraryPath; width: parent.width; placeholderText: qsTr("Ruta de carpeta"); maximumLength: 4096 }
                 CortetsuButton { compact: true; icon: "create_new_folder"; label: qsTr("Añadir carpeta"); disabled: !libraryPath.text.startsWith("/") || !Orbital.available; onClicked: { Orbital.send({op: "library", roots: [...new Set((Orbital.preferences.libraryRoots || []).concat([libraryPath.text]))]}); libraryPath.text = ""; } }
                 Repeater {
                     model: Orbital.preferences.libraryRoots || []
-                    delegate: CortetsuButton {
+                    delegate: Row {
+                        id: folderRow
                         required property string modelData
-                        compact: true; label: qsTr("Quitar %1").arg(modelData.split("/").pop()); tooltipText: modelData
-                        onClicked: Orbital.send({op: "library", roots: Orbital.preferences.libraryRoots.filter(p => p !== modelData)})
+                        width: libraryTools.width
+                        spacing: CortetsuDesign.spacingCompact
+
+                        CortetsuButton {
+                            compact: true
+                            icon: "folder"
+                            label: folderLabel.elidedText
+                            tooltipText: folderRow.modelData
+                            TextMetrics {
+                                id: folderLabel
+                                text: folderRow.modelData.split("/").filter(Boolean).pop() || "/"
+                                font.family: CortetsuDesign.fontUi
+                                font.pixelSize: CortetsuTypography.labelMediumPx
+                                font.weight: root.folder === folderRow.modelData ? Font.DemiBold : Font.Normal
+                                elide: Text.ElideRight
+                                elideWidth: Math.max(0, folderRow.width - removeFolder.width - folderRow.spacing
+                                    - CortetsuDesign.spacingStandard * 2 - CortetsuTypography.iconSmallPx
+                                    - CortetsuDesign.spacingCompact)
+                            }
+                            active: root.folder === folderRow.modelData
+                            onClicked: root.folder = active ? "" : folderRow.modelData
+                        }
+                        CortetsuButton {
+                            compact: true
+                            id: removeFolder
+                            icon: "folder_delete"
+                            label: ""
+                            tooltipText: qsTr("Quitar carpeta %1").arg(folderRow.modelData)
+                            onClicked: Orbital.send({op: "library", roots: Orbital.preferences.libraryRoots.filter(path => path !== folderRow.modelData)})
+                        }
                     }
                 }
             }
@@ -282,7 +385,7 @@ FocusScope {
         wrapMode: Text.Wrap
         maximumLineCount: 3
         elide: Text.ElideRight
-        text: scan.running ? qsTr("Leyendo bibliotecas de Steam…") : root.errorText
+        text: scan.running ? qsTr("Leyendo bibliotecas de Steam…") : root.errorText || Orbital.error
             || root.catalog?.errors || qsTr("%1 imágenes · %2 de Steam Workshop · Pulsa un fondo para ver sus opciones; doble clic lo aplica")
                 .arg(root.staticEntries.length).arg(root.entries.length)
         color: CortetsuDesign.colorOnSurfaceVariant
@@ -455,6 +558,7 @@ FocusScope {
         width: root.wide ? Math.min(390, root.width * 0.3) : root.width
         visible: root.wide || root.inspectorOpen
         clip: true
+        onVisibleChanged: if (!visible) root.animatePreview = false
         contentHeight: details.height
         Column {
             id: details
@@ -467,13 +571,47 @@ FocusScope {
                 : Orbital.inspections[root.selected.location] ? qsTr("No reproducible") : qsTr("Comprobando…")) : "" }
             CortetsuText { visible: !!root.selected?.author; width: parent.width; wrapMode: Text.Wrap; text: root.selected?.author || ""; color: CortetsuDesign.colorOnSurfaceVariant }
             CortetsuText { width: parent.width; wrapMode: Text.Wrap; text: (root.selected?.errors || []).join("\n") }
-            // A static image: shown large, applied as the wallpaper.
-            CortetsuRoundedImage {
-                visible: !!root.selected?.preview
+            Item {
                 width: parent.width
-                height: width * 9 / 16
-                radius: CortetsuDesign.radiusMedium
-                source: visible ? root.previewUrl(root.selected?.preview ?? "") : ""
+                height: visible ? width * 9 / 16 : 0
+                visible: !!root.selected?.preview
+
+                CortetsuRoundedImage {
+                    anchors.fill: parent
+                    radius: CortetsuDesign.radiusMedium
+                    source: parent.visible ? root.previewUrl(root.selected?.preview ?? "") : ""
+                    visible: previewAnimation.item?.status !== Image.Ready
+                }
+                Loader {
+                    id: previewAnimation
+                    anchors.fill: parent
+                    active: root.animatePreview && inspector.visible && !!Orbital.previewData
+                        && details.y + parent.y + parent.height > inspector.contentY
+                        && details.y + parent.y < inspector.contentY + inspector.height
+                    sourceComponent: AnimatedImage {
+                        objectName: "orbitalAnimatedPreview"
+                        source: Orbital.previewData
+                        cache: false
+                        fillMode: Image.PreserveAspectFit
+                    }
+                }
+            }
+            CortetsuButton {
+                visible: root.selected?.animatedPreview === true
+                compact: true
+                disabled: !Orbital.available
+                icon: root.animatePreview ? "pause" : "play_arrow"
+                label: root.animatePreview ? qsTr("Detener vista previa") : qsTr("Animar vista previa")
+                onClicked: root.animatePreview = !root.animatePreview
+            }
+            CortetsuButton {
+                visible: root.selected?.source === "static"
+                compact: true
+                active: (Orbital.preferences.favorites || []).includes(root.selected?.location)
+                disabled: !Orbital.available
+                icon: active ? "star" : "star_border"
+                label: active ? qsTr("Quitar de favoritos") : qsTr("Añadir a favoritos")
+                onClicked: Orbital.send({ op: "favorite", location: root.selected.location })
             }
             CortetsuButton {
                 parent: inspectorActions

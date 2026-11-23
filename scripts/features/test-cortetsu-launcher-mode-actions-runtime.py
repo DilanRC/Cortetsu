@@ -23,6 +23,7 @@ SHELL = """import QtQuick
 import Quickshell
 import "modules"
 import "modules/launcher/services"
+import "services"
 ShellRoot {
     property int waited: 0
     Timer {
@@ -31,6 +32,13 @@ ShellRoot {
             if (!CortetsuConfig.loaded && ++parent.waited < 50) return;
             for (const action of Actions.list)
                 console.log("ACTION", JSON.stringify({ name: action.name, available: action.available, desc: action.desc }));
+            for (const result of Actions.palette("sonido"))
+                console.log("PALETTE", JSON.stringify({ id: result.id, name: result.name }));
+            console.log("PALETTE_USER_COMMAND", Actions.palette("Lock").some(result => result.name === "Lock"));
+            Orbital.libraryView = ({ favoriteTitles: { "/steam/123": "Océano azul" } });
+            Orbital.preferences = Object.assign({}, Orbital.preferences, { favorites: ["/steam/123"] });
+            const favorite = Actions.palette("fondos: océano")[0];
+            console.log("PALETTE_FAVORITE", favorite?.id === "wallpaper:/steam/123");
             Qt.quit();
         }
     }
@@ -66,6 +74,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-actions-") as tempora
     names = list(actions)
     assert "Dark" not in actions, names
     assert "Lock" in actions and actions["Lock"]["available"] and actions["Lock"]["desc"] == "Lock the current session", actions
+    assert any('"id":"settings:sound"' in line for line in output.splitlines() if "PALETTE {" in line), output
+    assert "PALETTE_USER_COMMAND false" in output, output
+    assert "PALETTE_FAVORITE true" in output, output
     assert "Ajustes" in actions and names.index("Ajustes") < names.index("Lock"), names
     for marker in ("TypeError", "ReferenceError", "is not a type", "Binding loop"):
         assert marker not in output, output

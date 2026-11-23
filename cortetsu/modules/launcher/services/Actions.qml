@@ -4,6 +4,9 @@ import ".."
 import "../.."
 import QtQuick
 import Quickshell
+import Quickshell.Io
+import "../../settings" as Settings
+import "../../CortetsuOverlayPolicy.js" as OverlayPolicy
 import "../../../services"
 import "../../../utils"
 
@@ -15,11 +18,101 @@ Searcher {
     }
 
     list: variants.instances
+    property var paletteHistory: []
+    property FileView paletteHistoryStore: FileView {
+        path: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/palette-recent.json`
+        printErrors: false
+        watchChanges: false
+        onLoaded: {
+            try {
+                const ids = JSON.parse(text());
+                if (Array.isArray(ids))
+                    root.paletteHistory = ids.filter(id => typeof id === "string" && id.length <= 512).slice(0, 20);
+            } catch (_) {}
+        }
+    }
+
+    readonly property var paletteCategories: [
+        { id: "", label: qsTr("Todo") }, { id: "app", label: qsTr("Aplicaciones") },
+        { id: "acciones", label: qsTr("Acciones") }, { id: "ajustes", label: qsTr("Ajustes") },
+        { id: "ventanas", label: qsTr("Ventanas") }, { id: "fondos", label: qsTr("Fondos") }
+    ]
+
+    readonly property var favoriteLabels: {
+        const favorites = Orbital.preferences.favorites || [];
+        const wanted = new Set(favorites);
+        const names = new Map((Orbital.libraryCatalog?.entries || [])
+            .filter(item => wanted.has(item.location)).map(item => [item.location, item.title]));
+        return favorites.map(location => ({
+            location,
+            name: names.get(location) || Orbital.libraryView.favoriteTitles?.[location]
+                || location.split("/").pop() || qsTr("Fondo favorito")
+        }));
+    }
+
+    function parsePaletteQuery(query: string): var {
+        const trimmed = query.trim();
+        const filter = /^(app|acciones|ajustes|ventanas|fondos):\s*/i.exec(trimmed);
+        return { category: filter?.[1].toLocaleLowerCase() ?? "", query: trimmed.slice(filter?.[0].length ?? 0) };
+    }
+
+    function palette(query: string): var {
+        const parsed = parsePaletteQuery(query);
+        const category = parsed.category;
+        const needle = parsed.query.toLocaleLowerCase();
+        const contains = (...fields) => fields.some(value => String(value ?? "").toLocaleLowerCase().includes(needle));
+        const entry = (id, name, icon, desc, action) => ({
+            id, name, icon, desc,
+            onClicked(list) {
+                root.paletteHistory = [id].concat(root.paletteHistory.filter(item => item !== id)).slice(0, 20);
+                root.paletteHistoryStore.setText(JSON.stringify(root.paletteHistory));
+                action(list);
+            }
+        });
+        const actions = category && category !== "acciones" ? [] : root.list.filter(action => action.paletteAllowed && action.available && contains(action.name, action.desc))
+            .map(action => entry(`action:${action.name}`, action.name, action.icon, action.desc, list => action.onClicked(list)));
+        const pages = category && category !== "ajustes" ? [] : Object.values(Settings.SettingsController.pages).filter(page => contains(page.title, page.detail, page.keywords))
+            .map(page => entry(`settings:${page.id}`, page.title, page.icon, qsTr("Ajustes · %1").arg(page.detail), list => {
+                list.screenState.launcher = false;
+                Settings.SettingsController.select(page.id);
+                OverlayPolicy.open(CortetsuShellState.allStates(), list.screenState, "settings");
+            }));
+        const windows = category && category !== "ventanas" ? [] : CortetsuHypr.toplevels.values.filter(window => CortetsuHypr.isTaskbarToplevel(window)
+                && contains(window.lastIpcObject?.title, window.lastIpcObject?.class))
+            .map(window => {
+                const address = window.address;
+                return entry(`window:${address}`, window.lastIpcObject?.title || window.lastIpcObject?.class, "select_window", qsTr("Ventana abierta"), list => {
+                    if (!CortetsuHypr.toplevels.values.some(item => item.address === address && CortetsuHypr.isTaskbarToplevel(item)))
+                        return;
+                    list.screenState.launcher = false;
+                    CortetsuHypr.focusWindow(address);
+                });
+            });
+        const apps = category && category !== "app" ? [] : Apps.entries().filter(app => contains(app.name, app.comment, app.genericName))
+            .map(app => entry(`app:${app.id}`, app.name, "apps", qsTr("Aplicación"), list => {
+                list.screenState.launcher = false;
+                Apps.launch(app);
+            }));
+        const favorites = category && category !== "fondos" ? [] : root.favoriteLabels
+            .filter(item => contains(item.name, qsTr("Fondo favorito"))).slice(0, 80)
+            .map(item => entry(`wallpaper:${item.location}`, item.name, "wallpaper", qsTr("Fondo favorito"), list => {
+                list.screenState.launcher = false;
+                Orbital.requestSteam("", true, item.location);
+                WallpaperController.openActive();
+            }));
+        const results = [...favorites, ...actions, ...pages, ...windows, ...apps];
+        if (!needle) {
+            const ranks = new Map(root.paletteHistory.map((id, rank) => [id, rank]));
+            results.sort((a, b) => (ranks.get(a.id) ?? 20) - (ranks.get(b.id) ?? 20));
+        }
+        return results.slice(0, 80);
+    }
 
     readonly property var builtins: {
         const ipc = (...args) => ["cortetsu", "shell", "ipc", ...args];
         const surface = name => ipc("drawers", "toggle", name);
         return [
+            { name: qsTr("Paleta de comandos"), icon: "terminal", description: qsTr("Busca aplicaciones, ajustes, ventanas y acciones juntas"), command: ["autocomplete", "paleta"] },
             { name: qsTr("Captura de área"), icon: "screenshot_region", description: qsTr("Selecciona un área o una ventana y la captura"), command: ipc("picker", "open") },
             { name: qsTr("Captura congelada"), icon: "photo_camera", description: qsTr("Congela la pantalla antes de elegir el área"), command: ipc("picker", "openFreeze") },
             { name: qsTr("Grabar área"), icon: "screen_record", description: qsTr("Elige un área y empieza a grabarla"), command: ipc("picker", "record") },
@@ -28,6 +121,7 @@ Searcher {
             { name: qsTr("Fondo aleatorio"), icon: "shuffle", description: qsTr("Aplica un fondo al azar de tu carpeta"), command: ipc("cortetsu-wallpaper", "random") },
             { name: qsTr("Fondos de pantalla"), icon: "wallpaper", description: qsTr("Abre el selector de fondos"), command: surface("wallpaperManager") },
             { name: qsTr("Fondos animados de Steam"), icon: "animation", description: qsTr("Wallpaper Engine en Orbital: aplicar, detener y perfiles por monitor"), command: ["orbital-steam"] },
+            { name: qsTr("Fondos favoritos"), icon: "star", description: qsTr("Abre los favoritos guardados en Orbital"), command: ["orbital-favorites"] },
             { name: qsTr("Ajustes"), icon: "settings", description: qsTr("Abre los ajustes de Cortetsu"), command: surface("settings") },
             { name: qsTr("Hardware"), icon: "memory", description: qsTr("Rendimiento, sensores, energía y procesos"), command: surface("hardware") },
             { name: qsTr("Pantallas"), icon: "monitor", description: qsTr("Resolución, escala y posición de los monitores"), command: surface("displayManager") },
@@ -64,7 +158,10 @@ Searcher {
             const contexts = CortetsuContexts.contexts.map(c => CortetsuContexts.activeId === c.id
                 ? { name: qsTr("Salir de %1").arg(c.name), icon: c.icon, description: qsTr("Desactiva el contexto y restaura los ajustes anteriores"), command: ["context", c.id] }
                 : { name: qsTr("Contexto: %1").arg(c.name), icon: c.icon, description: c.summary || qsTr("Activa este contexto"), command: ["context", c.id] });
-            return [...root.builtins, ...contexts, ...user];
+            const internal = [...root.builtins, ...contexts].map(action => Object.assign({}, action, {
+                paletteAllowed: !(action.command[0] === "autocomplete" && action.command[1] === "paleta")
+            }));
+            return [...internal, ...user.map(action => Object.assign({}, action, { paletteAllowed: false }))];
         }
 
         Action {}
@@ -87,6 +184,7 @@ Searcher {
         readonly property string icon: modelData.icon ?? "help_outline"
         readonly property list<string> command: modelData.command ?? []
         readonly property bool enabled: modelData.enabled ?? true
+        readonly property bool paletteAllowed: modelData.paletteAllowed === true
         readonly property bool dangerous: modelData.dangerous ?? false
 
         function onClicked(list: AppList): void {
@@ -95,9 +193,9 @@ Searcher {
 
             if (command[0] === "autocomplete" && command.length > 1) {
                 list.search.text = `${CortetsuConfig.actionPrefix}${command[1]} `;
-            } else if (command[0] === "orbital-steam") {
+            } else if (["orbital-steam", "orbital-favorites"].includes(command[0])) {
                 list.screenState.launcher = false;
-                Orbital.requestSteam();
+                Orbital.requestSteam("", command[0] === "orbital-favorites");
                 WallpaperController.openActive();
             } else if (command[0] === "context" && command.length > 1) {
                 list.screenState.launcher = false;

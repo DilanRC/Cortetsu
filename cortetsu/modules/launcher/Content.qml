@@ -22,7 +22,12 @@ Item {
     // Browse mode: the empty search shows a category of apps.
     property string category: "home"
     readonly property bool browsing: search.text.length === 0
-    readonly property bool showCategories: browsing && Apps.categories.length > 2
+    readonly property string palettePrefix: `${CortetsuConfig.actionPrefix}paleta `
+    readonly property bool paletteMode: search.text.startsWith(palettePrefix)
+    readonly property var paletteQuery: paletteMode ? Actions.parsePaletteQuery(search.text.slice(palettePrefix.length)) : null
+    readonly property bool showCategories: paletteMode || (browsing && Apps.categories.length > 2)
+    readonly property var visibleCategories: paletteMode ? Actions.paletteCategories : Apps.categories
+    readonly property string currentCategory: paletteMode ? paletteQuery.category : category
     // The side column (commands, recent apps) while browsing, and only where
     // the grid and the column fit side by side. Its rows are shortcuts with
     // keyboard equivalents: the prefix for commands, and the recent apps
@@ -36,10 +41,17 @@ Item {
     readonly property var favouriteApps: Apps.favourites()
     readonly property bool showFavourites: showSide && category === "home" && favouriteApps.length > 0
 
+    function selectCategory(id: string): void {
+        if (root.paletteMode)
+            search.text = root.palettePrefix + (id ? id + ": " : "") + root.paletteQuery.query;
+        else
+            root.category = id;
+    }
+
     function cycleCategory(step: int): void {
-        const ids = Apps.categories.map(item => item.id);
-        const at = Math.max(0, ids.indexOf(root.category));
-        root.category = ids[(at + step + ids.length) % ids.length];
+        const ids = root.visibleCategories.map(item => item.id);
+        const at = Math.max(0, ids.indexOf(root.currentCategory));
+        root.selectCategory(ids[(at + step + ids.length) % ids.length]);
     }
 
     readonly property int padding: CortetsuDesign.spacingStandard
@@ -233,16 +245,16 @@ Item {
         spacing: CortetsuDesign.spacingUnit
 
         Repeater {
-            model: root.showCategories ? Apps.categories : []
+            model: root.showCategories ? root.visibleCategories : []
             delegate: CortetsuButton {
                 required property var modelData
                 compact: true
                 pill: true
                 activeFocusOnTab: false
-                active: root.category === modelData.id
+                active: root.currentCategory === modelData.id
                 label: modelData.label
                 onClicked: {
-                    root.category = modelData.id;
+                    root.selectCategory(modelData.id);
                     search.forceActiveFocus();
                 }
             }

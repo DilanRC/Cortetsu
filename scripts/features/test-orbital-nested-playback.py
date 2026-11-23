@@ -43,6 +43,12 @@ CONFIG = 'hl.config({ animations = { enabled = false } })\n'
 
 
 def runtime_binary() -> Path:
+    override = os.environ.get("CORTETSU_ORBITAL_RUNTIME")
+    if override:
+        candidate = Path(override).resolve(strict=True)
+        if not candidate.is_file() or not os.access(candidate, os.X_OK):
+            raise SystemExit("CORTETSU_ORBITAL_RUNTIME must point to an executable")
+        return candidate
     builds = sorted((Path.home() / ".local/share/cortetsu/helpers/builds").glob("helpers-[0-9a-f]*"),
                     key=lambda path: path.stat().st_mtime)
     for build in reversed(builds):
@@ -191,6 +197,24 @@ def main() -> int:
                     print(f"OK {kind} {project.name}: active, surface mapped on {renderer[0][0]}", flush=True)
                 else:
                     check(False, f"{kind} {project.name}: {phase} {output().get('error')}")
+                if phase == "active" and project == projects[0] and os.environ.get("CORTETSU_ORBITAL_RUNTIME"):
+                    send({"op": "profile-save", "monitor": monitor, "name": "Export proof"})
+                    saved = wait(lambda e: "Export proof" in e.get("preferences", {}).get("profiles", {}).get(monitor, {}), 5)
+                    check(saved is not None, "profile is saved on the nested output")
+                    exported = base / "orbital-profile.json"
+                    send({"op": "profile-export", "monitor": monitor, "name": "Export proof", "path": str(exported)})
+                    exported_event = wait(lambda e: e.get("event") == "profile-export", 5)
+                    check(exported_event is not None and exported.is_file(), "profile export creates a regular file")
+                    if exported.is_file():
+                        profile = json.loads(exported.read_text())
+                        profile["name"] = "Import proof"
+                        imported = base / "orbital-import.json"
+                        imported.write_text(json.dumps(profile))
+                        send({"op": "profile-import", "monitor": monitor, "path": str(imported)})
+                        imported_event = wait(lambda e: e.get("event") == "profile-import", 5)
+                        check(imported_event is not None and output().get("state") == "active",
+                              "profile import keeps the active renderer")
+                        print("OK profile transfer: saved, exported and imported over the live IPC", flush=True)
                 send({"op": "stop", "monitor": monitor})
                 send({"op": "covered", "monitor": monitor, "generation": output().get("generation")})
                 wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "stopped", 10)

@@ -13,17 +13,55 @@ Singleton {
     id: root
 
     property var outputs: ({})
+    property var diagnostics: ({})
     property var preferences: ({ monitors: {}, previous: {}, favorites: [], collections: {}, playlists: {}, profiles: {}, libraryRoots: [] })
     property var backends: []
     property var libraryCatalog: null
-    property var libraryView: ({})
+    property var libraryView: {
+        try {
+            const saved = JSON.parse(libraryViewStore.text());
+            if (saved?.version === 1)
+                return saved;
+        } catch (_) {}
+        return ({});
+    }
+
+    function saveLibraryView(view: var): void {
+        const favoriteTitles = Object.create(null);
+        const entries = new Map((libraryCatalog?.entries || []).map(item => [item.location, item.title]));
+        for (const path of preferences.favorites || []) {
+            const title = entries.get(path) || libraryView.favoriteTitles?.[path];
+            if (typeof title === "string" && title)
+                favoriteTitles[path] = title.slice(0, 256);
+        }
+        const saved = Object.assign({ version: 1, favoriteTitles }, view);
+        libraryView = saved;
+        libraryViewStore.setText(JSON.stringify(saved));
+    }
     property int libraryPreviewRevision: 0
+    property int previewTicket: 0
+    property string previewData: ""
+    function requestPreview(location: string): bool {
+        previewTicket++;
+        previewData = "";
+        error = "";
+        errorCode = "";
+        return send({ op: "preview", location, ticket: previewTicket });
+    }
+    function clearPreview(): void {
+        previewTicket++;
+        previewData = "";
+        if (available)
+            send({ op: "preview-clear" });
+    }
     // location -> verdict from the backend: {supported, capabilities | code, message}
     property var inspections: ({})
     property string error: ""
     property string errorCode: ""
     property bool available: false
     property bool steamRequested: false
+    property bool favoritesRequested: false
+    property string favoriteSelection: ""
     property string requestedMonitor: ""
     property int failures: 0
     // A context that holds animated wallpapers keeps the static cover on
@@ -77,8 +115,10 @@ Singleton {
     function inspect(location: string): void {
         if (location && available) send({ op: "inspect", location });
     }
-    function requestSteam(monitor = ""): void {
+    function requestSteam(monitor = "", favorites = false, selection = ""): void {
         requestedMonitor = monitor;
+        favoritesRequested = favorites;
+        favoriteSelection = selection;
         steamRequested = true;
         ensure();
     }
@@ -99,6 +139,18 @@ Singleton {
         if (message.event === "error") {
             error = message.message;
             errorCode = message.code || "";
+        } else if (message.event === "diagnostics") {
+            const next = Object.assign({}, diagnostics);
+            next[message.monitor] = message;
+            diagnostics = next;
+        } else if (message.event === "preview") {
+            if (message.ticket === previewTicket)
+                previewData = "file://" + message.path.split("/").map(encodeURIComponent).join("/");
+        } else if (message.event === "profile-import" || message.event === "profile-export") {
+            error = "";
+            errorCode = "";
+            const notice = message.event === "profile-import" ? qsTr("Perfil importado: %1") : qsTr("Perfil exportado: %1");
+            CortetsuToaster.toast(qsTr("Orbital"), notice.arg(message.name), "bookmark");
         } else if (message.event === "inspection") {
             const next = Object.assign({}, inspections);
             next[message.location] = Object.assign({ available: message.available }, message.verdict);
@@ -108,6 +160,19 @@ Singleton {
             outputs = message.outputs;
             preferences = message.preferences;
             backends = message.backends || [];
+        }
+    }
+
+    FileView {
+        id: libraryViewStore
+        path: root.statePath.replace(/orbital\.json$/, "orbital-library-view.json")
+        blockLoading: true
+        blockWrites: true
+        watchChanges: false
+        printErrors: false
+        onSaveFailed: reason => {
+            root.error = qsTr("No se pudo guardar la vista de Orbital: %1").arg(FileViewError.toString(reason));
+            root.errorCode = "persist";
         }
     }
 
@@ -145,6 +210,7 @@ Singleton {
         onExited: (code, status) => {
             root.available = false;
             root.outputs = ({});
+            root.diagnostics = ({});
             root.inspections = ({});
             if (code === 0) return;
             root.failures += 1;

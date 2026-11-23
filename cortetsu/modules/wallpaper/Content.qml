@@ -293,11 +293,21 @@ FocusScope {
         cancel();
     }
 
+    function showRequestedFavorites(): void {
+        if (Orbital.favoritesRequested && steamLoader.item) {
+            steamLoader.item.showFavorites(Orbital.favoriteSelection);
+            Orbital.favoritesRequested = false;
+            Orbital.favoriteSelection = "";
+        }
+    }
+
     function openManager(): void {
         // The wide library is the default view; the orbit is the compact option.
         const requested = Orbital.takeSteamRequest();
         steamMonitor = requested ? Orbital.requestedMonitor : "";
         steamLibrary = requested || !CortetsuConfig.wallpaperCompact;
+        if (requested)
+            showRequestedFavorites();
         if (!steamLibrary)
             CortetsuWallpapers.reload();
         presentationReady = false;
@@ -411,6 +421,7 @@ FocusScope {
                 root.cancelPreview();
                 root.steamMonitor = Orbital.requestedMonitor;
                 root.steamLibrary = Orbital.takeSteamRequest();
+                root.showRequestedFavorites();
             }
         }
     }
@@ -925,6 +936,7 @@ FocusScope {
         anchors.margins: CortetsuDesign.spacingComfortable
         z: 3
         active: root.steamLibrary
+        onLoaded: root.showRequestedFavorites()
         sourceComponent: SteamLibrary {
             initialMonitor: root.steamMonitor || root.screen?.name || ""
             onApplyStatic: (path, monitor) => root.applyStatic(path, monitor)

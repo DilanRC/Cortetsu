@@ -31,6 +31,10 @@ Column {
 
     readonly property var output: Orbital.output(monitor)
     readonly property string phase: output.state || "stopped"
+    readonly property var diagnostics: {
+        const sample = Orbital.diagnostics[monitor];
+        return sample?.pid === output.pid && sample?.generation === output.generation ? sample : null;
+    }
     readonly property bool busy: phase === "preparing" || phase === "applying"
     readonly property var verdict: entry ? Orbital.inspections[entry.location] : undefined
     readonly property bool supported: verdict?.supported === true
@@ -384,11 +388,34 @@ Column {
     Flow {
         width: parent.width
         spacing: CortetsuDesign.spacingCompact
-        CortetsuButton { compact: true; icon: "memory"; label: qsTr("GPU integrada"); active: root.gpu === "integrated"; tooltipText: qsTr("Mesa EGL y decodificación por software: la RTX no se despierta"); onClicked: root.gpu = "integrated" }
+        CortetsuButton { compact: true; icon: "memory"; label: qsTr("GPU integrada"); active: root.gpu === "integrated"; tooltipText: qsTr("Mesa EGL y decodificación por software. El sondeo de vídeo aún puede abrir dispositivos NVIDIA."); onClicked: root.gpu = "integrated" }
         CortetsuButton { compact: true; label: qsTr("GPU del sistema"); active: root.gpu === "system"; tooltipText: qsTr("El controlador elige la GPU y el decodificador por hardware"); onClicked: root.gpu = "system" }
         CortetsuButton { compact: true; icon: "battery_saver"; label: qsTr("Pausar con batería"); active: root.battery; onClicked: root.battery = !root.battery }
         CortetsuButton { compact: true; icon: "fullscreen"; label: qsTr("Pausar con pantalla completa"); active: root.fullscreen; onClicked: root.fullscreen = !root.fullscreen }
         CortetsuButton { compact: true; icon: "login"; label: qsTr("Restaurar al iniciar sesión"); active: root.restore; onClicked: root.restore = !root.restore }
+    }
+
+    CortetsuButton {
+        visible: !!root.output.pid
+        compact: true
+        icon: "monitoring"
+        label: root.diagnostics ? qsTr("Actualizar lectura de GPU") : qsTr("Observar GPU del proceso")
+        onClicked: Orbital.send({ op: "diagnostics", monitor: root.monitor })
+    }
+    CortetsuText {
+        visible: !!root.diagnostics && !!text
+        width: parent.width
+        wrapMode: Text.Wrap
+        text: {
+            if (!root.diagnostics)
+                return "";
+            const opened = Object.keys(root.diagnostics.devices);
+            const rendered = opened.filter(device => root.diagnostics.devices[device]);
+            return opened.length === 0 ? qsTr("Sin dispositivos gráficos observados")
+                : qsTr("Dispositivos abiertos: %1\nActividad gráfica registrada: %2").arg(opened.join(", "))
+                    .arg(rendered.length ? rendered.join(", ") : qsTr("Sin contador disponible"));
+        }
+        color: CortetsuDesign.colorOnSurfaceVariant
     }
 
     // --- Author properties ---------------------------------------------------
@@ -511,6 +538,25 @@ Column {
             onClicked: { Orbital.send({ op: "profile-save", monitor: root.monitor, name: profileName.text.trim() }); profileName.text = ""; }
         }
     }
+    Row {
+        width: parent.width
+        spacing: CortetsuDesign.spacingCompact
+        OrbitalField {
+            id: profilePath
+            width: parent.width - importProfile.width - parent.spacing
+            placeholderText: qsTr("Ruta absoluta del archivo de perfil")
+            maximumLength: 4096
+        }
+        CortetsuButton {
+            id: importProfile
+            compact: true
+            icon: "file_open"
+            label: qsTr("Importar")
+            disabled: !Orbital.available || !profilePath.text.startsWith("/")
+            tooltipText: qsTr("Guarda el perfil en este monitor sin activarlo")
+            onClicked: Orbital.send({ op: "profile-import", monitor: root.monitor, path: profilePath.text })
+        }
+    }
     Flow {
         width: parent.width
         spacing: CortetsuDesign.spacingCompact
@@ -521,6 +567,14 @@ Column {
                 required property string modelData
                 spacing: 2
                 CortetsuButton { compact: true; label: profile.modelData; disabled: root.busy || !Orbital.available; tooltipText: qsTr("Aplicar este perfil"); onClicked: Orbital.send({ op: "profile-apply", monitor: root.monitor, name: profile.modelData }) }
+                CortetsuButton {
+                    compact: true
+                    icon: "file_download"
+                    label: ""
+                    tooltipText: qsTr("Exportar el perfil %1 a la ruta indicada").arg(profile.modelData)
+                    disabled: importProfile.disabled
+                    onClicked: Orbital.send({ op: "profile-export", monitor: root.monitor, name: profile.modelData, path: profilePath.text })
+                }
                 CortetsuButton { compact: true; icon: "close"; label: ""; tooltipText: qsTr("Borrar el perfil %1").arg(profile.modelData); disabled: !Orbital.available; onClicked: Orbital.send({ op: "profile-delete", monitor: root.monitor, name: profile.modelData }) }
             }
         }

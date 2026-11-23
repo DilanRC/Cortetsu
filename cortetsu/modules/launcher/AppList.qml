@@ -39,6 +39,7 @@ GridView {
     readonly property int columns: {
         switch (state) {
         case "actions":
+        case "palette":
         case "files":
             return 2;
         case "calc":
@@ -54,7 +55,7 @@ GridView {
     }
 
     // List view (03-launcher's «Ver»): two columns of rows, icon beside name.
-    readonly property bool listView: CortetsuConfig.launcherListView && state !== "actions" && state !== "files"
+    readonly property bool listView: CortetsuConfig.launcherListView && state !== "actions" && state !== "palette" && state !== "files"
         && state !== "calc" && state !== "emoji" && state !== "scheme" && state !== "variant"
     readonly property int visibleRows: state === "calc" ? 1 : root.listView ? 8 : 4
 
@@ -62,6 +63,8 @@ GridView {
         const prefix = CortetsuConfig.actionPrefix;
 
         if (text.startsWith(prefix)) {
+            if (text.startsWith(`${prefix}paleta `))
+                return "palette";
             for (const action of ["calc", "emoji", "scheme", "variant", "files"])
                 if (text.startsWith(`${prefix}${action} `))
                     return action;
@@ -76,6 +79,8 @@ GridView {
         switch (stateForText(text)) {
         case "actions":
             return Actions.query(text);
+        case "palette":
+            return Actions.palette(text.slice(CortetsuConfig.actionPrefix.length + "paleta ".length));
         case "calc":
             return [0];
         case "files":
@@ -214,6 +219,7 @@ GridView {
     cellHeight: {
         switch (state) {
         case "actions":
+        case "palette":
         case "files":
             return 88;
         case "calc":
@@ -243,7 +249,7 @@ GridView {
     boundsBehavior: Flickable.StopAtBounds
     keyNavigationWraps: true
 
-    delegate: root.state === "actions" || root.state === "files"
+    delegate: root.state === "actions" || root.state === "palette" || root.state === "files"
         ? actionDelegate
         : root.state === "calc"
             ? calcDelegate

@@ -6,8 +6,9 @@ y registra el último fondo confirmado en `orbital.json`. Las pruebas y sus
 condiciones están en [QA_POSTERIOR.md](QA_POSTERIOR.md).
 
 Pulsa **Super+W** para alternar el gestor. La biblioteca conserva en memoria el
-último catálogo de las carpetas configuradas y recupera búsqueda, filtros y
-selección al volver. Tras suscribirte a un proyecto en Steam o editar una
+último catálogo de las carpetas configuradas y recupera búsqueda, filtros,
+selección y desplazamiento al volver. La vista se guarda en
+`$XDG_STATE_HOME/cortetsu/orbital-library-view.json`. Tras suscribirte a un proyecto en Steam o editar una
 carpeta, pulsa **Actualizar** para leer su contenido de nuevo. Cambiar la lista
 de carpetas vuelve a solicitar el catálogo automáticamente.
 
@@ -18,6 +19,29 @@ monitor. **Actualizar** cambia la clave de las portadas, incluso si el
 archivo nuevo conservó su ruta. Los controles de reproducción se crean al
 seleccionar un proyecto animado. Escape cierra la biblioteca en la vista
 principal y en un panel estrecho vuelve primero a la galería.
+
+## Carpetas, favoritos y perfiles
+
+- Pulsa una carpeta personalizada para filtrar la galería. Vuelve a pulsarla
+  para recuperar todas las carpetas. **Compatibles** incluye las imágenes
+  estáticas y los proyectos que pasan los requisitos iniciales de Almamu con
+  el motor y los recursos de Steam disponibles.
+- **Fondos favoritos** en el Launcher abre la galería filtrada. En la paleta,
+  la categoría **Fondos** permite abrir la ficha de un favorito.
+- **Rotar colección** sustituye la lista del monitor seleccionado. Requiere
+  que esté reproduciendo un fondo animado y que haya de 2 a 100 proyectos
+  elegibles. Mantiene el intervalo y el orden aleatorio de la lista anterior.
+  Un proyecto nuevo hereda FPS, escala, audio y reglas energéticas del fondo
+  activo. Sus propiedades de autor empiezan con los valores del proyecto.
+- En **Perfiles**, escribe una ruta absoluta. **Importar** valida el archivo
+  y guarda el perfil en el monitor elegido sin aplicarlo. El icono de exportar
+  en cada perfil crea un JSON nuevo. Los archivos ya existentes se conservan.
+  Las rutas a fondos y recursos deben existir en el equipo que importe.
+- **Animar vista previa** reproduce hasta 15 segundos de la portada GIF en el
+  inspector. Admite GIF locales de un proyecto de escena o vídeo, con hasta
+  2 MiB, 640×480 y 180 fotogramas. Al ocultar la portada se libera la vista
+  animada. La reproducción del monitor y la configuración de Web siguen su
+  flujo habitual.
 
 ## Arquitectura
 

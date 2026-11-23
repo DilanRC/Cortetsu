@@ -22,7 +22,7 @@ use std::{
     ffi::OsString,
     fmt,
     hash::{BuildHasher, RandomState},
-    io::{self, BufRead, Read},
+    io::{self, BufRead, Read, Write},
     os::unix::process::CommandExt,
     path::{Path, PathBuf},
     process::{Child, Command, Stdio},
@@ -35,6 +35,8 @@ use std::{
     time::{Duration, Instant},
 };
 
+const MAX_PREFERENCES_BYTES: u64 = 2 * 1024 * 1024;
+const MAX_REQUEST_BYTES: usize = 65536;
 const PREFERENCES_VERSION: u32 = 1;
 const ALMAMU_DIR: &str = "/opt/linux-wallpaperengine";
 const MESA_EGL_VENDOR: &str = "/usr/share/glvnd/egl_vendor.d/50_mesa.json";
@@ -55,8 +57,8 @@ struct Selection {
     volume: u8,
     muted: bool,
     scaling: String,
-    /// "integrated" pins EGL to Mesa and decodes video in software so the
-    /// discrete NVIDIA GPU stays asleep; "system" leaves both to the driver.
+    /// "integrated" pins EGL to Mesa and requests software video decoding.
+    /// libmpv can still open NVIDIA during its interop probe.
     gpu: String,
     properties: BTreeMap<String, Value>,
     pause_on_battery: bool,
@@ -101,6 +103,37 @@ impl Default for Playlist {
     }
 }
 
+#[derive(Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct ProfileTransfer {
+    version: u32,
+    name: String,
+    selection: Selection,
+}
+
+impl ProfileTransfer {
+    fn load(path: &Path) -> Result<Self> {
+        let profile: Self = serde_json::from_str(&orbital::read_small(path)?)?;
+        if profile.version != 1 || profile.name.trim().is_empty() || profile.name.len() > 80 {
+            return Err(refuse(
+                "invalid",
+                "unsupported profile version or invalid profile name",
+            ));
+        }
+        Ok(profile)
+    }
+
+    fn export(&self, path: &Path) -> Result<()> {
+        let parent = path.parent().ok_or("profile path has no parent")?;
+        let mut file = tempfile::NamedTempFile::new_in(parent)?;
+        serde_json::to_writer_pretty(file.as_file_mut(), self)?;
+        file.write_all(b"\n")?;
+        file.as_file().sync_all()?;
+        file.persist_noclobber(path)?;
+        Ok(())
+    }
+}
+
 /// Versioned file at `$XDG_STATE_HOME/cortetsu/orbital.json`. Static wallpaper
 /// state stays in its own files; this one only records animated choices.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -134,7 +167,7 @@ impl Default for Preferences {
 
 /// Structured refusal surfaced to QML as `{event:"error", code, message}`.
 #[derive(Debug)]
-struct Refusal {
+pub(super) struct Refusal {
     code: &'static str,
     message: String,
 }
@@ -176,6 +209,50 @@ impl Almamu {
         Path::new(ALMAMU_DIR).join("linux-wallpaperengine")
     }
 }
+pub(super) fn almamu_project_kind(entry: &Value) -> std::result::Result<&str, Refusal> {
+    let no = |code, message: &str| {
+        Err(Refusal {
+            code,
+            message: message.into(),
+        })
+    };
+    if entry["compatibility"] == "read-error" {
+        return no("invalid", "project.json could not be read");
+    }
+    let kind = entry["type"].as_str().unwrap_or("unknown");
+    match kind {
+        "scene" => {
+            let packed = !entry["packedScene"].is_null() && !entry["entryFile"].is_null();
+            if entry["entrypoint"].is_null() && !packed {
+                return no(
+                    "invalid",
+                    "scene has neither its declared file nor scene.pkg",
+                );
+            }
+        }
+        "video" => {
+            if entry["entrypoint"].is_null() {
+                return no("invalid", "video file declared by the project is missing");
+            }
+        }
+        // WebBrowserContext.cpp sets CefSettings.no_sandbox = true in the installed engine.
+        "web" => {
+            return no(
+                "incompatible",
+                "Web is disabled: the installed CEF runs without its sandbox and Orbital has no audited isolation for untrusted pages",
+            );
+        }
+        "image" => {
+            return no(
+                "incompatible",
+                "Image projects belong to the static library, which keeps the colour pipeline",
+            );
+        }
+        _ => return no("incompatible", "Unknown project type; no backend claims it"),
+    }
+    Ok(kind)
+}
+
 impl Backend for Almamu {
     fn id(&self) -> &'static str {
         "almamu-wayland"
@@ -187,46 +264,7 @@ impl Backend for Almamu {
         common::executable(&Self::executable())
     }
     fn inspect(&self, entry: &Value) -> std::result::Result<Value, Refusal> {
-        let no = |code, message: &str| {
-            Err(Refusal {
-                code,
-                message: message.into(),
-            })
-        };
-        if entry["compatibility"] == "read-error" {
-            return no("invalid", "project.json could not be read");
-        }
-        let kind = entry["type"].as_str().unwrap_or("unknown");
-        match kind {
-            "scene" => {
-                let packed = !entry["packedScene"].is_null() && !entry["entryFile"].is_null();
-                if entry["entrypoint"].is_null() && !packed {
-                    return no(
-                        "invalid",
-                        "scene has neither its declared file nor scene.pkg",
-                    );
-                }
-            }
-            "video" => {
-                if entry["entrypoint"].is_null() {
-                    return no("invalid", "video file declared by the project is missing");
-                }
-            }
-            // WebBrowserContext.cpp sets CefSettings.no_sandbox = true in the installed engine.
-            "web" => {
-                return no(
-                    "incompatible",
-                    "Web is disabled: the installed CEF runs without its sandbox and Orbital has no audited isolation for untrusted pages",
-                );
-            }
-            "image" => {
-                return no(
-                    "incompatible",
-                    "Image projects belong to the static library, which keeps the colour pipeline",
-                );
-            }
-            _ => return no("incompatible", "Unknown project type; no backend claims it"),
-        }
+        let kind = almamu_project_kind(entry)?;
         let properties: Vec<&String> = entry["properties"]
             .as_object()
             .map(|p| {
@@ -575,7 +613,61 @@ impl Output {
     }
 }
 
+fn renderer_devices(pid: u32) -> BTreeMap<String, bool> {
+    let process = PathBuf::from(format!("/proc/{pid}"));
+    let mut devices = BTreeMap::new();
+    let Ok(files) = std::fs::read_dir(process.join("fd")) else {
+        return devices;
+    };
+    for file in files.flatten().take(512) {
+        let Ok(device) = file.path().read_link() else {
+            continue;
+        };
+        if device.to_string_lossy().starts_with("/dev/nvidia") {
+            devices.entry("NVIDIA".into()).or_insert(false);
+        }
+        if !device.starts_with("/dev/dri") {
+            continue;
+        }
+        let Ok(info) = std::fs::read_to_string(process.join("fdinfo").join(file.file_name()))
+        else {
+            continue;
+        };
+        let Some(pci) = info
+            .lines()
+            .find_map(|line| line.strip_prefix("drm-pdev:").map(str::trim))
+        else {
+            continue;
+        };
+        if !pci
+            .bytes()
+            .all(|byte| byte.is_ascii_hexdigit() || matches!(byte, b':' | b'.'))
+        {
+            continue;
+        }
+        let vendor = std::fs::read_to_string(format!("/sys/bus/pci/devices/{pci}/vendor"))
+            .unwrap_or_default();
+        let name = match vendor.trim() {
+            "0x1002" => "Radeon",
+            "0x10de" => "NVIDIA",
+            "0x8086" => "Intel",
+            _ => pci,
+        };
+        let graphics = info.lines().any(|line| {
+            line.strip_prefix("drm-engine-gfx:")
+                .or_else(|| line.strip_prefix("drm-engine-render:"))
+                .and_then(|value| value.split_whitespace().next())
+                .and_then(|value| value.parse::<u64>().ok())
+                .is_some_and(|value| value > 0)
+        });
+        *devices.entry(name.into()).or_insert(false) |= graphics;
+    }
+    devices
+}
+
 struct Session {
+    runtime: PathBuf,
+    preview: Option<(tempfile::NamedTempFile, Instant)>,
     outputs: BTreeMap<String, Output>,
     /// What each monitor was playing when it disconnected, to play again when
     /// it comes back in this session (whatever restoreOnStart says, which is
@@ -628,7 +720,7 @@ impl Session {
         self.generation
     }
     fn save(&mut self, next: Preferences) -> Result<()> {
-        common::json_save(&self.path, &serde_json::to_value(&next)?)?;
+        save_preferences(&self.path, &next)?;
         self.prefs = next;
         Ok(())
     }
@@ -727,6 +819,28 @@ impl Session {
                 self.hold = v["hold"].as_bool().unwrap_or(false);
                 return Ok(());
             }
+            "preview" => {
+                let location = text("location", 4096)?;
+                let ticket = v["ticket"].as_u64().ok_or("missing preview ticket")?;
+                let root = canonical_dir(location, "wallpaper directory unavailable")?;
+                let entry = orbital::item(&root, "custom");
+                almamu_project_kind(&entry)?;
+                let bytes = orbital::preview_gif(&root, &entry)?;
+                let mut file = tempfile::Builder::new()
+                    .prefix("orbital-preview-")
+                    .suffix(".gif")
+                    .tempfile_in(&self.runtime)?;
+                file.write_all(&bytes)?;
+                let path = file.path().to_path_buf();
+                self.preview = Some((file, Instant::now()));
+                return common::emit(
+                    &json!({ "event": "preview", "ticket": ticket, "path": path }),
+                );
+            }
+            "preview-clear" => {
+                self.preview = None;
+                return Ok(());
+            }
             "inspect" => {
                 let location = text("location", 4096)?;
                 let engine = backend(v["backend"].as_str().unwrap_or("almamu-wayland"))
@@ -792,6 +906,18 @@ impl Session {
             return Err(refuse("disconnected", "monitor disconnected"));
         }
         match op {
+            "diagnostics" => {
+                let output = &self.outputs[&monitor];
+                let child = output
+                    .child
+                    .as_ref()
+                    .ok_or_else(|| refuse("inactive", "no Orbital renderer on this monitor"))?;
+                let pid = child.pid();
+                common::emit(
+                    &json!({ "event": "diagnostics", "monitor": monitor, "pid": pid,
+                    "generation": output.generation, "devices": renderer_devices(pid) }),
+                )
+            }
             "apply" => {
                 let selection: Selection = serde_json::from_value(v["selection"].clone())
                     .map_err(|e| refuse("invalid", e.to_string()))?;
@@ -805,19 +931,94 @@ impl Session {
                 self.begin(&monitor, selection)
             }
             "stop" => self.stop(&monitor),
-            "playlist" => {
-                let playlist: Playlist = serde_json::from_value(v["playlist"].clone())
-                    .map_err(|e| refuse("invalid", e.to_string()))?;
+            "playlist" | "playlist-collection" => {
+                let playlist: Playlist = if op == "playlist-collection" {
+                    let name = text("name", 80)?;
+                    let assets = text("assets", 4096)?;
+                    let locations = self
+                        .prefs
+                        .collections
+                        .get(name)
+                        .ok_or_else(|| refuse("missing", "collection not found"))?;
+                    let current = self.outputs[&monitor]
+                        .selection
+                        .as_ref()
+                        .filter(|_| self.outputs[&monitor].phase == Phase::Active)
+                        .ok_or_else(|| {
+                            refuse(
+                                "inactive",
+                                "collection rotation requires an active animated wallpaper",
+                            )
+                        })?;
+                    let mut playlist = self
+                        .prefs
+                        .playlists
+                        .get(&monitor)
+                        .cloned()
+                        .unwrap_or_default();
+                    let previous: BTreeMap<_, _> = playlist
+                        .entries
+                        .iter()
+                        .map(|selection| (selection.location.as_str(), selection))
+                        .collect();
+                    let mut entries = Vec::new();
+                    for location in locations {
+                        let Ok(path) = canonical_dir(location, "wallpaper directory unavailable")
+                        else {
+                            continue;
+                        };
+                        if almamu_project_kind(&orbital::item(&path, "custom")).is_err() {
+                            continue;
+                        }
+                        let selection = if location == &current.location {
+                            current.clone()
+                        } else if let Some(selection) = previous.get(location.as_str()) {
+                            (*selection).clone()
+                        } else {
+                            Selection {
+                                location: location.clone(),
+                                assets: assets.into(),
+                                properties: BTreeMap::new(),
+                                ..current.clone()
+                            }
+                        };
+                        entries.push(selection);
+                        if entries.len() > 100 {
+                            break;
+                        }
+                    }
+                    if entries.len() < 2 {
+                        return Err(refuse(
+                            "limit",
+                            "collection rotation requires at least two compatible wallpapers",
+                        ));
+                    }
+                    playlist.entries = entries;
+                    playlist.enabled = true;
+                    playlist
+                } else {
+                    serde_json::from_value(v["playlist"].clone())
+                        .map_err(|e| refuse("invalid", e.to_string()))?
+                };
                 if playlist.entries.len() > 100 || !(60..=86400).contains(&playlist.interval) {
                     return Err(refuse(
                         "limit",
                         "playlists hold 100 wallpapers and rotate every 1 to 1440 minutes",
                     ));
                 }
+                let edit_request =
+                    json!({ "op": "playlist", "monitor": monitor, "playlist": playlist });
+                if serde_json::to_vec(&edit_request)?.len() >= MAX_REQUEST_BYTES {
+                    return Err(refuse(
+                        "limit",
+                        "playlist is too large to edit; reduce its entries or settings",
+                    ));
+                }
                 for s in &playlist.entries {
                     backend(&s.backend)
                         .ok_or_else(|| refuse("incompatible", "unknown backend"))?
-                        .prepare(&monitor, s)?;
+                        .prepare(&monitor, s)
+                        .map_err(|error| refuse("invalid", format!("{}: {error}", s.location)))?;
                 }
                 let mut next = self.prefs.clone();
                 next.playlists.insert(monitor, playlist);
@@ -840,6 +1041,46 @@ impl Session {
                 }
                 profiles.insert(name.into(), selection);
                 self.save(next)
+            }
+            "profile-export" | "profile-import" => {
+                let path = Path::new(text("path", 4096)?);
+                if !path.is_absolute() {
+                    return Err(refuse("invalid", "profile file path must be absolute"));
+                }
+                let name = if op == "profile-export" {
+                    let name = text("name", 80)?;
+                    let selection = self
+                        .prefs
+                        .profiles
+                        .get(&monitor)
+                        .and_then(|profiles| profiles.get(name))
+                        .ok_or_else(|| refuse("missing", "profile not found"))?;
+                    ProfileTransfer {
+                        version: 1,
+                        name: name.into(),
+                        selection: selection.clone(),
+                    }
+                    .export(path)?;
+                    name.to_string()
+                } else {
+                    let profile = ProfileTransfer::load(path)?;
+                    backend(&profile.selection.backend)
+                        .ok_or_else(|| refuse("incompatible", "unknown backend"))?
+                        .prepare(&monitor, &profile.selection)?;
+                    let mut next = self.prefs.clone();
+                    let profiles = next.profiles.entry(monitor.clone()).or_default();
+                    if profiles.len() >= 32 || profiles.contains_key(&profile.name) {
+                        return Err(refuse(
+                            "limit",
+                            "profile name already exists or monitor has 32 profiles",
+                        ));
+                    }
+                    let name = profile.name;
+                    profiles.insert(name.clone(), profile.selection);
+                    self.save(next)?;
+                    name
+                };
+                common::emit(&json!({ "event": op, "name": name }))
             }
             "profile-delete" => {
                 let name = text("name", 80)?;
@@ -919,6 +1160,13 @@ impl Session {
         Ok(())
     }
     fn tick(&mut self) -> Result<()> {
+        if self
+            .preview
+            .as_ref()
+            .is_some_and(|(_, started)| started.elapsed().as_secs() >= 20)
+        {
+            self.preview = None;
+        }
         let now = common::now();
         // CLOCK_MONOTONIC stops during suspend; wall time does not.
         let resumed = now - self.last_tick > 25.0;
@@ -1076,21 +1324,8 @@ impl Session {
                         && out.since.elapsed().as_secs() >= p.interval.max(60)
                 })
             {
-                let current = list
-                    .entries
-                    .iter()
-                    .position(|s| Some(s) == out.selection.as_ref())
-                    .unwrap_or(0);
-                let step = if list.shuffle {
-                    1 + RandomState::new().hash_one(Instant::now()) as usize
-                        % (list.entries.len() - 1)
-                } else {
-                    1
-                };
-                starts.push((
-                    name.clone(),
-                    list.entries[(current + step) % list.entries.len()].clone(),
-                ));
+                let index = next_playlist_index(list, out.selection.as_ref());
+                starts.push((name.clone(), list.entries[index].clone()));
             }
         }
         self.generation = generation;
@@ -1161,17 +1396,63 @@ fn pause_reason(
     }
 }
 
+fn next_playlist_index(list: &Playlist, current: Option<&Selection>) -> usize {
+    let current = list
+        .entries
+        .iter()
+        .position(|selection| Some(selection) == current);
+    if list.shuffle {
+        let count = list.entries.len() - usize::from(current.is_some());
+        let random = RandomState::new().hash_one(Instant::now()) as usize % count;
+        current.map_or(random, |index| (index + 1 + random) % list.entries.len())
+    } else {
+        current.map_or(0, |index| (index + 1) % list.entries.len())
+    }
+}
+
+fn save_preferences(path: &Path, prefs: &Preferences) -> Result<()> {
+    let mut bytes = serde_json::to_vec_pretty(prefs)?;
+    bytes.push(b'\n');
+    if bytes.len() as u64 > MAX_PREFERENCES_BYTES {
+        return Err(refuse("limit", "Orbital preferences exceed 2 MiB"));
+    }
+    common::atomic(path, &bytes, 0o600)?;
+    Ok(())
+}
+
+fn read_request(
+    input: &mut impl BufRead,
+) -> io::Result<Option<std::result::Result<Value, String>>> {
+    let mut line = Vec::new();
+    let count = input
+        .take((MAX_REQUEST_BYTES + 1) as u64)
+        .read_until(b'\n', &mut line)?;
+    if count == 0 {
+        return Ok(None);
+    }
+    if count > MAX_REQUEST_BYTES {
+        if !line.ends_with(b"\n") {
+            input.skip_until(b'\n')?;
+        }
+        return Ok(Some(Err("Orbital request exceeds 64 KiB".into())));
+    }
+    Ok(Some(
+        serde_json::from_slice(&line).map_err(|error| error.to_string()),
+    ))
+}
+
 fn load_preferences(path: &Path) -> Result<Preferences> {
     if !path.exists() {
         return Ok(Preferences::default());
     }
     let file = std::fs::File::open(path)?;
-    let prefs: Preferences = serde_json::from_reader(file.take(2 * 1024 * 1024)).map_err(|e| {
-        format!(
-            "{} is not valid Orbital preferences ({e}); file preserved",
-            path.display()
-        )
-    })?;
+    let prefs: Preferences =
+        serde_json::from_reader(file.take(MAX_PREFERENCES_BYTES)).map_err(|e| {
+            format!(
+                "{} is not valid Orbital preferences ({e}); file preserved",
+                path.display()
+            )
+        })?;
     if prefs.version != PREFERENCES_VERSION {
         return Err(format!(
             "unsupported Orbital preferences version {}; file preserved",
@@ -1206,23 +1487,15 @@ pub fn main() -> Result<i32> {
     let (tx, rx) = mpsc::sync_channel(32);
     thread::spawn(move || {
         let mut input = io::stdin().lock();
-        loop {
-            let mut line = Vec::new();
-            match input.by_ref().take(65537).read_until(b'\n', &mut line) {
-                Ok(0) | Err(_) => break,
-                Ok(_) if line.len() > 65536 => break,
-                Ok(_) => {
-                    if tx
-                        .send(serde_json::from_slice::<Value>(&line).map_err(|e| e.to_string()))
-                        .is_err()
-                    {
-                        break;
-                    }
-                }
+        while let Ok(Some(request)) = read_request(&mut input) {
+            if tx.send(request).is_err() {
+                break;
             }
         }
     });
     let mut session = Session {
+        runtime: runtime.join("cortetsu"),
+        preview: None,
         outputs: BTreeMap::new(),
         lost: BTreeMap::new(),
         tick_failures: 0,
@@ -1381,6 +1654,66 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn oversized_request_keeps_following_heartbeat() {
+        let mut line = vec![b'x'; MAX_REQUEST_BYTES + 1];
+        line.extend(b"\n{\"op\":\"heartbeat\"}\n");
+        let mut input = io::Cursor::new(line);
+        assert!(read_request(&mut input).unwrap().unwrap().is_err());
+        assert_eq!(
+            read_request(&mut input).unwrap().unwrap().unwrap()["op"],
+            "heartbeat"
+        );
+    }
+
+    #[test]
+    fn oversized_preferences_leave_the_previous_file_readable() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("orbital.json");
+        let mut prefs = Preferences::default();
+        save_preferences(&path, &prefs).unwrap();
+        prefs
+            .favorites
+            .push("x".repeat(MAX_PREFERENCES_BYTES as usize));
+        assert!(save_preferences(&path, &prefs).is_err());
+        assert!(load_preferences(&path).unwrap().favorites.is_empty());
+    }
+
+    #[test]
+    fn ordered_rotation_starts_at_the_first_entry_from_an_unrelated_wallpaper() {
+        let list = Playlist {
+            entries: vec![
+                Selection {
+                    location: "one".into(),
+                    ..Selection::default()
+                },
+                Selection::default(),
+            ],
+            ..Playlist::default()
+        };
+        assert_eq!(next_playlist_index(&list, None), 0);
+        assert_eq!(next_playlist_index(&list, Some(&list.entries[0])), 1);
+    }
+
+    #[test]
+    fn profile_transfer_preserves_existing_files_and_checks_version() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("profile.json");
+        let mut profile = ProfileTransfer {
+            version: 1,
+            name: "Studio".into(),
+            selection: Selection::default(),
+        };
+        profile.export(&path).unwrap();
+        profile.name = "Conflict".into();
+        assert!(profile.export(&path).is_err());
+        assert_eq!(ProfileTransfer::load(&path).unwrap().name, "Studio");
+        let future = dir.path().join("future.json");
+        profile.version = 2;
+        profile.export(&future).unwrap();
+        assert!(ProfileTransfer::load(&future).is_err());
     }
 
     #[test]

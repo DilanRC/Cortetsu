@@ -1,10 +1,10 @@
 use crate::common::{self, Result};
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     fs,
     io::Read,
-    os::unix::fs::OpenOptionsExt,
+    os::{fd::AsRawFd, unix::fs::OpenOptionsExt},
     path::{Component, Path, PathBuf},
     time::UNIX_EPOCH,
 };
@@ -13,7 +13,7 @@ const MAX_METADATA: u64 = 2 * 1024 * 1024;
 const MAX_ITEMS: usize = 20_000;
 const MAX_CATALOG_BYTES: usize = 16 * 1024 * 1024;
 
-fn read_small(path: &Path) -> Result<String> {
+pub(super) fn read_small(path: &Path) -> Result<String> {
     if !fs::metadata(path)?.is_file() {
         return Err("not a regular file".into());
     }
@@ -134,6 +134,105 @@ fn local_resource(root: &Path, value: Option<&str>) -> Option<PathBuf> {
     } else {
         None
     }
+}
+
+fn bounded_gif(path: &Path) -> bool {
+    let Ok(mut file) = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(nix::libc::O_NONBLOCK)
+        .open(path)
+    else {
+        return false;
+    };
+    let Ok(metadata) = file.metadata() else {
+        return false;
+    };
+    if !metadata.is_file() || metadata.len() > MAX_METADATA {
+        return false;
+    }
+    let mut header = [0; 10];
+    file.read_exact(&mut header).is_ok() && gif_canvas(&header).is_some()
+}
+
+fn gif_canvas(header: &[u8]) -> Option<(usize, usize)> {
+    if header.len() < 10 || !matches!(&header[..6], b"GIF87a" | b"GIF89a") {
+        return None;
+    }
+    let width = u16::from_le_bytes([header[6], header[7]]) as usize;
+    let height = u16::from_le_bytes([header[8], header[9]]) as usize;
+    ((1..=640).contains(&width) && (1..=480).contains(&height)).then_some((width, height))
+}
+
+fn gif_blocks(bytes: &[u8]) -> Option<()> {
+    let (width, height) = gif_canvas(bytes)?;
+    let table_bytes = |packed: u8| {
+        if packed & 0x80 != 0 {
+            3 << (1 + (packed & 7))
+        } else {
+            0
+        }
+    };
+    let mut cursor = 13 + table_bytes(*bytes.get(10)?);
+    let mut frames = 0;
+    loop {
+        let kind = *bytes.get(cursor)?;
+        cursor += 1;
+        match kind {
+            0x21 => cursor += 1,
+            0x2c => {
+                let descriptor = bytes.get(cursor..cursor + 9)?;
+                let value =
+                    |index| u16::from_le_bytes([descriptor[index], descriptor[index + 1]]) as usize;
+                let (left, top, frame_width, frame_height) =
+                    (value(0), value(2), value(4), value(6));
+                frames += 1;
+                if frames > 180
+                    || frame_width == 0
+                    || frame_height == 0
+                    || left + frame_width > width
+                    || top + frame_height > height
+                {
+                    return None;
+                }
+                cursor += 10 + table_bytes(descriptor[8]);
+            }
+            0x3b => return (frames >= 2 && cursor == bytes.len()).then_some(()),
+            _ => return None,
+        }
+        loop {
+            let size = *bytes.get(cursor)? as usize;
+            cursor += 1 + size;
+            if size == 0 {
+                break;
+            }
+        }
+    }
+}
+
+pub(super) fn preview_gif(root: &Path, entry: &Value) -> Result<Vec<u8>> {
+    let path = entry["preview"]
+        .as_str()
+        .map(Path::new)
+        .ok_or("no local preview")?;
+    let file = fs::OpenOptions::new()
+        .read(true)
+        .custom_flags(nix::libc::O_NONBLOCK | nix::libc::O_NOFOLLOW)
+        .open(path)?;
+    if !file.metadata()?.is_file()
+        || !Path::new(&format!("/proc/self/fd/{}", file.as_raw_fd()))
+            .canonicalize()?
+            .starts_with(root)
+    {
+        return Err("preview must be a regular file within the project".into());
+    }
+    let mut bytes = Vec::new();
+    file.take(MAX_METADATA + 1).read_to_end(&mut bytes)?;
+    if bytes.len() as u64 > MAX_METADATA || gif_blocks(&bytes).is_none() {
+        return Err(
+            "preview must be an animated GIF of at most 640×480, 180 frames and 2 MiB".into(),
+        );
+    }
+    Ok(bytes)
 }
 
 pub(super) fn item(root: &Path, source: &str) -> Value {
@@ -277,9 +376,9 @@ pub fn main(args: &[String]) -> Result<i32> {
         }
         roots.push((path, "custom"));
     }
-    let mut entries = Vec::new();
+    let mut entries: Vec<Value> = Vec::new();
     let mut catalog_bytes = 0usize;
-    let mut seen = BTreeSet::new();
+    let mut seen: BTreeMap<PathBuf, usize> = BTreeMap::new();
     'roots: for (root, source) in roots {
         let children = match fs::read_dir(&root) {
             Ok(children) => children,
@@ -312,8 +411,43 @@ pub fn main(args: &[String]) -> Result<i32> {
                     continue;
                 }
             };
-            if path.is_dir() && seen.insert(path.clone()) {
-                let entry = item(&path, source);
+            if let Some(&position) = seen.get(&path) {
+                if source == "custom" {
+                    let folder = json!(root);
+                    let folders = entries[position]["libraryRoots"]
+                        .as_array_mut()
+                        .expect("catalog entries carry their custom roots");
+                    if !folders.contains(&folder) {
+                        let bytes = serde_json::to_vec(&folder)?.len() + 1;
+                        if bytes > MAX_CATALOG_BYTES.saturating_sub(catalog_bytes) {
+                            errors.push(
+                                json!({"path": root, "error": "catalog metadata limit reached (16 MiB)"}),
+                            );
+                            break 'roots;
+                        }
+                        catalog_bytes += bytes;
+                        folders.push(folder);
+                    }
+                }
+            } else if path.is_dir() {
+                let mut entry = item(&path, source);
+                entry["libraryRoots"] = if source == "custom" {
+                    json!([root])
+                } else {
+                    json!([])
+                };
+                let candidate = crate::orbital_session::almamu_project_kind(&entry).is_ok();
+                entry["almamuCandidate"] = json!(candidate);
+                entry["animatedPreview"] = json!(
+                    candidate
+                        && entry["preview"]
+                            .as_str()
+                            .map(Path::new)
+                            .filter(|path| path
+                                .extension()
+                                .is_some_and(|ext| ext.eq_ignore_ascii_case("gif")))
+                            .is_some_and(bounded_gif)
+                );
                 let bytes = serde_json::to_vec(&entry)?.len();
                 if bytes > MAX_CATALOG_BYTES.saturating_sub(catalog_bytes) {
                     errors.push(
@@ -322,6 +456,7 @@ pub fn main(args: &[String]) -> Result<i32> {
                     break 'roots;
                 }
                 catalog_bytes += bytes;
+                seen.insert(path, entries.len());
                 entries.push(entry);
             }
         }
@@ -348,6 +483,18 @@ mod tests {
             ]
         );
     }
+    #[test]
+    fn animated_preview_rejects_oversized_frames_and_truncated_data() {
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let gif = STANDARD.decode("R0lGODlhAgACAPAAAP8AAAAAACH/C05FVFNDQVBFMi4wAwEAAAAh+QQACAAAACwAAAAAAgACAAACAoRRACH5BAAIAAAALAAAAAACAAIAgAAA/wAAAAIChFEAOw==").unwrap();
+        assert!(gif_blocks(&gif).is_some());
+        assert!(gif_blocks(&gif[..gif.len() - 1]).is_none());
+        let mut oversized = gif.clone();
+        let first_frame = oversized.iter().position(|&byte| byte == 0x2c).unwrap();
+        oversized[first_frame + 5] = 3;
+        assert!(gif_blocks(&oversized).is_none());
+    }
+
     #[test]
     fn rejects_truncated_vdf() {
         assert!(library_paths("\"libraryfolders\" {").is_err());
