@@ -226,6 +226,14 @@ Column {
             }
             CortetsuText {
                 width: parent.width
+                visible: root.output.pid > 0 && !!root.output.owner
+                wrapMode: Text.Wrap
+                text: visible ? qsTr("Motor: %1 · Proceso: %2").arg(root.output.owner).arg(root.output.pid) : ""
+                color: CortetsuDesign.colorOnSurfaceVariant
+                textSize: CortetsuTypography.bodySmallPx
+            }
+            CortetsuText {
+                width: parent.width
                 visible: root.phase === "paused" && !!root.output.pauseReason
                 wrapMode: Text.Wrap
                 text: root.pauseLabels[root.output.pauseReason] || ""
