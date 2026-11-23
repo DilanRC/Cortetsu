@@ -41,7 +41,7 @@ Item {
     // the saved list of another session shows under "all" only.
     property string filter: "all"
     // Groups the user folded, by app name.
-    property var folded: ({})
+    property var folded: Object.create(null)
     readonly property string needle: query.trim().toLocaleLowerCase()
     function matchesSearch(entry: var): bool {
         if (!entry) return false;
@@ -54,7 +54,7 @@ Item {
     readonly property var filteredHistory: root.history.filter(entry => root.matchesSearch(entry))
     // How many live notifications each app has, for its group heading.
     readonly property var groupCounts: {
-        const counts = {};
+        const counts = Object.create(null);
         for (const item of root.shownNotifications) {
             const key = item?.appName ?? "";
             counts[key] = (counts[key] ?? 0) + 1;
@@ -77,7 +77,7 @@ Item {
     // notification arrived) and inside each group.
     function groupByApp(items: var): var {
         const order = [];
-        const groups = {};
+        const groups = Object.create(null);
         for (const item of items) {
             const key = item?.appName ?? "";
             if (!(key in groups)) {
@@ -94,7 +94,7 @@ Item {
     }
 
     function toggleGroup(app: string): void {
-        const next = Object.assign({}, root.folded);
+        const next = Object.assign(Object.create(null), root.folded);
         next[app] = !next[app];
         root.folded = next;
     }

@@ -45,11 +45,11 @@ FocusScope {
     readonly property var selected: root.allEntries.find(entry => entry.location === root.selectedPath) ?? null
     readonly property var filtered: {
         const needle = root.query.trim().toLocaleLowerCase();
-        const favorites = Orbital.preferences.favorites || [];
-        const collectionEntries = Orbital.preferences.collections?.[root.collection] || [];
+        const favorites = root.favoritesOnly ? new Set(Orbital.preferences.favorites || []) : null;
+        const collectionEntries = root.collection ? new Set(Orbital.preferences.collections?.[root.collection] || []) : null;
         const matching = root.allEntries.filter(entry =>
-            (!root.favoritesOnly || favorites.includes(entry.location)) &&
-            (!root.collection || collectionEntries.includes(entry.location)) &&
+            (!favorites || favorites.has(entry.location)) &&
+            (!collectionEntries || collectionEntries.has(entry.location)) &&
             (root.kind === "all" || entry.type === root.kind) &&
             (!needle || String(entry.title || entry.location || "").toLocaleLowerCase().includes(needle)));
         if (root.sortByTitle)
