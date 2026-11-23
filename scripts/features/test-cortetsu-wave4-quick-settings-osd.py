@@ -12,12 +12,13 @@ for source in (utilities_wrapper, osd):
 
 assert "readonly property bool shouldBeActive: false" in utilities_wrapper
 assert "FullContent" in osd
-assert "implicitWidth: 520" in osd
+assert "implicitWidth: content.expanded ? 1320 : 520" in osd
 qsd = (ROOT / "cortetsu/modules/osd/FullContent.qml").read_text(encoding="utf-8")
 assert "CortetsuActionTile" in qsd
-assert 'title: qsTr("Controles")' in qsd
-assert 'title: qsTr("Niveles")' in qsd
-assert 'CortetsuInkLabel { mark: "電"; title: qsTr("Energía") }' in qsd  # energy is a margin note, not a section
+for title in ("Audio", "Red y conexiones", "Medios", "Notificaciones"):
+    assert f'title: qsTr("{title}")' in qsd
+assert 'accessibleName: qsTr("Brillo")' in qsd
+assert 'qsTr("Alimentación externa")' in qsd
 assert "CortetsuSlider" in qsd
 assert "CortetsuPower" in qsd
 assert "Math.max(0, Math.min(1, root.value))" in progress

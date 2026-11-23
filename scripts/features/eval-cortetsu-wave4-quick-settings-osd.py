@@ -14,9 +14,9 @@ checks = {
     "legacy quick settings host is inert": "readonly property bool shouldBeActive: false" in utilities,
     "osd composes the complete large surface": "FullContent" in osd,
     "large surface keeps system controls": "CortetsuActionTile" in qsd and "CortetsuSlider" in qsd,
-    "osd has a stable large width": "implicitWidth: 520" in osd,
+    "osd preserves compact and expanded widths": "implicitWidth: content.expanded ? 1320 : 520" in osd,
     "large surface closes the OSD": "state.osd = false" in qsd,
-    "large surface keeps power and network context": "CortetsuPower" in qsd and "networkName" in qsd,
+    "large surface keeps power and network context": "CortetsuPower" in qsd and "CortetsuNetwork.active" in qsd,
     "osd uses the shared bounded level primitive": "CortetsuSlider" in qsd
     and "Math.max(0, Math.min(1, root.value))" in progress,
     "surfaces avoid legacy ownership": all(
