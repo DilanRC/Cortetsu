@@ -577,7 +577,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
     assert "HARDWARE_RUNTIME_PASS 8" in output, output
 
     output, calls = run(folder, "system", "ok")
-    assert "HARDWARE_RUNTIME_PASS 12" in output, output
+    assert "HARDWARE_RUNTIME_PASS 13" in output, output
 
     output, calls = run(folder, "missing", "ok", with_probe=False)
     assert "HARDWARE_RUNTIME_PASS 1" in output, output

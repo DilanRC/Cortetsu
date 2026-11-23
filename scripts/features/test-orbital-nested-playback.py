@@ -198,6 +198,11 @@ def main() -> int:
                 else:
                     check(False, f"{kind} {project.name}: {phase} {output().get('error')}")
                 if phase == "active" and project == projects[0] and os.environ.get("CORTETSU_ORBITAL_RUNTIME"):
+                    send({"op": "diagnostics", "monitor": monitor})
+                    diagnostic = wait(lambda e: e.get("event") == "diagnostics", 5)
+                    check(diagnostic is not None and diagnostic["pid"] == output().get("pid")
+                          and diagnostic["generation"] == output().get("generation")
+                          and isinstance(diagnostic["devices"], dict), "diagnostics bind to the active renderer")
                     send({"op": "profile-save", "monitor": monitor, "name": "Export proof"})
                     saved = wait(lambda e: "Export proof" in e.get("preferences", {}).get("profiles", {}).get(monitor, {}), 5)
                     check(saved is not None, "profile is saved on the nested output")
