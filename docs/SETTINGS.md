@@ -262,3 +262,17 @@ See [the theming contract](THEMING.md) for precedence, compatibility, ownership,
 partial failures and restoration. `globalPersonalisation` and
 `globalPersonalisationRestore` in the runtime test exercise the new control flow
 and recover it in a fresh process.
+
+
+La acción **Paleta de comandos** del Launcher combina aplicaciones, acciones
+internas, páginas de Ajustes, ventanas y fondos favoritos. Las categorías
+también se seleccionan con Ctrl+Flecha izquierda o derecha. La lista recuerda
+las últimas 20 entradas. El Launcher conserva su búsqueda y acciones
+personalizadas.
+
+**Sonido → Espectro de audio** solicita el visualizador compartido durante
+la visita a la página. Usa CAVA cuando está disponible. El ecualizador usa
+el filtro de PipeWire descrito en [AUDIO_EQ.md](AUDIO_EQ.md).
+
+El editor de widgets permite **Ocultar en escritorio** y volver a mostrar
+cada widget en su mismo monitor, tamaño y posición.

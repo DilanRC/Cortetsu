@@ -7,7 +7,8 @@ var pages = {
     sensors: 3,
     io: 4,
     power: 5,
-    system: 9
+    system: 9,
+    gaming: 10
 };
 
 // Index of the last tab (Sistema); 0 on the number row selects it.

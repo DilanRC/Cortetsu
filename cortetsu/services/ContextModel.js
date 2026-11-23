@@ -34,6 +34,8 @@ var KEYS = {
 var ORDER = ["themeId"].concat(Object.keys(KEYS).filter(function (k) { return k !== "themeId"; }));
 
 var BUILTIN = [
+    { id: "normal", builtin: true, name: "Normal", icon: "desktop_windows",
+      summary: "Restaura los ajustes que modificó el contexto anterior", settings: {} },
     { id: "university", builtin: true, name: "Universidad", icon: "school",
       summary: "Menos distracciones: sin visualizador ni avisos de lo que suena",
       settings: { visualiserEnabled: false, toastNowPlaying: false, suppressNotificationsInFullscreen: true,
@@ -46,6 +48,14 @@ var BUILTIN = [
       summary: "Modo juego, No molestar y fondos animados en pausa",
       settings: { gameMode: true, dnd: true, orbitalHold: true, visualiserEnabled: false,
                   "bottomHub.windowThumbnails": false, "bottomHub.spacing": "compact" } },
+    { id: "presentation", builtin: true, name: "Presentación", icon: "present_to_all",
+      summary: "Pausa los fondos animados y silencia los avisos durante una presentación",
+      settings: { dnd: true, orbitalHold: true, toastNowPlaying: false, reducedMotion: true,
+                  "bottomHub.windowPreviews": false, "bottomHub.windowThumbnails": false } },
+    { id: "focus", builtin: true, name: "Concentración", icon: "center_focus_strong",
+      summary: "Silencia los avisos y oculta los paneles de clima y multimedia",
+      settings: { dnd: true, toastNowPlaying: false, visualiserEnabled: false,
+                  "dashboard.showMedia": false, "dashboard.showWeather": false } },
     { id: "battery", builtin: true, name: "Batería", icon: "battery_saver",
       summary: "Ahorro de energía y menos trabajo en segundo plano; el tema no cambia",
       settings: { powerProfile: "power-saver", orbitalHold: true, visualiserEnabled: false,
@@ -92,8 +102,24 @@ function clean(raw, id) {
     };
 }
 
+function cleanAutomation(raw) {
+    return {
+        gaming: raw?.gaming === true,
+        battery: raw?.battery === true,
+        steamIds: [...new Set((Array.isArray(raw?.steamIds) ? raw.steamIds : [])
+            .filter(id => typeof id === "string" && /^[1-9][0-9]{0,11}$/.test(id)))].slice(0, 32)
+    };
+}
+
+function automaticContext(rules, fullscreenSteamIds, onBattery) {
+    if (rules.gaming && fullscreenSteamIds.some(id => !rules.steamIds.length || rules.steamIds.includes(id)))
+        return "gaming";
+    return rules.battery && onBattery ? "battery" : "";
+}
+
 function emptyState() {
-    return { version: 1, custom: [], active: "", applied: {}, restore: {}, skipped: [] };
+    return { version: 1, custom: [], active: "", applied: {}, restore: {}, skipped: [],
+        automation: cleanAutomation(null), automatic: false, manualOverride: false };
 }
 
 // The state file. An unknown version or a broken file starts empty without
@@ -118,6 +144,9 @@ function parseState(text) {
         }
     });
     state.active = typeof data.active === "string" ? data.active : "";
+    state.automation = cleanAutomation(data.automation);
+    state.automatic = state.active !== "" && data.automatic === true;
+    state.manualOverride = data.manualOverride === true;
     state.applied = cleanSettings(data.applied);
     // The restore snapshot holds what was there before; it is validated the
     // same way, so a hand-edited file cannot smuggle another key in.

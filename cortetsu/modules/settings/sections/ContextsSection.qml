@@ -60,7 +60,7 @@ ColumnLayout {
             detail: CortetsuContexts.error || CortetsuContexts.notice
                 || (CortetsuContexts.active ? "" : qsTr("Elige uno abajo para ver qué cambia y actívalo"))
             attention: CortetsuContexts.error.length > 0
-            value: CortetsuContexts.active ? qsTr("Activo") : ""
+            value: CortetsuContexts.automaticActive ? qsTr("Automático") : CortetsuContexts.active ? qsTr("Activo") : ""
         }
 
         SettingActionRow {
@@ -79,6 +79,40 @@ ColumnLayout {
             options: CortetsuContexts.contexts.map(c => ({ value: c.id, label: c.name, icon: c.icon }))
             current: root.selected?.id
             onChosen: value => root.selectedId = value
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Cambio automático")
+        icon: "auto_mode"
+        collapsible: true
+        SettingToggleRow {
+            title: qsTr("Gaming con juegos de Steam")
+            detail: qsTr("Activa Gaming al detectar una ventana de juego de Steam en pantalla completa")
+            checked: CortetsuContexts.automation.gaming
+            disabled: !CortetsuContexts.loaded
+            onToggled: enabled => CortetsuContexts.configureAutomation({ gaming: enabled })
+        }
+        SettingTextRow {
+            visible: CortetsuContexts.automation.gaming
+            title: qsTr("IDs de juegos de Steam")
+            detail: qsTr("Sepáralos con comas. Vacío incluye todos los juegos detectados.")
+            value: CortetsuContexts.automation.steamIds.join(", ")
+            onCommitted: value => CortetsuContexts.configureSteamIds(value)
+        }
+        SettingToggleRow {
+            title: qsTr("Cambiar a Batería al desconectar")
+            detail: qsTr("Gaming tiene prioridad mientras hay un juego en pantalla completa")
+            checked: CortetsuContexts.automation.battery
+            disabled: !CortetsuContexts.loaded
+            onToggled: enabled => CortetsuContexts.configureAutomation({ battery: enabled })
+        }
+        SettingActionRow {
+            visible: CortetsuContexts.manualOverride && (CortetsuContexts.automation.gaming || CortetsuContexts.automation.battery)
+            title: qsTr("Cambio automático en pausa")
+            detail: qsTr("Se conserva tu elección manual")
+            actionLabel: qsTr("Reanudar")
+            onActivated: CortetsuContexts.resumeAutomation()
         }
     }
 

@@ -13,6 +13,7 @@ Singleton {
 
     property string name: "CPU"
     property real percentage: 0
+    property bool sampled: false
     property real temperature: 0
     property real previousTotal: 0
     property real previousIdle: 0
@@ -26,8 +27,10 @@ Singleton {
         const total = values.reduce((sum, value) => sum + (Number.isFinite(value) ? value : 0), 0);
         const deltaTotal = total - root.previousTotal;
         const deltaIdle = idle - root.previousIdle;
-        if (root.previousTotal > 0 && deltaTotal > 0)
+        if (root.previousTotal > 0 && deltaTotal > 0) {
+            root.sampled = true;
             root.percentage = Math.max(0, Math.min(1, 1 - deltaIdle / deltaTotal));
+        }
         root.previousTotal = total;
         root.previousIdle = idle;
     }

@@ -19,6 +19,7 @@ Singleton {
     // The NVIDIA dGPU is runtime-suspended. It is then not queried (asking
     // would wake it) and the integrated GPU that renders the desktop is shown.
     property bool dgpuAsleep: false
+    property var devices: []
 
     // Same short model name as the Hardware Center rows.
     function model(gpu): string {
@@ -39,6 +40,7 @@ Singleton {
                 } catch (error) {
                     gpus = [];
                 }
+                root.devices = gpus;
                 const nvidia = gpus.find(gpu => gpu.vendor === "NVIDIA");
                 // An integrated GPU from another vendor (Intel) is shown when it is the only readable one.
                 const shown = nvidia?.state === "active" ? nvidia

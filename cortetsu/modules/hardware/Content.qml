@@ -29,7 +29,8 @@ FocusScope {
         { label: qsTr("Automatización"), icon: "auto_mode" },
         { label: qsTr("Consumo"), icon: "electric_meter" },
         { label: qsTr("Arranque"), icon: "play_circle" },
-        { label: qsTr("Sistema"), icon: "info" }
+        { label: qsTr("Sistema"), icon: "info" },
+        { label: qsTr("Gaming"), icon: "sports_esports" }
     ]
     // The summary names its destinations with the tab labels themselves.
     readonly property var pageLabels: {
@@ -81,7 +82,7 @@ FocusScope {
     }
 
     function selectAdjacentTab(delta): void {
-        root.currentPage = Math.max(0, Math.min(HardwareNavigation.lastPage, root.currentPage + delta));
+        root.currentPage = Math.max(0, Math.min(root.pageTabs.length - 1, root.currentPage + delta));
     }
 
     function revealPageTab(index): void {
@@ -283,8 +284,18 @@ FocusScope {
                                                 ? energyComponent
                                                 : root.currentPage === 8
                                                     ? startupComponent
-                                                    : systemComponent
+                                                    : root.currentPage === HardwareNavigation.pages.gaming
+                                                        ? gamingComponent
+                                                        : systemComponent
             }
+        }
+    }
+
+    Component {
+        id: gamingComponent
+        GamingPage {
+            snapshot: telemetry.snapshot
+            screenState: root.screenState
         }
     }
 

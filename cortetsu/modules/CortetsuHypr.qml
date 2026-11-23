@@ -17,6 +17,14 @@ import "CortetsuHyprEventPolicy.js" as HyprEventPolicy
 Singleton {
     id: root
     readonly property var toplevels: Hyprland.toplevels
+    readonly property var steamGameWindows: root.toplevels.values.filter(client =>
+        root.isTaskbarToplevel(client) && root.steamGameId(client) !== "")
+
+    function steamGameId(client): string {
+        const window = client?.lastIpcObject;
+        return /^steam_app_([1-9][0-9]{0,11})$/i.exec(window?.class ?? "")?.[1]
+            ?? /^steam_app_([1-9][0-9]{0,11})$/i.exec(window?.initialClass ?? "")?.[1] ?? "";
+    }
     readonly property var workspaces: Hyprland.workspaces
     readonly property var monitors: Hyprland.monitors
     readonly property bool usingLua: Hyprland.usingLua

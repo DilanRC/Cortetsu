@@ -97,7 +97,7 @@
     "source": "services/CortetsuSpectrum.qml",
     "qmlId": null,
     "startupPhase": "conditional",
-    "condition": "CortetsuAudio se carga y cava está instalado",
+    "condition": "Se solicita el espectro desde el fondo o Ajustes de sonido y cava está instalado",
     "command": [
       "cava"
     ],
@@ -734,6 +734,18 @@
     "condition": "Únicamente al escribir una búsqueda de archivos de dos o más letras",
     "command": [
       "plocate"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:mangohud-log",
+    "name": "MangoHud log import",
+    "source": "modules/hardware/GamingPage.qml",
+    "qmlId": "benchmarkProbe",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al solicitar la lectura de un CSV de MangoHud",
+    "command": [
+      "cortetsu-hardware-probe"
     ],
     "manageable": false
   },

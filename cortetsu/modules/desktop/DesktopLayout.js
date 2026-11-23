@@ -14,13 +14,14 @@ var snapReach = 10;
 var maxWidgets = 24;
 var maxNoteLength = 4000;
 
-var types = ["clock", "date", "weather", "battery", "system", "storage", "network", "media", "note", "monitors"];
+var types = ["clock", "date", "weather", "battery", "system", "storage", "network", "media", "note", "monitors", "orbital", "actions", "cpu", "memory", "radeon", "nvidia", "temperature"];
 var sizes = ["s", "m", "l"];
 var scales = { s: 0.8, m: 1, l: 1.3 };
 var baseSizes = {
     clock: [360, 156], date: [272, 294], weather: [300, 186], battery: [232, 154],
     system: [320, 218], storage: [300, 162], network: [300, 162], media: [348, 162], note: [264, 230],
-    monitors: [420, 200]
+    monitors: [420, 200], orbital: [300, 170], actions: [310, 154],
+    cpu: [270, 170], memory: [270, 170], radeon: [270, 170], nvidia: [270, 170], temperature: [280, 178]
 };
 
 function validType(type) {
@@ -134,6 +135,8 @@ function sanitise(entry) {
         cy: isFinite(entry.cy) ? clamp(Number(entry.cy), 0, 1) : 0.5,
         size: sizes.indexOf(entry.size) >= 0 ? entry.size : "m"
     };
+    if (entry.hidden === true)
+        out.hidden = true;
     if (entry.type === "clock")
         out.showDate = entry.showDate !== false;
     if (entry.type === "note")

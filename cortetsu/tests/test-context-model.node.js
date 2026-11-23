@@ -15,7 +15,7 @@ assert.ok(source.startsWith(".pragma library\n"), "ContextModel.js must start wi
 const context = {};
 vm.createContext(context);
 vm.runInContext(source.replace(/^\.pragma library\r?\n/, "") +
-    "\nglobalThis.__M__ = { KEYS, ORDER, BUILTIN, validValue, cleanSettings, clean, emptyState, parseState, newId, plan, undo, describe, exportText, importText };",
+    "\nglobalThis.__M__ = { KEYS, ORDER, BUILTIN, validValue, cleanSettings, clean, emptyState, parseState, newId, plan, undo, describe, exportText, importText, cleanAutomation, automaticContext };",
     context, { filename: "ContextModel.js" });
 const M = context.__M__;
 // Objects made inside the VM have another prototype: compare as JSON.
@@ -28,8 +28,16 @@ for (const c of M.BUILTIN) {
         assert.notStrictEqual(M.describe(key), key, `${key} has a label`);
     }
 }
-same(M.BUILTIN.map(c => c.id), ["university", "development", "gaming", "battery"], "the four built-ins");
+same(M.BUILTIN.map(c => c.id), ["normal", "university", "development", "gaming", "presentation", "focus", "battery"], "built-in contexts");
+same(M.BUILTIN.find(c => c.id === "normal").settings, {}, "Normal restores previous settings without assigning new ones");
 assert.ok(!("themeId" in M.BUILTIN.find(c => c.id === "battery").settings), "Batería does not change the theme");
+
+const automatic = M.cleanAutomation({ gaming: true, battery: true, steamIds: ["230410", "bad", "230410"] });
+same(automatic.steamIds, ["230410"], "Steam rules retain unique numeric IDs");
+assert.strictEqual(M.automaticContext(automatic, ["230410"], true), "gaming");
+assert.strictEqual(M.automaticContext(automatic, ["34"], true), "battery");
+assert.strictEqual(M.automaticContext(automatic, ["34"], false), "");
+assert.strictEqual(M.parseState('{"version":1,"manualOverride":true}').manualOverride, true);
 
 // The theme is applied first: selecting it loads that theme's own motion.
 assert.strictEqual(M.ORDER[0], "themeId");

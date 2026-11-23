@@ -27,7 +27,7 @@ Item {
         // Ids, not entries: moving or resizing a widget updates its
         // delegate in place instead of rebuilding the layer.
         model: ScriptModel {
-            values: DesktopWidgets.idsFor(root.screen?.name ?? "")
+            values: DesktopWidgets.idsFor(root.screen?.name ?? "", false)
         }
 
         delegate: DesktopWidget {

@@ -38,6 +38,58 @@ Singleton {
     readonly property var active: contexts.find(c => c.id === record.active) ?? null
     readonly property var skipped: record.skipped
     readonly property var custom: record.custom
+    readonly property var automation: record.automation
+    readonly property bool manualOverride: record.manualOverride
+    readonly property bool automaticActive: record.automatic
+    readonly property string automaticCandidate: !loaded || manualOverride ? "" : Model.automaticContext(
+        automation, automation.gaming ? CortetsuHypr.steamGameWindows
+            .filter(window => (window.lastIpcObject?.fullscreen ?? 0) > 1)
+            .map(window => CortetsuHypr.steamGameId(window)) : [], CortetsuPower.onBattery)
+
+    function configureAutomation(changes: var): void {
+        if (!loaded)
+            return;
+        commit(Object.assign({}, record, { automation: Model.cleanAutomation(Object.assign({}, automation, changes)) }));
+        autoDebounce.restart();
+    }
+
+    function configureSteamIds(value: string): void {
+        const ids = value.split(",").map(id => id.trim()).filter(Boolean);
+        if (ids.length > 32 || ids.some(id => !/^[1-9][0-9]{0,11}$/.test(id))) {
+            error = qsTr("Usa hasta 32 IDs numéricos de Steam separados por comas");
+            return;
+        }
+        error = "";
+        configureAutomation({ steamIds: ids });
+    }
+
+    function resumeAutomation(): void {
+        if (!loaded)
+            return;
+        commit(Object.assign({}, record, { manualOverride: false }));
+        autoDebounce.restart();
+    }
+
+    onAutomaticCandidateChanged: autoDebounce.restart()
+    onLoadedChanged: if (loaded) autoDebounce.restart()
+
+    Timer {
+        id: autoDebounce
+        interval: 2500
+        onTriggered: {
+            if (!root.loaded || root.manualOverride)
+                return;
+            const target = root.automaticCandidate;
+            if (target) {
+                if (target !== root.activeId)
+                    root.activate(target, true);
+                else if (!root.automaticActive)
+                    root.commit(Object.assign({}, root.record, { automatic: true }));
+            } else if (root.automaticActive) {
+                root.deactivate(false);
+            }
+        }
+    }
     // The one source of Orbital's hold. Orbital binds to it and is created
     // at start-up (the wallpaper uses it), so this singleton and its state
     // file load with the shell: a session restarted with Gaming active holds
@@ -123,19 +175,20 @@ Singleton {
 
     // Deactivate, then activate: switching contexts never stacks two
     // snapshots, and the second context starts from the user's own values.
-    function activate(id: string): bool {
+    function activate(id: string, automatic = false): bool {
         const context = contexts.find(c => c.id === id);
         if (!context || !loaded)
             return false;
         // Notifications and game mode answer asynchronously: what deactivate
         // just asked for counts as current, or a second context wanting the
         // same value would think it is already there.
-        const pending = record.active.length > 0 ? deactivate() : ({});
+        const pending = record.active.length > 0 ? deactivate(false) : ({});
         const settings = context.settings;
         const current = Object.assign(currentValues(Object.keys(settings)), pending);
         const step = Model.plan(settings, current, ownedDomains());
         writeAll(step.apply);
-        commit(Object.assign({}, record, { active: id, applied: step.apply, restore: step.restore, skipped: step.skipped }));
+        commit(Object.assign({}, record, { active: id, applied: step.apply, restore: step.restore, skipped: step.skipped,
+            automatic, manualOverride: !automatic }));
         notice = step.skipped.length > 0
             ? qsTr("%1 activo. La automatización conserva: %2").arg(context.name).arg(step.skipped.map(Model.describe).join(", "))
             : qsTr("%1 activo").arg(context.name);
@@ -143,13 +196,19 @@ Singleton {
         return true;
     }
 
-    function deactivate(): var {
-        if (!loaded || record.active.length === 0)
+    function deactivate(manual = true): var {
+        if (!loaded)
             return ({});
+        if (record.active.length === 0) {
+            if (manual && !manualOverride)
+                commit(Object.assign({}, record, { manualOverride: true }));
+            return ({});
+        }
         const back = Model.undo(record.applied, record.restore, currentValues(Object.keys(record.applied)));
         const name = active?.name ?? "";
         writeAll(back);
-        commit(Object.assign({}, record, { active: "", applied: ({}), restore: ({}), skipped: [] }));
+        commit(Object.assign({}, record, { active: "", applied: ({}), restore: ({}), skipped: [],
+            automatic: false, manualOverride: manual || manualOverride }));
         notice = qsTr("%1 desactivado; se restauraron %2 ajustes").arg(name).arg(Object.keys(back).length);
         return back;
     }

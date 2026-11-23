@@ -101,3 +101,24 @@ Con la versión nueva desplegada, en **Core Keeper**:
 6. Activa y desactiva varias veces seguidas; al final
    `cortetsu shell ipc gameMode status` debe decir `INACTIVE` y el paso 5 seguir
    sin diferencias.
+
+
+## Gaming en el Centro de Hardware
+
+La pestaña **Gaming** muestra las ventanas que Hyprland identifica con una
+clase de Steam `steam_app_<id>`, además de la temperatura, el estado y la
+potencia que reporten los sensores de cada GPU. Al salir de Gaming,
+Cortetsu restaura los ajustes que el perfil cambió y que el usuario no haya
+editado desde entonces.
+
+En **Ajustes → Aplicaciones y servicios → Contextos**, se puede activar
+Gaming automático para ventanas de Steam en pantalla completa. Es posible
+limitarlo a IDs concretos, como `230410` para Warframe. Gaming tiene prioridad
+sobre el cambio a Batería. Los cambios se aplican tras 2,5 segundos de
+estabilidad. Un cambio manual pausa las reglas hasta pulsar **Reanudar**.
+
+Si tienes un registro CSV de MangoHud, indica su ruta en la pestaña para
+consultar el número de muestras, el promedio de FPS muestreados y el
+percentil 95 de frametime. La lectura es local y admite archivos de hasta
+8 MiB. Puedes usar el registro para medir cada juego con la GPU que ya tenga
+configurada.

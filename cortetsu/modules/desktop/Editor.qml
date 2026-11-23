@@ -354,6 +354,13 @@ FocusScope {
                             }
                         }
 
+                        CortetsuButton {
+                            compact: true
+                            icon: root.selectedItem?.hidden ? "visibility" : "visibility_off"
+                            label: root.selectedItem?.hidden ? qsTr("Mostrar en escritorio") : qsTr("Ocultar en escritorio")
+                            onClicked: DesktopWidgets.setHidden(DesktopWidgets.selected, !root.selectedItem?.hidden)
+                        }
+
                         CortetsuTabBar {
                             Layout.fillWidth: true
                             accessibleName: qsTr("Tamaño")

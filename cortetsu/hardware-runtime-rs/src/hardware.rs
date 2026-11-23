@@ -4,7 +4,9 @@ use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeSet, HashMap},
-    os::unix::fs::MetadataExt,
+    fs::OpenOptions,
+    io::Read,
+    os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
 };
 pub fn rounded(x: Option<f64>, digits: i32) -> Value {
@@ -718,7 +720,75 @@ fn parse_detail_target(arg: &str) -> Option<(u32, i64)> {
     let (pid, start) = arg.split_once(':')?;
     Some((pid.parse().ok().filter(|p| *p > 0)?, start.parse().ok()?))
 }
+fn mangohud_log(path: &Path) -> Result<Value> {
+    const MAX_LOG_BYTES: u64 = 8 * 1024 * 1024;
+    if !path.is_absolute() {
+        return Err("La ruta del registro debe ser absoluta".into());
+    }
+    let file = OpenOptions::new()
+        .read(true)
+        .custom_flags(nix::libc::O_NONBLOCK)
+        .open(path)
+        .map_err(|error| error.to_string())?;
+    if !file
+        .metadata()
+        .map_err(|error| error.to_string())?
+        .is_file()
+    {
+        return Err("El registro debe ser un archivo normal".into());
+    }
+    let mut log = String::new();
+    file.take(MAX_LOG_BYTES + 1)
+        .read_to_string(&mut log)
+        .map_err(|error| error.to_string())?;
+    if log.len() as u64 > MAX_LOG_BYTES {
+        return Err("El registro supera 8 MiB".into());
+    }
+    let mut frame_times = Vec::new();
+    let mut fps_samples = Vec::new();
+    let mut rows = log.lines().skip_while(|line| {
+        !line
+            .trim_start_matches('\u{feff}')
+            .starts_with("fps,frametime,")
+    });
+    rows.next()
+        .ok_or("El archivo no contiene métricas de MangoHud")?;
+    let sample = |value: Option<&str>| {
+        value?
+            .trim()
+            .parse::<f64>()
+            .ok()
+            .filter(|number| number.is_finite() && *number > 0.0)
+    };
+    for row in rows {
+        let mut fields = row.split(',');
+        if let (Some(fps), Some(frame_time)) = (sample(fields.next()), sample(fields.next()))
+            && fps < 1_000_000.0
+            && frame_time <= 60_000.0
+        {
+            fps_samples.push(fps);
+            frame_times.push(frame_time);
+        }
+    }
+    if frame_times.is_empty() {
+        return Err("El registro no tiene muestras válidas".into());
+    }
+    frame_times.sort_unstable_by(f64::total_cmp);
+    let p95 = frame_times[(frame_times.len() * 95).div_ceil(100) - 1];
+    Ok(
+        json!({ "samples": frame_times.len(), "mean_fps": rounded(mean(&fps_samples), 1), "frametime_p95_ms": round(p95, 2) }),
+    )
+}
+
 pub fn main(args: &[String]) -> (Value, i32) {
+    if let [option, path] = args
+        && option == "--mangohud-log"
+    {
+        return match mangohud_log(Path::new(path)) {
+            Ok(value) => (value, 0),
+            Err(error) => (json!({"error": error}), 1),
+        };
+    }
     let (mut top, mut only_gpus, mut only_cpu_temp) = (0_i64, false, false);
     let mut detail = None;
     let mut options = args.iter();
@@ -742,7 +812,7 @@ pub fn main(args: &[String]) -> (Value, i32) {
             },
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: cortetsu-hardware-probe [--gpus | --cpu-temp | --process-detail PID:START_TICKS] [--top-processes N]"
+                    "usage: cortetsu-hardware-probe [--gpus | --cpu-temp | --mangohud-log FILE | --process-detail PID:START_TICKS] [--top-processes N]"
                 );
                 return (Value::Null, 0);
             }
@@ -792,4 +862,21 @@ pub fn main(args: &[String]) -> (Value, i32) {
         json!({"timestamp":now()as i64,"host":read(&procfs().join("sys/kernel/hostname")),"kernel":read(&procfs().join("sys/kernel/osrelease")),"uptime_sec":round(uptime,0),"load":load,"cpu":cpu,"memory":memory,"disk":disk(),"disk_io":disk_io,"disks_io":disks_io,"battery":battery(),"network":net,"gpus":gpus(),"fans":fans(),"processes":processes,"process_count":count,"process_detail":process_detail,"simulated":simulated()}),
         0,
     )
+}
+
+#[cfg(test)]
+mod mango_tests {
+    use super::*;
+
+    #[test]
+    fn imports_logged_samples_and_ignores_non_readings() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("log.csv");
+        std::fs::write(&path, "v1\n0.8.4\nos,cpu,gpu\nLinux,CPU,GPU\nfps,frametime,cpu_load,elapsed\n60,16.67,20,100\n120,8.33,10,200\nNaN,0,10,300\n").unwrap();
+        assert_eq!(
+            mangohud_log(&path).unwrap(),
+            json!({"samples": 2, "mean_fps": 90.0, "frametime_p95_ms": 16.67})
+        );
+        assert!(mangohud_log(Path::new("log.csv")).is_err());
+    }
 }

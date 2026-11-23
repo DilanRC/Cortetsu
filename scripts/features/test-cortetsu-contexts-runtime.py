@@ -22,6 +22,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 
 DOUBLES = {
+    "CortetsuPower.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property bool onBattery: false }\n',
     # setDnd is answered later by the helper: dnd does not change here.
     "Notifs.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property bool dnd: false; property var calls: []\n'
                   '    function setDnd(on: bool): void { calls = calls.concat(["dnd:" + on]); } }\n',
@@ -142,10 +143,37 @@ ShellRoot {
         }
     ]
 
+    readonly property var automatic: [
+        () => CortetsuConfig.loaded && CortetsuContexts.loaded,
+        () => {
+            ShellState.owned = ["power"];
+            ShellState.shellRoot = ({ policyBridge: { activation: domain => ({ enabled: ShellState.owned.includes(domain) }) } });
+            CortetsuPower.onBattery = true;
+            CortetsuContexts.configureAutomation({ battery: true });
+            CortetsuContexts.activate("battery");
+            verify(CortetsuContexts.manualOverride && Orbital.hold, "a manual profile owns the current choice");
+            CortetsuContexts.resumeAutomation();
+            return true;
+        },
+        () => CortetsuContexts.automaticActive,
+        () => {
+            verify(CortetsuContexts.activeId === "battery" && Orbital.hold, "the matching automatic rule adopts the manual settings");
+            CortetsuPower.onBattery = false;
+            return true;
+        },
+        () => CortetsuContexts.activeId === "",
+        () => {
+            verify(!Orbital.hold && !CortetsuContexts.manualOverride, "leaving the automatic profile restores its previous settings");
+            console.log("CONTEXTS_PASS", root.checks);
+            Qt.quit();
+            return true;
+        }
+    ]
+
     Timer {
         interval: 50; repeat: true; running: true
         onTriggered: {
-            const steps = root.scenario === "restart" ? root.restart : root.scenario === "startup" ? root.startup : root.first;
+            const steps = root.scenario === "restart" ? root.restart : root.scenario === "startup" ? root.startup : root.scenario === "automatic" ? root.automatic : root.first;
             try { if (steps[root.step]()) root.step++; }
             catch (error) { console.log("CONTEXTS_FAIL", error); Qt.quit(); }
         }
@@ -192,7 +220,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-contexts-") as temporary:
 
     restarted = run(folder, home, "restart")
     assert "CONTEXTS_PASS" in restarted and "CONTEXTS_FAIL" not in restarted, restarted
-    for text in (output, restarted):
+    automatic = run(folder, home, "automatic")
+    assert "CONTEXTS_PASS 3" in automatic and "CONTEXTS_FAIL" not in automatic, automatic
+    for text in (output, restarted, automatic):
         for marker in ("TypeError", "ReferenceError", "is not a type", "Binding loop"):
             assert marker not in text, text
 

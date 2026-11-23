@@ -21,6 +21,7 @@ RENDER_DIR = os.environ.get("CORTETSU_RENDER_DIR", "")
 CONFIG = """pragma Singleton
 import QtQuick
 QtObject {
+    property bool loaded: false
     property bool transparencyEnabled: false
     property bool useTwelveHourClock: false
     property int dashboardResourceUpdateInterval: 3000
@@ -165,10 +166,10 @@ ShellRoot {
                 process: find(content, "processRows").itemAt(0),
                 cpu: find(content, "cpuBlock")
             };
-            // Header, the ten tabs, then the page top to bottom and left to right.
             const order = tabOrder().join(",");
-            verify(order === "hardwareRefresh,hardwareClose,-,-,-,-,-,-,-,-,-,-,cpuBlock,-,-,memoryBlock,diskBlock,processBlock,powerLink,networkLink,coolingLink",
-                `Tab follows the visual order (${order})`);
+            const expected = ["hardwareRefresh", "hardwareClose", ...Array(content.pageTabs.length).fill("-"),
+                "cpuBlock", "-", "-", "memoryBlock", "diskBlock", "processBlock", "powerLink", "networkLink", "coolingLink"];
+            verify(order === expected.join(","), `Tab follows the visual order (${order})`);
         }],
         [() => waitedMs >= 400, () => {
             render("ok");
@@ -180,7 +181,7 @@ ShellRoot {
             verify(find(content, "gpuRows").itemAt(0) === kept.gpu, "a new reading keeps the GPU rows");
             verify(find(content, "processRows").itemAt(0) === kept.process, "a new reading keeps the process rows");
             verify(find(content, "cpuBlock") === kept.cpu, "a new reading keeps the page");
-            verify(tabOrder().indexOf("cpuBlock") === 14, "the two flagged rows come before the meters in the Tab order");
+            verify(tabOrder().indexOf("cpuBlock") === content.pageTabs.length + 4, "the two flagged rows come before the meters in the Tab order");
         }],
         [() => waitedMs >= 400, () => {
             render("attention");
@@ -292,6 +293,9 @@ ShellRoot {
             verify(hidden.currentPage === 8, "the closed copy follows the seat's page");
             verify(typed(content, "StartupPage") !== null, "the visible copy builds Arranque");
             verify(typed(hidden, "StartupPage") === null, "the closed copy builds no page, so Arranque scans once");
+            content.currentPage = 10;
+            verify(typed(content, "GamingPage") !== null && typed(hidden, "GamingPage") === null,
+                "Gaming has its own visible page and uses the Hardware Center sampler");
         }]
     ]
 
@@ -496,12 +500,14 @@ def run(folder: Path, scenario: str, start_mode: str, with_probe: bool = True, t
         probe = home / ".local/bin/cortetsu-hardware-probe"
         probe.write_text(PROBE)
         probe.chmod(0o755)
+    env = {**os.environ, "QT_QPA_PLATFORM": os.environ.get("CORTETSU_TEST_QPA", "offscreen"), "HOME": str(home),
+           "XDG_STATE_HOME": str(home / "state"), "XDG_CACHE_HOME": str(home / "cache"),
+           "HARDWARE_FIXTURES": str(fixtures), "HARDWARE_SCENARIO": scenario, "CORTETSU_RENDER_DIR": RENDER_DIR,
+           "HARDWARE_THEME": theme}
+    if env["QT_QPA_PLATFORM"] == "offscreen":
+        env.pop("WAYLAND_DISPLAY", None)
     result = subprocess.run(
-        ["quickshell", "-p", str(folder / "shell.qml")],
-        env={**os.environ, "QT_QPA_PLATFORM": os.environ.get("CORTETSU_TEST_QPA", "offscreen"), "HOME": str(home),
-             "XDG_STATE_HOME": str(home / "state"), "XDG_CACHE_HOME": str(home / "cache"),
-             "HARDWARE_FIXTURES": str(fixtures), "HARDWARE_SCENARIO": scenario, "CORTETSU_RENDER_DIR": RENDER_DIR,
-             "HARDWARE_THEME": theme},
+        ["quickshell", "-p", str(folder / "shell.qml")], env=env,
         capture_output=True, text=True, timeout=90,
     )
     output = result.stdout + result.stderr

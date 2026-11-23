@@ -26,7 +26,14 @@ QtObject {
         { type: "network", title: qsTr("Red"), icon: "network_check", detail: qsTr("Descarga y subida en este momento"), available: true },
         { type: "media", title: qsTr("Multimedia"), icon: "music_note", detail: qsTr("Lo que suena, con sus controles"), available: true },
         { type: "note", title: qsTr("Nota"), icon: "sticky_note_2", detail: qsTr("Texto propio en el escritorio"), available: true },
-        { type: "monitors", title: qsTr("Monitores"), icon: "desktop_windows", detail: qsTr("Pantallas conectadas, resolución y frecuencia"), available: true }
+        { type: "monitors", title: qsTr("Monitores"), icon: "desktop_windows", detail: qsTr("Pantallas conectadas, resolución y frecuencia"), available: true },
+        { type: "cpu", title: qsTr("CPU"), icon: "memory", detail: qsTr("Carga global del procesador"), available: true },
+        { type: "memory", title: qsTr("RAM"), icon: "developer_board", detail: qsTr("Memoria usada y total"), available: true },
+        { type: "radeon", title: qsTr("Radeon"), icon: "view_in_ar", detail: qsTr("Estado y carga de la Radeon"), available: true },
+        { type: "nvidia", title: qsTr("NVIDIA"), icon: "view_in_ar", detail: qsTr("Estado y carga de NVIDIA"), available: true },
+        { type: "temperature", title: qsTr("Temperaturas"), icon: "device_thermostat", detail: qsTr("Sensores disponibles de CPU y GPU"), available: true },
+        { type: "orbital", title: qsTr("Orbital"), icon: "wallpaper", detail: qsTr("Estado del fondo en este monitor"), available: true },
+        { type: "actions", title: qsTr("Acciones rápidas"), icon: "bolt", detail: qsTr("Paleta de comandos y centro de notificaciones"), available: true }
     ]
 
     readonly property var items: CortetsuConfig.desktopWidgets
@@ -61,8 +68,15 @@ QtObject {
         return Quickshell.screens[0]?.name ?? "";
     }
 
-    function idsFor(screenName: string): var {
-        return items.filter(item => ownerScreen(item) === screenName).map(item => item.id);
+    function idsFor(screenName: string, includeHidden = true): var {
+        return items.filter(item => ownerScreen(item) === screenName && (includeHidden || !item.hidden)).map(item => item.id);
+    }
+
+    function setHidden(id: string, hidden: bool): void {
+        if (!entry(id))
+            return;
+        update(id, { hidden });
+        record();
     }
 
     // What the Hub takes from this monitor's edges, plus a gap.

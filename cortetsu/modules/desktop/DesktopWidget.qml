@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Services.Mpris
 import ".."
 import "../../components"
@@ -85,7 +86,9 @@ Item {
         anchors.topMargin: root.pad + root.headerHeight
         sourceComponent: ({
             clock: clockView, date: dateView, weather: weatherView, battery: batteryView,
-            system: systemView, storage: storageView, network: networkView, media: mediaView, note: noteView, monitors: monitorsView
+            system: systemView, storage: storageView, network: networkView, media: mediaView, note: noteView, monitors: monitorsView,
+            orbital: orbitalView, actions: actionsView, cpu: metricView, memory: metricView,
+            radeon: metricView, nvidia: metricView, temperature: temperatureView
         })[root.type] ?? null
     }
 
@@ -422,6 +425,135 @@ Item {
                     SettingsModule.SettingsController.select("display");
                     if (!state.settings)
                         OverlayPolicy.open(CortetsuShellState.allStates(), state, "settings");
+                }
+            }
+        }
+    }
+
+    Component {
+        id: metricView
+        ColumnLayout {
+            id: metric
+            readonly property bool cpu: root.type === "cpu"
+            readonly property bool memory: root.type === "memory"
+            readonly property var gpu: metric.cpu || metric.memory ? null
+                : Gpu.devices.find(item => item.vendor === (root.type === "radeon" ? "AMD" : "NVIDIA"))
+            readonly property real value: metric.cpu ? (Cpu.sampled ? Cpu.percentage : -1)
+                : metric.memory ? (Memory.total > 0 ? Memory.percentage : -1)
+                : Number.isFinite(metric.gpu?.usage) ? metric.gpu.usage / 100 : -1
+
+            ServiceUse { target: Cpu; active: root.live && metric.cpu }
+            ServiceUse { target: Memory; active: root.live && metric.memory }
+            ServiceUse { target: Gpu; active: root.live && !metric.cpu && !metric.memory }
+
+            CortetsuRingGauge {
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: root.px(70)
+                Layout.preferredHeight: root.px(70)
+                value: metric.value
+                label: ""
+                pending: "—"
+            }
+            CortetsuText {
+                Layout.fillWidth: true
+                horizontalAlignment: Text.AlignHCenter
+                text: metric.memory && Memory.total > 0 ? qsTr("%1 / %2 GiB")
+                    .arg((Memory.used / 1048576).toFixed(1)).arg((Memory.total / 1048576).toFixed(1))
+                    : metric.gpu?.state === "suspended" ? qsTr("En reposo")
+                    : metric.gpu ? Gpu.model(metric.gpu)
+                    : metric.value < 0 ? qsTr("Sin lectura disponible") : ""
+                elide: Text.ElideRight
+            }
+        }
+    }
+
+    Component {
+        id: temperatureView
+        ColumnLayout {
+            ServiceUse { target: Cpu; active: root.live }
+            ServiceUse { target: Gpu; active: root.live }
+            CortetsuText {
+                text: Cpu.temperature > 0 ? qsTr("CPU · %1 °C").arg(Math.round(Cpu.temperature))
+                    : qsTr("CPU · sin lectura")
+            }
+            Repeater {
+                model: Gpu.devices
+                delegate: CortetsuText {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    text: Number.isFinite(modelData.temp_c) ? qsTr("%1 · %2 °C").arg(modelData.vendor).arg(Math.round(modelData.temp_c))
+                        : modelData.state === "suspended" ? qsTr("%1 · en reposo").arg(modelData.vendor)
+                        : qsTr("%1 · sin lectura").arg(modelData.vendor)
+                    elide: Text.ElideRight
+                }
+            }
+        }
+    }
+
+    Component {
+        id: orbitalView
+        ColumnLayout {
+            id: orbital
+            readonly property string monitor: DesktopWidgets.ownerScreen(root.item)
+            readonly property var output: Orbital.output(monitor)
+
+            CortetsuText {
+                Layout.fillWidth: true
+                text: orbital.output.state === "active" ? qsTr("Fondo animado en reproducción")
+                    : orbital.output.state === "paused" ? qsTr("Fondo animado en pausa")
+                    : orbital.output.state === "error" ? qsTr("Error de reproducción")
+                    : qsTr("Fondo estático")
+                elide: Text.ElideRight
+            }
+            CortetsuText {
+                Layout.fillWidth: true
+                text: orbital.output.selection?.location?.split("/").pop() || orbital.monitor
+                color: CortetsuDesign.colorOnSurfaceVariant
+                elide: Text.ElideRight
+            }
+            CortetsuButton {
+                compact: true
+                disabled: root.editing
+                label: qsTr("Abrir Orbital")
+                icon: "open_in_new"
+                onClicked: {
+                    const screen = Quickshell.screens.find(item => item.name === orbital.monitor);
+                    if (!screen)
+                        return;
+                    Orbital.requestSteam(orbital.monitor);
+                    WallpaperController.open(screen);
+                }
+            }
+        }
+    }
+
+    Component {
+        id: actionsView
+        RowLayout {
+            id: quickActions
+            readonly property var screen: Quickshell.screens.find(item => item.name === DesktopWidgets.ownerScreen(root.item))
+            readonly property var state: screen ? CortetsuShellState.forScreen(screen) : null
+
+            CortetsuButton {
+                compact: true
+                disabled: root.editing
+                label: qsTr("Paleta")
+                icon: "terminal"
+                onClicked: {
+                    if (!quickActions.state)
+                        return;
+                    CortetsuShellState.launcherQuery = `${CortetsuConfig.actionPrefix}paleta `;
+                    OverlayPolicy.open(CortetsuShellState.allStates(), quickActions.state, "launcher");
+                }
+            }
+            CortetsuButton {
+                compact: true
+                disabled: root.editing
+                label: qsTr("Avisos")
+                icon: "notifications"
+                onClicked: {
+                    if (quickActions.state)
+                        OverlayPolicy.open(CortetsuShellState.allStates(), quickActions.state, "sidebar");
                 }
             }
         }
