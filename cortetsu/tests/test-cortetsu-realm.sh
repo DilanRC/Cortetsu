@@ -79,6 +79,21 @@ out="$(cd / && env -u CORTETSU_AGENT_REALMS -u CORTETSU_REPO_ROOT bash -c \
 # an error located in the build's own QML is.
 # shellcheck source=/dev/null
 source "$HELPER"
+if (
+    in_realm_bounded() {
+        [[ "$#" == 4 && "$1" == live && "$2" == /usr/bin/hyprctl && "$3" == eval ]] || return 1
+        [[ "$4" == *retained-surfaces* && "$4" == *"no_anim = true"* ]] || return 1
+        printf '%s\n' "${RULE_REPLY:-ok}"
+    }
+    apply_shell_motion_rule live "$REPO" || exit 1
+    RULE_REPLY="Lua error" apply_shell_motion_rule live "$REPO" && exit 1
+    exit 0
+); then
+    ok "the realm applies the managed motion rule and rejects a Lua error"
+else
+    bad "the realm motion rule was missing or an invalid reply was accepted"
+fi
+
 QA_REPORT="$TMP/report.tsv"; : > "$QA_REPORT"; QA_FAILS=0
 KNOWN_WARNINGS="$TMP/known.ere"
 grep -Ev '^(#|$)' "$REPO/cortetsu/tests/realm/known-warnings.txt" > "$KNOWN_WARNINGS"

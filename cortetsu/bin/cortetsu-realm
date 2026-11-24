@@ -156,6 +156,23 @@ build_cmd() {
     printf '%s\n' "$worktree"
 }
 
+apply_shell_motion_rule() {
+    local name="$1" worktree="$2" rule reply
+    local rules="$worktree/dotfiles/home/.config/hypr/hyprland/rules.lua"
+    [[ -r "$rules" ]] || return 0
+    # Retained panels animate in QML. Measure them with the same compositor
+    # policy as the installed shell, without loading the user's Hyprland config.
+    rule="$(awk '/^hl\.layer_rule\(/ && /retained-surfaces/ && /no_anim = true/ { print; exit }' "$rules")"
+    if [[ -z "$rule" ]]; then
+        say "aviso: no se encontró la regla de animación de paneles retenidos en $(basename "$worktree")"
+        return 0
+    fi
+    if ! reply="$(in_realm_bounded "$name" /usr/bin/hyprctl eval "$rule")" || [[ "$reply" != ok ]]; then
+        say "no se pudo aplicar la regla de animación de paneles retenidos en $name${reply:+ ($reply)}"
+        return 1
+    fi
+}
+
 relaunch() {  # relaunch NAME WORKTREE
     "$REALMS/scripts/realm-cortetsu.sh" "$1" "$2" >&2
 }
@@ -181,6 +198,10 @@ up_cmd() {
         say "realm $name ${BASH_REMATCH[1]}x${BASH_REMATCH[2]}"
         "$AR" start "$name" --width "${BASH_REMATCH[1]}" --height "${BASH_REMATCH[2]}" \
             --ephemeral --lua --workspace "$worktree" --readonly-workspace >/dev/null
+        if ! apply_shell_motion_rule "$name" "$worktree"; then
+            "$AR" stop "$name" >/dev/null || true
+            return 1
+        fi
     fi
     relaunch "$name" "$worktree"
     printf 'realm=%s worktree=%s\n' "$name" "$worktree"
@@ -409,6 +430,7 @@ qa_cmd() {
     trap 'exit 143' TERM
     "$AR" start "$name" --width 1920 --height 1080 --ephemeral --lua \
         --workspace "$worktree" --readonly-workspace >/dev/null
+    apply_shell_motion_rule "$name" "$worktree"
     for bg in dark light; do
         for transparent in false true; do
             qa_round "$name" "$worktree" "$out" "$bg" "$transparent" false
