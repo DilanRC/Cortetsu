@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Controls
 import Quickshell
 import Quickshell.Widgets
+import Quickshell.Io
 import "../../utils"
 import ".."
 import "../../theme"
@@ -264,6 +265,150 @@ GridView {
     ScrollBar.vertical: ScrollBar {
     }
 
+    function openAppMenu(app, x: real, y: real): void {
+        if (!app)
+            return;
+        appMenu.entry = app;
+        appMenu.appId = app.id;
+        appMenu.appName = app.name;
+        appMenu.appComment = app.comment || "";
+        appMenu.details = [];
+        if (!appLookup.running)
+            appLookup.lookup(app.id);
+        appMenu.popup(x, y);
+    }
+
+    // startup inventory: cortetsu:launcher-app-info (on demand)
+    Process {
+        id: appLookup
+        property string desktopId: ""
+        function lookup(id: string): void {
+            desktopId = id;
+            command = ["cortetsu-launcher-app-info", id];
+            running = true;
+        }
+        stdout: StdioCollector { id: appInfo }
+        onExited: code => {
+            if (desktopId !== appMenu.appId) {
+                if (appMenu.visible && appMenu.appId)
+                    Qt.callLater(lookup, appMenu.appId);
+            } else if (code === 0) {
+                appMenu.details = appInfo.text.split("\n");
+            }
+        }
+    }
+
+    Menu {
+        id: appMenu
+        objectName: "launcherAppMenu"
+        width: 300
+        popupType: Popup.Item
+        palette.window: CortetsuDesign.colorSurfaceHigh
+        palette.windowText: CortetsuDesign.colorOnSurface
+        palette.text: CortetsuDesign.colorOnSurface
+        palette.highlight: CortetsuDesign.colorSurfaceGlassStrong
+        palette.highlightedText: CortetsuDesign.colorOnSurface
+        background: Rectangle {
+            color: CortetsuDesign.colorSurfaceHigh
+            radius: CortetsuDesign.radiusMedium
+            border.color: CortetsuDesign.colorOutlineVariant
+        }
+        property var entry: null
+        property string appId: ""
+        property string appName: ""
+        property string appComment: ""
+        property var details: []
+        readonly property string path: details[0] || ""
+        readonly property string backend: details[1] || ""
+        readonly property string packageId: details[2] || ""
+        readonly property bool canUninstall: !!packageId && ["pacman", "user", "system"].includes(backend)
+
+        MenuItem {
+            text: qsTr("Abrir")
+            enabled: !!appMenu.entry
+            onTriggered: {
+                Apps.launch(appMenu.entry);
+                root.screenState.launcher = false;
+            }
+        }
+        MenuItem {
+            text: CortetsuConfig.favouriteApps.includes(appMenu.appId)
+                ? qsTr("Quitar de favoritos") : qsTr("Añadir a favoritos")
+            enabled: !!appMenu.entry
+            onTriggered: root.toggleFavourite(appMenu.entry)
+        }
+        MenuItem {
+            text: qsTr("Abrir carpeta del acceso directo")
+            enabled: !!appMenu.path
+            onTriggered: Quickshell.execDetached(["xdg-open", appMenu.path.slice(0, appMenu.path.lastIndexOf("/"))])
+        }
+        MenuItem {
+            text: qsTr("Copiar identificador")
+            onTriggered: Quickshell.clipboardText = appMenu.appId
+        }
+        MenuItem {
+            text: qsTr("Propiedades")
+            onTriggered: appProperties.open()
+        }
+        MenuSeparator {}
+        MenuItem {
+            text: qsTr("Desinstalar…")
+            enabled: appMenu.canUninstall
+            onTriggered: {
+                uninstallApp.title = qsTr("Desinstalar %1").arg(appMenu.appName);
+                uninstallApp.packageId = appMenu.packageId;
+                uninstallApp.backend = appMenu.backend;
+                uninstallApp.open();
+            }
+        }
+    }
+
+    Dialog {
+        id: appProperties
+        title: appMenu.appName
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(480, parent?.width ?? 480)
+        modal: true
+        standardButtons: Dialog.Close
+        contentItem: Label {
+            text: [
+                qsTr("Identificador: %1").arg(appMenu.appId),
+                appMenu.appComment,
+                appMenu.path,
+                appMenu.packageId ? qsTr("Paquete: %1").arg(appMenu.packageId) : ""
+            ].filter(Boolean).join("\n")
+            textFormat: Text.PlainText
+            wrapMode: Text.WrapAnywhere
+        }
+    }
+
+    Dialog {
+        id: uninstallApp
+        property string packageId: ""
+        property string backend: ""
+        parent: Overlay.overlay
+        anchors.centerIn: parent
+        width: Math.min(480, parent?.width ?? 480)
+        modal: true
+        standardButtons: Dialog.Ok | Dialog.Cancel
+        contentItem: Label {
+            text: qsTr("Se abrirá una terminal para revisar y confirmar la eliminación de %1. El gestor de paquetes mostrará los cambios antes de aplicarlos.").arg(uninstallApp.packageId)
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+        }
+        onAccepted: {
+            const command = backend === "pacman"
+                ? ["sudo", "pacman", "-R", "--", packageId]
+                : ["flatpak", "uninstall", backend === "user" ? "--user" : "--system", "--", packageId];
+            CortetsuProcessLauncher.launchPersistent([
+                ...CortetsuConfig.terminalCommand,
+                `${Quickshell.shellDir}/assets/wrap_term_launch.sh`, ...command
+            ], "", qsTr("Desinstalar aplicación"));
+            root.screenState.launcher = false;
+        }
+    }
+
     Component {
         id: appDelegate
 
@@ -322,7 +467,7 @@ GridView {
                 )
             }
 
-            // A pinned app says so in its corner; right click toggles it.
+            // A pinned app shows a marker in its corner.
             CortetsuIcon {
                 visible: app.favourite
                 anchors.top: parent.top
@@ -354,12 +499,7 @@ GridView {
                 maximumLineCount: root.listView ? 1 : 2
             }
 
-            /*
-             * Un único MouseArea controla ambos botones. En algunas versiones
-             * de Qt/Quickshell el CortetsuStateLayer absorbía el botón derecho antes de
-             * que llegara al MouseArea right-only, por eso pin/unpin no ocurría
-             * desde el launcher aunque sí funcionara en el Dock.
-             */
+            // One MouseArea owns both buttons so the state layer cannot intercept the menu click.
             MouseArea {
                 id: appMouse
                 anchors.fill: parent
@@ -373,7 +513,8 @@ GridView {
                     root.currentIndex = index;
 
                     if (event.button === Qt.RightButton) {
-                        root.toggleFavourite(app.modelData);
+                        const point = appMouse.mapToItem(root, event.x, event.y);
+                        root.openAppMenu(app.modelData, point.x, point.y);
                         event.accepted = true;
                         return;
                     }

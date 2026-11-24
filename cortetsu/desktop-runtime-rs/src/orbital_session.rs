@@ -18,7 +18,7 @@ use nix::{
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     ffi::OsString,
     fmt,
     hash::{BuildHasher, RandomState},
@@ -65,6 +65,21 @@ struct Selection {
     pause_fullscreen: bool,
     restore_on_start: bool,
 }
+impl Selection {
+    fn same_renderer(&self, other: &Self) -> bool {
+        self.location == other.location
+            && self.backend == other.backend
+            && self.assets == other.assets
+            && self.fps == other.fps
+            && self.volume == other.volume
+            && self.muted == other.muted
+            && self.scaling == other.scaling
+            && self.gpu == other.gpu
+            && self.properties == other.properties
+            && self.pause_fullscreen == other.pause_fullscreen
+    }
+}
+
 impl Default for Selection {
     fn default() -> Self {
         Self {
@@ -566,6 +581,7 @@ struct Output {
     child: Option<Owned>,
     selection: Option<Selection>,
     command: Option<Command>,
+    manual_pending: bool,
     since: Instant,
     error: Option<Value>,
     pause_reason: Option<&'static str>,
@@ -581,6 +597,7 @@ impl Default for Output {
             child: None,
             selection: None,
             command: None,
+            manual_pending: false,
             since: Instant::now(),
             error: None,
             pause_reason: None,
@@ -602,8 +619,19 @@ impl Output {
             return;
         }
         self.transition(generation, Phase::Error);
+        self.manual_pending = false;
         self.error = Some(json!({"code": code, "message": message.to_string()}));
     }
+    fn playing_selection(&self) -> Option<&Selection> {
+        matches!(self.phase, Phase::Active | Phase::Paused)
+            .then_some(self.selection.as_ref())
+            .flatten()
+    }
+
+    fn is_playing(&self, selection: &Selection) -> bool {
+        self.playing_selection() == Some(selection)
+    }
+
     fn snapshot(&self) -> Value {
         json!({"state": self.phase, "generation": self.generation, "pid": self.child.as_ref().map(Owned::pid),
             "owner": if matches!(self.phase, Phase::Applying | Phase::Active) { self.selection.as_ref().map(|s| s.backend.as_str()) } else { Some("cortetsu-background") },
@@ -665,7 +693,21 @@ fn renderer_devices(pid: u32) -> BTreeMap<String, bool> {
     devices
 }
 
+#[derive(Default, Deserialize)]
+#[serde(default)]
+struct ContextProfiles {
+    id: String,
+    revision: u32,
+    profiles: BTreeMap<String, String>,
+    overrides: BTreeSet<String>,
+}
+
 struct Session {
+    context: ContextProfiles,
+    /// Selection that was playing before the first contextual override.
+    /// None means that monitor was static. Both survive a disconnect.
+    context_baseline: BTreeMap<String, Option<Selection>>,
+    context_attempted: BTreeMap<String, Selection>,
     runtime: PathBuf,
     preview: Option<(tempfile::NamedTempFile, Instant)>,
     outputs: BTreeMap<String, Output>,
@@ -719,6 +761,134 @@ impl Session {
         self.generation += 1;
         self.generation
     }
+    fn remember(&mut self, monitor: &str, selection: Selection) -> Result<()> {
+        let mut next = self.prefs.clone();
+        if next.monitors.get(monitor) == Some(&selection) {
+            return Ok(());
+        }
+        if let Some(old) = next.monitors.insert(monitor.into(), selection) {
+            next.previous.insert(monitor.into(), old);
+        }
+        self.save(next)
+    }
+
+    fn context_target(&self, monitor: &str) -> Option<&Selection> {
+        if self.context.id.is_empty() || self.context.overrides.contains(monitor) {
+            return None;
+        }
+        let name = self.context.profiles.get(monitor)?;
+        self.prefs.profiles.get(monitor)?.get(name)
+    }
+
+    fn manually_changed(&mut self, monitor: &str) -> Result<()> {
+        self.context_baseline.remove(monitor);
+        self.context_attempted.remove(monitor);
+        if self.context.profiles.contains_key(monitor)
+            && self.context.overrides.insert(monitor.into())
+        {
+            return common::emit(&json!({
+                "event": "context-manual", "id": self.context.id,
+                "revision": self.context.revision, "monitor": monitor
+            }));
+        }
+        Ok(())
+    }
+
+    fn use_equivalent_selection(&mut self, monitor: &str, selection: &Selection) -> bool {
+        let Some(out) = self.outputs.get_mut(monitor) else {
+            return false;
+        };
+        if out
+            .playing_selection()
+            .is_some_and(|current| current.same_renderer(selection))
+        {
+            out.selection = Some(selection.clone());
+            true
+        } else {
+            false
+        }
+    }
+
+    fn apply_manual(&mut self, monitor: &str, selection: Selection) -> Result<()> {
+        if self.use_equivalent_selection(monitor, &selection) {
+            self.remember(monitor, selection)?;
+            return self.manually_changed(monitor);
+        }
+        self.begin(monitor, selection)?;
+        self.outputs
+            .get_mut(monitor)
+            .ok_or_else(|| refuse("disconnected", "monitor disconnected"))?
+            .manual_pending = true;
+        Ok(())
+    }
+
+    fn begin_context(&mut self, monitor: &str, selection: Selection) -> Result<()> {
+        if self.use_equivalent_selection(monitor, &selection) {
+            return Ok(());
+        }
+        let pause = pause_reason(
+            true,
+            self.battery && selection.pause_on_battery,
+            self.hold,
+            false,
+        );
+        self.begin(monitor, selection)?;
+        if let Some(reason) = pause
+            && let Some(out) = self.outputs.get_mut(monitor)
+        {
+            out.transition(out.generation, Phase::Paused);
+            out.pause_reason = Some(reason);
+        }
+        Ok(())
+    }
+
+    fn reconcile_context(&mut self) -> Result<()> {
+        let names: Vec<String> = self.outputs.keys().cloned().collect();
+        for name in names {
+            let out = &self.outputs[&name];
+            if out.manual_pending || matches!(out.phase, Phase::Preparing | Phase::Applying) {
+                continue;
+            }
+            if let Some(target) = self.context_target(&name).cloned() {
+                if out.is_playing(&target) || self.context_attempted.get(&name) == Some(&target) {
+                    continue;
+                }
+                let baseline = out.playing_selection().cloned();
+                self.context_attempted.insert(name.clone(), target.clone());
+                match self.begin_context(&name, target) {
+                    Ok(()) => {
+                        self.context_baseline.entry(name).or_insert(baseline);
+                    }
+                    Err(error) => {
+                        common::emit(&json!({ "event": "error", "code": "context-profile",
+                            "message": error.to_string(), "monitor": name }))?;
+                    }
+                }
+            } else if let Some(baseline) = self.context_baseline.remove(&name) {
+                self.context_attempted.remove(&name);
+                if let Some(selection) = baseline {
+                    if !out.is_playing(&selection)
+                        && let Err(error) = self.begin_context(&name, selection)
+                    {
+                        common::emit(&json!({ "event": "error", "code": "context-restore",
+                            "message": error.to_string(), "monitor": name }))?;
+                    }
+                } else {
+                    let generation = self.next_generation();
+                    if let Some(out) = self.outputs.get_mut(&name) {
+                        out.transition(generation, Phase::Stopped);
+                        out.selection = None;
+                        out.pause_reason = None;
+                        out.error = None;
+                    }
+                }
+            } else {
+                self.context_attempted.remove(&name);
+            }
+        }
+        Ok(())
+    }
+
     fn save(&mut self, next: Preferences) -> Result<()> {
         save_preferences(&self.path, &next)?;
         self.prefs = next;
@@ -800,6 +970,7 @@ impl Session {
             .get_mut(monitor)
             .ok_or_else(|| refuse("disconnected", "monitor disconnected"))?;
         out.transition(generation, Phase::Stopped);
+        out.manual_pending = false;
         out.error = saved.err().map(|e| json!({"code": "persist", "message": format!("Stopped, but the preference could not be saved: {e}")}));
         out.pause_reason = None;
         Ok(())
@@ -817,6 +988,29 @@ impl Session {
                 self.last_heartbeat = Instant::now();
                 self.battery = v["battery"].as_bool().unwrap_or(false);
                 self.hold = v["hold"].as_bool().unwrap_or(false);
+                if let Some(context) = v.get("context") {
+                    let mut next: ContextProfiles = serde_json::from_value(context.clone())?;
+                    if next.id.len() > 64
+                        || next.profiles.len() > 16
+                        || next.overrides.len() > 16
+                        || next.profiles.iter().any(|(monitor, name)| {
+                            monitor.is_empty()
+                                || monitor.len() > 64
+                                || name.is_empty()
+                                || name.len() > 320
+                        })
+                    {
+                        return Err(refuse("invalid", "invalid context profile assignment"));
+                    }
+                    // A heartbeat queued before the manual acknowledgement must
+                    // preserve the override until the user edits or reactivates.
+                    if self.context.id == next.id && self.context.revision == next.revision {
+                        next.overrides
+                            .extend(self.context.overrides.iter().cloned());
+                    }
+                    self.context = next;
+                    self.reconcile_context()?;
+                }
                 return Ok(());
             }
             "preview" => {
@@ -924,13 +1118,16 @@ impl Session {
                 if let Some(out) = self.outputs.get_mut(&monitor) {
                     out.restarts.clear();
                 }
-                self.begin(&monitor, selection)
+                self.apply_manual(&monitor, selection)
             }
             "restore" => {
                 let selection = self.prefs.previous.get(&monitor).ok_or_else(|| refuse("missing", "no previous animated wallpaper on this monitor; Stop returns to the static one"))?.clone();
-                self.begin(&monitor, selection)
+                self.apply_manual(&monitor, selection)
             }
-            "stop" => self.stop(&monitor),
+            "stop" => {
+                self.stop(&monitor)?;
+                self.manually_changed(&monitor)
+            }
             "playlist" | "playlist-collection" => {
                 let playlist: Playlist = if op == "playlist-collection" {
                     let name = text("name", 80)?;
@@ -1026,10 +1223,9 @@ impl Session {
             }
             "profile-save" => {
                 let name = text("name", 80)?;
-                let selection = self
-                    .prefs
-                    .monitors
-                    .get(&monitor)
+                let selection = self.outputs[&monitor]
+                    .playing_selection()
+                    .or_else(|| self.prefs.monitors.get(&monitor))
                     .ok_or_else(|| {
                         refuse("missing", "apply a wallpaper before saving it as a profile")
                     })?
@@ -1099,7 +1295,7 @@ impl Session {
                     .and_then(|p| p.get(name))
                     .ok_or_else(|| refuse("missing", "profile not found"))?
                     .clone();
-                self.begin(&monitor, selection)
+                self.apply_manual(&monitor, selection)
             }
             "covered" | "revealed" => self.acknowledge(&monitor, op, v["generation"].as_u64()),
             _ => Err(refuse("invalid", "unknown operation")),
@@ -1139,13 +1335,15 @@ impl Session {
             return Ok(());
         }
         let selection = out.selection.clone().ok_or("missing selection")?;
-        let mut next = self.prefs.clone();
-        if next.monitors.get(monitor) != Some(&selection)
-            && let Some(old) = next.monitors.insert(monitor.into(), selection)
-        {
-            next.previous.insert(monitor.into(), old);
-        }
-        let saved = self.save(next);
+        let manual = std::mem::take(&mut out.manual_pending);
+        let saved = if manual {
+            self.remember(monitor, selection)
+                .and_then(|()| self.manually_changed(monitor))
+        } else if self.context_baseline.contains_key(monitor) {
+            Ok(())
+        } else {
+            self.remember(monitor, selection)
+        };
         let out = self
             .outputs
             .get_mut(monitor)
@@ -1183,7 +1381,9 @@ impl Session {
             .cloned()
             .collect();
         for name in gone {
+            self.context_attempted.remove(&name);
             if let Some(out) = self.outputs.remove(&name)
+                && !self.context_baseline.contains_key(&name)
                 && matches!(
                     out.phase,
                     Phase::Preparing | Phase::Applying | Phase::Active | Phase::Paused
@@ -1199,6 +1399,9 @@ impl Session {
                 continue;
             }
             self.outputs.insert((*name).into(), Output::default());
+            if self.context_baseline.contains_key(*name) {
+                continue;
+            }
             if let Some(s) = self.lost.remove(*name) {
                 starts.push(((*name).into(), s));
             } else if let Some(s) = self
@@ -1211,6 +1414,11 @@ impl Session {
             }
         }
         let layers = hypr("layers")?;
+        let contextual: BTreeSet<_> = names
+            .iter()
+            .filter(|name| self.context_target(name).is_some())
+            .map(|name| (*name).to_owned())
+            .collect();
         let mut generation = self.generation;
         for (name, out) in &mut self.outputs {
             let powered = monitors
@@ -1318,6 +1526,7 @@ impl Session {
                 continue;
             }
             if out.phase == Phase::Active
+                && !contextual.contains(name)
                 && let Some(list) = self.prefs.playlists.get(name).filter(|p| {
                     p.enabled
                         && p.entries.len() > 1
@@ -1337,7 +1546,7 @@ impl Session {
                 }
             }
         }
-        Ok(())
+        self.reconcile_context()
     }
     /// A cover that QML never confirms (surface gone, shell busy) must not keep
     /// a renderer alive or block the monitor.
@@ -1354,6 +1563,17 @@ impl Session {
             }
         }
         changed
+    }
+    fn idle(&self) -> bool {
+        self.preview.is_none()
+            && self.lost.is_empty()
+            && self.context_baseline.is_empty()
+            && self.context.profiles.is_empty()
+            && self.prefs.monitors.is_empty()
+            && self
+                .outputs
+                .values()
+                .all(|o| o.child.is_none() && matches!(o.phase, Phase::Stopped | Phase::Error))
     }
     fn cadence(&self) -> Duration {
         if self
@@ -1494,6 +1714,9 @@ pub fn main() -> Result<i32> {
         }
     });
     let mut session = Session {
+        context: ContextProfiles::default(),
+        context_baseline: BTreeMap::new(),
+        context_attempted: BTreeMap::new(),
         runtime: runtime.join("cortetsu"),
         preview: None,
         outputs: BTreeMap::new(),
@@ -1516,6 +1739,14 @@ pub fn main() -> Result<i32> {
         let mut changed = session.expire_covers();
         match rx.recv_timeout(Duration::from_millis(100)) {
             Ok(frame) => {
+                if let Ok(request) = &frame
+                    && request["op"] == "idle-exit"
+                {
+                    if session.idle() {
+                        break;
+                    }
+                    continue;
+                }
                 changed = true;
                 let result = frame
                     .map_err(|e| refuse("invalid", e))

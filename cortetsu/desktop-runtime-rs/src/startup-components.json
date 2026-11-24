@@ -738,6 +738,18 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:launcher-app-info",
+    "name": "Launcher application details",
+    "source": "modules/launcher/AppList.qml",
+    "qmlId": "appLookup",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir el menú contextual de una aplicación",
+    "command": [
+      "cortetsu-launcher-app-info"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:mangohud-log",
     "name": "MangoHud log import",
     "source": "modules/hardware/GamingPage.qml",

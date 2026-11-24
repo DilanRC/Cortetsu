@@ -15,10 +15,12 @@ What it proves:
 - a new query selects the first result;
 - actions and the calculator row, which have no id, still fill the grid.
 """
+import os
+import subprocess
 import tempfile
 from pathlib import Path
 
-from settings_harness import build_tree, run
+from settings_harness import ROOT, build_tree, run
 
 SHELL = r"""import QtQuick
 import QtQuick.Controls
@@ -165,8 +167,19 @@ ShellRoot {
             } else if (root.step === 3 && list.count === 1 && root.cellFor("steam")) {
                 root.check(list.currentIndex === 0, "a new query did not select the first result");
                 root.check(list.currentItem?.modelData?.id === "steam", "the query did not find Steam");
-                search.text = CortetsuConfig.actionPrefix;
-                root.step = 4;
+                list.openAppMenu(root.cellFor("steam").modelData, 80, 68);
+                root.step = 6;
+            } else if (root.step === 6) {
+                const menu = Array.from(list.data).find(item => item.objectName === "launcherAppMenu");
+                root.check(!!menu && menu.visible, "application menu did not open");
+                if (menu?.path) {
+                    root.check(menu.path === `${root.dataHome}/applications/steam.desktop`,
+                        `menu resolved the wrong shortcut: ${menu.path}`);
+                    root.check(!menu.canUninstall, "uninstall offered for an unmanaged shortcut");
+                    menu.close();
+                    search.text = CortetsuConfig.actionPrefix;
+                    root.step = 4;
+                }
             } else if (root.step === 4 && list.state === "actions" && list.count > 2
                     && list.count === Actions.query(search.text).length && list.itemAtIndex(0)) {
                 // Actions have no id: the model compares them by identity, as before.
@@ -219,7 +232,25 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-apps-") as raw:
 
     output, _ = run(folder, "launcher-apps.qml", "launcher-apps", preferences=PREFERENCES,
                     env={"XDG_DATA_HOME": str(user.parent), "XDG_DATA_DIRS": str(system.parent),
-                         "LAUNCHER_NEW_APP": str(new_app)}, timeout=60)
+                         "LAUNCHER_NEW_APP": str(new_app),
+                         "PATH": f"{ROOT / 'bin'}:{os.environ['PATH']}"}, timeout=60)
     assert "LAUNCHER_APPS_PASS" in output, output
+
+    nested = user / "vendor/app.desktop"
+    nested.parent.mkdir()
+    nested.write_text(desktop("Nested app"), encoding="utf-8")
+    (system / "vendor-app.desktop").write_text(desktop("System app"), encoding="utf-8")
+    (user / "suffix.desktop.desktop").write_text(desktop("Suffix app"), encoding="utf-8")
+    environment = {**os.environ, "XDG_DATA_HOME": str(user.parent), "XDG_DATA_DIRS": str(system.parent)}
+    helper = ROOT / "bin/cortetsu-launcher-app-info"
+
+    def lookup(app_id: str) -> subprocess.CompletedProcess:
+        return subprocess.run([helper, app_id], env=environment, capture_output=True, text=True, timeout=5)
+
+    assert lookup("vendor-app").stdout.splitlines() == [str(nested), "", ""]
+    assert lookup("suffix.desktop").stdout.splitlines() == [str(user / "suffix.desktop.desktop"), "", ""]
+    (user / "vendor-app.desktop").write_text(desktop("Ambiguous app"), encoding="utf-8")
+    result = lookup("vendor-app")
+    assert result.returncode != 0 and not result.stdout, result
 
 print("PASS: launcher application grid runtime")

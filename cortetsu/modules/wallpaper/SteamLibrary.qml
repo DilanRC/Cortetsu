@@ -124,7 +124,7 @@ FocusScope {
 
     Component.onCompleted: {
         root.ready = true;
-        Orbital.ensure();
+        Orbital.retainLibrary();
         if (!root.catalog) root.reload();
         root.focusSearch();
         if (root.catalog) Qt.callLater(root.restoreScroll);
@@ -138,6 +138,7 @@ FocusScope {
             folder: root.folder, selection: root.selectedPath,
             scroll: Math.max(0, grid.contentY - grid.originY), cardSize: root.cardSize, sortByTitle: root.sortByTitle
         });
+        Orbital.releaseLibrary();
     }
     onAnimatePreviewChanged: {
         if (animatePreview) {

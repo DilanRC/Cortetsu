@@ -8,15 +8,14 @@ import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "services"
 
-// The favourites row of the expanded launcher's home (03-launcher): a tile
-// per pinned app, icon over name. Pinning stays where it was (right click
-// on an app); "Gestionar" shows the whole favourites view.
+// The expanded launcher shows one tile per pinned application.
 ColumnLayout {
     id: root
 
     required property var apps
     property int maxTiles: 7
     signal launched(var entry)
+    signal contextRequested(var entry, var item, real x, real y)
     signal manageRequested()
 
     spacing: CortetsuDesign.spacingCompact
@@ -92,7 +91,13 @@ ColumnLayout {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.launched(tile.modelData)
+                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                    onClicked: event => {
+                        if (event.button === Qt.RightButton)
+                            root.contextRequested(tile.modelData, mouse, event.x, event.y);
+                        else
+                            root.launched(tile.modelData);
+                    }
                 }
             }
         }

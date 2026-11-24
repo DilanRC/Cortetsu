@@ -533,7 +533,9 @@ Column {
         CortetsuButton {
             id: saveProfile
             compact: true; icon: "bookmark_add"; label: qsTr("Guardar")
-            disabled: !Orbital.available || !profileName.text.trim() || !Orbital.preferences.monitors?.[root.monitor]
+            disabled: !Orbital.available || !profileName.text.trim()
+                || (!(["active", "paused"].includes(root.phase) && root.output.selection)
+                    && !Orbital.preferences.monitors?.[root.monitor])
             tooltipText: qsTr("Guarda el último fondo confirmado en este monitor")
             onClicked: { Orbital.send({ op: "profile-save", monitor: root.monitor, name: profileName.text.trim() }); profileName.text = ""; }
         }

@@ -172,6 +172,17 @@ Item {
         Keys.onEscapePressed: root.screenState.launcher = false
 
         Keys.onPressed: event => {
+            if (!list.showWallpapers && (event.key === Qt.Key_Menu
+                    || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
+                const grid = list.currentList;
+                const cell = grid?.currentItem;
+                if (cell?.modelData?.id && !text.startsWith(CortetsuConfig.actionPrefix)) {
+                    const point = cell.mapToItem(grid, cell.width / 2, cell.height);
+                    grid.openAppMenu(cell.modelData, point.x, point.y);
+                    event.accepted = true;
+                    return;
+                }
+            }
             if (CortetsuConfig.vimKeybinds && (event.modifiers & Qt.ControlModifier)) {
                 if (event.key === Qt.Key_J || event.key === Qt.Key_N) {
                     list.currentList?.incrementCurrentIndex();
@@ -295,6 +306,13 @@ Item {
         onLaunched: entry => {
             Apps.launch(entry);
             SurfacePolicy.closeOn(root.screenState, "launcher");
+        }
+        onContextRequested: (entry, item, x, y) => {
+            const grid = list.currentList;
+            if (grid && !list.showWallpapers) {
+                const point = item.mapToItem(grid, x, y);
+                grid.openAppMenu(entry, point.x, point.y);
+            }
         }
         onManageRequested: root.category = "favourites"
     }

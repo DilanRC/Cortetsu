@@ -46,6 +46,37 @@ Singleton {
             .filter(window => (window.lastIpcObject?.fullscreen ?? 0) > 1)
             .map(window => CortetsuHypr.steamGameId(window)) : [], CortetsuPower.onBattery)
 
+    readonly property var orbitalProfiles: loaded ? record.wallpaperProfiles[activeId] ?? {} : ({})
+    readonly property var orbitalOverrides: loaded ? record.wallpaperOverrides : []
+
+    function nextWallpaperRevision(): int { return (record.wallpaperRevision + 1) % 2147483647; }
+
+    function bindOrbitalProfile(id: string, monitor: string, name: string): void {
+        if (!loaded || !contexts.some(c => c.id === id))
+            return;
+        const profiles = Object.assign({}, record.wallpaperProfiles[id] ?? {});
+        if (name)
+            profiles[monitor] = name;
+        else
+            delete profiles[monitor];
+        const all = Object.assign({}, record.wallpaperProfiles);
+        const valid = Model.cleanWallpaperProfiles(profiles);
+        if (Object.keys(valid).length)
+            all[id] = valid;
+        else
+            delete all[id];
+        const overrides = id === activeId ? orbitalOverrides.filter(output => output !== monitor)
+            : record.wallpaperOverrides;
+        commit(Object.assign({}, record, { wallpaperProfiles: all, wallpaperOverrides: overrides, wallpaperRevision: nextWallpaperRevision() }));
+    }
+
+    function overrideOrbitalProfile(id: string, revision: int, monitor: string): void {
+        if (loaded && id === activeId && revision === record.wallpaperRevision && Object.prototype.hasOwnProperty.call(orbitalProfiles, monitor)
+                && !orbitalOverrides.includes(monitor)) {
+            commit(Object.assign({}, record, { wallpaperOverrides: orbitalOverrides.concat([monitor]) }));
+        }
+    }
+
     function configureAutomation(changes: var): void {
         if (!loaded)
             return;
@@ -188,7 +219,7 @@ Singleton {
         const step = Model.plan(settings, current, ownedDomains());
         writeAll(step.apply);
         commit(Object.assign({}, record, { active: id, applied: step.apply, restore: step.restore, skipped: step.skipped,
-            automatic, manualOverride: !automatic }));
+            automatic, manualOverride: !automatic, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
         notice = step.skipped.length > 0
             ? qsTr("%1 activo. La automatización conserva: %2").arg(context.name).arg(step.skipped.map(Model.describe).join(", "))
             : qsTr("%1 activo").arg(context.name);
@@ -208,7 +239,7 @@ Singleton {
         const name = active?.name ?? "";
         writeAll(back);
         commit(Object.assign({}, record, { active: "", applied: ({}), restore: ({}), skipped: [],
-            automatic: false, manualOverride: manual || manualOverride }));
+            automatic: false, manualOverride: manual || manualOverride, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
         notice = qsTr("%1 desactivado; se restauraron %2 ajustes").arg(name).arg(Object.keys(back).length);
         return back;
     }
@@ -266,7 +297,9 @@ Singleton {
     function remove(id: string): void {
         if (record.active === id)
             deactivate();
-        commit(Object.assign({}, record, { custom: record.custom.filter(c => c.id !== id) }));
+        const profiles = Object.assign({}, record.wallpaperProfiles);
+        delete profiles[id];
+        commit(Object.assign({}, record, { custom: record.custom.filter(c => c.id !== id), wallpaperProfiles: profiles }));
     }
 
     function exportTo(id: string, path: string): void {

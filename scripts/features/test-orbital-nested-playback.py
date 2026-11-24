@@ -243,6 +243,58 @@ def main() -> int:
                 send({"op": "revealed", "monitor": monitor, "generation": output().get("generation")})
                 return wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "active", 10) is not None
 
+            if len(projects) >= 2:
+                def context(name: str, profile: str = "", hold: bool = False) -> None:
+                    send({"op": "heartbeat", "hold": hold, "context": {
+                        "id": name, "profiles": {monitor: profile} if profile else {}
+                    }})
+
+                def settle_context() -> bool:
+                    if not wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "preparing", 12):
+                        return False
+                    send({"op": "covered", "monitor": monitor, "generation": output().get("generation")})
+                    if not wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "applying", 20):
+                        return False
+                    send({"op": "revealed", "monitor": monitor, "generation": output().get("generation")})
+                    return wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "active", 10) is not None
+
+                check(play(projects[1]), "could not prepare contextual wallpaper")
+                send({"op": "profile-save", "monitor": monitor, "name": "Contextual"})
+                check(wait(lambda e: "Contextual" in e.get("preferences", {}).get("profiles", {}).get(monitor, {}), 10)
+                      is not None, "contextual profile was not saved")
+                check(play(projects[0]), "could not prepare baseline wallpaper")
+                baseline = last["preferences"]["monitors"][monitor]
+                context("focus", "Contextual")
+                check(settle_context(), "focus wallpaper did not start")
+                check(last["preferences"]["monitors"][monitor] == baseline, "context overwrote durable baseline")
+                previous_pid = output().get("pid")
+                previous_generation = output().get("generation")
+                context("normal", "Contextual")
+                transition = wait(lambda e: e.get("event") == "snapshot"
+                                  and output().get("generation") != previous_generation, 2.0)
+                check(transition is None and output().get("pid") == previous_pid,
+                      "same effective context restarted its renderer")
+                context("")
+                check(settle_context(), "deactivating did not restore baseline wallpaper")
+                check(output().get("selection") == baseline, "restored the wrong selection")
+
+                context("focus", "Contextual")
+                check(settle_context(), "context did not reactivate")
+                send({"op": "profile-apply", "monitor": monitor, "name": "Contextual"})
+                manual = wait(lambda e: e.get("event") == "context-manual", 10)
+                check(manual is not None and manual.get("monitor") == monitor, "no manual override was reported")
+                previous_pid = output().get("pid")
+                context("")
+                wrong = wait(lambda e: e.get("event") == "snapshot"
+                             and output().get("pid") != previous_pid, 2.0)
+                check(wrong is None, "deactivating replaced the manual wallpaper")
+                print("OK contexts: baseline restoration, matching renderer, manual override", flush=True)
+
+                send({"op": "stop", "monitor": monitor})
+                wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "stopped", 10)
+                send({"op": "covered", "monitor": monitor, "generation": output().get("generation")})
+                wait(lambda e: e.get("event") == "snapshot" and not output().get("pid"), 8)
+
             # kill -9 of the renderer: restarted twice within 120 s, then an
             # error and the static wallpaper. Only our own renderer's PID.
             check(play(projects[0]), "could not start the renderer for the crash test")

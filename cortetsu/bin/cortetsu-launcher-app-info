@@ -1,0 +1,57 @@
+#!/usr/bin/env bash
+set -eu
+
+# DesktopEntry exposes the desktop ID, but not its source path.
+[[ $# == 1 && "$1" =~ ^[[:alnum:]_.-]+$ && "$1" != -* ]] || exit 2
+id=$1
+user_data=${XDG_DATA_HOME:-"$HOME/.local/share"}
+IFS=: read -ra data_dirs <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+
+for dir in "$user_data" "${data_dirs[@]}"; do
+    [[ "$dir" = /* && "$dir" != *$'\n'* && "$dir" != *$'\r'* ]] || continue
+    applications=$dir/applications
+    [[ -d "$applications" ]] || continue
+    entry=$applications/$id.desktop
+    if [[ "$id" == *-* ]]; then
+        # Nested entries use the relative path with slashes replaced by hyphens.
+        # If two paths in the same root produce that ID, ownership is ambiguous.
+        matches=()
+        while IFS= read -r -d '' candidate; do
+            [[ -n "$candidate" ]] || exit 1
+            relative=${candidate#"$applications"/}
+            if [[ "${relative//\//-}" == "$id.desktop" ]]; then
+                matches+=("$candidate")
+            fi
+        done < <(find -L "$applications" -name '*.desktop' -type f -print0 2>/dev/null || printf '\0')
+        (( ${#matches[@]} <= 1 )) || exit 1
+        entry=${matches[0]:-}
+    fi
+    [[ -f "$entry" ]] || continue
+    [[ "$entry" != *$'\n'* && "$entry" != *$'\r'* ]] || exit 1
+    source=$(readlink -f -- "$entry")
+    backend=
+    package=
+    case "$entry" in
+        "$user_data"/flatpak/exports/share/applications/*)
+            scope=--user ;;
+        /var/lib/flatpak/exports/share/applications/*)
+            scope=--system ;;
+        *)
+            scope= ;;
+    esac
+    if [[ -n "$scope" && "$id" =~ ^[a-zA-Z0-9_-]+(\.[a-zA-Z0-9_-]+){2,}$ ]] &&
+       deployment=$(flatpak info "$scope" --show-location -- "$id" 2>/dev/null) &&
+       [[ -n "$deployment" && "$source" == "$deployment/export/share/applications/$id.desktop" ]]; then
+        backend=${scope#--}
+        package=$id
+    elif [[ "$entry" == /usr/share/applications/* && "$source" == "$entry" ]]; then
+        owner=$(pacman -Qqo -- "$entry" 2>/dev/null) || owner=
+        if [[ "$owner" =~ ^[[:alnum:]_@.+-]+$ && "$owner" != -* ]]; then
+            backend=pacman
+            package=$owner
+        fi
+    fi
+    printf '%s\n%s\n%s\n' "$entry" "$backend" "$package"
+    exit 0
+done
+exit 1

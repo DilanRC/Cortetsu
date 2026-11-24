@@ -117,9 +117,23 @@ function automaticContext(rules, fullscreenSteamIds, onBattery) {
     return rules.battery && onBattery ? "battery" : "";
 }
 
+function cleanWallpaperProfiles(raw) {
+    var out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw))
+        return out;
+    for (const monitor of Object.keys(raw).slice(0, 16)) {
+        const name = raw[monitor];
+        if (/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/.test(monitor) && typeof name === "string"
+                && name.trim().length > 0 && name.length <= 80)
+            out[monitor] = name;
+    }
+    return out;
+}
+
 function emptyState() {
     return { version: 1, custom: [], active: "", applied: {}, restore: {}, skipped: [],
-        automation: cleanAutomation(null), automatic: false, manualOverride: false };
+        automation: cleanAutomation(null), automatic: false, manualOverride: false,
+        wallpaperProfiles: {}, wallpaperOverrides: [], wallpaperRevision: 0 };
 }
 
 // The state file. An unknown version or a broken file starts empty without
@@ -147,6 +161,20 @@ function parseState(text) {
     state.automation = cleanAutomation(data.automation);
     state.automatic = state.active !== "" && data.automatic === true;
     state.manualOverride = data.manualOverride === true;
+    if (data.wallpaperProfiles && typeof data.wallpaperProfiles === "object") {
+        for (const context of BUILTIN.concat(state.custom)) {
+            const profiles = cleanWallpaperProfiles(data.wallpaperProfiles[context.id]);
+            if (Object.keys(profiles).length)
+                state.wallpaperProfiles[context.id] = profiles;
+        }
+    }
+    if (Number.isInteger(data.wallpaperRevision) && data.wallpaperRevision >= 0 && data.wallpaperRevision < 2147483647)
+        state.wallpaperRevision = data.wallpaperRevision;
+    if (Array.isArray(data.wallpaperOverrides)) {
+        const assigned = state.wallpaperProfiles[state.active] ?? {};
+        state.wallpaperOverrides = [...new Set(data.wallpaperOverrides.filter(monitor =>
+            typeof monitor === "string" && Object.prototype.hasOwnProperty.call(assigned, monitor)))];
+    }
     state.applied = cleanSettings(data.applied);
     // The restore snapshot holds what was there before; it is validated the
     // same way, so a hand-edited file cannot smuggle another key in.

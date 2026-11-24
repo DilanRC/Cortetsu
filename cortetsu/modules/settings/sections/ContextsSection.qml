@@ -47,6 +47,10 @@ ColumnLayout {
         return option ? option.label : String(value);
     }
 
+    readonly property var selectedWallpaperProfiles: CortetsuContexts.record.wallpaperProfiles[selected?.id] ?? ({})
+    readonly property var wallpaperMonitors: Array.from(new Set(Object.keys(Orbital.preferences.profiles ?? {})
+        .concat(Object.keys(selectedWallpaperProfiles)))).sort()
+
     spacing: CortetsuDesign.spacingSection
 
     SettingsGroup {
@@ -113,6 +117,40 @@ ColumnLayout {
             detail: qsTr("Se conserva tu elección manual")
             actionLabel: qsTr("Reanudar")
             onActivated: CortetsuContexts.resumeAutomation()
+        }
+    }
+
+    SettingsGroup {
+        visible: !!root.selected
+        title: qsTr("Fondos por monitor")
+        icon: "wallpaper"
+        collapsible: true
+        detail: qsTr("El contexto puede aplicar un perfil de Orbital por monitor y restaurar el fondo anterior al salir.")
+
+        SettingValueRow {
+            visible: root.wallpaperMonitors.length === 0
+            title: qsTr("No hay perfiles de Orbital")
+            detail: qsTr("Guarda primero un perfil desde el inspector de Orbital Studio.")
+        }
+
+        Repeater {
+            model: root.wallpaperMonitors
+            delegate: SettingChoiceChips {
+                id: wallpaperRow
+                required property string modelData
+                Layout.fillWidth: true
+                title: modelData
+                detail: root.selectedActive && CortetsuContexts.orbitalOverrides.includes(modelData)
+                    ? qsTr("Se conserva tu cambio manual en este monitor") : ""
+                readonly property string assigned: root.selectedWallpaperProfiles[modelData] ?? ""
+                readonly property var profileNames: Object.keys(Orbital.preferences.profiles?.[modelData] ?? {}).sort()
+                options: [{ value: "", label: qsTr("Sin cambio") }].concat(
+                    profileNames.map(name => ({ value: name, label: name })),
+                    assigned && !profileNames.includes(assigned)
+                        ? [{ value: assigned, label: qsTr("%1 (no disponible)").arg(assigned) }] : [])
+                current: assigned
+                onChosen: value => CortetsuContexts.bindOrbitalProfile(root.selected.id, wallpaperRow.modelData, value)
+            }
         }
     }
 

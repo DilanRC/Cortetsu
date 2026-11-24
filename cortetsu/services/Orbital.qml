@@ -17,6 +17,18 @@ Singleton {
     property var preferences: ({ monitors: {}, previous: {}, favorites: [], collections: {}, playlists: {}, profiles: {}, libraryRoots: [] })
     property var backends: []
     property var libraryCatalog: null
+    property int libraryUsers: 0
+
+    function retainLibrary(): void {
+        libraryUsers++;
+        ensure();
+    }
+
+    function releaseLibrary(): void {
+        libraryUsers--;
+        if (libraryUsers === 0)
+            inspections = ({});
+    }
     property var libraryView: {
         try {
             const saved = JSON.parse(libraryViewStore.text());
@@ -86,8 +98,32 @@ Singleton {
         colourProcess.running = true;
         return true;
     }
-    onHoldChanged: if (available) heartbeat()
-    function heartbeat(): void { send({ op: "heartbeat", battery: CortetsuPower.onBattery, hold }); }
+    readonly property string contextProfileId: CortetsuContexts.activeId
+    readonly property var contextProfiles: CortetsuContexts.orbitalProfiles
+    readonly property var contextOverrides: CortetsuContexts.orbitalOverrides
+    readonly property int contextRevision: CortetsuContexts.record.wallpaperRevision
+    onContextRevisionChanged: scheduleContext()
+    onHoldChanged: scheduleContext()
+    onContextProfileIdChanged: scheduleContext()
+    onContextProfilesChanged: scheduleContext()
+    onContextOverridesChanged: scheduleContext()
+
+    function scheduleContext(): void {
+        if (available || Object.keys(contextProfiles ?? {}).length)
+            Qt.callLater(syncContext);
+    }
+
+    function syncContext(): void {
+        if (available)
+            heartbeat();
+        else if (Object.keys(contextProfiles ?? {}).length)
+            ensure();
+    }
+
+    function heartbeat(): void {
+        send({ op: "heartbeat", battery: CortetsuPower.onBattery, hold,
+            context: { id: contextProfileId, revision: contextRevision, profiles: contextProfiles, overrides: contextOverrides } });
+    }
     readonly property string statePath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/orbital.json`
 
     function output(monitor: string): var { return outputs[monitor] || {}; }
@@ -139,6 +175,8 @@ Singleton {
         if (message.event === "error") {
             error = message.message;
             errorCode = message.code || "";
+        } else if (message.event === "context-manual") {
+            CortetsuContexts.overrideOrbitalProfile(message.id, message.revision, message.monitor);
         } else if (message.event === "diagnostics") {
             const next = Object.assign({}, diagnostics);
             next[message.monitor] = message;
@@ -151,7 +189,7 @@ Singleton {
             errorCode = "";
             const notice = message.event === "profile-import" ? qsTr("Perfil importado: %1") : qsTr("Perfil exportado: %1");
             CortetsuToaster.toast(qsTr("Orbital"), notice.arg(message.name), "bookmark");
-        } else if (message.event === "inspection") {
+        } else if (message.event === "inspection" && libraryUsers > 0) {
             const next = Object.assign({}, inspections);
             next[message.location] = Object.assign({ available: message.available }, message.verdict);
             inspections = next;
@@ -212,7 +250,11 @@ Singleton {
             root.outputs = ({});
             root.diagnostics = ({});
             root.inspections = ({});
-            if (code === 0) return;
+            if (code === 0) {
+                if (root.libraryUsers > 0 || Object.keys(root.contextProfiles ?? {}).length)
+                    Qt.callLater(root.ensure);
+                return;
+            }
             root.failures += 1;
             root.error = diagnostics.text.trim() || qsTr("Orbital se cerró de forma inesperada.");
             root.errorCode = "supervisor";
@@ -233,6 +275,15 @@ Singleton {
         running: root.available
         triggeredOnStart: true
         onTriggered: root.heartbeat()
+    }
+
+    Timer {
+        interval: 15000
+        running: root.available && root.libraryUsers === 0
+            && Object.keys(root.contextProfiles ?? {}).length === 0
+            && Object.keys(root.preferences.monitors || {}).length === 0
+            && Object.values(root.outputs).every(output => ["stopped", "error"].includes(output.state))
+        onTriggered: root.send({ op: "idle-exit" })
     }
 
     // Scripted QA, the same actions as the panel: what a monitor shows, and

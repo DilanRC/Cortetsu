@@ -39,6 +39,18 @@ assert.strictEqual(M.automaticContext(automatic, ["34"], true), "battery");
 assert.strictEqual(M.automaticContext(automatic, ["34"], false), "");
 assert.strictEqual(M.parseState('{"version":1,"manualOverride":true}').manualOverride, true);
 
+const wallpaperProfiles = Object.fromEntries(["normal", "gaming", "battery", "presentation", "focus"]
+    .map(id => [id, { "eDP-1": id, "HDMI-A-1": id + " externo", "../bad": id }]));
+const assigned = M.parseState(JSON.stringify({
+    version: 1, active: "gaming", wallpaperProfiles, wallpaperRevision: 6,
+    wallpaperOverrides: ["eDP-1", "eDP-1", "unknown"]
+}));
+same(Object.keys(assigned.wallpaperProfiles), ["normal", "gaming", "presentation", "focus", "battery"]);
+same(assigned.wallpaperProfiles.gaming, { "eDP-1": "gaming", "HDMI-A-1": "gaming externo" });
+same(assigned.wallpaperOverrides, ["eDP-1"]);
+assert.strictEqual(assigned.wallpaperRevision, 6);
+same(M.parseState(JSON.stringify(assigned)), assigned, "monitor assignments and overrides survive reload");
+
 // The theme is applied first: selecting it loads that theme's own motion.
 assert.strictEqual(M.ORDER[0], "themeId");
 same([...M.ORDER].sort(), Object.keys(M.KEYS).sort(), "ORDER lists every key once");
