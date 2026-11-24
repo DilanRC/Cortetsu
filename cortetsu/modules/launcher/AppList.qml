@@ -363,15 +363,32 @@ GridView {
         }
     }
 
-    Dialog {
-        id: appProperties
-        title: appMenu.appName
+    component AppDialog: Dialog {
         parent: Overlay.overlay
         anchors.centerIn: parent
         width: Math.min(480, parent?.width ?? 480)
         modal: true
+        palette.window: CortetsuDesign.colorSurfaceHigh
+        palette.windowText: CortetsuDesign.colorOnSurface
+        palette.base: CortetsuDesign.colorSurfaceHigh
+        palette.text: CortetsuDesign.colorOnSurface
+        palette.button: CortetsuDesign.colorSurfaceGlassStrong
+        palette.buttonText: CortetsuDesign.colorOnSurface
+        palette.highlight: CortetsuDesign.colorSecondaryContainer
+        palette.highlightedText: CortetsuDesign.colorOnSurface
+        background: Rectangle {
+            color: CortetsuDesign.colorSurfaceHigh
+            radius: CortetsuDesign.radiusMedium
+            border.color: CortetsuDesign.colorOutlineVariant
+        }
+    }
+
+    AppDialog {
+        id: appProperties
+        title: appMenu.appName
         standardButtons: Dialog.Close
         contentItem: Label {
+            color: CortetsuDesign.colorOnSurface
             text: [
                 qsTr("Identificador: %1").arg(appMenu.appId),
                 appMenu.appComment,
@@ -383,16 +400,13 @@ GridView {
         }
     }
 
-    Dialog {
+    AppDialog {
         id: uninstallApp
         property string packageId: ""
         property string backend: ""
-        parent: Overlay.overlay
-        anchors.centerIn: parent
-        width: Math.min(480, parent?.width ?? 480)
-        modal: true
         standardButtons: Dialog.Ok | Dialog.Cancel
         contentItem: Label {
+            color: CortetsuDesign.colorOnSurface
             text: qsTr("Se abrirá una terminal para revisar y confirmar la eliminación de %1. El gestor de paquetes mostrará los cambios antes de aplicarlos.").arg(uninstallApp.packageId)
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
