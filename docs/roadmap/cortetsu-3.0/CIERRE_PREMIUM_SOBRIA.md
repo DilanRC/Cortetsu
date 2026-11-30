@@ -99,7 +99,12 @@ esas piezas se comprueban en Agent Realms (`cortetsu realm up .`).
 ## Instalación
 
 Push → instalar → recargar → journal, por revisión: `abf0174a`, `605a91c1`,
-`c865c69b` (actual). Generación anterior conservada; `cortetsu rollback`.
+`c865c69b`, y el 30 de noviembre la generación `20261130-154427` con el
+código de `HEAD` (menú contextual, Actualizar el sistema, restauración de
+contexto de Orbital). Generación anterior conservada; `cortetsu rollback`.
+El paso final de install «Generaciones (solo inspección)» informa
+`unknown retained generation …/system/builds/20261021-152748-337166`:
+solo lectura, anterior a la misión; no impide la promoción.
 Medición en reposo tras dos recargas suaves: 0,1 % de CPU, RSS 594 MiB
 (las recargas suaves retienen memoria del motor anterior; no es comparable
 con los 503,8 MiB de cgroup del arranque).
@@ -111,6 +116,23 @@ con los 503,8 MiB de cgroup del arranque).
   comparaba el texto oculto y el contador lo delataba), corregido en
   `09c5463e`. Mantenibilidad: dos P3 válidos (comentario de filtros
   desfasado, aserción literal duplicada), corregidos en `1ed70116`.
+- Independiente, 30 de noviembre: Codex `gpt-6-luna`, solo lectura, sobre
+  `1ed70116..HEAD` (67 commits sin revisar), con dos pasadas: corrección y
+  mantenibilidad. Hallazgos verificados contra el código:
+  - P1 «al salir de un contexto se pierde el baseline»: parcialmente
+    válido. Guardar la selección restaurada no sobrescribe nada (es la
+    elección previa del usuario), pero una restauración fallida no se
+    reintentaba → ahora el baseline se conserva y el siguiente latido de
+    contexto lo reintenta. `cargo test orbital` y
+    `test-orbital-nested-playback.py` en verde.
+  - P2 «selección equivalente tras Detener»: no válido; tras Detener la
+    salida está en `Stopped` y no entra en esa vía, y la igualdad incluye
+    `restore_on_start`.
+  - P2 «widget Radeon sin lectura»: no válido; el sondeo emite `"AMD"`
+    (`hardware.rs:479`), que es lo que busca el widget.
+  - P2 de mantenibilidad «`DesktopWidget.qml` creció a 730 líneas»:
+    aceptado como deuda; por debajo del límite de 1000 líneas y sin fallo.
+    Dividirlo se deja para cuando se añada otro tipo de widget.
 - Del autor, durante la misión: bucle de polish de `CortetsuTabBar`, bucle de
   layout del centro (congelaba el shell), `ReferenceError` en Favoritos,
   duplicado historial/en pantalla, textos falsos sobre el almacenamiento,

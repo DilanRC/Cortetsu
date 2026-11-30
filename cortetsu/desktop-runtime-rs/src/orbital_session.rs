@@ -868,8 +868,12 @@ impl Session {
                 self.context_attempted.remove(&name);
                 if let Some(selection) = baseline {
                     if !out.is_playing(&selection)
-                        && let Err(error) = self.begin_context(&name, selection)
+                        && let Err(error) = self.begin_context(&name, selection.clone())
                     {
+                        // Keep the baseline: the next context heartbeat or
+                        // monitor event retries the restore (a foreign owner
+                        // may have left by then) instead of forgetting it.
+                        self.context_baseline.insert(name.clone(), Some(selection));
                         common::emit(&json!({ "event": "error", "code": "context-restore",
                             "message": error.to_string(), "monitor": name }))?;
                     }
