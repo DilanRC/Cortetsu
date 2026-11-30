@@ -987,7 +987,21 @@ FocusScope {
                 }
             }
 
+            // Overview draws straight over the wallpaper: on a light one the
+            // message vanished, so it sits on its own surface card.
+            Rectangle {
+                anchors.centerIn: emptyMessage
+                visible: emptyMessage.visible
+                width: emptyMessage.width + CortetsuDesign.spacingComfortable * 2
+                height: emptyMessage.implicitHeight + CortetsuDesign.spacingComfortable * 2
+                radius: CortetsuDesign.radiusLarge
+                color: Qt.alpha(CortetsuDesign.colorSurface, 0.88)
+                border.width: 1
+                border.color: Qt.alpha(CortetsuDesign.colorOutlineVariant, 0.7)
+            }
+
             CortetsuStateMessage {
+                id: emptyMessage
                 anchors.centerIn: parent
 
                 width: 300

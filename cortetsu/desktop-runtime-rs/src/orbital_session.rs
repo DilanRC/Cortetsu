@@ -1561,8 +1561,10 @@ impl Session {
                 && let Some(previous) = out.fallback.take()
                 && !starts.iter().any(|(n, _)| n == name)
             {
-                common::emit(&json!({ "event": "error", "code": "apply-reverted", "monitor": name,
-                    "message": out.error.as_ref().and_then(|e| e["message"].as_str()).unwrap_or("the new wallpaper failed") }))?;
+                common::emit(
+                    &json!({ "event": "error", "code": "apply-reverted", "monitor": name,
+                    "message": out.error.as_ref().and_then(|e| e["message"].as_str()).unwrap_or("the new wallpaper failed") }),
+                )?;
                 starts.push((name.clone(), previous));
             }
         }
