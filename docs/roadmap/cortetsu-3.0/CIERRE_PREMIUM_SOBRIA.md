@@ -102,9 +102,10 @@ Push → instalar → recargar → journal, por revisión: `abf0174a`, `605a91c1
 `c865c69b`, y el 30 de noviembre la generación `20261130-154427` con el
 código de `HEAD` (menú contextual, Actualizar el sistema, restauración de
 contexto de Orbital). Generación anterior conservada; `cortetsu rollback`.
-El paso final de install «Generaciones (solo inspección)» informa
-`unknown retained generation …/system/builds/20261021-152748-337166`:
-solo lectura, anterior a la misión; no impide la promoción.
+El paso «Generaciones (solo inspección)» fallaba porque `pins/` fijaba el
+checkpoint b586c90 (sistema, shell y dotfiles), cuyas generaciones se
+borraron el 23 de octubre. Con permiso de Dilan se quitaron esas tres
+líneas (copias `*.bak-20261130`); install termina limpio.
 Medición en reposo tras dos recargas suaves: 0,1 % de CPU, RSS 594 MiB
 (las recargas suaves retienen memoria del motor anterior; no es comparable
 con los 503,8 MiB de cgroup del arranque).
@@ -153,6 +154,12 @@ Nota: abrir la Workshop arranca Steam, y Steam despierta la dGPU; Orbital no.
   `CortetsuContextMenu`/`CortetsuMenuItem` (tarjeta redondeada, cabecera con
   nombre y descripción, iconos, «Desinstalar…» en bermellón, se abre hacia
   dentro cerca de los bordes).
+- Menú del launcher, tras «no se puede desinstalar y no tiene hover»: las
+  filas se iluminan con el puntero; desinstalar cubre juegos de Steam
+  (`steam://uninstall`), accesos locales que lanzan un programa de pacman y
+  accesos propios sin paquete (a la papelera). Reproducido con puntero real
+  en Hyprland anidado; en vivo hizo falta reiniciar `cortetsu-shell` (la
+  recarga suave no rehízo el launcher). Confirmado por Dilan.
 - Ajustes → Avanzado → Actualizar el sistema: busca pendientes sin root
   (`checkupdates` + `yay -Qua`, helper `cortetsu-system-updates`) y actualiza
   todo con `yay -Syu` (o solo pacman) en una terminal, donde yay/pacman piden
