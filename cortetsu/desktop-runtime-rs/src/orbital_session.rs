@@ -1999,6 +1999,39 @@ mod tests {
     }
 
     #[test]
+    fn a_refused_context_restore_keeps_its_baseline_for_a_retry() {
+        let dir = std::env::temp_dir().join(format!("orbital-ctx-{}", std::process::id()));
+        let previous = Selection { location: "/nonexistent/previous".into(), backend: "scene".into(), ..Default::default() };
+        let context = Selection { location: "/nonexistent/context".into(), backend: "scene".into(), ..Default::default() };
+        let mut out = Output::default();
+        out.transition(1, Phase::Active);
+        out.selection = Some(context);
+        let mut session = Session {
+            context: ContextProfiles::default(),
+            context_baseline: BTreeMap::from([("eDP-1".to_string(), Some(previous.clone()))]),
+            context_attempted: BTreeMap::new(),
+            runtime: dir.clone(),
+            preview: None,
+            outputs: BTreeMap::from([("eDP-1".to_string(), out)]),
+            lost: BTreeMap::new(),
+            tick_failures: 0,
+            prefs: Preferences::default(),
+            path: dir.join("orbital.json"),
+            battery: false,
+            hold: false,
+            last_heartbeat: Instant::now(),
+            generation: 1,
+            last_tick: common::now(),
+            last_snapshot: String::new(),
+        };
+        // The context ended; the previous wallpaper cannot start (its project
+        // does not exist), so the baseline must survive for the next heartbeat.
+        session.reconcile_context().unwrap();
+        assert_eq!(session.context_baseline.get("eDP-1"), Some(&Some(previous)));
+        assert!(!dir.join("orbital.json").exists(), "a refused restore wrote preferences");
+    }
+
+    #[test]
     fn pause_reasons_rank_and_release() {
         assert_eq!(pause_reason(true, false, false, false), None);
         assert_eq!(pause_reason(false, true, true, true), Some("monitor-off"));
