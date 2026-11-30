@@ -2,7 +2,8 @@
 set -eu
 
 # DesktopEntry exposes the desktop ID, but not its source path.
-[[ $# == 1 && "$1" =~ ^[[:alnum:]_.-]+$ && "$1" != -* ]] || exit 2
+# Steam and Heroic name shortcuts after the game, spaces included.
+[[ $# == 1 && "$1" =~ ^[[:alnum:]_.\ -]+$ && "$1" != -* ]] || exit 2
 id=$1
 user_data=${XDG_DATA_HOME:-"$HOME/.local/share"}
 IFS=: read -ra data_dirs <<< "${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
@@ -49,6 +50,39 @@ for dir in "$user_data" "${data_dirs[@]}"; do
         if [[ "$owner" =~ ^[[:alnum:]_@.+-]+$ && "$owner" != -* ]]; then
             backend=pacman
             package=$owner
+        fi
+    fi
+    # A shortcut no package owns: a Steam game uninstalls through Steam; one
+    # that runs a pacman program (a local copy of steam.desktop) belongs to
+    # that package; any other shortcut in the user's own folder can only be
+    # removed as a shortcut.
+    if [[ -z "$backend" ]]; then
+        exec_line=$(grep -m1 '^Exec=' -- "$entry" 2>/dev/null) || exec_line=
+        exec_line=${exec_line#Exec=}
+        if [[ "$exec_line" =~ steam://rungameid/([0-9]+) ]]; then
+            backend=steam
+            package=${BASH_REMATCH[1]}
+        else
+            read -ra words <<< "$exec_line"
+            program=
+            for word in "${words[@]}"; do
+                [[ "$word" == env || "$word" == prime-run || "$word" == *=* || "$word" == -* ]] && continue
+                program=$word
+                break
+            done
+            program=${program//\"/}
+            [[ -n "$program" && "$program" != /* ]] && program=$(command -v -- "$program" 2>/dev/null)
+            if [[ "$program" == /usr/* ]]; then
+                owner=$(pacman -Qqo -- "$program" 2>/dev/null) || owner=
+                if [[ "$owner" =~ ^[[:alnum:]_@.+-]+$ && "$owner" != -* ]]; then
+                    backend=pacman
+                    package=$owner
+                fi
+            fi
+        fi
+        if [[ -z "$backend" && "$entry" == "$user_data"/applications/* ]]; then
+            backend=shortcut
+            package=$entry
         fi
     fi
     printf '%s\n%s\n%s\n' "$entry" "$backend" "$package"

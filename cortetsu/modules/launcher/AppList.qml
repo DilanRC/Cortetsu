@@ -312,7 +312,8 @@ GridView {
         readonly property string path: details[0] || ""
         readonly property string backend: details[1] || ""
         readonly property string packageId: details[2] || ""
-        readonly property bool canUninstall: !!packageId && ["pacman", "user", "system"].includes(backend)
+        readonly property bool canUninstall: !!packageId && ["pacman", "user", "system", "steam", "shortcut"].includes(backend)
+        readonly property bool lookedUp: details.length > 0
 
         Components.CortetsuMenuItem {
             text: qsTr("Abrir")
@@ -353,12 +354,18 @@ GridView {
             }
         }
         Components.CortetsuMenuItem {
-            text: qsTr("Desinstalar…")
-            iconName: "delete"
+            text: appMenu.backend === "shortcut" ? qsTr("Eliminar acceso directo…")
+                : appMenu.backend === "steam" ? qsTr("Desinstalar desde Steam…")
+                : appMenu.canUninstall ? qsTr("Desinstalar…")
+                : !appMenu.lookedUp ? qsTr("Desinstalar (comprobando…)")
+                : qsTr("Desinstalar: ningún paquete lo instala")
+            iconName: appMenu.backend === "shortcut" ? "link_off" : "delete"
             danger: true
             enabled: appMenu.canUninstall
             onTriggered: {
-                uninstallApp.title = qsTr("Desinstalar %1").arg(appMenu.appName);
+                uninstallApp.title = appMenu.backend === "shortcut"
+                    ? qsTr("Eliminar el acceso directo de %1").arg(appMenu.appName)
+                    : qsTr("Desinstalar %1").arg(appMenu.appName);
                 uninstallApp.packageId = appMenu.packageId;
                 uninstallApp.backend = appMenu.backend;
                 uninstallApp.open();
@@ -390,18 +397,28 @@ GridView {
         standardButtons: Dialog.Ok | Dialog.Cancel
         contentItem: Label {
             color: CortetsuDesign.colorOnSurface
-            text: qsTr("Se abrirá una terminal para revisar y confirmar la eliminación de %1. El gestor de paquetes mostrará los cambios antes de aplicarlos.").arg(uninstallApp.packageId)
+            text: uninstallApp.backend === "shortcut"
+                ? qsTr("El archivo %1 irá a la papelera; el programa al que apunta no se toca.").arg(uninstallApp.packageId)
+                : uninstallApp.backend === "steam"
+                ? qsTr("Steam pedirá confirmación para desinstalar el juego %1.").arg(uninstallApp.packageId)
+                : qsTr("Se abrirá una terminal para revisar y confirmar la eliminación de %1. El gestor de paquetes mostrará los cambios antes de aplicarlos.").arg(uninstallApp.packageId)
             textFormat: Text.PlainText
             wrapMode: Text.Wrap
         }
         onAccepted: {
-            const command = backend === "pacman"
-                ? ["sudo", "pacman", "-R", "--", packageId]
-                : ["flatpak", "uninstall", backend === "user" ? "--user" : "--system", "--", packageId];
-            CortetsuProcessLauncher.launchPersistent([
-                ...CortetsuConfig.terminalCommand,
-                `${Quickshell.shellDir}/assets/wrap_term_launch.sh`, ...command
-            ], "", qsTr("Desinstalar aplicación"));
+            if (backend === "shortcut") {
+                Quickshell.execDetached(["gio", "trash", "--", packageId]);
+            } else if (backend === "steam") {
+                Quickshell.execDetached(["xdg-open", `steam://uninstall/${packageId}`]);
+            } else {
+                const command = backend === "pacman"
+                    ? ["sudo", "pacman", "-R", "--", packageId]
+                    : ["flatpak", "uninstall", backend === "user" ? "--user" : "--system", "--", packageId];
+                CortetsuProcessLauncher.launchPersistent([
+                    ...CortetsuConfig.terminalCommand,
+                    `${Quickshell.shellDir}/assets/wrap_term_launch.sh`, ...command
+                ], "", qsTr("Desinstalar aplicación"));
+            }
             root.screenState.launcher = false;
         }
     }

@@ -12,6 +12,9 @@ MenuItem {
     property bool danger: false
 
     implicitHeight: 36
+    // The pointer marks the row it is over, as the keys do.
+    hoverEnabled: true
+    readonly property bool lit: enabled && (hovered || highlighted)
     leftPadding: CortetsuDesign.spacingStandard
     rightPadding: CortetsuDesign.spacingStandard
     readonly property color tone: !enabled ? CortetsuDesign.colorOutline
@@ -41,7 +44,7 @@ MenuItem {
         radius: CortetsuDesign.radiusMedium
         color: !root.enabled ? "transparent"
             : root.down ? Qt.alpha(root.danger ? CortetsuDesign.colorVermillion : CortetsuDesign.colorPrimary, 0.22)
-            : root.highlighted ? Qt.alpha(root.danger ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface, 0.1)
+            : root.lit ? Qt.alpha(root.danger ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface, 0.1)
             : "transparent"
         Behavior on color { ColorAnimation { duration: CortetsuDesign.motionFastMs } }
     }

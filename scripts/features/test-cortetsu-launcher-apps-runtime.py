@@ -175,7 +175,10 @@ ShellRoot {
                 if (menu?.path) {
                     root.check(menu.path === `${root.dataHome}/applications/steam.desktop`,
                         `menu resolved the wrong shortcut: ${menu.path}`);
-                    root.check(!menu.canUninstall, "uninstall offered for an unmanaged shortcut");
+                    // A shortcut in the user's folder that no package owns can
+                    // only be removed as a shortcut (to the trash).
+                    root.check(menu.backend === "shortcut" && menu.canUninstall,
+                        `an unowned user shortcut is ${menu.backend}, removable ${menu.canUninstall}`);
                     root.check(menu.heading === "Steam", `the menu header reads ${menu.heading}`);
                     // Rows are real items; the favourite row toggles the preference.
                     const rows = [];
@@ -185,8 +188,10 @@ ShellRoot {
                     const before = CortetsuConfig.favouriteApps.includes("steam");
                     favourite?.triggered();
                     root.check(CortetsuConfig.favouriteApps.includes("steam") !== before, "the favourite row did nothing");
-                    const uninstall = rows.find(row => String(row?.text ?? "").startsWith("Desinstalar"));
-                    root.check(!!uninstall && uninstall.danger && !uninstall.enabled, "uninstall is not a disabled danger row");
+                    const uninstall = rows.find(row => String(row?.text ?? "").startsWith("Eliminar acceso directo"));
+                    root.check(!!uninstall && uninstall.danger && uninstall.enabled, "the shortcut row is not an enabled danger row");
+                    // Every row lights under the pointer, not only under the keys.
+                    root.check(rows.filter(row => row?.iconName !== undefined).every(row => row.hoverEnabled), "a menu row ignores hover");
                     menu.close();
                     // Near the bottom-right corner the card opens inward, whole.
                     menu.popupAt(list.width - 4, list.height - 4);
@@ -263,8 +268,16 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-apps-") as raw:
     def lookup(app_id: str) -> subprocess.CompletedProcess:
         return subprocess.run([helper, app_id], env=environment, capture_output=True, text=True, timeout=5)
 
-    assert lookup("vendor-app").stdout.splitlines() == [str(nested), "", ""]
-    assert lookup("suffix.desktop").stdout.splitlines() == [str(user / "suffix.desktop.desktop"), "", ""]
+    # Unowned shortcuts in the user's folder can be removed as shortcuts.
+    assert lookup("vendor-app").stdout.splitlines() == [str(nested), "shortcut", str(nested)]
+    suffix = user / "suffix.desktop.desktop"
+    assert lookup("suffix.desktop").stdout.splitlines() == [str(suffix), "shortcut", str(suffix)]
+    # A Steam game uninstalls through Steam; a system entry nobody owns stays unremovable.
+    (user / "Some Game.desktop").write_text(desktop("Some Game").replace("Exec=/bin/true", "Exec=steam steam://rungameid/105600"), encoding="utf-8")
+    assert lookup("Some Game").stdout.splitlines() == [str(user / "Some Game.desktop"), "steam", "105600"]
+    (system / "orphan.desktop").write_text(desktop("Orphan"), encoding="utf-8")
+    assert lookup("orphan").stdout.splitlines() == [str(system / "orphan.desktop"), "", ""]
+    assert lookup("../escape").returncode == 2
     (user / "vendor-app.desktop").write_text(desktop("Ambiguous app"), encoding="utf-8")
     result = lookup("vendor-app")
     assert result.returncode != 0 and not result.stdout, result
