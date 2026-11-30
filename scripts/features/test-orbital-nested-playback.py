@@ -290,6 +290,28 @@ def main() -> int:
                 check(wrong is None, "deactivating replaced the manual wallpaper")
                 print("OK contexts: baseline restoration, matching renderer, manual override", flush=True)
 
+                # A manual change that fails while a context holds the monitor
+                # goes back to the context's wallpaper, without leaving it.
+                context("gaming", "Contextual")
+                wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "active", 5)
+                held = output().get("selection")
+                send({"op": "apply", "monitor": monitor, "selection": {"location": str(projects[0]), "muted": True,
+                                                                       "fps": 15, "gpu": "integrated", "assets": str(ASSETS)}})
+                wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "preparing", 10)
+                send({"op": "covered", "monitor": monitor, "generation": output().get("generation")})
+                spawned = wait(lambda e: e.get("event") == "snapshot" and output().get("pid")
+                               and output().get("state") in ("preparing", "applying"), 15)
+                check(spawned is not None, f"the manual change never spawned ({output()})")
+                if spawned:
+                    os.kill(output()["pid"], 9)
+                reverted = wait(lambda e: e.get("event") == "error" and e.get("code") == "apply-reverted", 15)
+                check(reverted is not None, f"a failed manual change was not reverted ({output()})")
+                check(settle_context(), f"the context wallpaper did not come back ({output()})")
+                check(output().get("selection") == held and output().get("state") == "active",
+                      f"after the failed change the monitor plays {output().get('selection')} ({output().get('state')})")
+                if reverted is not None and output().get("selection") == held and output().get("state") == "active":
+                    print("OK context + failed manual change: the context wallpaper came back without leaving the context", flush=True)
+
                 send({"op": "stop", "monitor": monitor})
                 wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "stopped", 10)
                 send({"op": "covered", "monitor": monitor, "generation": output().get("generation")})

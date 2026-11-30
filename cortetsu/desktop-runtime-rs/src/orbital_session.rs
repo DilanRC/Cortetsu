@@ -588,6 +588,9 @@ struct Output {
     /// QML confirmed a frame with the static cover opaque for this generation.
     covered: bool,
     restarts: Vec<Instant>,
+    /// What this monitor played before the transition in flight; a failed
+    /// transition goes back to it instead of leaving the static cover.
+    fallback: Option<Selection>,
 }
 impl Default for Output {
     fn default() -> Self {
@@ -603,6 +606,7 @@ impl Default for Output {
             pause_reason: None,
             covered: true,
             restarts: Vec::new(),
+            fallback: None,
         }
     }
 }
@@ -952,6 +956,10 @@ impl Session {
             .outputs
             .get_mut(monitor)
             .ok_or_else(|| refuse("disconnected", "monitor disconnected"))?;
+        // A restore of the fallback itself has nothing playing (Error), so
+        // it records none: a failing fallback cannot loop.
+        let previous = out.playing_selection().cloned().filter(|p| *p != selection);
+        out.fallback = previous;
         out.transition(generation, Phase::Preparing);
         out.selection = Some(selection);
         out.command = Some(command);
@@ -974,6 +982,7 @@ impl Session {
             .get_mut(monitor)
             .ok_or_else(|| refuse("disconnected", "monitor disconnected"))?;
         out.transition(generation, Phase::Stopped);
+        out.fallback = None;
         out.manual_pending = false;
         out.error = saved.err().map(|e| json!({"code": "persist", "message": format!("Stopped, but the preference could not be saved: {e}")}));
         out.pause_reason = None;
@@ -1354,6 +1363,8 @@ impl Session {
             .ok_or("monitor disconnected")?;
         out.phase = Phase::Active;
         out.since = Instant::now();
+        // Confirmed: a later failure of this renderer is not a failed change.
+        out.fallback = None;
         if let Err(e) = saved {
             out.error = Some(
                 json!({"code": "persist", "message": format!("Playing, but the choice could not be saved: {e}")}),
@@ -1542,6 +1553,19 @@ impl Session {
             }
         }
         self.generation = generation;
+        // A transition that failed goes back to what played before it, so a
+        // refused manual change (or context profile) never leaves the static
+        // cover in place until the context ends.
+        for (name, out) in self.outputs.iter_mut() {
+            if out.phase == Phase::Error
+                && let Some(previous) = out.fallback.take()
+                && !starts.iter().any(|(n, _)| n == name)
+            {
+                common::emit(&json!({ "event": "error", "code": "apply-reverted", "monitor": name,
+                    "message": out.error.as_ref().and_then(|e| e["message"].as_str()).unwrap_or("the new wallpaper failed") }))?;
+                starts.push((name.clone(), previous));
+            }
+        }
         for (name, selection) in starts {
             if let Err(e) = self.begin(&name, selection) {
                 let g = self.next_generation();

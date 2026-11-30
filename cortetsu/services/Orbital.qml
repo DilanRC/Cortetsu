@@ -14,6 +14,7 @@ Singleton {
 
     property var outputs: ({})
     property var diagnostics: ({})
+    property var pendingReplays: []
     property var preferences: ({ monitors: {}, previous: {}, favorites: [], collections: {}, playlists: {}, profiles: {}, libraryRoots: [] })
     property var backends: []
     property var libraryCatalog: null
@@ -198,6 +199,11 @@ Singleton {
             outputs = message.outputs;
             preferences = message.preferences;
             backends = message.backends || [];
+            // Replays asked for before the supervisor answered.
+            const queued = root.pendingReplays;
+            root.pendingReplays = [];
+            for (const item of queued)
+                root.apply(item.monitor, item.selection);
         }
     }
 
@@ -304,8 +310,14 @@ Singleton {
             const saved = root.preferences.monitors?.[monitor];
             if (!saved?.location)
                 return false;
-            root.ensure();
-            return root.apply(monitor, Object.assign({}, saved, { pauseOnBattery }));
+            const selection = Object.assign({}, saved, { pauseOnBattery });
+            if (!root.available) {
+                // The supervisor starts on demand: run it, apply on its first snapshot.
+                root.pendingReplays = [...root.pendingReplays, { monitor, selection }];
+                root.ensure();
+                return true;
+            }
+            return root.apply(monitor, selection);
         }
     }
 }
