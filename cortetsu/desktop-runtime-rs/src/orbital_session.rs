@@ -2001,8 +2001,16 @@ mod tests {
     #[test]
     fn a_refused_context_restore_keeps_its_baseline_for_a_retry() {
         let dir = std::env::temp_dir().join(format!("orbital-ctx-{}", std::process::id()));
-        let previous = Selection { location: "/nonexistent/previous".into(), backend: "scene".into(), ..Default::default() };
-        let context = Selection { location: "/nonexistent/context".into(), backend: "scene".into(), ..Default::default() };
+        let previous = Selection {
+            location: "/nonexistent/previous".into(),
+            backend: "scene".into(),
+            ..Default::default()
+        };
+        let context = Selection {
+            location: "/nonexistent/context".into(),
+            backend: "scene".into(),
+            ..Default::default()
+        };
         let mut out = Output::default();
         out.transition(1, Phase::Active);
         out.selection = Some(context);
@@ -2028,7 +2036,10 @@ mod tests {
         // does not exist), so the baseline must survive for the next heartbeat.
         session.reconcile_context().unwrap();
         assert_eq!(session.context_baseline.get("eDP-1"), Some(&Some(previous)));
-        assert!(!dir.join("orbital.json").exists(), "a refused restore wrote preferences");
+        assert!(
+            !dir.join("orbital.json").exists(),
+            "a refused restore wrote preferences"
+        );
     }
 
     #[test]
