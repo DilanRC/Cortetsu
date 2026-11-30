@@ -176,6 +176,22 @@ ShellRoot {
                     root.check(menu.path === `${root.dataHome}/applications/steam.desktop`,
                         `menu resolved the wrong shortcut: ${menu.path}`);
                     root.check(!menu.canUninstall, "uninstall offered for an unmanaged shortcut");
+                    root.check(menu.heading === "Steam", `the menu header reads ${menu.heading}`);
+                    // Rows are real items; the favourite row toggles the preference.
+                    const rows = [];
+                    for (let i = 0; i < menu.count; i++) rows.push(menu.itemAt(i));
+                    const favourite = rows.find(row => String(row?.text ?? "").includes("favoritos"));
+                    root.check(!!favourite && favourite.iconName !== "", "the favourite row has no icon");
+                    const before = CortetsuConfig.favouriteApps.includes("steam");
+                    favourite?.triggered();
+                    root.check(CortetsuConfig.favouriteApps.includes("steam") !== before, "the favourite row did nothing");
+                    const uninstall = rows.find(row => String(row?.text ?? "").startsWith("Desinstalar"));
+                    root.check(!!uninstall && uninstall.danger && !uninstall.enabled, "uninstall is not a disabled danger row");
+                    menu.close();
+                    // Near the bottom-right corner the card opens inward, whole.
+                    menu.popupAt(list.width - 4, list.height - 4);
+                    root.check(menu.x + menu.width <= list.width + 1 && menu.y + menu.height <= list.height + 1 && menu.x >= 0 && menu.y >= 0,
+                        `the menu left the list at the corner: ${menu.x},${menu.y} ${menu.width}x${menu.height} in ${list.width}x${list.height}`);
                     menu.close();
                     search.text = CortetsuConfig.actionPrefix;
                     root.step = 4;

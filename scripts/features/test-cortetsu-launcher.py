@@ -96,7 +96,7 @@ assert "maxShown" not in texts["AppList.qml"] and "maxWallpapers" not in wallpap
 assert "useFuzzy: CortetsuConfig.useFuzzyActions" in texts["services/Actions.qml"]
 assert "useFuzzy: CortetsuConfig.useFuzzySchemes" in texts["services/Schemes.qml"]
 assert "CortetsuConfig.useFuzzyApps" in texts["services/Apps.qml"]
-assert "CortetsuConfig.useFuzzyApps" in texts["services/M3Variants.qml"]
+assert "useFuzzy: CortetsuConfig.useFuzzyVariants" in texts["services/M3Variants.qml"]
 
 # The terminal command (GlobalConfig.general.apps.terminal) is not
 # duplicated: both the calc-in-terminal action and app launching read the
