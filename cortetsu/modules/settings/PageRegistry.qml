@@ -25,7 +25,7 @@ QtObject {
             themes: themes, colors: colors, background: background, widgets: widgets, bottomhub: bottomhub, panels: panels,
             launcher: launcher, notifications: notifications, indicators: indicators,
             automation: automation, weather: weather, motion: motion,
-            sync: sync, profiles: profiles, contexts: contexts, library: library, diagnostics: diagnostics
+            sync: sync, profiles: profiles, contexts: contexts, library: library, updates: updates, diagnostics: diagnostics
         };
         return table[id] ?? (root.controller.categories.some(item => item.id === id) ? landing : null);
     }
@@ -177,6 +177,11 @@ QtObject {
         SettingsPage {
             kind: "wide"
             ComponentGallerySection {}
+        }
+    }
+    readonly property Component updates: Component {
+        SettingsPage {
+            UpdatesSection {}
         }
     }
     readonly property Component diagnostics: Component {

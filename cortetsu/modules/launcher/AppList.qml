@@ -15,6 +15,7 @@ import "../CortetsuIcon.qml"
 import "../CortetsuStateLayer.qml"
 import "../../services"
 import "services"
+import "../../components" as Components
 
 GridView {
     id: root
@@ -275,7 +276,7 @@ GridView {
         appMenu.details = [];
         if (!appLookup.running)
             appLookup.lookup(app.id);
-        appMenu.popup(x, y);
+        appMenu.popupAt(x, y);
     }
 
     // startup inventory: cortetsu:launcher-app-info (on demand)
@@ -298,21 +299,11 @@ GridView {
         }
     }
 
-    Menu {
+    Components.CortetsuContextMenu {
         id: appMenu
         objectName: "launcherAppMenu"
-        width: 300
-        popupType: Popup.Item
-        palette.window: CortetsuDesign.colorSurfaceHigh
-        palette.windowText: CortetsuDesign.colorOnSurface
-        palette.text: CortetsuDesign.colorOnSurface
-        palette.highlight: CortetsuDesign.colorSurfaceGlassStrong
-        palette.highlightedText: CortetsuDesign.colorOnSurface
-        background: Rectangle {
-            color: CortetsuDesign.colorSurfaceHigh
-            radius: CortetsuDesign.radiusMedium
-            border.color: CortetsuDesign.colorOutlineVariant
-        }
+        heading: appName
+        subheading: appComment
         property var entry: null
         property string appId: ""
         property string appName: ""
@@ -323,36 +314,48 @@ GridView {
         readonly property string packageId: details[2] || ""
         readonly property bool canUninstall: !!packageId && ["pacman", "user", "system"].includes(backend)
 
-        MenuItem {
+        Components.CortetsuMenuItem {
             text: qsTr("Abrir")
+            iconName: "open_in_new"
             enabled: !!appMenu.entry
             onTriggered: {
                 Apps.launch(appMenu.entry);
                 root.screenState.launcher = false;
             }
         }
-        MenuItem {
-            text: CortetsuConfig.favouriteApps.includes(appMenu.appId)
-                ? qsTr("Quitar de favoritos") : qsTr("Añadir a favoritos")
+        Components.CortetsuMenuItem {
+            readonly property bool isFavourite: CortetsuConfig.favouriteApps.includes(appMenu.appId)
+            text: isFavourite ? qsTr("Quitar de favoritos") : qsTr("Añadir a favoritos")
+            iconName: isFavourite ? "heart_minus" : "favorite"
             enabled: !!appMenu.entry
             onTriggered: root.toggleFavourite(appMenu.entry)
         }
-        MenuItem {
+        Components.CortetsuMenuItem {
             text: qsTr("Abrir carpeta del acceso directo")
+            iconName: "folder_open"
             enabled: !!appMenu.path
             onTriggered: Quickshell.execDetached(["xdg-open", appMenu.path.slice(0, appMenu.path.lastIndexOf("/"))])
         }
-        MenuItem {
+        Components.CortetsuMenuItem {
             text: qsTr("Copiar identificador")
+            iconName: "content_copy"
             onTriggered: Quickshell.clipboardText = appMenu.appId
         }
-        MenuItem {
+        Components.CortetsuMenuItem {
             text: qsTr("Propiedades")
+            iconName: "info"
             onTriggered: appProperties.open()
         }
-        MenuSeparator {}
-        MenuItem {
+        MenuSeparator {
+            contentItem: Rectangle {
+                implicitHeight: 1
+                color: CortetsuDesign.colorOutlineVariant
+            }
+        }
+        Components.CortetsuMenuItem {
             text: qsTr("Desinstalar…")
+            iconName: "delete"
+            danger: true
             enabled: appMenu.canUninstall
             onTriggered: {
                 uninstallApp.title = qsTr("Desinstalar %1").arg(appMenu.appName);

@@ -1,0 +1,168 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import "../../../services"
+import "../../../theme"
+import "../.."
+import "../controls"
+
+// System updates: what pacman and the AUR have pending, read without root
+// (cortetsu-system-updates), and one button that updates everything in a
+// terminal, where yay or pacman show the transaction and ask for the
+// password themselves. Cortetsu never sees or stores that password.
+ColumnLayout {
+    id: root
+
+    // idle | running | ready | error
+    property string checkState: "idle"
+    property string checkError: ""
+    property var repo: []
+    property var aur: []
+    property string repoError: ""
+    property string aurError: ""
+    property bool hasYay: true
+    property date checkedAt: new Date()
+    readonly property int total: repo.length + aur.length
+    // The list under each group stays short; the terminal shows all of it.
+    readonly property int shown: 8
+
+    function check(): void {
+        if (probe.running)
+            return;
+        root.checkState = "running";
+        root.checkError = "";
+        probe.running = true;
+    }
+
+    function receive(text: string): void {
+        try {
+            const data = JSON.parse(text);
+            root.repo = Array.isArray(data.repo) ? data.repo : [];
+            root.aur = Array.isArray(data.aur) ? data.aur : [];
+            root.repoError = data.repoError ?? "";
+            root.aurError = data.aurError ?? "";
+            root.hasYay = data.hasYay !== false;
+            root.checkedAt = new Date();
+            root.checkState = "ready";
+        } catch (failure) {
+            root.checkError = qsTr("La respuesta de la comprobación no se pudo leer");
+            root.checkState = "error";
+        }
+    }
+
+    // The update runs in a terminal and waits for a key at the end, so the
+    // result stays readable; the window outlives a shell reload.
+    function runInTerminal(command: string, label: string): void {
+        const script = `${command}; status=$?; echo; `
+            + `if [ $status -eq 0 ]; then echo "${qsTr("Actualización terminada.")}"; `
+            + `else echo "${qsTr("La actualización terminó con el código")} $status."; fi; `
+            + `printf "${qsTr("Pulsa Intro para cerrar")} "; read -r _`;
+        CortetsuProcessLauncher.launchPersistent([
+            ...CortetsuConfig.terminalCommand,
+            `${Quickshell.shellDir}/assets/wrap_term_launch.sh`, "bash", "-c", script
+        ], "", label);
+        root.checkState = "idle";
+    }
+
+    // startup inventory: cortetsu:settings-updates (on request only)
+    Process {
+        id: probe
+        command: ["cortetsu-system-updates"]
+        stdout: StdioCollector { id: probeOutput }
+        onExited: code => {
+            if (code === 0 && probeOutput.text.trim().length > 0)
+                root.receive(probeOutput.text);
+            else {
+                root.checkError = qsTr("La comprobación terminó con el código %1").arg(code);
+                root.checkState = "error";
+            }
+        }
+    }
+
+    spacing: CortetsuDesign.spacingSection
+
+    SettingsGroup {
+        title: qsTr("Actualizar el sistema")
+        icon: "system_update_alt"
+
+        SettingActionRow {
+            objectName: "checkUpdates"
+            title: qsTr("Buscar actualizaciones")
+            detail: root.checkState === "idle" ? qsTr("Repositorios oficiales (pacman) y AUR (yay); no instala nada")
+                : root.checkState === "running" ? qsTr("Consultando repositorios y AUR…")
+                : root.checkState === "error" ? root.checkError
+                : root.total === 0 ? qsTr("Todo está al día · %1").arg(Qt.formatTime(root.checkedAt, "HH:mm"))
+                : qsTr("%1 de repositorios y %2 de AUR pendientes · %3").arg(root.repo.length).arg(root.aur.length).arg(Qt.formatTime(root.checkedAt, "HH:mm"))
+            status: root.checkState === "running" ? "busy" : root.checkState === "error" ? "error" : ""
+            statusText: root.checkState === "running" ? qsTr("Consultando…") : root.checkState === "error" ? root.checkError : ""
+            actionLabel: root.checkState === "idle" ? qsTr("Buscar") : qsTr("Repetir")
+            actionIcon: "refresh"
+            actionDisabled: root.checkState === "running"
+            onActivated: root.check()
+        }
+
+        SettingActionRow {
+            objectName: "updateAll"
+            title: qsTr("Actualizar todo")
+            detail: root.hasYay
+                ? qsTr("yay -Syu en una terminal: paquetes de pacman y de AUR; pide la contraseña allí")
+                : qsTr("sudo pacman -Syu en una terminal (yay no está instalado, AUR no se actualiza)")
+            actionLabel: qsTr("Actualizar")
+            actionIcon: "system_update_alt"
+            actionDisabled: root.checkState === "running"
+            onActivated: root.runInTerminal(root.hasYay ? "yay -Syu" : "sudo pacman -Syu", qsTr("Actualizar el sistema"))
+        }
+
+        SettingActionRow {
+            objectName: "updateRepo"
+            title: qsTr("Solo repositorios oficiales")
+            detail: qsTr("sudo pacman -Syu en una terminal, sin tocar AUR")
+            actionLabel: qsTr("Actualizar")
+            actionIcon: "inventory_2"
+            actionDisabled: root.checkState === "running"
+            onActivated: root.runInTerminal("sudo pacman -Syu", qsTr("Actualizar pacman"))
+        }
+    }
+
+    Repeater {
+        model: root.checkState === "ready" ? [
+            { key: "repo", title: qsTr("Repositorios oficiales"), icon: "inventory_2", items: root.repo, error: root.repoError },
+            { key: "aur", title: qsTr("AUR"), icon: "deployed_code", items: root.aur, error: root.aurError }
+        ].filter(group => group.items.length > 0 || group.error !== "") : []
+
+        delegate: SettingsGroup {
+            id: group
+            required property var modelData
+            objectName: `updates-${modelData.key}`
+            title: modelData.items.length > 0 ? qsTr("%1 · %2").arg(modelData.title).arg(modelData.items.length) : modelData.title
+            icon: modelData.icon
+
+            SettingValueRow {
+                visible: group.modelData.error !== ""
+                title: qsTr("No se pudo consultar")
+                detail: group.modelData.error
+                value: qsTr("Error")
+                attention: true
+            }
+
+            Repeater {
+                model: group.modelData.items.slice(0, root.shown)
+                delegate: SettingValueRow {
+                    required property var modelData
+                    title: modelData.name
+                    detail: qsTr("Instalada: %1").arg(modelData.from)
+                    value: modelData.to
+                }
+            }
+
+            SettingValueRow {
+                visible: group.modelData.items.length > root.shown
+                title: qsTr("y %1 más").arg(group.modelData.items.length - root.shown)
+                detail: qsTr("La terminal muestra la lista completa antes de confirmar")
+            }
+        }
+    }
+}

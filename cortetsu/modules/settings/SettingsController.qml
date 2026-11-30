@@ -102,6 +102,9 @@ QtObject {
             { id: "library", title: qsTr("Biblioteca de componentes"), icon: "widgets", summary: "", detail: qsTr("Los controles compartidos en todos sus estados, con el tema activo"),
               keywords: qsTr("biblioteca componentes galería premium sobria botones filas estados diseño qa"),
               settings: [qsTr("Botones"), qsTr("Filas"), qsTr("Estados de datos")] },
+            { id: "updates", title: qsTr("Actualizar el sistema"), icon: "system_update_alt", summary: "", detail: qsTr("Paquetes de pacman y AUR"),
+              keywords: qsTr("actualizar actualización actualizaciones paquetes pacman yay aur sistema upgrade syu"),
+              settings: [qsTr("Buscar actualizaciones"), qsTr("Actualizar todo"), qsTr("Solo repositorios oficiales")] },
             { id: "diagnostics", title: qsTr("Diagnóstico"), icon: "monitor_heart", summary: "", detail: qsTr("Estado de Cortetsu y su generación"),
               keywords: qsTr("diagnóstico estado salud generación"), settings: [qsTr("Estado y diagnóstico")] }
         ] },

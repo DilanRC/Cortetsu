@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Pending package updates as JSON, without root and without touching the
+# system databases: checkupdates syncs a private copy of the pacman
+# databases, and `yay -Qua` asks the AUR for foreign packages only.
+#
+#   {"repo":[{"name":…,"from":…,"to":…}],"aur":[…],"repoError":"","aurError":"","hasYay":true}
+set -u
+
+# "name old -> new" lines on stdin to a JSON array.
+parse() {
+    awk 'function esc(s) { gsub(/[\\"]/, "\\\\&", s); gsub(/[[:cntrl:]]/, "", s); return s }
+         BEGIN { printf "["; n = 0 }
+         NF >= 4 && $3 == "->" {
+             printf "%s{\"name\":\"%s\",\"from\":\"%s\",\"to\":\"%s\"}", (n++ ? "," : ""), esc($1), esc($2), esc($4)
+         }
+         END { printf "]" }'
+}
+
+repo="[]"; repo_error=""
+if command -v checkupdates >/dev/null; then
+    text=$(timeout 120 checkupdates 2>/dev/null); code=$?
+    # 0: updates, 2: none; anything else is a failure (no network, lock…).
+    if [[ $code == 0 ]]; then repo=$(printf '%s\n' "$text" | parse)
+    elif [[ $code != 2 ]]; then repo_error="checkupdates terminó con el código $code"; fi
+else
+    repo_error="Falta checkupdates (paquete pacman-contrib)"
+fi
+
+aur="[]"; aur_error=""; has_yay=false
+if command -v yay >/dev/null; then
+    has_yay=true
+    text=$(timeout 120 yay -Qua 2>/dev/null); code=$?
+    # yay exits 1 when nothing is outdated.
+    if [[ $code == 0 ]]; then aur=$(printf '%s\n' "$text" | parse)
+    elif [[ $code != 1 ]]; then aur_error="yay terminó con el código $code"; fi
+fi
+
+printf '{"repo":%s,"aur":%s,"repoError":"%s","aurError":"%s","hasYay":%s}\n' \
+    "$repo" "$aur" "$repo_error" "$aur_error" "$has_yay"

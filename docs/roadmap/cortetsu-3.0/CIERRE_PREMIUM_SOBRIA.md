@@ -118,10 +118,23 @@ con los 503,8 MiB de cgroup del arranque).
 
 ## Pendiente
 
-- Teclas multimedia pulsadas físicamente: el camino que siguen (MPRIS →
-  mini OSD) está verificado en vivo; no se inyectan teclas en la sesión real.
+- Nada de la misión. Las teclas multimedia pulsadas físicamente quedaron
+  verificadas el 30 de noviembre: 6 pulsaciones (pausa, siguiente, pausa…)
+  dieron 6 cápsulas arriba al centro con portada, título y artista
+  (`media-keys-physical-live.png`).
 
 Nota: abrir la Workshop arranca Steam, y Steam despierta la dGPU; Orbital no.
+
+## Seguimiento del 30 de noviembre de 2026
+
+- Menú contextual del launcher: el `Menu` de Qt sin estilo pasó a
+  `CortetsuContextMenu`/`CortetsuMenuItem` (tarjeta redondeada, cabecera con
+  nombre y descripción, iconos, «Desinstalar…» en bermellón, se abre hacia
+  dentro cerca de los bordes).
+- Ajustes → Avanzado → Actualizar el sistema: busca pendientes sin root
+  (`checkupdates` + `yay -Qua`, helper `cortetsu-system-updates`) y actualiza
+  todo con `yay -Syu` (o solo pacman) en una terminal, donde yay/pacman piden
+  la contraseña. Cortetsu no la ve ni la guarda.
 
 ## Seguimiento del 22 de noviembre de 2026
 

@@ -81,10 +81,17 @@ assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n
 
 # Views bind and draw. Processes belong to services, except read-only reports
 # a page runs for itself: the keybind listing when Atajos opens, and
-# `cortetsu doctor --json` when Diagnóstico's button is pressed (35c5bdef).
-# Both die with the page and change nothing.
+# `cortetsu doctor --json` when Diagnóstico's button is pressed (35c5bdef),
+# and cortetsu-system-updates (checkupdates + yay -Qua, no root) when
+# «Buscar» is pressed in Actualizar el sistema. All die with the page and
+# change nothing; the update itself runs in a terminal the user confirms.
 with_process = sorted(path.name for path, text in sources.items() if re.search(r"\bProcess \{", text))
-assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml"], with_process
+assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesSection.qml"], with_process
+updates = (SHELL / "modules/settings/sections/UpdatesSection.qml").read_text(encoding="utf-8")
+assert 'command: ["cortetsu-system-updates"]' in updates and "running: true" not in updates
+assert "CortetsuProcessLauncher.launchPersistent" in updates and '"yay -Syu"' in updates
+helper = (SHELL / "bin/cortetsu-system-updates").read_text(encoding="utf-8")
+assert "checkupdates" in helper and "yay -Qua" in helper and "sudo" not in helper and "-Syu" not in helper
 diagnostics = (SHELL / "modules/settings/sections/DiagnosticsSection.qml").read_text(encoding="utf-8")
 assert 'command: ["cortetsu", "doctor", "--json"]' in diagnostics
 assert "running: true" not in diagnostics, "the doctor runs on request, not when the page opens"

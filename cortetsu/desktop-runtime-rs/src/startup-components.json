@@ -712,6 +712,18 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:settings-updates",
+    "name": "System updates in Settings",
+    "source": "modules/settings/sections/UpdatesSection.qml",
+    "qmlId": "probe",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar buscar en Ajustes → Avanzado → Actualizar el sistema",
+    "command": [
+      "cortetsu-system-updates"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:settings-doctor",
     "name": "Diagnostics in Settings",
     "source": "modules/settings/sections/DiagnosticsSection.qml",
