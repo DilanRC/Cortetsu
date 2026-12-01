@@ -158,6 +158,12 @@ printf '#!/bin/sh\n' > "$live_wt/dist/native/cortetsu-platform"; chmod +x "$live
 mkdir -p "$TMP/state/evidence/old"; : > "$TMP/state/evidence/old/report.tsv"
 chmod -R a-w "$idle_wt"  # sealed generations are read-only
 
+# An unknown theme is refused before any realm starts.
+: > "$STUB_LOG"
+status=0; out="$(CORTETSU_REPO_ROOT="$CR" "$HELPER" qa "$sha" --name qa-theme --theme sepia 2>&1)" || status=$?
+((status != 0)) && [[ "$out" == *"tema desconocido: sepia"* && ! -s "$STUB_LOG" ]] \
+    && ok "qa --theme accepts only ink, washi and kurogane" || bad "qa theme: status=$status out=$out log=$(cat "$STUB_LOG")"
+
 # Ctrl+C or a kill in the middle of a QA run still stops the realm.
 : > "$STUB_LOG"
 STUB_HANG=1 CORTETSU_REPO_ROOT="$CR" setsid bash "$HELPER" qa "$sha" --name qa-int --out "$TMP/qa-int" \

@@ -31,9 +31,9 @@ Usage:
   cortetsu realm exec [--name N] -- CMD  Run CMD inside the realm and print its stdout
   cortetsu realm shot [--name N] FILE    Screenshot the realm
   cortetsu realm observe [--name N]      Open the read-only observer in the browser
-  cortetsu realm qa [REV] [--out DIR] [--name N] [--keep-realm]
-                                         Visual and functional ink matrix: dark/light wallpaper,
-                                         transparency off/on, reduced motion, every ink surface;
+  cortetsu realm qa [REV] [--out DIR] [--name N] [--theme ink|washi|kurogane] [--keep-realm]
+                                         Visual and functional matrix of one theme (default ink):
+                                         dark/light wallpaper, transparency off/on, reduced motion;
                                          screenshots, logs and report (default under
                                          ~/.local/state/cortetsu/realm/evidence)
   cortetsu realm down [--name N]         Stop realm N
@@ -224,6 +224,7 @@ live_worktree() {
 
 QA_REPORT=""
 QA_FAILS=0
+QA_THEME=ink
 KNOWN_WARNINGS=""
 QA_TOOLS=""
 
@@ -338,13 +339,15 @@ qa_round() {  # qa_round NAME WORKTREE DIR BACKGROUND TRANSPARENCY REDUCED_MOTIO
     [[ "$reduced" == false ]] || tag="$tag-reduced-motion"
     wallpaper="/workspace/$QA_TOOLS/walls/$bg.png"
     say "ronda $tag"
-    # CortetsuConfig does not watch preferences.json, so each round writes it
+    # CortetsuConfig does not watch preferences.json, so each round writes it,
+    # commits the theme through cortetsu-scheme (scheme.json wins over it)
     # and restarts the shell; the wallpaper goes through the real select path.
     # The first round has no wallpaper state at all, as on a fresh HOME.
     in_realm "$name" /bin/sh -c "mkdir -p ~/.config/cortetsu &&
-        printf '{\"schema\":1,\"transparencyEnabled\":$transparent,\"reducedMotion\":$reduced}\n' > ~/.config/cortetsu/preferences.json &&
+        printf '{\"schema\":1,\"themeId\":\"$QA_THEME\",\"transparencyEnabled\":$transparent,\"reducedMotion\":$reduced}\n' > ~/.config/cortetsu/preferences.json &&
         { ! test -f ~/.local/state/cortetsu/wallpaper/path.txt ||
-          printf '%s\n' /workspace/$QA_TOOLS/walls/neutral.png > ~/.local/state/cortetsu/wallpaper/path.txt; }" >/dev/null \
+          printf '%s\n' /workspace/$QA_TOOLS/walls/neutral.png > ~/.local/state/cortetsu/wallpaper/path.txt; } &&
+        /workspace/dist/native/cortetsu-scheme theme $QA_THEME >/dev/null" >/dev/null \
         || fail "no se pudieron escribir las preferencias de la ronda $tag en el realm $name"
     # A shell that does not come up is this round's failure, not the end of the run.
     if ! relaunch "$name" "$worktree"; then
@@ -356,6 +359,9 @@ qa_round() {  # qa_round NAME WORKTREE DIR BACKGROUND TRANSPARENCY REDUCED_MOTIO
     wait_for 40 wallpaper_is "$name" "$wallpaper" || true
     check "$tag fondo aplicado por cortetsu-wallpaper-select" "$wallpaper" "$(ipc "$name" cortetsu-wallpaper get)"
     sleep 2  # the dynamic scheme settles after the path changes
+    # The committed scheme, not preferences.json, decides the theme at startup.
+    check "$tag tema $QA_THEME en el esquema" "$QA_THEME" \
+        "$(in_realm_bounded "$name" /bin/sh -c 'jq -r .themeId ~/.local/state/cortetsu/scheme.json' 2>/dev/null)"
     shot "$name" "$dir/$tag-desktop.png"
     qa_drawer "$name" "$dir" "$tag" dashboard
     qa_drawer "$name" "$dir" "$tag" calendar
@@ -388,11 +394,13 @@ qa_cmd() {
             --name) name="${2:?}"; shift 2 ;;
             --out) out="${2:?}"; shift 2 ;;
             --keep-realm) keep=1; shift ;;
+            --theme) QA_THEME="${2:?}"; shift 2 ;;
             -*) fail "opción desconocida: $1" ;;
             *) rev="$1"; shift ;;
         esac
     done
     [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || fail "nombre de realm inválido: $name"
+    [[ "$QA_THEME" =~ ^(ink|washi|kurogane)$ ]] || fail "tema desconocido: $QA_THEME (ink, washi o kurogane)"
     require_realms
     command -v magick >/dev/null || fail "falta ImageMagick (magick) para los fondos de prueba"
     if [[ -n "$(realm_field "$name" workspace)" ]]; then
@@ -439,6 +447,7 @@ qa_cmd() {
     qa_round "$name" "$worktree" "$out" dark true true
     {
         printf 'commit\t%s\n' "$(git -C "$worktree" rev-parse HEAD)"
+        printf 'theme\t%s\n' "$QA_THEME"
         printf 'checks\t%s\n' "$(wc -l < "$QA_REPORT")"
         printf 'failed\t%s\n' "$QA_FAILS"
         printf 'screenshots\t%s\n' "$(find "$out" -maxdepth 1 -name '*.png' | wc -l)"

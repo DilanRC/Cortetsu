@@ -3,6 +3,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import "modules/polkit" as Polkit
+import "services"
 import "theme"
 
 // Agent Realms only: the realm has no polkitd, so `cortetsu realm qa` copies the
@@ -11,6 +12,11 @@ import "theme"
 // real PolkitDialog of the build under test, on the same Overlay layer and
 // scrim as PolkitHost, with a stand-in AuthFlow. Nothing is ever submitted.
 ShellRoot {
+    // The shell holds these singletons; without them CortetsuDesign keeps the
+    // Ink defaults and the dialog would not show the theme under test.
+    readonly property var palette: CortetsuColours
+    readonly property bool themed: CortetsuThemes.reconciled
+
     PanelWindow {
         screen: Quickshell.screens[0]
         color: "transparent"

@@ -114,7 +114,10 @@ al terminar, también si una comprobación falla, si hay un error o con Ctrl+C.
 | 4 | claro | on | no |
 | 5 | oscuro | on | sí |
 
-En cada ronda escribe `preferences.json` en el HOME del realm, reinicia el
+`--theme ink|washi|kurogane` elige el tema de toda la matriz (Ink por defecto).
+En cada ronda escribe `preferences.json` en el HOME del realm, fija el tema con
+`cortetsu-scheme theme` (el `scheme.json` comprometido manda sobre las
+preferencias al arrancar, y la ronda comprueba que sigue en ese tema), reinicia el
 shell (Cortetsu no vigila ese archivo) y aplica el fondo por la vía real
 (`cortetsu-wallpaper set` → `cortetsu-wallpaper-select`). La primera ronda
 empieza sin estado de fondo, como un HOME recién creado. Después comprueba por
