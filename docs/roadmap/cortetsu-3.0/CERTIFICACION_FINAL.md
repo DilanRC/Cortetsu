@@ -110,9 +110,9 @@ Evidencia: `~/.local/state/cortetsu/certificacion-final-20261130/` (índice en `
 
 | | |
 | --- | --- |
-| HEAD final | `e5541bfc` (local, sin push; 5 commits por delante de `origin/main`) |
-| Generación activa | `20261130-181115-946824` = `e5541bfc`; `cortetsu verify` PASS |
-| Rollback | `previous` = `20261130-170008-586248` (`35ca27c1`) |
+| Revisión del código certificado | `e5541bfc` (local, sin push) |
+| Generación activa al certificar | `20261130-181115-946824` = `e5541bfc`; `cortetsu verify` PASS |
+| Rollback al certificar | `previous` = `20261130-170008-586248` (`35ca27c1`) |
 
 **Tres temas, uno por uno.** `cortetsu realm qa --theme` (nuevo): Ink, Washi y
 Kurogane, 160 comprobaciones cada uno, 0 fallos, 0 avisos sin clasificar, 80
@@ -153,8 +153,12 @@ capturas en vivo: el WS activo tenía una ventana personal. Preferencias y
 de `qs`; «restaurar al iniciar» está desactivado en tu selección).
 `orbital replay` lo restauró: `active`, mismo proyecto, 24 FPS, `renderD129`
 (Radeon). La NVIDIA queda `active` porque Hyprland la mantiene para
-`HDMI-A-1` encendido, no por Orbital. Prueba anidada de Contextos: evidencia
-válida de `35ca27c1`; el código de Orbital no cambió después.
+`HDMI-A-1` encendido, no por Orbital. Prueba anidada de Contextos:
+`test-orbital-nested-playback.py` pasó de nuevo desde `1c54762f` con el helper
+instalado de `e5541bfc`. Verificó la restauración de la selección base, la
+conservación del renderer para el mismo perfil efectivo y el cambio manual.
+Al provocar la caída del renderer durante un cambio manual, volvió el fondo
+anterior sin salir del contexto. Evidencia: `orbital-contextos-1c54762f.log`.
 
 **Gates.** `cortetsu test` aprobado; `test-cortetsu-realm.sh` y
 `test-cortetsu-lock-runtime.py` PASS. Un `qs`, un supervisor, un renderer, sin
@@ -163,5 +167,6 @@ zombis ni timers de prueba. Thermos en línea y en secuencia (no independiente).
 **Limitaciones opcionales (sin cambios):** Warframe no instalado; CAVA y EQ
 inactivos; el motor no expone FPS presentados (se reportan commits EGL/s, no FPS).
 
-Veredicto: **DONE_WITH_CONCERNS** — solo quedan las limitaciones opcionales y
-el mini OSD certificado únicamente en arnés.
+Veredicto de la misión **DONE_WITH_CONCERNS** por las limitaciones indicadas y
+la evidencia sintética del mini OSD. Las comprobaciones físicas pendientes
+del plan maestro están en el [registro por fase](REGISTRO.md).

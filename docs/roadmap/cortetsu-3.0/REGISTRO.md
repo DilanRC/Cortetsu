@@ -12,18 +12,20 @@ Un estado solo sube con la evidencia que cita. Lo que no se probó se dice.
 | 2 Settings integral y Launcher | IN_PROGRESS |
 | 3 Hub multiposición | DONE_WITH_CONCERNS |
 | 4 Islas, popouts y tray | VERIFIED |
-| 5 OSD 3.0 y Ajustes rápidos | PARTIAL (ola 2026-11-16: código sin verificar) |
-| 6 Centros de servicio | PARTIAL (ola 2026-11-16: código sin verificar) |
-| 7 Lockscreen, Dashboard y widgets | PARTIAL |
-| 8 Audio avanzado y superficies restantes | PARTIAL (ola 2026-11-16: código sin verificar) |
-| 9 Certificación | DONE_WITH_CONCERNS ([CERTIFICACION_FINAL.md](CERTIFICACION_FINAL.md); la tabla de arriba es histórica) |
+| 5 OSD 3.0 y Ajustes rápidos | DONE_WITH_CONCERNS. Ajustes rápidos en Hyprland anidado y capturas del mini OSD en arnés sintético, en los tres temas. Pendiente el gate físico de foco, latencia y salidas. |
+| 6 Centros de servicio | PARTIAL. Popouts de red, audio y batería y centro de notificaciones en la matriz visual. El informe no certifica el gate físico completo de conectividad, audio, Bluetooth, suspensión y permisos. |
+| 7 Lockscreen, Dashboard y widgets | DONE_WITH_CONCERNS. Bloqueo, Dashboard y widgets en la matriz de tres temas, PAM en Hyprland anidado. Pendiente el gate físico, incluida la validación de contraseña y suspensión. |
+| 8 Audio avanzado y superficies restantes | DONE_WITH_CONCERNS. Matriz visual de tres temas y pruebas simuladas de CAVA y EQ. Ambas integraciones estaban inactivas en la sesión real. |
+| 9 Certificación | DONE_WITH_CONCERNS ([CERTIFICACION_FINAL.md](CERTIFICACION_FINAL.md)). |
 
-Las dos olas de construcción continua del 2026-11-16 (sin pruebas) están al
-final: [primera ola](#ola-de-construcción-continua-2026-11-16) y
-[segunda ola](#segunda-ola-de-construcción-2026-11-16). Tras la segunda, el
-código de las fases 5 a 8 está escrito en todas las superficies activas
-(`COBERTURA_FINAL_QML_3_0.md`: ninguna en `PENDIENTE`) y **nada está
-verificado en ejecución**.
+La tabla sigue las fases del plan maestro. La fase 5 que Dilan omitió en la
+misión de certificación corresponde al escalado físico mixto. La evidencia de
+esa misión está en [Certificación final](CERTIFICACION_FINAL.md) y las pruebas
+anteriores en [QA posterior](QA_POSTERIOR.md).
+
+Las olas del 16-11 quedan como registro del estado en esa fecha:
+[primera ola](#ola-de-construcción-continua-2026-11-16) y
+[segunda ola](#segunda-ola-de-construcción-2026-11-16).
 
 #### Fase 0 - Línea base y mapa de propiedad
 
