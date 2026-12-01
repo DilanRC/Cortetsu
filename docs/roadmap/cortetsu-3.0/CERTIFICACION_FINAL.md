@@ -170,3 +170,27 @@ inactivos; el motor no expone FPS presentados (se reportan commits EGL/s, no FPS
 Veredicto de la misión **DONE_WITH_CONCERNS** por las limitaciones indicadas y
 la evidencia sintética del mini OSD. Las comprobaciones físicas pendientes
 del plan maestro están en el [registro por fase](REGISTRO.md).
+
+## Seguimiento físico del 1 de diciembre de 2026
+
+Sesión instalada de Cortetsu, eDP-1 a 1920×1080 y escala 1.
+`cortetsu verify` pasó. Evidencia local en
+`~/.local/state/cortetsu/qa-fisica-20261201/`.
+
+| Prueba | Resultado |
+| --- | --- |
+| Mini OSD de volumen | El aviso mostró 90 % en Ink y 92 % en Washi y Kurogane. El foco de la ventana se conservó en una corrida separada en Ink. Se restauraron el volumen de 100 %, las preferencias y el esquema inicial byte a byte. |
+| Mini OSD de brillo | En Ink, IPC de Cortetsu puso eDP-1 al 95 %. El panel y el aviso reflejaron el cambio. Se restauró el valor inicial (65535). |
+| Tiempo de aparición del OSD | Muestreo por capturas, sin medir el primer fotograma. El aviso de volumen no estaba en la primera captura y apareció en la siguiente. El de brillo ya estaba visible en la captura adquirida a 399 ms de la llamada IPC. |
+| Ajustes rápidos | Abrió en el shell instalado. `drawers toggle osd` lo devolvió a cerrado. |
+| Wi-Fi y avisos | NetworkManager escaneó puntos de acceso mientras conservaba la conexión. Después de reanudar reportó Wi-Fi conectado. El aviso de prueba enviado por D-Bus fue visible. |
+| Audio y MPRIS | VLC pasó de pausa a reproducción en PipeWire y volvió a pausa. El mini OSD multimedia apareció al iniciar Spotify desde Cortetsu, con Spotify seleccionado como reproductor activo. Spotify volvió a pausa y a la posición inicial. |
+| Suspensión, bloqueo y desbloqueo | Ciclo `s2idle` registrado por el kernel. El contador de éxito pasó de 1 a 2. El shell informó bloqueado tras despertar y desbloqueado tras la intervención de Dilan. |
+| Dashboard y editor de widgets | Ambos abrieron y volvieron a cerrar en el shell instalado. |
+
+Queda pendiente medir la latencia de primer fotograma, ampliar la cobertura
+física de Washi y Kurogane a otras superficies y completar, entre otros,
+los casos de privacidad y consumo de bloqueo. HDMI y emparejamiento
+Bluetooth quedaron sin ejecutar por falta de equipo disponible. EQ y CAVA
+siguen fuera de la prueba en vivo. El escalado mixto se omitió por decisión de
+Dilan. El veredicto sigue siendo **DONE_WITH_CONCERNS**.

@@ -12,9 +12,9 @@ Un estado solo sube con la evidencia que cita. Lo que no se probó se dice.
 | 2 Settings integral y Launcher | IN_PROGRESS |
 | 3 Hub multiposición | DONE_WITH_CONCERNS |
 | 4 Islas, popouts y tray | VERIFIED |
-| 5 OSD 3.0 y Ajustes rápidos | DONE_WITH_CONCERNS. Ajustes rápidos en Hyprland anidado y capturas del mini OSD en arnés sintético, en los tres temas. Pendiente el gate físico de foco, latencia y salidas. |
-| 6 Centros de servicio | PARTIAL. Popouts de red, audio y batería y centro de notificaciones en la matriz visual. El informe no certifica el gate físico completo de conectividad, audio, Bluetooth, suspensión y permisos. |
-| 7 Lockscreen, Dashboard y widgets | DONE_WITH_CONCERNS. Bloqueo, Dashboard y widgets en la matriz de tres temas, PAM en Hyprland anidado. Pendiente el gate físico, incluida la validación de contraseña y suspensión. |
+| 5 OSD 3.0 y Ajustes rápidos | DONE_WITH_CONCERNS. Ajustes rápidos en Hyprland anidado y capturas del mini OSD en arnés sintético, en los tres temas. Mini OSD de volumen visible en eDP-1 en los tres temas. Brillo y multimedia visibles en Ink, con foco conservado durante el aviso de volumen. Pendientes latencia de primer fotograma y HDMI. |
+| 6 Centros de servicio | PARTIAL. Popouts de red, audio y batería y centro de notificaciones en la matriz visual. Escaneo Wi-Fi, aviso D-Bus y reproducción PipeWire probados en vivo. Entre los pendientes, cambio de red, Bluetooth, permisos y audio de entrada. |
+| 7 Lockscreen, Dashboard y widgets | DONE_WITH_CONCERNS. Bloqueo, Dashboard y widgets en la matriz de tres temas, PAM en Hyprland anidado. Suspensión, bloqueo y desbloqueo probados en vivo. Entre las comprobaciones físicas pendientes, privacidad, consumo y segunda salida. |
 | 8 Audio avanzado y superficies restantes | DONE_WITH_CONCERNS. Matriz visual de tres temas y pruebas simuladas de CAVA y EQ. Ambas integraciones estaban inactivas en la sesión real. |
 | 9 Certificación | DONE_WITH_CONCERNS ([CERTIFICACION_FINAL.md](CERTIFICACION_FINAL.md)). |
 
