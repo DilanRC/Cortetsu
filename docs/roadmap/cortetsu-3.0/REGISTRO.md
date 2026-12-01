@@ -16,7 +16,7 @@ Un estado solo sube con la evidencia que cita. Lo que no se probó se dice.
 | 6 Centros de servicio | PARTIAL (ola 2026-11-16: código sin verificar) |
 | 7 Lockscreen, Dashboard y widgets | PARTIAL |
 | 8 Audio avanzado y superficies restantes | PARTIAL (ola 2026-11-16: código sin verificar) |
-| 9 Certificación | NOT_STARTED |
+| 9 Certificación | DONE_WITH_CONCERNS ([CERTIFICACION_FINAL.md](CERTIFICACION_FINAL.md); la tabla de arriba es histórica) |
 
 Las dos olas de construcción continua del 2026-11-16 (sin pruebas) están al
 final: [primera ola](#ola-de-construcción-continua-2026-11-16) y

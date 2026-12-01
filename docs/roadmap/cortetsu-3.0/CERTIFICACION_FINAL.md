@@ -103,3 +103,65 @@ fallo de Orbital en la sesión real.
 ## Fase 5 — Omitida
 
 Por decisión de Dilan. Sigue verificado solo en anidado (100 % y 125 %).
+
+## Cierre definitivo (misión del 30-11, segunda parte)
+
+Evidencia: `~/.local/state/cortetsu/certificacion-final-20261130/` (índice en `INDICE.md`).
+
+| | |
+| --- | --- |
+| HEAD final | `e5541bfc` (local, sin push; 5 commits por delante de `origin/main`) |
+| Generación activa | `20261130-181115-946824` = `e5541bfc`; `cortetsu verify` PASS |
+| Rollback | `previous` = `20261130-170008-586248` (`35ca27c1`) |
+
+**Tres temas, uno por uno.** `cortetsu realm qa --theme` (nuevo): Ink, Washi y
+Kurogane, 160 comprobaciones cada uno, 0 fallos, 0 avisos sin clasificar, 80
+capturas por tema revisadas lado a lado contra los ocho conceptos.
+Defectos encontrados:
+
+- Bloqueo en Washi (real, corregido en `fc0524a9`): reloj, fecha, marca,
+  emblema y pista se pintaban con la tinta oscura de Washi sobre el cielo
+  nocturno y casi no se leían. Ahora usan la tinta del cielo (como las
+  estrellas). Contraste medido en píxeles: Ink 11,9; Washi 10,4; Kurogane 5,6.
+  `test-cortetsu-lock-card-runtime.py` falla sin el arreglo.
+- Herramienta (`e5541bfc`): el tema se perdía tras la 1.ª ronda porque
+  `scheme.json` manda sobre `preferences.json`; y el visor polkit pintaba
+  siempre Ink. Ambas corregidas; corridas inválidas apartadas en `descartado-*`.
+
+Sin otros defectos importantes: Washi conserva papel claro con sombra y
+borde; Kurogane, esquinas metálicas, mayúsculas y botones rectos.
+
+Matriz (R = realm con compositor real; S = arnés sintético):
+
+| Familia | Ink | Washi | Kurogane |
+| --- | --- | --- | --- |
+| 01 Ajustes | R | R | R |
+| 02 Ajustes rápidos | R | R | R |
+| 03 Launcher | R | R | R |
+| 04 Hub y popouts | R | R | R |
+| 05 Notificaciones y centro | R | R | R |
+| 06 Audio / mini OSD | R (popout) · S (OSD) | R · S | R · S |
+| 07 Bloqueo | R | R (tras arreglo) | R |
+| 08 Widgets / Dashboard | R | R | R |
+
+**Sesión real.** Cambio de tema en vivo Washi → Kurogane → Ink por
+`cortetsu-scheme theme`: el shell siguió cada cambio sin avisos. No hay
+capturas en vivo: el WS activo tenía una ventana personal. Preferencias y
+`scheme.json` restaurados byte a byte (hashes iguales); Hub intacto.
+
+**Orbital.** La recarga suave terminó el supervisor (está documentado: es hijo
+de `qs`; «restaurar al iniciar» está desactivado en tu selección).
+`orbital replay` lo restauró: `active`, mismo proyecto, 24 FPS, `renderD129`
+(Radeon). La NVIDIA queda `active` porque Hyprland la mantiene para
+`HDMI-A-1` encendido, no por Orbital. Prueba anidada de Contextos: evidencia
+válida de `35ca27c1`; el código de Orbital no cambió después.
+
+**Gates.** `cortetsu test` aprobado; `test-cortetsu-realm.sh` y
+`test-cortetsu-lock-runtime.py` PASS. Un `qs`, un supervisor, un renderer, sin
+zombis ni timers de prueba. Thermos en línea y en secuencia (no independiente).
+
+**Limitaciones opcionales (sin cambios):** Warframe no instalado; CAVA y EQ
+inactivos; el motor no expone FPS presentados (se reportan commits EGL/s, no FPS).
+
+Veredicto: **DONE_WITH_CONCERNS** — solo quedan las limitaciones opcionales y
+el mini OSD certificado únicamente en arnés.
