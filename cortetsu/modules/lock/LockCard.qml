@@ -61,6 +61,10 @@ Item {
     readonly property bool wings: width >= 1240
     // Nebula's proportions are drawn for 1080 p and follow the height.
     readonly property real unit: Math.max(0.7, Math.min(1.3, height / 1080))
+    // What sits straight on the night sky follows the sky, not the theme:
+    // Washi's ink is dark and vanished on it. Same rule as LockSky's stars.
+    readonly property color sceneInk: CortetsuDesign.readable(CortetsuDesign.colorWashi, [CortetsuDesign.colorScrim], 7)
+    readonly property color sceneInkMuted: CortetsuDesign.readable(CortetsuDesign.colorOnSurfaceVariant, [CortetsuDesign.colorScrim])
 
     // Ambient: nothing typed and nothing wrong for a while. Any key (the
     // buffer changes) or a pointer move brings the scene back at once.
@@ -103,16 +107,17 @@ Item {
             text: "Cortetsu"
             textSize: CortetsuTypography.titleSmallPx
             font.weight: Font.DemiBold
+            color: root.sceneInk
         }
         Rectangle {
             Layout.preferredWidth: 1
             Layout.preferredHeight: 26
-            color: Qt.alpha(CortetsuDesign.colorWashi, 0.3)
+            color: Qt.alpha(root.sceneInk, 0.3)
         }
         CortetsuIcon {
             text: "person"
             iconSize: CortetsuTypography.iconSmallPx
-            color: CortetsuDesign.colorWashi
+            color: root.sceneInk
         }
         CortetsuText {
             text: root.userLabel
@@ -120,6 +125,7 @@ Item {
             textSize: CortetsuTypography.bodySmallPx
             font.weight: Font.DemiBold
             elide: Text.ElideRight
+            color: root.sceneInk
         }
     }
 
@@ -198,7 +204,7 @@ Item {
                 animated: !CortetsuDesign.reducedMotion
                 monochrome: true
                 monochromeColor: root.rejected ? CortetsuDesign.colorVermillion
-                    : root.accepted ? CortetsuDesign.colorSuccess : CortetsuDesign.colorWashi
+                    : root.accepted ? CortetsuDesign.colorSuccess : root.sceneInk
             }
         }
         CortetsuText {
@@ -209,6 +215,7 @@ Item {
             textSize: Math.round(84 * root.unit)
             font.weight: Font.DemiBold
             font.features: ({ "tnum": 1 })
+            color: root.sceneInk
             style: Text.Raised
             styleColor: Qt.alpha(CortetsuDesign.colorSumi, 0.4)
         }
@@ -216,7 +223,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             text: CortetsuRegional.formatDate(Time.date, "longDay", true)
             textSize: CortetsuTypography.titleSmallPx
-            color: Qt.alpha(CortetsuDesign.colorWashi, 0.85)
+            color: Qt.alpha(root.sceneInk, 0.85)
         }
     }
 
@@ -381,7 +388,7 @@ Item {
                         : root.checking ? qsTr("PAM comprueba la contraseña") : qsTr("Escribe para desbloquear · Intro confirma")
                     textSize: CortetsuTypography.labelSmallPx
                     font.weight: root.accepted ? Font.DemiBold : Font.Normal
-                    color: root.accepted ? CortetsuDesign.colorSuccess : CortetsuDesign.colorOnSurfaceVariant
+                    color: root.accepted ? CortetsuDesign.colorSuccess : root.sceneInkMuted
                 }
             }
         }

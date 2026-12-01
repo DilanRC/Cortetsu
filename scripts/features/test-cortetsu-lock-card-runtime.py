@@ -72,6 +72,13 @@ ShellRoot {
 
     readonly property var steps: [
         () => window.active && card.passwordField.width > 0,
+        // Washi's ink is dark; what sits on the night sky must still read.
+        () => { CortetsuDesign.themeTokens = ({ colorWashi: "#2b2620", colorOnSurfaceVariant: "#5c544a" }); return true; },
+        () => { const clock = find(card, c => c.objectName === "lockClock");
+                const hint = find(card, c => c.text === "Escribe para desbloquear · Intro confirma");
+                verify(CortetsuDesign.contrast(clock.color, CortetsuDesign.colorScrim) >= 7, `clock reads on the sky with dark ink (${clock.color})`);
+                verify(CortetsuDesign.contrast(hint.color, CortetsuDesign.colorScrim) >= 4.5, `hint reads on the sky with dark ink (${hint.color})`);
+                CortetsuDesign.themeTokens = ({}); return true; },
         () => { verify(card.markPhase === "Ascended", `a locked session shows Ascended (${card.markPhase})`);
                 verify(shown("Contraseña"), "an empty field says what goes in it");
                 verify(!find(card, c => c.objectName === "lockCapsLock").visible, "no Caps Lock badge while it is off");
@@ -167,10 +174,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-lock-card-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "LOCK_CARD_PASS 19" in output, output
+    assert "LOCK_CARD_PASS 21" in output, output
     for marker in ("LOCK_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 
 print("PASS: the lock card shows the empty, typing, rejected, locked-out, unavailable and accepted states "
       "with the mark each one calls for, shakes on a rejection unless motion is reduced, "
-      "keeps Caps Lock in the field and a long name on screen")
+      "keeps Caps Lock in the field and a long name on screen, and keeps the clock readable with dark theme ink")
