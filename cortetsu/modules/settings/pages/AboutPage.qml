@@ -34,18 +34,14 @@ SettingsPage {
     kind: "wide"
 
     // The mark and the name, set in the theme's own heading voice.
-    CortetsuSurface {
+    CortetsuHero {
         objectName: "aboutHero"
         Layout.fillWidth: true
-        implicitHeight: hero.implicitHeight + CortetsuDesign.spacingSpacious * 2
-        radiusValue: CortetsuDesign.radiusLarge
-        baseColor: Qt.alpha(CortetsuDesign.colorPrimaryContainer, 0.5)
-        outlineColor: Qt.alpha(CortetsuDesign.colorOutlineVariant, 0.5)
+        padding: CortetsuDesign.spacingSpacious
 
         RowLayout {
             id: hero
-            anchors.fill: parent
-            anchors.margins: CortetsuDesign.spacingSpacious
+            width: parent.width
             spacing: CortetsuDesign.spacingSpacious
 
             CortetsuEvolvingMark {
@@ -54,7 +50,7 @@ SettingsPage {
                 phase: "Ascended"
                 animated: false
                 monochrome: true
-                monochromeColor: CortetsuDesign.colorOnPrimaryContainer
+                monochromeColor: CortetsuDesign.colorOnSurface
             }
 
             ColumnLayout {
@@ -66,14 +62,14 @@ SettingsPage {
                     textSize: CortetsuTypography.displayMediumPx
                     font.family: CortetsuDesign.fontHeading
                     font.weight: CortetsuDesign.headingWeight
-                    color: CortetsuDesign.colorOnPrimaryContainer
+                    color: CortetsuDesign.colorOnSurface
                 }
 
                 CortetsuText {
                     Layout.fillWidth: true
                     text: qsTr("Escritorio para Hyprland y Quickshell. Cortés y tetsu, 鉄: tinta, acero, índigo y bermellón.")
                     textSize: CortetsuTypography.bodyLargePx
-                    color: CortetsuDesign.colorOnPrimaryContainer
+                    color: CortetsuDesign.colorOnSurface
                     wrapMode: Text.WordWrap
                 }
 

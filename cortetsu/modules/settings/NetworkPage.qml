@@ -194,13 +194,14 @@ ColumnLayout {
     CortetsuSurface {
         Layout.fillWidth: true
         visible: CortetsuSettingsNetwork.state === "error" && root.operation.kind !== "enable"
-        implicitHeight: 52
+        implicitHeight: errorRow.implicitHeight + CortetsuDesign.spacingStandard * 2
         baseColor: Qt.alpha(CortetsuDesign.colorWarning, 0.12)
         outlineColor: Qt.alpha(CortetsuDesign.colorWarning, 0.54)
         outlined: true
         radiusValue: CortetsuDesign.radiusMedium
 
         RowLayout {
+            id: errorRow
             anchors.fill: parent
             anchors.margins: CortetsuDesign.spacingStandard
             spacing: CortetsuDesign.spacingStandard
@@ -216,6 +217,9 @@ ColumnLayout {
                 text: CortetsuSettingsNetwork.error
                 textSize: CortetsuTypography.bodySmallPx
                 color: CortetsuDesign.colorWarning
+                // The reason is what lets someone act on it: wrap, never cut.
+                wrapMode: Text.Wrap
+                maximumLineCount: 4
                 elide: Text.ElideRight
             }
 
