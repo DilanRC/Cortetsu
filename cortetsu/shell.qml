@@ -17,6 +17,11 @@ import "services"
 ShellRoot {
     id: root
     settings.watchFiles: false
+    // The first icon-theme lookup initialises the platform theme's icon
+    // engine (qtengine). Done here, on the GUI thread, before any
+    // asynchronous `image://icon` load; otherwise the pixmap reader thread
+    // does it and Qt warns that it parented objects across threads.
+    readonly property string iconThemeWarmup: Quickshell.iconPath("application-x-executable", true)
     // Keep the wallpaper lifecycle controller alive with the shell so its
     // monitor-aware IPC contract is available before the first visual open.
     readonly property var wallpaperController: WallpaperController
