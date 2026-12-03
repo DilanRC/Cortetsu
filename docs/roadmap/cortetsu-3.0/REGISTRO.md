@@ -59,6 +59,7 @@ Las olas del 16-11 quedan como registro del estado en esa fecha:
 - Inicio (2026-11-13): las cuatro tarjetas iguales (red, Bluetooth, sonido, energía) pasan a un grupo "Estado" de filas que abren su página; una alerta se nombra en bermellón y lo normal queda en una línea. El bloque del escritorio es el `CortetsuHero` de la página.
 - Pendiente: repaso de las páginas restantes contra ADR-008, modo de exploración del Launcher (categorías, recientes).
 - 3-12: el modo de exploración ya existe (`Apps.browse`, categorías freedesktop, «Recientes» en `LauncherNav`, orden por recientes). Sigue pendiente el repaso de páginas de Ajustes contra ADR-008.
+- 3-12, repaso ADR-008 de Ajustes: búsqueda en todo `settings/` de bordes, alturas fijas, superficies a mano, lavados y acciones destructivas. Dos incumplimientos corregidos en `25968c27` (ver CONTINUATION.md): «Acerca de» usaba un panel propio en vez de `CortetsuHero`, y el aviso de error de Wi-Fi fijaba 52 px y cortaba el motivo. Se aceptan las alturas fijas de la cuadrícula de esquemas, la miniatura de Inicio, la curva EQ, la disposición de pantallas y la vista previa de tema, porque son gráficos o tarjetas uniformes. Todas las acciones destructivas confirman. «Restablecer» posición del Hub y «Descartar» en Pantalla son reversibles. Gate `test-cortetsu-settings-runtime.py` PASS.
 
 #### Fase 3 - Hub multiposición
 
