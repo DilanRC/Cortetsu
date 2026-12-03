@@ -475,3 +475,9 @@ Detalle, requisitos y evidencias en
 - El Hub guarda una posición relativa sobre cualquiera de los cuatro bordes. Los ocho anclajes y las distancias de esquina de configuraciones anteriores siguen disponibles.
 - Se registraron las consultas de sesión del bloqueo en el inventario de arranque. La enumeración utiliza argv estructurado y la capacidad del gestor de sesiones se sigue confirmando mediante D-Bus.
 - Evidencia y alcance de esta entrega en [QA_POSTERIOR.md](QA_POSTERIOR.md#seguimiento-del-22-de-noviembre-de-2026).
+
+## 3 de diciembre de 2026 — Settings 2.0, primera entrega
+
+- Matriz por capacidad frente a end-4 `21733c3c`, Caelestia `40bb89f2` y Nebula `9749c30`: [MATRIZ_COMPARATIVA.md](../settings-2.0/MATRIZ_COMPARATIVA.md).
+- Nuevo: Personalización › Ventanas, duración de animaciones para shell y Hyprland, perfil visual con ventanas y deshacer la última importación. Decisión en [ADR-009](../../architecture/adr-009-hyprland-reads-shell-preferences.md).
+- Instalado y verificado en Hyprland real; detalle en [CONTINUATION.md](CONTINUATION.md#settings-20-tercera-sesión-del-3-12).

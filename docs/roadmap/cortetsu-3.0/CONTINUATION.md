@@ -1,18 +1,40 @@
 # Continuación de Cortetsu 3.0
 
-Documento para retomar sin historial de conversación. Actualizado el 3 de diciembre de 2026 (segunda sesión del día).
+Documento para retomar sin historial de conversación. Actualizado el 3 de diciembre de 2026 (tercera sesión del día: Settings 2.0).
 
 ## Estado
 
 | | |
 | --- | --- |
-| HEAD inicial de la sesión | `01c25748` (12 commits locales sobre `origin/main`, sin publicar) |
-| HEAD final | ver `git log -1`; último código en `a2db3b27` |
-| Generación instalada | generación de `25968c27`; `cortetsu verify` PASS |
-| Rollback | `cortetsu rollback` (generación anterior `20261201-001122-…-e5541bfc`) |
+| HEAD inicial de la sesión | `b8ef6920` (= `origin/main`) |
+| HEAD final | ver `git log -1`; último código en `c426fd02` |
+| Generación instalada | sistema `20261203-203445-907282-192438274`, revisión `c426fd02`; `cortetsu verify` PASS |
+| Rollback | `cortetsu rollback` (revisión anterior `a2db3b27`) |
 | Publicación | nada publicado; hace falta autorización expresa de Dilan para `git push` |
 
-## Hecho en esta sesión
+## Settings 2.0 (tercera sesión del 3-12)
+
+Matriz frente a end-4, Caelestia y Nebula: [../settings-2.0/MATRIZ_COMPARATIVA.md](../settings-2.0/MATRIZ_COMPARATIVA.md). Decisión de arquitectura: [ADR-009](../../architecture/adr-009-hyprland-reads-shell-preferences.md).
+
+| Cambio | Commit | Estado |
+| --- | --- | --- |
+| Personalización › Ventanas (separación, borde, esquinas, opacidad, desenfoque, sombra, animaciones; reinicio con confirmación) | `12d221ab` | I P In; lado Hyprland F |
+| Duración de las animaciones ×0,5–×2 (shell y Hyprland); «Reducir movimiento» apaga también las de ventanas | `12d221ab` | I P In; lado Hyprland F |
+| Perfil visual con ventanas y animación; «Deshacer la última importación» (`cortetsu-scheme profile restore-last`) | `12d221ab` | I P In |
+| Micrófono del Hub pasado por las vistas (contrato de vista roto desde `a2db3b27`) | `cdfb0a42` | I P In |
+| Gates desfasados: doble de audio sin micrófono, doble de Orbital sin `retainLibrary`/`releaseLibrary`, fixtures sin `WindowStyle.js` | `12d221ab`, `c426fd02` | P |
+
+Pruebas: `test-cortetsu-window-style.py` (24 PASS, en CI), runtime de Ajustes con escenarios `windowStyle`/`windowStyleRestore` (PASS), `theme_sync.rs` 10/10, `tst_MotionTokens` 10/10, `build-regressions.sh` sobre la generación de scratch PASS, `cortetsu test` PASS.
+
+Verificación en la sesión real (eDP-1): con `preferences.json` editado temporalmente, `hyprctl reload config-only` dio `gaps_in 12`, `rounding 4`, `blur:passes 3` y `windowsIn` de 5 a 7,5; `configerrors` vacío. Se restauró el archivo byte a byte (hash igual) y volvieron `rounding 15` y velocidad 5. Tras `systemctl --user restart cortetsu-shell`: una `qs`, sin zombis, Orbital restaurado con `replay`, RSS 541 MiB, journal sin avisos QML nuevos.
+
+No verificado físicamente: mover los controles de la página Ventanas con el puntero en la sesión real (cubierto en el arnés: UI → preferencia → `hyprctl reload config-only` → proceso nuevo) y el aspecto de la página en Washi y Kurogane.
+
+Pruebas fuera de los gates que siguen desfasadas: `test-cortetsu-native-popups.py` (`text: root.hasBattery`, falla igual en `b8ef6920`), `cortetsu/tests/test-status-pill.sh`.
+
+## Sesiones anteriores del 3-12
+
+### Primera sesión del 3-12
 
 - Revisado el estado: entre `e5541bfc` (instalado) y `374e1502` solo había documentación, así que no hubo regresiones de código que corregir.
 - Fase 1: el separador del menú del Launcher pasa a `CortetsuDivider` (`e77bc94a`). Se instaló. `test-qml-design-lint.py`, `test-cortetsu-launcher.py` y `test-cortetsu-launcher-host.py` pasan. La recarga suave no dejó avisos QML y sigue habiendo un solo `qs`.
@@ -24,7 +46,7 @@ Documento para retomar sin historial de conversación. Actualizado el 3 de dicie
 
 No verificado físicamente: el emblema de «Acerca de», que el arnés no pinta (ni antes ni después del cambio), y el aspecto del separador nuevo en el menú contextual. Hacerlo exige abrir el menú con el puntero en la sesión real.
 
-## Hecho en la segunda sesión del 3-12
+### Segunda sesión del 3-12
 
 Estados: I = implementado, P = probado, In = instalado, F = verificado físicamente en eDP-1.
 
@@ -58,11 +80,12 @@ Tests de texto desfasados antes de esta sesión, fuera de los gates: `test-conte
 
 ## Próxima tarea exacta
 
-Todas las fases del plan maestro están en DONE_WITH_CONCERNS o VERIFIED. Lo pendiente necesita a Dilan o equipo. Si autoriza el corte de red, hacer el pendiente 2. Si no, preparar una misión de producto nueva (Settings comparable a end-4 en profundidad de personalización), que requiere su visto bueno de alcance.
+Settings 2.0, siguiente ronda (pendientes de la matriz): capa general por monitor como la de Caelestia, página de Overview, selector de tema de iconos GTK y reinicio por control. Antes, QA física de la página Ventanas en los tres temas con Dilan ausente o en el arnés.
 
 ## Decisiones vigentes
 
 - Thermos en línea y en secuencia, sin subagentes.
 - Pruebas que matan procesos se hacen en un compositor anidado (`nested-regressions.py`, primer WS libre de eDP-1). No inyectar teclas en la sesión real.
 - `cortetsu install` solo compila y verifica. Los atajos nuevos requieren `hyprctl reload`, y un componente QML nuevo, reiniciar `cortetsu-shell`.
+- El aspecto de las ventanas vive en `preferences.json` y lo lee `hyprland.lua` (ADR-009); no volver a `hl.config` en vivo desde la shell.
 - Tras más de una recarga suave, reiniciar `cortetsu-shell` antes de leer avisos del journal. Después, `qs ipc --pid $(pgrep -x qs) call orbital replay eDP-1 false`.
