@@ -11,10 +11,12 @@ Item {
     property bool recordingActive: false
     property bool dndActive: false
     property bool idleInhibited: false
-    // An application is listening to a microphone. Read from the audio
-    // service here rather than threaded through the Hub: it is the same
-    // fact on every screen.
-    readonly property bool microphoneActive: CortetsuAudio.microphoneInUse
+    // An application is listening to a microphone; who, and whether the
+    // source is muted. BottomHub reads them from the audio service.
+    property bool microphoneActive: false
+    property bool microphoneMuted: false
+    property string microphoneUsers: ""
+    signal toggleMicrophoneRequested()
 
     readonly property bool hasStatus: recordingActive || microphoneActive || dndActive || idleInhibited
     // In a lateral Hub the states stack and show their glyph only; the
@@ -101,14 +103,14 @@ Item {
             StatusPillItem {
                 objectName: "statusMicrophone"
                 visible: root.microphoneActive
-                icon: CortetsuAudio.sourceMuted ? "mic_off" : "mic"
-                label: CortetsuAudio.sourceMuted ? qsTr("MUDO") : qsTr("MIC")
-                tooltip: CortetsuAudio.sourceMuted
-                    ? qsTr("Micrófono silenciado; lo pide: %1. Pulsa para reactivarlo").arg(CortetsuAudio.microphoneUserNames)
-                    : qsTr("Micrófono en uso: %1. Pulsa para silenciarlo").arg(CortetsuAudio.microphoneUserNames)
-                iconColor: CortetsuAudio.sourceMuted ? CortetsuDesign.colorMuted : CortetsuDesign.colorVermillion
-                textColor: CortetsuAudio.sourceMuted ? CortetsuDesign.colorMuted : CortetsuDesign.colorVermillion
-                onClicked: CortetsuAudio.toggleSourceMuted()
+                icon: root.microphoneMuted ? "mic_off" : "mic"
+                label: root.microphoneMuted ? qsTr("MUDO") : qsTr("MIC")
+                tooltip: root.microphoneMuted
+                    ? qsTr("Micrófono silenciado; lo pide: %1. Pulsa para reactivarlo").arg(root.microphoneUsers)
+                    : qsTr("Micrófono en uso: %1. Pulsa para silenciarlo").arg(root.microphoneUsers)
+                iconColor: root.microphoneMuted ? CortetsuDesign.colorMuted : CortetsuDesign.colorVermillion
+                textColor: root.microphoneMuted ? CortetsuDesign.colorMuted : CortetsuDesign.colorVermillion
+                onClicked: root.toggleMicrophoneRequested()
             }
 
             StatusPillDivider {

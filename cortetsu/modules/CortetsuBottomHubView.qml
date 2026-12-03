@@ -105,6 +105,9 @@ Item {
     required property int notificationCount
     required property bool sidebarActive
     required property bool recordingActive
+    required property bool microphoneActive
+    required property bool microphoneMuted
+    required property string microphoneUsers
     required property bool dndActive
     required property bool idleInhibited
     required property date now
@@ -135,6 +138,7 @@ Item {
     signal notificationsRequested()
     signal stopRecordingRequested()
     signal toggleDndRequested()
+    signal toggleMicrophoneRequested()
     signal toggleIdleInhibitorRequested()
     signal calendarRequested()
     signal sessionRequested()
@@ -372,6 +376,9 @@ Item {
         notificationCount: root.notificationCount
         sidebarActive: root.sidebarActive
         recordingActive: root.recordingActive
+        microphoneActive: root.microphoneActive
+        microphoneMuted: root.microphoneMuted
+        microphoneUsers: root.microphoneUsers
         dndActive: root.dndActive
         idleInhibited: root.idleInhibited
         now: root.now
@@ -386,6 +393,7 @@ Item {
         onNotificationsRequested: root.notificationsRequested()
         onStopRecordingRequested: root.stopRecordingRequested()
         onToggleDndRequested: root.toggleDndRequested()
+        onToggleMicrophoneRequested: root.toggleMicrophoneRequested()
         onToggleIdleInhibitorRequested: root.toggleIdleInhibitorRequested()
         onCalendarRequested: root.calendarRequested()
         onSessionRequested: root.sessionRequested()

@@ -1122,6 +1122,9 @@ Scope {
                 notificationCount: CortetsuNotifications.count
                 sidebarActive: win.screenState?.sidebar ?? false
                 recordingActive: CortetsuRecorder.running
+                microphoneActive: CortetsuAudio.microphoneInUse
+                microphoneMuted: CortetsuAudio.sourceMuted
+                microphoneUsers: CortetsuAudio.microphoneUserNames
                 dndActive: CortetsuNotifications.dnd
                 idleInhibited: CortetsuIdleInhibitor.enabled
                 now: Time.date
@@ -1173,6 +1176,7 @@ Scope {
                 onNotificationsRequested: hubRoot.toggleSidebarFor(win.modelData)
                 onStopRecordingRequested: CortetsuRecorder.stop()
                 onToggleDndRequested: CortetsuNotifications.toggleDnd()
+                onToggleMicrophoneRequested: CortetsuAudio.toggleSourceMuted()
                 onToggleIdleInhibitorRequested: CortetsuIdleInhibitor.enabled = !CortetsuIdleInhibitor.enabled
                 onCalendarRequested: hubRoot.openCalendarFor(win.modelData)
                 onSessionRequested: win.toggleSession()
