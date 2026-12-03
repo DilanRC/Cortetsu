@@ -9,11 +9,11 @@ Un estado solo sube con la evidencia que cita. Lo que no se probó se dice.
 | --- | --- |
 | 0 Línea base y mapa de propiedad | DONE_WITH_CONCERNS |
 | 1 Biblioteca Premium sobria y marca | DONE_WITH_CONCERNS (3-12: galería y divisores migrados; ver CONTINUATION.md) |
-| 2 Settings integral y Launcher | IN_PROGRESS |
+| 2 Settings integral y Launcher | DONE_WITH_CONCERNS (3-12: emblema de «Acerca de» verificado en eDP-1 en los tres temas; separador del menú del Launcher en Ink y Kurogane; Washi sin verificar) |
 | 3 Hub multiposición | DONE_WITH_CONCERNS |
 | 4 Islas, popouts y tray | VERIFIED |
 | 5 OSD 3.0 y Ajustes rápidos | DONE_WITH_CONCERNS. Ajustes rápidos en Hyprland anidado y capturas del mini OSD en arnés sintético, en los tres temas. Mini OSD de volumen visible en eDP-1 en los tres temas. Brillo y multimedia visibles en Ink, con foco conservado durante el aviso de volumen. Pendientes latencia de primer fotograma y HDMI. |
-| 6 Centros de servicio | PARTIAL. Popouts de red, audio y batería y centro de notificaciones en la matriz visual. Escaneo Wi-Fi, aviso D-Bus y reproducción PipeWire probados en vivo. Entre los pendientes, cambio de red, Bluetooth, permisos y audio de entrada. |
+| 6 Centros de servicio | DONE_WITH_CONCERNS. 3-12: indicador de micrófono en uso en el Hub, verificado en eDP-1 con micrófono real (uso, silencio, captura de monitor ignorada, retirada), y mezclador sin streams de captura. Wi-Fi: tests de arnés PASS. Pendientes en vivo: desconexión y cambio de red (un solo perfil guardado; requieren autorización), conexión en caliente de un micrófono (sin equipo) y Bluetooth. |
 | 7 Lockscreen, Dashboard y widgets | DONE_WITH_CONCERNS. Bloqueo, Dashboard y widgets en la matriz de tres temas, PAM en Hyprland anidado. Suspensión, bloqueo y desbloqueo probados en vivo. Entre las comprobaciones físicas pendientes, privacidad, consumo y segunda salida. |
 | 8 Audio avanzado y superficies restantes | DONE_WITH_CONCERNS. Matriz visual de tres temas y pruebas simuladas de CAVA y EQ. Ambas integraciones estaban inactivas en la sesión real. |
 | 9 Certificación | DONE_WITH_CONCERNS ([CERTIFICACION_FINAL.md](CERTIFICACION_FINAL.md)). |
