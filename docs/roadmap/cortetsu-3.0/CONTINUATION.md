@@ -51,7 +51,7 @@ Tests de texto desfasados antes de esta sesión, fuera de los gates: `test-conte
 ## Pendientes reales
 
 1. Separador del menú del Launcher en Washi, con Dilan ausente o en el arnés. Clic derecho real con `ydotool`, socket `/run/user/1000/.ydotool_socket`.
-2. Wi-Fi en vivo: desconectar, reconectar y cambiar de red. Hay un solo perfil guardado (`Familia Rodriguez 5G`) y la otra red pide contraseña. Cortar `wlo1` afecta a las otras sesiones de Dilan, así que necesita su autorización y una recuperación programada (`systemd-run --on-active=20 nmcli con up …`).
+2. Wi-Fi: el cambio entre dos redes guardadas sigue sin probarse en vivo, porque solo hay un perfil y la otra red pide contraseña. Desconexión y reconexión **verificadas físicamente el 3-12** con autorización de Dilan, con un rescate programado `systemd-run --on-active=30` que se canceló después. NetworkManager pasó a `connected (local only)` y el icono del Hub a Wi-Fi tachado. Tras `nmcli con up` volvió a `connected` y al icono activo; ping correcto. Evidencia: `qa-fisica-20261203/wifi-secuencia.png`.
 3. Micrófono conectado en caliente (USB o Bluetooth): no hay equipo.
 4. Fases 5 y 7 físicas: latencia del primer fotograma del OSD, HDMI, privacidad y consumo del bloqueo.
 5. Escalado mixto: fuera por decisión de Dilan.
