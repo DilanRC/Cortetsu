@@ -1,0 +1,95 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import "../../../theme"
+import "../.."
+import ".."
+import "../controls"
+import "../../WindowStyle.js" as WindowStyle
+
+// How Hyprland draws application windows. Each change is written to
+// preferences.json and HyprWindowStyle asks Hyprland to reread its config;
+// the status line says whether it did.
+ColumnLayout {
+    id: root
+    required property var context
+    spacing: CortetsuDesign.spacingSection
+
+    readonly property var overrides: CortetsuConfig.windows
+    function value(key: string): var {
+        return WindowStyle.value(root.overrides, key);
+    }
+    function set(key: string, next: var): void {
+        CortetsuConfig.setWindowStyle(key, next);
+    }
+
+    SettingsGroup {
+        title: qsTr("Espacio y bordes")
+        icon: "space_dashboard"
+        detail: qsTr("Hyprland lo aplica a todas las ventanas al momento")
+
+        WindowLevelRow { key: "gapsIn"; title: qsTr("Separación entre ventanas") }
+        WindowLevelRow { key: "gapsOut"; title: qsTr("Margen hasta el borde de la pantalla") }
+        WindowLevelRow { key: "gapsWorkspaces"; title: qsTr("Separación al cambiar de escritorio") }
+        WindowLevelRow { key: "borderSize"; title: qsTr("Grosor del borde") }
+        WindowLevelRow { key: "rounding"; title: qsTr("Radio de las esquinas") }
+    }
+
+    SettingsGroup {
+        title: qsTr("Material")
+        icon: "blur_on"
+
+        WindowLevelRow { key: "opacity"; percent: true; title: qsTr("Opacidad de las ventanas") }
+
+        SettingToggleRow {
+            objectName: "window-blurEnabled"
+            title: qsTr("Desenfoque detrás de las ventanas")
+            detail: qsTr("Solo se ve con una opacidad menor que 100 %")
+            checked: root.value("blurEnabled")
+            onToggled: value => root.set("blurEnabled", value)
+        }
+        WindowLevelRow { key: "blurSize"; title: qsTr("Intensidad del desenfoque"); disabled: !root.value("blurEnabled") }
+        WindowLevelRow {
+            key: "blurPasses"
+            plain: true
+            title: qsTr("Pasadas del desenfoque")
+            disabled: !root.value("blurEnabled")
+        }
+        SettingToggleRow {
+            objectName: "window-shadowEnabled"
+            title: qsTr("Sombra")
+            checked: root.value("shadowEnabled")
+            onToggled: value => root.set("shadowEnabled", value)
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Animaciones de ventanas")
+        icon: "animation"
+
+        SettingToggleRow {
+            objectName: "window-animationsEnabled"
+            title: qsTr("Animar ventanas y escritorios")
+            detail: CortetsuConfig.reducedMotion
+                ? qsTr("Desactivadas mientras «Reducir movimiento» esté activo")
+                : qsTr("Su duración sigue la de Accesibilidad › Movimiento")
+            disabled: CortetsuConfig.reducedMotion
+            checked: root.value("animationsEnabled") && !CortetsuConfig.reducedMotion
+            onToggled: value => root.set("animationsEnabled", value)
+        }
+
+        SettingActionRow {
+            objectName: "window-reset"
+            title: qsTr("Restablecer el aspecto de las ventanas")
+            detail: Object.keys(root.overrides).length === 0
+                ? qsTr("Ya se usa el aspecto de Cortetsu")
+                : qsTr("%n ajuste(s) cambiado(s) vuelven al valor de Cortetsu", "", Object.keys(root.overrides).length)
+            actionLabel: qsTr("Restablecer")
+            actionIcon: "restart_alt"
+            actionDisabled: Object.keys(root.overrides).length === 0
+            confirm: true
+            onActivated: CortetsuConfig.resetWindowStyle()
+        }
+    }
+}

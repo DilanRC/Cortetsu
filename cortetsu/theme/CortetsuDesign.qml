@@ -28,6 +28,9 @@ QtObject {
     // Settings > Appearance > Reduced motion. Every motion*Ms token reads 0
     // while it is on; opacity and position still change, only instantly.
     property bool reducedMotion: false
+    // Settings > Accessibility > Animation duration. Multiplies every
+    // motion*Ms token: 0.5 halves each animation, 2 doubles it.
+    property real motionScale: 1
 
     // While a tooltip is open, and for a short moment after it closes,
     // the next one opens without its delay. CortetsuTooltip owns it.
@@ -145,27 +148,27 @@ QtObject {
     readonly property real iconSmallPx: token("iconSmallPx", Defaults.iconSmallPx)
     readonly property real iconMediumPx: token("iconMediumPx", Defaults.iconMediumPx)
     readonly property real hoverScale: token("hoverScale", Defaults.hoverScale)
-    readonly property real motionInstantMs: reducedMotion ? 0 : token("motionInstantMs", Defaults.motionInstantMs)
-    readonly property real motionFastMs: reducedMotion ? 0 : token("motionFastMs", Defaults.motionFastMs)
-    readonly property real motionStandardMs: reducedMotion ? 0 : token("motionStandardMs", Defaults.motionStandardMs)
-    readonly property real motionDeliberateMs: reducedMotion ? 0 : token("motionDeliberateMs", Defaults.motionDeliberateMs)
-    readonly property real motionPanelMs: reducedMotion ? 0 : token("motionPanelMs", Defaults.motionPanelMs)
-    readonly property real motionDrawerMs: reducedMotion ? 0 : token("motionDrawerMs", Defaults.motionDrawerMs)
-    readonly property real motionTooltipMs: reducedMotion ? 0 : token("motionTooltipMs", Defaults.motionTooltipMs)
-    readonly property real motionPopoverMs: reducedMotion ? 0 : token("motionPopoverMs", Defaults.motionPopoverMs)
-    readonly property real motionPopoverExitMs: reducedMotion ? 0 : token("motionPopoverExitMs", Defaults.motionPopoverExitMs)
-    readonly property real motionPanelExitMs: reducedMotion ? 0 : token("motionPanelExitMs", Defaults.motionPanelExitMs)
-    readonly property real motionSummonMs: reducedMotion ? 0 : token("motionSummonMs", Defaults.motionSummonMs)
-    readonly property real motionSummonExitMs: reducedMotion ? 0 : token("motionSummonExitMs", Defaults.motionSummonExitMs)
+    readonly property real motionInstantMs: reducedMotion ? 0 : token("motionInstantMs", Defaults.motionInstantMs) * motionScale
+    readonly property real motionFastMs: reducedMotion ? 0 : token("motionFastMs", Defaults.motionFastMs) * motionScale
+    readonly property real motionStandardMs: reducedMotion ? 0 : token("motionStandardMs", Defaults.motionStandardMs) * motionScale
+    readonly property real motionDeliberateMs: reducedMotion ? 0 : token("motionDeliberateMs", Defaults.motionDeliberateMs) * motionScale
+    readonly property real motionPanelMs: reducedMotion ? 0 : token("motionPanelMs", Defaults.motionPanelMs) * motionScale
+    readonly property real motionDrawerMs: reducedMotion ? 0 : token("motionDrawerMs", Defaults.motionDrawerMs) * motionScale
+    readonly property real motionTooltipMs: reducedMotion ? 0 : token("motionTooltipMs", Defaults.motionTooltipMs) * motionScale
+    readonly property real motionPopoverMs: reducedMotion ? 0 : token("motionPopoverMs", Defaults.motionPopoverMs) * motionScale
+    readonly property real motionPopoverExitMs: reducedMotion ? 0 : token("motionPopoverExitMs", Defaults.motionPopoverExitMs) * motionScale
+    readonly property real motionPanelExitMs: reducedMotion ? 0 : token("motionPanelExitMs", Defaults.motionPanelExitMs) * motionScale
+    readonly property real motionSummonMs: reducedMotion ? 0 : token("motionSummonMs", Defaults.motionSummonMs) * motionScale
+    readonly property real motionSummonExitMs: reducedMotion ? 0 : token("motionSummonExitMs", Defaults.motionSummonExitMs) * motionScale
     readonly property real pressScale: token("pressScale", Defaults.pressScale)
     readonly property real tooltipDelayMs: token("tooltipDelayMs", Defaults.tooltipDelayMs)
     readonly property var easeOut: token("easeOut", Defaults.easeOut)
     readonly property var easeInOut: token("easeInOut", Defaults.easeInOut)
     readonly property var easeDrawer: token("easeDrawer", Defaults.easeDrawer)
     readonly property real wallUtilitySurfaceRadius: token("wallUtilitySurfaceRadius", Defaults.wallUtilitySurfaceRadius)
-    readonly property real wallUtilityPanelMotionMs: reducedMotion ? 0 : token("wallUtilityPanelMotionMs", Defaults.wallUtilityPanelMotionMs)
-    readonly property real wallUtilityOrbitMotionMs: reducedMotion ? 0 : token("wallUtilityOrbitMotionMs", Defaults.wallUtilityOrbitMotionMs)
-    readonly property real wallUtilityCrossfadeMotionMs: reducedMotion ? 0 : token("wallUtilityCrossfadeMotionMs", Defaults.wallUtilityCrossfadeMotionMs)
+    readonly property real wallUtilityPanelMotionMs: reducedMotion ? 0 : token("wallUtilityPanelMotionMs", Defaults.wallUtilityPanelMotionMs) * motionScale
+    readonly property real wallUtilityOrbitMotionMs: reducedMotion ? 0 : token("wallUtilityOrbitMotionMs", Defaults.wallUtilityOrbitMotionMs) * motionScale
+    readonly property real wallUtilityCrossfadeMotionMs: reducedMotion ? 0 : token("wallUtilityCrossfadeMotionMs", Defaults.wallUtilityCrossfadeMotionMs) * motionScale
     readonly property real wallUtilityOrbitTopGap: token("wallUtilityOrbitTopGap", Defaults.wallUtilityOrbitTopGap)
     readonly property real wallUtilityOrbitBottomGap: token("wallUtilityOrbitBottomGap", Defaults.wallUtilityOrbitBottomGap)
     readonly property real wallUtilityFooterGap: token("wallUtilityFooterGap", Defaults.wallUtilityFooterGap)

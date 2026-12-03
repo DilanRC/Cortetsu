@@ -6,6 +6,7 @@ import "../../../theme"
 import "../.."
 import ".."
 import "../controls"
+import "../../WindowStyle.js" as WindowStyle
 
 ColumnLayout {
     id: root
@@ -19,9 +20,21 @@ ColumnLayout {
         SettingToggleRow {
             objectName: "reducedMotion"
             title: qsTr("Reducir movimiento")
-            detail: qsTr("Los cambios de la interfaz ocurren sin animación")
+            detail: qsTr("La interfaz y las ventanas cambian sin animación")
             checked: CortetsuConfig.reducedMotion
             onToggled: value => { CortetsuConfig.reducedMotion = value; CortetsuConfig.save(); }
+        }
+
+        SettingSliderRow {
+            objectName: "motionScale"
+            title: qsTr("Duración de las animaciones")
+            valueText: CortetsuConfig.motionScale === 1 ? qsTr("Normal") : qsTr("×%1").arg(CortetsuConfig.motionScale.toFixed(2))
+            disabled: CortetsuConfig.reducedMotion
+            from: 0.5
+            to: 2
+            step: 0.05
+            value: CortetsuConfig.motionScale
+            onMoved: next => CortetsuConfig.motionScale = WindowStyle.cleanMotionScale(next)
         }
     }
 

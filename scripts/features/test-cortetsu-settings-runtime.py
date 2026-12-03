@@ -1481,6 +1481,45 @@ ShellRoot {
         }]
     ]
 
+    readonly property var windowStyle: [
+        [() => CortetsuConfig.loaded, () => { select("windows"); screenDouble.settings = true; }],
+        [() => !!content && !!page("window-gapsIn"), () => {
+            verify(page("window-reset").actionDisabled, "reset is off while nothing differs from Cortetsu");
+            page("window-gapsIn").moved(12);
+            page("window-rounding").moved(99);
+            page("window-blurEnabled").request();
+            compare(CortetsuConfig.windows.gapsIn, 12);
+            compare(CortetsuConfig.windows.rounding, 30);
+            verify(CortetsuConfig.windows.blurEnabled === false, "the blur switch is a real preference");
+            verify(page("window-blurSize").disabled, "blur intensity is disabled with blur off");
+            select("motion");
+        }],
+        [() => !!page("motionScale"), () => {
+            const base = CortetsuDesign.motionFastMs;
+            page("motionScale").moved(1.5);
+            compare(CortetsuConfig.motionScale, 1.5);
+            compare(CortetsuDesign.motionFastMs, base * 1.5);
+        }],
+        [() => CortetsuConfig.saveState === "saved" && HyprWindowStyle.state === "applied", () => {
+            verify(HyprWindowStyle.applied === HyprWindowStyle.wanted, "Hyprland was asked to read the written file");
+            select("windows");
+        }],
+        [() => !!page("window-reset") && !page("window-reset").actionDisabled, () => {
+            page("window-reset").request(); page("window-reset").request();
+            compare(Object.keys(CortetsuConfig.windows).length, 0);
+            CortetsuConfig.setWindowStyle("gapsOut", 0);
+        }],
+        [() => CortetsuConfig.saveState === "saved" && HyprWindowStyle.state === "applied"
+                && HyprWindowStyle.applied === HyprWindowStyle.wanted, () => {}]
+    ]
+    readonly property var windowStyleRestore: [
+        [() => CortetsuConfig.loaded, () => {
+            compare(CortetsuConfig.windows.gapsOut, 0);
+            compare(Object.keys(CortetsuConfig.windows).length, 1);
+            compare(CortetsuConfig.motionScale, 1.5);
+            compare(HyprWindowStyle.applied, HyprWindowStyle.wanted);
+        }]
+    ]
     readonly property var audioPreferences: [
         [() => CortetsuConfig.loaded, () => { select("audio"); screenDouble.settings = true; }],
         [() => !!content && !!page("audioLimit"), () => { window.requestActivate(); }],
@@ -2412,6 +2451,18 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     restored, _ = run(folder, "shell.qml", "existingPreferenceControlsRestore", preferences=existing_persisted)
     assert passed(restored) == 1, restored
 
+    output, window_home = run(folder, "shell.qml", "windowStyle", preferences={"schema": 1})
+    assert passed(output) == 9, output
+    window_saved = json.loads((window_home / ".config/cortetsu/preferences.json").read_text())
+    assert window_saved["windows"] == {"gapsOut": 0} and window_saved["motionScale"] == 1.5, window_saved
+    reloads = [line for line in (window_home / "fixtures/calls.log").read_text().splitlines()
+               if line == "hyprctl reload config-only"]
+    assert 2 <= len(reloads) <= 4, reloads
+    restored, restored_home = run(folder, "shell.qml", "windowStyleRestore", preferences=window_saved)
+    assert passed(restored) == 4, restored
+    restored_calls = restored_home / "fixtures/calls.log"
+    assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
+
     output, audio_home = run(folder, "shell.qml", "audioPreferences", preferences={"schema": 1})
     assert passed(output) == 5, output
     audio_saved = json.loads((audio_home / ".config/cortetsu/preferences.json").read_text())
@@ -2502,7 +2553,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     host = run_host(folder)
     assert not host or "SETTINGS_HOST_PASS 1" in host, host
 
-    assert (reactivity, navigation, states, unwritable, pages) == (48, 58, 74, 3, 205), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (48, 58, 74, 3, 211), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

@@ -75,6 +75,12 @@ Singleton {
         value: CortetsuConfig.reducedMotion
     }
 
+    Binding {
+        target: CortetsuDesign
+        property: "motionScale"
+        value: CortetsuConfig.motionScale
+    }
+
     FileView {
         id: schemeFile
         path: root.schemePath

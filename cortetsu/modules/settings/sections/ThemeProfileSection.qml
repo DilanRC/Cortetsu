@@ -10,7 +10,7 @@ SettingsGroup {
     property string profilePath: root.home + "/cortetsu-visual-profile.json"
     title: qsTr("Perfiles visuales")
     icon: "save"
-    detail: qsTr("Incluye tema, paleta, materiales y preferencias visuales. Conserva comandos y ajustes de otras funciones.")
+    detail: qsTr("Incluye tema, paleta, materiales, aspecto de las ventanas y duración de las animaciones. Conserva comandos y ajustes de otras funciones.")
     SettingTextRow {
         objectName: "themeProfilePath"
         title: qsTr("Archivo del perfil")
@@ -40,5 +40,15 @@ SettingsGroup {
         statusText: CortetsuThemes.error
         actionDisabled: CortetsuThemes.busy
         onActivated: CortetsuThemes.profile("import", root.profilePath)
+    }
+    SettingActionRow {
+        objectName: "themeProfileRestoreLast"
+        title: qsTr("Deshacer la última importación")
+        detail: qsTr("Vuelven el tema y los ajustes visuales de antes; lo demás que cambiaste después se conserva. Repetirlo retrocede una importación más.")
+        actionLabel: qsTr("Deshacer")
+        actionIcon: "undo"
+        confirm: true
+        actionDisabled: CortetsuThemes.busy
+        onActivated: CortetsuThemes.profile("restore-last", "")
     }
 }

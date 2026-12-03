@@ -34,6 +34,8 @@ ShellRoot {
     readonly property var lyrics: Lyrics
     // Restores a saved display colour filter at start.
     readonly property var displayCalibration: DisplayCalibration
+    // Asks Hyprland to reread the window look after Settings or a context changes it.
+    readonly property var hyprWindowStyle: HyprWindowStyle
     // The area picker, for surfaces that offer a capture (control center).
     readonly property var screenshotPicker: areaPicker
     Binding { target: ShellState; property: "shellRoot"; value: root }

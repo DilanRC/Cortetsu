@@ -180,6 +180,9 @@ QtObject {
     readonly property real volume: sink?.audio?.volume ?? 0
     readonly property bool sourceMuted: !!source?.audio?.muted
     readonly property real sourceVolume: source?.audio?.volume ?? 0
+    // Applications capturing from a microphone (the Hub's MIC indicator).
+    property bool microphoneInUse: false
+    property string microphoneUserNames: ""
     readonly property var sinks: available ? [speakers] : []
     readonly property var sources: available ? [microphone] : []
     property var streams: []
@@ -421,7 +424,8 @@ COMMANDS = {
     "systemctl": '#!/bin/sh\nprintf "systemctl %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
                  'mode="$(cat "$SETTINGS_FIXTURES/systemctl-mode")"\n'
                  '[ "$mode" = ok ] || { sleep 0.25; echo "hyprsunset.service no existe" >&2; exit 5; }\n',
-    "hyprctl": '#!/bin/sh\nprintf "hyprctl %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n',
+    "hyprctl": '#!/bin/sh\nprintf "hyprctl %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
+               '[ "$1" = reload ] && echo ok\nexit 0\n',
     "cortetsu-keybinds": '#!/bin/sh\nprintf "cortetsu-keybinds %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
                          '[ "$(cat "$SETTINGS_FIXTURES/keybinds-mode")" = ok ] || exit 3\n'
                          'cat "$SETTINGS_FIXTURES/bindings.json"\n',

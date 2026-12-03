@@ -54,6 +54,9 @@ QtObject {
             { id: "colors", title: qsTr("Colores"), icon: "format_paint", summary: "appearance", detail: qsTr("Esquema de color y variante de paleta"),
               keywords: qsTr("color esquema scheme paleta variante material"),
               settings: [qsTr("Esquema activo"), qsTr("Esquema según el fondo"), qsTr("Variante de paleta"), qsTr("Previsualizar esquemas antes de aplicar")] },
+            { id: "windows", title: qsTr("Ventanas"), icon: "select_window", summary: "", detail: qsTr("Separación, bordes, esquinas, desenfoque y animaciones de Hyprland"),
+              keywords: qsTr("ventanas hyprland gaps separación margen borde esquinas redondeo radio opacidad transparencia desenfoque blur sombra animaciones"),
+              settings: [qsTr("Separación entre ventanas"), qsTr("Margen hasta el borde de la pantalla"), qsTr("Separación al cambiar de escritorio"), qsTr("Grosor del borde"), qsTr("Radio de las esquinas"), qsTr("Opacidad de las ventanas"), qsTr("Desenfoque detrás de las ventanas"), qsTr("Intensidad del desenfoque"), qsTr("Pasadas del desenfoque"), qsTr("Sombra"), qsTr("Animar ventanas y escritorios"), qsTr("Restablecer el aspecto de las ventanas")] },
             { id: "background", title: qsTr("Fondo"), icon: "wallpaper", summary: "wallpaper", detail: qsTr("Fondo de escritorio y visualizador"),
               keywords: qsTr("fondo wallpaper imagen orbital escritorio visualizador barras"),
               settings: [qsTr("Fondo actual"), qsTr("Elegir otro fondo"), qsTr("Widgets del escritorio"), qsTr("Espacios por monitor"), qsTr("Visualizador de audio"), qsTr("Número de barras")] },
@@ -90,15 +93,15 @@ QtObject {
         ] },
         { id: "accessibility", title: qsTr("Accesibilidad"), icon: "accessibility_new", keywords: qsTr("accesibilidad"), pages: [
             { id: "motion", title: qsTr("Movimiento y contraste"), icon: "animation", summary: "", detail: qsTr("Animaciones y bordes"),
-              keywords: qsTr("movimiento reducido animación contraste bordes"), settings: [qsTr("Reducir movimiento"), qsTr("Grosor de bordes")] }
+              keywords: qsTr("movimiento reducido animación velocidad duración rápido lento contraste bordes"), settings: [qsTr("Reducir movimiento"), qsTr("Duración de las animaciones"), qsTr("Grosor de bordes")] }
         ] },
         { id: "advanced", title: qsTr("Avanzado"), icon: "construction", keywords: qsTr("avanzado"), pages: [
             { id: "sync", title: qsTr("Sincronización de aplicaciones"), icon: "sync", summary: "", detail: qsTr("Hyprland, Kitty, GTK y Qt"),
               keywords: qsTr("sincronización integraciones kitty gtk qt kde hyprland compositor"),
               settings: [qsTr("Compositor"), qsTr("Terminal Kitty"), qsTr("GTK"), qsTr("Qt / KDE"), qsTr("Volver a sincronizar")] },
-            { id: "profiles", title: qsTr("Perfiles y recuperación"), icon: "settings_backup_restore", summary: "", detail: qsTr("Exportar, importar y restaurar el tema"),
-              keywords: qsTr("perfil exportar importar restaurar respaldo"),
-              settings: [qsTr("Exportar perfil actual"), qsTr("Importar perfil visual"), qsTr("Restaurar colores, material y geometría del tema")] },
+            { id: "profiles", title: qsTr("Perfiles y recuperación"), icon: "settings_backup_restore", summary: "", detail: qsTr("Exportar, importar, deshacer y restaurar el tema"),
+              keywords: qsTr("perfil exportar importar restaurar respaldo deshacer recuperar copia"),
+              settings: [qsTr("Exportar perfil actual"), qsTr("Importar perfil visual"), qsTr("Deshacer la última importación"), qsTr("Restaurar colores, material y geometría del tema")] },
             { id: "library", title: qsTr("Biblioteca de componentes"), icon: "widgets", summary: "", detail: qsTr("Los controles compartidos en todos sus estados, con el tema activo"),
               keywords: qsTr("biblioteca componentes galería premium sobria botones filas estados diseño qa"),
               settings: [qsTr("Botones"), qsTr("Filas"), qsTr("Estados de datos")] },

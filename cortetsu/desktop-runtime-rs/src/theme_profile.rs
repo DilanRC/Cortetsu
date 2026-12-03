@@ -16,11 +16,44 @@ const KEYS: &[&str] = &[
     "smartScheme",
     "themeIntegrations",
     "borderThickness",
+    "motionScale",
+    "windows",
 ];
 
+// Window look keys (cortetsu/modules/WindowStyle.js). Their ranges are
+// enforced where they are used: the shell sanitises them on load and
+// hyprland.lua clamps them; an import only checks the shape.
+const WINDOW_KEYS: &[&str] = &[
+    "gapsIn",
+    "gapsOut",
+    "gapsWorkspaces",
+    "borderSize",
+    "rounding",
+    "opacity",
+    "blurEnabled",
+    "blurSize",
+    "blurPasses",
+    "shadowEnabled",
+    "animationsEnabled",
+];
+
+fn valid_windows(value: &Value) -> bool {
+    value.as_object().is_some_and(|m| {
+        m.iter().all(|(k, v)| {
+            WINDOW_KEYS.contains(&k.as_str())
+                && (v.is_boolean() || v.as_f64().is_some_and(f64::is_finite))
+        })
+    })
+}
+
 pub fn run(args: &[String]) -> Result<i32> {
+    if let [action] = args
+        && action == "restore-last"
+    {
+        return restore_last();
+    }
     let [action, filename] = args else {
-        return Err("usage: profile export|import /absolute/file.json".into());
+        return Err("usage: profile export|import /absolute/file.json | profile restore-last".into());
     };
     let file = Path::new(filename);
     if !file.is_absolute() || file.is_symlink() {
@@ -132,6 +165,8 @@ pub fn run(args: &[String]) -> Result<i32> {
                         "themePreferences" => valid_preferences(value),
                         "themeIntegrations" => valid_integrations(value),
                         "borderThickness" => value.as_i64().is_some_and(|n| (0..=20).contains(&n)),
+                        "motionScale" => value.as_f64().is_some_and(|n| (0.5..=2.0).contains(&n)),
+                        "windows" => valid_windows(value),
                         _ => value.is_boolean(),
                     };
                     if !valid {
@@ -172,6 +207,56 @@ pub fn run(args: &[String]) -> Result<i32> {
         }
         _ => return Err("unknown profile action".into()),
     }
+    Ok(0)
+}
+
+/// Puts back the scheme and the visual preferences saved before the most
+/// recent import, then removes that backup so a second call goes one further
+/// back. Preferences outside KEYS keep their current value.
+fn restore_last() -> Result<i32> {
+    let scheme = state().join("scheme.json");
+    let preferences = config().join("cortetsu/preferences.json");
+    let _guard = lock(&scheme.with_file_name("scheme.lock"), false)?;
+    let backups = state().join("theme-backups");
+    let latest = fs::read_dir(&backups)
+        .ok()
+        .into_iter()
+        .flatten()
+        .filter_map(|entry| entry.ok())
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let stamp: u64 = name.strip_prefix("import-")?.parse().ok()?;
+            Some((stamp, entry.path()))
+        })
+        .max_by_key(|(stamp, _)| *stamp)
+        .ok_or("no import backup to restore")?;
+    let saved_scheme = json_object(&latest.1.join("scheme.json"))?;
+    validate_saved_theme_scheme(&saved_scheme)?;
+    let saved_prefs = json_object(&latest.1.join("preferences.json"))?;
+    let current_scheme = json_object(&scheme)?;
+    let mut prefs = json_object(&preferences)?;
+    for key in KEYS {
+        match saved_prefs.get(*key) {
+            Some(value) => prefs[*key] = value.clone(),
+            None => {
+                if let Some(map) = prefs.as_object_mut() {
+                    map.remove(*key);
+                }
+            }
+        }
+    }
+    let mut next = saved_scheme;
+    let effective = crate::theme_sync::effective(&next)?;
+    next["effectiveColours"] = effective["colours"].clone();
+    next["mode"] = effective["mode"].clone();
+    prefs["themeId"] = effective["themeId"].clone();
+    json_save(&scheme, &next)?;
+    if let Err(error) = json_save(&preferences, &prefs) {
+        json_save(&scheme, &current_scheme)?;
+        return Err(error);
+    }
+    fs::remove_dir_all(&latest.1)?;
+    emit(&json!({"committed":true,"preferences":prefs,"restored":latest.1}))?;
     Ok(0)
 }
 

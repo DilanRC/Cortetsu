@@ -58,7 +58,7 @@ SUPER+I
 | Sistema | Pantalla, Sonido, Energía y batería, Atajos de teclado, Capturas y grabación |
 | Bluetooth y dispositivos | Bluetooth, Teclado y entrada |
 | Red e Internet | Wi-Fi (opens directly) |
-| Personalización | Temas, Colores, Fondo, Bottom Hub, Paneles laterales |
+| Personalización | Temas, Colores, Ventanas, Fondo, Widgets, Hub, Paneles laterales |
 | Interfaz | Lanzador, Notificaciones, Indicadores y formatos |
 | Aplicaciones y servicios | Automatización, Clima |
 | Accesibilidad | Movimiento y contraste (opens directly) |
@@ -276,3 +276,35 @@ el filtro de PipeWire descrito en [AUDIO_EQ.md](AUDIO_EQ.md).
 
 El editor de widgets permite **Ocultar en escritorio** y volver a mostrar
 cada widget en su mismo monitor, tamaño y posición.
+
+
+## Settings 2.0 (diciembre de 2026)
+
+**Personalización › Ventanas.** Separación entre ventanas, margen al borde,
+separación al cambiar de escritorio, grosor del borde, radio de las esquinas,
+opacidad, desenfoque (intensidad y pasadas), sombra y animaciones de
+ventanas. Se guarda en `preferences.json` (`windows`, solo lo cambiado) y
+Hyprland lo lee al cargar su config; `HyprWindowStyle` pide la recarga cuando
+la escritura llega al disco y la fila muestra el error si Hyprland no la
+acepta. «Restablecer» pide confirmación. Ver
+[ADR-009](architecture/adr-009-hyprland-reads-shell-preferences.md).
+
+**Accesibilidad › Duración de las animaciones.** ×0,5 a ×2 sobre todos los
+tokens de movimiento y sobre las animaciones de Hyprland. «Reducir
+movimiento» sigue ganando y ahora también apaga las de ventanas.
+
+**Perfiles y recuperación.** El perfil visual incluye ventanas y duración de
+animaciones. «Deshacer la última importación» repone el tema y los ajustes
+visuales del respaldo que cada importación guarda en
+`$XDG_STATE_HOME/cortetsu/theme-backups/`, conserva lo demás y consume ese
+respaldo, así que repetirlo retrocede una importación más.
+
+| Prueba | Qué demuestra |
+| --- | --- |
+| `scripts/features/test-cortetsu-window-style.py` | El `hyprland.lua` real, con `hl` simulado, aplica, recorta e ignora valores como la UI; escala las animaciones; un JSON roto avisa |
+| `windowStyle`, `windowStyleRestore` en `test-cortetsu-settings-runtime.py` | UI → preferencia → una recarga de Hyprland por cambio → restauración en un proceso nuevo sin recargar |
+| `visual_profile_carries_window_look_and_last_import_can_be_undone` en `desktop-runtime-rs/tests/theme_sync.rs` | Exportar, importar, deshacer y rechazar perfiles inválidos |
+| `test_motion_scale_multiplies_every_duration` en `tst_MotionTokens.qml` | La escala multiplica cada duración y «Reducir movimiento» gana |
+
+La matriz frente a end-4, Caelestia y Nebula está en
+[roadmap/settings-2.0/MATRIZ_COMPARATIVA.md](roadmap/settings-2.0/MATRIZ_COMPARATIVA.md).

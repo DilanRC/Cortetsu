@@ -286,7 +286,7 @@ fn outputs(repo: &Path, v: &Value) -> Result<Vec<(PathBuf, String)>> {
                 ("color", value.to_owned())
             };
             let expr = if name.starts_with("motion") || name.ends_with("MotionMs") {
-                format!("reducedMotion ? 0 : token(\"{name}\", Defaults.{name})")
+                format!("reducedMotion ? 0 : token(\"{name}\", Defaults.{name}) * motionScale")
             } else {
                 format!("token(\"{name}\", {expr})")
             };

@@ -41,13 +41,15 @@ Singleton {
     }
 
     function profile(operation: string, path: string): void {
-        if (busy || !["import", "export"].includes(operation)) return;
+        if (busy || !["import", "export", "restore-last"].includes(operation)) return;
         if (CortetsuConfig.saveState === "pending" || CortetsuConfig.saveState === "saving") {
             error = qsTr("Espera a que se guarden los ajustes antes de gestionar perfiles");
             return;
         }
         cancelPreview();
-        action.command = ["cortetsu-scheme", "profile", operation, path];
+        action.command = operation === "restore-last"
+            ? ["cortetsu-scheme", "profile", operation]
+            : ["cortetsu-scheme", "profile", operation, path];
         action.running = true;
     }
 
@@ -216,10 +218,15 @@ Singleton {
                     CortetsuConfig.save();
                 }
                 root.notice = result.reset ? qsTr("Tema restaurado. Respaldo: %1").arg(result.backup)
+                    : result.restored ? qsTr("Se deshizo la última importación")
                     : result.path ? qsTr("Perfil exportado: %1").arg(result.path)
                     : result.backup ? qsTr("Perfil importado. Respaldo: %1").arg(result.backup) : "";
                 root.error = result.projectionError || "";
-            } catch (_) { root.error = actionError.text.trim() || qsTr("No se pudo confirmar el cambio de paleta"); }
+            } catch (_) {
+                const reason = actionError.text.trim();
+                root.error = reason.includes("no import backup") ? qsTr("No hay ninguna importación que deshacer")
+                    : reason || qsTr("No se pudo confirmar el cambio de paleta");
+            }
         }
     }
     Process {

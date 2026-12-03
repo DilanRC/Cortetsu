@@ -35,6 +35,7 @@ TestCase {
 
     function cleanup() {
         CortetsuDesign.reducedMotion = false;
+        CortetsuDesign.motionScale = 1;
         CortetsuDesign.scheme = ({});
         CortetsuDesign.tooltipWarmUntil = 0;
     }
@@ -70,6 +71,18 @@ TestCase {
         compare(CortetsuDesign.tooltipDelayMs, delay);
         CortetsuDesign.reducedMotion = false;
         compare(CortetsuDesign.motionFastMs, 120);
+    }
+
+    function test_motion_scale_multiplies_every_duration() {
+        const names = ["motionFastMs", "motionStandardMs", "motionDrawerMs", "motionSummonMs", "wallUtilityPanelMotionMs"];
+        const base = names.map(name => CortetsuDesign[name]);
+        CortetsuDesign.motionScale = 2;
+        names.forEach((name, i) => compare(CortetsuDesign[name], base[i] * 2, name));
+        CortetsuDesign.motionScale = 0.5;
+        names.forEach((name, i) => compare(CortetsuDesign[name], base[i] * 0.5, name));
+        // Reduced motion still wins over any scale.
+        CortetsuDesign.reducedMotion = true;
+        names.forEach(name => compare(CortetsuDesign[name], 0, name));
     }
 
     function test_indicator_reaches_three_to_one() {

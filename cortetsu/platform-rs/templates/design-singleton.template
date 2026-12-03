@@ -28,6 +28,9 @@ QtObject {
     // Settings > Appearance > Reduced motion. Every motion*Ms token reads 0
     // while it is on; opacity and position still change, only instantly.
     property bool reducedMotion: false
+    // Settings > Accessibility > Animation duration. Multiplies every
+    // motion*Ms token: 0.5 halves each animation, 2 doubles it.
+    property real motionScale: 1
 
     // While a tooltip is open, and for a short moment after it closes,
     // the next one opens without its delay. CortetsuTooltip owns it.

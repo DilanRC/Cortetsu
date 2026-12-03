@@ -300,6 +300,96 @@ fn visual_profile_export_import_preserves_unrelated_preferences() {
 }
 
 #[test]
+fn visual_profile_carries_window_look_and_last_import_can_be_undone() {
+    let home = TempDir::new().unwrap();
+    payload(command(&home, "cortetsu-scheme", &["theme", "washi"]));
+    let config = home.path().join("config/cortetsu/preferences.json");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+    fs::write(
+        &config,
+        r#"{"themeId":"washi","motionScale":1.5,"windows":{"rounding":4,"blurEnabled":false},"terminalCommand":["kitty"]}"#,
+    )
+    .unwrap();
+    let profile = home.path().join("visual.json");
+    payload(command(
+        &home,
+        "cortetsu-scheme",
+        &["profile", "export", profile.to_str().unwrap()],
+    ));
+    let exported: Value = serde_json::from_slice(&fs::read(&profile).unwrap()).unwrap();
+    assert_eq!(exported["preferences"]["motionScale"], 1.5);
+    assert_eq!(
+        exported["preferences"]["windows"],
+        json!({"rounding":4,"blurEnabled":false})
+    );
+
+    payload(command(&home, "cortetsu-scheme", &["theme", "kurogane"]));
+    let before = r#"{"themeId":"kurogane","motionScale":0.5,"terminalCommand":["custom"]}"#;
+    fs::write(&config, before).unwrap();
+    payload(command(
+        &home,
+        "cortetsu-scheme",
+        &["profile", "import", profile.to_str().unwrap()],
+    ));
+    let prefs: Value = serde_json::from_slice(&fs::read(&config).unwrap()).unwrap();
+    assert_eq!(prefs["motionScale"], 1.5);
+    assert_eq!(prefs["windows"]["rounding"], 4);
+
+    // A change made after the import, outside the visual keys, survives
+    // the undo; the visual keys and the theme go back.
+    let mut later = prefs.clone();
+    later["terminalCommand"] = json!(["later"]);
+    fs::write(&config, serde_json::to_vec(&later).unwrap()).unwrap();
+    let undone = payload(command(&home, "cortetsu-scheme", &["profile", "restore-last"]));
+    assert_eq!(undone["committed"], true);
+    let prefs: Value = serde_json::from_slice(&fs::read(&config).unwrap()).unwrap();
+    assert_eq!(prefs["motionScale"], 0.5);
+    assert!(prefs.get("windows").is_none());
+    assert_eq!(prefs["terminalCommand"], json!(["later"]));
+    assert_eq!(
+        payload(command(&home, "cortetsu-scheme", &["effective"]))["themeId"],
+        "kurogane"
+    );
+    // The backup was used up: nothing left to restore.
+    assert!(
+        !command(&home, "cortetsu-scheme", &["profile", "restore-last"])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+
+    let mut bad = exported.clone();
+    bad["preferences"]["windows"] = json!({"rounding":"round"});
+    fs::write(&profile, serde_json::to_vec(&bad).unwrap()).unwrap();
+    assert!(
+        !command(
+            &home,
+            "cortetsu-scheme",
+            &["profile", "import", profile.to_str().unwrap()]
+        )
+        .output()
+        .unwrap()
+        .status
+        .success()
+    );
+    bad["preferences"]["windows"] = json!({});
+    bad["preferences"]["motionScale"] = json!(9);
+    fs::write(&profile, serde_json::to_vec(&bad).unwrap()).unwrap();
+    assert!(
+        !command(
+            &home,
+            "cortetsu-scheme",
+            &["profile", "import", profile.to_str().unwrap()]
+        )
+        .output()
+        .unwrap()
+        .status
+        .success()
+    );
+}
+
+#[test]
 fn invalid_visual_profiles_and_preferences_fail_closed() {
     let home = TempDir::new().unwrap();
     let profile = home.path().join("profile.json");

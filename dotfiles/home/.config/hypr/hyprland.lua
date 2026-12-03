@@ -92,6 +92,61 @@ for name, chords in pairs(keybind_edits.variables or {}) do
     end
 end
 
+-- Window look and motion chosen in Ajustes (preferences.json, owned by the
+-- shell). Only known keys within the same limits as WindowStyle.js are
+-- applied; an unreadable file leaves variables.lua as it is, with a notice.
+do
+    local config_home = os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")
+    local f = io.open(config_home .. "/cortetsu/preferences.json", "r")
+    if f then
+        local raw = f:read("*a")
+        f:close()
+        local ok, prefs = pcall(require("utils.json").decode, raw)
+        if not ok or type(prefs) ~= "table" then
+            hl.exec_cmd("notify-send -a Cortetsu 'Ventanas' 'preferences.json no es válido; se usa el aspecto por defecto'")
+            prefs = {}
+        end
+        local function clamp(value, low, high, step)
+            if type(value) ~= "number" or value ~= value then
+                return nil
+            end
+            value = math.floor(value / step + 0.5) * step
+            return math.max(low, math.min(high, value))
+        end
+        local numbers = {
+            gapsIn         = { "windowGapsIn", 0, 40, 1 },
+            gapsOut        = { "windowGapsOut", 0, 60, 1 },
+            gapsWorkspaces = { "workspaceGaps", 0, 100, 1 },
+            borderSize     = { "windowBorderSize", 0, 6, 1 },
+            rounding       = { "windowRounding", 0, 30, 1 },
+            opacity        = { "windowOpacity", 0.6, 1, 0.01 },
+            blurSize       = { "blurSize", 1, 20, 1 },
+            blurPasses     = { "blurPasses", 1, 4, 1 },
+        }
+        local switches = {
+            blurEnabled       = "blurEnabled",
+            shadowEnabled     = "shadowEnabled",
+            animationsEnabled = "animationsEnabled",
+        }
+        local windows = type(prefs.windows) == "table" and prefs.windows or {}
+        for key, spec in pairs(numbers) do
+            local value = clamp(windows[key], spec[2], spec[3], spec[4])
+            if value ~= nil then
+                vars[spec[1]] = value
+            end
+        end
+        for key, name in pairs(switches) do
+            if type(windows[key]) == "boolean" then
+                vars[name] = windows[key]
+            end
+        end
+        if prefs.reducedMotion == true then
+            vars.animationsEnabled = false
+        end
+        vars.animationScale = clamp(prefs.motionScale, 0.5, 2, 0.05) or 1
+    end
+end
+
 -- Required modules must fail loudly. Silently skipping one of these can
 -- remove entire groups of Hyprland configuration/keybinds after reload.
 local required_modules = {
