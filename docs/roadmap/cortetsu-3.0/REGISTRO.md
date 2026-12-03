@@ -8,7 +8,7 @@ Un estado solo sube con la evidencia que cita. Lo que no se probó se dice.
 | Fase | Estado |
 | --- | --- |
 | 0 Línea base y mapa de propiedad | DONE_WITH_CONCERNS |
-| 1 Biblioteca Premium sobria y marca | IN_PROGRESS |
+| 1 Biblioteca Premium sobria y marca | DONE_WITH_CONCERNS (3-12: galería y divisores migrados; ver CONTINUATION.md) |
 | 2 Settings integral y Launcher | IN_PROGRESS |
 | 3 Hub multiposición | DONE_WITH_CONCERNS |
 | 4 Islas, popouts y tray | VERIFIED |
@@ -47,6 +47,7 @@ Las olas del 16-11 quedan como registro del estado en esa fecha:
 - Hecho: ADR-008; tokens `separator_alpha` y `hero_wash_alpha` en `ui.toml` con valor por tema; `CortetsuDivider`, `CortetsuHero`, `CortetsuFact`, `CortetsuTabBar`; superficie piloto: Settings → Wi-Fi.
 - Pruebas: `tests/qml/components/tst_PremiumSobria.qml` (7), `cortetsu theme check`, gate de Settings con contraste en los tres temas.
 - Pendiente: galería de la biblioteca, migrar los divisores y barras de pestañas escritos a mano en las superficies aún no rediseñadas.
+- 3-12: auditoría. La galería existe (`ComponentGallerySection.qml`); toda barra de pestañas usa `CortetsuTabBar`. Último divisor a mano (separador del menú del Launcher, opaco) migrado a `CortetsuDivider` en `e77bc94a`, instalado. Quedan a propósito la línea base del gráfico de CPU y el separador del bloqueo, que usa la tinta del cielo.
 
 #### Fase 2 - Settings integral y Launcher
 
@@ -57,6 +58,7 @@ Las olas del 16-11 quedan como registro del estado en esa fecha:
 - Fallos previos, no causados por este trabajo (fallan igual en `f47f9c0c`): `test-cortetsu-launcher-apps-runtime.py` y `test-cortetsu-launcher-mode-actions-runtime.py`; tampoco pasan `test-cortetsu-native-design-system.py` ni `test-cortetsu-button-tooltip.py`. Ninguno está en un gate.
 - Inicio (2026-11-13): las cuatro tarjetas iguales (red, Bluetooth, sonido, energía) pasan a un grupo "Estado" de filas que abren su página; una alerta se nombra en bermellón y lo normal queda en una línea. El bloque del escritorio es el `CortetsuHero` de la página.
 - Pendiente: repaso de las páginas restantes contra ADR-008, modo de exploración del Launcher (categorías, recientes).
+- 3-12: el modo de exploración ya existe (`Apps.browse`, categorías freedesktop, «Recientes» en `LauncherNav`, orden por recientes). Sigue pendiente el repaso de páginas de Ajustes contra ADR-008.
 
 #### Fase 3 - Hub multiposición
 
