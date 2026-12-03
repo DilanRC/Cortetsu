@@ -348,10 +348,7 @@ GridView {
             onTriggered: appProperties.open()
         }
         MenuSeparator {
-            contentItem: Rectangle {
-                implicitHeight: 1
-                color: CortetsuDesign.colorOutlineVariant
-            }
+            contentItem: Components.CortetsuDivider {}
         }
         Components.CortetsuMenuItem {
             text: appMenu.backend === "shortcut" ? qsTr("Eliminar acceso directo…")
