@@ -11,8 +11,12 @@ Item {
     property bool recordingActive: false
     property bool dndActive: false
     property bool idleInhibited: false
+    // An application is listening to a microphone. Read from the audio
+    // service here rather than threaded through the Hub: it is the same
+    // fact on every screen.
+    readonly property bool microphoneActive: CortetsuAudio.microphoneInUse
 
-    readonly property bool hasStatus: recordingActive || dndActive || idleInhibited
+    readonly property bool hasStatus: recordingActive || microphoneActive || dndActive || idleInhibited
     // In a lateral Hub the states stack and show their glyph only; the
     // tooltip still names each one.
     property bool vertical: false
@@ -88,7 +92,27 @@ Item {
             }
 
             StatusPillDivider {
-                visible: root.recordingActive && (root.dndActive || root.idleInhibited)
+                visible: root.recordingActive && (root.microphoneActive || root.dndActive || root.idleInhibited)
+            }
+
+            // Privacy first: who has the microphone, in vermilion like REC.
+            // A press mutes it (or gives it back) without hunting for the
+            // slider; the apps keep their stream.
+            StatusPillItem {
+                objectName: "statusMicrophone"
+                visible: root.microphoneActive
+                icon: CortetsuAudio.sourceMuted ? "mic_off" : "mic"
+                label: CortetsuAudio.sourceMuted ? qsTr("MUDO") : qsTr("MIC")
+                tooltip: CortetsuAudio.sourceMuted
+                    ? qsTr("Micrófono silenciado; lo pide: %1. Pulsa para reactivarlo").arg(CortetsuAudio.microphoneUserNames)
+                    : qsTr("Micrófono en uso: %1. Pulsa para silenciarlo").arg(CortetsuAudio.microphoneUserNames)
+                iconColor: CortetsuAudio.sourceMuted ? CortetsuDesign.colorMuted : CortetsuDesign.colorVermillion
+                textColor: CortetsuAudio.sourceMuted ? CortetsuDesign.colorMuted : CortetsuDesign.colorVermillion
+                onClicked: CortetsuAudio.toggleSourceMuted()
+            }
+
+            StatusPillDivider {
+                visible: root.microphoneActive && (root.dndActive || root.idleInhibited)
             }
 
             StatusPillItem {

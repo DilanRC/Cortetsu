@@ -17,7 +17,17 @@ Singleton {
     readonly property real sourceVolume: source?.audio?.volume ?? 0
     property list<var> sinks: []
     property list<var> sources: []
-    property list<var> streams: []
+    // Applications playing audio. Capture streams are kept apart: a
+    // recording app is not a playback channel for the mixer.
+    property list<var> audioStreams: []
+    readonly property var streams: audioStreams.filter(node => !root.isCapture(node))
+    readonly property var captureStreams: audioStreams.filter(node => root.isCapture(node))
+    // Who is listening to a microphone right now. A capture of a sink's
+    // monitor (CAVA, a screen recorder taking desktop audio) is not the mic.
+    readonly property var microphoneUsers: captureStreams.filter(node =>
+        node?.properties?.["stream.capture.sink"] !== "true")
+    readonly property bool microphoneInUse: microphoneUsers.length > 0
+    readonly property string microphoneUserNames: Array.from(new Set(microphoneUsers.map(node => getStreamName(node)))).join(", ")
     readonly property var cava: CortetsuSpectrum
     readonly property QtObject beatTracker: QtObject { property real bpm: 60 }
 
@@ -42,6 +52,7 @@ Singleton {
         source.audio.muted = false;
         source.audio.volume = Math.max(0, Math.min(CortetsuConfig.maxVolume, value));
     }
+    function toggleSourceMuted(): void { if (source?.ready && source.audio) source.audio.muted = !source.audio.muted; }
     function incrementSourceVolume(amount: real): void { setSourceVolume(sourceVolume + (amount || CortetsuConfig.audioIncrement)); }
     function decrementSourceVolume(amount: real): void { setSourceVolume(sourceVolume - (amount || CortetsuConfig.audioIncrement)); }
     function setAudioSink(node): void { Pipewire.preferredDefaultAudioSink = node; }
@@ -51,6 +62,9 @@ Singleton {
     function getStreamVolume(node): real { return node?.audio?.volume ?? 0; }
     function getStreamMuted(node): bool { return !!node?.audio?.muted; }
     function getStreamName(node): string { return node?.properties?.["application.name"] || node?.description || node?.name || qsTr("Aplicación desconocida"); }
+    // isSink does not tell a capture stream from a playback one (both
+    // report false); the PipeWire media class does.
+    function isCapture(node): bool { return node?.properties?.["media.class"] === "Stream/Input/Audio"; }
     function refreshNodes(): void {
         const nextSinks = [], nextSources = [], nextStreams = [];
         for (const node of Pipewire.nodes.values) {
@@ -59,12 +73,12 @@ Singleton {
                 else if (node.audio) nextSources.push(node);
             } else if (node.audio) nextStreams.push(node);
         }
-        sinks = nextSinks; sources = nextSources; streams = nextStreams;
+        sinks = nextSinks; sources = nextSources; audioStreams = nextStreams;
     }
     Component.onCompleted: refreshNodes()
     Connections { target: Pipewire.nodes; function onValuesChanged(): void { root.refreshNodes(); } }
 
     PwObjectTracker {
-        objects: [root.sink, root.source, ...root.sinks, ...root.sources, ...root.streams].filter(node => node)
+        objects: [root.sink, root.source, ...root.sinks, ...root.sources, ...root.audioStreams].filter(node => node)
     }
 }
