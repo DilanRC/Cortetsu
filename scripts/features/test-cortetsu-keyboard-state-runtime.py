@@ -111,6 +111,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-keyboard-state-") as temporary
     shutil.copy(ROOT / "modules/CortetsuConfig.qml", folder / "modules/CortetsuConfig.qml")
     shutil.copy(ROOT / "modules/ThemePreferences.js", folder / "modules/ThemePreferences.js")
     shutil.copy(ROOT / "modules/HubAnchor.js", folder / "modules/HubAnchor.js")
+    shutil.copy(ROOT / "modules/WindowStyle.js", folder / "modules/WindowStyle.js")
     (folder / "modules/desktop").mkdir(parents=True, exist_ok=True)
     shutil.copy(ROOT / "modules/desktop/DesktopLayout.js", folder / "modules/desktop/DesktopLayout.js")
     (folder / "theme").mkdir()

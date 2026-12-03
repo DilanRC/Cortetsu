@@ -105,9 +105,9 @@ Item {
     required property int notificationCount
     required property bool sidebarActive
     required property bool recordingActive
-    required property bool microphoneActive
-    required property bool microphoneMuted
-    required property string microphoneUsers
+    property bool microphoneActive: false
+    property bool microphoneMuted: false
+    property string microphoneUsers: ""
     required property bool dndActive
     required property bool idleInhibited
     required property date now

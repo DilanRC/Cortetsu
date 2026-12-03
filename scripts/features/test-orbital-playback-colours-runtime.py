@@ -53,6 +53,8 @@ Singleton {
     property var messages: []
     function output(monitor: string): var { return outputs[monitor] || {}; }
     function ensure(): void {}
+    function retainLibrary(): void {}
+    function releaseLibrary(): void {}
     function inspect(location: string): void {}
     function apply(monitor: string, selection: var): bool { return true; }
     function send(message: var): bool { messages = messages.concat([message]); return true; }
