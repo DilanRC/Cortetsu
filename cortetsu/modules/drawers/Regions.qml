@@ -22,19 +22,25 @@ Region {
     height: HoverEdges.dragRegionHeight(win.height, clampedThickness, win.dragMaskPadding)
     intersection: Intersection.Xor
 
-    R {
+    RegionCutout {
+        originX: root.bar.implicitWidth
+        originY: root.borderThickness
         panel: root.panels.dashboard
         y: 0
         height: (panel?.height ?? 0) * (1 - (root.panels.dashboard?.offsetScale ?? 1)) + root.borderThickness
     }
 
-    R {
+    RegionCutout {
+        originX: root.bar.implicitWidth
+        originY: root.borderThickness
         panel: root.panels.launcher
         y: root.win.height - height - (panel?.dockOffset ?? 0)
         height: (panel?.height ?? 0) * (1 - (root.panels.launcher?.offsetScale ?? 1)) + root.borderThickness
     }
 
-    R {
+    RegionCutout {
+        originX: root.bar.implicitWidth
+        originY: root.borderThickness
         id: sessionRegion
         panel: root.panels.sessionWrapper
         x: root.win.width - width
@@ -43,44 +49,42 @@ Region {
 
     // Wherever the center opened (out of the Hub's system island), only
     // while it is shown.
-    R {
+    RegionCutout {
+        originX: root.bar.implicitWidth
+        originY: root.borderThickness
         id: sidebarRegion
         panel: root.panels.sidebar
         width: (root.panels.sidebar?.offsetScale ?? 1) < 1 ? (panel?.width ?? 0) : 0
     }
 
-    R {
+    RegionCutout {
+        originX: root.bar.implicitWidth
+        originY: root.borderThickness
         panel: root.panels.osdWrapper
         x: root.win.width - width
         width: root.panels.osd?.compactVisible ? 0
             : (panel?.width ?? 0) * (1 - (root.panels.osd?.offsetScale ?? 1)) + root.borderThickness + sessionRegion.width
     }
 
-    R {
+    RegionCutout {
+        originX: root.bar.implicitWidth
+        originY: root.borderThickness
         panel: root.panels.notifications
         y: 0
         height: (panel?.height ?? 0) + root.borderThickness
     }
 
-    R {
+    RegionCutout {
+        originX: root.bar.implicitWidth
+        originY: root.borderThickness
         panel: root.panels.utilities
         height: (panel?.height ?? 0) * (1 - (root.panels.utilities?.offsetScale ?? 1)) + root.borderThickness
     }
 
-    R {
+    RegionCutout {
+        originX: root.bar.implicitWidth
+        originY: root.borderThickness
         panel: root.panels.popoutsWrapper
         width: (panel?.width ?? 0) * (1 - (root.panels.popoutsWrapper?.offsetScale ?? 1))
-    }
-
-    component R: Region {
-        // Panel aliases become null briefly while the drawer graph is being
-        // constructed or torn down. An empty subtracting region is correct
-        // during that interval and avoids invalid mask geometry.
-        property Item panel: null
-        x: (panel?.x ?? 0) + root.bar.implicitWidth
-        y: (panel?.y ?? 0) + root.borderThickness
-        width: panel?.width ?? 0
-        height: panel?.height ?? 0
-        intersection: Intersection.Subtract
     }
 }
