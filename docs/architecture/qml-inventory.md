@@ -7,9 +7,10 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | Clase | Archivos |
 | --- | --- |
 | compat/upstream | 7 |
+| dead | 1 |
 | generated | 1 |
 | harness/test | 66 |
-| owned-first-party | 356 |
+| owned-first-party | 390 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,94 +20,97 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `SecretPromptFixture.qml` | harness/test | (raíz) | 148 | 0 | - | - | - | 1 |
 | `StartupPageFixture.qml` | harness/test | (raíz) | 54 | 0 | - | - | deshabilitado | 0 |
 | `WallpaperFirstSelectFixture.qml` | harness/test | (raíz) | 100 | 0 | - | - | - | 1 |
-| `base/modules/bar/popouts/Content.qml` | compat/upstream | base | 252 | 23 | CortetsuTokens | - | movimiento | 73 |
+| `base/modules/bar/popouts/Content.qml` | compat/upstream | base | 252 | 25 | CortetsuTokens | - | movimiento | 74 |
 | `base/modules/bar/popouts/PopoutState.qml` | compat/upstream | base | 20 | 5 | - | - | - | 4 |
 | `base/modules/bar/popouts/kblayout/KbLayoutModel.qml` | compat/upstream | base | 221 | 1 | - | - | - | 0 |
-| `base/modules/lock/Pam.qml` | compat/upstream | base | 308 | 3 | - | - | deshabilitado | 6 |
-| `base/services/VPN.qml` | compat/upstream | base | 961 | 1 | CortetsuToaster | - | - | 8 |
+| `base/modules/lock/Pam.qml` | compat/upstream | base | 308 | 3 | - | - | deshabilitado | 5 |
+| `base/services/VPN.qml` | compat/upstream | base | 961 | 1 | CortetsuToaster | - | - | 7 |
 | `base/utils/Searcher.qml` | compat/upstream | base | 56 | 3 | - | - | - | 1 |
 | `base/utils/Strings.qml` | compat/upstream | base | 27 | 3 | - | - | - | 2 |
 | `components/Anim.qml` | owned-first-party | components | 14 | 1 | - | - | movimiento | 2 |
 | `components/CortetsuActionRow.qml` | owned-first-party | components | 159 | 1 | - | teclado, ratón | deshabilitado, movimiento | 5 |
-| `components/CortetsuActionTile.qml` | owned-first-party | components | 147 | 2 | - | teclado, ratón | deshabilitado, movimiento | 10 |
+| `components/CortetsuActionTile.qml` | owned-first-party | components | 194 | 2 | - | teclado, ratón | deshabilitado, movimiento | 10 |
 | `components/CortetsuBrushStroke.qml` | owned-first-party | components | 30 | 5 | - | - | - | 1 |
-| `components/CortetsuButton.qml` | owned-first-party | components | 132 | 60 | - | teclado, ratón | deshabilitado, movimiento | 20 |
+| `components/CortetsuButton.qml` | owned-first-party | components | 135 | 71 | - | teclado, ratón | deshabilitado, movimiento | 20 |
 | `components/CortetsuChoiceCard.qml` | owned-first-party | components | 152 | 1 | - | teclado, ratón | deshabilitado, movimiento | 4 |
-| `components/CortetsuDivider.qml` | owned-first-party | components | 15 | 14 | - | - | - | 2 |
+| `components/CortetsuContextMenu.qml` | owned-first-party | components | 75 | 2 | - | - | movimiento | 0 |
+| `components/CortetsuDivider.qml` | owned-first-party | components | 15 | 15 | - | - | - | 2 |
 | `components/CortetsuEnso.qml` | owned-first-party | components | 75 | 1 | - | - | movimiento | 0 |
-| `components/CortetsuEvolvingMark.qml` | owned-first-party | components | 131 | 8 | - | - | deshabilitado, movimiento | 13 |
-| `components/CortetsuFact.qml` | owned-first-party | components | 58 | 3 | - | - | - | 2 |
+| `components/CortetsuEvolvingMark.qml` | owned-first-party | components | 131 | 10 | - | - | deshabilitado, movimiento | 13 |
+| `components/CortetsuFact.qml` | owned-first-party | components | 58 | 3 | - | - | - | 3 |
 | `components/CortetsuGrain.qml` | owned-first-party | components | 39 | 3 | - | - | deshabilitado | 2 |
 | `components/CortetsuHanko.qml` | owned-first-party | components | 58 | 3 | - | - | movimiento | 1 |
-| `components/CortetsuHero.qml` | owned-first-party | components | 53 | 3 | - | - | - | 2 |
-| `components/CortetsuIcon.qml` | owned-first-party | components | 34 | 76 | - | - | deshabilitado, movimiento | 8 |
+| `components/CortetsuHero.qml` | owned-first-party | components | 53 | 4 | - | - | - | 2 |
+| `components/CortetsuIcon.qml` | owned-first-party | components | 34 | 89 | - | - | deshabilitado, movimiento | 7 |
 | `components/CortetsuIconBadge.qml` | owned-first-party | components | 26 | 6 | - | - | - | 3 |
-| `components/CortetsuInkPanel.qml` | owned-first-party | components | 196 | 14 | - | - | - | 5 |
+| `components/CortetsuInkPanel.qml` | owned-first-party | components | 215 | 16 | - | - | - | 7 |
 | `components/CortetsuInkWell.qml` | owned-first-party | components | 13 | 2 | - | - | - | 1 |
-| `components/CortetsuListRow.qml` | owned-first-party | components | 162 | 11 | - | teclado, ratón | deshabilitado, movimiento | 12 |
+| `components/CortetsuListRow.qml` | owned-first-party | components | 162 | 14 | - | teclado, ratón | deshabilitado, movimiento | 12 |
+| `components/CortetsuMenuItem.qml` | owned-first-party | components | 52 | 2 | - | - | movimiento | 0 |
 | `components/CortetsuPopupSurface.qml` | owned-first-party | components | 30 | 15 | - | - | - | 8 |
-| `components/CortetsuProgressBar.qml` | owned-first-party | components | 46 | 9 | - | - | movimiento | 7 |
-| `components/CortetsuRoundedImage.qml` | owned-first-party | components | 38 | 3 | - | - | deshabilitado | 0 |
-| `components/CortetsuSectionHeader.qml` | owned-first-party | components | 30 | 9 | - | - | - | 2 |
-| `components/CortetsuSlider.qml` | owned-first-party | components | 190 | 3 | - | teclado, ratón | deshabilitado, movimiento | 12 |
+| `components/CortetsuProgressBar.qml` | owned-first-party | components | 46 | 11 | - | - | movimiento | 7 |
+| `components/CortetsuRingGauge.qml` | owned-first-party | components | 64 | 3 | - | - | - | 0 |
+| `components/CortetsuRoundedImage.qml` | owned-first-party | components | 40 | 9 | - | - | deshabilitado | 0 |
+| `components/CortetsuSectionHeader.qml` | owned-first-party | components | 30 | 13 | - | - | - | 2 |
+| `components/CortetsuSlider.qml` | owned-first-party | components | 197 | 4 | - | teclado, ratón | deshabilitado, movimiento | 12 |
 | `components/CortetsuStateLayer.qml` | owned-first-party | components | 46 | 5 | - | ratón | deshabilitado, movimiento | 4 |
-| `components/CortetsuStateMessage.qml` | owned-first-party | components | 60 | 26 | - | - | movimiento | 5 |
-| `components/CortetsuSurface.qml` | owned-first-party | components | 50 | 52 | - | - | deshabilitado, movimiento | 16 |
-| `components/CortetsuTab.qml` | owned-first-party | components | 114 | 4 | - | teclado, ratón | deshabilitado, movimiento | 5 |
-| `components/CortetsuTabBar.qml` | owned-first-party | components | 73 | 6 | - | teclado | - | 2 |
-| `components/CortetsuText.qml` | owned-first-party | components | 38 | 116 | - | - | deshabilitado, movimiento | 8 |
-| `components/CortetsuToggle.qml` | owned-first-party | components | 110 | 10 | - | teclado, ratón | deshabilitado, movimiento | 8 |
+| `components/CortetsuStateMessage.qml` | owned-first-party | components | 60 | 28 | - | - | movimiento | 5 |
+| `components/CortetsuSurface.qml` | owned-first-party | components | 50 | 55 | - | - | deshabilitado, movimiento | 14 |
+| `components/CortetsuTab.qml` | owned-first-party | components | 115 | 4 | - | teclado, ratón | deshabilitado, movimiento | 5 |
+| `components/CortetsuTabBar.qml` | owned-first-party | components | 77 | 7 | - | teclado | - | 2 |
+| `components/CortetsuText.qml` | owned-first-party | components | 38 | 135 | - | - | deshabilitado, movimiento | 8 |
+| `components/CortetsuToggle.qml` | owned-first-party | components | 114 | 11 | - | teclado, ratón | deshabilitado, movimiento | 8 |
 | `components/CortetsuTooltip.qml` | owned-first-party | components | 151 | 11 | - | - | movimiento | 7 |
-| `components/ScreenState.qml` | owned-first-party | components | 51 | 5 | - | - | - | 19 |
+| `components/ScreenState.qml` | owned-first-party | components | 54 | 5 | - | - | - | 20 |
 | `components/containers/CortetsuPopupHost.qml` | owned-first-party | components | 73 | 1 | - | teclado, ratón | deshabilitado, movimiento | 2 |
 | `components/containers/StyledWindow.qml` | owned-first-party | components | 9 | 10 | - | - | - | 8 |
 | `components/controls/CustomMouseArea.qml` | owned-first-party | components | 16 | 1 | - | ratón | - | 0 |
 | `components/misc/CustomShortcut.qml` | owned-first-party | components | 8 | 3 | - | - | - | 5 |
-| `modules/BatteryMonitor.qml` | owned-first-party | modules | 65 | 1 | CortetsuPower, CortetsuSession | - | - | 8 |
-| `modules/BottomHub.qml` | owned-first-party | modules | 1187 | 10 | Apps, Connectivity, CortetsuPower, Time | - | deshabilitado | 58 |
+| `modules/BatteryMonitor.qml` | owned-first-party | modules | 65 | 1 | CortetsuPower, CortetsuSession | - | - | 6 |
+| `modules/BottomHub.qml` | owned-first-party | modules | 1222 | 11 | Apps, Connectivity, CortetsuPower, Time | - | deshabilitado | 56 |
 | `modules/CalendarController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 2 |
 | `modules/CheatsheetController.qml` | owned-first-party | modules | 11 | 1 | - | - | - | 1 |
 | `modules/ClipboardController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 2 |
 | `modules/CortetsuAnim.qml` | owned-first-party | modules | 23 | 2 | - | - | movimiento | 1 |
-| `modules/CortetsuAppRail.qml` | owned-first-party | modules | 256 | 1 | - | teclado, ratón | deshabilitado, movimiento | 15 |
-| `modules/CortetsuAudio.qml` | owned-first-party | modules | 71 | 9 | - | - | - | 12 |
+| `modules/CortetsuAppRail.qml` | owned-first-party | modules | 257 | 1 | - | teclado, ratón | deshabilitado, movimiento | 15 |
+| `modules/CortetsuAudio.qml` | owned-first-party | modules | 85 | 8 | - | - | - | 11 |
 | `modules/CortetsuBottomHubHoverTarget.qml` | owned-first-party | modules | 21 | 2 | - | ratón | deshabilitado | 1 |
-| `modules/CortetsuBottomHubView.qml` | owned-first-party | modules | 338 | 2 | - | - | deshabilitado, movimiento | 10 |
+| `modules/CortetsuBottomHubView.qml` | owned-first-party | modules | 402 | 2 | - | - | deshabilitado, movimiento | 10 |
 | `modules/CortetsuBottomHubVisibility.qml` | owned-first-party | modules | 73 | 1 | - | - | - | 1 |
-| `modules/CortetsuConfig.qml` | owned-first-party | modules | 941 | 88 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 57 |
+| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1192 | 110 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 64 |
 | `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 132 | 1 | - | - | - | 5 |
-| `modules/CortetsuHypr.qml` | owned-first-party | modules | 376 | 28 | CortetsuToaster | - | - | 17 |
-| `modules/CortetsuIcon.qml` | owned-first-party | modules | 7 | 75 | - | - | - | 8 |
+| `modules/CortetsuHypr.qml` | owned-first-party | modules | 384 | 32 | CortetsuToaster | - | - | 17 |
+| `modules/CortetsuIcon.qml` | owned-first-party | modules | 7 | 88 | - | - | - | 7 |
 | `modules/CortetsuIdleInhibitor.qml` | owned-first-party | modules | 42 | 5 | - | - | deshabilitado | 10 |
 | `modules/CortetsuIsland.qml` | owned-first-party | modules | 118 | 4 | - | ratón | movimiento | 7 |
 | `modules/CortetsuMask.qml` | owned-first-party | modules | 8 | 3 | - | - | - | 2 |
 | `modules/CortetsuModeSegment.qml` | owned-first-party | modules | 77 | 1 | - | ratón | - | 11 |
-| `modules/CortetsuNetwork.qml` | owned-first-party | modules | 16 | 6 | ConnectivityWifi | - | - | 11 |
+| `modules/CortetsuNetwork.qml` | owned-first-party | modules | 16 | 7 | ConnectivityWifi | - | - | 12 |
 | `modules/CortetsuNotifications.qml` | owned-first-party | modules | 148 | 8 | - | - | deshabilitado | 11 |
 | `modules/CortetsuOverlayConfig.qml` | owned-first-party | modules | 38 | 3 | - | - | deshabilitado | 2 |
 | `modules/CortetsuPolicyBridge.qml` | owned-first-party | modules | 345 | 1 | - | - | deshabilitado | 2 |
 | `modules/CortetsuRecorder.qml` | owned-first-party | modules | 109 | 6 | - | - | - | 6 |
-| `modules/CortetsuRegional.qml` | owned-first-party | modules | 88 | 11 | Weather | - | - | 6 |
+| `modules/CortetsuRegional.qml` | owned-first-party | modules | 88 | 11 | Weather | - | - | 4 |
 | `modules/CortetsuScreenState.qml` | owned-first-party | modules | 108 | 1 | - | - | - | 10 |
-| `modules/CortetsuScreens.qml` | owned-first-party | modules | 15 | 21 | - | - | - | 12 |
-| `modules/CortetsuSearchBar.qml` | owned-first-party | modules | 99 | 14 | - | teclado, ratón | movimiento | 5 |
-| `modules/CortetsuShellState.qml` | owned-first-party | modules | 80 | 38 | - | - | - | 35 |
+| `modules/CortetsuScreens.qml` | owned-first-party | modules | 15 | 22 | - | - | - | 12 |
+| `modules/CortetsuSearchBar.qml` | owned-first-party | modules | 99 | 16 | - | teclado, ratón | movimiento | 5 |
+| `modules/CortetsuShellState.qml` | owned-first-party | modules | 89 | 44 | - | - | - | 36 |
 | `modules/CortetsuShortcut.qml` | owned-first-party | modules | 8 | 7 | - | - | - | 8 |
 | `modules/CortetsuStateLayer.qml` | owned-first-party | modules | 11 | 4 | - | ratón | deshabilitado | 4 |
-| `modules/CortetsuStatusSegment.qml` | owned-first-party | modules | 323 | 1 | Time | teclado, ratón | deshabilitado | 18 |
-| `modules/CortetsuSurface.qml` | owned-first-party | modules | 51 | 52 | - | - | deshabilitado, movimiento | 16 |
-| `modules/CortetsuText.qml` | owned-first-party | modules | 28 | 116 | - | - | deshabilitado, movimiento | 8 |
-| `modules/CortetsuTraySegment.qml` | owned-first-party | modules | 192 | 1 | - | teclado, ratón | deshabilitado | 15 |
-| `modules/CortetsuWallpapers.qml` | owned-first-party | modules | 321 | 11 | CortetsuColours | - | - | 21 |
-| `modules/CortetsuWorkspaceDots.qml` | owned-first-party | modules | 158 | 1 | - | teclado, ratón | deshabilitado, movimiento | 10 |
+| `modules/CortetsuStatusSegment.qml` | owned-first-party | modules | 377 | 1 | CortetsuPower, Time | teclado, ratón | deshabilitado | 17 |
+| `modules/CortetsuSurface.qml` | owned-first-party | modules | 51 | 55 | - | - | deshabilitado, movimiento | 14 |
+| `modules/CortetsuText.qml` | owned-first-party | modules | 28 | 135 | - | - | deshabilitado, movimiento | 8 |
+| `modules/CortetsuTraySegment.qml` | owned-first-party | modules | 198 | 1 | - | teclado, ratón | deshabilitado | 15 |
+| `modules/CortetsuWallpapers.qml` | owned-first-party | modules | 321 | 12 | CortetsuColours | - | - | 21 |
+| `modules/CortetsuWorkspaceDots.qml` | owned-first-party | modules | 160 | 1 | - | teclado, ratón | deshabilitado, movimiento | 11 |
 | `modules/DashboardHost.qml` | owned-first-party | modules | 65 | 4 | - | - | deshabilitado | 9 |
 | `modules/DesktopWidgetsController.qml` | owned-first-party | modules | 11 | 1 | - | - | - | 1 |
 | `modules/DisplayController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 8 |
 | `modules/HardwareController.qml` | owned-first-party | modules | 76 | 1 | - | - | - | 7 |
 | `modules/HubButton.qml` | owned-first-party | modules | 212 | 3 | - | teclado, ratón | deshabilitado, movimiento | 13 |
 | `modules/HubEditHost.qml` | owned-first-party | modules | 48 | 1 | CortetsuToaster | - | - | 0 |
-| `modules/HubEditMode.qml` | owned-first-party | modules | 264 | 2 | - | teclado, ratón | deshabilitado, movimiento | 0 |
-| `modules/HubEditState.qml` | owned-first-party | modules | 57 | 4 | - | - | - | 0 |
+| `modules/HubEditMode.qml` | owned-first-party | modules | 272 | 2 | - | teclado, ratón | deshabilitado, movimiento | 0 |
+| `modules/HubEditState.qml` | owned-first-party | modules | 65 | 4 | - | - | - | 0 |
 | `modules/HubFlow.qml` | owned-first-party | modules | 27 | 6 | - | - | - | 0 |
 | `modules/HubGlide.qml` | owned-first-party | modules | 11 | 1 | - | - | movimiento | 0 |
 | `modules/HubLean.qml` | owned-first-party | modules | 17 | 2 | - | - | movimiento | 0 |
@@ -114,60 +118,60 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/IdleMonitors.qml` | owned-first-party | modules | 141 | 2 | CortetsuPower, CortetsuSession, Players | - | deshabilitado | 5 |
 | `modules/KeyboardsController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 0 |
 | `modules/LauncherHost.qml` | owned-first-party | modules | 141 | 2 | - | ratón | deshabilitado, movimiento | 8 |
-| `modules/OverviewController.qml` | owned-first-party | modules | 72 | 1 | - | - | - | 12 |
+| `modules/OverviewController.qml` | owned-first-party | modules | 77 | 1 | - | - | - | 12 |
 | `modules/PolkitHost.qml` | owned-first-party | modules | 83 | 1 | - | - | - | 1 |
 | `modules/RetainedSurfaceController.qml` | owned-first-party | modules | 59 | 8 | - | - | - | 11 |
 | `modules/RetainedSurfacesHost.qml` | owned-first-party | modules | 158 | 2 | - | ratón | deshabilitado | 13 |
 | `modules/SecretPromptHost.qml` | owned-first-party | modules | 194 | 1 | - | - | - | 1 |
-| `modules/ServiceLoader.qml` | owned-first-party | modules | 20 | 1 | - | - | - | 3 |
+| `modules/ServiceLoader.qml` | owned-first-party | modules | 21 | 1 | - | - | - | 1 |
 | `modules/SessionHost.qml` | owned-first-party | modules | 129 | 1 | - | - | deshabilitado | 12 |
 | `modules/SettingsHost.qml` | owned-first-party | modules | 100 | 1 | - | - | - | 5 |
 | `modules/ShellLifecycle.qml` | owned-first-party | modules | 172 | 1 | - | - | - | 3 |
-| `modules/Shortcuts.qml` | owned-first-party | modules | 112 | 1 | CortetsuToaster | - | - | 20 |
-| `modules/StatusPill.qml` | owned-first-party | modules | 221 | 1 | - | teclado, ratón | movimiento | 10 |
-| `modules/WallpaperController.qml` | owned-first-party | modules | 14 | 2 | - | - | - | 10 |
+| `modules/Shortcuts.qml` | owned-first-party | modules | 120 | 1 | CortetsuToaster | - | - | 20 |
+| `modules/StatusPill.qml` | owned-first-party | modules | 247 | 1 | - | teclado, ratón | movimiento | 10 |
+| `modules/WallpaperController.qml` | owned-first-party | modules | 14 | 5 | - | - | - | 10 |
 | `modules/areapicker/AreaPicker.qml` | owned-first-party | modules/areapicker | 258 | 3 | CortetsuToaster | - | - | 3 |
 | `modules/areapicker/Picker.qml` | owned-first-party | modules/areapicker | 270 | 1 | - | teclado, ratón | deshabilitado, movimiento | 3 |
 | `modules/areapicker/ScreenshotPreview.qml` | owned-first-party | modules/areapicker | 112 | 1 | - | ratón | deshabilitado | 2 |
-| `modules/background/Background.qml` | owned-first-party | modules/background | 61 | 2 | ShellState | - | - | 5 |
-| `modules/background/Visualiser.qml` | owned-first-party | modules/background | 58 | 1 | CortetsuSpectrum | - | movimiento | 3 |
-| `modules/background/Wallpaper.qml` | owned-first-party | modules/background | 33 | 6 | - | - | - | 25 |
-| `modules/bar/BarWrapper.qml` | owned-first-party | modules/bar | 23 | 4 | - | - | deshabilitado | 7 |
+| `modules/background/Background.qml` | owned-first-party | modules/background | 97 | 2 | Orbital, ShellState | - | - | 6 |
+| `modules/background/Visualiser.qml` | owned-first-party | modules/background | 61 | 1 | CortetsuSpectrum | - | movimiento | 2 |
+| `modules/background/Wallpaper.qml` | owned-first-party | modules/background | 33 | 11 | - | - | - | 25 |
+| `modules/bar/BarWrapper.qml` | owned-first-party | modules/bar | 23 | 4 | - | - | deshabilitado | 8 |
 | `modules/bar/popouts/ClipWrapper.qml` | owned-first-party | modules/bar/popouts | 89 | 2 | - | ratón | movimiento | 9 |
 | `modules/bar/popouts/CortetsuActiveWindowPopup.qml` | owned-first-party | modules/bar/popouts | 53 | 1 | - | ratón | - | 1 |
-| `modules/bar/popouts/CortetsuAudioPopup.qml` | owned-first-party | modules/bar/popouts | 181 | 2 | - | ratón | vacío/error, deshabilitado | 7 |
-| `modules/bar/popouts/CortetsuBatteryPopup.qml` | owned-first-party | modules/bar/popouts | 174 | 2 | CortetsuPower | - | - | 10 |
-| `modules/bar/popouts/CortetsuBluetoothPopup.qml` | owned-first-party | modules/bar/popouts | 117 | 2 | ConnectivityBluetooth | ratón | vacío/error, deshabilitado | 6 |
+| `modules/bar/popouts/CortetsuAudioPopup.qml` | owned-first-party | modules/bar/popouts | 182 | 2 | - | ratón | vacío/error, deshabilitado | 7 |
+| `modules/bar/popouts/CortetsuBatteryPopup.qml` | owned-first-party | modules/bar/popouts | 175 | 2 | CortetsuPower | - | - | 9 |
+| `modules/bar/popouts/CortetsuBluetoothPopup.qml` | owned-first-party | modules/bar/popouts | 118 | 2 | ConnectivityBluetooth | ratón | vacío/error, deshabilitado | 6 |
 | `modules/bar/popouts/CortetsuDetachedPopup.qml` | owned-first-party | modules/bar/popouts | 49 | 1 | - | ratón | - | 2 |
-| `modules/bar/popouts/CortetsuKeyboardPopup.qml` | owned-first-party | modules/bar/popouts | 53 | 2 | - | ratón | vacío/error, deshabilitado | 3 |
-| `modules/bar/popouts/CortetsuLockStatusPopup.qml` | owned-first-party | modules/bar/popouts | 49 | 2 | Hypr | - | - | 2 |
-| `modules/bar/popouts/CortetsuNetworkPopup.qml` | owned-first-party | modules/bar/popouts | 183 | 2 | Connectivity | ratón | vacío/error, deshabilitado | 6 |
-| `modules/bar/popouts/CortetsuPopoutHeader.qml` | owned-first-party | modules/bar/popouts | 59 | 7 | - | ratón | - | 1 |
-| `modules/bar/popouts/CortetsuTrayMenu.qml` | owned-first-party | modules/bar/popouts | 427 | 1 | - | teclado, ratón | deshabilitado, movimiento | 7 |
+| `modules/bar/popouts/CortetsuKeyboardPopup.qml` | owned-first-party | modules/bar/popouts | 54 | 2 | - | ratón | vacío/error, deshabilitado | 3 |
+| `modules/bar/popouts/CortetsuLockStatusPopup.qml` | owned-first-party | modules/bar/popouts | 50 | 2 | Hypr | - | - | 2 |
+| `modules/bar/popouts/CortetsuNetworkPopup.qml` | owned-first-party | modules/bar/popouts | 184 | 2 | Connectivity | ratón | vacío/error, deshabilitado | 6 |
+| `modules/bar/popouts/CortetsuPopoutHeader.qml` | owned-first-party | modules/bar/popouts | 77 | 7 | - | ratón | - | 2 |
+| `modules/bar/popouts/CortetsuTrayMenu.qml` | owned-first-party | modules/bar/popouts | 428 | 1 | - | teclado, ratón | deshabilitado, movimiento | 7 |
 | `modules/bar/popouts/CortetsuWifiPasswordPopup.qml` | owned-first-party | modules/bar/popouts | 141 | 1 | Connectivity | teclado, ratón | deshabilitado | 3 |
 | `modules/bar/popouts/CortetsuWindowInfoPopup.qml` | owned-first-party | modules/bar/popouts | 182 | 1 | - | teclado, ratón | deshabilitado | 2 |
 | `modules/bar/popouts/CortetsuWindowPreview.qml` | owned-first-party | modules/bar/popouts | 291 | 1 | - | ratón | - | 2 |
 | `modules/bar/popouts/Wrapper.qml` | owned-first-party | modules/bar/popouts | 220 | 6 | - | teclado, ratón | deshabilitado, movimiento | 54 |
 | `modules/calendar/CalendarService.qml` | owned-first-party | modules/calendar | 101 | 3 | - | - | deshabilitado | 9 |
-| `modules/calendar/Content.qml` | owned-first-party | modules/calendar | 215 | 23 | - | teclado, ratón | deshabilitado | 73 |
+| `modules/calendar/Content.qml` | owned-first-party | modules/calendar | 215 | 25 | - | teclado, ratón | deshabilitado | 74 |
 | `modules/calendar/PomodoroCard.qml` | owned-first-party | modules/calendar | 95 | 1 | - | ratón | deshabilitado | 6 |
 | `modules/calendar/Wrapper.qml` | owned-first-party | modules/calendar | 30 | 6 | - | teclado | movimiento | 54 |
-| `modules/cheatsheet/Content.qml` | owned-first-party | modules/cheatsheet | 332 | 23 | - | teclado, ratón | vacío/error | 73 |
+| `modules/cheatsheet/Content.qml` | owned-first-party | modules/cheatsheet | 333 | 25 | - | teclado, ratón | vacío/error | 74 |
 | `modules/cheatsheet/Wrapper.qml` | owned-first-party | modules/cheatsheet | 44 | 6 | - | - | movimiento | 54 |
 | `modules/clipboard/ClipboardItem.qml` | owned-first-party | modules/clipboard | 341 | 1 | - | teclado, ratón | movimiento | 2 |
-| `modules/clipboard/Content.qml` | owned-first-party | modules/clipboard | 760 | 23 | - | teclado, ratón | deshabilitado, movimiento | 73 |
+| `modules/clipboard/Content.qml` | owned-first-party | modules/clipboard | 760 | 25 | - | teclado, ratón | deshabilitado, movimiento | 74 |
 | `modules/clipboard/Wrapper.qml` | owned-first-party | modules/clipboard | 75 | 6 | - | - | movimiento | 54 |
-| `modules/dashboard/Dash.qml` | owned-first-party | modules/dashboard | 478 | 2 | CortetsuPower, Cpu, Gpu, Lyrics, Memory, NetworkUsage, Storage, Time, Weather | teclado, ratón | deshabilitado, movimiento | 15 |
+| `modules/dashboard/Dash.qml` | owned-first-party | modules/dashboard | 491 | 2 | CortetsuPower, Cpu, Gpu, Lyrics, Memory, NetworkUsage, Storage, Time, Weather | teclado, ratón | deshabilitado, movimiento | 13 |
 | `modules/dashboard/DashCover.qml` | owned-first-party | modules/dashboard | 46 | 1 | - | - | - | 0 |
 | `modules/dashboard/DashGauge.qml` | owned-first-party | modules/dashboard | 67 | 1 | - | - | - | 1 |
 | `modules/dashboard/DashHourChart.qml` | owned-first-party | modules/dashboard | 79 | 1 | - | - | - | 0 |
 | `modules/dashboard/DashInk.qml` | owned-first-party | modules/dashboard | 19 | 9 | - | - | - | 2 |
 | `modules/dashboard/DashLabel.qml` | owned-first-party | modules/dashboard | 21 | 5 | - | - | - | 1 |
-| `modules/dashboard/DashLevelMeter.qml` | owned-first-party | modules/dashboard | 60 | 1 | - | - | deshabilitado, movimiento | 1 |
 | `modules/dashboard/DashLyricLines.qml` | owned-first-party | modules/dashboard | 44 | 1 | Lyrics | - | - | 1 |
 | `modules/dashboard/DashLyrics.qml` | owned-first-party | modules/dashboard | 105 | 1 | Lyrics, Players | ratón | deshabilitado, movimiento | 1 |
 | `modules/dashboard/DashMediaPlayer.qml` | owned-first-party | modules/dashboard | 182 | 1 | Players | ratón | - | 1 |
 | `modules/dashboard/DashNote.qml` | owned-first-party | modules/dashboard | 42 | 3 | - | - | - | 0 |
+| `modules/dashboard/DashQuickControls.qml` | owned-first-party | modules/dashboard | 136 | 1 | CortetsuContexts, GameMode, Notifs | teclado, ratón | deshabilitado | 0 |
 | `modules/dashboard/DashRate.qml` | owned-first-party | modules/dashboard | 27 | 1 | NetworkUsage | - | - | 0 |
 | `modules/dashboard/DashRule.qml` | owned-first-party | modules/dashboard | 20 | 2 | - | - | - | 0 |
 | `modules/dashboard/DashTransport.qml` | owned-first-party | modules/dashboard | 23 | 1 | - | ratón | deshabilitado | 0 |
@@ -176,22 +180,24 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/dashboard/Focus.qml` | owned-first-party | modules/dashboard | 141 | 6 | - | ratón | deshabilitado | 9 |
 | `modules/dashboard/Today.qml` | owned-first-party | modules/dashboard | 162 | 2 | - | ratón | - | 6 |
 | `modules/dashboard/Wrapper.qml` | owned-first-party | modules/dashboard | 37 | 6 | - | - | movimiento | 54 |
-| `modules/desktop/DesktopWidget.qml` | owned-first-party | modules/desktop | 482 | 2 | CortetsuPower, Cpu, DesktopWidgets, Gpu, Memory, NetworkUsage, Players, Storage, Time, Weather | ratón | deshabilitado | 1 |
+| `modules/desktop/DesktopWidget.qml` | owned-first-party | modules/desktop | 731 | 2 | CortetsuPower, Cpu, DesktopWidgets, Gpu, Memory, NetworkUsage, Orbital, Players, Storage, Time, Weather | ratón | deshabilitado | 2 |
 | `modules/desktop/DesktopWidgetLayer.qml` | owned-first-party | modules/desktop | 44 | 1 | DesktopWidgets | - | - | 1 |
-| `modules/desktop/Editor.qml` | owned-first-party | modules/desktop | 495 | 1 | DesktopWidgets | teclado, ratón | vacío/error, deshabilitado | 2 |
+| `modules/desktop/Editor.qml` | owned-first-party | modules/desktop | 501 | 1 | DesktopWidgets | teclado, ratón | vacío/error, deshabilitado | 2 |
 | `modules/desktop/EditorWrapper.qml` | owned-first-party | modules/desktop | 43 | 1 | DesktopWidgets | - | movimiento | 1 |
-| `modules/desktop/ServiceUse.qml` | owned-first-party | modules/desktop | 26 | 1 | - | - | - | 1 |
+| `modules/desktop/ServiceUse.qml` | owned-first-party | modules/desktop | 26 | 5 | - | - | - | 1 |
 | `modules/display/Wrapper.qml` | owned-first-party | modules/display | 30 | 6 | - | - | - | 54 |
-| `modules/drawers/ContentWindow.qml` | owned-first-party | modules/drawers | 349 | 3 | Hypr, ShellState | - | deshabilitado, movimiento | 27 |
+| `modules/drawers/ContentWindow.qml` | owned-first-party | modules/drawers | 349 | 4 | Hypr, ShellState | - | deshabilitado, movimiento | 27 |
 | `modules/drawers/Drawers.qml` | owned-first-party | modules/drawers | 25 | 1 | - | - | - | 1 |
 | `modules/drawers/Exclusions.qml` | owned-first-party | modules/drawers | 32 | 2 | - | - | - | 0 |
 | `modules/drawers/HoverPreviewTracker.qml` | owned-first-party | modules/drawers | 74 | 2 | - | ratón | deshabilitado | 0 |
 | `modules/drawers/Interactions.qml` | owned-first-party | modules/drawers | 318 | 2 | - | ratón | deshabilitado | 10 |
-| `modules/drawers/Panels.qml` | owned-first-party | modules/drawers | 145 | 7 | - | - | - | 23 |
-| `modules/drawers/Regions.qml` | owned-first-party | modules/drawers | 86 | 1 | - | - | - | 4 |
-| `modules/hardware/Content.qml` | owned-first-party | modules/hardware | 349 | 23 | - | teclado, ratón | - | 73 |
+| `modules/drawers/Panels.qml` | owned-first-party | modules/drawers | 194 | 8 | - | - | movimiento | 24 |
+| `modules/drawers/RegionCutout.qml` | owned-first-party | modules/drawers | 23 | 1 | - | - | - | 0 |
+| `modules/drawers/Regions.qml` | owned-first-party | modules/drawers | 92 | 2 | - | - | - | 6 |
+| `modules/hardware/Content.qml` | owned-first-party | modules/hardware | 360 | 25 | - | teclado, ratón | - | 74 |
 | `modules/hardware/EnergyPage.qml` | owned-first-party | modules/hardware | 269 | 1 | - | - | - | 1 |
 | `modules/hardware/FactRow.qml` | owned-first-party | modules/hardware | 54 | 6 | - | ratón | deshabilitado | 0 |
+| `modules/hardware/GamingPage.qml` | owned-first-party | modules/hardware | 167 | 1 | CortetsuContexts, GameMode, Orbital | ratón | deshabilitado | 1 |
 | `modules/hardware/HardwareTelemetry.qml` | owned-first-party | modules/hardware | 197 | 1 | - | - | - | 2 |
 | `modules/hardware/HistoryGraph.qml` | owned-first-party | modules/hardware | 328 | 2 | - | ratón | deshabilitado | 0 |
 | `modules/hardware/IOPage.qml` | owned-first-party | modules/hardware | 235 | 1 | - | - | - | 0 |
@@ -217,177 +223,207 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/hardware/summary/Sparkline.qml` | owned-first-party | modules/hardware | 55 | 1 | - | - | - | 0 |
 | `modules/hardware/summary/SummaryFacts.qml` | owned-first-party | modules/hardware | 42 | 3 | - | - | - | 0 |
 | `modules/hardware/summary/SummaryLabel.qml` | owned-first-party | modules/hardware | 47 | 10 | - | - | - | 0 |
-| `modules/keyboards/Content.qml` | owned-first-party | modules/keyboards | 542 | 23 | - | teclado, ratón | vacío/error, deshabilitado, movimiento | 73 |
+| `modules/keyboards/Content.qml` | owned-first-party | modules/keyboards | 542 | 25 | - | teclado, ratón | vacío/error, deshabilitado, movimiento | 74 |
 | `modules/keyboards/DeviceList.qml` | owned-first-party | modules/keyboards | 116 | 1 | - | ratón | - | 0 |
 | `modules/keyboards/EditorPanel.qml` | owned-first-party | modules/keyboards | 486 | 1 | - | ratón | vacío/error, deshabilitado, movimiento | 0 |
 | `modules/keyboards/KeyCap.qml` | owned-first-party | modules/keyboards | 45 | 2 | - | - | - | 1 |
 | `modules/keyboards/KeyCaps.qml` | owned-first-party | modules/keyboards | 40 | 3 | - | - | - | 1 |
 | `modules/keyboards/KeyboardsBackend.qml` | owned-first-party | modules/keyboards | 284 | 1 | - | - | - | 1 |
 | `modules/keyboards/ProbeBar.qml` | owned-first-party | modules/keyboards | 78 | 1 | - | ratón | deshabilitado | 0 |
-| `modules/keyboards/SelectableRow.qml` | owned-first-party | modules/keyboards | 117 | 1 | - | teclado, ratón | - | 0 |
+| `modules/keyboards/SelectableRow.qml` | owned-first-party | modules/keyboards | 117 | 1 | - | teclado, ratón | - | 1 |
 | `modules/keyboards/Wrapper.qml` | owned-first-party | modules/keyboards | 46 | 6 | - | - | movimiento | 54 |
-| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 863 | 4 | Actions, Apps, CortetsuProcessLauncher, Emojis, Files, M3Variants, Schemes | ratón | - | 12 |
-| `modules/launcher/Content.qml` | owned-first-party | modules/launcher | 259 | 23 | Apps | teclado, ratón | - | 73 |
-| `modules/launcher/ContentList.qml` | owned-first-party | modules/launcher | 163 | 1 | Files | - | vacío/error, movimiento | 11 |
+| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 1026 | 4 | Actions, Apps, CortetsuProcessLauncher, Emojis, Files, M3Variants, Schemes | ratón | deshabilitado | 11 |
+| `modules/launcher/Content.qml` | owned-first-party | modules/launcher | 429 | 25 | Actions, Apps | teclado, ratón | - | 74 |
+| `modules/launcher/ContentList.qml` | owned-first-party | modules/launcher | 163 | 1 | Files | - | vacío/error, movimiento | 10 |
+| `modules/launcher/LauncherAppDialog.qml` | owned-first-party | modules/launcher | 24 | 1 | - | - | - | 0 |
+| `modules/launcher/LauncherFavourites.qml` | owned-first-party | modules/launcher | 106 | 1 | - | teclado, ratón | - | 0 |
+| `modules/launcher/LauncherNav.qml` | owned-first-party | modules/launcher | 80 | 1 | - | teclado, ratón | - | 0 |
+| `modules/launcher/LauncherSide.qml` | owned-first-party | modules/launcher | 188 | 1 | Apps, Cpu, Memory, Storage | teclado, ratón | - | 0 |
 | `modules/launcher/WallpaperItem.qml` | owned-first-party | modules/launcher | 90 | 1 | - | ratón | deshabilitado, movimiento | 3 |
 | `modules/launcher/WallpaperList.qml` | owned-first-party | modules/launcher | 90 | 1 | - | - | - | 5 |
 | `modules/launcher/Wrapper.qml` | owned-first-party | modules/launcher | 64 | 6 | - | - | movimiento | 54 |
-| `modules/launcher/services/Actions.qml` | owned-first-party | modules/launcher | 106 | 1 | CortetsuProcessLauncher, CortetsuSession | ratón | deshabilitado | 7 |
-| `modules/launcher/services/Apps.qml` | owned-first-party | modules/launcher | 170 | 5 | CortetsuProcessLauncher | - | - | 6 |
+| `modules/launcher/services/Actions.qml` | owned-first-party | modules/launcher | 213 | 3 | Apps, CortetsuContexts, CortetsuProcessLauncher, CortetsuSession, Orbital | ratón | deshabilitado | 7 |
+| `modules/launcher/services/Apps.qml` | owned-first-party | modules/launcher | 193 | 8 | CortetsuProcessLauncher | - | - | 6 |
 | `modules/launcher/services/Emojis.qml` | owned-first-party | modules/launcher | 55 | 1 | CortetsuToaster | ratón | - | 0 |
-| `modules/launcher/services/Files.qml` | owned-first-party | modules/launcher | 134 | 2 | - | ratón | - | 4 |
-| `modules/launcher/services/M3Variants.qml` | owned-first-party | modules/launcher | 93 | 3 | CortetsuColours | ratón | - | 5 |
-| `modules/launcher/services/Schemes.qml` | owned-first-party | modules/launcher | 240 | 3 | CortetsuColours, CortetsuThemes, M3Variants | ratón | - | 5 |
+| `modules/launcher/services/Files.qml` | owned-first-party | modules/launcher | 134 | 2 | - | ratón | - | 5 |
+| `modules/launcher/services/M3Variants.qml` | owned-first-party | modules/launcher | 93 | 3 | CortetsuColours | ratón | - | 4 |
+| `modules/launcher/services/Schemes.qml` | owned-first-party | modules/launcher | 240 | 3 | CortetsuColours, CortetsuThemes, M3Variants | ratón | - | 4 |
 | `modules/lock/Lock.qml` | owned-first-party | modules/lock | 76 | 7 | - | - | - | 10 |
-| `modules/lock/LockCard.qml` | owned-first-party | modules/lock | 201 | 1 | CortetsuPower, Time | ratón | movimiento | 7 |
-| `modules/lock/LockSurface.qml` | owned-first-party | modules/lock | 120 | 2 | CortetsuPower | teclado | - | 6 |
-| `modules/lock/weather/Forecast.qml` | owned-first-party | modules/lock | 41 | 1 | Weather | - | - | 1 |
-| `modules/notifications/Notification.qml` | owned-first-party | modules/notifications | 238 | 3 | - | teclado, ratón | movimiento | 9 |
-| `modules/notifications/Wrapper.qml` | owned-first-party | modules/notifications | 58 | 6 | Notifs | - | movimiento | 54 |
-| `modules/osd/Content.qml` | owned-first-party | modules/osd | 37 | 23 | - | ratón | - | 73 |
-| `modules/osd/FullContent.qml` | owned-first-party | modules/osd | 622 | 1 | Brightness, Connectivity, CortetsuPower, DisplayCalibration, GameMode, Players, ShellState | ratón | deshabilitado | 16 |
+| `modules/lock/LockBlackHole.qml` | owned-first-party | modules/lock | 70 | 1 | - | - | movimiento | 0 |
+| `modules/lock/LockBubble.qml` | owned-first-party | modules/lock | 54 | 1 | - | - | - | 0 |
+| `modules/lock/LockCard.qml` | owned-first-party | modules/lock | 492 | 1 | CortetsuPower, Cpu, Gpu, Memory, NetworkUsage, Players, Storage, Time, Weather | ratón | deshabilitado, movimiento | 6 |
+| `modules/lock/LockMedia.qml` | dead | modules/lock | 132 | 0 | Players | ratón | deshabilitado | 0 |
+| `modules/lock/LockMissed.qml` | owned-first-party | modules/lock | 131 | 1 | Notifs | - | - | 0 |
+| `modules/lock/LockMusicCard.qml` | owned-first-party | modules/lock | 213 | 1 | Lyrics, Players | teclado, ratón | deshabilitado | 0 |
+| `modules/lock/LockSessionControls.qml` | owned-first-party | modules/lock | 105 | 1 | - | teclado, ratón | - | 0 |
+| `modules/lock/LockSky.qml` | owned-first-party | modules/lock | 102 | 1 | - | - | movimiento | 0 |
+| `modules/lock/LockSurface.qml` | owned-first-party | modules/lock | 134 | 2 | CortetsuPower | teclado | deshabilitado | 5 |
+| `modules/lock/LockUsageCard.qml` | owned-first-party | modules/lock | 114 | 1 | - | - | movimiento | 0 |
+| `modules/lock/weather/Forecast.qml` | owned-first-party | modules/lock | 41 | 1 | Weather | - | - | 0 |
+| `modules/notifications/Notification.qml` | owned-first-party | modules/notifications | 323 | 3 | Players | teclado, ratón | deshabilitado, movimiento | 10 |
+| `modules/notifications/Wrapper.qml` | owned-first-party | modules/notifications | 60 | 6 | Notifs | - | movimiento | 54 |
+| `modules/osd/Content.qml` | owned-first-party | modules/osd | 71 | 25 | - | ratón | - | 74 |
+| `modules/osd/FullContent.qml` | owned-first-party | modules/osd | 871 | 1 | Brightness, Connectivity, CortetsuContexts, CortetsuPower, DisplayCalibration, GameMode, Orbital, Players, ShellState | ratón | deshabilitado | 15 |
 | `modules/osd/LevelRow.qml` | owned-first-party | modules/osd | 87 | 1 | - | ratón | deshabilitado | 0 |
-| `modules/osd/MiniSlider.qml` | owned-first-party | modules/osd | 121 | 1 | - | - | movimiento | 3 |
-| `modules/osd/Wrapper.qml` | owned-first-party | modules/osd | 183 | 6 | Brightness | - | movimiento | 54 |
-| `modules/overview/Content.qml` | owned-first-party | modules/overview | 983 | 23 | - | teclado, ratón | vacío/error | 73 |
-| `modules/overview/WindowCard.qml` | owned-first-party | modules/overview | 588 | 1 | - | teclado, ratón | movimiento | 6 |
+| `modules/osd/MiniSlider.qml` | owned-first-party | modules/osd | 184 | 1 | - | - | movimiento | 3 |
+| `modules/osd/QuickCard.qml` | owned-first-party | modules/osd | 83 | 1 | - | ratón | - | 0 |
+| `modules/osd/Wrapper.qml` | owned-first-party | modules/osd | 199 | 6 | Brightness, Players | - | movimiento | 54 |
+| `modules/overview/Content.qml` | owned-first-party | modules/overview | 1066 | 25 | - | teclado, ratón | vacío/error | 74 |
+| `modules/overview/WindowCard.qml` | owned-first-party | modules/overview | 594 | 1 | - | teclado, ratón | movimiento | 6 |
 | `modules/overview/Wrapper.qml` | owned-first-party | modules/overview | 48 | 6 | - | - | movimiento | 54 |
 | `modules/polkit/PolkitDialog.qml` | owned-first-party | modules/polkit | 225 | 1 | - | teclado, ratón | deshabilitado | 3 |
-| `modules/pomodoro/Pomodoro.qml` | owned-first-party | modules/pomodoro | 92 | 4 | CortetsuToaster | - | - | 15 |
+| `modules/pomodoro/Pomodoro.qml` | owned-first-party | modules/pomodoro | 92 | 4 | CortetsuToaster | - | - | 14 |
 | `modules/prompt/SecretPrompt.qml` | owned-first-party | modules/prompt | 295 | 1 | - | teclado, ratón | deshabilitado | 3 |
 | `modules/screenshare/ScreenShare.qml` | owned-first-party | modules/screenshare | 139 | 1 | - | - | - | 0 |
 | `modules/screenshare/ScreenSharePanel.qml` | owned-first-party | modules/screenshare | 349 | 1 | - | teclado, ratón | vacío/error, deshabilitado, movimiento | 3 |
 | `modules/screenshare/ScreenSharePicker.qml` | owned-first-party | modules/screenshare | 52 | 1 | - | - | - | 1 |
-| `modules/session/Content.qml` | owned-first-party | modules/session | 282 | 23 | CortetsuSession | ratón | deshabilitado | 73 |
+| `modules/session/Content.qml` | owned-first-party | modules/session | 285 | 25 | CortetsuSession | ratón | deshabilitado | 74 |
 | `modules/session/Wrapper.qml` | owned-first-party | modules/session | 33 | 6 | - | - | movimiento | 54 |
-| `modules/settings/Content.qml` | owned-first-party | modules/settings | 372 | 23 | - | teclado, ratón | deshabilitado, movimiento | 73 |
-| `modules/settings/NetworkPage.qml` | owned-first-party | modules/settings | 246 | 1 | Connectivity, CortetsuSettingsNetwork | ratón | deshabilitado | 3 |
+| `modules/settings/Content.qml` | owned-first-party | modules/settings | 383 | 25 | - | teclado, ratón | deshabilitado, movimiento | 74 |
+| `modules/settings/NetworkPage.qml` | owned-first-party | modules/settings | 250 | 1 | Connectivity, CortetsuSettingsNetwork | ratón | deshabilitado | 3 |
 | `modules/settings/Nexus.qml` | owned-first-party | modules/settings | 271 | 2 | - | teclado, ratón | vacío/error, movimiento | 4 |
 | `modules/settings/NexusResult.qml` | owned-first-party | modules/settings | 83 | 1 | - | teclado, ratón | - | 0 |
 | `modules/settings/NexusRow.qml` | owned-first-party | modules/settings | 128 | 1 | - | teclado, ratón | - | 0 |
-| `modules/settings/PageRegistry.qml` | owned-first-party | modules/settings | 183 | 2 | - | - | - | 2 |
-| `modules/settings/SettingsContext.qml` | owned-first-party | modules/settings | 175 | 1 | Brightness, Connectivity, CortetsuPower, CortetsuThemes, Hypr, Schemes, ShellState | - | - | 7 |
-| `modules/settings/SettingsController.qml` | owned-first-party | modules/settings | 184 | 9 | - | - | - | 8 |
-| `modules/settings/SettingsHeader.qml` | owned-first-party | modules/settings | 111 | 1 | - | teclado, ratón | - | 0 |
+| `modules/settings/PageRegistry.qml` | owned-first-party | modules/settings | 215 | 3 | - | - | - | 2 |
+| `modules/settings/SettingsContext.qml` | owned-first-party | modules/settings | 175 | 1 | Brightness, Connectivity, CortetsuPower, CortetsuThemes, Hypr, Schemes, ShellState | - | - | 6 |
+| `modules/settings/SettingsController.qml` | owned-first-party | modules/settings | 202 | 15 | - | - | - | 8 |
+| `modules/settings/SettingsHeader.qml` | owned-first-party | modules/settings | 114 | 1 | - | teclado, ratón | - | 0 |
 | `modules/settings/bluetooth/BluetoothPage.qml` | owned-first-party | modules/settings/bluetooth | 188 | 1 | - | - | vacío/error, deshabilitado | 2 |
 | `modules/settings/bluetooth/DeviceDetailPanel.qml` | owned-first-party | modules/settings/bluetooth | 335 | 1 | - | ratón | vacío/error, deshabilitado | 1 |
 | `modules/settings/bluetooth/DeviceListPanel.qml` | owned-first-party | modules/settings/bluetooth | 260 | 1 | - | teclado, ratón | vacío/error | 0 |
 | `modules/settings/controls/ChoiceChip.qml` | owned-first-party | modules/settings/controls | 84 | 1 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/settings/controls/EqCurve.qml` | owned-first-party | modules/settings/controls | 111 | 1 | - | - | - | 1 |
-| `modules/settings/controls/HubAnchorPicker.qml` | owned-first-party | modules/settings/controls | 134 | 1 | - | teclado, ratón | deshabilitado | 1 |
+| `modules/settings/controls/HubAnchorPicker.qml` | owned-first-party | modules/settings/controls | 135 | 1 | - | teclado, ratón | deshabilitado | 1 |
+| `modules/settings/controls/ResetButton.qml` | owned-first-party | modules/settings/controls | 48 | 3 | - | ratón | - | 0 |
 | `modules/settings/controls/SaveIndicator.qml` | owned-first-party | modules/settings/controls | 56 | 1 | - | - | movimiento | 0 |
-| `modules/settings/controls/SettingActionRow.qml` | owned-first-party | modules/settings/controls | 63 | 17 | - | ratón | deshabilitado | 1 |
-| `modules/settings/controls/SettingChoiceChips.qml` | owned-first-party | modules/settings/controls | 81 | 7 | - | teclado, ratón | deshabilitado | 0 |
+| `modules/settings/controls/SettingActionRow.qml` | owned-first-party | modules/settings/controls | 63 | 24 | - | ratón | deshabilitado | 1 |
+| `modules/settings/controls/SettingChoiceChips.qml` | owned-first-party | modules/settings/controls | 105 | 10 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/settings/controls/SettingNavRow.qml` | owned-first-party | modules/settings/controls | 49 | 6 | - | teclado, ratón | - | 0 |
-| `modules/settings/controls/SettingRow.qml` | owned-first-party | modules/settings/controls | 137 | 6 | - | ratón | deshabilitado, movimiento | 0 |
-| `modules/settings/controls/SettingSliderRow.qml` | owned-first-party | modules/settings/controls | 97 | 12 | - | ratón | deshabilitado | 1 |
-| `modules/settings/controls/SettingTextRow.qml` | owned-first-party | modules/settings/controls | 57 | 8 | - | teclado | deshabilitado | 0 |
-| `modules/settings/controls/SettingToggleRow.qml` | owned-first-party | modules/settings/controls | 56 | 22 | - | teclado, ratón | deshabilitado | 2 |
-| `modules/settings/controls/SettingValueRow.qml` | owned-first-party | modules/settings/controls | 27 | 15 | - | - | - | 0 |
+| `modules/settings/controls/SettingRow.qml` | owned-first-party | modules/settings/controls | 162 | 8 | - | ratón | deshabilitado, movimiento | 0 |
+| `modules/settings/controls/SettingSliderRow.qml` | owned-first-party | modules/settings/controls | 119 | 15 | - | ratón | deshabilitado | 1 |
+| `modules/settings/controls/SettingTextRow.qml` | owned-first-party | modules/settings/controls | 57 | 9 | - | teclado | deshabilitado | 0 |
+| `modules/settings/controls/SettingToggleRow.qml` | owned-first-party | modules/settings/controls | 61 | 25 | - | teclado, ratón | deshabilitado | 2 |
+| `modules/settings/controls/SettingValueRow.qml` | owned-first-party | modules/settings/controls | 27 | 18 | - | - | - | 0 |
 | `modules/settings/controls/SettingsColumns.qml` | owned-first-party | modules/settings/controls | 38 | 8 | - | - | - | 0 |
-| `modules/settings/controls/SettingsGroup.qml` | owned-first-party | modules/settings/controls | 152 | 37 | - | teclado, ratón | deshabilitado, movimiento | 1 |
+| `modules/settings/controls/SettingsGroup.qml` | owned-first-party | modules/settings/controls | 153 | 43 | - | teclado, ratón | deshabilitado, movimiento | 1 |
 | `modules/settings/controls/SettingsPage.qml` | owned-first-party | modules/settings/controls | 32 | 4 | - | - | - | 0 |
 | `modules/settings/controls/ThemePreview.qml` | owned-first-party | modules/settings/controls | 144 | 1 | - | - | - | 0 |
-| `modules/settings/display/DisplayArrangement.qml` | owned-first-party | modules/settings/display | 154 | 1 | - | teclado, ratón | vacío/error | 2 |
-| `modules/settings/display/DisplayColour.qml` | owned-first-party | modules/settings/display | 171 | 1 | DisplayCalibration, DisplayVibrance, Nvibrant | - | - | 1 |
+| `modules/settings/display/DisplayArrangement.qml` | owned-first-party | modules/settings/display | 155 | 1 | - | teclado, ratón | vacío/error | 2 |
+| `modules/settings/display/DisplayColour.qml` | owned-first-party | modules/settings/display | 175 | 1 | DisplayCalibration, DisplayVibrance, Nvibrant | - | - | 1 |
 | `modules/settings/display/DisplayPage.qml` | owned-first-party | modules/settings/display | 343 | 1 | Nvibrant | ratón | deshabilitado | 1 |
 | `modules/settings/network/DetailRow.qml` | owned-first-party | modules/settings/network | 32 | 1 | - | - | - | 0 |
-| `modules/settings/network/NetworkDetailPanel.qml` | owned-first-party | modules/settings/network | 220 | 1 | CortetsuSettingsNetwork | ratón | vacío/error, deshabilitado | 0 |
+| `modules/settings/network/NetworkDetailPanel.qml` | owned-first-party | modules/settings/network | 304 | 1 | CortetsuSettingsNetwork, NetworkUsage | ratón | vacío/error, deshabilitado | 0 |
 | `modules/settings/network/NetworkHero.qml` | owned-first-party | modules/settings/network | 132 | 1 | CortetsuSettingsNetwork | ratón | deshabilitado | 0 |
-| `modules/settings/network/NetworkListPanel.qml` | owned-first-party | modules/settings/network | 244 | 1 | CortetsuSettingsNetwork | teclado, ratón | vacío/error, deshabilitado | 0 |
+| `modules/settings/network/NetworkListPanel.qml` | owned-first-party | modules/settings/network | 245 | 1 | CortetsuSettingsNetwork | teclado, ratón | vacío/error, deshabilitado | 0 |
 | `modules/settings/network/SignalBars.qml` | owned-first-party | modules/settings/network | 29 | 2 | - | - | - | 0 |
-| `modules/settings/pages/AboutPage.qml` | owned-first-party | modules/settings/pages | 184 | 1 | - | - | - | 0 |
+| `modules/settings/pages/AboutPage.qml` | owned-first-party | modules/settings/pages | 180 | 1 | - | - | - | 0 |
 | `modules/settings/pages/CategoryPage.qml` | owned-first-party | modules/settings/pages | 35 | 1 | - | - | - | 0 |
-| `modules/settings/pages/HomePage.qml` | owned-first-party | modules/settings/pages | 202 | 1 | - | ratón | - | 1 |
-| `modules/settings/sections/AccessibilitySection.qml` | owned-first-party | modules/settings/sections | 53 | 1 | - | - | - | 0 |
-| `modules/settings/sections/AudioSection.qml` | owned-first-party | modules/settings/sections | 291 | 1 | CortetsuEqualizer | ratón | vacío/error, deshabilitado | 1 |
-| `modules/settings/sections/AutomationSection.qml` | owned-first-party | modules/settings/sections | 166 | 1 | - | - | deshabilitado | 2 |
-| `modules/settings/sections/BottomHubSection.qml` | owned-first-party | modules/settings/sections | 244 | 1 | - | - | - | 1 |
-| `modules/settings/sections/ClockUnitsSection.qml` | owned-first-party | modules/settings/sections | 35 | 1 | - | - | - | 0 |
+| `modules/settings/pages/HomePage.qml` | owned-first-party | modules/settings/pages | 204 | 1 | - | ratón | - | 1 |
+| `modules/settings/sections/AccessibilitySection.qml` | owned-first-party | modules/settings/sections | 69 | 1 | - | - | deshabilitado | 0 |
+| `modules/settings/sections/AudioSection.qml` | owned-first-party | modules/settings/sections | 346 | 1 | CortetsuEqualizer, CortetsuSpectrum | ratón | vacío/error, deshabilitado | 1 |
+| `modules/settings/sections/AutomationSection.qml` | owned-first-party | modules/settings/sections | 167 | 1 | - | - | deshabilitado | 2 |
+| `modules/settings/sections/BottomHubSection.qml` | owned-first-party | modules/settings/sections | 327 | 1 | - | - | - | 1 |
+| `modules/settings/sections/ClockUnitsSection.qml` | owned-first-party | modules/settings/sections | 38 | 1 | - | - | - | 0 |
 | `modules/settings/sections/ComponentGallerySection.qml` | owned-first-party | modules/settings/sections | 165 | 1 | - | - | vacío/error, deshabilitado | 1 |
-| `modules/settings/sections/DashboardSection.qml` | owned-first-party | modules/settings/sections | 150 | 1 | - | - | deshabilitado | 0 |
-| `modules/settings/sections/DiagnosticsSection.qml` | owned-first-party | modules/settings/sections | 134 | 1 | - | - | - | 1 |
-| `modules/settings/sections/InputSection.qml` | owned-first-party | modules/settings/sections | 37 | 1 | - | - | - | 0 |
-| `modules/settings/sections/IntegrationsSection.qml` | owned-first-party | modules/settings/sections | 45 | 1 | CortetsuThemes | - | deshabilitado | 0 |
-| `modules/settings/sections/LauncherSection.qml` | owned-first-party | modules/settings/sections | 111 | 1 | - | - | deshabilitado | 1 |
-| `modules/settings/sections/NotificationsSection.qml` | owned-first-party | modules/settings/sections | 161 | 1 | - | - | deshabilitado | 1 |
-| `modules/settings/sections/OsdSection.qml` | owned-first-party | modules/settings/sections | 23 | 1 | - | - | - | 0 |
-| `modules/settings/sections/PowerSection.qml` | owned-first-party | modules/settings/sections | 183 | 1 | CortetsuPower, CortetsuSession | - | deshabilitado | 0 |
+| `modules/settings/sections/ContextsSection.qml` | owned-first-party | modules/settings/sections | 281 | 1 | CortetsuContexts, Orbital | - | deshabilitado | 0 |
+| `modules/settings/sections/DashboardSection.qml` | owned-first-party | modules/settings/sections | 163 | 1 | - | - | deshabilitado | 0 |
+| `modules/settings/sections/DiagnosticsSection.qml` | owned-first-party | modules/settings/sections | 134 | 1 | - | - | - | 2 |
+| `modules/settings/sections/IconThemeSection.qml` | owned-first-party | modules/settings/sections | 161 | 1 | IconThemes | teclado, ratón | vacío/error | 0 |
+| `modules/settings/sections/InputSection.qml` | owned-first-party | modules/settings/sections | 38 | 1 | - | - | - | 0 |
+| `modules/settings/sections/IntegrationsSection.qml` | owned-first-party | modules/settings/sections | 46 | 1 | CortetsuThemes | - | deshabilitado | 0 |
+| `modules/settings/sections/LauncherSection.qml` | owned-first-party | modules/settings/sections | 118 | 1 | - | - | deshabilitado | 1 |
+| `modules/settings/sections/NotificationsSection.qml` | owned-first-party | modules/settings/sections | 170 | 1 | - | - | deshabilitado | 1 |
+| `modules/settings/sections/OsdSection.qml` | owned-first-party | modules/settings/sections | 24 | 1 | - | - | - | 0 |
+| `modules/settings/sections/OverviewSection.qml` | owned-first-party | modules/settings/sections | 158 | 1 | - | - | - | 0 |
+| `modules/settings/sections/PowerSection.qml` | owned-first-party | modules/settings/sections | 189 | 1 | CortetsuPower, CortetsuSession | - | deshabilitado | 0 |
 | `modules/settings/sections/RecorderSection.qml` | owned-first-party | modules/settings/sections | 35 | 1 | - | - | - | 0 |
-| `modules/settings/sections/RecordingsSection.qml` | owned-first-party | modules/settings/sections | 69 | 1 | - | - | - | 1 |
+| `modules/settings/sections/RecordingsSection.qml` | owned-first-party | modules/settings/sections | 70 | 1 | CortetsuProcessLauncher | - | - | 1 |
 | `modules/settings/sections/RelatedSection.qml` | owned-first-party | modules/settings/sections | 31 | 1 | - | - | - | 0 |
 | `modules/settings/sections/SchemeSection.qml` | owned-first-party | modules/settings/sections | 223 | 1 | CortetsuColours, CortetsuThemes, M3Variants, Schemes | ratón | vacío/error, deshabilitado | 1 |
+| `modules/settings/sections/ScreensSection.qml` | owned-first-party | modules/settings/sections | 209 | 1 | - | - | - | 0 |
 | `modules/settings/sections/ScreenshotSection.qml` | owned-first-party | modules/settings/sections | 35 | 1 | - | - | - | 0 |
 | `modules/settings/sections/ShortcutsSection.qml` | owned-first-party | modules/settings/sections | 168 | 1 | - | ratón | vacío/error | 2 |
 | `modules/settings/sections/ThemeGallery.qml` | owned-first-party | modules/settings/sections | 224 | 1 | CortetsuThemes | ratón | deshabilitado | 0 |
-| `modules/settings/sections/ThemeGeometrySection.qml` | owned-first-party | modules/settings/sections | 52 | 1 | CortetsuThemes | - | deshabilitado | 0 |
-| `modules/settings/sections/ThemeOptionsSection.qml` | owned-first-party | modules/settings/sections | 42 | 1 | CortetsuColours, CortetsuThemes | - | deshabilitado | 0 |
-| `modules/settings/sections/ThemeProfileSection.qml` | owned-first-party | modules/settings/sections | 45 | 1 | CortetsuThemes | - | deshabilitado | 0 |
+| `modules/settings/sections/ThemeGeometrySection.qml` | owned-first-party | modules/settings/sections | 71 | 1 | CortetsuThemes | - | deshabilitado | 0 |
+| `modules/settings/sections/ThemeOptionsSection.qml` | owned-first-party | modules/settings/sections | 43 | 1 | CortetsuColours, CortetsuThemes | - | deshabilitado | 0 |
+| `modules/settings/sections/ThemeProfileSection.qml` | owned-first-party | modules/settings/sections | 55 | 1 | CortetsuThemes | - | deshabilitado | 0 |
 | `modules/settings/sections/ThemeResetSection.qml` | owned-first-party | modules/settings/sections | 20 | 1 | CortetsuThemes | - | - | 0 |
-| `modules/settings/sections/VisualiserSection.qml` | owned-first-party | modules/settings/sections | 38 | 1 | - | - | deshabilitado | 0 |
-| `modules/settings/sections/WallpaperSection.qml` | owned-first-party | modules/settings/sections | 153 | 1 | DesktopWidgets | ratón | deshabilitado | 1 |
-| `modules/settings/sections/WeatherSection.qml` | owned-first-party | modules/settings/sections | 65 | 1 | - | - | - | 0 |
+| `modules/settings/sections/UpdatesSection.qml` | owned-first-party | modules/settings/sections | 169 | 1 | CortetsuProcessLauncher | - | - | 1 |
+| `modules/settings/sections/VisualiserSection.qml` | owned-first-party | modules/settings/sections | 42 | 1 | - | - | deshabilitado | 0 |
+| `modules/settings/sections/WallpaperSection.qml` | owned-first-party | modules/settings/sections | 230 | 1 | DesktopWidgets, Orbital | ratón | deshabilitado | 1 |
+| `modules/settings/sections/WeatherSection.qml` | owned-first-party | modules/settings/sections | 66 | 1 | - | - | - | 0 |
 | `modules/settings/sections/WidgetsSection.qml` | owned-first-party | modules/settings/sections | 136 | 1 | DesktopWidgets | ratón | - | 1 |
-| `modules/sidebar/Content.qml` | owned-first-party | modules/sidebar | 336 | 23 | Notifs | teclado, ratón | vacío/error | 73 |
-| `modules/sidebar/Wrapper.qml` | owned-first-party | modules/sidebar | 41 | 6 | - | - | movimiento | 54 |
-| `modules/utilities/Content.qml` | owned-first-party | modules/utilities | 247 | 23 | - | teclado, ratón | - | 73 |
+| `modules/settings/sections/WindowLevelRow.qml` | owned-first-party | modules/settings/sections | 33 | 1 | HyprWindowStyle | - | - | 0 |
+| `modules/settings/sections/WindowsSection.qml` | owned-first-party | modules/settings/sections | 99 | 1 | - | - | deshabilitado | 0 |
+| `modules/sidebar/Content.qml` | owned-first-party | modules/sidebar | 499 | 25 | Notifs | teclado, ratón | vacío/error | 74 |
+| `modules/sidebar/SideCard.qml` | owned-first-party | modules/sidebar | 95 | 2 | - | ratón | - | 0 |
+| `modules/sidebar/Wrapper.qml` | owned-first-party | modules/sidebar | 60 | 6 | - | - | movimiento | 54 |
+| `modules/utilities/Content.qml` | owned-first-party | modules/utilities | 247 | 25 | - | teclado, ratón | - | 74 |
 | `modules/utilities/Wrapper.qml` | owned-first-party | modules/utilities | 58 | 6 | - | - | movimiento | 54 |
 | `modules/utilities/toasts/ToastItem.qml` | owned-first-party | modules/utilities | 107 | 1 | - | teclado, ratón | - | 4 |
 | `modules/utilities/toasts/Toasts.qml` | owned-first-party | modules/utilities | 74 | 2 | CortetsuToaster | teclado | movimiento | 6 |
-| `modules/wallpaper/Content.qml` | owned-first-party | modules/wallpaper | 833 | 23 | CortetsuColours, CortetsuToaster | teclado, ratón | deshabilitado, movimiento | 73 |
+| `modules/wallpaper/Content.qml` | owned-first-party | modules/wallpaper | 953 | 25 | CortetsuColours, CortetsuToaster, Orbital | teclado, ratón | deshabilitado, movimiento | 74 |
 | `modules/wallpaper/OctagonFrame.qml` | owned-first-party | modules/wallpaper | 29 | 2 | - | - | - | 1 |
+| `modules/wallpaper/OrbitalField.qml` | owned-first-party | modules/wallpaper | 22 | 2 | - | - | - | 0 |
+| `modules/wallpaper/SteamLibrary.qml` | owned-first-party | modules/wallpaper | 779 | 1 | Orbital | teclado, ratón | deshabilitado, movimiento | 4 |
+| `modules/wallpaper/SteamPlayback.qml` | owned-first-party | modules/wallpaper | 605 | 1 | CortetsuColours, Orbital | ratón | deshabilitado | 1 |
 | `modules/wallpaper/WallpaperStage.qml` | owned-first-party | modules/wallpaper | 175 | 1 | - | - | deshabilitado | 2 |
 | `modules/wallpaper/WallpaperTile.qml` | owned-first-party | modules/wallpaper | 86 | 2 | - | - | deshabilitado | 2 |
+| `modules/wallpaper/WorkshopBrowser.qml` | owned-first-party | modules/wallpaper | 580 | 1 | - | teclado, ratón | vacío/error, deshabilitado, movimiento | 1 |
 | `modules/wallpaper/Wrapper.qml` | owned-first-party | modules/wallpaper | 71 | 6 | - | - | movimiento | 54 |
 | `modules/wallpaper/tests/tst_Orbit.qml` | harness/test | modules/wallpaper | 155 | 0 | - | - | - | 1 |
-| `services/Audio.qml` | owned-first-party | services | 33 | 6 | - | - | - | 7 |
+| `services/Audio.qml` | owned-first-party | services | 33 | 10 | - | - | - | 7 |
 | `services/Brightness.qml` | owned-first-party | services | 270 | 5 | - | - | - | 6 |
 | `services/Connectivity.qml` | owned-first-party | services | 32 | 6 | CortetsuToaster | - | - | 11 |
 | `services/ConnectivityBluetooth.qml` | owned-first-party | services | 327 | 3 | - | - | deshabilitado | 5 |
 | `services/ConnectivityNmAdapter.qml` | owned-first-party | services | 275 | 1 | - | - | - | 4 |
-| `services/ConnectivityWifi.qml` | owned-first-party | services | 268 | 4 | - | - | deshabilitado | 11 |
-| `services/CortetsuColours.qml` | owned-first-party | services | 189 | 9 | CortetsuThemes | - | - | 22 |
+| `services/ConnectivityWifi.qml` | owned-first-party | services | 268 | 4 | - | - | deshabilitado | 12 |
+| `services/CortetsuColours.qml` | owned-first-party | services | 195 | 10 | CortetsuThemes | - | - | 23 |
+| `services/CortetsuContexts.qml` | owned-first-party | services | 403 | 6 | CortetsuPower, CortetsuToaster, GameMode, Notifs, Orbital, ShellState | - | - | 1 |
 | `services/CortetsuEqualizer.qml` | owned-first-party | services | 120 | 3 | - | - | deshabilitado | 1 |
-| `services/CortetsuPower.qml` | owned-first-party | services | 33 | 13 | - | - | - | 24 |
-| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 20 | 3 | - | - | - | 1 |
-| `services/CortetsuSession.qml` | owned-first-party | services | 115 | 6 | - | - | - | 9 |
+| `services/CortetsuPower.qml` | owned-first-party | services | 33 | 16 | - | - | - | 24 |
+| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 20 | 5 | - | - | - | 2 |
+| `services/CortetsuSession.qml` | owned-first-party | services | 115 | 6 | - | - | - | 8 |
 | `services/CortetsuSettingsNetwork.qml` | owned-first-party | services | 168 | 4 | ConnectivityWifi | - | - | 2 |
-| `services/CortetsuSpectrum.qml` | owned-first-party | services | 87 | 3 | - | - | deshabilitado | 4 |
-| `services/CortetsuThemes.qml` | owned-first-party | services | 262 | 10 | CortetsuColours | - | deshabilitado | 2 |
-| `services/CortetsuToaster.qml` | owned-first-party | services | 29 | 13 | - | - | - | 9 |
-| `services/CortetsuTokens.qml` | owned-first-party | services | 182 | 1 | - | - | - | 3 |
-| `services/Cpu.qml` | owned-first-party | services | 78 | 3 | - | - | - | 4 |
-| `services/DesktopWidgets.qml` | owned-first-party | services | 196 | 7 | CortetsuPower | - | - | 1 |
+| `services/CortetsuSpectrum.qml` | owned-first-party | services | 94 | 4 | - | - | deshabilitado | 4 |
+| `services/CortetsuThemes.qml` | owned-first-party | services | 269 | 10 | CortetsuColours | - | deshabilitado | 5 |
+| `services/CortetsuToaster.qml` | owned-first-party | services | 29 | 15 | - | - | - | 9 |
+| `services/CortetsuTokens.qml` | owned-first-party | services | 180 | 1 | - | - | - | 3 |
+| `services/Cpu.qml` | owned-first-party | services | 81 | 5 | - | - | - | 3 |
+| `services/DesktopWidgets.qml` | owned-first-party | services | 211 | 7 | CortetsuPower | - | - | 2 |
 | `services/DisplayCalibration.qml` | owned-first-party | services | 174 | 3 | Time | - | deshabilitado | 2 |
 | `services/DisplayModel.qml` | owned-first-party | services | 179 | 1 | - | - | - | 1 |
 | `services/DisplayPresetStore.qml` | owned-first-party | services | 68 | 1 | - | - | - | 0 |
 | `services/DisplayTransaction.qml` | owned-first-party | services | 148 | 2 | - | - | - | 1 |
 | `services/DisplayVibrance.qml` | owned-first-party | services | 120 | 1 | - | - | - | 3 |
-| `services/GameMode.qml` | owned-first-party | services | 109 | 1 | - | - | deshabilitado | 3 |
-| `services/Gpu.qml` | owned-first-party | services | 70 | 3 | - | - | - | 3 |
+| `services/GameMode.qml` | owned-first-party | services | 109 | 4 | - | - | deshabilitado | 3 |
+| `services/Gpu.qml` | owned-first-party | services | 72 | 4 | - | - | - | 2 |
 | `services/HelperWriteQueue.qml` | owned-first-party | services | 111 | 2 | - | - | - | 2 |
-| `services/Hypr.qml` | owned-first-party | services | 55 | 3 | - | - | - | 7 |
-| `services/Lyrics.qml` | owned-first-party | services | 169 | 4 | Players | - | - | 4 |
-| `services/Memory.qml` | owned-first-party | services | 40 | 5 | - | - | - | 4 |
-| `services/NetworkUsage.qml` | owned-first-party | services | 79 | 4 | - | - | - | 3 |
-| `services/NotifData.qml` | owned-first-party | services | 92 | 1 | Notifs | - | - | 9 |
-| `services/Notifs.qml` | owned-first-party | services | 312 | 4 | CortetsuToaster | - | deshabilitado | 15 |
+| `services/Hypr.qml` | owned-first-party | services | 55 | 3 | - | - | - | 6 |
+| `services/HyprWindowStyle.qml` | owned-first-party | services | 85 | 3 | - | - | - | 1 |
+| `services/IconThemes.qml` | owned-first-party | services | 141 | 3 | - | - | - | 1 |
+| `services/Lyrics.qml` | owned-first-party | services | 169 | 5 | Players | - | - | 3 |
+| `services/Memory.qml` | owned-first-party | services | 40 | 7 | - | - | - | 3 |
+| `services/NetworkUsage.qml` | owned-first-party | services | 79 | 6 | - | - | - | 2 |
+| `services/NotifData.qml` | owned-first-party | services | 118 | 2 | Notifs | - | - | 8 |
+| `services/Notifs.qml` | owned-first-party | services | 312 | 7 | CortetsuToaster | - | deshabilitado | 15 |
 | `services/Nvibrant.qml` | owned-first-party | services | 124 | 2 | - | - | - | 2 |
-| `services/Players.qml` | owned-first-party | services | 72 | 7 | CortetsuToaster | - | - | 8 |
-| `services/Requests.qml` | owned-first-party | services | 69 | 1 | - | - | - | 6 |
-| `services/Screens.qml` | owned-first-party | services | 17 | 2 | - | - | - | 2 |
-| `services/ShellState.qml` | owned-first-party | services | 95 | 5 | - | - | - | 12 |
-| `services/Storage.qml` | owned-first-party | services | 50 | 4 | - | - | - | 4 |
-| `services/Time.qml` | owned-first-party | services | 27 | 8 | - | - | deshabilitado | 8 |
-| `services/Weather.qml` | owned-first-party | services | 109 | 5 | Requests | - | - | 11 |
-| `shell.qml` | owned-first-party | (raíz) | 73 | 35 | - | - | deshabilitado | 147 |
+| `services/Orbital.qml` | owned-first-party | services | 324 | 14 | CortetsuContexts, CortetsuPower, CortetsuToaster | - | - | 14 |
+| `services/Players.qml` | owned-first-party | services | 72 | 12 | CortetsuToaster | - | - | 9 |
+| `services/Requests.qml` | owned-first-party | services | 69 | 1 | - | - | - | 5 |
+| `services/Screens.qml` | owned-first-party | services | 17 | 3 | - | - | - | 2 |
+| `services/ShellState.qml` | owned-first-party | services | 95 | 6 | - | - | - | 13 |
+| `services/Storage.qml` | owned-first-party | services | 50 | 6 | - | - | - | 3 |
+| `services/Time.qml` | owned-first-party | services | 27 | 8 | - | - | deshabilitado | 6 |
+| `services/Weather.qml` | owned-first-party | services | 124 | 6 | Requests | - | - | 9 |
+| `shell.qml` | owned-first-party | (raíz) | 82 | 44 | - | - | deshabilitado | 153 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegates.qml` | harness/test | tests | 234 | 0 | - | teclado | deshabilitado | 0 |
 | `tests/qml/bottomhub/tst_BottomHubResolver.qml` | harness/test | tests | 323 | 0 | - | - | - | 0 |
-| `tests/qml/bottomhub/tst_BottomHubTrayPolicy.qml` | harness/test | tests | 64 | 0 | - | - | - | 0 |
-| `tests/qml/bottomhub/tst_HubAnchor.qml` | harness/test | tests | 164 | 0 | - | - | - | 0 |
+| `tests/qml/bottomhub/tst_BottomHubTrayPolicy.qml` | harness/test | tests | 87 | 0 | - | - | - | 0 |
+| `tests/qml/bottomhub/tst_HubAnchor.qml` | harness/test | tests | 209 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_HubControls.qml` | harness/test | tests | 129 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_HubIslands.qml` | harness/test | tests | 166 | 0 | - | teclado | - | 0 |
 | `tests/qml/bottomhub/tst_TrayNavigation.qml` | harness/test | tests | 77 | 0 | - | - | deshabilitado | 0 |
@@ -397,7 +433,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/calendar/tst_CalendarModel.qml` | harness/test | tests | 123 | 0 | - | - | - | 0 |
 | `tests/qml/components/tst_AccessibleControls.qml` | harness/test | tests | 159 | 0 | - | teclado, ratón | deshabilitado | 0 |
 | `tests/qml/components/tst_IconParity.qml` | harness/test | tests | 50 | 0 | - | - | - | 0 |
-| `tests/qml/components/tst_MotionTokens.qml` | harness/test | tests | 116 | 0 | - | - | - | 0 |
+| `tests/qml/components/tst_MotionTokens.qml` | harness/test | tests | 129 | 0 | - | - | - | 0 |
 | `tests/qml/components/tst_PremiumSobria.qml` | harness/test | tests | 89 | 0 | - | teclado | - | 0 |
 | `tests/qml/components/tst_ProgressBar.qml` | harness/test | tests | 58 | 0 | - | - | - | 0 |
 | `tests/qml/components/tst_SchemeContrast.qml` | harness/test | tests | 69 | 0 | - | - | - | 0 |
@@ -433,13 +469,13 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/surfaces/tst_CortetsuShellInspect.qml` | harness/test | tests | 225 | 0 | - | - | - | 0 |
 | `tests/qml/surfaces/tst_HoverEdges.qml` | harness/test | tests | 26 | 0 | - | - | - | 0 |
 | `tests/qml/surfaces/tst_HoverPreview.qml` | harness/test | tests | 41 | 0 | - | - | - | 0 |
-| `tests/qml/surfaces/tst_MiniSlider.qml` | harness/test | tests | 98 | 0 | - | - | - | 0 |
+| `tests/qml/surfaces/tst_MiniSlider.qml` | harness/test | tests | 123 | 0 | - | - | - | 0 |
 | `tests/qml/surfaces/tst_OsdEscape.qml` | harness/test | tests | 36 | 0 | - | teclado | deshabilitado | 0 |
-| `tests/qml/surfaces/tst_OverlayTransitions.qml` | harness/test | tests | 197 | 0 | - | - | - | 1 |
+| `tests/qml/surfaces/tst_OverlayTransitions.qml` | harness/test | tests | 199 | 0 | - | - | - | 1 |
 | `tests/qml/surfaces/tst_ScrimHit.qml` | harness/test | tests | 86 | 0 | - | ratón | - | 0 |
-| `tests/qml/surfaces/tst_SurfaceRegistry.qml` | harness/test | tests | 308 | 0 | - | - | - | 0 |
+| `tests/qml/surfaces/tst_SurfaceRegistry.qml` | harness/test | tests | 310 | 0 | - | - | - | 0 |
 | `tests/qml/themes/tst_ThemeProfiles.qml` | harness/test | tests | 102 | 0 | - | - | - | 0 |
-| `tests/realm/polkit-preview.qml` | harness/test | tests | 46 | 0 | - | - | - | 2 |
-| `theme/CortetsuDesign.qml` | generated | theme | 174 | 222 | - | - | - | 67 |
-| `utils/Icons.qml` | owned-first-party | utils | 85 | 7 | - | - | - | 8 |
-| `utils/Paths.qml` | owned-first-party | utils | 61 | 4 | - | - | - | 5 |
+| `tests/realm/polkit-preview.qml` | harness/test | tests | 52 | 0 | CortetsuThemes | - | - | 2 |
+| `theme/CortetsuDesign.qml` | generated | theme | 177 | 249 | - | - | movimiento | 67 |
+| `utils/Icons.qml` | owned-first-party | utils | 134 | 6 | - | - | - | 8 |
+| `utils/Paths.qml` | owned-first-party | utils | 61 | 4 | - | - | - | 4 |

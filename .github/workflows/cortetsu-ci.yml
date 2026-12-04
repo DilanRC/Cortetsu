@@ -28,6 +28,8 @@ jobs:
           done
       - name: Validate the check registry and its index
         run: python3 scripts/verification/feature-contracts-index.py --check
+      - name: Validate documentation links, cited paths and generated documents
+        run: python3 scripts/verification/check-docs.py
       - name: Validate preserved UI, shortcut and model contracts
         run: bash scripts/verification/run-checks.sh scripts/verification/static-checks.txt
       - name: Keep QML commands structured

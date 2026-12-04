@@ -65,3 +65,114 @@ Queda una copia en `/etc/sddm.conf.cortetsu-backup`. Cada reintento se registra 
 ## Migración v2
 
 `scripts/migrate-cortetsu-v2.sh` es idempotente. Antes de retirar nombres instalados antiguos crea un backup timestamped en `~/.local/share/cortetsu/migrations/`, migra Calendar/Pomodoro al namespace XDG de Cortetsu, migra el secreto de Calendar sin imprimirlo y conserva el opt-in del servicio de energía.
+
+## Procesos legacy
+
+`cortetsu legacy-processes scan` audita launchers y procesos visibles de los daemons legacy. `migrate` respalda y reemplaza referencias de Pomodoro y wallpaper-color cuando los helpers Cortetsu existen. La implementación usa el contrato `scheme.json` que consume el runtime actual; la frontera con el generador upstream queda documentada en el helper. Esta operación no envía señales, no usa `pkill` y no mata grupos de procesos.
+
+## Capas de una generación de sistema
+
+```text
+# Shell
+~/.local/share/cortetsu/builds/<build-id>
+~/.config/quickshell/cortetsu/current
+~/.config/quickshell/cortetsu/previous
+
+# Dotfiles
+~/.local/share/cortetsu/dotfiles/builds/<build-id>
+~/.local/share/cortetsu/dotfiles/current
+~/.local/share/cortetsu/dotfiles/previous
+
+# Helpers
+~/.local/share/cortetsu/helpers/builds/<build-id>/HELPERS.json
+~/.local/share/cortetsu/helpers/current
+~/.local/share/cortetsu/helpers/previous
+
+# Sistema completo
+~/.local/share/cortetsu/system/builds/<build-id>/SYSTEM.json
+~/.local/share/cortetsu/system/current
+~/.local/share/cortetsu/system/previous
+```
+
+`SYSTEM.json` schema 2 fija las rutas y los hashes de shell, dotfiles y helpers. `cortetsu verify` comprueba archivos, manifiestos, enlaces activos y launchers; `cortetsu-rescue verify` funciona también sin QML, Go ni checkout. `/etc/xdg/quickshell/caelestia` es referencia de solo lectura.
+
+## Instalar y adoptar
+
+`cortetsu install` compila el bundle Rust/Go, construye shell y dotfiles y promueve una generación schema 2 bajo journal recuperable. Conserva un checkpoint de la instalación anterior, incluso si utilizaba schema 1. No reinicia ni recarga el shell ni reinicia `cortetsu-power-auto`: así las aplicaciones abiertas conservan sus superficies Wayland y su bandeja y la instalación no reaplica reglas energéticas a la sesión. Para adoptar la generación del shell sin cerrar Quickshell, usa `cortetsu shell reload`; para adoptar la de power-auto, reinícialo explícitamente con `systemctl --user restart cortetsu-power-auto.service`. En una migración con opt-in previo, la unidad nueva queda habilitada pero no se inicia y la unidad antigua se deshabilita sin detener un proceso activo. Para cambiar explícitamente al daemon nuevo: `systemctl --user stop caerice-power-auto.service && systemctl --user start cortetsu-power-auto.service`. Las operaciones que detienen, reinician o deshabilitan el shell requieren una orden explícita.
+
+## Recolección de generaciones (`cortetsu gc`)
+
+Cortetsu stores immutable generations in four coordinated layers:
+
+- `~/.local/share/cortetsu/builds`: shell runtimes;
+- `~/.local/share/cortetsu/dotfiles/builds`: dotfiles generations;
+- `~/.local/share/cortetsu/helpers/builds`: native executable bundles;
+- `~/.local/share/cortetsu/system/builds`: promotion metadata linking all components.
+
+`current` is the active generation. `previous` is the rollback generation. A
+system generation is retained together with the shell, dotfiles and helper generations
+named by its `SYSTEM.json`; deleting any of those references would make the
+rollback contract invalid.
+
+Collection is always a separate, explicit operation. `cortetsu install`
+never deletes generations: after promoting, it only prints what a collection
+would remove at that moment.
+
+```bash
+cortetsu gc                      # read-only plan (default); prints PLAN_ID
+cortetsu gc --keep 8             # same, with a larger retention window
+cortetsu gc --apply --keep 5 --plan-id <PLAN_ID>             # delete that plan
+cortetsu gc --apply --keep 5 --plan-id <PLAN_ID> --archive   # archive first
+```
+
+Every generation listed by the plan carries its retention reason:
+`current` and `previous` (always kept), `additional` (the newest `--keep`
+system generations beyond those two), `referenced` (shell, dotfiles and helper
+components of a retained system generation) and `pinned`. Each deletion
+candidate is listed by name with its size, plus `TOTAL_RECLAIM`.
+
+`--apply` takes every generation lock without waiting (`install.lock`,
+`build.lock`, `system/system.lock`, `helpers/helpers.lock`, `gc.lock`) and refuses if an install,
+build, promotion or rollback is running. Under those locks it recomputes the
+plan; if its `PLAN_ID` differs from the approved one (a new promotion, a pin,
+a moved link, a different `--keep`) nothing is deleted and the plan must be
+reviewed again. Drift between layers, broken or outside links, invalid
+metadata and unsafe paths abort before any deletion.
+
+`gc-backups/<stamp>/` holds metadata only (plan, links, `BUILD.json`,
+`MANIFEST.json`, `SYSTEM.json` of the kept generations). It is **not** a copy
+of deleted generations. With `--archive`, a verified `tar.gz` of each deleted
+generation is written to `gc-backups/<stamp>/archives/<layer>/` first; the
+run aborts before writing anything if free space is below the allocated size
+being collected plus 16 MiB, and aborts before deleting if an archive does not
+list every file of its generation.
+
+Recovering an archived generation is a manual, separate step; Cortetsu never
+restores history on its own:
+
+```bash
+tar -tzf ~/.local/share/cortetsu/gc-backups/<stamp>/archives/shell/<name>.tar.gz   # inspect
+tar -xzf .../archives/shell/<name>.tar.gz -C ~/.local/share/cortetsu/builds/
+tar -xzf .../archives/dotfiles/<name>.tar.gz -C ~/.local/share/cortetsu/dotfiles/builds/
+tar -xzf .../archives/helpers/<name>.tar.gz -C ~/.local/share/cortetsu/helpers/builds/
+tar -xzf .../archives/system/<name>.tar.gz -C ~/.local/share/cortetsu/system/builds/
+cortetsu gc   # the restored generations must appear without INVALID entries
+```
+
+Pointing `current` or `previous` at a restored generation is a deliberate
+rollback decision; restore the system generation together with the shell,
+dotfiles and helpers generations its `SYSTEM.json` names. `cortetsu system gc` and
+`cortetsu dotfiles gc` no longer delete anything, because a single layer cannot
+see the references held by the others.
+
+Manual pins are one generation name per file:
+
+```text
+~/.local/share/cortetsu/pins/shell.txt
+~/.local/share/cortetsu/pins/dotfiles.txt
+~/.local/share/cortetsu/pins/helpers.txt
+~/.local/share/cortetsu/pins/system.txt
+```
+
+Blank lines and `#` comments are ignored. A pin must name an existing
+generation. Rollback remains available with `cortetsu rollback`.

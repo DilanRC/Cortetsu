@@ -3,7 +3,7 @@
 Orbital conecta la biblioteca QML y el catálogo de Steam con el supervisor
 Rust y el motor Wayland de Almamu. El supervisor conserva el estado por monitor
 y registra el último fondo confirmado en `orbital.json`. Las pruebas y sus
-condiciones están en [QA_POSTERIOR.md](QA_POSTERIOR.md).
+condiciones están en [QA_POSTERIOR.md](../../history/cortetsu-3.0/QA_POSTERIOR.md).
 
 Pulsa **Super+W** para alternar el gestor. La biblioteca conserva en memoria el
 último catálogo de las carpetas configuradas y recupera búsqueda, filtros,
@@ -225,7 +225,7 @@ Para limpiar también el estado, borrar ese archivo; no hay otras migraciones.
 
 ## Revisión de entrega
 
-Ver la sección de revisión en [QA_POSTERIOR.md](QA_POSTERIOR.md#orbital-reproducción-escenarios-sin-ejecutar).
+Ver la sección de revisión en [QA_POSTERIOR.md](../../history/cortetsu-3.0/QA_POSTERIOR.md#orbital-reproducción-escenarios-sin-ejecutar).
 Inventario QML: se añaden `services/Orbital.qml`,
 `modules/wallpaper/SteamPlayback.qml` y `modules/wallpaper/OrbitalField.qml`.
 Regenerar el inventario durante la QA.

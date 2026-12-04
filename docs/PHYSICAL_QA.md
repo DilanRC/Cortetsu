@@ -19,7 +19,7 @@ Quickshell 0.3.2 y kernel 7.3.1-1-cachyos. La recarga suave conservó el PID
 en eDP-1 y el bind físico Copilot abrió el OSD. Escape no lo cerró en la
 observación controlada y no hubo traspaso de foco al OSD; una consulta posterior
 lo encontró cerrado, pero no se midió una latencia de cierre reproducible.
-Detalles, muestras y límites: [informe de despliegue y rendimiento 2.2](CORTETSU_2_2_LIVE_VALIDATION_2026-11-06.md).
+Detalles, muestras y límites: [informe de despliegue y rendimiento 2.2](history/reports/CORTETSU_2_2_LIVE_VALIDATION_2026-11-06.md).
 
 HDMI-A-1 estaba desconectado: ruta NVIDIA con monitor y hotplug NOT_TESTED.
 Suspensión/reanudación NOT_TESTED. F23 en teclado externo NOT_TESTED. No se

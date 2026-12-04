@@ -31,9 +31,9 @@ upstream singleton directly:
   actions `dismiss(id)`, `clear()`, `toggleDnd()`. It watches
   `cortetsu/notifs.json` and `cortetsu/notification-status.json` via
   `FileView` and never edits JSON inline — every mutation shells out to:
-- `cortetsu/bin/cortetsu-notifications` — deterministic Python CLI
+- `cortetsu/bin/cortetsu-notifications` — deterministic native CLI (`cortetsu/notification-helper`, Rust)
   (`count | history | dismiss ID | clear | dnd status|on|off|toggle`) that
-  owns those two files. Unit-tested in `cortetsu/tests/test-notifications.py`
+  owns those two files. Unit-tested in `cortetsu/notification-helper/tests/owner.rs`
   with no QML runtime required.
 - `IpcHandler { target: "cortetsu-notifications" }` in the singleton exposes
   `clear`, `dismiss`, `toggleDnd`, `isDndEnabled`, `count` for

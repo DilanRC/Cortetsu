@@ -13,7 +13,7 @@ Cortetsu reemplaza `GlobalConfig.services.{useTwelveHourClock, useFahrenheit, we
 Un patch unificado tiene que conservar, en sus líneas `-`, el contenido exacto del archivo pristino que reemplaza -- si no, `patch` no puede verificar el contexto ni aplicarse. Como el archivo upstream original sí usa `GlobalConfig.services.*` en esos ocho puntos, esas ocho líneas seguirán apareciendo (como líneas removidas) mientras el patch exista, sin importar qué tan first-party sea el reemplazo. La señal real de progreso no es ese grep contra el `.patch` (que el propio `scripts/audit-zero-caelestia.py` ignora a propósito), sino:
 
 1. Cero referencias a `GlobalConfig`/`Caelestia.Config` en código operativo no-patch (`cortetsu/modules`, `cortetsu/bin`, `core`, `scripts`, `config`) -- ya cumplido.
-2. Cero líneas **añadidas** (`+`) por el patch que reintroduzcan `GlobalConfig` -- verificado en `cortetsu/tests/test-regional.py`.
+2. Cero líneas **añadidas** (`+`) por el patch que reintroduzcan `GlobalConfig` -- verificado en `cortetsu/tests/test-regional.node.js`.
 3. Toda la lógica no trivial (URLs, parseo JSON, diacríticos, rate-limit) vive en un módulo first-party testeable, no inline en el archivo parcheado.
 
 ## API de clima usada (documentado, no inventado)
@@ -27,4 +27,4 @@ Extraído directamente del `Weather.qml` de caelestia-shell v2.4.0 (upstream rea
 
 ## Tests
 
-`cortetsu/tests/test-regional.py` ejecuta `cortetsu/tests/test-regional.node.js` bajo Node real contra fixtures JSON hechas a mano que imitan las cuatro respuestas anteriores -- **nunca hay una llamada de red real**, ni en el test ni en CI. Además verifica estáticamente que `CortetsuRegional` no duplica las preferencias y que el patch delega correctamente en cada punto.
+`cortetsu/tests/test-regional.node.js` (CI estático, `static-checks.txt`) se ejecuta bajo Node real contra fixtures JSON hechas a mano que imitan las cuatro respuestas anteriores -- **nunca hay una llamada de red real**, ni en el test ni en CI. Además verifica estáticamente que `CortetsuRegional` no duplica las preferencias y que el patch delega correctamente en cada punto.

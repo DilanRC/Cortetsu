@@ -235,7 +235,7 @@ reader in the running shell.
 failure and unavailable state.
 
 The isolated visual comparison with end-4's pinned `settings.qml` was captured
-on 2026-11-07. [The evidence page](SETTINGS_VISUAL_QA_2026-11-07.md) links each
+on 2026-11-07. [The evidence page](history/reports/SETTINGS_VISUAL_QA_2026-11-07.md) links each
 of the eight page pairs and Washi/Kurogane captures. It records the isolated
 compositors and viewport sizes; Cortetsu keeps its own theme and groups controls
 by its existing service owners.

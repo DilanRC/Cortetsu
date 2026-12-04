@@ -1,7 +1,7 @@
 # Ecualizador de 10 bandas (opcional)
 
 Estado: `IMPLEMENTADO_SIN_VERIFICAR` (ola 3.0 del 2026-11-16). Nada de esto
-se ha ejecutado todavía; ver [`QA_POSTERIOR.md`](roadmap/cortetsu-3.0/QA_POSTERIOR.md).
+se ha ejecutado todavía; ver [`QA_POSTERIOR.md`](history/cortetsu-3.0/QA_POSTERIOR.md).
 
 ## Qué es
 

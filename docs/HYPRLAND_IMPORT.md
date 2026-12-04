@@ -57,6 +57,6 @@ and the generated manifest entries use the `hyprland` profile tag.
 
 ## Regression coverage
 
-- `scripts/features/test-hyprland-import.py` — the importer's own contract (both scopes): discovery vs fixed-set scanning, backup/binary/symlink/secret filtering, manifest block hygiene, commit scoping.
+- `test-hyprland-import.py` (deleted with the Python importer; see Git history) — the importer's own contract (both scopes): discovery vs fixed-set scanning, backup/binary/symlink/secret filtering, manifest block hygiene, commit scoping.
 - `scripts/features/test-hyprland-self-contained.py` — dynamic proof that the imported tree loads under `lua5.4` with no `~/.config/caelestia` present, plus a static gate forbidding any file in the repo from referencing the deleted `.config/caelestia/hyprland` tree.
 - `scripts/features/test-shortcut-namespace.py` — the Hyprland-side global shortcut dispatch (`hl.dsp.global("cortetsu:...")`) and the QML-side `GlobalShortcut { appid: "cortetsu" }` patch stay on the same namespace.

@@ -9,7 +9,7 @@ los migradores archivados.
 
 El contrato actual `cortetsu/contracts/patch-debt.tsv` solo conserva su
 encabezado: no hay parches upstream activos que registrar. Las referencias del
-texto histórico a `cortetsu/bin/check-bottom-hub-target.py` y a que
+texto histórico a `tests/reference/python-runtime/cortetsu/bin/check-bottom-hub-target.py` y a que
 `test-patch-debt-audit.py` forma parte de `scripts/cortetsu test` ya no son
 ciertas. Las pruebas que necesitan aquel checker lo cargan desde el archivo de
 referencia. `scripts/features/test-patch-debt-audit.py` se ejecuta de forma
@@ -35,7 +35,7 @@ For each patch:
 1. Read the diff and its target path in `caelestia/patches/MANIFEST.tsv`.
 2. `grep -rn` for the component/property the patch introduces across
    `cortetsu/modules/` and the shell composition scripts.
-3. Cross-checked against `cortetsu/bin/check-bottom-hub-target.py` (the
+3. Cross-checked against `tests/reference/python-runtime/cortetsu/bin/check-bottom-hub-target.py` (the
    Bottom Hub v4 migration's semantic contract checker) and
    `scripts/features/test-bottom-hub-v4.py`, which assert on these exact
    patches' content and on their presence in `MANIFEST.tsv`.

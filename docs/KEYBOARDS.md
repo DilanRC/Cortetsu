@@ -245,7 +245,7 @@ cargo test --locked
 
 Las fixtures reproducen el HP Victus con sus bitmaps reales, un teclado USB
 de tres interfaces, dos teclados idénticos, Bluetooth detrás de un adaptador
-USB, un dispositivo virtual y la conexión/desconexión. `tests/watch.rs` prueba
+USB, un dispositivo virtual y la conexión/desconexión. `cortetsu/keyboards/tests/watch.rs` prueba
 el hotplug, que `udevadm` muere con el helper aunque se mate con SIGKILL, y
 que cerrar la salida de `watch` lo termina.
 

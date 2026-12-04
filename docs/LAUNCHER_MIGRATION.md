@@ -37,7 +37,7 @@ tree references `AppItem`, `ActionItem`, `CalcItem`, `SchemeItem`, or
 `VariantItem` by type name (`WallpaperList.qml` does `import "items"` but
 only uses `WallpaperItem`, which is untouched by any of our patches).
 Those five files are dead code post-migration. We do not carry them
-forward into `cortetsu/modules/launcher/items/`; they stay as
+forward into a `launcher/items/` folder; they stay as
 unreferenced, harmless leftovers in the ephemeral upstream build
 staging directory.
 
@@ -103,7 +103,7 @@ this migration's value is retiring the 9-patch dependency chain itself,
 not reducing a runtime `GlobalConfig` count that was already zero).
 
 Regression coverage: `scripts/features/test-cortetsu-launcher.py` (new),
-`scripts/features/test-cortetsu-config.py` (updated to assert against the
-first-party files instead of the retired patches), and
-`scripts/features/test-launcher-process-scope.py` (updated the same way).
-All three are wired into `scripts/cortetsu test`.
+and `scripts/features/test-launcher-process-scope.py` (updated to assert
+against the first-party files instead of the retired patches), both in the
+static CI list. The original `test-cortetsu-config.py` tested the retired
+Python config helper and was deleted with it.

@@ -7,7 +7,7 @@ estado, importación) y `scripts/features/test-cortetsu-contexts-runtime.py`
 modo juego, Orbital y el coordinador). Queda la comprobación en la sesión
 real de lo asíncrono y del perfil de energía, que las pruebas no tocan a
 propósito: ver
-[QA_POSTERIOR.md](roadmap/cortetsu-3.0/QA_POSTERIOR.md#contextos-escenarios-sin-ejecutar).
+[QA_POSTERIOR.md](history/cortetsu-3.0/QA_POSTERIOR.md#contextos-escenarios-sin-ejecutar).
 
 Un contexto es un conjunto con nombre de ajustes que ya existen. Se activa y
 se deshace de una vez. No es una autoridad nueva: cada ajuste se escribe a

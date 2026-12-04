@@ -7,7 +7,7 @@ judgement for each family (references read, deficiencies, why an untouched
 file is kept) is the data in FAMILIES below, written by the person who
 reviewed it. Regenerate after touching a surface:
 
-    python3 scripts/verification/qml-coverage.py > docs/roadmap/cortetsu-3.0/COBERTURA_FINAL_QML_3_0.md
+    python3 scripts/verification/qml-coverage.py > docs/history/cortetsu-3.0/COBERTURA_FINAL_QML_3_0.md  (instantánea del cierre 3.0)
 
 States: IMPLEMENTADO_SIN_VERIFICAR, CONSERVADO_JUSTIFICADO,
 BLOQUEADO_DOCUMENTADO, PENDIENTE. A file in no family is PENDIENTE, so a new
@@ -119,7 +119,7 @@ FAMILIES = {
         keep="Aloja la página de Pantalla de Ajustes (disposición, color, presets) en su ventana", deps="DisplayModel, DisplayTransaction", risks="—", qa="Regresión"),
     "modules/hardware/": dict(
         surface="Centro de hardware", refs=[CA], deficiency="—",
-        keep="Rediseñado y probado antes de 3.0 (docs/HARDWARE_CENTER_QA.md); sus páginas ya siguen la regla de una pregunta por superficie",
+        keep="Rediseñado y probado antes de 3.0 (docs/history/reports/HARDWARE_CENTER_QA.md); sus páginas ya siguen la regla de una pregunta por superficie",
         deps="cortetsu-hardware", risks="—", qa="Revisión contra ADR-008 en la misión de QA"),
     "modules/keyboards/": dict(
         surface="Atajos y teclados", refs=[E4], deficiency="Dibujo de tecla duplicable",

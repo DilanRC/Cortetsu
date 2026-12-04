@@ -7,7 +7,7 @@ Uso: `cortetsu shell ipc <destino> <función> [argumentos]`. Una función
 llamada `show` exige `call --` (ver la memoria del proyecto). `qs ipc call`
 sale con 0 aunque el destino no exista: comprobar la salida.
 
-Destinos: 29. Un destino definido en varios archivos aparece una
+Destinos: 30. Un destino definido en varios archivos aparece una
 vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 
 ## `bottomHub`
@@ -17,8 +17,11 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `show(): void`
   - `hide(): void`
   - `isShown(): bool`
+  - `trayIcons(): string`
+  - `setAnchor(monitor: string, id: string): void`
+  - `setOffset(monitor: string, px: int): void`
   - `notificationsButton(): string`
-  - `batteryButton(): string` devuelve x, y, ancho y alto del botón en la pantalla enfocada.
+  - `batteryButton(): string`
   - `trayButton(): string`
   - `apps(): string`
   - `appButton(key: string): string`
@@ -218,12 +221,20 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `enableDnd(): void`
   - `disableDnd(): void`
 
+## `orbital`
+
+- `cortetsu/services/Orbital.qml`
+  - `state(monitor: string): string`
+  - `copy(source: string, monitor: string): bool`
+  - `replay(monitor: string, pauseOnBattery: bool): bool`
+
 ## `overview`
 
 - `cortetsu/modules/OverviewController.qml`
   - `toggle(): void`
   - `open(): void`
   - `close(): void`
+  - `inspect(): string`
   - `isOpen(): bool`
 
 ## `picker`
@@ -253,8 +264,6 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `error(title: string, message: string): void`
 
 ## `wallpapermanager`
-
-El atajo global **Super+W** llama a `cortetsu:wallpapermanager` y alterna el gestor en la pantalla activa.
 
 - `cortetsu/modules/WallpaperController.qml` (vía `cortetsu/modules/RetainedSurfaceController.qml`)
   - `toggle(): void`

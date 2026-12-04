@@ -43,6 +43,8 @@ Si una operación intermedia falla, restaura los `current` anteriores y no acept
 
 ## Perfiles
 
+`profiles/personal.toml` hereda de `profiles/base.toml`. El manifest `dotfiles/manifest.toml` decide qué archivos pertenecen a Cortetsu y `packages/arch.toml` describe dependencias por grupos. Nada instala paquetes automáticamente todavía: `doctor` detecta drift antes de que `bootstrap` se convierta en una operación de sistema.
+
 `profiles/base.toml` contiene el contrato mínimo. `profiles/personal.toml` hereda de base y activa escenas e integraciones personales. `CORTETSU_PROFILE` permite seleccionar otro perfil sin modificar el repositorio.
 
 ## Comandos

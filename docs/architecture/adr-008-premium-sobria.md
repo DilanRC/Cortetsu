@@ -3,8 +3,8 @@
 ## Estado
 
 **ACCEPTED, implementación por fases.** Decisión del propietario del 2026-11-12
-([plan maestro](../roadmap/CORTETSU_3_0_PLAN_MAESTRO.md)). El avance real de
-cada fase está en [`REGISTRO.md`](../roadmap/cortetsu-3.0/REGISTRO.md); este
+([plan maestro](../history/cortetsu-3.0/CORTETSU_3_0_PLAN_MAESTRO.md)). El avance real de
+cada fase está en [`REGISTRO.md`](../history/cortetsu-3.0/REGISTRO.md); este
 documento fija las decisiones, no afirma que estén terminadas.
 
 ## Contexto

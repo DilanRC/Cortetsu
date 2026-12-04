@@ -1,25 +1,24 @@
 # Arquitectura de Cortetsu
 
-## Principio principal
+Arquitectura vigente del shell y sus límites. La dirección de producto está en
+[CORTETSU_ARCHITECTURE.md](CORTETSU_ARCHITECTURE.md); el contrato del runtime
+nativo (Rust/Go, schema 2) en [migration/NATIVE-RUNTIME.md](migration/NATIVE-RUNTIME.md);
+las generaciones, la instalación y el rollback en [RUNTIME.md](RUNTIME.md).
+Las decisiones están en los ADR de [`architecture/`](architecture/).
 
-Cortetsu no debe reemplazar archivos completos de una versión nueva de Caelestia con copias viejas. Las modificaciones se dividen en dos categorías:
+## Código
 
-1. **Módulos propios**: archivos completos que pertenecen a Cortetsu, por ejemplo `BottomHub.qml`, `HubButton.qml`, `OverviewController.qml` y `modules/overview/*`.
-2. **Integraciones sobre upstream**: cambios mínimos sobre archivos nativos de Caelestia, almacenados como patches.
-
-## Base upstream actual
-
-- paquete instalado: `caelestia-shell 2.3.0-3`
-- tag: `v2.3.0`
-- commit: `94d5eb9e6fe9c6b1f69e663d9ed410a441e2d67f`
-
-## Runtime
-
-El shell real continúa instalado bajo:
-
-`/etc/xdg/quickshell/caelestia`
-
-Cortetsu es la fuente versionada. El runtime se valida/aplica mediante los scripts guardados en `cortetsu/bin` después de sincronizar el estado real.
+- `cortetsu/base`: base visual vendorizada de Caelestia Shell `v2.4.0`
+  (`24aa15ee`), con su procedencia en `cortetsu/base/PROVENANCE.md`. No se
+  parchea en `/etc`: el constructor (`cortetsu/bin/build-runtime.sh`) la copia
+  en staging junto con los módulos propios y promueve una generación inmutable.
+- `cortetsu/modules`, `cortetsu/components`, `cortetsu/services`: superficies,
+  componentes y servicios QML de primera parte.
+- Crates Rust en las carpetas `*-rs`, `cortetsu/keyboards`,
+  `cortetsu/notification-helper` y `cortetsu/rescue`; coordinador Go e IPC en
+  `cortetsu/protocol/`. Los helpers Python retirados se conservan como
+  oráculos congelados en `tests/reference/python-runtime/` y solo los usan las
+  pruebas de paridad.
 
 ## Superficies e input
 
@@ -39,28 +38,7 @@ Wallpaper Manager sigue el límite `ScreenState -> WallpaperController -> Conten
 
 `OrbitModel.js` es la fuente determinística para filtros de categoría, resolución exacta/alias único de `actualCurrent`, wrap, intención de wheel, satélites y prefetch. La órbita excluye el índice seleccionado y queda limitada a 11 thumbnails cuando el presupuesto visible es 12; una ventana separada de hasta 18 imágenes a 128 px precarga sólo vecinos. `Content.qml` posee el gate de presentación y el timer de preview usa el token `wall_utility.orbit_motion` de `ui.toml`. `CortetsuWallpapers.qml` es el backend first-party y conserva el ACK del state-file como fuente de verdad: `apply()` y `applyRandom()` comparten una transacción con generación, timeout y señales de éxito/error. Wallpaper Manager muestra Cosmic sólo tras el ACK real; Launcher mantiene su superficie hasta el éxito y bloquea solicitudes duplicadas.
 
-El contrato machine-readable de Wall Utility BCDE vive en `cortetsu/contracts/wall-utility.json` y se transporta en la raíz de cada generación como `wall-utility.json`. `ui.toml` sigue siendo la fuente canónica de diseño: los valores `[wall_utility]` son referencias simbólicas resueltas por `core/theme.py` y consumidas por Wallpaper Manager. `CortetsuWallpapers.qml` posee apply y ACK; `CortetsuShellState.forScreen(screen)` posee apertura monitor-local; `WallpaperController.open(screen)` recibe acciones del Bottom Hub y `openActive()` resuelve el monitor enfocado. Cosmic queda restringido al pulso de éxito confirmado.
-
-## Actualizaciones
-
-Después de actualizar Caelestia:
-
-```bash
-cortetsu verify
-```
-
-- `APPLIED`: el patch literal está presente.
-- `TARGET`: el archivo contiene el estado funcional objetivo, pero fue extendido por otras integraciones Cortetsu y ya no coincide byte por byte con el patch base.
-- `MISSING`: patch compatible pero no aplicado.
-- `CONFLICT`: upstream o una integración cambió de forma que no satisface ni el patch ni las invariantes semánticas; adaptar antes de tocar el runtime.
-
-`install-patches.sh` hace preflight y aborta antes de modificar nada si hay un conflicto. Para Bottom Hub, el instalador ejecuta además `test-bottom-hub-target.py` antes de iniciar la instalación, de modo que el propio checker semántico se valide antes de usarse sobre `/etc/xdg`.
-
-## Git
-
-`main` representa el estado estable probado. Cada módulo nuevo debe desarrollarse en una rama `feature/*` y fusionarse solo cuando funcione en el shell real.
-
-El desarrollo de la interfaz inferior vive en `feature/bottom-hub` hasta completar las pruebas descritas en `docs/BOTTOM-HUB.md`.
+El contrato machine-readable de Wall Utility BCDE vive en `cortetsu/contracts/wall-utility.json` y se transporta en la raíz de cada generación como `wall-utility.json`. `ui.toml` sigue siendo la fuente canónica de diseño: los valores `[wall_utility]` son referencias simbólicas resueltas por `cortetsu-platform theme compile` (`cortetsu/platform-rs/src/theme.rs`) y consumidas por Wallpaper Manager. `CortetsuWallpapers.qml` posee apply y ACK; `CortetsuShellState.forScreen(screen)` posee apertura monitor-local; `WallpaperController.open(screen)` recibe acciones del Bottom Hub y `openActive()` resuelve el monitor enfocado. Cosmic queda restringido al pulso de éxito confirmado.
 
 ## IPC
 

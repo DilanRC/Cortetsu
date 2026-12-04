@@ -1,5 +1,9 @@
 # Continuación de Cortetsu 3.0
 
+> Histórico: narrativa de las sesiones del 3 y 4 de diciembre de 2026, antes
+> llamada `roadmap/cortetsu-3.0/CONTINUATION.md`. El estado vigente está en
+> [docs/CONTINUATION.md](../../CONTINUATION.md).
+
 Documento para retomar sin historial de conversación. Actualizado el 4 de diciembre de 2026 (QA física de Orbital 2.0, Settings 2.0 y notificaciones).
 
 ## Estado
