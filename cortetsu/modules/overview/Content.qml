@@ -46,6 +46,19 @@ FocusScope {
         return client.workspace?.id === monitor.activeWorkspace?.id;
     }
 
+    Component.onCompleted: CortetsuShellState.registerOverview(root.screen, root)
+    Component.onDestruction: CortetsuShellState.unregisterOverview(root.screen, root)
+
+    // What this screen's Overview shows, with the preferences it resolved.
+    function inspect(): var {
+        return {
+            screen: root.screen?.name ?? "", open: root.overviewVisible, cards: root.clients.length,
+            columns: root.gridColumns, cardWidth: Math.round(root.cardWidth), scope: root.prefScope,
+            previews: root.prefPreviews, cardSize: root.prefCardSize, maxColumns: root.prefMaxColumns,
+            sort: root.prefSort
+        };
+    }
+
     function matchesFilter(client): bool {
         const needle = root.filter.trim().toLowerCase();
         if (!needle)

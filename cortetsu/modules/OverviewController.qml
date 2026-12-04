@@ -64,6 +64,11 @@ Scope {
             root.close();
         }
 
+        // JSON: one entry per screen (see overview/Content.qml inspect()).
+        function inspect(): string {
+            return JSON.stringify(CortetsuShellState.overviews.map(entry => entry.content.inspect()));
+        }
+
         function isOpen(): bool {
             return CortetsuShellState.forActive()?.overview ?? false;
         }

@@ -20,6 +20,15 @@ QtObject {
         states = states.filter(entry => entry.screen !== screen || entry.state !== state);
     }
 
+    // Each screen's Overview content, for `qs ipc call overview inspect`.
+    property var overviews: []
+    function registerOverview(screen, content): void {
+        overviews = overviews.filter(entry => entry.screen !== screen).concat([{ screen, content }]);
+    }
+    function unregisterOverview(screen, content): void {
+        overviews = overviews.filter(entry => entry.screen !== screen || entry.content !== content);
+    }
+
     function registerComponents(screen, component): void {
         components = components.filter(entry => entry.screen !== screen).concat([{ screen, component }]);
     }
