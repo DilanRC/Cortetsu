@@ -1527,6 +1527,16 @@ ShellRoot {
             compare(CortetsuConfig.osdTimeoutMs, 1500);
             verify(CortetsuConfig.useTwelveHourClock, "resetting one setting leaves the others");
             verify(!reset.visible, "the mark goes once the default is back");
+            // A real click on a switch row's reset flips it once: the row's
+            // own tap does not answer the same click.
+            const clock = page("clockFormat");
+            memo.clockFlips = 0;
+            clock.toggled.connect(() => memo.clockFlips++);
+            const clockReset = find(clock, "resetToDefault");
+            verify(clockReset.visible, "the twelve-hour switch shows its reset");
+            events.mouseClick(clockReset, clockReset.width / 2, clockReset.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
+            verify(!CortetsuConfig.useTwelveHourClock && memo.clockFlips === 1,
+                `a click on reset restores the default once (${memo.clockFlips})`);
             select("overview");
         }],
         [() => !!page("overview-scope"), () => {
@@ -2548,7 +2558,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
 
     output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
-    assert passed(output) == 27, output
+    assert passed(output) == 29, output
     per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())
     assert per_saved["overview"] == {"scope": "monitor", "maxColumns": 3}, per_saved["overview"]
     screen_entries = list(per_saved["screens"].values())

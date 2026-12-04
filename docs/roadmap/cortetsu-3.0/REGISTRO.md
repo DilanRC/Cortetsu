@@ -481,3 +481,9 @@ Detalle, requisitos y evidencias en
 - Matriz por capacidad frente a end-4 `21733c3c`, Caelestia `40bb89f2` y Nebula `9749c30`: [MATRIZ_COMPARATIVA.md](../settings-2.0/MATRIZ_COMPARATIVA.md).
 - Nuevo: Personalización › Ventanas, duración de animaciones para shell y Hyprland, perfil visual con ventanas y deshacer la última importación. Decisión en [ADR-009](../../architecture/adr-009-hyprland-reads-shell-preferences.md).
 - Instalado y verificado en Hyprland real; detalle en [CONTINUATION.md](CONTINUATION.md#settings-20-tercera-sesión-del-3-12).
+
+## 3 de diciembre de 2026 — Settings 2.0, entrega final
+
+- Reinicio por ajuste, página Overview, tema de iconos GTK/Qt y capa por pantalla con herencia ([ADR-010](../../architecture/adr-010-per-screen-preferences.md)).
+- Matriz reescrita con criterio de seis ejes; dos pruebas desfasadas corregidas.
+- Instalado y verificado; detalle en [CONTINUATION.md](CONTINUATION.md#settings-20-entrega-final-cuarta-sesión-del-3-12).

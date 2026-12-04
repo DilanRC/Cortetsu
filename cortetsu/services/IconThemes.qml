@@ -83,7 +83,11 @@ Singleton {
                     if (!root.loaded) {
                         // At start the toolkits already hold the saved choice
                         // unless something else changed them meanwhile.
-                        root.wantedApplied = root.wanted !== "" && root.wanted !== root.activeId ? "\u0000" : root.wanted;
+                        // Both toolkits must hold it; Qt counts as held when
+                        // qtengine is not in use (null).
+                        const held = root.activeId === root.wanted
+                            && (root.current.qt === null || root.current.qt === undefined || root.current.qt === root.wanted);
+                        root.wantedApplied = root.wanted !== "" && !held ? "\u0000" : root.wanted;
                         root.loaded = true;
                     }
                     if (root.state === "listing")

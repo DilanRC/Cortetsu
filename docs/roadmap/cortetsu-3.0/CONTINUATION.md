@@ -1,16 +1,38 @@
 # Continuación de Cortetsu 3.0
 
-Documento para retomar sin historial de conversación. Actualizado el 3 de diciembre de 2026 (tercera sesión del día: Settings 2.0).
+Documento para retomar sin historial de conversación. Actualizado el 3 de diciembre de 2026 (cuarta sesión del día: Settings 2.0, entrega final).
 
 ## Estado
 
 | | |
 | --- | --- |
-| HEAD inicial de la sesión | `b8ef6920` (= `origin/main`) |
-| HEAD final | ver `git log -1`; último código en `c426fd02` |
-| Generación instalada | sistema `20261203-203445-907282-192438274`, revisión `c426fd02`; `cortetsu verify` PASS |
-| Rollback | `cortetsu rollback` (revisión anterior `a2db3b27`) |
+| HEAD inicial de la sesión | `9a159ed3` (= `origin/main`) |
+| HEAD final | ver `git log -1`; último código en HEAD |
+| Generación instalada | sistema `20261204-040835-99178-119142783`, revisión HEAD; `cortetsu verify` PASS |
+| Rollback | `cortetsu rollback` (revisión anterior `c426fd02`) |
 | Publicación | nada publicado; hace falta autorización expresa de Dilan para `git push` |
+
+## Settings 2.0, entrega final (cuarta sesión del 3-12)
+
+Matriz reescrita con criterio de seis ejes: [MATRIZ_COMPARATIVA.md](../settings-2.0/MATRIZ_COMPARATIVA.md). Capa por pantalla: [ADR-010](../../architecture/adr-010-per-screen-preferences.md). Detalle de uso y pruebas: [SETTINGS.md](../../SETTINGS.md#entrega-final-de-settings-20).
+
+| Cambio | Commit | Estado |
+| --- | --- | --- |
+| Volver al valor predeterminado por ajuste (≈90 filas; predeterminado capturado antes de leer `preferences.json`) | `14626459` | I P In |
+| Interfaz › Overview: columnas, tamaño y separación de tarjetas, alcance, orden, vista previa (captura, en vivo, icono), realce | `14626459` | I P In; Hyprland anidado F |
+| Personalización › Iconos: temas XDG con muestra, GTK (GSettings) y qtengine, vuelta al sistema con respaldo | `14626459` | I P In; lado nativo F en la sesión real |
+| Sistema › Ajustes por pantalla: excepciones con herencia, clave por modelo y serie, desconectadas recordadas | `14626459` | I P In; Hyprland anidado F |
+| Perfil visual con `iconTheme`, `overview`, `screens`; perfiles antiguos compatibles | `14626459` | I P In |
+| `overview inspect` por IPC y prueba anidada `test-settings20-nested.py` | HEAD | I P In |
+| Pruebas desfasadas `test-cortetsu-native-popups.py` y `test-status-pill.sh` al contrato actual | `14626459` | P |
+
+Pruebas: runtime de Ajustes completo (incluye `perSetting` 29 PASS, con clic real sobre el reinicio y `perSettingRestore`; 229 páginas), `test-cortetsu-settings.py`, `test-cortetsu-screen-prefs.py` (13 PASS, en CI), `test-cortetsu-window-style.py`, `desktop-runtime-rs` (icon_theme 2/2, theme_sync 11/11), `platform-rs`, pruebas del Overview, render de las 114 páginas en Ink, Washi y Kurogane (revisadas Iconos, Overview y Por pantalla), `cortetsu test` PASS, `cortetsu install` + `verify` PASS.
+
+**Verificación física.** Tema de iconos en la sesión real: `cortetsu-scheme icons apply breeze` cambió GSettings y qtengine; `restore` devolvió Papirus-Dark y `qtengine/config.json` idéntico byte a byte (hash `db699553…`). Overview y excepciones por pantalla en Hyprland anidado (WS 4): con `scope=workspace` como excepción de la pantalla, 2 tarjetas (escritorio activo); quitada la excepción, hereda el general `all` y muestra 3; tarjetas grandes y vista previa de icono aplicadas; sin avisos QML.
+
+**Memoria y CPU** (una `qs`, reposo, mediana de 12 muestras de `VmRSS` y CPU en 60 s, ~9 min tras arrancar): antes (`c426fd02`, 10 min) 555 MiB y 0,38 % de un núcleo; después (HEAD, 8 min) 511 MiB y 0,40 %. Sin regresión: la diferencia de RSS está dentro de la variación entre arranques (541–591 MiB en sesiones anteriores) y la CPU es igual. Las páginas nuevas solo se crean al abrirlas; `IconThemes` lista una vez al arrancar (un proceso de 30–50 ms); el Overview no captura nada con vista previa «icono» y con «en vivo» cuesta una captura por tarjeta y fotograma, como avisa la fila. Journal sin avisos tras el reinicio.
+
+**Limitaciones de verificación, no de desarrollo.** Dilan estaba usando el equipo (el cursor y el WS activo cambiaron), así que no se abrieron Ajustes ni el Overview sobre su escritorio ni se inyectaron clics: el uso con puntero de las páginas nuevas en la sesión real y su aspecto en Washi y Kurogane fuera del arnés quedan sin verificar físicamente. Solo hay una pantalla conectada (eDP-1, modelo `0x0CFD`, sin serie): reconectar un monitor externo en otro puerto se probó con pantallas simuladas, no con hardware. `grim` no captura el anidado en un WS silencioso. `cortetsu test` imprime «no se pudo aplicar la regla de animación de paneles retenidos en live (Lua error)» desde `cortetsu-realm`; no depende de esta entrega (no se tocó `rules.lua`) y el gate sale 0.
 
 ## Settings 2.0 (tercera sesión del 3-12)
 
@@ -80,6 +102,10 @@ Tests de texto desfasados antes de esta sesión, fuera de los gates: `test-conte
 
 ## Próxima tarea exacta
 
+QA con puntero de Ajustes › Overview, Iconos y Por pantalla en Ink, Washi y Kurogane con Dilan ausente; reconectar un monitor externo en otro puerto y comprobar que conserva sus excepciones. Después, ampliar la capa por pantalla (OSD, avisos, transparencia) y migrar a ella los mapas del Hub por conector.
+
+Anterior:
+
 Settings 2.0, siguiente ronda (pendientes de la matriz): capa general por monitor como la de Caelestia, página de Overview, selector de tema de iconos GTK y reinicio por control. Antes, QA física de la página Ventanas en los tres temas con Dilan ausente o en el arnés.
 
 ## Decisiones vigentes
@@ -88,4 +114,6 @@ Settings 2.0, siguiente ronda (pendientes de la matriz): capa general por monito
 - Pruebas que matan procesos se hacen en un compositor anidado (`nested-regressions.py`, primer WS libre de eDP-1). No inyectar teclas en la sesión real.
 - `cortetsu install` solo compila y verifica. Los atajos nuevos requieren `hyprctl reload`, y un componente QML nuevo, reiniciar `cortetsu-shell`.
 - El aspecto de las ventanas vive en `preferences.json` y lo lee `hyprland.lua` (ADR-009); no volver a `hl.config` en vivo desde la shell.
+- Un ajuste por pantalla se lee con `CortetsuConfig.forScreen`; la ruta debe estar en `ScreenPrefs.SCOPED` y en `SCREEN_PATHS` (Rust) a la vez (ADR-010).
+- El predeterminado de cada ajuste es `CortetsuConfig.defaultOf(ruta)`; no crear tablas de valores por defecto paralelas.
 - Tras más de una recarga suave, reiniciar `cortetsu-shell` antes de leer avisos del journal. Después, `qs ipc --pid $(pgrep -x qs) call orbital replay eDP-1 false`.
