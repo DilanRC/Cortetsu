@@ -272,3 +272,4 @@ comportamiento actual y añadirla a una suite.
 - `test-orbital-workshop-runtime.py`
 - `bench-orbital-library.py`
 - `test-orbital-workshop-provider.py`
+- `render-orbital-library.py`

@@ -243,10 +243,33 @@ FocusScope {
             font.weight: Font.DemiBold
             rightPadding: CortetsuDesign.spacingStandard
         }
+        // Wallpaper Engine's split: what you have, and what you can find.
+        Row {
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 2
+            rightPadding: CortetsuDesign.spacingStandard
+            CortetsuButton {
+                objectName: "libraryInstalled"
+                compact: true
+                icon: "photo_library"
+                label: qsTr("Instalados")
+                active: !root.discover
+                onClicked: root.discover = false
+            }
+            CortetsuButton {
+                objectName: "steamWorkshop"
+                compact: true
+                icon: "travel_explore"
+                label: qsTr("Descubrir")
+                active: root.discover
+                tooltipText: qsTr("Steam Workshop, sin salir de Orbital")
+                onClicked: root.discover = true
+            }
+        }
         CortetsuSearchBar {
             id: search
             visible: !root.discover
-            width: Math.max(125, Math.min(520, root.width - (root.wide ? 390 : 300)))
+            width: Math.max(125, Math.min(460, root.width - (root.wide ? 560 : 420)))
             compact: true
             text: root.query
             placeholderText: qsTr("Buscar fondos")
@@ -255,15 +278,6 @@ FocusScope {
         CortetsuButton { visible: !root.discover; compact: true; label: qsTr("Actualizar"); icon: "refresh"; disabled: scan.running; onClicked: root.refresh() }
         CortetsuButton { visible: !root.wide; compact: true; icon: "filter_list"; tooltipText: qsTr("Filtros y carpetas"); active: root.navigationOpen; onClicked: { root.navigationOpen = !root.navigationOpen; root.inspectorOpen = false; } }
         CortetsuButton { visible: !root.wide && !!root.selected; compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; if (root.inspectorOpen) inspector.forceActiveFocus(); else grid.forceActiveFocus(); } }
-        CortetsuButton {
-            objectName: "steamWorkshop"
-            compact: true
-            label: root.discover ? qsTr("Biblioteca") : qsTr("Descubrir")
-            icon: root.discover ? "photo_library" : "travel_explore"
-            active: root.discover
-            tooltipText: root.discover ? qsTr("Vuelve a tus fondos") : qsTr("Explora Steam Workshop sin salir de Orbital")
-            onClicked: root.discover = !root.discover
-        }
         CortetsuButton { compact: true; label: root.wide ? qsTr("Vista compacta") : ""; tooltipText: qsTr("Vista compacta"); icon: "close_fullscreen"; onClicked: root.back() }
         CortetsuButton { compact: true; label: ""; icon: "close"; tooltipText: qsTr("Cerrar"); onClicked: root.closeRequested() }
     }
@@ -299,9 +313,10 @@ FocusScope {
                 icon: "storefront"
                 onClicked: Quickshell.execDetached(["xdg-open", "steam://url/SteamWorkshopPage/431960"])
             }
-            Column {
+            Flow {
                 id: filters
-                spacing: CortetsuDesign.spacingCompact
+                width: parent.width
+                spacing: 6
                 Repeater {
                     model: [{ key: "all", label: qsTr("Todos") }, { key: "scene", label: qsTr("Escenas") }, { key: "video", label: qsTr("Vídeos") }, { key: "web", label: qsTr("Web") }, { key: "image", label: qsTr("Imágenes") }]
                     delegate: CortetsuButton {
@@ -529,15 +544,51 @@ FocusScope {
                         color: CortetsuDesign.colorOnSurface
                     }
                 }
+                // The catalog's verdict, before any click: Web and broken
+                // projects are marked, not hidden.
                 Rectangle {
-                    visible: cell.current
+                    readonly property bool unplayable: !cell.isStatic && (cell.modelData.almamuCandidate === false || cell.modelData.compatibility === "read-error")
+                    visible: unplayable || cell.current
+                    x: 10
+                    y: 38
+                    height: 22
+                    width: stateText.implicitWidth + 16
+                    radius: height / 2
+                    color: unplayable ? Qt.alpha(CortetsuDesign.colorVermillion, 0.85) : CortetsuDesign.colorSurfaceHigh
+                    CortetsuText {
+                        id: stateText
+                        anchors.centerIn: parent
+                        text: parent.unplayable ? qsTr("No reproducible") : qsTr("En pantalla")
+                        textSize: CortetsuTypography.labelSmallPx
+                        color: parent.unplayable ? CortetsuDesign.colorOnSurface : CortetsuDesign.colorSuccess
+                    }
+                }
+                // Favourite: always shown once set, otherwise on hover.
+                Rectangle {
+                    objectName: "cardFavorite"
+                    z: 3
+                    readonly property bool favorite: (Orbital.preferences.favorites || []).includes(cell.modelData.location)
+                    visible: favorite || cardMouse.containsMouse || starMouse.containsMouse
                     anchors.top: parent.top
                     anchors.right: parent.right
-                    anchors.margins: 12
-                    width: 10
-                    height: 10
+                    anchors.margins: 8
+                    width: 30
+                    height: 30
                     radius: height / 2
-                    color: CortetsuDesign.colorSuccess
+                    color: starMouse.containsMouse ? CortetsuDesign.colorSurfaceHigh : Qt.alpha(CortetsuDesign.colorSurfaceHigh, 0.8)
+                    CortetsuIcon {
+                        anchors.centerIn: parent
+                        text: parent.favorite ? "star" : "star_border"
+                        color: parent.favorite ? CortetsuDesign.colorWarning : CortetsuDesign.colorOnSurface
+                    }
+                    MouseArea {
+                        id: starMouse
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        enabled: Orbital.available
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Orbital.send({ op: "favorite", location: cell.modelData.location })
+                    }
                 }
                 Rectangle {
                     anchors.fill: parent
@@ -600,13 +651,6 @@ FocusScope {
             id: details
             width: parent.width
             spacing: CortetsuDesign.spacingStandard
-            CortetsuSectionHeader { title: qsTr("Propiedades") }
-            CortetsuText { width: parent.width; wrapMode: Text.Wrap; text: root.selected?.title || qsTr("Selecciona un fondo"); font.bold: true }
-            CortetsuText { visible: !!root.selected && root.selected.source !== "static"; width: parent.width; wrapMode: Text.Wrap; text: root.selected ? qsTr("Tipo: %1\nFuente: %2\nCompatibilidad: %3").arg(root.selected.type || qsTr("Desconocido")).arg(root.selected.source === "steam" ? "Steam Workshop" : qsTr("Carpeta personalizada")).arg(root.selected.compatibility === "read-error" ? qsTr("Error de lectura")
-                : Orbital.inspections[root.selected.location]?.supported === true ? qsTr("Reproducible con Almamu Wayland")
-                : Orbital.inspections[root.selected.location] ? qsTr("No reproducible") : qsTr("Comprobando…")) : "" }
-            CortetsuText { visible: !!root.selected?.author; width: parent.width; wrapMode: Text.Wrap; text: root.selected?.author || ""; color: CortetsuDesign.colorOnSurfaceVariant }
-            CortetsuText { width: parent.width; wrapMode: Text.Wrap; text: (root.selected?.errors || []).join("\n") }
             Item {
                 width: parent.width
                 height: visible ? width * 9 / 16 : 0
@@ -632,6 +676,41 @@ FocusScope {
                     }
                 }
             }
+            CortetsuText { width: parent.width; wrapMode: Text.Wrap; text: root.selected?.title || qsTr("Selecciona un fondo"); textFormat: Text.PlainText; textSize: CortetsuTypography.titleSmallPx; font.weight: Font.DemiBold }
+            CortetsuText { visible: !!root.selected?.author; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: root.selected?.author || ""; color: CortetsuDesign.colorOnSurfaceVariant }
+            // Type, origin and the renderer's real verdict, at a glance.
+            Flow {
+                objectName: "inspectorChips"
+                width: parent.width
+                spacing: 6
+                visible: !!root.selected
+                Repeater {
+                    model: {
+                        const entry = root.selected;
+                        if (!entry) return [];
+                        const kinds = { image: qsTr("Imagen"), scene: qsTr("Escena"), video: qsTr("Vídeo"), web: "Web" };
+                        const chips = [{ text: kinds[entry.type] ?? qsTr("Otro"), tone: "neutral" }];
+                        if (entry.source === "static") return chips.concat([{ text: qsTr("Imagen estática"), tone: "good" }]);
+                        chips.push({ text: entry.source === "steam" ? "Steam Workshop" : qsTr("Carpeta propia"), tone: "neutral" });
+                        const verdict = Orbital.inspections[entry.location];
+                        chips.push(entry.compatibility === "read-error" ? { text: qsTr("Error de lectura"), tone: "bad" }
+                            : verdict?.supported === true ? { text: qsTr("Reproducible con Almamu Wayland"), tone: "good" }
+                            : verdict ? { text: qsTr("No reproducible"), tone: "bad" }
+                            : { text: qsTr("Comprobando…"), tone: "neutral" });
+                        return chips;
+                    }
+                    delegate: Rectangle {
+                        required property var modelData
+                        height: 24
+                        width: chipText.implicitWidth + 18
+                        radius: height / 2
+                        color: Qt.alpha(modelData.tone === "good" ? CortetsuDesign.colorSuccess
+                            : modelData.tone === "bad" ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOutlineVariant, 0.22)
+                        CortetsuText { id: chipText; anchors.centerIn: parent; text: parent.modelData.text; textSize: CortetsuTypography.labelSmallPx }
+                    }
+                }
+            }
+            CortetsuText { visible: text.length > 0; width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: (root.selected?.errors || []).join("\n"); color: CortetsuDesign.colorVermillion }
             CortetsuButton {
                 visible: root.selected?.animatedPreview === true
                 compact: true
@@ -661,6 +740,7 @@ FocusScope {
                 tooltipText: qsTr("Actualiza el fondo estático compartido y devuelve este monitor a la imagen")
                 onClicked: root.applyStatic(root.selected.location, root.monitor)
             }
+            CortetsuSectionHeader { visible: playback.active; title: qsTr("Ajustes del fondo") }
             Loader {
                 id: playback
                 width: parent.width

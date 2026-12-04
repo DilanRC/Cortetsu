@@ -222,7 +222,7 @@ FocusScope {
             anchors.verticalCenter: parent.verticalCenter
             color: CortetsuDesign.colorOnSurfaceVariant
             text: root.loading && root.items.length === 0 ? qsTr("Consultando el Workshop…")
-                : root.total > 0 ? qsTr("%L1 resultados · página %2 de %3").arg(root.total).arg(root.page).arg(root.pages)
+                : root.total > 0 ? qsTr("%1 resultados · página %2 de %3").arg(Math.round(root.total).toLocaleString(Qt.locale(), "f", 0)).arg(root.page).arg(root.pages)
                 : ""
         }
     }
@@ -253,7 +253,7 @@ FocusScope {
         anchors.top: banner.bottom
         anchors.topMargin: CortetsuDesign.spacingStandard
         anchors.bottom: pager.top
-        width: Math.min(200, root.width * 0.22)
+        width: Math.min(240, root.width * 0.22)
         clip: true
         contentHeight: filterColumn.implicitHeight
         Column {
@@ -261,51 +261,67 @@ FocusScope {
             width: parent.width
             spacing: CortetsuDesign.spacingCompact
             CortetsuSectionHeader { title: qsTr("Orden") }
-            Repeater {
-                model: root.sorts
-                delegate: CortetsuButton {
-                    required property var modelData
-                    compact: true
-                    label: modelData.label
-                    active: root.sortKey === modelData.key
-                    onClicked: root.setFilter(() => {
-                        const [sort, days] = modelData.key.split(":");
-                        root.sort = sort;
-                        if (days) root.days = Number(days);
-                    })
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: root.sorts
+                    delegate: CortetsuButton {
+                        required property var modelData
+                        compact: true
+                        label: modelData.label
+                        active: root.sortKey === modelData.key
+                        onClicked: root.setFilter(() => {
+                            const [sort, days] = modelData.key.split(":");
+                            root.sort = sort;
+                            if (days) root.days = Number(days);
+                        })
+                    }
                 }
             }
             CortetsuSectionHeader { title: qsTr("Tipo") }
-            Repeater {
-                model: [{ key: "", label: qsTr("Todos") }, { key: "Scene", label: qsTr("Escenas") }, { key: "Video", label: qsTr("Vídeos") }]
-                delegate: CortetsuButton {
-                    required property var modelData
-                    compact: true
-                    label: modelData.label
-                    active: root.kind === modelData.key
-                    onClicked: root.setFilter(() => root.kind = modelData.key)
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [{ key: "", label: qsTr("Todos") }, { key: "Scene", label: qsTr("Escenas") }, { key: "Video", label: qsTr("Vídeos") }]
+                    delegate: CortetsuButton {
+                        required property var modelData
+                        compact: true
+                        label: modelData.label
+                        active: root.kind === modelData.key
+                        onClicked: root.setFilter(() => root.kind = modelData.key)
+                    }
                 }
             }
-            CortetsuButton {
-                compact: true; icon: "verified"; label: qsTr("Solo reproducibles")
-                active: root.compatibleOnly
-                tooltipText: qsTr("Oculta Web, preajustes y aplicaciones, que el motor de Linux no reproduce")
-                onClicked: root.setFilter(() => root.compatibleOnly = !root.compatibleOnly)
-            }
-            CortetsuButton {
-                compact: true; icon: "visibility"; label: qsTr("Contenido adulto")
-                active: root.mature
-                onClicked: root.setFilter(() => root.mature = !root.mature)
+            Flow {
+                width: parent.width
+                spacing: 6
+                CortetsuButton {
+                    compact: true; icon: "verified"; label: qsTr("Solo reproducibles")
+                    active: root.compatibleOnly
+                    tooltipText: qsTr("Oculta Web, preajustes y aplicaciones, que el motor de Linux no reproduce")
+                    onClicked: root.setFilter(() => root.compatibleOnly = !root.compatibleOnly)
+                }
+                CortetsuButton {
+                    compact: true; icon: "visibility"; label: qsTr("Contenido adulto")
+                    active: root.mature
+                    onClicked: root.setFilter(() => root.mature = !root.mature)
+                }
             }
             CortetsuSectionHeader { title: qsTr("Categoría") }
-            Repeater {
-                model: [""].concat(root.categories)
-                delegate: CortetsuButton {
-                    required property string modelData
-                    compact: true
-                    label: modelData ? root.categoryLabels[modelData] : qsTr("Todas")
-                    active: root.category === modelData
-                    onClicked: root.setFilter(() => root.category = modelData)
+            Flow {
+                width: parent.width
+                spacing: 6
+                Repeater {
+                    model: [""].concat(root.categories)
+                    delegate: CortetsuButton {
+                        required property string modelData
+                        compact: true
+                        label: modelData ? root.categoryLabels[modelData] : qsTr("Todas")
+                        active: root.category === modelData
+                        onClicked: root.setFilter(() => root.category = modelData)
+                    }
                 }
             }
         }
