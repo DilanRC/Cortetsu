@@ -1,6 +1,6 @@
-# Orbital 2.0: estado frente al encargo (4 de diciembre de 2026)
+# Orbital 2.0: estado frente al encargo (actualizado el 4 de diciembre de 2026, segunda sesión)
 
-Estado global: **PARTIAL**. Base existente reutilizada: catálogo Rust (`orbital.rs`), supervisor de reproducción (`orbital_session.rs`, Almamu `linux-wallpaperengine` en Wayland), biblioteca QML (`SteamLibrary.qml`, `SteamPlayback.qml`). Contratos: [ORBITAL_CONTRATO.md](../cortetsu-3.0/ORBITAL_CONTRATO.md), motores: [ORBITAL_MOTORES.md](../cortetsu-3.0/ORBITAL_MOTORES.md).
+Estado global: **PARTIAL** (queda el rediseño integral de la biblioteca local y la QA física con puntero). Base existente reutilizada: catálogo Rust (`orbital.rs`), supervisor de reproducción (`orbital_session.rs`, Almamu `linux-wallpaperengine` en Wayland), biblioteca QML (`SteamLibrary.qml`, `SteamPlayback.qml`). Contratos: [ORBITAL_CONTRATO.md](../cortetsu-3.0/ORBITAL_CONTRATO.md), motores: [ORBITAL_MOTORES.md](../cortetsu-3.0/ORBITAL_MOTORES.md).
 
 | Requisito | Estado | Dónde |
 | --- | --- | --- |
@@ -17,15 +17,18 @@ Estado global: **PARTIAL**. Base existente reutilizada: catálogo Rust (`orbital
 | GPU integrada explícita en híbridos AMD/NVIDIA; `hwdec` | Hecho antes | vendor EGL Mesa; `hwdec no` con integrada |
 | Reinicio automático del reproductor y liberación al cambiar | Hecho antes | `restarts`, ownership con acuses `covered`/`revealed` |
 | Web | Bloqueado a propósito: CEF de Almamu corre con `no_sandbox` | se informa como no compatible |
-| **Catálogo online de Steam Workshop** | **Pendiente**: hoy solo abre la página del Workshop en Steam | ver abajo |
-| **Descargas con progreso, cancelación y recuperación** | **Pendiente** | ver abajo |
-| Caché propia de miniaturas | Pendiente: usa la caché de imágenes de Qt con `sourceSize` acotado | — |
-| Rediseño visual integral | Pendiente | — |
-| Medición antes/después (apertura, primera miniatura, scroll, VRAM) | Pendiente | — |
+| Catálogo online de Steam Workshop: búsqueda, páginas, orden (tendencia 1/7/30/365 días, valorados, suscritos, nuevos, actualizados), tipo, categoría, solo reproducibles, adulto | **Nuevo** (`05626626`, `a7899294`) | `orbital_workshop.rs`, `WorkshopBrowser.qml` (Orbital › Descubrir) |
+| Suscripción y descarga | **Nuevo**, delegado en el cliente oficial de Steam | «Suscribirse en Steam» abre `steam://url/CommunityFilePage/<id>`; Orbital muestra los bytes que Steam escribió contra el tamaño publicado, detecta la instalación y reescanea la biblioteca. Cancelar = anular la suscripción en Steam (no se simula) |
+| Caché persistente de metadatos y miniaturas del Workshop | **Nuevo** | `$XDG_CACHE_HOME/cortetsu/orbital-workshop`: páginas 30 min (copia caducada si no hay red), miniaturas con tope LRU de 256 MiB. La biblioteca local sigue con la caché de Qt |
+| Rediseño visual | Parcial: Descubrir sigue el lenguaje de la biblioteca (rejilla virtualizada, inspector lateral, estados de carga, error, sin conexión y vacío); la biblioteca local no se rediseñó | — |
+| Medición antes/después | Hecha para la vista de biblioteca y el proveedor; GPU/VRAM no medidas (el arnés es offscreen) | [RENDIMIENTO.md](RENDIMIENTO.md) |
 
-## Por qué el Workshop online no está hecho
+## Workshop sin cuenta ni clave
 
-- Buscar en el Workshop exige `IPublishedFileService/QueryFiles` de la Steam Web API, que requiere una clave de API personal. Guardarla y usarla es una decisión de Dilan (credencial y servicio externo).
-- Descargar elementos de Wallpaper Engine (app 431960) exige una cuenta que posea el juego: `steamcmd` anónimo no sirve y no está instalado. La vía sin credenciales es que Steam descargue al suscribirse; Orbital podría seguir el progreso leyendo `steamapps/workshop/appworkshop_431960.acf` y `downloads/431960/`.
+Mecanismo (estudiado en WallpaperMachine, GPL-3, y haru, MPL-2; no se copió código): la página pública `steamcommunity.com/workshop/browse/?appid=431960` da los ids de una página (30, en el orden de Steam) y el total; `ISteamRemoteStorage/GetPublishedFileDetails/v1` da título, vista previa, etiquetas, tamaño y suscriptores sin clave. Límites: Steam corta en 1000 páginas por consulta; si cambia el HTML, Orbital lo dice (`layout-changed`) y no lo presenta como lista vacía. Ambos proyectos descargan con su propio inicio de sesión; Cortetsu no pide contraseñas ni tokens y deja la cuenta, la licencia y la descarga al cliente de Steam.
 
-Decisión pendiente: clave de API en el llavero del sistema + suscripción vía cliente Steam (recomendado), o seguir solo con la biblioteca instalada.
+Compatibilidad antes de descargar, por la etiqueta de tipo: vídeo reproducible; escena probable (el supervisor inspecciona el proyecto instalado antes de aplicarlo); Web bloqueado (CEF sin sandbox); aplicación y preajuste no reproducibles.
+
+Pruebas: `cargo test workshop` (8), `test-orbital-workshop-runtime.py` (Descubrir en el arnés con un helper falso: sin petición al abrir la biblioteca, filtros, suscripción, seguimiento en disco, reescaneo, sin conexión), `test-orbital-workshop-provider.py` (binario real contra un servidor local lento, caché, sin red y página ilegible).
+
+No verificado físicamente: Descubrir con el puntero en la sesión real y una suscripción completa de punta a punta (exige pulsar Suscribirse en el cliente de Steam).
