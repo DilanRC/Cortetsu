@@ -114,18 +114,40 @@ ShellRoot {
         }
 
         // A Bottom Hub segment on its island.
-        CortetsuStatusSegment {
-            x: 24; y: 360; width: 520
-            notificationCount: 3
-            volumeIcon: "volume_up"; volumeMuted: false
-            networkIcon: "wifi"; networkTooltip: "Wi-Fi"; networkActive: true
-            bluetoothIcon: "bluetooth"; bluetoothActive: true
-            batteryIcon: "battery_full"; batteryCritical: false; batteryTooltip: "Batería"
-            audioVisible: true; networkVisible: true; bluetoothVisible: true; batteryVisible: true
-            statusPopoutsEnabled: false; sidebarActive: false; recordingActive: false
-            dndActive: false; idleInhibited: false
-            now: new Date(2026, 0, 1, 13, 5)
-            sessionActive: false
+        // The status island in three battery and signal states, and the
+        // workspace row with app icons.
+        Repeater {
+            model: [
+                { y: 352, level: 0.86, state: "charging", net: "wifi_2_bar" },
+                { y: 412, level: 1.0, state: "plugged", net: "wifi" },
+                { y: 472, level: 0.14, state: "discharging", net: "wifi_1_bar" }
+            ]
+            CortetsuStatusSegment {
+                required property var modelData
+                x: 24; y: modelData.y
+                notificationCount: 3
+                volumeIcon: "volume_up"; volumeMuted: false
+                networkIcon: modelData.net; networkTrack: "wifi"; networkTooltip: "Wi-Fi"; networkActive: true
+                bluetoothIcon: "bluetooth"; bluetoothActive: modelData.state !== "charging"
+                batteryIcon: "battery_full"; batteryCritical: modelData.level < 0.2; batteryTooltip: "Batería"
+                batteryLevel: modelData.level; batteryState: modelData.state
+                audioVisible: true; networkVisible: true; bluetoothVisible: true; batteryVisible: true
+                statusPopoutsEnabled: false; sidebarActive: false; recordingActive: false
+                dndActive: false; idleInhibited: false
+                now: new Date(2026, 0, 1, 13, 5)
+                sessionActive: false
+            }
+        }
+        Rectangle {
+            x: 600; y: 352; width: 300; height: 52; radius: 26
+            color: Qt.alpha(CortetsuDesign.colorSumi, 0.82)
+            CortetsuWorkspaceDots {
+                anchors.centerIn: parent
+                workspaceCount: 6; workspaceOffset: 0; activeWsId: 2; displayType: 0
+                showAppIcons: true; monochromeAppIcons: false
+                occupiedWorkspaceIds: [1, 2, 3]
+                appIconSources: ({ "1": "image://icon/kitty", "2": "image://icon/firefox", "3": "image://icon/org.gnome.Nautilus" })
+            }
         }
     }
 

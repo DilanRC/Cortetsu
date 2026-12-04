@@ -18,6 +18,12 @@ Item {
     required property string bluetoothIcon
     required property bool bluetoothActive
     required property string batteryIcon
+    // 0..1, or -1 without a laptop battery (then `batteryIcon` is shown).
+    property real batteryLevel: -1
+    // CortetsuPower.batteryState: charging | plugged | discharging | none
+    property string batteryState: "none"
+    // The full glyph a partial network reading is drawn over.
+    property string networkTrack: ""
     required property bool batteryCritical
     required property string batteryTooltip
     required property bool audioVisible
@@ -122,8 +128,8 @@ Item {
             HubButton {
                 id: volumeButton
                 visible: root.audioVisible
-                buttonSize: 40
-                iconSize: CortetsuTypography.iconMediumPx
+                buttonSize: 42
+                iconSize: CortetsuTypography.iconLargePx - 2
                 icon: root.volumeIcon
                 iconColor: root.volumeMuted
                     ? Qt.alpha(CortetsuDesign.colorMuted, 0.68)
@@ -142,9 +148,10 @@ Item {
             HubButton {
                 id: networkButton
                 visible: root.networkVisible
-                buttonSize: 40
-                iconSize: CortetsuTypography.iconMediumPx
+                buttonSize: 42
+                iconSize: CortetsuTypography.iconLargePx - 2
                 icon: root.networkIcon
+                iconTrack: root.networkTrack
                 indicator: root.networkActive
                 tooltip: root.networkTooltip
                 tooltipOnHover: false
@@ -180,8 +187,8 @@ Item {
             HubButton {
                 id: bluetoothButton
                 visible: root.bluetoothVisible
-                buttonSize: 40
-                iconSize: CortetsuTypography.iconMediumPx
+                buttonSize: 42
+                iconSize: CortetsuTypography.iconLargePx - 2
                 icon: root.bluetoothIcon
                 indicator: root.bluetoothActive
                 tooltip: qsTr("Bluetooth")
@@ -198,12 +205,61 @@ Item {
             HubButton {
                 id: batteryButton
                 visible: root.batteryVisible
-                buttonSize: 40
-                iconSize: CortetsuTypography.iconMediumPx
-                icon: root.batteryIcon
+                buttonSize: 42
+                iconSize: CortetsuTypography.iconLargePx - 2
+                icon: root.batteryLevel < 0 ? root.batteryIcon : ""
                 iconColor: root.batteryCritical
                     ? CortetsuDesign.colorVermillion
-                    : CortetsuDesign.colorMuted
+                    : hovered || focusVisible ? CortetsuDesign.colorWashi : CortetsuDesign.colorMuted
+
+                // The charge as a gauge: the fill is the real level, not a
+                // bucket of six; a bolt only while UPower says Charging, a
+                // plug on AC without charging (full or held by a limit).
+                Item {
+                    objectName: "hubBatteryGauge"
+                    visible: root.batteryLevel >= 0
+                    anchors.centerIn: parent
+                    width: 28
+                    height: 15
+                    readonly property color ink: batteryButton.iconColor
+                    Rectangle {
+                        id: gaugeBody
+                        width: 25
+                        height: parent.height
+                        radius: 4
+                        color: "transparent"
+                        border.width: 1.5
+                        border.color: Qt.alpha(parent.ink, 0.9)
+                        Rectangle {
+                            objectName: "hubBatteryFill"
+                            x: 3
+                            y: 3
+                            height: parent.height - 6
+                            width: Math.max(root.batteryLevel > 0 ? 2 : 0, Math.round((parent.width - 6) * Math.min(1, root.batteryLevel)))
+                            radius: 1.5
+                            color: root.batteryCritical ? CortetsuDesign.colorVermillion
+                                : root.batteryState === "charging" ? CortetsuDesign.colorSuccess
+                                : parent.parent.ink
+                        }
+                    }
+                    Rectangle {
+                        x: gaugeBody.width + 1
+                        anchors.verticalCenter: parent.verticalCenter
+                        width: 2
+                        height: 5
+                        radius: 1
+                        color: Qt.alpha(parent.ink, 0.9)
+                    }
+                    CortetsuIcon {
+                        objectName: "hubBatteryMark"
+                        anchors.centerIn: gaugeBody
+                        visible: root.batteryState === "charging" || root.batteryState === "plugged"
+                        text: root.batteryState === "charging" ? "bolt" : "power"
+                        iconSize: 13
+                        // On the fill when the fill reaches the middle, else on the empty body.
+                        color: root.batteryLevel >= 0.5 ? CortetsuDesign.colorSumi : parent.ink
+                    }
+                }
                 tooltip: root.batteryTooltip
                 tooltipOnHover: false
                 tooltipPlacement: root.tooltipPlacement
@@ -248,7 +304,7 @@ Item {
             HubButton {
                 anchors.fill: parent
                 buttonSize: 44
-                iconSize: CortetsuTypography.iconMediumPx
+                iconSize: CortetsuTypography.iconLargePx - 2
                 icon: "notifications"
                 active: root.sidebarActive
                 tooltip: qsTr("Notificaciones")
@@ -361,7 +417,7 @@ Item {
 
         HubButton {
             buttonSize: 44
-            iconSize: CortetsuTypography.iconMediumPx
+            iconSize: CortetsuTypography.iconLargePx - 2
             icon: "power_settings_new"
             active: root.sessionActive
             tooltip: qsTr("Sesión")

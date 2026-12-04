@@ -80,7 +80,12 @@ TestCase {
         const occupiedShape = find(dots, c => c.objectName === "workspace-shape-2");
         verify(emptyIcon !== null && !emptyIcon.visible);
         verify(occupiedIcon !== null && occupiedIcon.visible);
-        verify(occupiedShape.visible);
+        verify(occupiedIcon.width >= 20, `the app icon is ${occupiedIcon.width} px`);
+        // An inactive workspace is its app alone, no bar under the icon.
+        verify(!occupiedShape.visible);
+        // The active one sits on an accent chip around the icon.
+        dots.activeWsId = 2;
+        verify(occupiedShape.visible && occupiedShape.width >= occupiedIcon.width + 6);
     }
 
     function test_workspace_numbers_take_priority_over_app_icons() {

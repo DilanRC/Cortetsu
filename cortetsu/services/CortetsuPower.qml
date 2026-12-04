@@ -26,6 +26,13 @@ Singleton {
         UPowerDeviceState.FullyCharged,
         UPowerDeviceState.PendingCharge
     ].includes(root.device?.state)
+    // What the Hub draws: "charging" only while UPower says Charging,
+    // "plugged" on AC without charging (full, or held by a charge limit),
+    // "discharging" on battery, "none" without a laptop battery. `charging`
+    // above also counts full and pending as charging and stays for the lock.
+    readonly property string batteryState: !root.hasBattery ? "none"
+        : root.device?.state === UPowerDeviceState.Charging ? "charging"
+        : !root.onBattery ? "plugged" : "discharging"
     readonly property bool critical: root.hasBattery && root.onBattery && root.value <= 0.2
     readonly property int timeToFull: Number(root.device?.timeToFull) || 0
     readonly property int timeToEmpty: Number(root.device?.timeToEmpty) || 0

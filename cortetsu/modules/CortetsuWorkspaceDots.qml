@@ -54,7 +54,7 @@ HubFlow {
             }
 
             // The dot grows along the Hub: wider in a row, taller in a column.
-            property real along: root.displayType === 1 ? 24 : showAppIcon ? 20 : active ? 20 : 6
+            property real along: root.displayType === 1 ? 24 : showAppIcon ? 28 : active ? 20 : 6
             width: root.vertical ? 36 : along
             height: root.vertical ? along : 36
             activeFocusOnTab: true
@@ -79,13 +79,17 @@ HubFlow {
             Rectangle {
                 objectName: `workspace-shape-${workspaceDot.wsId}`
                 anchors.centerIn: parent
-                visible: root.displayType === 0
-                width: root.vertical ? 6 : parent.width
-                height: root.vertical ? parent.height : 6
-                radius: Math.min(width, height) / 2
+                // A workspace that shows its app is the app on a chip: the
+                // active one tinted with the accent, the others bare.
+                visible: root.displayType === 0 && (!workspaceDot.showAppIcon || workspaceDot.active)
+                width: workspaceDot.showAppIcon ? 28 : root.vertical ? 6 : parent.width
+                height: workspaceDot.showAppIcon ? 28 : root.vertical ? parent.height : 6
+                radius: workspaceDot.showAppIcon ? 9 : Math.min(width, height) / 2
                 // Active: scheme accent. Occupied and empty: the scheme's text
                 // colour at two strengths, so the row follows the wallpaper.
-                color: workspaceDot.active
+                color: workspaceDot.showAppIcon
+                    ? Qt.alpha(CortetsuDesign.colorPrimary, 0.28)
+                    : workspaceDot.active
                     ? CortetsuDesign.colorPrimary
                     : Qt.alpha(CortetsuDesign.colorOnSurface, workspaceDot.occupied ? 0.6 : 0.25)
                 Behavior on color { ColorAnimation { duration: CortetsuDesign.motionStandardMs } }
@@ -96,8 +100,10 @@ HubFlow {
             Image {
                 objectName: `workspace-app-icon-${workspaceDot.wsId}`
                 anchors.centerIn: parent
-                width: 14
-                height: 14
+                width: 20
+                height: 20
+                sourceSize: Qt.size(40, 40)
+                opacity: workspaceDot.active ? 1 : 0.78
                 source: workspaceDot.appIconSource
                 visible: workspaceDot.showAppIcon
                 // image://icon goes through KIconLoader (qtengine), which is

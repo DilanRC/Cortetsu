@@ -557,7 +557,8 @@ Scope {
                 : CortetsuNetwork.connecting
                     ? "sync"
                 : CortetsuNetwork.active
-                    ? Icons.getNetworkIcon(CortetsuNetwork.active.strength ?? 0)
+                    ? (CortetsuNetwork.active.strength ?? 0) >= 67 ? "wifi"
+                        : (CortetsuNetwork.active.strength ?? 0) >= 34 ? "wifi_2_bar" : "wifi_1_bar"
                     : "wifi_off"
             readonly property bool networkActive: CortetsuNetwork.connecting || CortetsuNetwork.activeEthernet || !!CortetsuNetwork.active
             readonly property string networkTooltip: CortetsuNetwork.connecting
@@ -571,13 +572,14 @@ Scope {
             readonly property string bluetoothIcon: bluetoothActive ? "bluetooth_connected"
                 : Connectivity.bluetooth.busy ? "sync"
                 : !Connectivity.bluetooth.enabled ? "bluetooth_disabled" : "bluetooth"
-            readonly property bool batteryCharging: CortetsuPower.charging
+            readonly property bool batteryCharging: CortetsuPower.batteryState === "charging"
             readonly property string batteryIcon: CortetsuPower.hasBattery
                 ? Icons.getBatteryIcon(CortetsuPower.value, batteryCharging)
                 : "balance"
             readonly property bool batteryCritical: CortetsuPower.critical
             readonly property string batteryTooltip: CortetsuPower.hasBattery
-                ? qsTr("Batería %1%").arg(CortetsuPower.percent)
+                ? ({ charging: qsTr("Batería %1% · cargando"), plugged: qsTr("Batería %1% · conectada") })[CortetsuPower.batteryState]?.arg(CortetsuPower.percent)
+                    ?? qsTr("Batería %1%").arg(CortetsuPower.percent)
                 : qsTr("Perfil de energía")
 
             property var pendingFocusClient: null
@@ -1112,6 +1114,9 @@ Scope {
                 bluetoothIcon: win.bluetoothIcon
                 bluetoothActive: win.bluetoothActive
                 batteryIcon: win.batteryIcon
+                batteryLevel: CortetsuPower.hasBattery ? CortetsuPower.value : -1
+                batteryState: CortetsuPower.batteryState
+                networkTrack: !CortetsuNetwork.activeEthernet && !CortetsuNetwork.connecting && CortetsuNetwork.active ? "wifi" : ""
                 batteryCritical: win.batteryCritical
                 batteryTooltip: win.batteryTooltip
                 audioVisible: CortetsuConfig.bottomHub.statusCluster.audio

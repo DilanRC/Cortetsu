@@ -24,20 +24,20 @@ CortetsuPopupSurface {
 
     readonly property bool hasBattery: CortetsuPower.hasBattery
     readonly property int percentage: CortetsuPower.percent
-    readonly property bool batteryCharging: CortetsuPower.charging
+    readonly property bool batteryCharging: CortetsuPower.batteryState === "charging"
     readonly property bool critical: CortetsuPower.hasBattery && root.percentage <= 15 && CortetsuPower.onBattery
     readonly property string batteryStatus: !root.hasBattery
             ? (CortetsuPower.laptopBattery ? qsTr("Batería no disponible") : qsTr("Alimentación externa"))
-        : root.batteryCharging && root.percentage >= 100
-            ? qsTr("Carga completa")
         : root.batteryCharging
             ? qsTr("Cargando")
+        : CortetsuPower.batteryState === "plugged" && root.percentage >= 99
+            ? qsTr("Carga completa")
         : CortetsuPower.onBattery
             ? qsTr("Con batería")
             : qsTr("Conectado, sin cargar")
     // UPower reports 0 while it has no estimate yet; that is no estimate,
     // not "0 minutes".
-    readonly property int estimateSeconds: root.batteryCharging && root.percentage < 100
+    readonly property int estimateSeconds: root.batteryCharging
         ? CortetsuPower.timeToFull
         : CortetsuPower.onBattery ? CortetsuPower.timeToEmpty : 0
     readonly property string estimate: root.estimateSeconds <= 0 ? ""

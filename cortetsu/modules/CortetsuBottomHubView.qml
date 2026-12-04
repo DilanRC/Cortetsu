@@ -95,6 +95,9 @@ Item {
     required property string bluetoothIcon
     required property bool bluetoothActive
     required property string batteryIcon
+    property real batteryLevel: -1
+    property string batteryState: "none"
+    property string networkTrack: ""
     required property bool batteryCritical
     required property string batteryTooltip
     required property bool audioVisible
@@ -366,6 +369,9 @@ Item {
         bluetoothIcon: root.bluetoothIcon
         bluetoothActive: root.bluetoothActive
         batteryIcon: root.batteryIcon
+        batteryLevel: root.batteryLevel
+        batteryState: root.batteryState
+        networkTrack: root.networkTrack
         batteryCritical: root.batteryCritical
         batteryTooltip: root.batteryTooltip
         audioVisible: root.audioVisible

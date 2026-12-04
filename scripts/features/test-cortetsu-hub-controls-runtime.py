@@ -91,6 +91,24 @@ ShellRoot {
                 grab(segment, "segment-values"); return true; },
         () => true,
         () => true,
+        // The battery is a gauge of the real level: a bolt only while
+        // charging, a plug on AC without charging, the fill proportional.
+        () => { segment.batteryLevel = 1; segment.batteryState = "plugged"; return true; },
+        () => { const mark = find(segment, c => c.objectName === "hubBatteryMark");
+                const fill = find(segment, c => c.objectName === "hubBatteryFill");
+                verify(find(segment, c => c.objectName === "hubBatteryGauge")?.visible, "the gauge shows with a battery");
+                verify(mark?.visible && mark.text === "power", `full on AC is a plug, not a bolt (${mark?.text})`);
+                const full = fill.width;
+                segment.batteryLevel = 0.5; segment.batteryState = "charging"; return full > 0; },
+        () => { const mark = find(segment, c => c.objectName === "hubBatteryMark");
+                const fill = find(segment, c => c.objectName === "hubBatteryFill");
+                verify(mark.visible && mark.text === "bolt", "charging is a bolt");
+                verify(fill.width > 0 && fill.width < fill.parent.width - 6, `half charge is a partial fill (${fill.width})`);
+                segment.batteryState = "discharging"; return true; },
+        () => { verify(!find(segment, c => c.objectName === "hubBatteryMark").visible, "on battery there is no mark");
+                segment.batteryLevel = -1; return true; },
+        () => { verify(!find(segment, c => c.objectName === "hubBatteryGauge").visible, "without a battery the glyph comes back");
+                return true; },
         () => { segment.vertical = true; return true; },
         () => { verify(!find(segment, c => c.objectName === "hubBatteryValue").visible, "a lateral Hub has no readings");
                 segment.vertical = false;
@@ -139,7 +157,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hub-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "HUB_RUNTIME_PASS 13" in output, output
+    assert "HUB_RUNTIME_PASS 19" in output, output
     for marker in ("HUB_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 

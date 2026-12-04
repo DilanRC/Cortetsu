@@ -12,6 +12,9 @@ Item {
     activeFocusOnTab: true
 
     property string icon: "circle"
+    // A dim full glyph under `icon`, so a partial reading (two of three
+    // Wi-Fi arcs) shows against the whole it is part of.
+    property string iconTrack: ""
     property string imageSource: ""
     property string evolvingMarkPhase: ""
     property color evolvingMarkAccent: "transparent"
@@ -88,6 +91,16 @@ Item {
         focused: root.focusVisible
         disabled: root.disabled
         outlined: root.active
+        scale: root.visualScale
+    }
+
+    CortetsuIcon {
+        anchors.centerIn: parent
+        anchors.verticalCenterOffset: root.indicator && !root.active ? -1 : 0
+        visible: root.iconTrack.length > 0 && root.imageSource.length === 0
+        text: root.iconTrack
+        color: Qt.alpha(root.iconColor, 0.28)
+        iconSize: root.iconSize
         scale: root.visualScale
     }
 
