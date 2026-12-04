@@ -69,9 +69,10 @@ Region {
     RegionCutout {
         originX: root.bar.implicitWidth
         originY: root.borderThickness
+        // Follows the cards where they really sit: a top Hub pushes them
+        // down, and a cutout fixed at y 0 left their action row (dismiss,
+        // actions) outside the input mask, so clicks fell through.
         panel: root.panels.notifications
-        y: 0
-        height: (panel?.height ?? 0) + root.borderThickness
     }
 
     RegionCutout {
