@@ -376,6 +376,7 @@ FocusScope {
                     anchors.bottom: parent.bottom
                     anchors.margins: 12
                     text: cell.modelData.title || qsTr("Sin título")
+                    textFormat: Text.PlainText
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
@@ -477,7 +478,7 @@ FocusScope {
                 radius: CortetsuDesign.radiusMedium
                 source: info.item ? root.fileUrl(root.thumbs[info.item.id] ?? "") : ""
             }
-            CortetsuText { width: parent.width; wrapMode: Text.Wrap; text: info.item?.title || ""; textSize: CortetsuTypography.titleSmallPx; font.weight: Font.DemiBold }
+            CortetsuText { width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: info.item?.title || ""; textSize: CortetsuTypography.titleSmallPx; font.weight: Font.DemiBold }
             CortetsuText {
                 width: parent.width
                 wrapMode: Text.Wrap
@@ -500,6 +501,7 @@ FocusScope {
                 color: CortetsuDesign.colorOnSurfaceVariant
                 textSize: CortetsuTypography.labelSmallPx
                 text: (info.item?.tags || []).join(" · ")
+                textFormat: Text.PlainText
             }
 
             CortetsuButton {
@@ -550,6 +552,7 @@ FocusScope {
                 visible: !!info.item?.description
                 color: CortetsuDesign.colorOnSurfaceVariant
                 text: info.item?.description || ""
+                textFormat: Text.PlainText
                 maximumLineCount: 8
                 elide: Text.ElideRight
             }

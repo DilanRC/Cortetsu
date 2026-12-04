@@ -157,3 +157,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-orbital-workshop-") as tempora
         assert marker not in output, output[-4000:]
 
 print("PASS: Orbital Descubrir lists the public Workshop on demand, sends subscriptions to Steam and follows them on disk")
+
+# Steam text is untrusted: titles, tags and descriptions never render as rich text.
+browser = (ROOT / "modules/wallpaper/WorkshopBrowser.qml").read_text()
+assert browser.count("textFormat: Text.PlainText") >= 4, "Workshop text must be plain"
