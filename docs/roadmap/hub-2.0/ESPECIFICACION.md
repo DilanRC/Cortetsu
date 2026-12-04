@@ -2,8 +2,8 @@
 
 Estado global: **DONE_WITH_CONCERNS**. Posición por pantalla (ADR-010) con
 migración e indicadores de estado sin ruido: hechos, probados, instalados y
-adoptados en la sesión real. Reservas: el cambio de puerto de un monitor físico
-y la interacción con los popouts de red y Bluetooth no se comprobaron a mano. Arquitectura vigente: [BOTTOM-HUB.md](../../BOTTOM-HUB.md).
+adoptados en la sesión real. Reserva: el cambio de puerto de un monitor físico
+no se pudo comprobar (requiere desenchufarlo). Arquitectura vigente: [BOTTOM-HUB.md](../../BOTTOM-HUB.md).
 
 ## Principios
 
@@ -48,3 +48,26 @@ no conoce esas rutas y las descarta al guardar; ese Hub vuelve al anclaje común
 `qs ipc call bottomHub -- anchor <salida> <anclaje>`. Antes de instalar,
 `cp ~/.config/cortetsu/preferences.json ~/.config/cortetsu/preferences.json.pre-hub20`
 permite volver al archivo exacto.
+
+## Segunda ronda (QA física del 4 de diciembre)
+
+Pedida por Dilan tras usar el Hub instalado:
+
+| Hallazgo | Causa | Arreglo y prueba |
+| --- | --- | --- |
+| La batería no mostraba su estado real: al 100 % en AC salía el rayo de carga | `CortetsuPower.charging` contaba `FullyCharged` y `PendingCharge` como carga | `CortetsuPower.batteryState` (`charging`, `plugged`, `discharging`, `none`); el Hub dibuja un medidor con el nivel real, rayo solo cargando, enchufe en AC sin cargar, rojo en crítico; el popout dice «Cargando» solo cargando. `test-cortetsu-hub-controls-runtime.py` |
+| Icono Wi-Fi poco claro | cuña de Material con relleno parcial | arcos (`wifi_1_bar`, `wifi_2_bar`, `wifi`) sobre una pista atenuada (`HubButton.iconTrack`) |
+| Iconos demasiado pequeños | estado a 22 px; iconos de app en espacios a 14 px sobre una barra de 6 px | estado a 26 px; app a 20 px sin barra, el espacio activo sobre un chip de acento. `tst_HubControls.qml` |
+| Texto de ventanas detrás se leía a través de los popouts | el popout usaba la opacidad de las islas (0,82) | suelo de 0,94 solo en popouts (`CortetsuPopupSurface`), sin blur ni coste de GPU. `test-cortetsu-hub-controls-runtime.py` falla sin él (0,817) |
+
+QA física con puntero real (`vinput`, protocolo Wayland de puntero virtual;
+`ydotoold` no arranca: `/dev/uinput` responde «No such device»), sin teclas, en
+eDP-1: el barrido por hover abre audio, red, Bluetooth y batería; clic real en
+cada uno abre su popout hacia dentro; el popout sigue abierto con el puntero
+dentro y se cierra al salir; la campana abre el centro de avisos. 18/18.
+
+Memoria (Hyprland anidado, una salida, 25 s tras arrancar): `a94b7b96`
+354 MiB RSS, Hub 2.0 317 MiB. En la sesión real, tras un reinicio limpio con
+dos monitores: 605 MiB RSS, 0,10 % CPU en reposo, 65 hilos, un solo `qs`. La
+cifra de 342–360 MiB anterior era del proceso de 9 h ya recargado, no
+comparable con un arranque en frío.

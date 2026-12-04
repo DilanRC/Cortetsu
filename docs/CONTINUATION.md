@@ -9,8 +9,8 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`; `origin/main` = `48e3eb21` (PR #52). Los commits locales posteriores no están publicados: `git push` requiere autorización expresa de Dilan |
-| Generación instalada | sistema `20261204-165442-865037-457446638`, revisión `7a0481cb` (Hub 2.0); `cortetsu test`, `install` y `verify` PASS; adoptada con `cortetsu shell reload` |
-| Rollback | `cortetsu rollback` vuelve a `20261204-164454-846248-757671328`; la anterior a Hub 2.0 es `20261204-071331-336563-251401774` |
+| Generación instalada | sistema `20261204-191405-1006034-464450944`, revisión `ec10720b` (Hub 2.0); `cortetsu test`, `install` y `verify` PASS; adoptada con reinicio de `cortetsu-shell` |
+| Rollback | `cortetsu rollback` vuelve a `20261204-170521-884645-55354287`; la anterior a Hub 2.0 es `20261204-071331-336563-251401774` |
 | Código posterior a la generación | solo registro de procesos en el inventario de arranque, comentarios y formato (`64d2dbf8`): la lista de componentes de arranque instalada no muestra las dos entradas de Workshop hasta la próxima instalación. No cambia el comportamiento; no hace falta reinstalar |
 | CI remoto | último resultado conocido: `48e3eb21` con «static validation» y «native owners» en rojo, corregidos localmente en `64d2dbf8`. Sin evidencia remota de los commits locales hasta que se publiquen |
 
@@ -73,7 +73,9 @@ externo, micrófono externo, segunda red) o de la cuenta de Steam de Dilan.
 
 `DONE_WITH_CONCERNS`; criterios y evidencia en
 [hub-2.0/ESPECIFICACION.md](roadmap/hub-2.0/ESPECIFICACION.md). Instalado y
-adoptado por recarga suave (`7a0481cb`); copia previa de preferencias en
-`~/.config/cortetsu/preferences.json.pre-hub20`. Reservas: cambio de puerto de
-un monitor físico y pulsar los popouts de red y Bluetooth en la sesión real.
+adoptado con reinicio de `cortetsu-shell` (`ec10720b`); QA física con puntero
+real hecha (18/18); copia previa de preferencias en
+`~/.config/cortetsu/preferences.json.pre-hub20`. Reserva: cambio de puerto de
+un monitor físico. `ydotoold` no arranca (uinput «No such device»); para QA
+física usar `scripts/integration/vinput.c` contra la sesión real.
 
