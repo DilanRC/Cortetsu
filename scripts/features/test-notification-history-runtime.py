@@ -44,6 +44,7 @@ ShellRoot {
         }
         function toggleDnd(): void { CortetsuNotifications.toggleDnd(); }
         function clear(): void { CortetsuNotifications.clear(); }
+        function invoke(summary: string): void { Notifs.notClosed().find(item => item.summary === summary).actions[0].invoke(); }
     }
 }
 '''
@@ -164,9 +165,9 @@ def main() -> int:
         proc = None
         with (base / "qs.log").open("w") as log:
             try:
-                def ipc(method="state"):
+                def ipc(method="state", *args):
                     assert proc is not None and proc.poll() is None, "notification fixture exited"
-                    result = subprocess.run([quickshell, "ipc", "--pid", str(proc.pid), "call", "harness", method],
+                    result = subprocess.run([quickshell, "ipc", "--pid", str(proc.pid), "call", "harness", method, *args],
                         capture_output=True, text=True, timeout=4, env=env)
                     if result.returncode != 0:
                         return None
@@ -295,6 +296,25 @@ def main() -> int:
                 time.sleep(1.2)
                 assert "Renovada" in ipc()["popups"], "equal-timeout replacement must outlive the old deadline"
                 wait_for(lambda: (s := ipc()) and "Renovada" not in s["popups"], "replacement eventually expires")
+
+                # The sender closes its notification: an invoked action that
+                # is not resident, or CloseNotification. The popup and the
+                # live entry go with it instead of lingering on screen.
+                answer = subprocess.Popen(["notify-send", "-t", "0", "-a", "Prueba", "-A", "ok=Aceptar",
+                    "Accion", "cuerpo"], env=env, stdout=subprocess.PIPE, text=True)
+                wait_for(lambda: (s := ipc()) and "Accion" in s["popups"], "action popup shown")
+                assert ipc("invoke", "Accion") is True
+                assert answer.communicate(timeout=4)[0].strip() == "ok"
+                wait_for(lambda: (s := ipc()) and "Accion" not in s["popups"] and "Accion" not in s["live"],
+                    "invoked notification leaves the screen")
+                closing = notify("Retirada")
+                wait_for(lambda: (s := ipc()) and "Retirada" in s["popups"], "popup to be withdrawn shown")
+                subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
+                    "--object-path", "/org/freedesktop/Notifications",
+                    "--method", "org.freedesktop.Notifications.CloseNotification", str(closing)],
+                    env=env, check=True, timeout=4, capture_output=True)
+                wait_for(lambda: (s := ipc()) and "Retirada" not in s["popups"] and "Retirada" not in s["live"],
+                    "notification withdrawn by its sender leaves the screen")
                 log.flush()
                 output = (base / "qs.log").read_text()
                 assert "ReferenceError" not in output and "TypeError" not in output, output

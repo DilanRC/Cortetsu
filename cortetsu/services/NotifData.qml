@@ -36,6 +36,14 @@ QtObject {
         onTriggered: root.popup = false
     }
 
+    // The sender closed it: an action that is not resident was invoked, or the
+    // app called CloseNotification. Our own dismissals arrive here too and
+    // find it already closed.
+    readonly property Connections senderClosed: Connections {
+        target: root.notification
+        function onClosed(): void { root.close(); }
+    }
+
     onPopupChanged: Notifs.refreshCollections()
     onClosedChanged: Notifs.refreshCollections()
 
