@@ -20,7 +20,7 @@ Estado por requisito: [../orbital-2.0/ESTADO.md](../orbital-2.0/ESTADO.md). Rend
 - `05626626`: `cortetsu-orbital workshop browse|status`, catálogo público sin cuenta ni clave, caché persistente.
 - `a7899294`: Orbital › Descubrir; suscripción delegada en el cliente de Steam y seguimiento en disco; `test-wallpaper-manager.py` corregido y en CI.
 - Prueba de red lenta y sin conexión: `test-orbital-workshop-provider.py`.
-- Instalado: generación `20261204-063231-287748-281763080`, `cortetsu test` y `verify` PASS, shell reiniciado (una `qs`, `NRestarts=0`, journal limpio, sin red al arrancar).
+- Instalado: generación `20261204-063403-290382-817949080` (tras `fix(orbital)` de texto plano), `cortetsu test` y `verify` PASS, shell reiniciado (una `qs`, `NRestarts=0`, journal limpio, sin red al arrancar).
 - Pendiente: rediseño integral de la biblioteca local, QA física con puntero de Descubrir y una suscripción de punta a punta, GPU/VRAM.
 
 ## Orbital 2.0, primera sesión (4-12): `PARTIAL`
