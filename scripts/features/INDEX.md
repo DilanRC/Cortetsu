@@ -271,3 +271,4 @@ comportamiento actual y añadirla a una suite.
 - `test-zero-caelestia-gate.py`
 - `test-orbital-workshop-runtime.py`
 - `bench-orbital-library.py`
+- `test-orbital-workshop-provider.py`
