@@ -720,9 +720,14 @@ ShellRoot {
             verify(page("networkHero").visible && find(page("networkHero"), "networkHeroName").text === "Casa", "the hero names the network in use");
             verify(page("connectionState").visible && !page("connectionJoin").visible && value("networkAddress") === "192.168.0.2",
                 "a connected network shows its link, not a way in");
-            // With the usage and theme cards of 01-settings the content is ~730 px;
-            // the bound still catches a page stretched to fill the window.
-            verify(content.page.implicitHeight < 760, `the page is as tall as its content (${content.page.implicitHeight})`);
+            // Measured on the CI fixture (1080p, Arch snapshot 2026/11/22): the radio
+            // group (62) plus the detail column (680) and the gap make 774 px.
+            // The bound leaves room for one more row and still catches a page
+            // stretched to fill the window.
+            const blocks = (item, depth) => Array.from(item.children).filter(child => child.visible && child.height > 0)
+                .map(child => `${child.objectName || child.toString().split("(")[0]}=${Math.round(child.height)}`
+                    + (depth > 0 ? `[${blocks(child, depth - 1)}]` : ""));
+            verify(content.page.implicitHeight < 800, `the page is as tall as its content (${content.page.implicitHeight}: ${blocks(content.page, 4).join(", ")})`);
             memo.forget = page("forgetNetwork");
             find(memo.forget, "action").forceActiveFocus();
             key(Qt.Key_Return);

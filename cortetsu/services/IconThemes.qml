@@ -69,6 +69,7 @@ Singleton {
 
     onWantedChanged: Qt.callLater(root.settle)
 
+    // startup inventory: cortetsu:icon-themes-list
     Process {
         id: lister
         command: ["cortetsu-scheme", "icons", "list"]
@@ -104,6 +105,7 @@ Singleton {
         }
     }
 
+    // startup inventory: cortetsu:icon-themes-apply
     Process {
         id: applier
         property string target: ""

@@ -8,11 +8,22 @@ jobs:
   runtime:
     runs-on: ubuntu-latest
     # Quickshell and Qt must come from the same distribution build.
+    # Arch is rolling and quickshell is rebuilt after qt6-base with a delay; in
+    # that window `archlinux:latest` mixes a Quickshell built against Qt 6.12.0
+    # with Qt 6.12.1, Quickshell logs a WARN and the log-clean tests fail. Pin a
+    # dated Arch Linux Archive snapshot whose packages were consistent (last
+    # green run: qt6-base 6.12.0-5 with quickshell 0.3.2-1, 2026-11-22). Move it
+    # forward only to a day on which quickshell was rebuilt for the new Qt.
     container: archlinux:latest
+    env:
+      ARCH_SNAPSHOT: 2026/11/22
     steps:
       - name: Install cloud test dependencies
         run: |
-          pacman -Syu --noconfirm base-devel git python nodejs qt6-declarative quickshell rust go libxkbcommon dbus weston libnotify noto-fonts fontconfig ttf-material-symbols-variable
+          printf 'Server=https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$ARCH_SNAPSHOT" > /etc/pacman.d/mirrorlist
+          # -Syyuu: refresh the databases and allow the downgrade that the
+          # snapshot implies relative to the current image.
+          pacman -Syyuu --noconfirm base-devel git python nodejs qt6-declarative quickshell rust go libxkbcommon dbus weston libnotify noto-fonts fontconfig ttf-material-symbols-variable gsettings-desktop-schemas
           # A minimal Arch image has no fonts; Qt then measures missing glyphs
           # at one em each, which is not a usable desktop text environment.
           cortetsu_test_font="$(fc-match --format='%{file}' Rubik)"
