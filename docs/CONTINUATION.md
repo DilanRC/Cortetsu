@@ -28,8 +28,10 @@ repetirla. Lo que no se pudo verificar está en la lista de pendientes.
 
 ## Pendientes reales
 
-1. Monitor externo: solo hay eDP-1. Reconectar uno en otro puerto y comprobar
-   que conserva sus excepciones por pantalla (ADR-010) y el anclaje del Hub.
+1. Monitor externo: hay uno en HDMI-A-1 (EDID genérico, sin serie). Falta
+   reconectarlo en otro puerto y comprobar que conserva sus excepciones por
+   pantalla y el anclaje del Hub; sin número de serie, dos monitores idénticos
+   comparten clave (ADR-010).
 2. Orbital: suscripción de punta a punta en el cliente de Steam y medición de
    GPU/VRAM.
 3. Wi-Fi: cambio entre dos redes guardadas (solo hay un perfil).
@@ -67,16 +69,18 @@ externo, micrófono externo, segunda red) o de la cuenta de Steam de Dilan.
   `archived-checks.txt`; el snapshot de Arch se mueve solo a un día que la sonda da por compatible y que pasa el job QML completo
   ([TESTING.md](TESTING.md#snapshot-de-arch-linux)).
 
-## Próxima misión: Hub 2.0
+## Misión en curso: Hub 2.0
 
-No existe todavía una especificación de Hub 2.0; el primer paso es escribirla
-con Dilan. Entradas conocidas:
+Estado `PARTIAL`; especificación y criterios en
+[hub-2.0/ESPECIFICACION.md](roadmap/hub-2.0/ESPECIFICACION.md).
 
-- Alcance histórico del Hub en el plan 3.0: ocho anclajes, tres islas,
-  máscara solo sobre islas y popouts, popouts con `flip`/clamp
-  ([plan maestro §6](history/cortetsu-3.0/CORTETSU_3_0_PLAN_MAESTRO.md#6-hub-multiposición-e-islas)).
-- Arquitectura vigente del Hub: [BOTTOM-HUB.md](BOTTOM-HUB.md).
-- Deuda conocida: migrar los mapas del Hub por conector a la capa por pantalla
-  de ADR-010 ([matriz de Settings 2.0](roadmap/settings-2.0/MATRIZ_COMPARATIVA.md#pendiente-real)).
+- Hecho y verificado en Hyprland anidado: la posición del Hub (anclaje,
+  distancia, punto libre) es una excepción por pantalla de ADR-010, con
+  migración de los mapas por conector de 3.0. Sin commit ni instalación todavía.
+- Siguiente: rediseño visual de islas en los tres temas con capturas por
+  anclaje, auditoría de popouts (audio, red, Bluetooth) y bandeja en sesión
+  real, línea base de rendimiento antes de tocar superficies.
+- Antes de instalar: copiar `preferences.json` (la migración lo reescribe; ver
+  el rollback de la especificación).
 
 Al cerrar Hub 2.0, actualizar este documento y [ROADMAP.md](ROADMAP.md).

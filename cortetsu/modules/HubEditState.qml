@@ -43,7 +43,7 @@ QtObject {
         target(HubAnchor.fallback);
     }
 
-    // The new place is this monitor's own (CortetsuConfig.bottomHub.anchors).
+    // The new place is this monitor's own (a screen exception, ADR-010).
     function save(): bool {
         if (!active)
             return false;

@@ -18,7 +18,7 @@ SettingsColumns {
     property string anchorMonitor: ""
     readonly property var monitorNames: (CortetsuScreens.screens ?? []).map(screen => screen.name)
     readonly property bool hasOwnAnchor: anchorMonitor.length > 0
-        && CortetsuConfig.bottomHub.anchors[anchorMonitor] !== undefined
+        && CortetsuConfig.bottomHub.hasOwnPlace(anchorMonitor)
 
     SettingsGroup {
         objectName: "hubPosition"

@@ -77,7 +77,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuBottomHubHoverTarget.qml` | owned-first-party | modules | 21 | 2 | - | ratón | deshabilitado | 1 |
 | `modules/CortetsuBottomHubView.qml` | owned-first-party | modules | 402 | 2 | - | - | deshabilitado, movimiento | 10 |
 | `modules/CortetsuBottomHubVisibility.qml` | owned-first-party | modules | 73 | 1 | - | - | - | 1 |
-| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1192 | 110 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 64 |
+| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1254 | 110 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 64 |
 | `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 132 | 1 | - | - | - | 5 |
 | `modules/CortetsuHypr.qml` | owned-first-party | modules | 384 | 32 | CortetsuToaster | - | - | 17 |
 | `modules/CortetsuIcon.qml` | owned-first-party | modules | 7 | 88 | - | - | - | 7 |
@@ -340,7 +340,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/sections/RecordingsSection.qml` | owned-first-party | modules/settings/sections | 70 | 1 | CortetsuProcessLauncher | - | - | 1 |
 | `modules/settings/sections/RelatedSection.qml` | owned-first-party | modules/settings/sections | 31 | 1 | - | - | - | 0 |
 | `modules/settings/sections/SchemeSection.qml` | owned-first-party | modules/settings/sections | 223 | 1 | CortetsuColours, CortetsuThemes, M3Variants, Schemes | ratón | vacío/error, deshabilitado | 1 |
-| `modules/settings/sections/ScreensSection.qml` | owned-first-party | modules/settings/sections | 209 | 1 | - | - | - | 0 |
+| `modules/settings/sections/ScreensSection.qml` | owned-first-party | modules/settings/sections | 213 | 1 | - | - | - | 0 |
 | `modules/settings/sections/ScreenshotSection.qml` | owned-first-party | modules/settings/sections | 35 | 1 | - | - | - | 0 |
 | `modules/settings/sections/ShortcutsSection.qml` | owned-first-party | modules/settings/sections | 168 | 1 | - | ratón | vacío/error | 2 |
 | `modules/settings/sections/ThemeGallery.qml` | owned-first-party | modules/settings/sections | 224 | 1 | CortetsuThemes | ratón | deshabilitado | 0 |
@@ -416,7 +416,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/Storage.qml` | owned-first-party | services | 50 | 6 | - | - | - | 3 |
 | `services/Time.qml` | owned-first-party | services | 27 | 8 | - | - | deshabilitado | 6 |
 | `services/Weather.qml` | owned-first-party | services | 124 | 6 | Requests | - | - | 9 |
-| `shell.qml` | owned-first-party | (raíz) | 82 | 44 | - | - | deshabilitado | 153 |
+| `shell.qml` | owned-first-party | (raíz) | 82 | 44 | - | - | deshabilitado | 154 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |

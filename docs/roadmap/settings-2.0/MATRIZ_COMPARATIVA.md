@@ -71,7 +71,7 @@ queda por debajo, la fila dice cuál.
 
 ## Pendiente real
 
-1. Ampliar la capa por pantalla a más rutas (OSD, avisos, transparencia) y
-   migrar a ella los mapas del Hub por conector.
+1. Ampliar la capa por pantalla a más rutas (OSD, avisos, transparencia). Los
+   mapas del Hub por conector ya migraron ([Hub 2.0](../hub-2.0/ESPECIFICACION.md)).
 2. Escala tipográfica por rol (Caelestia).
 3. Umbrales de energía: excluidos por decisión de Dilan.

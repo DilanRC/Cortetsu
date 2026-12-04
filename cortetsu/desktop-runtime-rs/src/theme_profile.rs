@@ -41,6 +41,9 @@ const SCREEN_PATHS: &[&str] = &[
     "overview.previews",
     "overview.scope",
     "bottomHub.spacing",
+    "bottomHub.anchor",
+    "bottomHub.offset",
+    "bottomHub.position",
     "workspacesShown",
 ];
 

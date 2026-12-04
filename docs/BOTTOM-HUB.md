@@ -84,8 +84,13 @@ qs ipc call bottomHub anchors                         # anclaje efectivo por sal
 ```
 
 Preferencias (`~/.config/cortetsu/preferences.json`): `bottomHub.anchor`
-(cadena) y `bottomHub.anchors` (mapa salida → anclaje). Un archivo anterior a
-3.0 no las tiene y se comporta como `bottom-center`.
+(cadena común) y, por pantalla, las excepciones `bottomHub.anchor`,
+`bottomHub.offset` y `bottomHub.position` de `screens`
+([ADR-010](architecture/adr-010-per-screen-preferences.md)): siguen al monitor
+aunque cambie de puerto. Los mapas por conector de 3.0
+(`bottomHub.anchors/offsets/positions`) se adoptan al ver esa salida; los de
+salidas no conectadas esperan en el mapa. Un archivo anterior a 3.0 no tiene
+nada de esto y se comporta como `bottom-center`.
 
 Prueba con compositor real: `scripts/integration/test-hub-anchors.py`, bajo
 `ws2_run.py`. Recorre los ocho anclajes en un Hyprland anidado y comprueba la

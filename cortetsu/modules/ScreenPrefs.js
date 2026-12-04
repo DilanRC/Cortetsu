@@ -1,6 +1,7 @@
 .pragma library
 
 .import "OverviewStyle.js" as OverviewStyle
+.import "HubAnchor.js" as HubAnchor
 
 // Per-screen exceptions to global preferences. A screen is keyed by what it
 // is (model and serial), not by the port it is plugged into, so plugging a
@@ -18,8 +19,20 @@ var SCOPED = [
     "overview.previews",
     "overview.scope",
     "bottomHub.spacing",
+    "bottomHub.anchor",
+    "bottomHub.offset",
+    "bottomHub.position",
     "workspacesShown"
 ];
+
+// Before ADR-010 the Hub kept its place per connector in three maps of its
+// own (bottomHub.anchors / offsets / positions). Each map entry becomes this
+// screen-level path the first time its connector is seen.
+var HUB_LEGACY = {
+    anchors: "bottomHub.anchor",
+    offsets: "bottomHub.offset",
+    positions: "bottomHub.position"
+};
 
 var HUB_SPACING = ["compact", "standard", "airy"];
 
@@ -39,6 +52,12 @@ function clean(path, value) {
         return OverviewStyle.clean(path.slice(9), value);
     if (path === "bottomHub.spacing")
         return HUB_SPACING.indexOf(value) >= 0 ? value : undefined;
+    if (path === "bottomHub.anchor")
+        return HubAnchor.valid(value) ? value : undefined;
+    if (path === "bottomHub.offset")
+        return typeof value === "number" && isFinite(value) && value >= 0 ? Math.min(8192, Math.round(value)) : undefined;
+    if (path === "bottomHub.position")
+        return typeof value === "number" && isFinite(value) && value >= 0 && value <= 1 ? value : undefined;
     if (path === "workspacesShown")
         return typeof value === "number" && isFinite(value) ? Math.max(1, Math.min(20, Math.round(value))) : undefined;
     return undefined;
@@ -107,5 +126,32 @@ function withoutOverride(screens, key, path) {
 function withoutScreen(screens, key) {
     var out = Object.assign({}, screens);
     delete out[key];
+    return out;
+}
+
+// Moves the legacy per-connector Hub entries of a connected screen into its
+// screen-level exceptions. An exception the screen already has wins over the
+// legacy entry, which is dropped either way. Entries of connectors not seen
+// stay in their map until that connector appears.
+// legacy = { anchors, offsets, positions }; returns { screens, legacy, changed }.
+function adoptHubLegacy(screens, screen, legacy) {
+    var name = screen ? String(screen.name || "") : "";
+    var out = { screens: screens, legacy: {}, changed: false };
+    for (var map in HUB_LEGACY)
+        out.legacy[map] = legacy && legacy[map] ? legacy[map] : {};
+    if (!name || !keyFor(screen))
+        return out;
+    for (var map2 in HUB_LEGACY) {
+        var source = out.legacy[map2];
+        if (!Object.prototype.hasOwnProperty.call(source, name))
+            continue;
+        var path = HUB_LEGACY[map2];
+        if (override(out.screens, keyFor(screen), path) === undefined)
+            out.screens = withOverride(out.screens, screen, path, source[name]);
+        var rest = Object.assign({}, source);
+        delete rest[name];
+        out.legacy[map2] = rest;
+        out.changed = true;
+    }
     return out;
 }

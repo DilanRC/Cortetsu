@@ -21,7 +21,10 @@ def js(expression: str):
     overview = (MODULES / "OverviewStyle.js").read_text().replace(".pragma library", "")
     screens = (MODULES / "ScreenPrefs.js").read_text().replace(".pragma library", "")
     screens = screens.replace('.import "OverviewStyle.js" as OverviewStyle', "")
+    screens = screens.replace('.import "HubAnchor.js" as HubAnchor', "")
+    anchor = (MODULES / "HubAnchor.js").read_text().replace(".pragma library", "")
     script = (f"const OverviewStyle = (() => {{ {overview}; return {{ DEFAULTS, LIMITS, CHOICES, clean, sanitise, value }}; }})();\n"
+              f"const HubAnchor = (() => {{ {anchor}; return {{ valid, normalize }}; }})();\n"
               f"{screens}\nconsole.log(JSON.stringify({expression}));")
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
     return json.loads(out)
@@ -56,6 +59,27 @@ def main() -> int:
     sanitised = js('sanitise({"A": {label: 3, overrides: {"overview.cardSize": "large", "x": 1}}, "": {overrides: {}}, "B": null})')
     check(sanitised == {"A": {"label": "A", "name": "", "overrides": {"overview.cardSize": "large"}}},
           f"a damaged file keeps only valid entries ({sanitised})")
+
+    # The Hub's place moves from per-connector maps to screen exceptions.
+    legacy = '{anchors: {"HDMI-A-1": "top-right", "DP-9": "middle-left"}, offsets: {"HDMI-A-1": 40}, positions: {"HDMI-A-1": 0.25}}'
+    adopted = js(f"adoptHubLegacy({{}}, {dell}, {legacy})")
+    check(adopted["changed"] and adopted["screens"]["DELL U2720Q 7XQ"]["overrides"]
+          == {"bottomHub.anchor": "top-right", "bottomHub.offset": 40, "bottomHub.position": 0.25},
+          f"legacy Hub entries of a connected screen become its exceptions ({adopted['screens']})")
+    check(adopted["legacy"] == {"anchors": {"DP-9": "middle-left"}, "offsets": {}, "positions": {}},
+          "adopted entries leave the legacy maps; a connector not seen keeps its entry")
+    check(js(f'override(adoptHubLegacy({{}}, {dell}, {legacy}).screens, keyFor({moved}), "bottomHub.anchor")') == "top-right",
+          "the adopted Hub place follows the monitor to another port")
+    own = f'withOverride({{}}, {dell}, "bottomHub.anchor", "top-left")'
+    kept = js(f"adoptHubLegacy({own}, {dell}, {legacy})")
+    check(kept["screens"]["DELL U2720Q 7XQ"]["overrides"]["bottomHub.anchor"] == "top-left"
+          and "HDMI-A-1" not in kept["legacy"]["anchors"],
+          "an exception the screen already has wins over the legacy entry, which is dropped")
+    check(js(f"adoptHubLegacy({{}}, {dell}, {{}}).changed") is False, "nothing to adopt changes nothing")
+    check(js(f'withOverride({{}}, {dell}, "bottomHub.anchor", "nowhere")') == {}, "an unknown anchor is not stored")
+    check(js(f'override(withOverride({{}}, {dell}, "bottomHub.offset", 99999), keyFor({dell}), "bottomHub.offset")') == 8192,
+          "a Hub offset is clamped")
+    check(js(f'withOverride({{}}, {dell}, "bottomHub.position", 1.5)') == {}, "a Hub point off the edge is refused")
 
     scoped = js("SCOPED")
     rust = (REPO / "cortetsu/desktop-runtime-rs/src/theme_profile.rs").read_text()

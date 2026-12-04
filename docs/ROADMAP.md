@@ -3,10 +3,12 @@
 Qué viene y qué queda fuera. El estado de cada misión cerrada está en
 [CONTINUATION.md](CONTINUATION.md); los planes cerrados, en [history/](history/).
 
-## Siguiente: Hub 2.0
+## Siguiente: Hub 2.0 (en curso)
 
-Sin especificación todavía; se define con Dilan antes de implementar. Entradas
-en [CONTINUATION.md](CONTINUATION.md#próxima-misión-hub-20).
+Especificación y estado por criterio en
+[hub-2.0/ESPECIFICACION.md](roadmap/hub-2.0/ESPECIFICACION.md). Hecho: posición
+por pantalla (ADR-010) con migración. Falta: rediseño visual Premium Sobria,
+auditoría de popouts y bandeja, medición de rendimiento.
 
 ## Después
 

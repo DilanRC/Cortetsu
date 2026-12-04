@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -152,25 +153,50 @@ def main() -> int:
             # An unknown anchor is refused and nothing moves.
             assert session.ipc("bottomHub", "anchor", name, "centre").stdout.strip() == "false"
             assert json.loads(session.ipc("bottomHub", "anchors").stdout) == placed
-            # The preference survives as written and comes back by clearing it.
+            # The preference is a screen exception (ADR-010), not a
+            # per-connector entry, and comes back by clearing it.
             preferences = session.home / ".config/cortetsu/preferences.json"
 
-            def saved_anchors() -> dict | None:
+            def saved() -> dict:
                 try:
-                    return json.loads(preferences.read_text())["bottomHub"].get("anchors")
-                except (OSError, ValueError, KeyError):
-                    return None
-            H.wait_for(lambda: saved_anchors() == {name: "top-right"}, "anclaje guardado en preferencias")
+                    return json.loads(preferences.read_text())
+                except (OSError, ValueError):
+                    return {}
+
+            def own_anchor(data: dict) -> str | None:
+                return next((entry["overrides"].get("bottomHub.anchor")
+                             for entry in (data.get("screens") or {}).values()
+                             if entry.get("name") == name), None)
+            H.wait_for(lambda: own_anchor(saved()) == "top-right"
+                       and not saved().get("bottomHub", {}).get("anchors"), "anclaje guardado como excepción de pantalla")
             session.ipc("bottomHub", "clearAnchor", name)
             H.wait_for(lambda: on_edge(hub_layer(session, name), monitor(), "bottom"), "vuelta al anclaje común")
+            H.wait_for(lambda: own_anchor(saved()) is None, "excepción borrada al volver al anclaje común")
+
+            # A file from 3.0 keeps its per-connector map: the shell reads it,
+            # moves the entry of a connected output into `screens` and keeps
+            # the entry of an output it has not seen.
+            data = saved()
+            data["bottomHub"]["anchors"] = {name: "middle-right", "DP-404": "top-left"}
+            data["bottomHub"]["offsets"] = {name: 24}
+            os.killpg(session.shell.pid, signal.SIGTERM)
+            session.shell.wait(10)
+            preferences.write_text(json.dumps(data))
+            session.start_shell()
+            H.wait_for(lambda: on_edge(hub_layer(session, name), monitor(), "right"), "anclaje heredado de 3.0")
+            H.wait_for(lambda: own_anchor(saved()) == "middle-right", "anclaje 3.0 adoptado por la pantalla")
+            migrated = saved()["bottomHub"]
+            assert migrated.get("anchors") == {"DP-404": "top-left"} and not migrated.get("offsets"), migrated
+            session.ipc("bottomHub", "clearAnchor", name)
+            H.wait_for(lambda: on_edge(hub_layer(session, name), monitor(), "bottom"), "vuelta tras la migración")
 
             log = (session.logs / "qs.log").read_text(errors="replace")
             bad = [line for line in log.splitlines() if any(marker in line for marker in FAILURES)]
             assert not bad, "\n".join(bad[:12])
         finally:
             session.stop()
-    print("PASS: el Hub ocupa sus ocho anclajes, reserva solo su borde, abre los popouts hacia dentro "
-          "y admite un anclaje por monitor")
+    print("PASS: el Hub ocupa sus ocho anclajes, reserva solo su borde, abre los popouts hacia dentro, "
+          "guarda el anclaje por pantalla (ADR-010) y migra los mapas por conector de 3.0")
     return 0
 
 

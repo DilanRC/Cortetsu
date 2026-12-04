@@ -52,6 +52,8 @@ ColumnLayout {
             all: qsTr("Todas"), monitor: qsTr("Las de esta pantalla"), workspace: qsTr("Las del escritorio activo"),
             airy: qsTr("Amplia")
         };
+        if (path === "bottomHub.offset") return qsTr("%1 px").arg(value);
+        if (path === "bottomHub.position") return value < 0 ? qsTr("En la esquina") : qsTr("%1 % del borde").arg(Math.round(value * 100));
         if (path === "bottomHub.spacing" && value === "compact") return qsTr("Compacta");
         if (path === "bottomHub.spacing" && value === "standard") return qsTr("Normal");
         return labels[value] ?? String(value);
@@ -60,7 +62,9 @@ ColumnLayout {
         return ({
             "overview.maxColumns": qsTr("Columnas del Overview"), "overview.cardSize": qsTr("Tamaño de las tarjetas"),
             "overview.scope": qsTr("Ventanas que lista el Overview"), "overview.previews": qsTr("Vista previa del Overview"),
-            "bottomHub.spacing": qsTr("Separación entre islas del Hub"), workspacesShown: qsTr("Espacios visibles")
+            "bottomHub.spacing": qsTr("Separación entre islas del Hub"),
+            "bottomHub.anchor": qsTr("Posición del Hub"), "bottomHub.offset": qsTr("Distancia del Hub a la esquina"),
+            "bottomHub.position": qsTr("Punto del Hub en el borde"), workspacesShown: qsTr("Espacios visibles")
         })[path] ?? path;
     }
     function rowDetail(path: string): string {

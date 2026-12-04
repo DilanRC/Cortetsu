@@ -339,8 +339,8 @@ tema, Cortetsu vuelve a aplicar la elección guardada.
 
 **Sistema › Ajustes por pantalla.** Capa general con excepciones: cada
 pantalla puede tener su propio valor para columnas, tamaño de tarjetas,
-alcance y vista previa del Overview, separación de islas del Hub y espacios
-visibles. Sin excepción, hereda el valor general y cambia con él. La pantalla
+alcance y vista previa del Overview, separación de islas del Hub, posición
+del Hub (anclaje, distancia a la esquina y punto libre) y espacios visibles. Sin excepción, hereda el valor general y cambia con él. La pantalla
 se reconoce por modelo y número de serie, así que al reconectarla en
 cualquier puerto recupera sus excepciones; las desconectadas siguen listadas
 y se pueden olvidar. Ver [ADR-010](architecture/adr-010-per-screen-preferences.md).

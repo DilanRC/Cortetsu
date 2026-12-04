@@ -41,41 +41,36 @@ QtObject {
     ]
     onStatusIconsChanged: if (loaded) save()
     readonly property QtObject bottomHub: QtObject {
-        // Where the Hub sits (HubAnchor.js): the anchor for every monitor and
-        // the monitors that have their own, by output name.
+        // Where the Hub sits (HubAnchor.js). `anchor` is the place of every
+        // screen without its own. A screen's own place, its distance from a
+        // corner (`offset`, px) and its free point on the edge (`position`,
+        // 0..1) are screen exceptions (ADR-010: bottomHub.anchor / offset /
+        // position), so they follow the monitor to another port.
+        // `anchors`, `offsets` and `positions` are the per-connector maps of
+        // 3.0: an entry is moved into `screens` when its connector is seen
+        // (adoptHubLegacy) and read as is until then. Callers keep passing a
+        // connector name; IPC and Settings did not change.
         property string anchor: HubAnchor.fallback
         onAnchorChanged: if (root.loaded) root.save()
         property var anchors: ({})
-        onAnchorsChanged: if (root.loaded) root.save()
-        function anchorFor(monitorName: string): string {
-            return HubAnchor.forMonitor(anchor, anchors, monitorName);
-        }
-        // How far a corner Hub sits from its corner along its edge, in
-        // pixels, per monitor (HubAnchor.packedStart keeps it on screen).
+        property var offsets: ({})
         property var positions: ({})
-        onPositionsChanged: if (root.loaded) root.save()
+        function anchorFor(monitorName: string): string {
+            const own = root.hubOwn(monitorName, "bottomHub.anchor", anchors);
+            return HubAnchor.valid(own) ? own : HubAnchor.normalize(anchor);
+        }
         function positionFor(monitorName: string): real {
-            return positions[monitorName] ?? -1;
+            return root.hubOwn(monitorName, "bottomHub.position", positions) ?? -1;
+        }
+        function offsetFor(monitorName: string): real {
+            return root.hubOwn(monitorName, "bottomHub.offset", offsets) ?? 0;
         }
         function setPosition(monitorName: string, fraction: real): void {
-            const next = Object.assign({}, positions);
-            if (fraction < 0)
-                delete next[monitorName];
-            else
-                next[monitorName] = fraction;
-            positions = HubAnchor.sanitizePositions(next);
-        }
-
-        property var offsets: ({})
-        onOffsetsChanged: if (root.loaded) root.save()
-        function offsetFor(monitorName: string): real {
-            return offsets[monitorName] ?? 0;
+            root.setHubOwn(monitorName, "bottomHub.position", fraction < 0 ? undefined : fraction);
         }
         function setOffset(monitorName: string, px: real): void {
             if (positionFor(monitorName) >= 0) setPosition(monitorName, -1);
-            const next = Object.assign({}, offsets);
-            next[monitorName] = Math.max(0, Math.min(8192, Math.round(px)));
-            offsets = HubAnchor.sanitizeOffsets(next);
+            root.setHubOwn(monitorName, "bottomHub.offset", Math.max(0, Math.min(8192, Math.round(px))));
         }
         // "" as the monitor sets the anchor of every monitor without its own.
         function setAnchor(monitorName: string, id: string): void {
@@ -86,17 +81,17 @@ QtObject {
                 return;
             }
             if (positionFor(monitorName) >= 0) setPosition(monitorName, -1);
-            const next = Object.assign({}, anchors);
-            next[monitorName] = id;
-            anchors = next;
+            root.setHubOwn(monitorName, "bottomHub.anchor", id);
         }
+        // Whether the screen has a place of its own (anchor, point or offset).
+        function hasOwnPlace(monitorName: string): bool {
+            return ["bottomHub.anchor", "bottomHub.position", "bottomHub.offset"].some(path =>
+                root.hubOwn(monitorName, path, { "bottomHub.anchor": anchors, "bottomHub.position": positions, "bottomHub.offset": offsets }[path]) !== undefined);
+        }
+        // Back to the common place: drops the screen's anchor, point and offset.
         function clearAnchor(monitorName: string): void {
-            if (positionFor(monitorName) >= 0) setPosition(monitorName, -1);
-            if (anchors[monitorName] === undefined)
-                return;
-            const next = Object.assign({}, anchors);
-            delete next[monitorName];
-            anchors = next;
+            for (const path of ["bottomHub.position", "bottomHub.offset", "bottomHub.anchor"])
+                root.setHubOwn(monitorName, path, undefined);
         }
         // The App Rail's window preview: whether resting the pointer on a
         // running app opens it (the Menu key always does), and whether its
@@ -265,6 +260,12 @@ QtObject {
             return OverviewStyle.value(overview, path.slice(9));
         if (path === "bottomHub.spacing")
             return bottomHub.spacing;
+        if (path === "bottomHub.anchor")
+            return HubAnchor.normalize(bottomHub.anchor);
+        if (path === "bottomHub.offset")
+            return 0;
+        if (path === "bottomHub.position")
+            return -1;
         if (path === "workspacesShown")
             return workspacesShown;
         return undefined;
@@ -288,6 +289,66 @@ QtObject {
     function forgetScreen(key: string): void {
         screens = ScreenPrefs.withoutScreen(screens, key);
         save();
+    }
+
+    // The Hub's place on a connector (bottomHub.anchor / offset / position):
+    // the connected screen's exception, else a legacy per-connector entry
+    // not adopted yet. undefined means "inherit".
+    function hubScreen(monitorName: string): var {
+        return Quickshell.screens.find(screen => screen.name === monitorName) ?? null;
+    }
+    function hubOwn(monitorName: string, path: string, legacy: var): var {
+        const screen = hubScreen(monitorName);
+        const own = screen ? screenOverride(screen, path) : undefined;
+        return own !== undefined ? own : legacy[monitorName];
+    }
+    // value undefined clears. A connector with no screen (an IPC call for an
+    // output not plugged in) keeps the legacy map, adopted when it appears.
+    function setHubOwn(monitorName: string, path: string, value: var): void {
+        const map = { "bottomHub.anchor": "anchors", "bottomHub.offset": "offsets", "bottomHub.position": "positions" }[path];
+        const screen = hubScreen(monitorName);
+        if (bottomHub[map][monitorName] !== undefined) {
+            const rest = Object.assign({}, bottomHub[map]);
+            delete rest[monitorName];
+            bottomHub[map] = rest;
+        }
+        if (screen && value === undefined)
+            screens = ScreenPrefs.withoutOverride(screens, ScreenPrefs.keyFor(screen), path);
+        else if (screen)
+            screens = ScreenPrefs.withOverride(screens, screen, path, value);
+        else if (value !== undefined) {
+            const next = Object.assign({}, bottomHub[map]);
+            next[monitorName] = value;
+            bottomHub[map] = map === "anchors" ? HubAnchor.sanitizeMap(next)
+                : map === "offsets" ? HubAnchor.sanitizeOffsets(next) : HubAnchor.sanitizePositions(next);
+        }
+        save();
+    }
+    // Moves the legacy entries of every connected screen into `screens`.
+    function adoptHubLegacy(): void {
+        let legacy = { anchors: bottomHub.anchors, offsets: bottomHub.offsets, positions: bottomHub.positions };
+        let next = screens;
+        let changed = false;
+        for (const screen of Quickshell.screens) {
+            const step = ScreenPrefs.adoptHubLegacy(next, screen, legacy);
+            next = step.screens;
+            legacy = step.legacy;
+            changed = changed || step.changed;
+        }
+        if (!changed)
+            return;
+        screens = next;
+        bottomHub.anchors = legacy.anchors;
+        bottomHub.offsets = legacy.offsets;
+        bottomHub.positions = legacy.positions;
+        save();
+    }
+    property Connections hubScreenWatch: Connections {
+        target: Quickshell
+        function onScreensChanged(): void {
+            if (root.loaded)
+                root.adoptHubLegacy();
+        }
     }
 
     function resetWindowStyle(): void {
@@ -984,6 +1045,7 @@ QtObject {
                 });
         } catch (_) {}
         loaded = true;
+        adoptHubLegacy();
     }
 
 

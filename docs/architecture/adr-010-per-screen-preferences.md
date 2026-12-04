@@ -20,6 +20,7 @@ verdad para cada ajuste.
 2. Solo pueden variar las rutas de `ScreenPrefs.SCOPED`, cuyos consumidores
    dibujan por pantalla: `overview.maxColumns`, `overview.cardSize`,
    `overview.previews`, `overview.scope`, `bottomHub.spacing`,
+   `bottomHub.anchor`, `bottomHub.offset`, `bottomHub.position`,
    `workspacesShown`.
 3. Los consumidores leen `CortetsuConfig.forScreen(pantalla, ruta)`: la
    excepción si existe, si no `globalValue(ruta)`. El valor general sigue
@@ -31,8 +32,12 @@ verdad para cada ajuste.
    `test-cortetsu-screen-prefs.py` lo compara). Un perfil anterior sin esas
    claves no las toca.
 
-Los mapas existentes del Hub (`anchors`, `offsets`, `positions`) siguen
-por conector: su migración no entra aquí y no se duplican en `screens`.
+Los mapas por conector del Hub (`anchors`, `offsets`, `positions`) se
+migraron en Hub 2.0: al ver una salida conectada, su entrada pasa a
+`screens` como `bottomHub.anchor` / `offset` / `position` y sale del mapa;
+una excepción ya existente gana. Las entradas de salidas no vistas se leen
+tal cual hasta que aparecen. La API de `CortetsuConfig.bottomHub` y el IPC
+siguen recibiendo el conector ([Hub 2.0](../roadmap/hub-2.0/ESPECIFICACION.md)).
 
 ## Consecuencias
 
