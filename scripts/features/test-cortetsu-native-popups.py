@@ -117,6 +117,7 @@ for path in (
     ROOT / "cortetsu/modules/HubButton.qml",
     ROOT / "cortetsu/modules/CortetsuAppRail.qml",
     ROOT / "cortetsu/modules/CortetsuTraySegment.qml",
+    ROOT / "cortetsu/modules/CortetsuWorkspaceDots.qml",
 ):
     assert "asynchronous: true" not in path.read_text(encoding="utf-8"), path
 

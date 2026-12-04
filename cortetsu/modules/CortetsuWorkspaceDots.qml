@@ -100,7 +100,9 @@ HubFlow {
                 height: 14
                 source: workspaceDot.appIconSource
                 visible: workspaceDot.showAppIcon
-                asynchronous: true
+                // image://icon goes through KIconLoader (qtengine), which is
+                // not thread-safe: a reader-thread load racing the GUI thread
+                // crashed the shell at start (SIGSEGV in loadScaledIcon).
                 cache: true
                 fillMode: Image.PreserveAspectFit
                 layer.enabled: workspaceDot.showAppIcon && root.monochromeAppIcons
