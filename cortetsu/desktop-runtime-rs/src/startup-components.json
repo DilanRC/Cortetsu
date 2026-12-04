@@ -812,6 +812,30 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:orbital-workshop-browse",
+    "name": "Orbital Workshop browse",
+    "source": "modules/wallpaper/WorkshopBrowser.qml",
+    "qmlId": "browse",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al abrir Orbital › Descubrir, cambiar de página o de filtro",
+    "command": [
+      "cortetsu-orbital"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:orbital-workshop-status",
+    "name": "Orbital Workshop download status",
+    "source": "modules/wallpaper/WorkshopBrowser.qml",
+    "qmlId": "status",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente con Descubrir visible y una suscripción enviada a Steam que aún no se instaló",
+    "command": [
+      "cortetsu-orbital"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:orbital-supervisor",
     "name": "Orbital playback supervisor",
     "source": "services/Orbital.qml",

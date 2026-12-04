@@ -128,6 +128,7 @@ FocusScope {
         poll.restart();
     }
 
+    // startup inventory: cortetsu:orbital-workshop-browse (on open only)
     Process {
         id: browse
         stdout: SplitParser {
@@ -180,6 +181,7 @@ FocusScope {
             status.running = true;
         }
     }
+    // startup inventory: cortetsu:orbital-workshop-status (subscriptions only)
     Process {
         id: status
         stdout: StdioCollector {

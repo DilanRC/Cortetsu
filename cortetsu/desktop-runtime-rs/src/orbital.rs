@@ -327,7 +327,8 @@ pub fn main(args: &[String]) -> Result<i32> {
     }
     if args.first().map(String::as_str) != Some("catalog") {
         return Err(
-            "usage: cortetsu-orbital catalog [absolute-wallpaper-root ...] | session | workshop".into(),
+            "usage: cortetsu-orbital catalog [absolute-wallpaper-root ...] | session | workshop"
+                .into(),
         );
     }
     let home = common::home();
