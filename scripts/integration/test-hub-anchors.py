@@ -66,6 +66,7 @@ def inspect(session: H.Session, monitor: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--shots", type=Path, help="save one screenshot per anchor here")
+    parser.add_argument("--theme", choices=("ink", "washi", "kurogane"), help="theme of the nested shell")
     args = parser.parse_args()
     if not os.environ.get("WAYLAND_DISPLAY"):
         print("SKIP: requiere una sesión Wayland para anidar Hyprland")
@@ -77,6 +78,10 @@ def main() -> int:
         args.shots.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="cz30-hub-") as temporary:
         session = H.Session(Path(temporary))
+        if args.theme:
+            seeded = session.home / ".config/cortetsu/preferences.json"
+            seeded.parent.mkdir(parents=True, exist_ok=True)
+            seeded.write_text(json.dumps({"schema": 1, "themeId": args.theme}))
         try:
             session.start(outputs=2)
             name = session.headless()[0]
@@ -107,7 +112,7 @@ def main() -> int:
                          "left": x >= 56, "right": x + w <= width - 56}[edge]
                 assert clear, f"{anchor}: el popout {state['popupRect']} pisa el Hub"
                 if args.shots and shutil.which("grim"):
-                    subprocess.run(["grim", "-o", name, str(args.shots / f"hub-{anchor}.png")],
+                    subprocess.run(["grim", "-o", name, str(args.shots / f"hub-{args.theme or 'default'}-{anchor}.png")],
                                    env=session.env(), check=False, timeout=20)
                 session.ipc("bottomHub", "closeControl")
                 H.wait_for(lambda: not inspect(session, name)["open"], f"popout cerrado en {anchor}")

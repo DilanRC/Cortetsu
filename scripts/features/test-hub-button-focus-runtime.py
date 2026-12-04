@@ -16,7 +16,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
-CHECKS = 13
+CHECKS = 18
 
 SHELL = """import QtQuick
 import QtQuick.Window
@@ -51,11 +51,22 @@ ShellRoot {
             HubButton { id: network; x: 10; y: 10; icon: "wifi"; tooltip: "Red · señal 57 %"; tooltipOnHover: false }
         }
         HubButton { id: battery; x: 220; y: 100; icon: "battery_full"; tooltip: "Batería"; tooltipOnHover: false }
+        HubButton { id: linked; x: 300; y: 100; icon: "bluetooth_connected"; indicator: true }
         Component.onCompleted: requestActivate()
     }
 
+    function markOf(button) { return find(button, c => c !== button && c.height === 2 && c.radius === 1); }
     readonly property var steps: [
         () => window.active,
+        // A connected device is a lasting state: a mark and a bright icon,
+        // not the fill of a button whose panel is open.
+        () => { verify(!surfaceOf(linked).active, "an indicator does not fill its button");
+                verify(markOf(linked).visible, "an indicator shows its mark");
+                verify(!Qt.colorEqual(linked.iconColor, battery.iconColor), "an indicator lights its icon");
+                linked.indicator = false; linked.active = true; return true; },
+        () => { verify(surfaceOf(linked).active, "an open panel fills its button");
+                verify(!markOf(linked).visible, "an open panel shows no mark");
+                return true; },
         () => { events.mousePress(network, 24, 24, Qt.LeftButton, Qt.NoModifier, -1);
                 events.mouseRelease(network, 24, 24, Qt.LeftButton, Qt.NoModifier, -1);
                 events.mouseMove(window.contentItem, 10, 10, -1, Qt.NoButton, Qt.NoModifier);

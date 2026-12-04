@@ -16,7 +16,12 @@ Item {
     property string evolvingMarkPhase: ""
     property color evolvingMarkAccent: "transparent"
     property bool cropImage: false
+    // `active`: a surface opened from this control is showing (filled).
+    // `indicator`: a lasting state the control reports, such as a network
+    // or a device connected (bright icon and a short mark, no fill), so a
+    // row of connected things does not read as a row of open panels.
     property bool active: false
+    property bool indicator: false
     property bool disabled: false
     property string tooltip: ""
     property bool tooltipOnHover: true
@@ -25,7 +30,7 @@ Item {
     property int iconSize: CortetsuTypography.iconMediumPx
     property color activeColor: Qt.alpha(CortetsuDesign.colorIndigo, 0.62)
     property color hoverColor: Qt.alpha(CortetsuDesign.colorSurfaceHigh, 0.92)
-    property color iconColor: active || hovered || focusVisible
+    property color iconColor: active || indicator || hovered || focusVisible
         ? CortetsuDesign.colorWashi
         : CortetsuDesign.colorMuted
     readonly property bool hovered: mouse.containsMouse
@@ -88,7 +93,7 @@ Item {
 
     CortetsuIcon {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: root.active ? -1 : 0
+        anchors.verticalCenterOffset: root.indicator && !root.active ? -1 : 0
         visible: root.imageSource.length === 0 && root.evolvingMarkPhase.length === 0
         text: root.icon
         color: root.iconColor
@@ -114,7 +119,7 @@ Item {
 
     Image {
         anchors.centerIn: parent
-        anchors.verticalCenterOffset: root.active ? -1 : 0
+        anchors.verticalCenterOffset: root.indicator && !root.active ? -1 : 0
         visible: root.imageSource.length > 0 && root.evolvingMarkPhase.length === 0
         width: Math.round(root.buttonSize * 0.56)
         height: width
@@ -163,14 +168,12 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: 4
-        visible: root.active
+        visible: root.indicator
         // Focus arrives by keyboard, so the wider mark appears at once.
         width: root.focusVisible ? 20 : 16
         height: 2
         radius: height / 2
-        color: root.activeColor === CortetsuDesign.colorVermillion
-            ? CortetsuDesign.colorVermillion
-            : CortetsuDesign.colorWashi
+        color: CortetsuDesign.colorWashi
         opacity: root.disabled ? 0 : 0.9
     }
 

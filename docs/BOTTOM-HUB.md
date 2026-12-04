@@ -22,7 +22,7 @@ No existe un camino soportado que escriba directamente en `/etc/xdg/quickshell/c
 - `CortetsuAppRail.qml`: favoritas y aplicaciones abiertas.
 - `CortetsuTraySegment.qml`: bandeja SNI proyectada como datos simples.
 - `CortetsuStatusSegment.qml`: volumen, red, Bluetooth, batería, notificaciones, reloj y sesión.
-- `HubButton.qml`: botón visual Cortetsu reutilizable.
+- `HubButton.qml`: botón visual Cortetsu reutilizable. `active` rellena el botón mientras su superficie está abierta; `indicator` marca un estado duradero (red o dispositivo conectado) con icono claro y una raya corta, sin relleno.
 - `StatusPill.qml`: estados REC/DND/Awake.
 - `CortetsuSurface.qml`: superficie visual base.
 - `CortetsuIcon.qml`: iconografía first-party.
@@ -93,7 +93,7 @@ salidas no conectadas esperan en el mapa. Un archivo anterior a 3.0 no tiene
 nada de esto y se comporta como `bottom-center`.
 
 Prueba con compositor real: `scripts/integration/test-hub-anchors.py`, bajo
-`ws2_run.py`. Recorre los ocho anclajes en un Hyprland anidado y comprueba la
+`ws2_run.py` (`--theme ink|washi|kurogane --shots DIR` guarda una captura por anclaje). Recorre los ocho anclajes en un Hyprland anidado y comprueba la
 capa, la zona reservada, la posición del popout, el anclaje por monitor, el
 rechazo de un valor desconocido y que el log de QML quede limpio.
 

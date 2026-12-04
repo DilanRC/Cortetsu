@@ -145,7 +145,7 @@ Item {
                 buttonSize: 40
                 iconSize: CortetsuTypography.iconMediumPx
                 icon: root.networkIcon
-                active: root.networkActive
+                indicator: root.networkActive
                 tooltip: root.networkTooltip
                 tooltipOnHover: false
                 tooltipPlacement: root.tooltipPlacement
@@ -183,7 +183,7 @@ Item {
                 buttonSize: 40
                 iconSize: CortetsuTypography.iconMediumPx
                 icon: root.bluetoothIcon
-                active: root.bluetoothActive
+                indicator: root.bluetoothActive
                 tooltip: qsTr("Bluetooth")
                 tooltipOnHover: false
                 tooltipPlacement: root.tooltipPlacement
