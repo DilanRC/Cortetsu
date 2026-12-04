@@ -42,7 +42,10 @@ assert refilter_body.index("Orbit.resolveCurrentIndex(filteredEntries, preferred
 assert "refilter(preferredPath);" in resync_body and "refilter(keep);" in body("selectCategory")
 # A rescan or a failed apply keeps the candidate; a new applied wallpaper is followed.
 assert "function onListChanged(): void { root.resync(root.currentPath); }" in content
-assert "function onWallpaperApplyFailed(path: string, generation: int): void { root.resync(root.currentPath); }" in content
+failed = content[content.index("function onWallpaperApplyFailed(path: string, generation: int): void {"):]
+failed = failed[:failed.index("}") + 1]
+# A failed apply keeps the candidate and forgets the monitor it was meant for.
+assert "root.resync(root.currentPath);" in failed and 'root.pendingStaticMonitor = "";' in failed
 assert "function onActualCurrentChanged(): void { root.resync(CortetsuWallpapers.actualCurrent); }" in content
 assert "function resolveCurrentIndex" in orbit and "function basename" in orbit
 
@@ -61,7 +64,9 @@ cancel_body = body("cancelPreview")
 assert "previewTimer.stop();" in cancel_body and "CortetsuWallpapers.stopPreview();" in cancel_body
 assert "cancelPreview();" in body("selectCategory") and "CortetsuWallpapers.preview" not in body("selectCategory")
 assert "cancelPreview();" in resync_body
-apply_body = body("apply")
+# apply() delegates to applyStatic(currentPath, this screen).
+assert "function apply(): void { applyStatic(currentPath, screen?.name ?? \"\"); }" in content
+apply_body = body("applyStatic")
 assert "previewTimer.stop();" in apply_body and "CortetsuWallpapers.previewColourLock = true;" in apply_body
 assert apply_body.index("CortetsuWallpapers.stopPreview();") < apply_body.index("CortetsuWallpapers.previewColourLock = true;")
 assert "cancelPreview();" in body("random") and "CortetsuWallpapers.applyRandom();" in body("random")
@@ -126,8 +131,10 @@ assert "cache: true" in content and stage.count("cache: true") == 2 and "cache: 
 assert stage.count("CortetsuMask { maskSource: heroMask }") == 2 and "CortetsuMask { maskSource: mask }" in tile
 # The prefetch and the tiles must decode at one size to share the pixmap cache.
 assert content.count("sourceSize.width: 256") == 1 and "sourceSize.width: 256" in tile
-assert "id: panel\n        z: 2" in content and "Item {\n        id: panel" in content
-assert "Qt.alpha(CortetsuDesign.colorSurface, 0.84)" in content
+# The controls sit above the ink panel, which stays opaque over windows.
+assert "Item {\n        id: panel" in content and "id: panel\n        visible: !root.steamLibrary\n        z: 2" in content
+assert "CortetsuInkPanel {\n        id: panelSurface" in content
+assert "groundAlpha: Math.max(0.92, CortetsuDesign.materialGroundAlpha)" in content
 assert '? qsTr("Actual")' in content and 'qsTr("Vista previa")' in content and 'qsTr("No se pudo aplicar")' in content and "stateLabel: root.currentStateLabel" in content
 assert "opacity: shouldBeActive ? 1 : 0" in wrapper
 assert "Content.qml owns the honest empty state" in wrapper

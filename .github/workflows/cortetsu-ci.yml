@@ -38,6 +38,7 @@ jobs:
           python3 scripts/features/test-cortetsu-window-style.py
           python3 scripts/features/test-cortetsu-screen-prefs.py
           python3 scripts/features/test-qml-icon-image-thread.py
+          python3 scripts/features/test-wallpaper-manager.py
           python3 scripts/features/test-notification-input-region.py
           python3 scripts/features/test-zero-caelestia-gate.py
           python3 scripts/features/test-shortcut-namespace.py

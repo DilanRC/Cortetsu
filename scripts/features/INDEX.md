@@ -268,3 +268,5 @@ comportamiento actual y añadirla a una suite.
 - `test-wallpaper-service.py`
 - `test-wire-sad-shell.py`
 - `test-zero-caelestia-gate.py`
+- `test-orbital-workshop-runtime.py`
+- `bench-orbital-library.py`

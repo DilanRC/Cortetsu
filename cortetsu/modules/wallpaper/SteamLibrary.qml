@@ -41,6 +41,11 @@ FocusScope {
         { key: "type", label: qsTr("Orden: tipo"), icon: "category" }
     ]
     property bool recentOnly: Orbital.libraryView.recentOnly === true
+    // Biblioteca (local) or Descubrir (public Steam Workshop). Discover is
+    // created on first use only, so opening the library never touches the network.
+    property bool discover: false
+    property bool discoverUsed: false
+    onDiscoverChanged: if (discover) discoverUsed = true
     property string requestedMonitor: initialMonitor
     readonly property string monitor: Quickshell.screens.some(screen => screen.name === root.requestedMonitor)
         ? root.requestedMonitor : Quickshell.screens[0]?.name || ""
@@ -240,25 +245,24 @@ FocusScope {
         }
         CortetsuSearchBar {
             id: search
+            visible: !root.discover
             width: Math.max(125, Math.min(520, root.width - (root.wide ? 390 : 300)))
             compact: true
             text: root.query
             placeholderText: qsTr("Buscar fondos")
             onTextChanged: root.query = text
         }
-        CortetsuButton { compact: true; label: qsTr("Actualizar"); icon: "refresh"; disabled: scan.running; onClicked: root.refresh() }
+        CortetsuButton { visible: !root.discover; compact: true; label: qsTr("Actualizar"); icon: "refresh"; disabled: scan.running; onClicked: root.refresh() }
         CortetsuButton { visible: !root.wide; compact: true; icon: "filter_list"; tooltipText: qsTr("Filtros y carpetas"); active: root.navigationOpen; onClicked: { root.navigationOpen = !root.navigationOpen; root.inspectorOpen = false; } }
         CortetsuButton { visible: !root.wide && !!root.selected; compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; if (root.inspectorOpen) inspector.forceActiveFocus(); else grid.forceActiveFocus(); } }
-        // The Workshop itself lives in Steam: it opens there, where
-        // subscribing downloads into the library this view reads.
         CortetsuButton {
             objectName: "steamWorkshop"
-            visible: root.wide
             compact: true
-            label: qsTr("Steam Workshop")
-            icon: "storefront"
-            tooltipText: qsTr("Abre Wallpaper Engine en Steam. Pulsa Actualizar después de suscribirte.")
-            onClicked: Quickshell.execDetached(["xdg-open", "steam://url/SteamWorkshopPage/431960"])
+            label: root.discover ? qsTr("Biblioteca") : qsTr("Descubrir")
+            icon: root.discover ? "photo_library" : "travel_explore"
+            active: root.discover
+            tooltipText: root.discover ? qsTr("Vuelve a tus fondos") : qsTr("Explora Steam Workshop sin salir de Orbital")
+            onClicked: root.discover = !root.discover
         }
         CortetsuButton { compact: true; label: root.wide ? qsTr("Vista compacta") : ""; tooltipText: qsTr("Vista compacta"); icon: "close_fullscreen"; onClicked: root.back() }
         CortetsuButton { compact: true; label: ""; icon: "close"; tooltipText: qsTr("Cerrar"); onClicked: root.closeRequested() }
@@ -269,7 +273,7 @@ FocusScope {
         anchors.top: status.bottom
         anchors.topMargin: CortetsuDesign.spacingStandard
         anchors.bottom: parent.bottom
-        width: root.wide || root.navigationOpen ? Math.min(190, root.width * 0.4) : 0
+        width: !root.discover && (root.wide || root.navigationOpen) ? Math.min(190, root.width * 0.4) : 0
         visible: width > 0
         clip: true
         contentHeight: navigationItems.implicitHeight
@@ -382,6 +386,7 @@ FocusScope {
 
     Flow {
         id: monitorBar
+        visible: !root.discover
         anchors.top: toolbar.bottom
         anchors.topMargin: CortetsuDesign.spacingCompact
         width: parent.width
@@ -409,6 +414,7 @@ FocusScope {
 
     CortetsuText {
         id: status
+        visible: !root.discover
         anchors.top: monitorBar.bottom
         anchors.topMargin: CortetsuDesign.spacingStandard
         width: parent.width
@@ -430,7 +436,7 @@ FocusScope {
         anchors.right: root.wide ? inspector.left : parent.right
         anchors.rightMargin: root.wide ? CortetsuDesign.spacingStandard : 0
         anchors.bottom: parent.bottom
-        visible: root.wide || !root.inspectorOpen
+        visible: !root.discover && (root.wide || !root.inspectorOpen)
         clip: true
         cellWidth: width / Math.max(1, Math.floor(width / root.cardSize))
         cellHeight: cellWidth * 0.68
@@ -586,7 +592,7 @@ FocusScope {
         anchors.bottom: inspectorActions.visible ? inspectorActions.top : parent.bottom
         anchors.bottomMargin: inspectorActions.visible ? CortetsuDesign.spacingStandard : 0
         width: root.wide ? Math.min(390, root.width * 0.3) : root.width
-        visible: root.wide || root.inspectorOpen
+        visible: !root.discover && (root.wide || root.inspectorOpen)
         clip: true
         onVisibleChanged: if (!visible) root.animatePreview = false
         contentHeight: details.height
@@ -666,6 +672,26 @@ FocusScope {
                     monitor: root.monitor
                     actionsParent: inspectorActions
                 }
+            }
+        }
+    }
+
+    Loader {
+        id: discoverView
+        anchors.top: toolbar.bottom
+        anchors.topMargin: CortetsuDesign.spacingStandard
+        anchors.left: parent.left
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        active: root.discoverUsed
+        visible: root.discover
+        sourceComponent: WorkshopBrowser {
+            visible: root.discover
+            onLibraryChanged: root.refresh()
+            onShowInLibrary: location => {
+                root.discover = false;
+                root.query = "";
+                root.selectedPath = location;
             }
         }
     }
