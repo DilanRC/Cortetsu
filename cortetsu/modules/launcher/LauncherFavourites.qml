@@ -73,7 +73,7 @@ ColumnLayout {
                     height: 38
                     sourceSize.width: 76
                     sourceSize.height: 76
-                    asynchronous: true
+                    asynchronous: false // image://icon must stay on the GUI thread (KIconLoader)
                     source: Quickshell.iconPath(tile.modelData?.icon, "application-x-executable")
                 }
                 CortetsuText {

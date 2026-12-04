@@ -12,6 +12,13 @@ Documento para retomar sin historial de conversación. Actualizado el 3 de dicie
 | Rollback | `cortetsu rollback` (revisión anterior `c426fd02`) |
 | Publicación | nada publicado; hace falta autorización expresa de Dilan para `git push` |
 
+## Cierre de Settings 2.0 (4-12): `DONE_WITH_CONCERNS`
+
+- **Desarrollo terminado.** Los cinco commits de la entrega (`14626459`, `6bc8a5c2`, `0aabc8b9`, `f880c81b`, `1be40b2c`) están en `main` y ya coinciden con `origin/main` (0 por delante al empezar el 4-12). Los cambios de `.codebase-memory/` del árbol son ajenos y se conservan sin commitear.
+- **Prueba de arranque reforzada.** `scripts/features/test-qml-icon-image-thread.py` (en CI) recorre todo el QML del shell y falla si una `Image` asíncrona puede cargar `image://icon`. Al escribirla encontró tres casos más de la misma carrera de KIconLoader, ya corregidos: favoritos del Launcher, notificaciones perdidas del Lock y filas de apps en Teclados. Comprobado en rojo sin la corrección y en verde con ella.
+- **Pendiente físico (no bloquea el desarrollo).** Uso con puntero de las páginas nuevas en la sesión real, aspecto en Washi y Kurogane fuera del arnés, y monitor externo real: solo hay eDP-1; la reconexión en otro puerto solo se probó con pantallas simuladas.
+- No se repitió la certificación completa de Settings.
+
 ## Settings 2.0, entrega final (cuarta sesión del 3-12)
 
 Matriz reescrita con criterio de seis ejes: [MATRIZ_COMPARATIVA.md](../settings-2.0/MATRIZ_COMPARATIVA.md). Capa por pantalla: [ADR-010](../../architecture/adr-010-per-screen-preferences.md). Detalle de uso y pruebas: [SETTINGS.md](../../SETTINGS.md#entrega-final-de-settings-20).

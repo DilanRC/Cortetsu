@@ -74,7 +74,7 @@ Item {
         height: 22
         sourceSize: Qt.size(44, 44)
         source: root.image
-        asynchronous: true
+        asynchronous: false // image://icon must stay on the GUI thread (KIconLoader)
         visible: status === Image.Ready
     }
 

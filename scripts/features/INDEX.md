@@ -168,6 +168,7 @@ comportamiento actual y añadirla a una suite.
 - `test-cortetsu-native-design-system.py`
 - `test-cortetsu-native-notification-center.py`
 - `test-cortetsu-native-popups.py`
+- `test-qml-icon-image-thread.py`
 - `test-cortetsu-network-dbus.py`
 - `test-cortetsu-network-idle.py`
 - `test-cortetsu-notification-actions.py`

@@ -90,7 +90,7 @@ Item {
                         height: 32
                         sourceSize.width: 64
                         sourceSize.height: 64
-                        asynchronous: true
+                        asynchronous: false // image://icon must stay on the GUI thread (KIconLoader)
                         source: pill.modelData.icon
                         visible: status === Image.Ready
                     }
