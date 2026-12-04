@@ -79,7 +79,10 @@ assert "readonly property bool applying: CortetsuWallpapers.applying" in manager
 assert "readonly property string applyStatus: CortetsuWallpapers.applyStatus" in manager
 assert 'applyStatus === "applying"' in manager
 assert 'applyStatus === "failed"' in manager
-assert "CortetsuWallpapers.apply(currentPath)" in manager
+# The manager applies through applyStatic(), which also hands a monitor back from
+# Orbital; the service apply() must still be reached with the chosen path.
+assert "function apply(): void { applyStatic(currentPath, screen?.name ?? \"\"); }" in manager
+assert "CortetsuWallpapers.apply(path)" in function_body(manager, "applyStatic")
 assert "CortetsuWallpapers.applyRandom()" in manager
 assert "id: applyTimeout" not in manager
 assert "onWallpaperApplySucceeded" in manager and "onWallpaperApplyFailed" in manager

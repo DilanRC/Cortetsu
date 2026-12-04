@@ -72,11 +72,11 @@ def main():
             expected=prefs.payload_from_legacy(legacy)
             # The frozen Python migrator predates these Cortetsu preferences.
             # Rust migration emits their current defaults for new installs too.
-            for key in ('weatherRefreshInterval', 'screenRecordSavePath', 'screenSnipSavePath', 'audioProtectionEnabled', 'audioMaxIncrease', 'osdTimeoutMs', 'themeIntegrations', 'themePreferences', 'themeId', 'transparencyEnabled', 'reducedMotion', 'borderThickness'):
+            for key in ('weatherRefreshInterval', 'screenRecordSavePath', 'screenSnipSavePath', 'audioProtectionEnabled', 'audioMaxIncrease', 'osdTimeoutMs', 'themeIntegrations', 'themePreferences', 'themeId', 'transparencyEnabled', 'reducedMotion', 'borderThickness', 'motionScale', 'iconTheme', 'windows', 'screens', 'overview'):
                 expected[key]=defaults[key]
             env={**os.environ,'HOME':str(h),'XDG_CONFIG_HOME':str(h/'.config'),'XDG_DATA_HOME':str(h/'.local/share'),'XDG_STATE_HOME':str(h/'.local/state')}
             native(binary,'migrate_config',env=env)
             actual=json.loads((h/'.config/cortetsu/preferences.json').read_text())
-            assert actual==expected,(i,{k:(expected[k],actual[k]) for k in expected if expected[k]!=actual[k]});cases+=1
+            assert actual==expected,(i,{k:(expected.get(k),actual.get(k)) for k in set(expected)|set(actual) if expected.get(k)!=actual.get(k)});cases+=1
     print(f'PASS: {cases} native platform parity cases')
 if __name__=='__main__':main()

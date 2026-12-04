@@ -411,6 +411,32 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:icon-themes-list",
+    "name": "Icon theme list",
+    "source": "services/IconThemes.qml",
+    "qmlId": "lister",
+    "startupPhase": "always-on",
+    "condition": "Al cargar la configuración (una vez por arranque) y al abrir Ajustes → Apariencia → Iconos",
+    "command": [
+      "cortetsu-scheme",
+      "icons",
+      "list"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:icon-themes-apply",
+    "name": "Icon theme apply",
+    "source": "services/IconThemes.qml",
+    "qmlId": "applier",
+    "startupPhase": "on-demand",
+    "condition": "Al elegir un tema de iconos, o al reaplicar el guardado si GTK o Qt se desviaron",
+    "command": [],
+    "commandSource": "applier.command",
+    "commandDisplay": "cortetsu-scheme icons apply <tema> o restore",
+    "manageable": false
+  },
+  {
     "id": "cortetsu:calendar-sync",
     "name": "Calendar synchronization",
     "source": "modules/calendar/CalendarService.qml",

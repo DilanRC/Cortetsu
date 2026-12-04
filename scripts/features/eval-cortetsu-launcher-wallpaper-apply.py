@@ -26,7 +26,8 @@ checks = {
     # A fixed deadline: motion tokens are 0 under reduced motion.
     "timeout is bounded": "id: applyTimeout\n        // A deadline for the helper, not an animation" in service
         and "        interval: 1920\n" in service and "motionDeliberateMs * 8" not in service,
-    "manager uses shared apply": "CortetsuWallpapers.apply(currentPath)" in manager,
+    "manager uses shared apply": "function apply(): void { applyStatic(currentPath, screen?.name ?? \"\"); }" in manager
+        and "CortetsuWallpapers.apply(path)" in manager[manager.index("function applyStatic"):manager.index("function cancel()")],
     "manager consumes shared status": "readonly property string applyStatus: CortetsuWallpapers.applyStatus" in manager and 'applyStatus === "failed"' in manager,
     "launcher uses shared apply": "CortetsuWallpapers.apply(target)" in launcher,
     "launcher closes after success": "onWallpaperApplySucceeded" in launcher and "root.screenState.launcher = false" in launcher,
