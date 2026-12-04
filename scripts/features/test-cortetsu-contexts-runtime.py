@@ -94,6 +94,10 @@ ShellRoot {
             return true;
         },
         () => CortetsuContexts.notice.includes("exportado"),
+        // The same export again: FileView writes nothing for identical text
+        // and emits no saved, so the notice must not depend on it.
+        () => { CortetsuContexts.notice = ""; CortetsuContexts.exportTo(CortetsuContexts.custom[0].id, root.exportPath); return true; },
+        () => CortetsuContexts.notice.includes("exportado"),
         () => { CortetsuContexts.importFrom(root.exportPath); return true; },
         () => CortetsuContexts.custom.length === 2,
         () => {

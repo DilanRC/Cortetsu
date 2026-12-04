@@ -1034,10 +1034,19 @@ QtObject {
             return;
         }
         saveQueued = false;
+        saveError = "";
+        const text = JSON.stringify(snapshot(), null, 2) + "\n";
+        // FileView skips identical text and never emits saved: a value set and
+        // set back inside one delay would leave writing stuck and every later
+        // change queued forever.
+        if (text === storage.text()) {
+            saveState = "saved";
+            stored();
+            return;
+        }
         writing = true;
         saveState = "saving";
-        saveError = "";
-        storage.setText(JSON.stringify(snapshot(), null, 2) + "\n");
+        storage.setText(text);
     }
 
     function snapshot(): var {

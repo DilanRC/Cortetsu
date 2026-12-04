@@ -438,7 +438,24 @@ ShellRoot {
             verify(churn() === "0 destroyed, 0 created", `a preference keeps every object (${churn()})`);
             verify(find(page("transparency"), "switch").checked, "a value changed elsewhere reaches its row");
             render("appearance");
+            // A value set and set back inside one delay: FileView skips the
+            // identical text and emits no saved, which once left every later
+            // change queued forever behind "Guardando…".
+            root.writes = 0;
+            CortetsuConfig.borderThickness = 5;
+            CortetsuConfig.borderThickness = 4;
+            CortetsuConfig.save();
         }],
+        [() => CortetsuConfig.saveState === "saved", () => {
+            verify(root.writes === 0, `a change undone before the write costs none (${root.writes})`);
+            CortetsuConfig.borderThickness = 5;
+            CortetsuConfig.save();
+        }],
+        [() => CortetsuConfig.saveState === "saved" && root.writes === 1, () => {
+            CortetsuConfig.borderThickness = 4;
+            CortetsuConfig.save();
+        }],
+        [() => CortetsuConfig.saveState === "saved" && root.writes === 2, () => {}],
         [null, () => {
             // Closing Settings releases the whole tree.
             screenDouble.settings = false;
@@ -2659,7 +2676,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     host = run_host(folder)
     assert not host or "SETTINGS_HOST_PASS 1" in host, host
 
-    assert (reactivity, navigation, states, unwritable, pages) == (48, 58, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (49, 58, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

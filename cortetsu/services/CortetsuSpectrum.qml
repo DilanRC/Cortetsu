@@ -33,7 +33,13 @@ QtObject {
 
     function writeConfig(): void {
         root.configReady = false;
-        if (root.shouldRun)
+        if (!root.shouldRun)
+            return;
+        // FileView emits no saved for identical text (cava's file from the
+        // last run); that file is already the one cava needs.
+        if (configFile.text() === root.config)
+            root.configReady = true;
+        else
             configFile.setText(root.config);
     }
 

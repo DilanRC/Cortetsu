@@ -309,9 +309,15 @@ Singleton {
             error = qsTr("Elige una ruta absoluta");
             return;
         }
+        const text = Model.exportText(context);
+        // Same file, same text: FileView writes nothing and emits no saved.
+        if (transfer.path === path && transfer.text() === text) {
+            notice = qsTr("Contexto exportado a %1").arg(path);
+            return;
+        }
         transfer.mode = "export";
         transfer.path = path;
-        transfer.setText(Model.exportText(context));
+        transfer.setText(text);
     }
 
     function importFrom(path: string): void {

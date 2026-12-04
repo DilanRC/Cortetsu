@@ -2,9 +2,9 @@
 
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 
-52 comprobaciones se ejecutan en una suite (`cortetsu test`,
+56 comprobaciones se ejecutan en una suite (`cortetsu test`,
 `build-regressions.sh`, `nested-regressions.py`, `test-feature-contracts.sh`).
-Las otras 200 son contratos archivados de migraciones anteriores
+Las otras 205 son contratos archivados de migraciones anteriores
 (F0–F9): nada las ejecuta en HEAD y muchas describen código que ya pasó al
 runtime nativo. El oráculo histórico ejecuta sus propias copias desde el
 commit base. Antes de recuperar una, comprobar que sigue describiendo el
@@ -20,6 +20,7 @@ comportamiento actual y añadirla a una suite.
 - `test-cortetsu-button-tooltip.py`
 - `test-cortetsu-contexts-runtime.py`
 - `test-cortetsu-dashboard-dismiss-runtime.py`
+- `test-cortetsu-desktop-widgets-expansion-runtime.py`
 - `test-cortetsu-hub-controls-runtime.py`
 - `test-cortetsu-hub-fullscreen-nested.py`
 - `test-cortetsu-hub-islands-runtime.py`
@@ -40,6 +41,8 @@ comportamiento actual y añadirla a una suite.
 - `test-cortetsu-settings-fuzzy.sh`
 - `test-cortetsu-settings-runtime.py`
 - `test-cortetsu-settings.py`
+- `test-cortetsu-sidebar-clear-runtime.py`
+- `test-cortetsu-spectrum-runtime.py`
 - `test-cortetsu-surface-registry.py`
 - `test-cortetsu-theme-reactive-runtime.py`
 - `test-cortetsu-v2-bridge-runtime.py`
@@ -54,6 +57,7 @@ comportamiento actual y añadirla a una suite.
 - `test-keybind-editor-runtime.py`
 - `test-native-bottom-hub.py`
 - `test-notification-history-runtime.py`
+- `test-notification-input-region-runtime.py`
 - `test-notification-reconcile.mjs`
 - `test-orbital-nested-playback.py`
 - `test-orbital-playback-colours-runtime.py`
@@ -168,8 +172,6 @@ comportamiento actual y añadirla a una suite.
 - `test-cortetsu-native-design-system.py`
 - `test-cortetsu-native-notification-center.py`
 - `test-cortetsu-native-popups.py`
-- `test-qml-icon-image-thread.py`
-- `test-notification-input-region.py`, `test-notification-input-region-runtime.py`
 - `test-cortetsu-network-dbus.py`
 - `test-cortetsu-network-idle.py`
 - `test-cortetsu-notification-actions.py`
@@ -183,12 +185,12 @@ comportamiento actual y añadirla a una suite.
 - `test-cortetsu-progress-bar.py`
 - `test-cortetsu-recorder.py`
 - `test-cortetsu-scheme.py`
+- `test-cortetsu-screen-prefs.py`
 - `test-cortetsu-screen-state.py`
 - `test-cortetsu-screenshare-runtime.py`
 - `test-cortetsu-screenshot.py`
 - `test-cortetsu-session-host.py`
 - `test-cortetsu-settings-visual.py`
-- `test-cortetsu-sidebar-clear-runtime.py`
 - `test-cortetsu-state-boundary.py`
 - `test-cortetsu-static-brand-surfaces.py`
 - `test-cortetsu-system-cluster.py`
@@ -202,6 +204,7 @@ comportamiento actual y añadirla a una suite.
 - `test-cortetsu-wallpaper-palette.py`
 - `test-cortetsu-wave0-foundations.py`
 - `test-cortetsu-wave4-quick-settings-osd.py`
+- `test-cortetsu-window-style.py`
 - `test-cortetsu-xdg-paths.py`
 - `test-dashboard-host.py`
 - `test-dashboard-wrapper.py`
@@ -235,9 +238,12 @@ comportamiento actual y añadirla a una suite.
 - `test-nested-gpu-quiet.py`
 - `test-notification-backend-boundary.py`
 - `test-notification-dismiss-popup.py`
+- `test-notification-input-region.py`
 - `test-notification-owner.py`
 - `test-notification-wrapper.py`
 - `test-nvibrant.py`
+- `test-orbital-workshop-provider.py`
+- `test-orbital-workshop-runtime.py`
 - `test-osd-host.py`
 - `test-osd-hover-contract.py`
 - `test-overview-design.py`
@@ -249,6 +255,7 @@ comportamiento actual y añadirla a una suite.
 - `test-power-auto-control.py`
 - `test-power-auto-install-lifecycle.py`
 - `test-power-auto-transitions.py`
+- `test-qml-icon-image-thread.py`
 - `test-retained-overlay-wiring.py`
 - `test-retained-surfaces-host.py`
 - `test-scheme-catalog.py`
@@ -269,7 +276,3 @@ comportamiento actual y añadirla a una suite.
 - `test-wallpaper-service.py`
 - `test-wire-sad-shell.py`
 - `test-zero-caelestia-gate.py`
-- `test-orbital-workshop-runtime.py`
-- `bench-orbital-library.py`
-- `test-orbital-workshop-provider.py`
-- `render-orbital-library.py`
