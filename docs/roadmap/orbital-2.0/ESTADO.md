@@ -1,6 +1,6 @@
-# Orbital 2.0: estado frente al encargo (actualizado el 4 de diciembre de 2026, segunda sesión)
+# Orbital 2.0: estado frente al encargo (actualizado el 4 de diciembre de 2026, QA física)
 
-Estado global: **IMPLEMENTED_UNVERIFIED** en lo físico: todos los requisitos implementables están hechos, probados en el arnés e instalados; falta la QA con puntero en la sesión real y una suscripción de punta a punta. Base existente reutilizada: catálogo Rust (`orbital.rs`), supervisor de reproducción (`orbital_session.rs`, Almamu `linux-wallpaperengine` en Wayland), biblioteca QML (`SteamLibrary.qml`, `SteamPlayback.qml`). Contratos: [ORBITAL_CONTRATO.md](../cortetsu-3.0/ORBITAL_CONTRATO.md), motores: [ORBITAL_MOTORES.md](../cortetsu-3.0/ORBITAL_MOTORES.md).
+Estado global: **DONE_WITH_CONCERNS**: todos los requisitos implementables están hechos, probados, instalados y verificados con puntero en la sesión real (eDP-1). Reserva: la suscripción no se completó en el cliente de Steam (es una acción de la cuenta de Dilan) y GPU/VRAM siguen sin medir. Base existente reutilizada: catálogo Rust (`orbital.rs`), supervisor de reproducción (`orbital_session.rs`, Almamu `linux-wallpaperengine` en Wayland), biblioteca QML (`SteamLibrary.qml`, `SteamPlayback.qml`). Contratos: [ORBITAL_CONTRATO.md](../cortetsu-3.0/ORBITAL_CONTRATO.md), motores: [ORBITAL_MOTORES.md](../cortetsu-3.0/ORBITAL_MOTORES.md).
 
 | Requisito | Estado | Dónde |
 | --- | --- | --- |
@@ -31,4 +31,13 @@ Compatibilidad antes de descargar, por la etiqueta de tipo: vídeo reproducible;
 
 Pruebas: `cargo test workshop` (8), `test-orbital-workshop-runtime.py` (Descubrir en el arnés con un helper falso: sin petición al abrir la biblioteca, filtros, suscripción, seguimiento en disco, reescaneo, sin conexión), `test-orbital-workshop-provider.py` (binario real contra un servidor local lento, caché, sin red y página ilegible).
 
-No verificado físicamente: Descubrir con el puntero en la sesión real y una suscripción completa de punta a punta (exige pulsar Suscribirse en el cliente de Steam).
+## QA física (4-12, WS 9 vacío, puntero virtual, generación `20261204-071331-336563-251401774`)
+
+Verificado en eDP-1:
+
+- La biblioteca abre con miniaturas reales.
+- La estrella aparece al pasar el puntero; el clic guarda el favorito en `orbital.json` y otro clic lo quita (`favorites: []` restaurado). Marcada se pinta en `colorWarning`.
+- Descubrir funciona en vivo: 2 560 615 resultados, página 2 con «Siguiente», filtro Vídeos (1 108 820), miniaturas e inspector.
+- «Suscribirse en Steam» lanzó `steam://url/CommunityFilePage/3847936812`, que se reenvió al cliente ya abierto («command line was forwarded»).
+
+No se pulsó Suscribirse dentro de Steam: es una acción de la cuenta de Dilan. El seguimiento en disco y el reescaneo están cubiertos por `test-orbital-workshop-runtime.py`. Capturas en el scratchpad de la sesión; no se conservaron capturas con contenido personal.

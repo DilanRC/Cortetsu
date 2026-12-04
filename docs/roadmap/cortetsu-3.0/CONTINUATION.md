@@ -1,6 +1,6 @@
 # Continuación de Cortetsu 3.0
 
-Documento para retomar sin historial de conversación. Actualizado el 3 de diciembre de 2026 (cuarta sesión del día: Settings 2.0, entrega final).
+Documento para retomar sin historial de conversación. Actualizado el 4 de diciembre de 2026 (QA física de Orbital 2.0, Settings 2.0 y notificaciones).
 
 ## Estado
 
@@ -8,11 +8,34 @@ Documento para retomar sin historial de conversación. Actualizado el 3 de dicie
 | --- | --- |
 | HEAD inicial de la sesión | `9a159ed3` (= `origin/main`) |
 | HEAD final | ver `git log -1`; último código en HEAD |
-| Generación instalada | sistema `20261204-043221-131532-789124138`, revisión `f880c81b` (lo posterior es solo documentación); `cortetsu verify` PASS |
+| Generación instalada | sistema `20261204-071331-336563-251401774`, revisión `d3c6c93f` (lo posterior es solo documentación); `cortetsu test` y `verify` PASS |
 | Rollback | `cortetsu rollback` (revisión anterior `c426fd02`) |
 | Publicación | nada publicado; hace falta autorización expresa de Dilan para `git push` |
 
-## Orbital 2.0, segunda sesión (4-12): `IMPLEMENTED_UNVERIFIED` (falta QA física)
+## QA física completa (4-12): `DONE_WITH_CONCERNS`
+
+Se hizo en el WS 9 vacío, con puntero virtual (vinput), capturas solo de ese WS y cierre de superficies por IPC, nunca con teclas.
+
+**Verificado físicamente (F):**
+- Orbital: ver [../orbital-2.0/ESTADO.md](../orbital-2.0/ESTADO.md).
+- Ajustes con puntero: navegación lateral y por filas (Interfaz → Overview) y chips.
+- Páginas Overview, Iconos, Ajustes por pantalla (`screens`), Ventanas y Acerca de; el emblema de «Acerca de» se ve.
+- Washi y Kurogane con «Probar»; «Volver al guardado» deja `themeId: ink`.
+- Separador del menú contextual del Launcher antes de «Desinstalar…».
+- Notificaciones: «Descartar» en el aviso y en el centro.
+
+**Hallazgos corregidos con pruebas de regresión:**
+- `8e8e34ca`: un ajuste cambiado y devuelto a su valor dentro del retardo de guardado producía el mismo texto. `FileView.setText` no escribe nada en ese caso ni emite `saved`, así que `writing` quedaba en `true` y todo cambio posterior se encolaba para siempre tras «Guardando…» hasta reiniciar el shell. El mismo silencio dejaba cava parado al apagar y encender el visualizador, y una exportación de contexto repetida sin aviso. Nueva prueba: `test-cortetsu-spectrum-runtime.py`; ampliadas las de Ajustes y contextos. Cada una falla sin el arreglo.
+- `d3c6c93f`: nada escuchaba `Notification.closed`. «Aceptar» (acción no residente) o un `CloseNotification` de la app dejaban el aviso en pantalla. Se amplió `test-notification-history-runtime.py`, que falla sin el arreglo.
+
+**Instalado:** generación `20261204-071331-336563-251401774`. `cortetsu test`, `install` y `verify` PASS. Shell reiniciado: una `qs`, `NRestarts=0`.
+
+**No verificable aquí:**
+- Monitor externo: solo está conectado eDP-1.
+- La suscripción dentro del cliente de Steam: es una acción de la cuenta de Dilan.
+- GPU/VRAM de Orbital.
+
+## Orbital 2.0, segunda sesión (4-12): `IMPLEMENTED_UNVERIFIED` (superado por la QA física de arriba)
 
 Estado por requisito: [../orbital-2.0/ESTADO.md](../orbital-2.0/ESTADO.md). Rendimiento: [../orbital-2.0/RENDIMIENTO.md](../orbital-2.0/RENDIMIENTO.md).
 
