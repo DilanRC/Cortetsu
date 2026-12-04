@@ -615,6 +615,17 @@ def run(folder: Path, shell: str, scenario: str, *, preferences: dict | str | No
     for name, text in COMMANDS.items():
         (binaries / name).write_text(text, encoding="utf-8")
         (binaries / name).chmod(0o755)
+    # Two icon themes of its own: the Icons page must not depend on which
+    # themes the machine running the test has installed.
+    for theme_id, theme_name in (("FixtureOne", "Fixture One"), ("FixtureTwo", "Fixture Two")):
+        theme = home / "data/icons" / theme_id
+        theme.mkdir(parents=True)
+        (theme / "index.theme").write_text(
+            f"[Icon Theme]\nName={theme_name}\nComment=Settings test fixture\n"
+            "Directories=scalable/places,scalable/mimetypes,scalable/apps\n", encoding="utf-8")
+        for directory, icon in (("places", "folder"), ("mimetypes", "text-x-generic"), ("apps", "utilities-terminal")):
+            (theme / "scalable" / directory).mkdir(parents=True)
+            (theme / "scalable" / directory / f"{icon}.svg").write_text("<svg xmlns=\"http://www.w3.org/2000/svg\"/>", encoding="utf-8")
     local = home / ".local/bin"
     local.mkdir(parents=True)
     for name in DISPLAY_TOOLS:
