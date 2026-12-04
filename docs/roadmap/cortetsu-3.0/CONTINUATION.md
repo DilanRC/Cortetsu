@@ -16,9 +16,9 @@ Documento para retomar sin historial de conversación. Actualizado el 3 de dicie
 
 Estado por requisito: [../orbital-2.0/ESTADO.md](../orbital-2.0/ESTADO.md).
 
-- `835d47fa`: historial de fondos animados en `orbital.json` (prueba Rust `history_is_most_recent_first_unique_and_bounded`), filtro «Recientes» y orden por biblioteca/título/fecha/tipo.
+- `835d47fa` + `cfa1b143`: historial de fondos animados en `orbital-history.json`, aparte para que un rollback siga leyendo `orbital.json` (prueba Rust `history_is_most_recent_first_unique_and_bounded`), filtro «Recientes» y orden por biblioteca/título/fecha/tipo.
 - `ConnectivityNmAdapter.qml`: `busy` ya no recibe `undefined`; era lo que tumbaba `cortetsu test` en la observación de Wi-Fi.
-- Instalado: generación `20261204-060805-239066-838884182`, `cortetsu verify` PASS, `cortetsu-shell` reiniciado (una `qs`, `NRestarts=0`, journal limpio).
+- Instalado: generación `20261204-061107-248065-608495444` (revisión `cfa1b143`), `cortetsu verify` PASS, `cortetsu-shell` reiniciado (una `qs`, `NRestarts=0`, journal limpio).
 - Fuera de gates y ya rojo antes: `test-wallpaper-manager.py` (espera `onWallpaperApplyFailed` con otra firma).
 - Siguiente: decidir la vía del Workshop online (clave de Steam Web API) y luego descargas con progreso, medición base, caché de miniaturas y rediseño.
 
