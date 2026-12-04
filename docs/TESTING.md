@@ -93,6 +93,12 @@ a veces `WARN: Call ... org.freedesktop.portal...` y las pruebas que exigen un
 log sin `WARN` (por ejemplo `test-connectivity-credential-flow.py`) fallan de
 forma intermitente. Pasó y falló con el mismo snapshot en dos ejecuciones
 locales; no depende del día elegido.
+`test-connectivity-password-copy.py` ignora ese aviso concreto (solo las
+líneas `WARN` que nombran `FileChooser`); cualquier otro `WARN` sigue fallando.
+
+Sonda manual del 4 de diciembre de 2026: el [archivo de paquetes de
+Quickshell](https://archive.archlinux.org/packages/q/quickshell/) sigue en
+`0.3.2-1`, sin recompilación para Qt 6.12.1. El anclaje sigue en `2026/11/22`.
 
 **Detección.** El workflow «Arch Qt snapshot probe»
 ([`arch-qt-abi-probe.sh`](../scripts/verification/arch-qt-abi-probe.sh)) instala

@@ -22,7 +22,12 @@ ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 
 CONFIG = """pragma Singleton
 import QtQuick
-QtObject { property bool transparencyEnabled: false; property bool useTwelveHourClock: false }
+QtObject { property bool transparencyEnabled: false; property bool useTwelveHourClock: false
+    // Mirrors CortetsuConfig: per-screen values fall back to the global one
+    // and text keeps its role size (ADR-010, text scale by role).
+    function forScreen(screen, path) { return path.split(".").reduce((o, k) => o?.[k], this); }
+    function textPx(px) { return px; }
+}
 """
 
 HELPER = r'''#!/usr/bin/env python3

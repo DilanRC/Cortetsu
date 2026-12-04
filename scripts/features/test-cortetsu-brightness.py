@@ -49,8 +49,12 @@ STUBS = {
     "CortetsuHypr.qml": """pragma Singleton
 import QtQuick
 QtObject {
+    // Hyprland 0.56 reports monitor.focused as false: the service compares
+    // against focusedMonitor, so the stub hands out one object per name.
     property string focusedName: "eDP-1"
-    function monitorFor(screen) { return { focused: screen?.name === focusedName, id: 0 }; }
+    readonly property var monitors: ({ "eDP-1": { name: "eDP-1", id: 0 }, "HDMI-A-1": { name: "HDMI-A-1", id: 1 } })
+    readonly property var focusedMonitor: monitors[focusedName] ?? null
+    function monitorFor(screen) { return monitors[screen?.name] ?? null; }
 }
 """,
     "CortetsuConfig.qml": "pragma Singleton\nimport QtQuick\nQtObject { property real brightnessIncrement: 0.1 }\n",

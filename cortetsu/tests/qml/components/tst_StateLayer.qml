@@ -5,7 +5,7 @@ import "../../../modules" as Legacy
 
 TestCase {
     id: testCase
-    name: "StateLayer"
+    name: "CortetsuStateLayer"
     when: windowShown
     visible: true
     width: 380

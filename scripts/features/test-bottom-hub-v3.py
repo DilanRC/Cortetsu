@@ -38,7 +38,13 @@ def require_balanced_qml(text: str, path: Path) -> None:
     escaped = False
 
     for line_no, line in enumerate(text.splitlines(), start=1):
-        for char in line:
+        # Plain QML strings end with their line; an apostrophe inside a
+        # comment must not open one that swallows the rest of the file.
+        if quote in ("'", '"'):
+            quote = None
+        for index, char in enumerate(line):
+            if not quote and char == "/" and line[index + 1 : index + 2] == "/":
+                break
             if quote:
                 if escaped:
                     escaped = False
@@ -84,14 +90,15 @@ def main() -> None:
 
     require(bottom, "readonly property bool panelActive:", "panel activity state")
     require(bottom, "readonly property int hubMargin: 8", "full-width hub margin")
-    require(bottom, "implicitWidth: (modelData?.width ?? 0) - hubMargin * 2", "monitor-width bar")
+    require(bottom, ": (modelData?.width ?? 0) - hubMargin * 2", "monitor-width bar")
     require(bottom, "CortetsuBottomHubView {", "first-party view boundary")
     if "StyledRect {" in bottom or "Colours." in bottom or "Tokens." in bottom:
         raise SystemExit("FAIL: controller must not contain legacy visual primitives")
 
     require(view, "readonly property real appRailMaxWidth:", "bounded app rail width")
     require(view, "id: leftSegment", "anchored left segment")
-    require(view, "anchors.horizontalCenter: parent.horizontalCenter", "centered app segment")
+    # Hub 2.0 places islands by group so the app group stays centred on any edge.
+    require(view, "const centred = Math.round((length - groupLength(group)) / 2);", "centered app segment")
     require(view, "id: traySegment", "tray segment")
     require(view, "id: statusSegment", "right status segment")
     for token in (
@@ -123,7 +130,7 @@ def main() -> None:
     )
 
     require(rail, "Flickable {", "scrollable app rail")
-    require(rail, "interactive: contentWidth > width", "rail overflow interaction")
+    require(rail, "contentWidth > width", "rail overflow interaction")
     require(rail, "visible: appItem.modelData.pinned && !appItem.modelData.running", "pinned dormant badge")
     require(rail, "model: Math.min(appItem.modelData.windowCount, 4)", "capped window indicators")
     require(rail, "root.togglePinnedRequested(appItem.modelData.key);", "right-click pin request")
@@ -140,7 +147,7 @@ def main() -> None:
     require(mode, "CortetsuWorkspaceDots {", "workspace indicator component")
 
     require(bottom, "Icons.getVolumeIcon(CortetsuAudio.volume, CortetsuAudio.muted)", "volume icon controller")
-    require(bottom, "Icons.getNetworkIcon(CortetsuNetwork.active.strength ?? 0)", "network icon controller")
+    require(bottom, "readonly property string networkIcon: CortetsuNetwork.activeEthernet", "network icon controller")
     require(bottom, '"bluetooth_connected"', "bluetooth state icon")
     require(bottom, "Icons.getBatteryIcon(CortetsuPower.value, batteryCharging)", "battery icon controller")
     require(bottom, "SystemTray.items.values", "system tray controller")

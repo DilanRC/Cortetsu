@@ -50,7 +50,8 @@ jobs:
             notification-helper|display-presets-rs|prune-applications-rs)
               python3 "cortetsu/$CRATE/tests/parity.py" ;;
             platform-rs)
-              python3 cortetsu/platform-rs/tests/parity.py cortetsu/platform-rs/target/release/cortetsu-platform ;;
+              python3 cortetsu/platform-rs/tests/parity.py cortetsu/platform-rs/target/release/cortetsu-platform
+              python3 scripts/features/test-desktop-import.py ;;
             hardware-runtime-rs)
               python3 cortetsu/hardware-runtime-rs/tests/legacy_contracts.py cortetsu/hardware-runtime-rs/target/release/cortetsu-hardware-runtime ;;
             keyboards)

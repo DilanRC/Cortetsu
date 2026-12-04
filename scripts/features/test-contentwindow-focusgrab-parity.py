@@ -142,7 +142,11 @@ def main() -> None:
         "retained surfaces own their separate overlay input and must not be cleared "
         "by the drawers focus grab"
     )
-    assert "if (panels.popouts.isDetached || panels.popouts.currentName === \"wirelesspassword\")" in focus_grab
+    # holdsKeyboard covers the Wi-Fi password popout and any popout that asks
+    # for the keyboard (bar/popouts/Wrapper.qml).
+    assert "if (panels.popouts.isDetached || panels.popouts.holdsKeyboard)" in focus_grab
+    popouts = (REPO / "cortetsu/modules/bar/popouts/Wrapper.qml").read_text(encoding="utf-8")
+    assert 'currentName === "wirelesspassword"' in popouts.split("readonly property bool holdsKeyboard", 1)[1].split("\n", 1)[0]
     assert "active: root.wantsFocusGrab" in text
     # O-3: while the grab is wanted the window stays OnDemand, so it never
     # switches to `none` under a live grab (Hyprland then clears the grab).
@@ -162,16 +166,13 @@ def main() -> None:
     # Panels can be null while the QML graph starts or shuts down. Regions
     # must then subtract an empty geometry instead of dereferencing a null
     # alias and leaving the input mask in an invalid state.
-    assert "property Item panel: null" in regions
-    for expression in (
-        "panel?.x ?? 0",
-        "panel?.y ?? 0",
-        "panel?.width ?? 0",
-        "panel?.height ?? 0",
-        "panel?.dockOffset ?? 0",
-    ):
-        assert expression in regions, expression
-    assert "required property Item panel" not in regions
+    # The cutout is its own file since soft reloads broke the inline type.
+    cutout = (REPO / "cortetsu/modules/drawers/RegionCutout.qml").read_text(encoding="utf-8")
+    assert "RegionCutout" in regions
+    assert "property Item panel: null" in cutout
+    for expression in ("panel?.x ?? 0", "panel?.y ?? 0", "panel?.width ?? 0", "panel?.height ?? 0"):
+        assert expression in cutout, expression
+    assert "required property Item panel" not in regions and "required property Item panel" not in cutout
     print("PASS drawer-regions-null-safe")
 
     assert "property Item panel: null" in text

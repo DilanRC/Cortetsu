@@ -24,15 +24,17 @@ checks = {
         "property bool hasBattery: root.laptopBattery && root.available",
         "property int percent: root.hasBattery ? Math.round(root.value * 100) : -1",
     )),
+    # Hub 2.0 reads the charge state from batteryState, the same field the
+    # battery popup uses, so "plugged" and "charging" stay distinct.
     "BottomHub uses shared critical state": all(marker in hub for marker in (
-        "CortetsuPower.charging",
+        'CortetsuPower.batteryState === "charging"',
         "CortetsuPower.critical",
         "CortetsuPower.percent",
     )),
     "OSD uses shared capability": all(marker in qsd for marker in (
-        "CortetsuPower.value",
-        "CortetsuPower.available",
         "CortetsuPower.hasBattery",
+        "CortetsuPower.percent",
+        "CortetsuPower.critical",
     )),
     "surfaces use one value source": all("CortetsuPower" in text for text in (dashboard, settings, lock, popup)),
     "monitor starts and reacts through service": all(marker in monitor for marker in (

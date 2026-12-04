@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -17,13 +18,18 @@ assert "enabled: !root.disabled" in tab
 assert "activeFocusOnTab: true" in tab
 assert "Keys.onSpacePressed" in tab
 assert "outlined: root.activeFocus || root.selected" in tab
-assert content.count("{ label:") == 10
+navigation = (ROOT / "cortetsu/modules/hardware/Navigation.js").read_text(encoding="utf-8")
+pages = dict(re.findall(r"(\w+):\s*(\d+)", navigation[navigation.index("var pages"):navigation.index("};")]))
+# One tab per page, up to the last registered page (Gaming). The number row
+# reaches Sistema with 0; tabs after it are reached with the arrows.
+assert content.count("{ label:") == max(int(v) for v in pages.values()) + 1
+assert re.search(r"lastPage\s*=\s*(\d+)", navigation).group(1) == pages["system"]
 assert "count: root.pageTabs.length" in content
 assert 'import "Navigation.js" as HardwareNavigation' in content
 assert "HardwareNavigation.pageForKey(" in content
 assert "HardwareNavigation.handlesPageKey" in content
 assert "HardwareNavigation.isEscape" in content
-assert "Math.min(HardwareNavigation.lastPage, root.currentPage + delta)" in content
+assert "Math.min(root.pageTabs.length - 1, root.currentPage + delta)" in content
 assert "contentWidth: tabRow.implicitWidth" in content
 assert "tabs.contentWidth - tabs.width" in content
 assert "automationComponent" in content and "currentPage === 6" in content

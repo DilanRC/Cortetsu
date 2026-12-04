@@ -7,14 +7,16 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SCRIPT = ROOT / "core/import_desktop.py"
+# The Python helper moved to the native platform binary (c372e671); the
+# reference copy lives under tests/reference/python-runtime/.
+PLATFORM = ROOT / "cortetsu/platform-rs/target/release/cortetsu-platform"
 
 
 def run(args: list[str], *, repo: Path, home: Path, check: bool = False) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["HOME"] = str(home)
     return subprocess.run(
-        ["python3", str(SCRIPT), *args, "--repo", str(repo), "--home", str(home)],
+        [str(PLATFORM), "import_desktop", *args, "--repo", str(repo), "--home", str(home)],
         cwd=repo,
         env=env,
         text=True,

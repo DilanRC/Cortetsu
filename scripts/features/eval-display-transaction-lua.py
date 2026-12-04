@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
-"""Evaluate the display transaction command boundary."""
+"""Evaluate the display transaction command boundary.
+
+The transaction moved from the bash/Python helper to the native hardware
+runtime: cortetsu/bin/cortetsu-display-transaction only execs it now.
+"""
 
 from pathlib import Path
 
 
 root = Path(__file__).resolve().parents[2]
-source = (root / "cortetsu/bin/cortetsu-display-transaction").read_text(encoding="utf-8")
+runtime = root / "cortetsu/hardware-runtime-rs/src"
+display = (runtime / "display.rs").read_text(encoding="utf-8")
+util = (runtime / "util.rs").read_text(encoding="utf-8")
+entry = (root / "cortetsu/bin/cortetsu-display-transaction").read_text(encoding="utf-8")
 checks = {
-    "Lua eval translation": "def lua_monitor_command" in source,
-    "safe monitor API": '"hyprctl", "eval"' in source,
-    "disable path": "disable = true" in source,
-    "rollback uses executor": "return execute_plan(original_plan)" in source,
+    "entry point delegates to the native owner": 'cortetsu-hardware-runtime" cortetsu-display-transaction' in entry,
+    "Lua eval translation": "fn lua_command(command: &Value) -> Result<String>" in display,
+    "safe monitor API": 'hypr(&["eval", lua], timeout)' in util and "hypr_eval(&lua_command(cmd)?, 6.)?;" in display,
+    "disable path": "disable = true" in display,
+    "rollback uses executor": "let p = checked_plan(original)" in display and "execute(&p)?;" in display,
 }
 missing = [name for name, passed in checks.items() if not passed]
 if missing:
     raise SystemExit("FAIL: " + ", ".join(missing))
-print(f"Display transaction eval: {len(checks)}/{len(checks)} (100%)")
+print(f"PASS: display transaction Lua boundary {len(checks)}/{len(checks)}")

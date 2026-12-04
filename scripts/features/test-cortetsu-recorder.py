@@ -8,19 +8,22 @@ hub = (repo / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
 cli = (repo / "scripts/cortetsu").read_text(encoding="utf-8")
 keybinds = (repo / "dotfiles/home/.config/hypr/hyprland/keybinds.lua").read_text(encoding="utf-8")
 
-assert 'RECORDER = "gpu-screen-recorder"' in helper
-assert '"-a", "default_output", "-a", "default_input"' in helper
-assert "def signal_owned" in helper and "pidof" not in helper
-assert "STATE_PATH" in helper and "outputTempPath" in helper
-assert '"starttime"' in helper and "rsplit(\")\", 1)" in helper
-assert "atomic_write_json" in helper and "state_lock" in helper
-assert 'return 75' in helper and 'busy:' in helper
+# The helper is the native owner now (desktop-runtime-rs/src/recorder.rs);
+# its behaviour runs in tests/contracts.rs::recorder_owns_process_and_preserves_output.
+assert "All behavior lives in the generation's native owner" in helper
+native = (repo / "cortetsu/desktop-runtime-rs/src/recorder.rs").read_text(encoding="utf-8")
+assert '"gpu-screen-recorder"' in native and '"default_output"' in native and '"default_input"' in native
+assert "fn starttime(pid: u32)" in native and 'state["starttime"]' in native, "PID reuse guard"
+assert "busy: another Cortetsu recording operation is active" in native and "Ok(75)" in native
+contracts = (repo / "cortetsu/desktop-runtime-rs/tests/contracts.rs").read_text(encoding="utf-8")
+assert "fn recorder_owns_process_and_preserves_output()" in contracts
 assert '"cortetsu-record", "start"' in module
 assert '"cortetsu-record", "pause"' in module
 assert '"cortetsu-record", "stop"' in module
 assert 'watchChanges: false' in module and 'stateFile.reload()' in module
 assert 'command: ["cortetsu-record", "status"]' in module
-card = (repo / "cortetsu/base/modules/utilities/cards/Record.qml").read_text(encoding="utf-8")
+# The recording card lives in the first-party utilities panel now.
+card = (repo / "cortetsu/modules/utilities/Content.qml").read_text(encoding="utf-8")
 assert not re.search(r"(?<!Cortetsu)Recorder\.(running|paused)", card)
 assert "CortetsuRecorder." in card
 assert 'Timer { interval: 2000' not in module

@@ -39,6 +39,9 @@ for path in modules.rglob("*.qml"):
     assert not re.search(r"(?<!Cortetsu)Hypr\.dispatch", text), path
     if "CortetsuHypr" in text or "CortetsuScreens" in text:
         if path.parent != modules:
-            assert 'import ".."' in text, path
+            # Some relative import must reach the modules directory that
+            # holds the adapters ("..", "../..", ...).
+            targets = {(path.parent / m).resolve() for m in re.findall(r'^import "(\.[^"]*)"\s*$', text, re.M)}
+            assert modules.resolve() in targets, path
 
 print("PASS: Cortetsu Hyprland and screen adapters own backend access")

@@ -32,8 +32,10 @@ criteria = {
         )
     ),
     "workspace state": "occupiedWorkspaceIds" in view and "activeWsId" in view,
-    "centro adaptativo": "appRailMaxWidth" in view and "maxWidth: root.appRailMaxWidth" in view,
-    "centro geometrico": "anchors.horizontalCenter: parent.horizontalCenter" in view,
+    # Hub 2.0 bounds the rail only on a centred Hub and places every island
+    # by group, so the app group is centred on whichever edge holds the Hub.
+    "centro adaptativo": "appRailMaxWidth" in view and "maxWidth: root.position < 0 ? root.appRailMaxWidth" in view,
+    "centro geometrico": "const centred = Math.round((length - groupLength(group)) / 2);" in view,
     "hover pintado con hitbox estable": "hovered: appMouse.containsMouse" in rail and "scale: appMouse" not in rail,
     "animacion corta": "CortetsuDesign.motionFastMs" in rail,
     "tooltip compartido": all(
@@ -111,7 +113,7 @@ criteria = {
         for text, token in (
             (view, "CortetsuAppRail"),
             (rail, "onPressed: appItem.forceActiveFocus()"),
-            (tray, "onPressed: trayItem.forceActiveFocus()"),
+            (tray, "trayItem.forceActiveFocus();"),
             (status, "onPressed: parent.forceActiveFocus()"),
             (workspace, "onPressed: workspaceDot.forceActiveFocus()"),
         )

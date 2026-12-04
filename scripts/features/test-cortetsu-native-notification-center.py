@@ -13,14 +13,14 @@ for token in (
     "CortetsuNotifications.dnd",
     "CortetsuNotifications.clear()",
     "Notifs.clear()",
-    'title: qsTr(\"Ahora\")',
-    'title: qsTr(\"Historial\")',
-    'title: qsTr(\"Todo limpio\")',
-    'title: qsTr(\"No hay notificaciones guardadas\")',
+    # Sidebar 2.0: one list with filters, an empty state, saved history and
+    # cards for DND, private mode and settings.
+    'title: qsTr(\"Sin notificaciones\")',
+    'title: qsTr(\"Guardadas en otra sesión\")',
+    'title: qsTr(\"No molestar\")',
+    'title: qsTr(\"Modo privado\")',
     "CortetsuStateMessage",
-    "CortetsuToggle",
     "CortetsuButton",
-    "CortetsuListRow",
 ):
     assert token in content, token
 assert "GlobalConfig" not in content and "Caelestia" not in content
@@ -29,7 +29,8 @@ assert "contentLayout.implicitHeight" in notification
 assert "readonly property bool hasModelData" in notification
 assert "readonly property bool closed: !hasModelData || modelData.closed" in notification
 assert "Component.onDestruction: {" in notification
-assert "root.modelData.unlock(root);" in notification
+# The popup locks the item it shows and unlocks the previous one.
+assert "if (next) next.lock(root);" in notification and "previous.unlock(root);" in notification
 assert 'import "../../theme"' in notification
 assert 'import "../CortetsuTypography.js" as CortetsuTypography' in notification
 assert "modelData.appName" in notification
@@ -65,11 +66,11 @@ assert "visibleNotifications" not in wrapper
 assert "property var activeNotifications: []" in content
 assert "function refreshActiveNotifications()" in content
 assert "onRevisionChanged" in content
-assert "model: root.activeNotifications.length" in content
-assert "modelData: root.activeNotifications[index]" in content
+assert "model: root.showActive ? root.shownNotifications.length : 0" in content
+assert "readonly property var shownNotifications: root.activeNotifications.filter(" in content
 assert "readonly property var active: Notifs.notClosed()" not in content
 assert "required property var modelData" in notification
 assert "focus: false" in notification
-assert "focus: index === 0" in content
+assert "focus: entry.index === 0" in content  # the first card takes focus
 assert "modelData.timeStr" in content
 print("PASS: notification center owns live, history, DND, clear and empty states")

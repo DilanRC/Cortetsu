@@ -20,8 +20,7 @@ assert "hovered: appMouse.containsMouse" in rail
 assert "scale: 1" in utilities
 assert "hovered: actionLayer.containsMouse" in utilities
 assert "pressed: actionLayer.pressed" in utilities
-assert "scale: 1" in battery
-assert "hovered: stateLayer.containsMouse" in battery
-assert "pressed: stateLayer.pressed" in battery
+# The Hub 2.0 battery popup is read-only text and a meter: no pressable rows left.
+assert "MouseArea" not in battery and "stateLayer" not in battery
 
 print("PASS: dense first-party controls keep stable pointer bounds")

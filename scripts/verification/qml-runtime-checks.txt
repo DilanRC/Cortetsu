@@ -43,3 +43,5 @@ test-hub-button-focus-runtime.py
 test-notification-input-region-runtime.py
 test-orbital-playback-colours-runtime.py
 test-qml-design-lint.py
+test-connectivity-password-copy.py
+test-cortetsu-brightness.py

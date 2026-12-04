@@ -27,18 +27,16 @@ for marker in (
     "openSettings",
     "CortetsuActionTile",
     "CortetsuEvolvingMark",
-    "readonly property string markPhase",
-    'phase: root.markPhase',
-    'id: soundTile',
+    'phase: "Ascended"',
+    'id: networkTile',
+    'id: microphoneTile',
     'id: dndTile',
     'id: bluetoothTile',
     'Grabar pantalla',
     'Mantener activo',
-    'Activar modo juego',
+    'objectName: "quickGameMode"',
     'function closeQsd(): void',
-    'readonly property real batteryValue:',
-    'CortetsuPower.value',
-    'readonly property bool batteryAvailable:',
+    'readonly property int batteryPercent: CortetsuPower.percent',
 ):
     assert marker in content, marker
 assert "required property ShellScreen screen" in content
@@ -54,16 +52,15 @@ assert 'const target = drawer === "qsd" ? "osd" : drawer;' in shortcuts
 assert 'onClicked: root.closeQsd()' in content
 assert 'hl.dsp.global("cortetsu:osd")' in hypr
 
-# The connectivity tile is intentionally status-only: OSD must not pretend it
-# can toggle Wi-Fi until the native NetworkManager service exposes that write.
-assert 'label: root.networkName' in content
-assert 'clickable: false' in content
-assert 'icon: CortetsuAudio.muted ? "volume_off" : "volume_up"' in content
+# The network tile toggles Wi-Fi only where the service can (wifiOperable);
+# Ethernet is shown as status.
+assert "clickable: root.wifiOperable" in content
+assert 'icon: CortetsuAudio.muted || !root.volumeAvailable ? "volume_off" : "volume_up"' in content
 assert 'highlighted: CortetsuNotifications.dnd' in content
 assert content.count('warning: false') >= 2
 assert 'warning: CortetsuNotifications.dnd' not in content
 assert 'UPower.displayDevice.percentage' not in content
-assert 'color: CortetsuAudio.muted ? CortetsuDesign.colorOnSurfaceVariant : CortetsuDesign.colorPrimary' in content
+assert 'color: CortetsuAudio.muted || !root.volumeAvailable ? CortetsuDesign.colorOnSurfaceVariant : CortetsuDesign.colorOnSurface' in content
 assert 'onMoved: nextValue => root.brightnessMonitor?.setBrightness(nextValue)' in content
 assert 'onMoved: nextValue => CortetsuAudio.setVolume(nextValue)' in content
 assert 'onMoved: root.brightnessMonitor?.setBrightness(value)' not in content
@@ -79,10 +76,7 @@ assert "Keys.onSpacePressed" in action_tile
 assert "onEntered: tile.hovered = true" not in content
 assert "onPressedChanged: tile.pressed" not in content
 assert "focus: true" in content
-assert 'markPressed: soundTile.pressed || dndTile.pressed || bluetoothTile.pressed' in content
-assert 'markIntent: markPressed' in content
-assert ' ? "Monster"' in content and ' ? "Awakening"' in content and ': "Human"' in content
-assert "Layout.preferredWidth: 32" in content and "Layout.preferredHeight: 32" in content
-assert 'phase: "Ascended"' not in content
+# The OSD mark is the static brand (no pressed phases since the OSD redesign).
+assert 'phase: "Ascended"' in content and "animated: false" in content
 
 print("PASS: OSD is a first-party right-side surface with brightness, audio, DND, Bluetooth, power and network context")

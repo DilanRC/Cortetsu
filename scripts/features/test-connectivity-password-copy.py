@@ -126,7 +126,11 @@ ShellRoot {
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=16)
     assert 'fixture-' not in result.stdout, 'a secret reached the shell log'
     assert result.returncode == 0 and 'COPY_FIXTURE_PASS' in result.stdout and 'COPY_FAIL' not in result.stdout, result.stdout
-    assert ' WARN' not in result.stdout, result.stdout
+    # Quickshell sometimes warns that the FileChooser portal is missing in a
+    # headless container; that line says nothing about this fixture.
+    warnings = [line for line in result.stdout.splitlines()
+                if " WARN" in line and "FileChooser" not in line]
+    assert not warnings, result.stdout
     records = sorted(offers.glob('offer-*.json'), key=lambda path: int(path.stem.split('-')[1]))
     offered = [json.loads(path.read_text()) for path in records]
     assert [item['data'] for item in offered] == [SECRET, 'fixture-replaced-secret', 'fixture-refused-secret'], \

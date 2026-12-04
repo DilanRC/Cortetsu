@@ -54,7 +54,9 @@ assert "Model.announcement(event, consumed, root.startedNs)" in pomodoro
 assert "onLoaded" in pomodoro
 assert "pomodoro" not in hub.lower(), "Bottom Hub no longer owns Pomodoro"
 assert 'import "utilities/toasts" as Toasts' in bottom_hub
-assert "anchors.bottom: bottomHubView.top" in bottom_hub
+# Toasts stack on the Hub's inner side for every Hub edge (Hub 2.0 anchors).
+for edge in ('win.hubPlace.edge === "left"', 'win.hubPlace.edge === "right"', 'win.hubPlace.edge === "top"', 'win.hubPlace.edge === "bottom"'):
+    assert edge in bottom_hub.split("id: toasts", 1)[1].split("z: 100", 1)[0], edge
 assert "toasts.implicitHeight" in bottom_hub
 assert "toasts.spacing" in bottom_hub
 assert "x: toasts.x" in bottom_hub
@@ -79,6 +81,6 @@ keybinds = (repo / "dotfiles/home/.config/hypr/hyprland/keybinds.lua").read_text
 variables = (repo / "dotfiles/home/.config/hypr/variables.lua").read_text(encoding="utf-8")
 assert 'kbFocusToast               = "SUPER + ALT + N"' in variables
 assert 'create_bind(vars.kbFocusToast, hl.dsp.global("cortetsu:focusToast"))' in keybinds
-assert "visible: hubRoot.shown || toasts.visibleToasts.length > 0" in bottom_hub
+assert "hubRoot.shown || toasts.visibleToasts.length > 0" in bottom_hub, "toasts stay visible while the Hub hides"
 assert 'import "../utilities/toasts" as Toasts' not in panels
 print("PASS: Cortetsu owns toast state, rendering, and event calls")

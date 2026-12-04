@@ -39,9 +39,11 @@ def main() -> None:
     require(VIEW, "id: statusSegment", "isla sistema")
     if not (VIEW.index("id: appSegment") < VIEW.index("id: traySegment") < VIEW.index("id: statusSegment")):
         raise SystemExit("FAIL: orden visual esperado center -> tray -> system")
+    # Hub 2.0 places islands by group: the system status follows the tray
+    # only when the tray has room, so a hidden tray leaves no gap.
     require(
         VIEW,
-        "anchors.right: statusSegment.visible ? statusSegment.left : parent.right",
+        "readonly property real statusAt: trayAt + (trayLength > 0 ? trayLength + pairGap : 0)",
         "tray separado de sistema y adaptable al segmento oculto",
     )
     require(HUB, "iconSource: Icons.getTrayIcon(item.id, item.icon, [item.tooltipTitle, item.title])", "icono SNI resuelto por tema, carpeta de la app y entrada")
@@ -112,13 +114,16 @@ def main() -> None:
     require(HUB, 'toggleSurfaceOn(screen, "sidebar");', "botón de notificaciones independiente")
     require(SHORTCUTS, 'Quickshell.env("XDG_CONFIG_HOME") ||', "ruta XDG del launcher")
     forbid(SHORTCUTS, "/quickshell/caelestia/current", "ruta legacy del launcher")
-    require(PANELS, "anchors.bottomMargin: CortetsuDesign.bottomHubHeight + CortetsuDesign.spacingStandard", "OSD sobre BottomHub")
-    require(PANELS, "anchors.right: root.screenState?.utilities ? utilities.left : parent.right", "centros adyacentes")
-    require(POPOUT, "content.bottomAnchorCenter - content.nonAnimWidth / 2", "popup centrado en su icono")
+    # The Hub can sit on any edge (Hub 2.0): OSD clearance comes from the
+    # reserved Hub band, not a fixed bottom height. The old "adjacent
+    # centres" anchor went away when notifications and quick settings
+    # became separate surfaces with their own placement.
+    require(PANELS, "anchors.bottomMargin: root.hubReserved.bottom + CortetsuDesign.spacingStandard", "OSD sobre BottomHub")
+    require(POPOUT, "content.bottomAnchorCenter - (hubPlace.vertical ? parent.y : parent.x)", "popup centrado en su icono")
     require(POPOUT, "ClipWrapper owns the screen-space placement", "una sola autoridad de geometría")
     require(POPOUT, "width: implicitWidth", "bounds visibles del popup")
     require(POPOUT, "height: implicitHeight", "bounds interactivos del popup")
-    require(POPOUT, "        x: 0\n        transformOrigin: Item.Bottom", "contenido local al ancla")
+    require(POPOUT, "        x: 0\n        opacity: 1 - root.offsetScale", "contenido local al ancla")
     require(WINDOW_CARD, 'import "../../utils"', "Overview resuelve Icons sin ReferenceError")
     forbid(POPOUT, "caelestia", "dependencia Caelestia en el wrapper de popup")
 

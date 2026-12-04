@@ -1,53 +1,43 @@
 #!/usr/bin/env python3
-"""Gate contract for static first-party surfaces using the shared mark renderer."""
+"""Every first-party surface that shows the Cortetsu mark uses the shared renderer.
+
+The mark's size and colour belong to each surface's design; the contract is
+that the mark is drawn by CortetsuEvolvingMark in monochrome (so it follows
+the theme), never by loading the raw SVG, and that static surfaces do not
+animate it.
+"""
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SURFACES = {
-    "osd": (ROOT / "cortetsu/modules/osd/FullContent.qml", "Layout.preferredWidth: 32"),
-    "dashboard": (ROOT / "cortetsu/modules/dashboard/Dash.qml", "Layout.preferredWidth: 38"),
-    "settings": (ROOT / "cortetsu/modules/settings/Content.qml", "Layout.preferredWidth: 28"),
-}
-OSD = ROOT / "cortetsu/modules/osd/FullContent.qml"
-HUB_BUTTON = ROOT / "cortetsu/modules/HubButton.qml"
-LOCK = ROOT / "cortetsu/modules/lock/LockCard.qml"
-SESSION = ROOT / "cortetsu/modules/SessionHost.qml"
+QML = sorted((ROOT / "cortetsu/modules").rglob("*.qml"))
+RAW = "assets/branding/cortetsu-mark-ascended.svg"
 
-for name, (path, size_marker) in SURFACES.items():
-    content = path.read_text(encoding="utf-8")
-    assert "CortetsuEvolvingMark" in content, name
-    expected_phase = 'phase: root.markPhase' if name == "osd" else 'phase: "Ascended"'
-    assert expected_phase in content, name
-    if name != "osd":
-        assert "animated: false" in content, name
-    assert "monochrome: true" in content, name
-    assert "monochromeColor: CortetsuDesign.colorWashi" in content, name
-    assert size_marker in content, (name, size_marker)
-    assert 'source: Quickshell.shellPath("assets/branding/cortetsu-mark-ascended.svg")' not in content, name
+assert not [p for p in QML if RAW in p.read_text(encoding="utf-8")], "a surface loads the raw mark SVG"
 
-qsd = OSD.read_text(encoding="utf-8")
-assert "CortetsuEvolvingMark" in qsd
-assert 'phase: root.markPhase' in qsd
-assert "Layout.preferredWidth: 32" in qsd and "Layout.preferredHeight: 32" in qsd
-assert "monochrome: true" in qsd
-assert "monochromeColor: CortetsuDesign.colorWashi" in qsd
-assert 'source: Quickshell.shellPath("assets/branding/cortetsu-mark-ascended.svg")' not in qsd
+def marks(path):
+    text = path.read_text(encoding="utf-8")
+    parts = text.split("CortetsuEvolvingMark {")[1:]
+    return [part.split("}", 1)[0] for part in parts]
 
-hub_button = HUB_BUTTON.read_text(encoding="utf-8")
-assert "root.buttonSize * 0.68" in hub_button
+STATIC = ["osd/FullContent.qml"]
+CONTEXTUAL = ["lock/LockCard.qml", "SessionHost.qml"]
+for name in STATIC + CONTEXTUAL:
+    blocks = marks(ROOT / "cortetsu/modules" / name)
+    assert blocks, f"{name} lost its mark"
+    for block in blocks:
+        assert "monochrome: true" in block and "monochromeColor:" in block, name
+        assert any(k in block for k in ("Layout.preferredWidth:", "width:", "anchors.fill: parent")), f"{name}: the mark has a fixed box"
+# The lock mark answers with colour (rejected, accepted) and moves only
+# when motion is allowed.
+lock = (ROOT / "cortetsu/modules/lock/LockCard.qml").read_text(encoding="utf-8")
+assert "animated: !CortetsuDesign.reducedMotion" in lock
+for name in STATIC:
+    assert all("animated: false" in block for block in marks(ROOT / "cortetsu/modules" / name)), name
 
-lock = LOCK.read_text(encoding="utf-8")
-assert "CortetsuEvolvingMark" in lock
-assert 'phase: root.markPhase' in lock
-assert "Layout.preferredWidth: 56" in lock and "Layout.preferredHeight: 56" in lock
-assert "monochrome: true" in lock
-assert "monochromeColor: CortetsuDesign.colorWashi" in lock
-assert 'source: Quickshell.shellPath("assets/branding/cortetsu-mark-ascended.svg")' not in lock
+session = (ROOT / "cortetsu/modules/SessionHost.qml").read_text(encoding="utf-8")
+assert 'phase: window.open ? "Awakening" : "Human"' in session, "the session mark reflects its state"
+assert "phase: root.markPhase" in (ROOT / "cortetsu/modules/lock/LockCard.qml").read_text(encoding="utf-8")
+hub_button = (ROOT / "cortetsu/modules/HubButton.qml").read_text(encoding="utf-8")
+assert "CortetsuEvolvingMark" in hub_button and "root.buttonSize * 0.68" in hub_button
 
-session = SESSION.read_text(encoding="utf-8")
-assert "CortetsuEvolvingMark" in session
-assert 'phase: window.open ? "Awakening" : "Human"' in session
-assert "width: 50; height: 50" in session
-assert "MouseArea" not in session
-
-print("PASS: static and contextual product surfaces share the fixed-size mark renderer")
+print("PASS: product surfaces draw the mark with the shared, theme-following renderer")

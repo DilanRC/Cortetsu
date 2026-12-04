@@ -40,10 +40,7 @@ repetirla. Lo que no se pudo verificar está en la lista de pendientes.
 4. Micrófono conectado en caliente (USB o Bluetooth): no hay equipo.
 5. OSD y bloqueo: latencia del primer fotograma, HDMI, privacidad y consumo.
 6. Separador del menú del Launcher en Washi (verificado en Ink y Kurogane).
-7. Comprobaciones archivadas como `pendiente` en
-   [`archived-checks.txt`](../scripts/verification/archived-checks.txt):
-   actualizarlas al contrato vigente o borrarlas.
-8. Escalado mixto y umbrales de energía: fuera por decisión de Dilan.
+7. Escalado mixto y umbrales de energía: fuera por decisión de Dilan.
 
 ## Bloqueos
 

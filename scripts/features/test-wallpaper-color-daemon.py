@@ -33,7 +33,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-wallcolor-") as tmp:
     engine.parent.mkdir(parents=True)
     engine.write_text(json.dumps({"activeWallpapers": {"eDP-1": {"backgroundId": 123}}}))
     env = {**os.environ, "HOME": str(home), "XDG_RUNTIME_DIR": str(home), "CORTETSU_PROC_ROOT": str(proc)}
-    env.pop("XDG_STATE_HOME", None)
+    # The daemon reads preferences.json (smartScheme) and scheme.json: keep
+    # both inside the fake home, never the developer's real ones.
+    for key in ("XDG_STATE_HOME", "XDG_CONFIG_HOME"):
+        env.pop(key, None)
 
     def once(*, expect_success=True) -> list[str]:
         result = subprocess.run([str(DAEMON), "--once"], env=env, timeout=20)

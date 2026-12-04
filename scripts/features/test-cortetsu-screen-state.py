@@ -157,7 +157,8 @@ for content_file, flag in (
 # F1a O-4: an attached popout opened on one monitor (hover, click or IPC)
 # must not close a surface opened on another monitor.
 hub = (repo / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
-attached = hub[hub.index("function openAttachedControlNow"):hub.index("function showAttachedControlFor")]
+# Only the function body: the Hub edit host that follows it may close everything.
+attached = hub[hub.index("function openAttachedControlNow"):hub.index("// The edit mode opens over everything else.")]
 assert "closeAllPanels()" not in attached and "closeAllLaunchers()" not in attached, attached
 assert "OverlayPolicy.closeExclusiveEverywhere(state ? [state] : [])" in attached, attached
 

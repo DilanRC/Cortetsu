@@ -24,7 +24,8 @@ for source in (picker, picker_content):
 assert 'target: "picker"' in picker
 assert "screenshotActive" in picker
 assert "CortetsuShellState.screenshotActive = active" in picker
-assert "CortetsuShellState.screenshotActive" in (repo / "cortetsu/modules/osd/Wrapper.qml").read_text(encoding="utf-8")
+# While a capture is active, edge hover does not open drawers (OSD included).
+assert (repo / "cortetsu/modules/drawers/Interactions.qml").read_text(encoding="utf-8").count("if (CortetsuShellState.screenshotActive)") >= 2
 for method in ("open", "openFreeze", "openClip", "openFreezeClip"):
     assert f"function {method}()" in picker
 # The picker hands the area to AreaPicker, which captures after the picker

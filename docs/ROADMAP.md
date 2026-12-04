@@ -10,8 +10,6 @@ Sin misión abierta. Hub 2.0 está cerrado
 
 ## Después
 
-- Actualizar o borrar las comprobaciones archivadas como `pendiente`
-  ([TESTING.md](TESTING.md#registro-de-comprobaciones)).
 - Retirar el anclaje del snapshot de Arch cuando se cumpla la condición de
   [TESTING.md](TESTING.md#snapshot-de-arch-linux).
 

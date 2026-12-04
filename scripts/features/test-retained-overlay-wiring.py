@@ -178,7 +178,7 @@ def main() -> None:
     assert launcher_list.count("screenState: root.screenState") == 2
     null_safe = {
         "launcher/Wrapper.qml": ("screenState?.launcher ?? false", "screenState?.dashboard"),
-        "osd/Wrapper.qml": ("screenState?.osd", "root.screenState && !content.hovered"),
+        "osd/Wrapper.qml": ("screenState?.osd", "readonly property bool fullVisible: !!screenState?.osd"),
         "session/Wrapper.qml": ("screenState?.session === true",),
         "dashboard/Wrapper.qml": ("screenState?.dashboard === true",),
         "sidebar/Wrapper.qml": ("screenState?.sidebar ?? false",),

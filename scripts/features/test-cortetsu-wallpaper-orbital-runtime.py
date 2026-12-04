@@ -28,6 +28,10 @@ QtObject {
     property string wallpaperDirectory: "/nonexistent"
     property bool smartScheme: false
     property bool useFuzzyWallpapers: false
+    // Mirrors CortetsuConfig: per-screen values fall back to the global one
+    // and text keeps its role size (ADR-010, text scale by role).
+    function forScreen(screen, path) { return path.split(".").reduce((o, k) => o?.[k], this); }
+    function textPx(px) { return px; }
 }
 """
 
