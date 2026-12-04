@@ -20,8 +20,8 @@ diciembre de 2026.
 | --- | --- | --- |
 | Orbital 2.0: biblioteca, historial, Workshop sin cuenta, reproducción | `DONE_WITH_CONCERNS`: QA física hecha el 4-12 en eDP-1; falta una suscripción completa en el cliente de Steam (acción de la cuenta de Dilan) y medir GPU/VRAM | [orbital-2.0/ESTADO.md](roadmap/orbital-2.0/ESTADO.md) |
 | Settings 2.0: Ventanas, Overview, Iconos, ajustes por pantalla, volver al predeterminado | `DONE_WITH_CONCERNS`: QA física hecha el 4-12 (puntero, tres temas en las páginas nuevas); sin monitor externo real | [settings-2.0/MATRIZ_COMPARATIVA.md](roadmap/settings-2.0/MATRIZ_COMPARATIVA.md), [SETTINGS.md](SETTINGS.md) |
-| ADR-010 ampliado: borde del OSD, avisos emergentes y transparencia por pantalla | `IMPLEMENTED_UNVERIFIED` en sesión real: pruebas de lógica, Rust y Ajustes runtime verdes; sin QA física en HDMI-A-1 | [ADR-010](architecture/adr-010-per-screen-preferences.md), [SETTINGS.md](SETTINGS.md) |
-| Escala tipográfica por rol (Accesibilidad › Tamaño del texto) | `IMPLEMENTED_UNVERIFIED` en sesión real: pruebas de lógica, runtime de Ajustes, paridad nativa y render de Ink/Washi/Kurogane al 125 % sin texto cortado; sin instalar | [SETTINGS.md](SETTINGS.md) |
+| ADR-010 ampliado: borde del OSD, avisos emergentes y transparencia por pantalla | `DONE`: instalado y QA física el 2026-12-04 con eDP-1 abajo/sin emergentes/opaca y HDMI-A-1 en los valores generales; OSD, avisos (van al historial y a la otra pantalla) y material respondieron en vivo | [ADR-010](architecture/adr-010-per-screen-preferences.md), [SETTINGS.md](SETTINGS.md) |
+| Escala tipográfica por rol (Accesibilidad › Tamaño del texto) | `DONE`: instalado y QA física el 2026-12-04 al 125 % en Ajustes y el Hub; la QA encontró y corrigió la columna de Ajustes cortada y el salto de fila al aparecer «restablecer» | [SETTINGS.md](SETTINGS.md) |
 | Notificaciones: cierre por la app y acciones no residentes | `DONE` (`d3c6c93f`, con prueba de regresión) | [NOTIFICATIONS.md](NOTIFICATIONS.md) |
 | Saneamiento de documentación, CI y registro de pruebas | ver el informe de la sesión; registro y gates en [TESTING.md](TESTING.md) | [TESTING.md](TESTING.md) |
 
