@@ -60,6 +60,9 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
+            // Room for the reset mark from the start: the row does not grow
+            // (and move the controls under the pointer) when a value changes.
+            Layout.minimumHeight: resetButton.implicitHeight
             spacing: CortetsuDesign.spacingStandard
             opacity: root.disabled && !root.mutable ? 0.52 : 1
 

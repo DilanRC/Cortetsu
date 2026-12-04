@@ -195,7 +195,10 @@ FocusScope {
             Layout.fillHeight: true
             Layout.margins: root.collapsed ? CortetsuDesign.spacingStandard : CortetsuDesign.spacingComfortable
             Layout.topMargin: CortetsuDesign.spacingSpacious
-            Layout.preferredWidth: root.collapsed ? 56 : 268
+            // The names grow with the text size (Accesibilidad), so the
+            // column grows with them instead of cutting "Ajustes" short.
+            Layout.preferredWidth: root.collapsed ? 56
+                : Math.round(268 * Math.max(CortetsuConfig.textScale.body, CortetsuConfig.textScale.title))
             Layout.maximumWidth: Layout.preferredWidth
             controller: root.controller
             context: settingsContext

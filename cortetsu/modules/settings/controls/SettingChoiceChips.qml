@@ -46,6 +46,9 @@ ColumnLayout {
     RowLayout {
         Layout.fillWidth: true
         visible: root.title.length > 0 || resetButton.visible
+        // Room for the reset mark from the start: the row does not grow
+        // (and move the controls under the pointer) when a value changes.
+        Layout.minimumHeight: resetButton.implicitHeight
         spacing: CortetsuDesign.spacingStandard
 
         CortetsuText {
