@@ -120,7 +120,7 @@ SettingsGroup {
                                     visible: parent.modelData === null
                                     width: 6
                                     height: 6
-                                    radius: 3
+                                    radius: 3 // design-lint: allow token-literal-radius: a 6 px dot for a missing icon
                                     color: Qt.alpha(CortetsuDesign.colorOnSurfaceVariant, 0.35)
                                 }
                             }

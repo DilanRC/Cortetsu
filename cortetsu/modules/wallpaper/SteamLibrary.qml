@@ -564,6 +564,7 @@ FocusScope {
                     }
                 }
                 // Favourite: always shown once set, otherwise on hover.
+                // design-lint: allow layout-small-target: starMouse extends 3 px past each edge (36 px)
                 Rectangle {
                     objectName: "cardFavorite"
                     z: 3
@@ -584,6 +585,7 @@ FocusScope {
                     MouseArea {
                         id: starMouse
                         anchors.fill: parent
+                        anchors.margins: -3
                         hoverEnabled: true
                         enabled: Orbital.available
                         cursorShape: Qt.PointingHandCursor

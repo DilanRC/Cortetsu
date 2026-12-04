@@ -226,7 +226,7 @@ Item {
                         id: gaugeBody
                         width: 25
                         height: parent.height
-                        radius: 4
+                        radius: 4 // design-lint: allow token-literal-radius: drawn battery glyph, sized to its 28 px pictogram
                         color: "transparent"
                         border.width: 1.5
                         border.color: Qt.alpha(parent.ink, 0.9)
@@ -236,7 +236,7 @@ Item {
                             y: 3
                             height: parent.height - 6
                             width: Math.max(root.batteryLevel > 0 ? 2 : 0, Math.round((parent.width - 6) * Math.min(1, root.batteryLevel)))
-                            radius: 1.5
+                            radius: 1.5 // design-lint: allow token-literal-radius: drawn battery glyph, sized to its 28 px pictogram
                             color: root.batteryCritical ? CortetsuDesign.colorVermillion
                                 : root.batteryState === "charging" ? CortetsuDesign.colorSuccess
                                 : parent.parent.ink
@@ -247,7 +247,7 @@ Item {
                         anchors.verticalCenter: parent.verticalCenter
                         width: 2
                         height: 5
-                        radius: 1
+                        radius: 1 // design-lint: allow token-literal-radius: drawn battery glyph, sized to its 28 px pictogram
                         color: Qt.alpha(parent.ink, 0.9)
                     }
                     CortetsuIcon {

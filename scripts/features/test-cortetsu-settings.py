@@ -140,7 +140,7 @@ assert "layer.enabled: root.monochromeIcons" in tray_segment
 assert "colorizationColor: CortetsuDesign.colorOnSurface" in tray_segment
 island = (SHELL / "modules/CortetsuIsland.qml").read_text(encoding="utf-8")
 # Per screen since the ADR-010 extension.
-assert 'CortetsuConfig.forScreen((QsWindow.window as QsWindow)?.screen ?? null, "transparencyEnabled")' in island
+assert 'CortetsuConfig.forScreen({ name: Screen.name, model: Screen.model, serialNumber: Screen.serialNumber }, "transparencyEnabled")' in island
 assert "CortetsuDesign.materialTransparencyFactor" in island
 assert "CortetsuDesign.materialGroundAlpha / CortetsuDefaults.materialGroundAlpha" in island
 schemes = (SHELL / "modules/launcher/services/Schemes.qml").read_text(encoding="utf-8")

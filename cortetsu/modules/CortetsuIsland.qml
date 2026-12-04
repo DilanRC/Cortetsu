@@ -1,5 +1,4 @@
 import QtQuick
-import Quickshell
 import "."
 import "../theme"
 import "../theme/CortetsuDesignDefaults.js" as CortetsuDefaults
@@ -40,7 +39,7 @@ Rectangle {
     z: -1
     // Preserve the current Ink island alpha, while letting theme ground
     // opacity and the global transparency setting affect the other profiles.
-    property real transparencyFactor: CortetsuConfig.forScreen((QsWindow.window as QsWindow)?.screen ?? null, "transparencyEnabled")
+    property real transparencyFactor: CortetsuConfig.forScreen({ name: Screen.name, model: Screen.model, serialNumber: Screen.serialNumber }, "transparencyEnabled")
         ? CortetsuDesign.materialTransparencyFactor
         : 1
     readonly property real materialAlpha:

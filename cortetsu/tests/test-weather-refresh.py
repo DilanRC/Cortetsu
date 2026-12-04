@@ -21,6 +21,7 @@ RUNTIME_FILES = (
     "modules/WindowStyle.js",
     "modules/OverviewStyle.js",
     "modules/ScreenPrefs.js",
+    "modules/CortetsuTypography.js",
     "modules/desktop/DesktopLayout.js",
     "theme/ThemeProfiles.js",
     "modules/CortetsuRegional.qml",
