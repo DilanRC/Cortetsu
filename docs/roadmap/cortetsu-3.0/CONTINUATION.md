@@ -8,7 +8,7 @@ Documento para retomar sin historial de conversación. Actualizado el 3 de dicie
 | --- | --- |
 | HEAD inicial de la sesión | `9a159ed3` (= `origin/main`) |
 | HEAD final | ver `git log -1`; último código en HEAD |
-| Generación instalada | sistema `20261204-040835-99178-119142783`, revisión HEAD; `cortetsu verify` PASS |
+| Generación instalada | sistema `20261204-043221-131532-789124138`, revisión `f880c81b` (lo posterior es solo documentación); `cortetsu verify` PASS |
 | Rollback | `cortetsu rollback` (revisión anterior `c426fd02`) |
 | Publicación | nada publicado; hace falta autorización expresa de Dilan para `git push` |
 
@@ -31,6 +31,10 @@ Pruebas: runtime de Ajustes completo (incluye `perSetting` 29 PASS, con clic rea
 **Verificación física.** Tema de iconos en la sesión real: `cortetsu-scheme icons apply breeze` cambió GSettings y qtengine; `restore` devolvió Papirus-Dark y `qtengine/config.json` idéntico byte a byte (hash `db699553…`). Overview y excepciones por pantalla en Hyprland anidado (WS 4): con `scope=workspace` como excepción de la pantalla, 2 tarjetas (escritorio activo); quitada la excepción, hereda el general `all` y muestra 3; tarjetas grandes y vista previa de icono aplicadas; sin avisos QML.
 
 **Memoria y CPU** (una `qs`, reposo, mediana de 12 muestras de `VmRSS` y CPU en 60 s, ~9 min tras arrancar): antes (`c426fd02`, 10 min) 555 MiB y 0,38 % de un núcleo; después (HEAD, 8 min) 511 MiB y 0,40 %. Sin regresión: la diferencia de RSS está dentro de la variación entre arranques (541–591 MiB en sesiones anteriores) y la CPU es igual. Las páginas nuevas solo se crean al abrirlas; `IconThemes` lista una vez al arrancar (un proceso de 30–50 ms); el Overview no captura nada con vista previa «icono» y con «en vivo» cuesta una captura por tarjeta y fotograma, como avisa la fila. Journal sin avisos tras el reinicio.
+
+**Crash al arrancar corregido.** Tras instalar, el shell cayó con SIGSEGV en `KIconLoader::loadScaledIcon` en 6 de unos 8 arranques (ya había uno el 2-12, antes de esta entrega). Causa: `CortetsuWorkspaceDots.qml` cargaba `image://icon` de forma asíncrona, así que el hilo lector de imágenes usaba KIconLoader (qtengine, no apto para hilos) a la vez que el principal. Pasa a carga síncrona, como el resto de iconos del shell, y entra en la lista de `test-cortetsu-native-popups.py`. Después: 3 reinicios seguidos sin crash, `NRestarts=0`, una `qs`.
+
+**Revisión externa.** `ai-review normal`: un P3 válido (al arrancar solo se comparaba GTK con el tema de iconos guardado; Qt podía quedar desincronizado), corregido. AGY no corrió (diff demasiado largo para sus argumentos).
 
 **Limitaciones de verificación, no de desarrollo.** Dilan estaba usando el equipo (el cursor y el WS activo cambiaron), así que no se abrieron Ajustes ni el Overview sobre su escritorio ni se inyectaron clics: el uso con puntero de las páginas nuevas en la sesión real y su aspecto en Washi y Kurogane fuera del arnés quedan sin verificar físicamente. Solo hay una pantalla conectada (eDP-1, modelo `0x0CFD`, sin serie): reconectar un monitor externo en otro puerto se probó con pantallas simuladas, no con hardware. `grim` no captura el anidado en un WS silencioso. `cortetsu test` imprime «no se pudo aplicar la regla de animación de paneles retenidos en live (Lua error)» desde `cortetsu-realm`; no depende de esta entrega (no se tocó `rules.lua`) y el gate sale 0.
 
