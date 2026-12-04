@@ -9,8 +9,8 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`; `origin/main` = `48e3eb21` (PR #52). Los commits locales posteriores no están publicados: `git push` requiere autorización expresa de Dilan |
-| Generación instalada | sistema `20261204-071331-336563-251401774`, revisión `d3c6c93f`; `cortetsu test`, `install` y `verify` PASS |
-| Rollback | `cortetsu rollback` vuelve a `20261204-064045-301798-561263654` |
+| Generación instalada | sistema `20261204-165442-865037-457446638`, revisión `7a0481cb` (Hub 2.0); `cortetsu test`, `install` y `verify` PASS; adoptada con `cortetsu shell reload` |
+| Rollback | `cortetsu rollback` vuelve a `20261204-164454-846248-757671328`; la anterior a Hub 2.0 es `20261204-071331-336563-251401774` |
 | Código posterior a la generación | solo registro de procesos en el inventario de arranque, comentarios y formato (`64d2dbf8`): la lista de componentes de arranque instalada no muestra las dos entradas de Workshop hasta la próxima instalación. No cambia el comportamiento; no hace falta reinstalar |
 | CI remoto | último resultado conocido: `48e3eb21` con «static validation» y «native owners» en rojo, corregidos localmente en `64d2dbf8`. Sin evidencia remota de los commits locales hasta que se publiquen |
 
@@ -69,18 +69,11 @@ externo, micrófono externo, segunda red) o de la cuenta de Steam de Dilan.
   `archived-checks.txt`; el snapshot de Arch se mueve solo a un día que la sonda da por compatible y que pasa el job QML completo
   ([TESTING.md](TESTING.md#snapshot-de-arch-linux)).
 
-## Misión en curso: Hub 2.0
+## Hub 2.0
 
-Estado `PARTIAL`; especificación y criterios en
-[hub-2.0/ESPECIFICACION.md](roadmap/hub-2.0/ESPECIFICACION.md).
+`DONE_WITH_CONCERNS`; criterios y evidencia en
+[hub-2.0/ESPECIFICACION.md](roadmap/hub-2.0/ESPECIFICACION.md). Instalado y
+adoptado por recarga suave (`7a0481cb`); copia previa de preferencias en
+`~/.config/cortetsu/preferences.json.pre-hub20`. Reservas: cambio de puerto de
+un monitor físico y pulsar los popouts de red y Bluetooth en la sesión real.
 
-- Hecho y verificado en Hyprland anidado: la posición del Hub (anclaje,
-  distancia, punto libre) es una excepción por pantalla de ADR-010, con
-  migración de los mapas por conector de 3.0. Sin commit ni instalación todavía.
-- Siguiente: rediseño visual de islas en los tres temas con capturas por
-  anclaje, auditoría de popouts (audio, red, Bluetooth) y bandeja en sesión
-  real, línea base de rendimiento antes de tocar superficies.
-- Antes de instalar: copiar `preferences.json` (la migración lo reescribe; ver
-  el rollback de la especificación).
-
-Al cerrar Hub 2.0, actualizar este documento y [ROADMAP.md](ROADMAP.md).

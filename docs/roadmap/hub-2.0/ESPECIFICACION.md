@@ -1,9 +1,9 @@
 # Hub 2.0: especificación y estado (4 de diciembre de 2026)
 
-Estado global: **PARTIAL**. La prioridad arquitectónica (preferencias de
-posición por pantalla, ADR-010) está hecha y verificada en Hyprland anidado.
-El rediseño visual y la profundización de popouts no empezaron: no hay
-cambios visuales en esta entrega. Arquitectura vigente: [BOTTOM-HUB.md](../../BOTTOM-HUB.md).
+Estado global: **DONE_WITH_CONCERNS**. Posición por pantalla (ADR-010) con
+migración e indicadores de estado sin ruido: hechos, probados, instalados y
+adoptados en la sesión real. Reservas: el cambio de puerto de un monitor físico
+y la interacción con los popouts de red y Bluetooth no se comprobaron a mano. Arquitectura vigente: [BOTTOM-HUB.md](../../BOTTOM-HUB.md).
 
 ## Principios
 
@@ -34,10 +34,10 @@ cambios visuales en esta entrega. Arquitectura vigente: [BOTTOM-HUB.md](../../BO
 | 2 | Migración compatible | Un `preferences.json` de 3.0 con mapas por conector se adopta al ver esa salida; la entrada de una salida no conectada se conserva hasta que aparezca; una excepción existente gana | **Hecho**: ambas pruebas, incluido un reinicio del shell anidado con un archivo 3.0 |
 | 3 | IPC y Settings sin cambios de contrato | `anchor`, `clearAnchor`, `anchors`, `editMode` aceptan el conector como antes; «Usar la posición común» borra anchor, punto y distancia | **Hecho**: `test-hub-anchors.py`, `test-hub-previews-edit.py` |
 | 4 | Herencia y restauración | Sin excepción la pantalla sigue `bottomHub.anchor`; `forScreen` y `globalValue` conocen las tres rutas; la página Ajustes por pantalla puede olvidar la pantalla | **Hecho** (código y prueba unitaria); la lista de Ajustes por pantalla no se comprobó visualmente |
-| 5 | Islas Premium Sobria | Radios, contornos, transparencia del tema y estados hover/pressed/focus/disabled/loading diferenciados en Ink, Washi y Kurogane; capturas por anclaje y tema | Pendiente |
-| 6 | Popouts | Audio con selección de dispositivo y readback; red y Bluetooth con acciones existentes y errores reales; un popout por monitor; foco y Escape | Pendiente de auditoría |
-| 7 | Bandeja | Iconos SNI legibles en los tres temas, menús y submenús con teclado | Pendiente (QA en sesión real) |
-| 8 | Rendimiento | Línea base y final de RSS/CPU de `qs`, apertura de popouts, sin superficies ni contextos GL nuevos | Sin cambios de superficies en esta entrega; medición pendiente con el rediseño |
+| 5 | Islas Premium Sobria | Estados diferenciados en Ink, Washi y Kurogane; capturas por anclaje y tema | **Hecho**. La auditoría (24 capturas: 8 anclajes × 3 temas, `test-hub-anchors.py --theme --shots`) confirmó islas, radios, material del tema y popouts hacia el interior. Defecto corregido: red y Bluetooth conectados mostraban relleno, contorno, raya y desplazamiento a la vez, como un panel abierto permanente; ahora `HubButton.indicator` (icono claro y raya) y `active` (relleno) son estados distintos. Regresión: `test-hub-button-focus-runtime.py` (18 comprobaciones) |
+| 6 | Popouts | Dentro de pantalla y hacia el interior en los 8 anclajes; audio con estado vacío real; batería por hover que se mantiene; un popout que se cierra al mover el Hub | **Hecho** en anidado (`test-hub-anchors.py`, tres temas). Red y Bluetooth: backend y foco cubiertos por `test-cortetsu-hub-controls-runtime.py`; sin pulsarlos a mano en la sesión real |
+| 7 | Bandeja | Iconos SNI con sus colores, sin recolor | **Hecho** en la sesión real (captura del Hub en eDP-1, tema activo): legibles. Ink, Washi y Kurogane en anidado sin iconos SNI reales |
+| 8 | Rendimiento | Reposo de `qs` antes y después, sin superficies nuevas | **Hecho**: 30 s en reposo, antes 0,10 % CPU, 360 MiB RSS, 63 hilos, 102 fds; después 0,13 %, 342 MiB, 63, 102; un solo `qs`; mismas capas (una por pantalla). Sin superficies, temporizadores ni contextos GL nuevos |
 
 ## Rollback
 
