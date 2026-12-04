@@ -93,6 +93,12 @@ ShellRoot {
         () => true,
         // The battery is a gauge of the real level: a bolt only while
         // charging, a plug on AC without charging, the fill proportional.
+        // A popout keeps text behind it out of its rows: its ground never
+        // drops under 0.94, even with transparent surfaces on.
+        () => { CortetsuConfig.transparencyEnabled = true;
+                const ground = find(audio, c => c.groundAlpha !== undefined && c.washX !== undefined);
+                verify(ground && ground.groundAlpha >= 0.94, `popout ground ${ground?.groundAlpha}`);
+                return true; },
         () => { segment.batteryLevel = 1; segment.batteryState = "plugged"; return true; },
         () => { const mark = find(segment, c => c.objectName === "hubBatteryMark");
                 const fill = find(segment, c => c.objectName === "hubBatteryFill");
@@ -157,7 +163,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hub-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "HUB_RUNTIME_PASS 19" in output, output
+    assert "HUB_RUNTIME_PASS 20" in output, output
     for marker in ("HUB_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 

@@ -25,5 +25,10 @@ CortetsuSurface {
         washAlpha: CortetsuDesign.materialPopupWashAlpha
         grain: CortetsuDesign.materialPopupGrain
         hairline: false
+        // A popout is read, not glanced at: measured over a text window in
+        // the real session, the shared 0.82 ground let the window's text
+        // show through its rows. Popouts keep a floor of 0.94; the theme
+        // can still make them more opaque, and islands keep the lighter one.
+        groundAlpha: Math.max(CortetsuDesign.materialGroundAlpha * transparencyFactor, 0.94)
     }
 }
