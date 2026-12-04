@@ -15,7 +15,7 @@ Singleton {
     property var outputs: ({})
     property var diagnostics: ({})
     property var pendingReplays: []
-    property var preferences: ({ monitors: {}, previous: {}, favorites: [], collections: {}, playlists: {}, profiles: {}, libraryRoots: [] })
+    property var preferences: ({ monitors: {}, previous: {}, favorites: [], collections: {}, playlists: {}, profiles: {}, libraryRoots: [], history: [] })
     property var backends: []
     property var libraryCatalog: null
     property int libraryUsers: 0

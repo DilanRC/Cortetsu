@@ -31,7 +31,16 @@ FocusScope {
     property bool inspectorOpen: false
     property bool animatePreview: false
     property int cardSize: Orbital.libraryView.cardSize === 288 ? 288 : 224
-    property bool sortByTitle: Orbital.libraryView.sortByTitle === true
+    // "default" keeps catalog order (path); legacy views only stored sortByTitle.
+    property string sortMode: ["title", "modified", "type"].includes(Orbital.libraryView.sortMode) ? Orbital.libraryView.sortMode
+        : Orbital.libraryView.sortByTitle === true ? "title" : "default"
+    readonly property var sortModes: [
+        { key: "default", label: qsTr("Orden: biblioteca"), icon: "sort" },
+        { key: "title", label: qsTr("Orden: título"), icon: "sort_by_alpha" },
+        { key: "modified", label: qsTr("Orden: más recientes"), icon: "schedule" },
+        { key: "type", label: qsTr("Orden: tipo"), icon: "category" }
+    ]
+    property bool recentOnly: Orbital.libraryView.recentOnly === true
     property string requestedMonitor: initialMonitor
     readonly property string monitor: Quickshell.screens.some(screen => screen.name === root.requestedMonitor)
         ? root.requestedMonitor : Quickshell.screens[0]?.name || ""
@@ -57,15 +66,25 @@ FocusScope {
     readonly property var filtered: {
         const needle = root.query.trim().toLocaleLowerCase();
         const favorites = root.favoritesOnly ? new Set(Orbital.preferences.favorites || []) : null;
+        const history = Orbital.preferences.history || [];
+        const recent = root.recentOnly ? new Map(history.map((path, index) => [path, index])) : null;
         const matching = root.allEntries.filter(entry =>
             (!favorites || favorites.has(entry.location)) &&
+            (!recent || recent.has(entry.location)) &&
             (!root.collectionEntries || root.collectionEntries.has(entry.location)) &&
             (!root.folder || entry.libraryRoots?.includes(root.folder)) &&
             (!root.compatibleOnly || entry.source === "static" || (root.almamuAvailable && entry.almamuCandidate === true)) &&
             (root.kind === "all" || entry.type === root.kind) &&
             (!needle || String(entry.title || entry.location || "").toLocaleLowerCase().includes(needle)));
-        if (root.sortByTitle)
-            matching.sort((a, b) => String(a.title || "").localeCompare(String(b.title || "")));
+        const byTitle = (a, b) => String(a.title || "").localeCompare(String(b.title || ""));
+        if (recent)
+            matching.sort((a, b) => recent.get(a.location) - recent.get(b.location));
+        else if (root.sortMode === "title")
+            matching.sort(byTitle);
+        else if (root.sortMode === "modified")
+            matching.sort((a, b) => (Number(b.modified) || 0) - (Number(a.modified) || 0) || byTitle(a, b));
+        else if (root.sortMode === "type")
+            matching.sort((a, b) => String(a.type || "").localeCompare(String(b.type || "")) || byTitle(a, b));
         return matching;
     }
 
@@ -94,6 +113,7 @@ FocusScope {
         root.folder = "";
         root.collection = "";
         root.compatibleOnly = false;
+        root.recentOnly = false;
         root.favoritesOnly = true;
         const favorites = Orbital.preferences.favorites || [];
         if (selection && favorites.includes(selection))
@@ -136,7 +156,7 @@ FocusScope {
             query: root.query, kind: root.kind, collection: root.collection,
             favoritesOnly: root.favoritesOnly, compatibleOnly: root.compatibleOnly,
             folder: root.folder, selection: root.selectedPath,
-            scroll: Math.max(0, grid.contentY - grid.originY), cardSize: root.cardSize, sortByTitle: root.sortByTitle
+            scroll: Math.max(0, grid.contentY - grid.originY), cardSize: root.cardSize, sortMode: root.sortMode, recentOnly: root.recentOnly
         });
         Orbital.releaseLibrary();
     }
@@ -258,7 +278,15 @@ FocusScope {
             width: parent.width
             spacing: CortetsuDesign.spacingStandard
             CortetsuSectionHeader { title: qsTr("Biblioteca") }
-            CortetsuButton { compact: true; icon: "sort_by_alpha"; label: qsTr("Orden alfabético"); active: root.sortByTitle; onClicked: root.sortByTitle = !root.sortByTitle }
+            CortetsuButton {
+                readonly property int index: Math.max(0, root.sortModes.findIndex(mode => mode.key === root.sortMode))
+                compact: true
+                icon: root.sortModes[index].icon
+                label: root.sortModes[index].label
+                active: root.sortMode !== "default"
+                tooltipText: qsTr("Cambia el orden de la cuadrícula")
+                onClicked: root.sortMode = root.sortModes[(index + 1) % root.sortModes.length].key
+            }
             CortetsuButton { compact: true; icon: "grid_view"; label: root.cardSize === 224 ? qsTr("Tarjetas grandes") : qsTr("Tarjetas pequeñas"); onClicked: root.cardSize = root.cardSize === 224 ? 288 : 224 }
             CortetsuButton {
                 visible: !root.wide
@@ -288,6 +316,7 @@ FocusScope {
                 width: parent.width
                 spacing: CortetsuDesign.spacingCompact
                 CortetsuButton { compact: true; icon: "star"; label: qsTr("Favoritos"); active: root.favoritesOnly; onClicked: root.favoritesOnly = !root.favoritesOnly }
+                CortetsuButton { compact: true; icon: "history"; label: qsTr("Recientes"); active: root.recentOnly; tooltipText: qsTr("Fondos animados aplicados hace poco, el último primero"); onClicked: root.recentOnly = !root.recentOnly }
                 CortetsuButton { compact: true; icon: "collections_bookmark"; label: root.collection || qsTr("Colecciones"); tooltipText: qsTr("Cambia de colección; la última vuelve a mostrar todo"); onClicked: { const names = [""].concat(Object.keys(Orbital.preferences.collections || {})); root.collection = names[(names.indexOf(root.collection) + 1) % names.length]; } }
                 CortetsuButton {
                     visible: !!root.collection

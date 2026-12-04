@@ -164,6 +164,8 @@ struct Preferences {
     collections: BTreeMap<String, Vec<String>>,
     playlists: BTreeMap<String, Playlist>,
     profiles: BTreeMap<String, BTreeMap<String, Selection>>,
+    /// Recently confirmed animated wallpapers, newest first, across monitors.
+    history: Vec<String>,
 }
 impl Default for Preferences {
     fn default() -> Self {
@@ -176,8 +178,18 @@ impl Default for Preferences {
             collections: BTreeMap::new(),
             playlists: BTreeMap::new(),
             profiles: BTreeMap::new(),
+            history: Vec::new(),
         }
     }
+}
+
+const HISTORY_LIMIT: usize = 50;
+
+/// Moves `location` to the front of `history`, bounded to `HISTORY_LIMIT`.
+fn push_history(history: &mut Vec<String>, location: &str) {
+    history.retain(|x| x != location);
+    history.insert(0, location.to_string());
+    history.truncate(HISTORY_LIMIT);
 }
 
 /// Structured refusal surfaced to QML as `{event:"error", code, message}`.
@@ -770,6 +782,7 @@ impl Session {
         if next.monitors.get(monitor) == Some(&selection) {
             return Ok(());
         }
+        push_history(&mut next.history, &selection.location);
         if let Some(old) = next.monitors.insert(monitor.into(), selection) {
             next.previous.insert(monitor.into(), old);
         }
@@ -2078,4 +2091,18 @@ mod tests {
         assert_eq!(pause_reason(true, false, true, false), Some("context"));
         assert_eq!(pause_reason(true, false, false, true), Some("resume"));
     }
+
+    #[test]
+    fn history_is_most_recent_first_unique_and_bounded() {
+        let mut h = Vec::new();
+        for i in 0..60 {
+            push_history(&mut h, &format!("/w/{i}"));
+        }
+        push_history(&mut h, "/w/30");
+        assert_eq!(h.len(), HISTORY_LIMIT);
+        assert_eq!(h[0], "/w/30");
+        assert_eq!(h.iter().filter(|x| *x == "/w/30").count(), 1);
+        assert_eq!(h[1], "/w/59");
+    }
+
 }
