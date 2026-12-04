@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import "../theme"
+import "../modules"
 import "../modules/CortetsuTypography.js" as CortetsuTypography
 
 Text {
@@ -14,7 +15,8 @@ Text {
     textFormat: Text.PlainText
     color: CortetsuDesign.colorOnSurface
     font.family: CortetsuDesign.fontUi
-    font.pixelSize: textSize
+    // Scaled by role (Settings > Accessibility > Text size).
+    font.pixelSize: CortetsuConfig.textPx(textSize)
     font.weight: Font.Normal
 
     Behavior on color {

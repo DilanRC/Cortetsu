@@ -10,7 +10,8 @@ Text {
 
     color: CortetsuDesign.colorWashi
     font.family: CortetsuDesign.fontUi
-    font.pixelSize: textSize
+    // Scaled by role (Settings > Accessibility > Text size).
+    font.pixelSize: CortetsuConfig.textPx(textSize)
     font.weight: Font.Normal
     renderType: Text.NativeRendering
     antialiasing: true

@@ -36,6 +36,12 @@
   "transparencyEnabled": false,
   "reducedMotion": false,
   "motionScale": 1,
+  "textScale": {
+    "secondary": 1,
+    "body": 1,
+    "title": 1,
+    "display": 1
+  },
   "windows": {},
   "iconTheme": "",
   "overview": {},

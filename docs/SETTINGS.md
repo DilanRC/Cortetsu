@@ -293,6 +293,18 @@ acepta. «Restablecer» pide confirmación. Ver
 tokens de movimiento y sobre las animaciones de Hyprland. «Reducir
 movimiento» sigue ganando y ahora también apaga las de ventanas.
 
+**Accesibilidad › Tamaño del texto.** Cuatro factores de 85 % a 125 %, en
+pasos de 5 %, uno por función: etiquetas y texto secundario (tokens de
+12 px o menos), texto de la interfaz (13-15 px), títulos (16-22 px) y cifras
+grandes (más de 22 px). Los aplica `CortetsuText` mediante
+`CortetsuConfig.textPx(textSize)` (`CortetsuTypography.textRole` /
+`scaledPx`), así que la familia, el peso y la paleta de cada tema no cambian
+y las superficies crecen con su `implicitSize`. No afecta a los iconos ni a
+los 52 textos que fijan `font.pixelSize` directamente (tinta, reloj del
+escritorio, glifos). Prueba: `test-cortetsu-text-scale.py` y
+`windowStyle`/`windowStyleRestore` en `test-cortetsu-settings-runtime.py`
+(guardado y relectura).
+
 **Perfiles y recuperación.** El perfil visual incluye ventanas y duración de
 animaciones. «Deshacer la última importación» repone el tema y los ajustes
 visuales del respaldo que cada importación guarda en

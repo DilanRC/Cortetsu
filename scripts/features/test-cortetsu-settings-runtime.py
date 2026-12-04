@@ -1521,6 +1521,10 @@ ShellRoot {
             page("motionScale").moved(1.5);
             compare(CortetsuConfig.motionScale, 1.5);
             compare(CortetsuDesign.motionFastMs, base * 1.5);
+            // Text size by role: titles grow, interface text keeps its size.
+            page("textScale-title").moved(1.2);
+            compare(CortetsuConfig.textPx(22), 26);
+            compare(CortetsuConfig.textPx(13), 13);
         }],
         [() => CortetsuConfig.saveState === "saved" && HyprWindowStyle.state === "applied", () => {
             verify(HyprWindowStyle.applied === HyprWindowStyle.wanted, "Hyprland was asked to read the written file");
@@ -1644,6 +1648,7 @@ ShellRoot {
             compare(CortetsuConfig.windows.gapsOut, 0);
             compare(Object.keys(CortetsuConfig.windows).length, 1);
             compare(CortetsuConfig.motionScale, 1.5);
+            compare(CortetsuConfig.textScale.title, 1.2);
             compare(HyprWindowStyle.applied, HyprWindowStyle.wanted);
         }]
     ]
@@ -2579,14 +2584,15 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     assert passed(restored) == 1, restored
 
     output, window_home = run(folder, "shell.qml", "windowStyle", preferences={"schema": 1})
-    assert passed(output) == 9, output
+    assert passed(output) == 11, output
     window_saved = json.loads((window_home / ".config/cortetsu/preferences.json").read_text())
     assert window_saved["windows"] == {"gapsOut": 0} and window_saved["motionScale"] == 1.5, window_saved
+    assert window_saved["textScale"] == {"secondary": 1, "body": 1, "title": 1.2, "display": 1}, window_saved
     reloads = [line for line in (window_home / "fixtures/calls.log").read_text().splitlines()
                if line == "hyprctl reload config-only"]
     assert 2 <= len(reloads) <= 4, reloads
     restored, restored_home = run(folder, "shell.qml", "windowStyleRestore", preferences=window_saved)
-    assert passed(restored) == 4, restored
+    assert passed(restored) == 5, restored
     restored_calls = restored_home / "fixtures/calls.log"
     assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
 

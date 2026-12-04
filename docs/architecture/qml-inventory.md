@@ -58,7 +58,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuSurface.qml` | owned-first-party | components | 51 | 55 | - | - | deshabilitado, movimiento | 14 |
 | `components/CortetsuTab.qml` | owned-first-party | components | 115 | 4 | - | teclado, ratón | deshabilitado, movimiento | 5 |
 | `components/CortetsuTabBar.qml` | owned-first-party | components | 77 | 7 | - | teclado | - | 2 |
-| `components/CortetsuText.qml` | owned-first-party | components | 38 | 135 | - | - | deshabilitado, movimiento | 8 |
+| `components/CortetsuText.qml` | owned-first-party | components | 40 | 135 | - | - | deshabilitado, movimiento | 9 |
 | `components/CortetsuToggle.qml` | owned-first-party | components | 114 | 11 | - | teclado, ratón | deshabilitado, movimiento | 8 |
 | `components/CortetsuTooltip.qml` | owned-first-party | components | 151 | 11 | - | - | movimiento | 7 |
 | `components/ScreenState.qml` | owned-first-party | components | 54 | 5 | - | - | - | 20 |
@@ -77,7 +77,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuBottomHubHoverTarget.qml` | owned-first-party | modules | 21 | 2 | - | ratón | deshabilitado | 1 |
 | `modules/CortetsuBottomHubView.qml` | owned-first-party | modules | 408 | 2 | - | - | deshabilitado, movimiento | 10 |
 | `modules/CortetsuBottomHubVisibility.qml` | owned-first-party | modules | 73 | 1 | - | - | - | 1 |
-| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1262 | 110 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 64 |
+| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1281 | 112 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 65 |
 | `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 132 | 1 | - | - | - | 5 |
 | `modules/CortetsuHypr.qml` | owned-first-party | modules | 384 | 32 | CortetsuToaster | - | - | 17 |
 | `modules/CortetsuIcon.qml` | owned-first-party | modules | 7 | 89 | - | - | - | 7 |
@@ -99,7 +99,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuStateLayer.qml` | owned-first-party | modules | 11 | 4 | - | ratón | deshabilitado | 4 |
 | `modules/CortetsuStatusSegment.qml` | owned-first-party | modules | 433 | 1 | CortetsuPower, Time | teclado, ratón | deshabilitado | 17 |
 | `modules/CortetsuSurface.qml` | owned-first-party | modules | 51 | 55 | - | - | deshabilitado, movimiento | 14 |
-| `modules/CortetsuText.qml` | owned-first-party | modules | 28 | 135 | - | - | deshabilitado, movimiento | 8 |
+| `modules/CortetsuText.qml` | owned-first-party | modules | 29 | 135 | - | - | deshabilitado, movimiento | 9 |
 | `modules/CortetsuTraySegment.qml` | owned-first-party | modules | 198 | 1 | - | teclado, ratón | deshabilitado | 15 |
 | `modules/CortetsuWallpapers.qml` | owned-first-party | modules | 321 | 12 | CortetsuColours | - | - | 21 |
 | `modules/CortetsuWorkspaceDots.qml` | owned-first-party | modules | 166 | 1 | - | teclado, ratón | deshabilitado, movimiento | 12 |
@@ -319,7 +319,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/pages/AboutPage.qml` | owned-first-party | modules/settings/pages | 180 | 1 | - | - | - | 0 |
 | `modules/settings/pages/CategoryPage.qml` | owned-first-party | modules/settings/pages | 35 | 1 | - | - | - | 0 |
 | `modules/settings/pages/HomePage.qml` | owned-first-party | modules/settings/pages | 204 | 1 | - | ratón | - | 1 |
-| `modules/settings/sections/AccessibilitySection.qml` | owned-first-party | modules/settings/sections | 69 | 1 | - | - | deshabilitado | 0 |
+| `modules/settings/sections/AccessibilitySection.qml` | owned-first-party | modules/settings/sections | 98 | 1 | - | - | deshabilitado | 1 |
 | `modules/settings/sections/AudioSection.qml` | owned-first-party | modules/settings/sections | 346 | 1 | CortetsuEqualizer, CortetsuSpectrum | ratón | vacío/error, deshabilitado | 1 |
 | `modules/settings/sections/AutomationSection.qml` | owned-first-party | modules/settings/sections | 167 | 1 | - | - | deshabilitado | 2 |
 | `modules/settings/sections/BottomHubSection.qml` | owned-first-party | modules/settings/sections | 327 | 1 | - | - | - | 1 |

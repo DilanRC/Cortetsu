@@ -14,6 +14,7 @@ eval-cortetsu-tray-menu.py
 test-hyprland-self-contained.py
 test-cortetsu-window-style.py
 test-cortetsu-screen-prefs.py
+test-cortetsu-text-scale.py
 test-qml-icon-image-thread.py
 test-wallpaper-manager.py
 test-notification-input-region.py

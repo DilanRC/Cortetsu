@@ -7,6 +7,7 @@ import "../.."
 import ".."
 import "../controls"
 import "../../WindowStyle.js" as WindowStyle
+import "../../CortetsuTypography.js" as Typography
 
 ColumnLayout {
     id: root
@@ -37,6 +38,34 @@ ColumnLayout {
             value: CortetsuConfig.motionScale
             preference: "motionScale"
             onMoved: next => CortetsuConfig.motionScale = WindowStyle.cleanMotionScale(next)
+        }
+    }
+
+    SettingsGroup {
+        objectName: "textScaleGroup"
+        title: qsTr("Tamaño del texto")
+        icon: "format_size"
+        detail: qsTr("Por función; los temas conservan su tipografía y sus proporciones")
+
+        Repeater {
+            model: [
+                { role: "secondary", title: qsTr("Etiquetas y texto secundario") },
+                { role: "body", title: qsTr("Texto de la interfaz") },
+                { role: "title", title: qsTr("Títulos") },
+                { role: "display", title: qsTr("Cifras grandes y reloj") }
+            ]
+            SettingSliderRow {
+                required property var modelData
+                objectName: "textScale-" + modelData.role
+                title: modelData.title
+                valueText: value === 1 ? qsTr("Normal") : qsTr("%1 %").arg(Math.round(value * 100))
+                from: Typography.TEXT_SCALE_LIMITS[0]
+                to: Typography.TEXT_SCALE_LIMITS[1]
+                step: 0.05
+                value: CortetsuConfig.textScale[modelData.role]
+                preference: "textScale." + modelData.role
+                onMoved: next => CortetsuConfig.textScale[modelData.role] = Typography.cleanTextScale(next)
+            }
         }
     }
 

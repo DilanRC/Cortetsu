@@ -10,7 +10,6 @@ Sin misión abierta. Hub 2.0 está cerrado
 
 ## Después
 
-- Escala tipográfica por rol en Ajustes.
 - Actualizar o borrar las comprobaciones archivadas como `pendiente`
   ([TESTING.md](TESTING.md#registro-de-comprobaciones)).
 - Retirar el anclaje del snapshot de Arch cuando se cumpla la condición de
