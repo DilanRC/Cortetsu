@@ -1,0 +1,25 @@
+name: Arch Qt snapshot probe
+# Reports whether a newer Arch Linux Archive snapshot has quickshell built for
+# its own Qt, so ARCH_SNAPSHOT in calendar-pomodoro-ci.yml can move or go.
+# Informational: it never blocks a push or pull request.
+on:
+  schedule:
+    - cron: '23 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      snapshot:
+        description: 'Archive day to probe (YYYY/MM/DD); empty for yesterday'
+        required: false
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v6
+      - name: Probe quickshell against its Qt in the snapshot
+        env:
+          SNAPSHOT: ${{ inputs.snapshot }}
+        run: bash scripts/verification/arch-qt-abi-probe.sh ${SNAPSHOT:+"$SNAPSHOT"}

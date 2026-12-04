@@ -10,10 +10,12 @@ jobs:
     # Quickshell and Qt must come from the same distribution build.
     # Arch is rolling and quickshell is rebuilt after qt6-base with a delay; in
     # that window `archlinux:latest` mixes a Quickshell built against Qt 6.12.0
-    # with Qt 6.12.1, Quickshell logs a WARN and the log-clean tests fail. Pin a
-    # dated Arch Linux Archive snapshot whose packages were consistent (last
-    # green run: qt6-base 6.12.0-5 with quickshell 0.3.2-1, 2026-11-22). Move it
-    # forward only to a day on which quickshell was rebuilt for the new Qt.
+    # with Qt 6.12.1, Quickshell logs a WARN and the log-clean tests fail. Pin
+    # an Arch Linux Archive day whose quickshell matches its Qt and that
+    # passes this whole job (qt6-base 6.12.0-5, quickshell 0.3.2-1; the last
+    # such day is 2026/11/24, Qt 6.12.1 arrived on 2026/11/25). The weekly
+    # "Arch Qt snapshot probe" reports newer compatible days; moving or
+    # removing the pin is described in docs/TESTING.md.
     container: archlinux:latest
     env:
       ARCH_SNAPSHOT: 2026/11/22
