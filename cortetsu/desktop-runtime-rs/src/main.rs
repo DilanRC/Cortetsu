@@ -6,6 +6,7 @@ mod icon_theme;
 mod lyrics;
 mod orbital;
 mod orbital_session;
+mod orbital_workshop;
 mod palette;
 mod pomodoro;
 mod prompter;
