@@ -12,6 +12,16 @@ Documento para retomar sin historial de conversación. Actualizado el 3 de dicie
 | Rollback | `cortetsu rollback` (revisión anterior `c426fd02`) |
 | Publicación | nada publicado; hace falta autorización expresa de Dilan para `git push` |
 
+## Orbital 2.0, primera sesión (4-12): `PARTIAL`
+
+Estado por requisito: [../orbital-2.0/ESTADO.md](../orbital-2.0/ESTADO.md).
+
+- `835d47fa`: historial de fondos animados en `orbital.json` (prueba Rust `history_is_most_recent_first_unique_and_bounded`), filtro «Recientes» y orden por biblioteca/título/fecha/tipo.
+- `ConnectivityNmAdapter.qml`: `busy` ya no recibe `undefined`; era lo que tumbaba `cortetsu test` en la observación de Wi-Fi.
+- Instalado: generación `20261204-060805-239066-838884182`, `cortetsu verify` PASS, `cortetsu-shell` reiniciado (una `qs`, `NRestarts=0`, journal limpio).
+- Fuera de gates y ya rojo antes: `test-wallpaper-manager.py` (espera `onWallpaperApplyFailed` con otra firma).
+- Siguiente: decidir la vía del Workshop online (clave de Steam Web API) y luego descargas con progreso, medición base, caché de miniaturas y rediseño.
+
 ## Cierre de Settings 2.0 (4-12): `DONE_WITH_CONCERNS`
 
 - **Desarrollo terminado.** Los cinco commits de la entrega (`14626459`, `6bc8a5c2`, `0aabc8b9`, `f880c81b`, `1be40b2c`) están en `main` y ya coinciden con `origin/main` (0 por delante al empezar el 4-12). Los cambios de `.codebase-memory/` del árbol son ajenos y se conservan sin commitear.
