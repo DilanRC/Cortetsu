@@ -24,7 +24,14 @@ for name, service in (
 battery = (popouts / "CortetsuBatteryPopup.qml").read_text(encoding="utf-8")
 assert "CortetsuPopupSurface" in battery
 assert "Icons.getBatteryIcon" in battery
-assert "CortetsuPower.charging" in battery
+# Hub 2.0 contract: the popup follows the four-way batteryState, not the
+# legacy `charging` flag (which also counts full/pending as charging).
+assert 'CortetsuPower.batteryState === "charging"' in battery
+assert 'CortetsuPower.batteryState === "plugged" && root.percentage >= 99' in battery
+assert "CortetsuPower.charging" not in battery
+power = (ROOT / "cortetsu/services/CortetsuPower.qml").read_text(encoding="utf-8")
+for state in ('"none"', '"charging"', '"plugged"', '"discharging"'):
+    assert state in power.split("readonly property string batteryState", 1)[1].split("readonly property", 1)[0], state
 assert 'qsTr("Carga completa")' in battery
 # With and without a battery the popup shows one block or the other.
 assert 'visible: root.hasBattery' in battery and 'visible: !root.hasBattery' in battery

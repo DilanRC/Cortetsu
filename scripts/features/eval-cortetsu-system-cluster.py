@@ -5,7 +5,15 @@ segment = (ROOT / "cortetsu/modules/CortetsuStatusSegment.qml").read_text(encodi
 hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
 hover = (ROOT / "cortetsu/modules/CortetsuHoverSurfaceController.qml").read_text(encoding="utf-8")
 assert "CortetsuIsland {}" in segment
-assert "buttonSize: 40" in segment
+import re
+# Hub 2.0 sizes: the four system controls (volume, network, Bluetooth,
+# battery) share one hit target; the notification/session ends are larger.
+sizes = [int(n) for n in re.findall(r"buttonSize: (\d+)", segment)]
+assert len(sizes) >= 5, sizes
+system_sizes = sizes[:4]
+assert len(set(system_sizes)) == 1, f"system controls disagree: {system_sizes}"
+assert system_sizes[0] >= 40, f"hit target below 40 px: {system_sizes[0]}"
+assert all(n >= system_sizes[0] for n in sizes[4:]), sizes
 assert "onHoveredChanged" in segment
 assert "id: systemControlsHover" in segment
 assert "signal systemControlsEntered()" in segment
