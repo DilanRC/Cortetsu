@@ -705,9 +705,10 @@ ShellRoot {
                 "a connected network shows its link, not a way in");
             // With the usage and theme cards of 01-settings the content is ~730 px;
             // the bound still catches a page stretched to fill the window.
-            verify(content.page.implicitHeight < 760, `the page is as tall as its content (${content.page.implicitHeight}: ${
-                Array.from(content.page.children[0].children).filter(item => item.visible && item.height > 0)
-                    .map(item => `${item.objectName || item.toString().split("(")[0]}=${Math.round(item.height)}`).join(", ")})`);
+            const blocks = (item, depth) => Array.from(item.children).filter(child => child.visible && child.height > 0)
+                .map(child => `${child.objectName || child.toString().split("(")[0]}=${Math.round(child.height)}`
+                    + (depth > 0 ? `[${blocks(child, depth - 1)}]` : ""));
+            verify(content.page.implicitHeight < 760, `the page is as tall as its content (${content.page.implicitHeight}: ${blocks(content.page, 4).join(", ")})`);
             memo.forget = page("forgetNetwork");
             find(memo.forget, "action").forceActiveFocus();
             key(Qt.Key_Return);
