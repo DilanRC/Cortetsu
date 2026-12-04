@@ -1,0 +1,45 @@
+# Quickshell and native runtime checks: CI job "runtime" (Arch Linux snapshot,
+# offscreen Qt, isolated system bus, native build in place) runs every line
+# with scripts/verification/run-checks.sh. Regenerate scripts/features/INDEX.md
+# after editing: scripts/verification/feature-contracts-index.py
+#
+# Registered on 2026-12-04: they passed on HEAD but no suite ran them.
+cortetsu/tests/test-status-pill.sh
+test-connectivity-bluetooth-runtime.py
+test-cortetsu-calendar-keyboard-runtime.py
+test-cortetsu-emoji.py
+test-cortetsu-hardware-home-runtime.py
+test-cortetsu-keyboards-devices-runtime.py
+test-cortetsu-keyboards-runtime.py
+test-cortetsu-scheme.py
+test-cortetsu-screenshare-runtime.py
+test-cortetsu-wallpaper-catalog-runtime.py
+test-cortetsu-wallpaper-orbital-runtime.py
+test-nested-gpu-quiet.py
+test-orbital-workshop-provider.py
+test-orbital-workshop-runtime.py
+test-scheme-catalog.py
+test-wallpaper-color-daemon.py
+
+# Promoted on 2026-12-04 from local suites (cortetsu test, build-regressions.sh).
+cortetsu/tests/test-feature-contracts.sh
+cortetsu/tests/test-qml-compile-check.sh
+test-cortetsu-contexts-runtime.py
+test-cortetsu-dashboard-dismiss-runtime.py
+test-cortetsu-desktop-widgets-expansion-runtime.py
+test-cortetsu-hub-controls-runtime.py
+test-cortetsu-hub-islands-runtime.py
+test-cortetsu-launcher-apps-runtime.py
+test-cortetsu-launcher-mode-actions-runtime.py
+test-cortetsu-lock-card-runtime.py
+test-cortetsu-notice-cards-runtime.py
+test-cortetsu-quick-settings-runtime.py
+test-cortetsu-service-popouts-runtime.py
+test-cortetsu-session-runtime.py
+test-cortetsu-sidebar-clear-runtime.py
+test-cortetsu-spectrum-runtime.py
+test-cortetsu-theme-reactive-runtime.py
+test-hub-button-focus-runtime.py
+test-notification-input-region-runtime.py
+test-orbital-playback-colours-runtime.py
+test-qml-design-lint.py

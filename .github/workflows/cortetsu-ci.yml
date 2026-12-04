@@ -26,30 +26,10 @@ jobs:
           for file in cortetsu/bin/cortetsu-*; do
             if head -n 1 "$file" | grep -q bash; then bash -n "$file"; fi
           done
-      - name: Validate preserved UI and shortcut contracts
-        run: |
-          python3 scripts/features/test-cortetsu-quality.py
-          python3 scripts/features/test-native-bottom-hub.py
-          python3 scripts/features/test-cortetsu-dashboard-typography.py
-          python3 scripts/features/eval-cortetsu-dashboard-typography.py
-          python3 scripts/features/test-cortetsu-tray-menu.py
-          python3 scripts/features/eval-cortetsu-tray-menu.py
-          python3 scripts/features/test-hyprland-self-contained.py
-          python3 scripts/features/test-cortetsu-window-style.py
-          python3 scripts/features/test-cortetsu-screen-prefs.py
-          python3 scripts/features/test-qml-icon-image-thread.py
-          python3 scripts/features/test-wallpaper-manager.py
-          python3 scripts/features/test-notification-input-region.py
-          python3 scripts/features/test-zero-caelestia-gate.py
-          python3 scripts/features/test-shortcut-namespace.py
-          python3 scripts/features/test-cortetsu-settings.py
-          python3 scripts/features/test-cortetsu-v2-bridge.py
-          python3 cortetsu/tests/test-startup-inventory.py
-          python3 cortetsu/tests/test-runtime-contract.py
-      - name: Validate policy and notification reconciliation models
-        run: |
-          node scripts/features/test-cortetsu-policy-model.mjs
-          node scripts/features/test-notification-reconcile.mjs
+      - name: Validate the check registry and its index
+        run: python3 scripts/verification/feature-contracts-index.py --check
+      - name: Validate preserved UI, shortcut and model contracts
+        run: bash scripts/verification/run-checks.sh scripts/verification/static-checks.txt
       - name: Keep QML commands structured
         run: '! git grep -n -I "sh -c" -- "cortetsu/**/*.qml"'
 
@@ -68,11 +48,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
-      - name: Compile Wall Utility checks
-        run: |
-          python3 -m py_compile \
-            scripts/features/test-cortetsu-wall-utility-contract.py \
-            scripts/features/eval-cortetsu-wall-utility-contract.py
       - name: Validate Wall Utility BCDE contract
         run: |
           python3 scripts/features/test-cortetsu-wall-utility-contract.py

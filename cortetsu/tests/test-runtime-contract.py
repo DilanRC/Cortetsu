@@ -163,7 +163,9 @@ for marker in (
 # The Wall Utility contract and this file left the CLI for CI static validation.
 ci = (repo / ".github/workflows/cortetsu-ci.yml").read_text(encoding="utf-8")
 assert "scripts/features/test-cortetsu-wall-utility-contract.py" in ci
-assert "cortetsu/tests/test-runtime-contract.py" in ci
+checks = (repo / "scripts/verification/static-checks.txt").read_text(encoding="utf-8")
+assert "scripts/verification/static-checks.txt" in ci
+assert "cortetsu/tests/test-runtime-contract.py" in checks.split()
 assert "CAERICE_" not in cli and "caerice-" not in cli
 
 print("PASS: Cortetsu v2 canonical namespace, self-healing upstream, staged runtime, native theme ownership, migration, helpers and rollback contract")

@@ -1,0 +1,123 @@
+# Pruebas, CI y certificación
+
+Qué se comprueba, dónde y cómo. El registro de cada comprobación (en qué
+suite o workflow corre) es [`scripts/features/INDEX.md`](../scripts/features/INDEX.md),
+generado; este documento explica las suites y los procedimientos.
+
+## Suites
+
+| Suite | Cómo se ejecuta | Qué cubre |
+| --- | --- | --- |
+| CI «Cortetsu static validation» | push y pull request (Ubuntu) | fuentes nativas y hashes congelados, sintaxis Bash, registro de pruebas, documentación, [`static-checks.txt`](../scripts/verification/static-checks.txt), Agent Realms, contrato Wall Utility |
+| CI «Cortetsu QML and native installation» | push y pull request (contenedor Arch con snapshot fijo) | runtime nativo compilado, parseo de todo el QML, Qt Quick Test, instalación sin Python, [`qml-runtime-checks.txt`](../scripts/verification/qml-runtime-checks.txt), Ajustes reales |
+| CI «Cortetsu native owners» | push y pull request | los ocho crates Rust (rustfmt, Clippy `-D warnings`, tests, build) y su paridad con las referencias Python congeladas |
+| CI «Cortetsu coordinator and IPC» | push y pull request | coordinador Go (`gofmt`, `go test -race`, `go vet`), inventario nativo |
+| CI «Cortetsu native end-to-end» | push y pull request | IPC entre lenguajes y política activa con el bundle nativo |
+| CI «Arch Qt snapshot probe» | semanal y manual; nunca bloquea | si hay un snapshot de Arch más nuevo con Quickshell compilado para su Qt ([abajo](#snapshot-de-arch-linux)) |
+| CI «Settings visual matrix» | manual | capturas de las páginas de Ajustes en los tres temas |
+| `cortetsu test` | local, desde el checkout | crates Rust, coordinador Go, pruebas Node, Qt Quick Test, fixtures de Quickshell y los envoltorios de `cortetsu/tests/*.sh` |
+| `scripts/verification/build-regressions.sh STAGED` | local, sobre una generación de prueba: `STAGED=$(cortetsu/bin/build-runtime.sh --stage)` | runtime de superficies en Quickshell offscreen, lint de diseño estricto, registro de superficies |
+| `scripts/verification/nested-regressions.py` | local, en el primer espacio libre de eDP-1 | lo que necesita un Hyprland anidado: bloqueo, inactividad, modo juego, atajos, Hub a pantalla completa, reproducción Orbital |
+| `cortetsu test --developer` | local | oráculo histórico: ejecuta las copias de las pruebas del commit base, no las de HEAD |
+| [QA física](PHYSICAL_QA.md) | a mano, en el portátil | hardware, PAM real, monitores, NVIDIA y energía |
+| [Agent Realms](AGENT_REALMS.md) | `cortetsu realm qa .` | el checkout en un Hyprland headless privado, con capturas e informe por superficie |
+
+`cortetsu install` ya no ejecuta pruebas de funciones: compila y verifica.
+Antes de instalar un cambio de shell, ejecutar `cortetsu test` y
+`build-regressions.sh` sobre la generación de prueba.
+
+Las pruebas que inician procesos o matan procesos se aíslan (namespaces de PID
+y red, HOME temporal, sin sockets de la sesión). Nunca se inyectan teclas en la
+sesión real ni se ejecuta `pkill` fuera de un namespace.
+
+## Registro de comprobaciones
+
+Una comprobación es un archivo `test-*` o `eval-*` en `scripts/features`,
+`scripts/verification` o `cortetsu/tests`. Cada una está en una de estas
+situaciones:
+
+- **En CI**: la nombra un workflow, directamente o a través de un runner
+  (`run-checks.sh` con una lista `*-checks.txt`, un `.sh` de `cortetsu/tests` o
+  un driver de crate como `legacy_contracts.py`).
+- **Local o manual**: solo la ejecutan `cortetsu test`, `build-regressions.sh`,
+  `nested-regressions.py` o un workflow manual.
+- **Archivada**: nada la ejecuta y figura en
+  [`archived-checks.txt`](../scripts/verification/archived-checks.txt) con su estado:
+  `manual` (necesita argumentos, hardware o la sesión real) o `pendiente`
+  (falla con el código actual y hay que actualizarla o borrarla).
+
+Las comprobaciones obsoletas (que prueban código retirado) se borran: el
+oráculo histórico conserva su copia en el commit base y Git la historia.
+
+Para añadir una comprobación:
+
+1. Escribirla y verla fallar sin el arreglo que protege.
+2. Añadir una línea a `static-checks.txt` (no necesita Quickshell ni binarios
+   nativos) o a `qml-runtime-checks.txt` (sí los necesita). Si necesita un
+   Hyprland anidado, añadirla a `nested-regressions.py`.
+3. Regenerar el índice: `python3 scripts/verification/feature-contracts-index.py`.
+
+`feature-contracts-index.py --check` corre en CI y falla si el índice está
+desfasado, si un runner nombra una comprobación inexistente, si una
+comprobación no tiene suite ni línea de archivo, si una archivada ya tiene
+suite o si CI ejecuta la misma comprobación dos veces.
+
+## Documentación
+
+`python3 scripts/verification/check-docs.py` corre en CI y falla con enlaces
+internos rotos, anclas inexistentes, rutas de código citadas que no existen y
+documentos generados desfasados (`scripts/features/INDEX.md`,
+[`IPC.md`](IPC.md), [`qml-inventory.md`](architecture/qml-inventory.md)).
+`--report` lista los hallazgos sin fallar. Los documentos de
+[`docs/history/`](history/) solo se comprueban por enlaces hacia la
+documentación vigente.
+
+## Snapshot de Arch Linux
+
+El job QML instala Quickshell y Qt de un día fijo del
+[Arch Linux Archive](https://archive.archlinux.org/) (`ARCH_SNAPSHOT` en
+[`calendar-pomodoro-ci.yml`](../.github/workflows/calendar-pomodoro-ci.yml)).
+Motivo: Arch publica Qt antes de recompilar Quickshell. En ese intervalo
+Quickshell avisa «Quickshell was built against Qt X but the system has updated
+to Qt Y» y las pruebas que exigen un log limpio fallan. No se ocultan ese
+aviso ni se simula la compatibilidad.
+
+Estado al 4 de diciembre de 2026: Arch tiene `qt6-base 6.12.1-1` y
+`quickshell 0.3.2-1`, compilado el 8 de octubre contra Qt 6.12.0. El anclaje
+está en `2026/11/22`. El último día compatible es `2026/11/24`, con los mismos
+`qt6-base 6.12.0-5` y `quickshell 0.3.2-1`; Qt 6.12.1 llegó el 25. Adelantar el
+anclaje a ese día no cambia ninguna versión que importe, así que se mantiene.
+
+Riesgo conocido: en un contenedor sin `xdg-desktop-portal`, Quickshell escribe
+a veces `WARN: Call ... org.freedesktop.portal...` y las pruebas que exigen un
+log sin `WARN` (por ejemplo `test-connectivity-credential-flow.py`) fallan de
+forma intermitente. Pasó y falló con el mismo snapshot en dos ejecuciones
+locales; no depende del día elegido.
+
+**Detección.** El workflow «Arch Qt snapshot probe»
+([`arch-qt-abi-probe.sh`](../scripts/verification/arch-qt-abi-probe.sh)) instala
+cada lunes el snapshot del día anterior, arranca un shell vacío y busca el
+aviso. Deja un `::notice::` cuando el día es compatible y más nuevo que el fijado,
+y un `::warning::` mientras no lo sea. No bloquea nada. Se lanza a mano con
+otro día desde *Actions → Arch Qt snapshot probe → Run workflow*.
+
+**Adelantar el snapshot** cuando la sonda lo indique:
+
+1. Cambiar `ARCH_SNAPSHOT` al día que dio la sonda.
+2. Abrir un pull request: el job QML completo con ese día es la prueba de
+   aceptación. Si falla por otra actualización del snapshot, corregir el
+   código o quedarse en el día anterior; nunca forzar versiones mezcladas.
+
+**Retirar el anclaje** cuando Arch recompile Quickshell tras cada Qt sin
+intervalo durante al menos dos publicaciones de Qt seguidas: borrar la línea
+`printf 'Server=...' > /etc/pacman.d/mirrorlist`, `ARCH_SNAPSHOT` y el comentario
+del job, y cambiar `pacman -Syyuu` por `pacman -Syu`. La sonda se puede
+conservar para detectar el siguiente desfase o borrarse junto con su script.
+
+## Estados de certificación
+
+Los informes y [CONTINUATION.md](CONTINUATION.md) usan estos estados:
+`DONE` (completo y verificado), `DONE_WITH_CONCERNS` (requisitos cumplidos con
+reservas), `IMPLEMENTED_UNVERIFIED`, `PARTIAL`, `BLOCKED`, `NEEDS_CONTEXT` y
+`NOT_READY`. Un estado sube solo con la evidencia que se cita. CI remoto
+cuenta como evidencia del HEAD en el que corrió, no de uno posterior.
