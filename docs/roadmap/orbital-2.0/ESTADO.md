@@ -8,7 +8,7 @@ Estado global: **PARTIAL**. Base existente reutilizada: catálogo Rust (`orbital
 | Búsqueda, filtro por tipo y compatibilidad, carpetas | Hecho antes | `SteamLibrary.qml` |
 | Ordenamiento: biblioteca, título, más recientes, tipo | **Nuevo** (`835d47fa`) | `sortMode`, persistido en `orbital-library-view.json` |
 | Favoritos y colecciones | Hecho antes | supervisor `favorite`, `collection` |
-| Historial de fondos animados (50, el último primero) | **Nuevo** (`835d47fa`) | `Preferences.history`, filtro «Recientes» |
+| Historial de fondos animados (50, el último primero) | **Nuevo** | `orbital-history.json` (fuera de `orbital.json` para que el rollback siga leyéndolo), filtro «Recientes» |
 | Inspector lateral con previsualización animada | Hecho antes | `inspectorOpen`, op `preview` |
 | Configuración por monitor, perfiles, listas y rotación | Hecho antes | `apply`, `profile-*`, `playlist*` |
 | Propiedades por fondo según el motor (bool/slider/combo) | Hecho antes | `--set-property` validado |

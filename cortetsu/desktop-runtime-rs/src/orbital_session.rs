@@ -165,6 +165,10 @@ struct Preferences {
     playlists: BTreeMap<String, Playlist>,
     profiles: BTreeMap<String, BTreeMap<String, Selection>>,
     /// Recently confirmed animated wallpapers, newest first, across monitors.
+    /// Kept in `orbital-history.json`, not here: older generations read
+    /// orbital.json with `deny_unknown_fields`, so a new key would break
+    /// Orbital after `cortetsu rollback`.
+    #[serde(skip)]
     history: Vec<String>,
 }
 impl Default for Preferences {
@@ -926,7 +930,9 @@ impl Session {
             .filter_map(|id| backend(id))
             .map(|b| json!({"id": b.id(), "available": b.available()}))
             .collect();
-        let value = json!({"event": "snapshot", "outputs": outputs, "preferences": self.prefs, "backends": backends});
+        let mut preferences = serde_json::to_value(&self.prefs)?;
+        preferences["history"] = json!(self.prefs.history);
+        let value = json!({"event": "snapshot", "outputs": outputs, "preferences": preferences, "backends": backends});
         let text = serde_json::to_string(&value)?;
         if text != self.last_snapshot {
             common::emit(&value)?;
@@ -1680,7 +1686,25 @@ fn save_preferences(path: &Path, prefs: &Preferences) -> Result<()> {
         return Err(refuse("limit", "Orbital preferences exceed 2 MiB"));
     }
     common::atomic(path, &bytes, 0o600)?;
+    let history = serde_json::to_vec(&prefs.history)?;
+    common::atomic(&history_path(path), &history, 0o600)?;
     Ok(())
+}
+
+fn history_path(preferences: &Path) -> PathBuf {
+    preferences.with_file_name("orbital-history.json")
+}
+
+/// History is a convenience: a missing or damaged file starts empty.
+fn load_history(preferences: &Path) -> Vec<String> {
+    std::fs::read(history_path(preferences))
+        .ok()
+        .and_then(|bytes| serde_json::from_slice::<Vec<String>>(&bytes).ok())
+        .map(|mut h| {
+            h.truncate(HISTORY_LIMIT);
+            h
+        })
+        .unwrap_or_default()
 }
 
 fn read_request(
@@ -1709,8 +1733,8 @@ fn load_preferences(path: &Path) -> Result<Preferences> {
         return Ok(Preferences::default());
     }
     let file = std::fs::File::open(path)?;
-    let prefs: Preferences =
-        serde_json::from_reader(file.take(MAX_PREFERENCES_BYTES)).map_err(|e| {
+    let mut prefs: Preferences = serde_json::from_reader(file.take(MAX_PREFERENCES_BYTES))
+        .map_err(|e| {
             format!(
                 "{} is not valid Orbital preferences ({e}); file preserved",
                 path.display()
@@ -1723,6 +1747,7 @@ fn load_preferences(path: &Path) -> Result<Preferences> {
         )
         .into());
     }
+    prefs.history = load_history(path);
     Ok(prefs)
 }
 
@@ -2105,4 +2130,17 @@ mod tests {
         assert_eq!(h[1], "/w/59");
     }
 
+    #[test]
+    fn history_lives_outside_orbital_json_for_rollback() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("orbital.json");
+        let mut prefs = Preferences::default();
+        push_history(&mut prefs.history, "/w/a");
+        save_preferences(&path, &prefs).unwrap();
+        let raw = std::fs::read_to_string(&path).unwrap();
+        assert!(!raw.contains("history"), "{raw}");
+        assert_eq!(load_preferences(&path).unwrap().history, vec!["/w/a"]);
+        std::fs::write(history_path(&path), b"{broken").unwrap();
+        assert!(load_preferences(&path).unwrap().history.is_empty());
+    }
 }
