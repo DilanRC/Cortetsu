@@ -1,6 +1,6 @@
 # Orbital 2.0: estado frente al encargo (actualizado el 4 de diciembre de 2026, segunda sesión)
 
-Estado global: **PARTIAL** (queda el rediseño integral de la biblioteca local y la QA física con puntero). Base existente reutilizada: catálogo Rust (`orbital.rs`), supervisor de reproducción (`orbital_session.rs`, Almamu `linux-wallpaperengine` en Wayland), biblioteca QML (`SteamLibrary.qml`, `SteamPlayback.qml`). Contratos: [ORBITAL_CONTRATO.md](../cortetsu-3.0/ORBITAL_CONTRATO.md), motores: [ORBITAL_MOTORES.md](../cortetsu-3.0/ORBITAL_MOTORES.md).
+Estado global: **IMPLEMENTED_UNVERIFIED** en lo físico: todos los requisitos implementables están hechos, probados en el arnés e instalados; falta la QA con puntero en la sesión real y una suscripción de punta a punta. Base existente reutilizada: catálogo Rust (`orbital.rs`), supervisor de reproducción (`orbital_session.rs`, Almamu `linux-wallpaperengine` en Wayland), biblioteca QML (`SteamLibrary.qml`, `SteamPlayback.qml`). Contratos: [ORBITAL_CONTRATO.md](../cortetsu-3.0/ORBITAL_CONTRATO.md), motores: [ORBITAL_MOTORES.md](../cortetsu-3.0/ORBITAL_MOTORES.md).
 
 | Requisito | Estado | Dónde |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ Estado global: **PARTIAL** (queda el rediseño integral de la biblioteca local y
 | Catálogo online de Steam Workshop: búsqueda, páginas, orden (tendencia 1/7/30/365 días, valorados, suscritos, nuevos, actualizados), tipo, categoría, solo reproducibles, adulto | **Nuevo** (`05626626`, `a7899294`) | `orbital_workshop.rs`, `WorkshopBrowser.qml` (Orbital › Descubrir) |
 | Suscripción y descarga | **Nuevo**, delegado en el cliente oficial de Steam | «Suscribirse en Steam» abre `steam://url/CommunityFilePage/<id>`; Orbital muestra los bytes que Steam escribió contra el tamaño publicado, detecta la instalación y reescanea la biblioteca. Cancelar = anular la suscripción en Steam (no se simula) |
 | Caché persistente de metadatos y miniaturas del Workshop | **Nuevo** | `$XDG_CACHE_HOME/cortetsu/orbital-workshop`: páginas 30 min (copia caducada si no hay red), miniaturas con tope LRU de 256 MiB. La biblioteca local sigue con la caché de Qt |
-| Rediseño visual | Parcial: Descubrir sigue el lenguaje de la biblioteca (rejilla virtualizada, inspector lateral, estados de carga, error, sin conexión y vacío); la biblioteca local no se rediseñó | — |
+| Rediseño visual inspirado en Wallpaper Engine | **Nuevo** (`86755903`) | Pestañas Instalados/Descubrir, tarjetas con favorito y marca de no reproducible o en pantalla, inspector con vista previa arriba y chips de tipo, origen y veredicto, filtros en bloque. Render en Ink, Washi y Kurogane con `render-orbital-library.py` |
 | Medición antes/después | Hecha para la vista de biblioteca y el proveedor; GPU/VRAM no medidas (el arnés es offscreen) | [RENDIMIENTO.md](RENDIMIENTO.md) |
 
 ## Workshop sin cuenta ni clave

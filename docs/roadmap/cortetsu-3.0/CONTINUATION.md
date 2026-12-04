@@ -12,7 +12,7 @@ Documento para retomar sin historial de conversación. Actualizado el 3 de dicie
 | Rollback | `cortetsu rollback` (revisión anterior `c426fd02`) |
 | Publicación | nada publicado; hace falta autorización expresa de Dilan para `git push` |
 
-## Orbital 2.0, segunda sesión (4-12): `PARTIAL`
+## Orbital 2.0, segunda sesión (4-12): `IMPLEMENTED_UNVERIFIED` (falta QA física)
 
 Estado por requisito: [../orbital-2.0/ESTADO.md](../orbital-2.0/ESTADO.md). Rendimiento: [../orbital-2.0/RENDIMIENTO.md](../orbital-2.0/RENDIMIENTO.md).
 
@@ -21,7 +21,8 @@ Estado por requisito: [../orbital-2.0/ESTADO.md](../orbital-2.0/ESTADO.md). Rend
 - `a7899294`: Orbital › Descubrir; suscripción delegada en el cliente de Steam y seguimiento en disco; `test-wallpaper-manager.py` corregido y en CI.
 - Prueba de red lenta y sin conexión: `test-orbital-workshop-provider.py`.
 - Instalado: generación `20261204-063403-290382-817949080` (tras `fix(orbital)` de texto plano), `cortetsu test` y `verify` PASS, shell reiniciado (una `qs`, `NRestarts=0`, journal limpio, sin red al arrancar).
-- Pendiente: rediseño integral de la biblioteca local, QA física con puntero de Descubrir y una suscripción de punta a punta, GPU/VRAM.
+- `86755903`: rediseño de la biblioteca al estilo Wallpaper Engine; renders en los tres temas. Instalado: generación `20261204-064045-301798-561263654`, `cortetsu test` y `verify` PASS, una `qs`, `NRestarts=0`.
+- Pendiente (físico): Orbital y Descubrir con puntero en la sesión real, una suscripción de punta a punta en el cliente de Steam, GPU/VRAM. Las capturas offscreen no pintan las miniaturas con máscara redondeada.
 
 ## Orbital 2.0, primera sesión (4-12): `PARTIAL`
 
