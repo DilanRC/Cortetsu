@@ -20,6 +20,7 @@ SettingsGroup {
             objectName: "themeIntegration-" + modelData.id
             title: modelData.title
             checked: CortetsuConfig.themeIntegrations[modelData.id] !== false
+            defaultValue: true
             disabled: CortetsuThemes.busy || CortetsuThemes.syncAfterSave
             status: result.status === "error" ? "error" : CortetsuThemes.busy ? "busy" : ""
             statusText: result.status === "error" ? result.detail || "" : ""

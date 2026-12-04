@@ -161,6 +161,7 @@ ColumnLayout {
             title: qsTr("Cortetsu pone el fondo")
             detail: qsTr("Si se apaga, el escritorio queda sin fondo de Cortetsu")
             checked: CortetsuConfig.wallpaperEnabled
+            preference: "wallpaperEnabled"
             onToggled: value => { CortetsuConfig.wallpaperEnabled = value; CortetsuConfig.save(); }
         }
     }

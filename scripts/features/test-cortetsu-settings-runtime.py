@@ -1512,6 +1512,90 @@ ShellRoot {
         [() => CortetsuConfig.saveState === "saved" && HyprWindowStyle.state === "applied"
                 && HyprWindowStyle.applied === HyprWindowStyle.wanted, () => {}]
     ]
+    // Settings 2.0 final: back to default per setting, the Overview page,
+    // per-screen exceptions and the icon theme, end to end.
+    readonly property var perSetting: [
+        [() => CortetsuConfig.loaded, () => { select("indicators"); screenDouble.settings = true; }],
+        [() => !!content && !!page("osdTimeout"), () => {
+            const reset = find(page("osdTimeout"), "resetToDefault");
+            verify(reset && !reset.visible, "no reset mark on an untouched setting");
+            page("osdTimeout").moved(3000);
+            compare(CortetsuConfig.osdTimeoutMs, 3000);
+            verify(reset.visible, "a changed setting shows its reset");
+            CortetsuConfig.useTwelveHourClock = true;
+            reset.clicked();
+            compare(CortetsuConfig.osdTimeoutMs, 1500);
+            verify(CortetsuConfig.useTwelveHourClock, "resetting one setting leaves the others");
+            verify(!reset.visible, "the mark goes once the default is back");
+            select("overview");
+        }],
+        [() => !!page("overview-scope"), () => {
+            page("overview-scope").chosen("monitor");
+            page("overview-previews").chosen("icon");
+            page("overview-maxColumns").moved(2);
+            compare(CortetsuConfig.overview.scope, "monitor");
+            compare(CortetsuConfig.overview.maxColumns, 2);
+            const reset = find(page("overview-previews"), "resetToDefault");
+            verify(reset.visible, "an Overview choice has its own reset");
+            reset.clicked();
+            verify(CortetsuConfig.overview.previews === undefined, "the reset drops the key");
+            compare(CortetsuConfig.overview.scope, "monitor");
+            select("screens");
+        }],
+        [() => !!page("screen-overview.maxColumns"), () => {
+            // The offscreen platform's screen has no name or model; a
+            // monitor as Wayland reports it stands in.
+            const screen = ({ name: "HDMI-A-1", model: "DELL U2720Q", serialNumber: "7XQ" });
+            memo.screen = screen;
+            page("screensSection").connected = [screen];
+            compare(CortetsuConfig.forScreen(screen, "overview.maxColumns"), 2);
+            page("screen-overview.maxColumns").moved(5);
+            page("screen-bottomHub.spacing").chosen("airy");
+            compare(CortetsuConfig.forScreen(screen, "overview.maxColumns"), 5);
+            compare(CortetsuConfig.forScreen(screen, "bottomHub.spacing"), "airy");
+            compare(CortetsuConfig.globalValue("overview.maxColumns"), 2);
+            CortetsuConfig.setOverview("maxColumns", 3);
+            compare(CortetsuConfig.forScreen(screen, "overview.maxColumns"), 5);
+            compare(CortetsuConfig.forScreen(screen, "overview.scope"), "monitor");
+            const inherit = find(page("screen-overview.maxColumns"), "resetToDefault");
+            verify(inherit.visible, "an exception can go back to the general value");
+            inherit.clicked();
+            compare(CortetsuConfig.forScreen(screen, "overview.maxColumns"), 3);
+            // Plugged into another port, the same monitor keeps its exceptions.
+            compare(CortetsuConfig.forScreen({ name: "DP-2", model: "DELL U2720Q", serialNumber: "7XQ" }, "bottomHub.spacing"), "airy");
+            compare(CortetsuConfig.forScreen({ name: "HDMI-A-1", model: "Other", serialNumber: "1" }, "bottomHub.spacing"), "standard");
+            page("screensSection").connected = [];
+            verify(page("screen-DELL U2720Q 7XQ") === null, "picker chips are named by connector");
+            verify(!!find(page("screenPicker"), "screen-absent-DELL U2720Q 7XQ"), "an unplugged screen is still listed with its exceptions");
+            select("icons");
+        }],
+        [() => IconThemes.loaded && IconThemes.themes.length > 0 && !!page("iconTheme-" + IconThemes.themes[0].id), () => {
+            verify(IconThemes.themes.every(t => t.id !== "hicolor"), "hicolor is not offered");
+            verify(IconThemes.themes[0].samples.some(path => path !== null), "a theme brings its own icons for the preview");
+            const target = IconThemes.themes.find(t => t.id !== IconThemes.activeId) ?? IconThemes.themes[0];
+            memo.iconTarget = target.id;
+            CortetsuConfig.setIconTheme(target.id);
+        }],
+        [() => IconThemes.state === "applied" && IconThemes.activeId === memo.iconTarget, () => {
+            compare(CortetsuConfig.iconTheme, memo.iconTarget);
+            page("iconTheme-system").request(); page("iconTheme-system").request();
+            compare(CortetsuConfig.iconTheme, "");
+        }],
+        [() => IconThemes.state === "applied" && IconThemes.activeId !== memo.iconTarget, () => {
+            CortetsuConfig.setIconTheme(memo.iconTarget);
+        }],
+        [() => IconThemes.state === "applied" && IconThemes.activeId === memo.iconTarget
+                && CortetsuConfig.saveState === "saved", () => {}]
+    ]
+    readonly property var perSettingRestore: [
+        [() => CortetsuConfig.loaded && IconThemes.loaded, () => {
+            const screen = ({ name: "DP-1", model: "DELL U2720Q", serialNumber: "7XQ" });
+            compare(CortetsuConfig.overview.maxColumns, 3);
+            compare(CortetsuConfig.forScreen(screen, "bottomHub.spacing"), "airy");
+            compare(CortetsuConfig.forScreen(screen, "overview.maxColumns"), 3);
+            verify(CortetsuConfig.iconTheme.length > 0, "the icon theme choice is kept");
+        }]
+    ]
     readonly property var windowStyleRestore: [
         [() => CortetsuConfig.loaded, () => {
             compare(CortetsuConfig.windows.gapsOut, 0);
@@ -2463,6 +2547,18 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     restored_calls = restored_home / "fixtures/calls.log"
     assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
 
+    output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
+    assert passed(output) == 27, output
+    per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())
+    assert per_saved["overview"] == {"scope": "monitor", "maxColumns": 3}, per_saved["overview"]
+    screen_entries = list(per_saved["screens"].values())
+    assert len(screen_entries) == 1 and screen_entries[0]["overrides"] == {"bottomHub.spacing": "airy"}, per_saved["screens"]
+    assert per_saved["osdTimeoutMs"] == 1500 and per_saved["iconTheme"], per_saved
+    keyfile = (per_home / ".config/glib-2.0/settings/keyfile").read_text()
+    assert f"icon-theme='{per_saved['iconTheme']}'" in keyfile, keyfile
+    restored, _ = run(folder, "shell.qml", "perSettingRestore", preferences=per_saved, label="perSettingRestore")
+    assert passed(restored) == 4, restored
+
     output, audio_home = run(folder, "shell.qml", "audioPreferences", preferences={"schema": 1})
     assert passed(output) == 5, output
     audio_saved = json.loads((audio_home / ".config/cortetsu/preferences.json").read_text())
@@ -2553,7 +2649,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     host = run_host(folder)
     assert not host or "SETTINGS_HOST_PASS 1" in host, host
 
-    assert (reactivity, navigation, states, unwritable, pages) == (48, 58, 74, 3, 211), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (48, 58, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

@@ -534,7 +534,7 @@ Scope {
             readonly property int activeWsId: CortetsuConfig.bar.workspaces.perMonitorWorkspaces
                 ? monitor?.activeWorkspace?.id ?? CortetsuHypr.activeWsId
                 : CortetsuHypr.activeWsId
-            readonly property int workspaceCount: CortetsuConfig.workspacesShown
+            readonly property int workspaceCount: CortetsuConfig.forScreen(win.modelData, "workspacesShown")
             readonly property int workspaceOffset: Math.floor((activeWsId - 1) / workspaceCount) * workspaceCount
             readonly property var occupiedWorkspaceIds: CortetsuHypr.workspaces.values
                 .filter(ws => ws.lastIpcObject?.windows > 0)
@@ -1101,7 +1101,7 @@ Scope {
                 appsVisible: CortetsuConfig.bottomHub.segments.apps
                 trayVisible: CortetsuConfig.bottomHub.segments.tray
                 statusVisible: CortetsuConfig.bottomHub.segments.status
-                spacing: CortetsuConfig.bottomHub.spacing
+                spacing: CortetsuConfig.forScreen(win.modelData, "bottomHub.spacing")
                 order: CortetsuConfig.bottomHub.order
 
                 volumeIcon: win.volumeIcon

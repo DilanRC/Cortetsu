@@ -1,0 +1,208 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import QtQuick.Layouts
+import "../../../components"
+import "../../../theme"
+import "../.."
+import "../controls"
+import "../../ScreenPrefs.js" as ScreenPrefs
+import "../../OverviewStyle.js" as OverviewStyle
+
+// Per-screen exceptions to the general settings. A setting without an
+// exception follows the general value, and changes when it changes. Screens
+// are recognised by model and serial number: plugged back in, on any port,
+// they find their exceptions again.
+ColumnLayout {
+    id: root
+    objectName: "screensSection"
+    required property var context
+    spacing: CortetsuDesign.spacingSection
+
+    // The screens plugged in now (a test may hand in its own).
+    property var connected: CortetsuScreens.screens
+    readonly property var connectedKeys: connected.map(screen => ScreenPrefs.keyFor(screen))
+    // Remembered screens that are not plugged in now.
+    readonly property var absentKeys: Object.keys(CortetsuConfig.screens).filter(key => !connectedKeys.includes(key))
+    property string selectedKey: ""
+    readonly property string currentKey: connectedKeys.includes(selectedKey) || absentKeys.includes(selectedKey)
+        ? selectedKey : (connectedKeys[0] ?? "")
+    readonly property var screen: connected[connectedKeys.indexOf(currentKey)] ?? null
+    readonly property var entry: CortetsuConfig.screens[currentKey] ?? null
+    readonly property int exceptionCount: Object.keys(entry?.overrides ?? {}).length
+
+    function own(path: string): var {
+        return entry?.overrides?.[path];
+    }
+    function shown(path: string): var {
+        const value = root.own(path);
+        return value !== undefined ? value : CortetsuConfig.globalValue(path);
+    }
+    function set(path: string, value: var): void {
+        if (root.screen)
+            CortetsuConfig.setScreenOverride(root.screen, path, value);
+    }
+    function inherit(path: string): void {
+        CortetsuConfig.clearScreenOverride(root.currentKey, path);
+    }
+    function describe(path: string, value: var): string {
+        const labels = {
+            compact: qsTr("Compactas"), standard: qsTr("Normales"), large: qsTr("Grandes"),
+            live: qsTr("En vivo"), snapshot: qsTr("Captura al abrir"), icon: qsTr("Solo icono"),
+            all: qsTr("Todas"), monitor: qsTr("Las de esta pantalla"), workspace: qsTr("Las del escritorio activo"),
+            airy: qsTr("Amplia")
+        };
+        if (path === "bottomHub.spacing" && value === "compact") return qsTr("Compacta");
+        if (path === "bottomHub.spacing" && value === "standard") return qsTr("Normal");
+        return labels[value] ?? String(value);
+    }
+    function titleOf(path: string): string {
+        return ({
+            "overview.maxColumns": qsTr("Columnas del Overview"), "overview.cardSize": qsTr("Tamaño de las tarjetas"),
+            "overview.scope": qsTr("Ventanas que lista el Overview"), "overview.previews": qsTr("Vista previa del Overview"),
+            "bottomHub.spacing": qsTr("Separación entre islas del Hub"), workspacesShown: qsTr("Espacios visibles")
+        })[path] ?? path;
+    }
+    function rowDetail(path: string): string {
+        return root.own(path) !== undefined
+            ? qsTr("Propio de esta pantalla · general: %1").arg(root.describe(path, CortetsuConfig.globalValue(path)))
+            : qsTr("Sigue el valor general");
+    }
+    function inheritHint(path: string): string {
+        return qsTr("Seguir el valor general (%1)").arg(root.describe(path, CortetsuConfig.globalValue(path)));
+    }
+
+    SettingsGroup {
+        title: qsTr("Pantalla")
+        icon: "monitor"
+        detail: qsTr("Se reconoce por modelo y número de serie: al reconectarla, en cualquier puerto, recupera sus excepciones")
+
+        SettingChoiceChips {
+            objectName: "screenPicker"
+            options: root.connected.map((screen, i) => ({
+                value: root.connectedKeys[i],
+                label: screen.model ? `${screen.name} · ${screen.model}` : (screen.name || qsTr("Pantalla %1").arg(i + 1)),
+                icon: "monitor",
+                name: `screen-${screen.name}`
+            })).concat(root.absentKeys.map(key => ({
+                value: key,
+                label: qsTr("%1 (desconectada)").arg(CortetsuConfig.screens[key].label || key),
+                icon: "desktop_access_disabled",
+                name: `screen-absent-${key}`
+            })))
+            current: root.currentKey
+            onChosen: value => root.selectedKey = value
+        }
+    }
+
+    SettingsGroup {
+        visible: root.screen !== null
+        title: qsTr("Overview en esta pantalla")
+        icon: "grid_view"
+        detail: root.exceptionCount === 0
+            ? qsTr("Sin excepciones: usa los valores generales de Interfaz › Overview y de Hub")
+            : qsTr("%n ajuste(s) propio(s); el botón de cada uno vuelve al valor general", "", root.exceptionCount)
+
+        SettingSliderRow {
+            objectName: "screen-overview.maxColumns"
+            title: qsTr("Columnas como máximo")
+            from: OverviewStyle.LIMITS.maxColumns[0]
+            to: OverviewStyle.LIMITS.maxColumns[1]
+            step: 1
+            value: root.shown("overview.maxColumns")
+            valueText: root.own("overview.maxColumns") !== undefined ? String(Math.round(value)) : qsTr("%1 · general").arg(Math.round(value))
+            overridden: root.own("overview.maxColumns") !== undefined
+            resetHint: root.inheritHint("overview.maxColumns")
+            resetAction: () => root.inherit("overview.maxColumns")
+            onMoved: next => root.set("overview.maxColumns", Math.round(next))
+        }
+
+        Repeater {
+            model: [
+                { path: "overview.cardSize", title: qsTr("Tamaño de las tarjetas"), values: OverviewStyle.CHOICES.cardSize },
+                { path: "overview.scope", title: qsTr("Ventanas que lista"), values: OverviewStyle.CHOICES.scope },
+                { path: "overview.previews", title: qsTr("Vista previa"), values: OverviewStyle.CHOICES.previews }
+            ]
+            SettingChoiceChips {
+                required property var modelData
+                objectName: "screen-" + modelData.path
+                title: modelData.title
+                detail: root.rowDetail(modelData.path)
+                options: modelData.values.map(value => ({ value, label: root.describe(modelData.path, value), name: `screen-${modelData.path}-${value}` }))
+                current: root.shown(modelData.path)
+                overridden: root.own(modelData.path) !== undefined
+                resetHint: root.inheritHint(modelData.path)
+                resetAction: () => root.inherit(modelData.path)
+                onChosen: value => root.set(modelData.path, value)
+            }
+        }
+    }
+
+    SettingsGroup {
+        visible: root.screen !== null
+        title: qsTr("Hub en esta pantalla")
+        icon: "dock_to_bottom"
+
+        SettingChoiceChips {
+            objectName: "screen-bottomHub.spacing"
+            title: qsTr("Separación entre islas")
+            detail: root.rowDetail("bottomHub.spacing")
+            options: ["compact", "standard", "airy"].map(value => ({ value, label: root.describe("bottomHub.spacing", value), name: `screen-hubSpacing-${value}` }))
+            current: root.shown("bottomHub.spacing")
+            overridden: root.own("bottomHub.spacing") !== undefined
+            resetHint: root.inheritHint("bottomHub.spacing")
+            resetAction: () => root.inherit("bottomHub.spacing")
+            onChosen: value => root.set("bottomHub.spacing", value)
+        }
+
+        SettingSliderRow {
+            objectName: "screen-workspacesShown"
+            title: qsTr("Espacios visibles")
+            from: 1
+            to: 10
+            step: 1
+            value: root.shown("workspacesShown")
+            valueText: root.own("workspacesShown") !== undefined ? String(Math.round(value)) : qsTr("%1 · general").arg(Math.round(value))
+            overridden: root.own("workspacesShown") !== undefined
+            resetHint: root.inheritHint("workspacesShown")
+            resetAction: () => root.inherit("workspacesShown")
+            onMoved: next => root.set("workspacesShown", Math.round(next))
+        }
+    }
+
+    SettingsGroup {
+        visible: root.screen === null && root.entry !== null
+        title: qsTr("Excepciones guardadas")
+        icon: "desktop_access_disabled"
+        detail: qsTr("Esta pantalla no está conectada; sus excepciones vuelven a aplicarse al conectarla")
+
+        Repeater {
+            model: Object.keys(root.entry?.overrides ?? {})
+            SettingValueRow {
+                required property string modelData
+                title: root.titleOf(modelData)
+                value: root.describe(modelData, root.entry?.overrides?.[modelData])
+            }
+        }
+    }
+
+    SettingsGroup {
+        visible: root.entry !== null
+        title: qsTr("Olvidar")
+        icon: "delete_sweep"
+
+        SettingActionRow {
+            objectName: "screen-forget"
+            title: qsTr("Quitar todas las excepciones de esta pantalla")
+            detail: qsTr("Vuelve a usar los valores generales en todo")
+            actionLabel: qsTr("Quitar")
+            actionIcon: "restart_alt"
+            danger: true
+            confirm: true
+            onActivated: {
+                CortetsuConfig.forgetScreen(root.currentKey);
+                root.selectedKey = "";
+            }
+        }
+    }
+}

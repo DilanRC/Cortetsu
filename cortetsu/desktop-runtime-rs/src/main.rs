@@ -2,6 +2,7 @@ mod agents;
 mod calendar;
 mod common;
 mod connectivity;
+mod icon_theme;
 mod lyrics;
 mod orbital;
 mod orbital_session;

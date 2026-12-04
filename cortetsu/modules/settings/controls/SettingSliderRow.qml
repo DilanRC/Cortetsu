@@ -2,9 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import "../.."
 import "../../../components"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
+import "PreferenceDefault.js" as PreferenceDefault
 
 // A value on a scale. The figure has a reserved width so the row does not
 // shift while it changes.
@@ -24,6 +26,16 @@ Item {
     // button, so silencing it never leaves the row with no way back.
     property bool mutable: false
     property bool muted: false
+    // Back to default, as in SettingRow.
+    property string preference: ""
+    property var defaultValue: preference.length > 0 ? CortetsuConfig.defaultOf(preference) : undefined
+    property string defaultText: ""
+    property alias overridden: resetButton.overridden
+    // Replaces "move to defaultValue" when going back means something else
+    // (dropping a theme override).
+    property alias resetAction: resetButton.action
+    property alias resetHint: resetButton.hint
+    readonly property alias modified: resetButton.modified
     signal moved(real value)
     signal muteToggled()
 
@@ -56,6 +68,16 @@ Item {
                 text: root.title
                 textSize: CortetsuTypography.bodyLargePx
                 elide: Text.ElideRight
+            }
+
+            ResetButton {
+                id: resetButton
+                defaultValue: root.defaultValue
+                currentValue: root.value
+                settingTitle: root.title
+                defaultText: root.defaultText.length > 0 ? root.defaultText : PreferenceDefault.describe(root.defaultValue)
+                enabled: !root.disabled
+                onReset: value => root.moved(value)
             }
 
             CortetsuButton {

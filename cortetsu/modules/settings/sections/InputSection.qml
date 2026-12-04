@@ -30,6 +30,7 @@ ColumnLayout {
             title: qsTr("Navegación estilo Vim")
             detail: qsTr("Ctrl con h, j, k y l mueve la selección del lanzador")
             checked: CortetsuConfig.vimKeybinds
+            preference: "vimKeybinds"
             onToggled: value => { CortetsuConfig.vimKeybinds = value; CortetsuConfig.save(); }
         }
     }

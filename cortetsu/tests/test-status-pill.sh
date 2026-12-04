@@ -17,12 +17,14 @@ for state in recordingActive dndActive idleInhibited; do
     require "property bool $state: false" "$component"
 done
 
-require "width: hasStatus ? pill.implicitWidth : 0" "$component"
-require "visible: hasStatus || width > 0" "$component"
+require "property real along: hasStatus ? (vertical ? pill.implicitHeight : pill.implicitWidth) : 0" "$component"
+require "visible: hasStatus || along > 0" "$component"
+require "property bool microphoneActive" "$component"
 require 'tooltip: qsTr("Grabación de pantalla activa")' "$component"
 require 'tooltip: qsTr("Reposo suspendido")' "$component"
 require "text: item.tooltip" "$component"
 require "recordingActive: CortetsuRecorder.running" "$hub"
+require "microphoneActive: root.microphoneActive" "$segment"
 require "dndActive: CortetsuNotifications.dnd" "$hub"
 require "idleInhibited: CortetsuIdleInhibitor.enabled" "$hub"
 require "StatusPill {" "$segment"

@@ -18,7 +18,65 @@ const KEYS: &[&str] = &[
     "borderThickness",
     "motionScale",
     "windows",
+    "iconTheme",
+    "overview",
+    "screens",
 ];
+
+// Overview keys (cortetsu/modules/OverviewStyle.js) and the screen paths a
+// monitor may override (ScreenPrefs.js). As with windows, ranges are the
+// shell's job; an import checks names and value types.
+const OVERVIEW_KEYS: &[&str] = &[
+    "maxColumns",
+    "cardGap",
+    "cardSize",
+    "sort",
+    "scope",
+    "previews",
+    "hoverLift",
+];
+const SCREEN_PATHS: &[&str] = &[
+    "overview.maxColumns",
+    "overview.cardSize",
+    "overview.previews",
+    "overview.scope",
+    "bottomHub.spacing",
+    "workspacesShown",
+];
+
+fn scalar(v: &Value) -> bool {
+    v.is_boolean() || v.is_string() || v.as_f64().is_some_and(f64::is_finite)
+}
+
+fn valid_overview(value: &Value) -> bool {
+    value.as_object().is_some_and(|m| {
+        m.iter()
+            .all(|(k, v)| OVERVIEW_KEYS.contains(&k.as_str()) && scalar(v))
+    })
+}
+
+fn valid_screens(value: &Value) -> bool {
+    value.as_object().is_some_and(|m| {
+        m.len() <= 32
+            && m.iter().all(|(key, entry)| {
+                !key.is_empty()
+                    && key.len() <= 200
+                    && entry["overrides"].as_object().is_some_and(|o| {
+                        o.iter()
+                            .all(|(p, v)| SCREEN_PATHS.contains(&p.as_str()) && scalar(v))
+                    })
+            })
+    })
+}
+
+fn valid_icon_theme(value: &Value) -> bool {
+    value.as_str().is_some_and(|s| {
+        s.len() <= 128
+            && !s.starts_with('.')
+            && s.bytes()
+                .all(|c| c.is_ascii_alphanumeric() || b"-_+.@".contains(&c))
+    })
+}
 
 // Window look keys (cortetsu/modules/WindowStyle.js). Their ranges are
 // enforced where they are used: the shell sanitises them on load and
@@ -53,7 +111,9 @@ pub fn run(args: &[String]) -> Result<i32> {
         return restore_last();
     }
     let [action, filename] = args else {
-        return Err("usage: profile export|import /absolute/file.json | profile restore-last".into());
+        return Err(
+            "usage: profile export|import /absolute/file.json | profile restore-last".into(),
+        );
     };
     let file = Path::new(filename);
     if !file.is_absolute() || file.is_symlink() {
@@ -167,6 +227,9 @@ pub fn run(args: &[String]) -> Result<i32> {
                         "borderThickness" => value.as_i64().is_some_and(|n| (0..=20).contains(&n)),
                         "motionScale" => value.as_f64().is_some_and(|n| (0.5..=2.0).contains(&n)),
                         "windows" => valid_windows(value),
+                        "overview" => valid_overview(value),
+                        "screens" => valid_screens(value),
+                        "iconTheme" => valid_icon_theme(value),
                         _ => value.is_boolean(),
                     };
                     if !valid {

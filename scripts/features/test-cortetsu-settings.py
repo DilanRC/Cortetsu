@@ -66,7 +66,9 @@ for text in sources.values():
     written.update(re.findall(r"CortetsuConfig\.((?:[a-z][A-Za-z]*\.)*[a-z][A-Za-z]*) = ", text))
 # The display filter is applied by its own service, which the search above reads.
 assert len(written) >= 30, sorted(written)
-unread = sorted(key for key in written if not any(f"CortetsuConfig.{key}" in text for text in readers.values()))
+# A key a screen may override is read through CortetsuConfig.forScreen.
+unread = sorted(key for key in written if not any(f"CortetsuConfig.{key}" in text or f'CortetsuConfig.forScreen(' in text and f'"{key}")' in text
+                                                  for text in readers.values()))
 native_preferences = {"screenSnipSavePath": (ROOT / "cortetsu/desktop-runtime-rs/src/utilities.rs").read_text(encoding="utf-8")}
 for key, text in native_preferences.items():
     assert f'"{key}"' in text, f"Native preference {key} has no runtime reader"
@@ -111,7 +113,7 @@ assert '"SUPER + I",\n    hl.dsp.global("cortetsu:utilities")' not in user_hypr
 assert 'name: "settings"' in shortcuts
 
 bottom_hub = (SHELL / "modules/BottomHub.qml").read_text(encoding="utf-8")
-assert "readonly property int workspaceCount: CortetsuConfig.workspacesShown" in bottom_hub
+assert 'readonly property int workspaceCount: CortetsuConfig.forScreen(win.modelData, "workspacesShown")' in bottom_hub
 assert "workspaceDisplayType: CortetsuConfig.bar.workspaces.displayType" in bottom_hub
 hardware_telemetry = (SHELL / "modules/hardware/HardwareTelemetry.qml").read_text(encoding="utf-8")
 assert "intervalMs: CortetsuConfig.dashboardResourceUpdateInterval" in hardware_telemetry

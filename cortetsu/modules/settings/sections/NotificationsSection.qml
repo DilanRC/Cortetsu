@@ -33,6 +33,7 @@ ColumnLayout {
             title: qsTr("Ocultar en pantalla completa")
             detail: qsTr("No mostrar avisos sobre una ventana a pantalla completa")
             checked: CortetsuConfig.suppressNotificationsInFullscreen
+            preference: "suppressNotificationsInFullscreen"
             onToggled: value => { CortetsuConfig.suppressNotificationsInFullscreen = value; CortetsuConfig.save(); }
         }
     }
@@ -50,6 +51,7 @@ ColumnLayout {
             to: Math.max(60, Math.ceil(CortetsuConfig.notificationDefaultExpireTimeout / 1000) + 300)
             step: 1
             value: CortetsuConfig.notificationDefaultExpireTimeout / 1000
+            defaultValue: CortetsuConfig.defaultOf("notificationDefaultExpireTimeout") / 1000
             valueText: value === 0 ? qsTr("Hasta cerrar manualmente") : qsTr("%1 s").arg(value)
             onMoved: next => { CortetsuConfig.notificationDefaultExpireTimeout = Math.round(next * 1000); CortetsuConfig.save(); }
         }
@@ -63,6 +65,7 @@ ColumnLayout {
             title: qsTr("Avisar del modo de juego")
             detail: qsTr("Un aviso breve al entrar o salir del modo de juego")
             checked: CortetsuConfig.toastGameModeChanged
+            preference: "toastGameModeChanged"
             onToggled: value => { CortetsuConfig.toastGameModeChanged = value; CortetsuConfig.save(); }
         }
 
@@ -71,6 +74,7 @@ ColumnLayout {
             title: qsTr("Avisar de Bloq Mayús")
             detail: qsTr("Un aviso breve al activar o desactivar Bloq Mayús")
             checked: CortetsuConfig.toastCapsLockChanged
+            preference: "toastCapsLockChanged"
             onToggled: value => { CortetsuConfig.toastCapsLockChanged = value; CortetsuConfig.save(); }
         }
 
@@ -79,6 +83,7 @@ ColumnLayout {
             title: qsTr("Avisar de Bloq Num")
             detail: qsTr("Un aviso breve al activar o desactivar Bloq Num")
             checked: CortetsuConfig.toastNumLockChanged
+            preference: "toastNumLockChanged"
             onToggled: value => { CortetsuConfig.toastNumLockChanged = value; CortetsuConfig.save(); }
         }
 
@@ -87,6 +92,7 @@ ColumnLayout {
             title: qsTr("Avisar del cambio de distribución")
             detail: qsTr("Un aviso breve al cambiar la distribución del teclado")
             checked: CortetsuConfig.toastKbLayoutChanged
+            preference: "toastKbLayoutChanged"
             onToggled: value => { CortetsuConfig.toastKbLayoutChanged = value; CortetsuConfig.save(); }
         }
 
@@ -95,6 +101,7 @@ ColumnLayout {
             title: qsTr("Avisar de No molestar")
             detail: qsTr("Un aviso breve al activar o desactivar No molestar")
             checked: CortetsuConfig.toastDndChanged
+            preference: "toastDndChanged"
             onToggled: value => { CortetsuConfig.toastDndChanged = value; CortetsuConfig.save(); }
         }
 
@@ -103,6 +110,7 @@ ColumnLayout {
             title: qsTr("Avisar de la pista en reproducción")
             detail: qsTr("Un aviso al cambiar de pista o de reproductor")
             checked: CortetsuConfig.toastNowPlaying
+            preference: "toastNowPlaying"
             onToggled: value => { CortetsuConfig.toastNowPlaying = value; CortetsuConfig.save(); }
         }
 
@@ -111,6 +119,7 @@ ColumnLayout {
             title: qsTr("Abrir avisos expandidos")
             detail: qsTr("Mostrar el cuerpo completo de cada aviso al llegar")
             checked: CortetsuConfig.notificationOpenExpanded
+            preference: "notificationOpenExpanded"
             onToggled: value => { CortetsuConfig.notificationOpenExpanded = value; CortetsuConfig.save(); }
         }
     }

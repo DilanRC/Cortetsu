@@ -16,6 +16,7 @@ SettingsGroup {
         to: 5000
         step: 100
         value: CortetsuConfig.osdTimeoutMs
+        preference: "osdTimeoutMs"
         valueText: qsTr("%1 s").arg((value / 1000).toFixed(1))
         onMoved: next => { CortetsuConfig.osdTimeoutMs = Math.round(next); }
     }

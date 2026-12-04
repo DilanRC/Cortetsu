@@ -16,6 +16,9 @@ Item {
     required property ShellScreen screen
     required property bool selected
     required property bool overviewVisible
+    // live | snapshot | icon (OverviewStyle.js)
+    property string previewMode: "snapshot"
+    property bool hoverLift: true
 
     signal activate(var client)
     signal closeRequested(var client)
@@ -77,7 +80,7 @@ Item {
     implicitHeight: previewHeight + 60
 
     opacity: pointer.drag.active ? 0.55 : 1
-    property real visualScale: selected ? 1.018 : pointer.containsMouse ? 1.008 : 1
+    property real visualScale: !hoverLift ? 1 : selected ? 1.018 : pointer.containsMouse ? 1.008 : 1
     // Keep the card's grid cell, drag source and pointer target stable. The
     // depth cue is applied to painted layers below instead of the root item.
     scale: 1
@@ -165,7 +168,8 @@ Item {
             smooth: true
             mipmap: true
 
-            opacity: 0.22
+            // Without a capture the icon is the preview.
+            opacity: root.previewMode === "icon" ? 0.9 : 0.22
         }
 
         Rectangle {
@@ -210,10 +214,12 @@ Item {
         ScreencopyView {
             anchors.centerIn: parent
 
+            visible: root.previewMode !== "icon"
             captureSource:
-                root.overviewVisible ? (root.client?.wayland ?? null) : null // qmllint disable unresolved-type
+                root.overviewVisible && root.previewMode !== "icon" ? (root.client?.wayland ?? null) : null // qmllint disable unresolved-type
 
-            live: false
+            // A moving copy costs a capture per frame for every card.
+            live: root.previewMode === "live"
 
             constraintSize.width:
                 Math.min(

@@ -36,6 +36,7 @@ SettingsGroup {
         title: qsTr("Superficies transparentes")
         detail: qsTr("Paneles y tarjetas dejan ver el fondo")
         checked: CortetsuConfig.transparencyEnabled
+        preference: "transparencyEnabled"
         onToggled: value => { CortetsuConfig.transparencyEnabled = value; CortetsuConfig.save(); }
     }
 }

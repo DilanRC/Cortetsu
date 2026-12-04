@@ -340,7 +340,11 @@ fn visual_profile_carries_window_look_and_last_import_can_be_undone() {
     let mut later = prefs.clone();
     later["terminalCommand"] = json!(["later"]);
     fs::write(&config, serde_json::to_vec(&later).unwrap()).unwrap();
-    let undone = payload(command(&home, "cortetsu-scheme", &["profile", "restore-last"]));
+    let undone = payload(command(
+        &home,
+        "cortetsu-scheme",
+        &["profile", "restore-last"],
+    ));
     assert_eq!(undone["committed"], true);
     let prefs: Value = serde_json::from_slice(&fs::read(&config).unwrap()).unwrap();
     assert_eq!(prefs["motionScale"], 0.5);
@@ -529,4 +533,79 @@ fn qtengine_updates_only_its_palette_and_restores_it() {
         serde_json::from_slice::<Value>(&fs::read(&path).unwrap()).unwrap(),
         original
     );
+}
+
+#[test]
+fn visual_profile_carries_overview_icons_and_screens_and_old_profiles_keep_them() {
+    let home = TempDir::new().unwrap();
+    payload(command(&home, "cortetsu-scheme", &["theme", "ink"]));
+    let config = home.path().join("config/cortetsu/preferences.json");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+    let screens = json!({"DELL U2720Q 7XQ": {"label": "DELL U2720Q", "name": "HDMI-A-1",
+        "overrides": {"overview.maxColumns": 2, "bottomHub.spacing": "airy"}}});
+    fs::write(
+        &config,
+        serde_json::to_vec(&json!({"themeId": "ink", "iconTheme": "Papirus-Dark",
+            "overview": {"sort": "recent", "previews": "live"}, "screens": screens}))
+        .unwrap(),
+    )
+    .unwrap();
+    let profile = home.path().join("visual.json");
+    payload(command(
+        &home,
+        "cortetsu-scheme",
+        &["profile", "export", profile.to_str().unwrap()],
+    ));
+    let exported: Value = serde_json::from_slice(&fs::read(&profile).unwrap()).unwrap();
+    assert_eq!(exported["preferences"]["iconTheme"], "Papirus-Dark");
+    assert_eq!(exported["preferences"]["overview"]["sort"], "recent");
+    assert_eq!(exported["preferences"]["screens"], screens);
+
+    // A profile written before these keys existed leaves them as they are.
+    let mut old = exported.clone();
+    for key in ["iconTheme", "overview", "screens"] {
+        old["preferences"].as_object_mut().unwrap().remove(key);
+    }
+    fs::write(&profile, serde_json::to_vec(&old).unwrap()).unwrap();
+    fs::write(
+        &config,
+        serde_json::to_vec(&json!({"themeId": "ink", "iconTheme": "breeze",
+            "overview": {"scope": "monitor"}, "screens": {}}))
+        .unwrap(),
+    )
+    .unwrap();
+    payload(command(
+        &home,
+        "cortetsu-scheme",
+        &["profile", "import", profile.to_str().unwrap()],
+    ));
+    let prefs: Value = serde_json::from_slice(&fs::read(&config).unwrap()).unwrap();
+    assert_eq!(prefs["iconTheme"], "breeze");
+    assert_eq!(prefs["overview"], json!({"scope": "monitor"}));
+
+    for (key, bad) in [
+        ("iconTheme", json!("../../etc")),
+        ("overview", json!({"columns": 3})),
+        ("screens", json!({"X": {"overrides": {"themeId": "washi"}}})),
+        (
+            "screens",
+            json!({"X": {"overrides": {"workspacesShown": [1]}}}),
+        ),
+    ] {
+        let mut wrong = exported.clone();
+        wrong["preferences"][key] = bad;
+        fs::write(&profile, serde_json::to_vec(&wrong).unwrap()).unwrap();
+        assert!(
+            !command(
+                &home,
+                "cortetsu-scheme",
+                &["profile", "import", profile.to_str().unwrap()]
+            )
+            .output()
+            .unwrap()
+            .status
+            .success(),
+            "{key} accepted"
+        );
+    }
 }

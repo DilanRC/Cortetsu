@@ -304,6 +304,7 @@ ColumnLayout {
             title: qsTr("Limitar aumentos bruscos")
             detail: qsTr("Limita cada aumento solicitado desde Cortetsu; no controla otras aplicaciones")
             checked: CortetsuConfig.audioProtectionEnabled
+            preference: "audioProtectionEnabled"
             onToggled: enabled => { CortetsuConfig.audioProtectionEnabled = enabled; }
         }
         SettingSliderRow {
@@ -313,6 +314,7 @@ ColumnLayout {
             to: 100
             step: 1
             value: Math.round(CortetsuConfig.audioMaxIncrease * 100)
+            defaultValue: Math.round(CortetsuConfig.defaultOf("audioMaxIncrease") * 100)
             valueText: qsTr("%1 %").arg(Math.round(value))
             disabled: !CortetsuConfig.audioProtectionEnabled
             onMoved: next => { CortetsuConfig.audioMaxIncrease = next / 100; }
@@ -324,6 +326,7 @@ ColumnLayout {
             to: 200
             step: 5
             value: Math.round(CortetsuConfig.maxVolume * 100)
+            defaultValue: Math.round(CortetsuConfig.defaultOf("maxVolume") * 100)
             valueText: qsTr("%1 %").arg(Math.round(value))
             onMoved: next => { CortetsuConfig.maxVolume = next / 100; CortetsuConfig.save(); }
         }
@@ -334,6 +337,7 @@ ColumnLayout {
             to: 100
             step: 1
             value: Math.round(CortetsuConfig.audioIncrement * 100)
+            defaultValue: Math.round(CortetsuConfig.defaultOf("audioIncrement") * 100)
             valueText: qsTr("%1 %").arg(Math.round(value))
             onMoved: next => { CortetsuConfig.audioIncrement = next / 100; CortetsuConfig.save(); }
         }

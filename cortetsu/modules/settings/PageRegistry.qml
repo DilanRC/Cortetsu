@@ -22,6 +22,7 @@ QtObject {
             home: home, about: about,
             display: display, sound: sound, power: power, shortcuts: shortcuts, capture: capture,
             bluetooth: bluetooth, input: input, wifi: wifi,
+            screens: screens, icons: icons, overview: overview,
             themes: themes, colors: colors, windows: windows, background: background, widgets: widgets, bottomhub: bottomhub, panels: panels,
             launcher: launcher, notifications: notifications, indicators: indicators,
             automation: automation, weather: weather, motion: motion,
@@ -98,6 +99,22 @@ QtObject {
         SettingsPage {
             kind: "wide"
             SchemeSection { context: root.context }
+        }
+    }
+    readonly property Component screens: Component {
+        SettingsPage {
+            ScreensSection { context: root.context }
+        }
+    }
+    readonly property Component icons: Component {
+        SettingsPage {
+            kind: "wide"
+            IconThemeSection {}
+        }
+    }
+    readonly property Component overview: Component {
+        SettingsPage {
+            OverviewSection { context: root.context }
         }
     }
     readonly property Component windows: Component {

@@ -56,6 +56,7 @@ ColumnLayout {
             to: 100
             step: 5
             value: CortetsuConfig.batteryLowWarningPercent
+            preference: "batteryLowWarningPercent"
             onMoved: value => {
                 CortetsuConfig.batteryLowWarningPercent = Math.round(value / 5) * 5;
                 CortetsuConfig.save();
@@ -141,6 +142,7 @@ ColumnLayout {
             title: qsTr("Suspender por inactividad solo con batería")
             detail: qsTr("Nunca con una pantalla externa conectada")
             checked: CortetsuConfig.idleSuspendOnBatteryOnly
+            preference: "idleSuspendOnBatteryOnly"
             onToggled: value => { CortetsuConfig.idleSuspendOnBatteryOnly = value; CortetsuConfig.save(); }
         }
 
@@ -148,6 +150,7 @@ ColumnLayout {
             title: qsTr("Bloquear antes de suspender")
             detail: qsTr("Pedir la contraseña al volver de la suspensión")
             checked: CortetsuConfig.idleLockBeforeSleep
+            preference: "idleLockBeforeSleep"
             onToggled: value => { CortetsuConfig.idleLockBeforeSleep = value; CortetsuConfig.save(); }
         }
     }
@@ -162,6 +165,7 @@ ColumnLayout {
             title: qsTr("Evitar reposo en pantalla completa")
             detail: qsTr("No apaga la pantalla ni suspende; el bloqueo sigue activo")
             checked: CortetsuConfig.idleInhibitWhenFullscreen
+            preference: "idleInhibitWhenFullscreen"
             onToggled: value => { CortetsuConfig.idleInhibitWhenFullscreen = value; CortetsuConfig.save(); }
         }
 
@@ -169,6 +173,7 @@ ColumnLayout {
             title: qsTr("Evitar reposo durante el audio")
             detail: qsTr("No apaga la pantalla ni suspende mientras algo suena; el bloqueo sigue activo")
             checked: CortetsuConfig.idleInhibitWhenAudio
+            preference: "idleInhibitWhenAudio"
             onToggled: value => { CortetsuConfig.idleInhibitWhenAudio = value; CortetsuConfig.save(); }
         }
 
@@ -176,6 +181,7 @@ ColumnLayout {
             title: qsTr("Evitar reposo mientras carga")
             detail: qsTr("No apaga la pantalla ni suspende enchufado; el bloqueo sigue activo")
             checked: CortetsuConfig.idleInhibitWhenCharging
+            preference: "idleInhibitWhenCharging"
             onToggled: value => { CortetsuConfig.idleInhibitWhenCharging = value; CortetsuConfig.save(); }
         }
     }

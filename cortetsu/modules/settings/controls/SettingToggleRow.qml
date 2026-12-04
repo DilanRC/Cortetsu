@@ -13,6 +13,11 @@ SettingRow {
     signal toggled(bool checked)
 
     interactive: true
+    resetCurrent: root.checked
+    onResetRequested: value => {
+        if (!root.disabled && root.checked !== value)
+            root.toggled(value);
+    }
     // Qt will not drop the flag from the item that holds the focus.
     activeFocusOnTab: !disabled || activeFocus
     enabled: !disabled

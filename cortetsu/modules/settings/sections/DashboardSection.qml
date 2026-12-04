@@ -39,6 +39,7 @@ SettingsColumns {
             title: qsTr("Abrir al acercar el puntero")
             detail: qsTr("Llevar el puntero al borde superior muestra el panel")
             checked: CortetsuConfig.dashboard.showOnHover
+            preference: "dashboard.showOnHover"
             disabled: !CortetsuConfig.dashboard.enabled
             onToggled: value => { CortetsuConfig.dashboard.showOnHover = value; CortetsuConfig.save(); }
         }
@@ -54,6 +55,7 @@ SettingsColumns {
             title: qsTr("Panel de avisos")
             detail: qsTr("El panel lateral con las notificaciones y su historial")
             checked: CortetsuConfig.sidebar.enabled
+            preference: "sidebar.enabled"
             onToggled: value => { CortetsuConfig.sidebar.enabled = value; CortetsuConfig.save(); }
         }
 
@@ -62,6 +64,7 @@ SettingsColumns {
             title: qsTr("Abrir avisos al acercar el puntero")
             detail: qsTr("Llevar el puntero al borde muestra el panel de avisos")
             checked: CortetsuConfig.sidebar.showOnHover
+            preference: "sidebar.showOnHover"
             disabled: !CortetsuConfig.sidebar.enabled
             onToggled: value => { CortetsuConfig.sidebar.showOnHover = value; CortetsuConfig.save(); }
         }
@@ -71,6 +74,7 @@ SettingsColumns {
             title: qsTr("Panel de utilidades")
             detail: qsTr("Mantener despierto, grabador y conmutadores rápidos")
             checked: CortetsuConfig.utilities.enabled
+            preference: "utilities.enabled"
             onToggled: value => { CortetsuConfig.utilities.enabled = value; CortetsuConfig.save(); }
         }
     }
@@ -85,6 +89,7 @@ SettingsColumns {
                 title: qsTr("Multimedia")
                 detail: qsTr("El reproductor en curso")
                 checked: CortetsuConfig.dashboard.showMedia
+                preference: "dashboard.showMedia"
                 onToggled: value => { CortetsuConfig.dashboard.showMedia = value; CortetsuConfig.save(); }
             }
 
@@ -92,6 +97,7 @@ SettingsColumns {
                 objectName: "dashboardWeather"
                 title: qsTr("Clima")
                 checked: CortetsuConfig.dashboard.showWeather
+                preference: "dashboard.showWeather"
                 onToggled: value => { CortetsuConfig.dashboard.showWeather = value; CortetsuConfig.save(); }
             }
 
@@ -100,12 +106,14 @@ SettingsColumns {
                 title: qsTr("Métricas")
                 detail: qsTr("Uso del equipo; cada lectura se elige abajo")
                 checked: CortetsuConfig.dashboard.showPerformance
+                preference: "dashboard.showPerformance"
                 onToggled: value => { CortetsuConfig.dashboard.showPerformance = value; CortetsuConfig.save(); }
             }
 
             SettingToggleRow {
                 title: qsTr("CPU")
                 checked: CortetsuConfig.dashboard.performance.showCpu
+                preference: "dashboard.performance.showCpu"
                 disabled: !CortetsuConfig.dashboard.showPerformance
                 onToggled: value => { CortetsuConfig.dashboard.performance.showCpu = value; CortetsuConfig.save(); }
             }
@@ -113,6 +121,7 @@ SettingsColumns {
             SettingToggleRow {
                 title: qsTr("GPU")
                 checked: CortetsuConfig.dashboard.performance.showGpu
+                preference: "dashboard.performance.showGpu"
                 disabled: !CortetsuConfig.dashboard.showPerformance
                 onToggled: value => { CortetsuConfig.dashboard.performance.showGpu = value; CortetsuConfig.save(); }
             }
@@ -120,6 +129,7 @@ SettingsColumns {
             SettingToggleRow {
                 title: qsTr("Memoria")
                 checked: CortetsuConfig.dashboard.performance.showMemory
+                preference: "dashboard.performance.showMemory"
                 disabled: !CortetsuConfig.dashboard.showPerformance
                 onToggled: value => { CortetsuConfig.dashboard.performance.showMemory = value; CortetsuConfig.save(); }
             }
@@ -127,6 +137,7 @@ SettingsColumns {
             SettingToggleRow {
                 title: qsTr("Almacenamiento")
                 checked: CortetsuConfig.dashboard.performance.showStorage
+                preference: "dashboard.performance.showStorage"
                 disabled: !CortetsuConfig.dashboard.showPerformance
                 onToggled: value => { CortetsuConfig.dashboard.performance.showStorage = value; CortetsuConfig.save(); }
             }
@@ -134,6 +145,7 @@ SettingsColumns {
             SettingToggleRow {
                 title: qsTr("Red")
                 checked: CortetsuConfig.dashboard.performance.showNetwork
+                preference: "dashboard.performance.showNetwork"
                 disabled: !CortetsuConfig.dashboard.showPerformance
                 onToggled: value => { CortetsuConfig.dashboard.performance.showNetwork = value; CortetsuConfig.save(); }
             }
@@ -141,6 +153,7 @@ SettingsColumns {
             SettingToggleRow {
                 title: qsTr("Batería")
                 checked: CortetsuConfig.dashboard.performance.showBattery
+                preference: "dashboard.performance.showBattery"
                 disabled: !CortetsuConfig.dashboard.showPerformance
                 onToggled: value => { CortetsuConfig.dashboard.performance.showBattery = value; CortetsuConfig.save(); }
             }

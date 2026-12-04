@@ -28,6 +28,9 @@ SettingsGroup {
             status: refused.length > 0 ? "error" : ""
             statusText: refused.length > 0 ? qsTr("«%1» no está instalada").arg(refused) : ""
             value: CortetsuDesign[modelData.token]
+            overridden: CortetsuConfig.activeThemeOverrides[modelData.token] !== undefined
+            defaultText: qsTr("el del tema")
+            resetAction: () => CortetsuConfig.clearThemeToken(modelData.token)
             disabled: CortetsuThemes.previewId.length > 0 || CortetsuThemes.busy
             onCommitted: next => {
                 const family = next.trim();

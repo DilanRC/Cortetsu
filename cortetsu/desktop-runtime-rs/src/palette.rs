@@ -170,6 +170,9 @@ fn sync_kitty_current(path: &Path) -> Result<()> {
     sync_kitty(&crate::theme_sync::effective(&current)?["colours"])
 }
 pub fn scheme(args: &[String]) -> Result<i32> {
+    if args.first().is_some_and(|s| s == "icons") {
+        return crate::icon_theme::run(&args[1..]);
+    }
     if args.first().is_some_and(|s| s == "profile") {
         return crate::theme_profile::run(&args[1..]);
     }

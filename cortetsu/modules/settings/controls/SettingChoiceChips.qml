@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import "../.."
 import "../../../components"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
@@ -22,6 +23,14 @@ ColumnLayout {
     property bool disabled: false
     property string status: ""
     property string statusText: ""
+    // Back to default, as in SettingRow.
+    property string preference: ""
+    property var defaultValue: preference.length > 0 ? CortetsuConfig.defaultOf(preference) : undefined
+    property string defaultText: (root.options.find(o => o.value === root.defaultValue)?.label) ?? ""
+    readonly property alias modified: resetButton.modified
+    property alias overridden: resetButton.overridden
+    property alias resetAction: resetButton.action
+    property alias resetHint: resetButton.hint
     signal chosen(var value)
 
     Layout.fillWidth: true
@@ -34,12 +43,27 @@ ColumnLayout {
             next.forceActiveFocus(Qt.TabFocusReason);
     }
 
-    CortetsuText {
+    RowLayout {
         Layout.fillWidth: true
-        visible: root.title.length > 0
-        text: root.title
-        textSize: CortetsuTypography.bodyLargePx
-        elide: Text.ElideRight
+        visible: root.title.length > 0 || resetButton.visible
+        spacing: CortetsuDesign.spacingStandard
+
+        CortetsuText {
+            Layout.fillWidth: true
+            text: root.title
+            textSize: CortetsuTypography.bodyLargePx
+            elide: Text.ElideRight
+        }
+
+        ResetButton {
+            id: resetButton
+            defaultValue: root.defaultValue
+            currentValue: root.current
+            settingTitle: root.title
+            defaultText: root.defaultText
+            enabled: !root.disabled
+            onReset: value => root.chosen(value)
+        }
     }
 
     Flow {

@@ -47,6 +47,7 @@ ColumnLayout {
             title: qsTr("Desenfoque detrás de las ventanas")
             detail: qsTr("Solo se ve con una opacidad menor que 100 %")
             checked: root.value("blurEnabled")
+            defaultValue: WindowStyle.DEFAULTS.blurEnabled
             onToggled: value => root.set("blurEnabled", value)
         }
         WindowLevelRow { key: "blurSize"; title: qsTr("Intensidad del desenfoque"); disabled: !root.value("blurEnabled") }
@@ -60,6 +61,7 @@ ColumnLayout {
             objectName: "window-shadowEnabled"
             title: qsTr("Sombra")
             checked: root.value("shadowEnabled")
+            defaultValue: WindowStyle.DEFAULTS.shadowEnabled
             onToggled: value => root.set("shadowEnabled", value)
         }
     }
@@ -76,6 +78,7 @@ ColumnLayout {
                 : qsTr("Su duración sigue la de Accesibilidad › Movimiento")
             disabled: CortetsuConfig.reducedMotion
             checked: root.value("animationsEnabled") && !CortetsuConfig.reducedMotion
+            defaultValue: WindowStyle.DEFAULTS.animationsEnabled
             onToggled: value => root.set("animationsEnabled", value)
         }
 

@@ -168,6 +168,7 @@ SettingsPage {
                 objectName: "homeTransparency"
                 title: qsTr("Superficies transparentes")
                 checked: CortetsuConfig.transparencyEnabled
+                preference: "transparencyEnabled"
                 onToggled: value => { CortetsuConfig.transparencyEnabled = value; CortetsuConfig.save(); }
             }
 
@@ -175,6 +176,7 @@ SettingsPage {
                 objectName: "homeReducedMotion"
                 title: qsTr("Reducir movimiento")
                 checked: CortetsuConfig.reducedMotion
+                preference: "reducedMotion"
                 onToggled: value => { CortetsuConfig.reducedMotion = value; CortetsuConfig.save(); }
             }
         }

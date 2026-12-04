@@ -30,6 +30,7 @@ ColumnLayout {
             to: 5000
             step: 250
             value: CortetsuConfig.dashboardResourceUpdateInterval
+            preference: "dashboardResourceUpdateInterval"
             onMoved: value => {
                 CortetsuConfig.dashboardResourceUpdateInterval = Math.round(value / 250) * 250;
             }

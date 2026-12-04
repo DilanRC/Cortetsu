@@ -110,6 +110,7 @@ import "../controls"
             ? qsTr("Activo en todas las pantallas: %1 K, gamma %2 %").arg(CortetsuConfig.colorTemperature).arg(CortetsuConfig.colorGamma)
             : qsTr("Apagado: colores nativos (hyprsunset, todas las pantallas)")) + root.holdText()
         checked: CortetsuConfig.colorCalibrationEnabled
+        preference: "colorCalibrationEnabled"
         status: root.calibrating ? "busy" : DisplayCalibration.state === "failed" ? "error" : ""
         statusText: root.calibrating ? qsTr("Aplicando…") : DisplayCalibration.error
         onToggled: value => DisplayCalibration.setEnabled(value)
@@ -123,6 +124,7 @@ import "../controls"
         to: 6500
         step: 100
         value: CortetsuConfig.colorTemperature
+        preference: "colorTemperature"
         onMoved: next => DisplayCalibration.setTemperature(next)
     }
 
@@ -134,6 +136,7 @@ import "../controls"
         to: 150
         step: 1
         value: CortetsuConfig.colorGamma
+        preference: "colorGamma"
         onMoved: next => DisplayCalibration.setGamma(next)
     }
 
@@ -145,6 +148,7 @@ import "../controls"
             ? qsTr("El filtro se enciende de %1 a %2").arg(CortetsuConfig.nightLightFrom).arg(CortetsuConfig.nightLightTo)
             : qsTr("Enciende y apaga el filtro de color a una hora fija")
         checked: CortetsuConfig.nightLightSchedule
+        preference: "nightLightSchedule"
         onToggled: value => DisplayCalibration.setSchedule(value)
     }
 

@@ -52,6 +52,7 @@ ColumnLayout {
             to: 240
             step: 5
             value: CortetsuConfig.weatherRefreshInterval / 60000
+            defaultValue: CortetsuConfig.defaultOf("weatherRefreshInterval") / 60000
             valueText: value < 60 ? qsTr("%1 min").arg(value)
                 : value % 60 === 0 ? qsTr("%1 h").arg(value / 60)
                 : qsTr("%1 h %2 min").arg(Math.floor(value / 60)).arg(value % 60)

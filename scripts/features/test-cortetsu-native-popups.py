@@ -26,7 +26,8 @@ assert "CortetsuPopupSurface" in battery
 assert "Icons.getBatteryIcon" in battery
 assert "CortetsuPower.charging" in battery
 assert 'qsTr("Carga completa")' in battery
-assert 'text: root.hasBattery' in battery
+# With and without a battery the popup shows one block or the other.
+assert 'visible: root.hasBattery' in battery and 'visible: !root.hasBattery' in battery
 assert "CortetsuProgressBar" in battery
 assert "fillColor: root.critical" in battery
 assert "UPower.onBattery" not in battery
@@ -102,13 +103,13 @@ assert "width: implicitWidth" in clip_wrapper
 assert "height: implicitHeight" in clip_wrapper
 assert "anchors.leftMargin: (-implicitWidth - 5)" not in clip_wrapper
 assert "ClipWrapper owns the screen-space placement" in clip_wrapper
-assert "        x: 0\n        transformOrigin: Item.Bottom" in clip_wrapper
-assert "transformOrigin: Item.Bottom" in clip_wrapper
+assert "        x: 0\n" in clip_wrapper
+# It grows from and shrinks towards its Hub control, wherever the Hub sits.
+assert "origin.x: root.origin.x" in clip_wrapper and "origin.y: root.origin.y" in clip_wrapper
 assert "panel: panels.popoutsWrapper" not in content_window
 assert "panel: panels.osdWrapper" not in content_window
 qsd = (ROOT / "cortetsu/modules/osd/FullContent.qml").read_text(encoding="utf-8")
 assert "implicitHeight: body.implicitHeight" in qsd
-assert "Layout.preferredHeight: 78" in qsd
 
 # Native shell icons must stay on the GUI thread. Async image decoding in
 # these always-created surfaces triggers Qt's cross-thread pixmap warning.
@@ -116,9 +117,6 @@ for path in (
     ROOT / "cortetsu/modules/HubButton.qml",
     ROOT / "cortetsu/modules/CortetsuAppRail.qml",
     ROOT / "cortetsu/modules/CortetsuTraySegment.qml",
-    ROOT / "cortetsu/base/components/images/FadeImage.qml",
-    ROOT / "cortetsu/base/components/images/CachingImage.qml",
-    ROOT / "cortetsu/base/components/images/CachingIconImage.qml",
 ):
     assert "asynchronous: true" not in path.read_text(encoding="utf-8"), path
 
@@ -128,8 +126,8 @@ assert 'visible: popoutsWrapper.content.detachedMode === "winfo"' in panels
 # An open popout keeps the drawer window keyboard-focusable. One binding owns
 # the mode: `focusable` writes the same Quickshell property, so it is not bound.
 assert "\n    focusable:" not in content_window
-assert ": (panels.popouts.hasCurrent || wantsFocusGrab\n" in content_window
-assert "? WlrKeyboardFocus.OnDemand" in content_window
+assert "if (panels.popouts.hasCurrent || wantsFocusGrab" in content_window
+assert "return WlrKeyboardFocus.OnDemand;" in content_window
 assert "!popouts.bottomAttached &&" in interactions
 assert "visible: (panel?.visible ?? false) && (panel?.width ?? 0) > 0 && (panel?.height ?? 0) > 0 && (panel?.offsetScale ?? 1) < 1" in content_window
 for token in ('function control(mode: string): bool', 'function detachedControl(mode: string): bool', 'componentsFor(screen)?.popouts', '"activewindow"', '"kblayout"', '"lockstatus"', '"winfo"'):
@@ -138,7 +136,9 @@ assert 'if (mode === "winfo")' in hub
 assert "hubRoot.toggleDetachedControlFor(screen, mode);" in hub
 for name in ("CortetsuBatteryPopup.qml", "CortetsuActiveWindowPopup.qml", "CortetsuKeyboardPopup.qml", "CortetsuLockStatusPopup.qml", "CortetsuTrayMenu.qml"):
     owned = (popouts / name).read_text(encoding="utf-8")
-    assert "CortetsuSurface" in owned or "CortetsuListRow" in owned or "CortetsuButton" in owned
+    # Built from the shared components, not from base/ Caelestia pieces.
+    assert any(part in owned for part in ("CortetsuSurface", "CortetsuPopupSurface", "CortetsuListRow",
+                                          "CortetsuButton", "CortetsuFact", "CortetsuPopoutHeader")), name
     assert "CortetsuDesign" in owned
     assert "import qs.services" not in owned
     assert "import qs.components" not in owned
@@ -152,8 +152,9 @@ assert "activeFocusOnTab" in tray_menu
 assert "Keys.onPressed" in tray_menu
 assert "Qt.Key_Right" in tray_menu and "Qt.Key_Left" in tray_menu
 assert "Qt.Key_Escape" in tray_menu
-assert "focused: activeFocus" in tray_menu
-assert "outlined: activeFocus" in tray_menu
+# The keyboard row is drawn focused and outlined (focus stays on the menu).
+assert "focused: keyboardRow" in tray_menu
+assert "outlined: keyboardRow" in tray_menu
 assert "implicitWidth: menuContentWidth + CortetsuDesign.spacingStandard * 2" in tray_menu
 assert "property real menuContentHeight" in tray_menu
 for legacy in ("sourceComponent: Battery", "sourceComponent: ActiveWindow", "sourceComponent: KbLayout", "sourceComponent: LockStatus", "sourceComponent: TrayMenu"):

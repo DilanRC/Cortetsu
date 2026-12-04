@@ -6,6 +6,8 @@ import Quickshell.Io
 import "ThemePreferences.js" as ThemePreferences
 import "HubAnchor.js" as HubAnchor
 import "WindowStyle.js" as WindowStyle
+import "OverviewStyle.js" as OverviewStyle
+import "ScreenPrefs.js" as ScreenPrefs
 import "desktop/DesktopLayout.js" as DesktopLayout
 
 // Functional preferences owned by Cortetsu. Design tokens remain separate.
@@ -190,6 +192,18 @@ QtObject {
         themePreferences = preferences;
         save();
     }
+    function clearThemeToken(name: string): void {
+        const preferences = Object.assign({}, themePreferences);
+        const profile = Object.assign({}, preferences[themeId] || {});
+        const tokens = Object.assign({}, profile.tokens || {});
+        if (!(name in tokens))
+            return;
+        delete tokens[name];
+        profile.tokens = tokens;
+        preferences[themeId] = profile;
+        themePreferences = preferences;
+        save();
+    }
     function resetThemeTokens(): void {
         const preferences = Object.assign({}, themePreferences);
         preferences[themeId] = Object.assign({}, preferences[themeId] || {}, {tokens: {}});
@@ -224,6 +238,58 @@ QtObject {
     function setWindowStyle(key: string, value: var): void {
         windows = WindowStyle.withValue(windows, key, value);
     }
+    // GTK/Qt icon theme chosen in Ajustes; "" leaves the system's own.
+    // IconThemes applies it (cortetsu-scheme icons apply).
+    property string iconTheme: ""
+    function setIconTheme(id: string): void {
+        iconTheme = typeof id === "string" ? id.slice(0, 128) : "";
+        save();
+    }
+
+    // Overview choices; only the keys that differ (OverviewStyle.js).
+    property var overview: ({})
+    function setOverview(key: string, value: var): void {
+        overview = OverviewStyle.withValue(overview, key, value);
+        save();
+    }
+    function resetOverview(): void {
+        overview = ({});
+        save();
+    }
+
+    // Per-screen exceptions (ScreenPrefs.js). A path a screen does not
+    // override inherits the global value.
+    property var screens: ({})
+    function globalValue(path: string): var {
+        if (path.startsWith("overview."))
+            return OverviewStyle.value(overview, path.slice(9));
+        if (path === "bottomHub.spacing")
+            return bottomHub.spacing;
+        if (path === "workspacesShown")
+            return workspacesShown;
+        return undefined;
+    }
+    function screenOverride(screen: var, path: string): var {
+        return ScreenPrefs.override(screens, ScreenPrefs.keyFor(screen), path);
+    }
+    // What `screen` uses for `path`: its exception, else the global value.
+    function forScreen(screen: var, path: string): var {
+        const own = screenOverride(screen, path);
+        return own !== undefined ? own : globalValue(path);
+    }
+    function setScreenOverride(screen: var, path: string, value: var): void {
+        screens = ScreenPrefs.withOverride(screens, screen, path, value);
+        save();
+    }
+    function clearScreenOverride(key: string, path: string): void {
+        screens = ScreenPrefs.withoutOverride(screens, key, path);
+        save();
+    }
+    function forgetScreen(key: string): void {
+        screens = ScreenPrefs.withoutScreen(screens, key);
+        save();
+    }
+
     function resetWindowStyle(): void {
         windows = {};
     }
@@ -542,7 +608,52 @@ QtObject {
         ]
     }
 
+    // What every preference holds before preferences.json is read: the one
+    // source for "back to default" (Settings rows, contexts). Captured once,
+    // before the first load can change anything.
+    property var defaults: null
+    function captureDefaults(): void {
+        if (defaults)
+            return;
+        defaults = JSON.parse(JSON.stringify(Object.assign(snapshot(), {
+            colorCalibrationEnabled, colorTemperature, colorGamma,
+            nightLightSchedule, nightLightFrom, nightLightTo
+        })));
+    }
+    Component.onCompleted: captureDefaults()
+
+    // The default of a dotted path ("dashboard.showMedia"), or undefined for a
+    // path that has none (per-device maps, lists the user builds).
+    function defaultOf(path: string): var {
+        captureDefaults();
+        let node = defaults;
+        for (const part of path.split(".")) {
+            if (node === null || typeof node !== "object" || !(part in node))
+                return undefined;
+            node = node[part];
+        }
+        return node;
+    }
+
+    // Sets a dotted path back to its default; returns false for an unknown path.
+    function resetPreference(path: string): bool {
+        const value = defaultOf(path);
+        if (value === undefined)
+            return false;
+        const parts = path.split(".");
+        let owner = root;
+        for (const part of parts.slice(0, -1))
+            owner = owner?.[part];
+        const leaf = parts[parts.length - 1];
+        if (!owner || !(leaf in owner))
+            return false;
+        owner[leaf] = Array.isArray(value) ? value.slice() : value;
+        save();
+        return true;
+    }
+
     function load(raw: string): void {
+        captureDefaults();
         loaded = false;
         let data;
         try {
@@ -740,6 +851,12 @@ QtObject {
                 themeId = data.themeId;
             if (typeof data.reducedMotion === "boolean")
                 reducedMotion = data.reducedMotion;
+            if (typeof data.iconTheme === "string")
+                iconTheme = data.iconTheme.slice(0, 128);
+            if (data.overview !== undefined)
+                overview = OverviewStyle.sanitise(data.overview);
+            if (data.screens !== undefined)
+                screens = ScreenPrefs.sanitise(data.screens);
             if (data.motionScale !== undefined)
                 motionScale = WindowStyle.cleanMotionScale(data.motionScale);
             if (data.windows !== undefined)
@@ -924,7 +1041,7 @@ QtObject {
     }
 
     function snapshot(): var {
-        return ({ schema: 1, favouriteApps, hiddenApps, hiddenTrayIcons, terminalCommand, audioCommand, playbackCommand, explorerCommand, gpuType, lyricsBackend, statusIcons, quickToggles, vpn: { providers: vpn.providers, selectedProvider: vpn.selectedProvider, enabled: vpn.enabled }, actions, actionPrefix, specialPrefix, enableDangerousActions, useFuzzyApps, useFuzzyWallpapers, useFuzzyActions, useFuzzySchemes, useFuzzyVariants, smartScheme, wallpaperDirectory, wallpaperEnabled, transparencyEnabled, themeId, themePreferences, reducedMotion, motionScale, windows, desktopClockEnabled, desktopClockPosition, desktopClockShowDate, desktopWidgets, borderThickness, borderSmoothing, useTwelveHourClock, useSecondPrecision, useFahrenheit, useFahrenheitPerformance, batteryLowWarningPercent, weatherLocation, screenRecordSavePath, screenSnipSavePath, weatherRefreshInterval, audioIncrement, brightnessIncrement, maxVolume, visualiserBars, visualiserEnabled, visualiserAutoHide, visualiserBlur, visualiserSpacing, visualiserRounding, defaultPlayer, playerAliases, toastAudioOutputChanged, toastAudioInputChanged, toastNowPlaying, toastFullscreen, maxToasts, toastChargingChanged, toastCapsLockChanged, toastNumLockChanged, toastKbLayoutChanged, toastKbLimit, toastVpnChanged, notificationExpire, suppressNotificationsInFullscreen, notificationDefaultExpireTimeout, notificationFullscreenExpireTimeout, notificationActionOnClick, notificationFullscreenMode, notificationClearThreshold, notificationExpandThreshold, notificationGroupPreviewNum, notificationOpenExpanded, mutedNotificationApps, toastDndChanged, toastGameModeChanged, lockRecolourLogo, lockHideNotifs, notificationPrivate, quickSettingsExpanded, launcherListView, launcherSort, wallpaperCompact, lockEnableFprint, lockMaxFprintTries, lockEnableHowdy, lockMaxHowdyTries, lockTriggerHowdyOnWake, vimKeybinds, workspacesShown, dashboardMediaUpdateInterval, dashboardResourceUpdateInterval, nexusWallpapersPerRow, nexusMaxNetworksShown, nexusNetworkRescanInterval, dashboard: { enabled: dashboard.enabled, showOnHover: dashboard.showOnHover, showDashboard: dashboard.showDashboard, showMedia: dashboard.showMedia, showPerformance: dashboard.showPerformance, showWeather: dashboard.showWeather, dragThreshold: dashboard.dragThreshold, performance: { showCpu: dashboard.performance.showCpu, showGpu: dashboard.performance.showGpu, showMemory: dashboard.performance.showMemory, showStorage: dashboard.performance.showStorage, showNetwork: dashboard.performance.showNetwork, showBattery: dashboard.performance.showBattery } }, launcher: { enabled: launcher.enabled, showOnHover: launcher.showOnHover, maxShown: launcher.maxShown, maxWallpapers: launcher.maxWallpapers, dragThreshold: launcher.dragThreshold }, sidebar: { enabled: sidebar.enabled, showOnHover: sidebar.showOnHover, dragThreshold: sidebar.dragThreshold, minHoverThreshold: sidebar.minHoverThreshold }, utilities: { enabled: utilities.enabled, cards: { keepAwake: utilities.cards.keepAwake, recorder: utilities.cards.recorder, quickToggles: utilities.cards.quickToggles } }, bar: { showOnHover: bar.showOnHover, dragThreshold: bar.dragThreshold, entries: bar.entries, scrollActions: { volume: bar.scrollActions.volume }, tray: { background: bar.tray.background, recolour: bar.tray.recolour }, activeWindow: { inverted: bar.activeWindow.inverted, showOnHover: bar.activeWindow.showOnHover }, popouts: { activeWindow: bar.popouts.activeWindow, statusIcons: bar.popouts.statusIcons, tray: bar.popouts.tray }, clock: { background: bar.clock.background, showIcon: bar.clock.showIcon }, workspaces: { activeIndicator: bar.workspaces.activeIndicator, activeTrail: bar.workspaces.activeTrail, occupiedBg: bar.workspaces.occupiedBg, showWindows: bar.workspaces.showWindows, showAppIcons: bar.workspaces.showAppIcons, monochromeIcons: bar.workspaces.monochromeIcons, maxWindowIcons: bar.workspaces.maxWindowIcons, showWindowsOnSpecialWorkspaces: bar.workspaces.showWindowsOnSpecialWorkspaces, perMonitorWorkspaces: bar.workspaces.perMonitorWorkspaces, displayType: bar.workspaces.displayType, label: bar.workspaces.label, occupiedLabel: bar.workspaces.occupiedLabel, activeLabel: bar.workspaces.activeLabel, capitalisation: bar.workspaces.capitalisation } }, idleInhibitWhenAudio, idleInhibitWhenCharging, idleLockBeforeSleep, idleTimeouts, idleSuspendOnBatteryOnly, idleInhibitWhenFullscreen,
+        return ({ schema: 1, favouriteApps, hiddenApps, hiddenTrayIcons, terminalCommand, audioCommand, playbackCommand, explorerCommand, gpuType, lyricsBackend, statusIcons, quickToggles, vpn: { providers: vpn.providers, selectedProvider: vpn.selectedProvider, enabled: vpn.enabled }, actions, actionPrefix, specialPrefix, enableDangerousActions, useFuzzyApps, useFuzzyWallpapers, useFuzzyActions, useFuzzySchemes, useFuzzyVariants, smartScheme, wallpaperDirectory, wallpaperEnabled, transparencyEnabled, themeId, themePreferences, reducedMotion, motionScale, windows, iconTheme, overview, screens, desktopClockEnabled, desktopClockPosition, desktopClockShowDate, desktopWidgets, borderThickness, borderSmoothing, useTwelveHourClock, useSecondPrecision, useFahrenheit, useFahrenheitPerformance, batteryLowWarningPercent, weatherLocation, screenRecordSavePath, screenSnipSavePath, weatherRefreshInterval, audioIncrement, brightnessIncrement, maxVolume, visualiserBars, visualiserEnabled, visualiserAutoHide, visualiserBlur, visualiserSpacing, visualiserRounding, defaultPlayer, playerAliases, toastAudioOutputChanged, toastAudioInputChanged, toastNowPlaying, toastFullscreen, maxToasts, toastChargingChanged, toastCapsLockChanged, toastNumLockChanged, toastKbLayoutChanged, toastKbLimit, toastVpnChanged, notificationExpire, suppressNotificationsInFullscreen, notificationDefaultExpireTimeout, notificationFullscreenExpireTimeout, notificationActionOnClick, notificationFullscreenMode, notificationClearThreshold, notificationExpandThreshold, notificationGroupPreviewNum, notificationOpenExpanded, mutedNotificationApps, toastDndChanged, toastGameModeChanged, lockRecolourLogo, lockHideNotifs, notificationPrivate, quickSettingsExpanded, launcherListView, launcherSort, wallpaperCompact, lockEnableFprint, lockMaxFprintTries, lockEnableHowdy, lockMaxHowdyTries, lockTriggerHowdyOnWake, vimKeybinds, workspacesShown, dashboardMediaUpdateInterval, dashboardResourceUpdateInterval, nexusWallpapersPerRow, nexusMaxNetworksShown, nexusNetworkRescanInterval, dashboard: { enabled: dashboard.enabled, showOnHover: dashboard.showOnHover, showDashboard: dashboard.showDashboard, showMedia: dashboard.showMedia, showPerformance: dashboard.showPerformance, showWeather: dashboard.showWeather, dragThreshold: dashboard.dragThreshold, performance: { showCpu: dashboard.performance.showCpu, showGpu: dashboard.performance.showGpu, showMemory: dashboard.performance.showMemory, showStorage: dashboard.performance.showStorage, showNetwork: dashboard.performance.showNetwork, showBattery: dashboard.performance.showBattery } }, launcher: { enabled: launcher.enabled, showOnHover: launcher.showOnHover, maxShown: launcher.maxShown, maxWallpapers: launcher.maxWallpapers, dragThreshold: launcher.dragThreshold }, sidebar: { enabled: sidebar.enabled, showOnHover: sidebar.showOnHover, dragThreshold: sidebar.dragThreshold, minHoverThreshold: sidebar.minHoverThreshold }, utilities: { enabled: utilities.enabled, cards: { keepAwake: utilities.cards.keepAwake, recorder: utilities.cards.recorder, quickToggles: utilities.cards.quickToggles } }, bar: { showOnHover: bar.showOnHover, dragThreshold: bar.dragThreshold, entries: bar.entries, scrollActions: { volume: bar.scrollActions.volume }, tray: { background: bar.tray.background, recolour: bar.tray.recolour }, activeWindow: { inverted: bar.activeWindow.inverted, showOnHover: bar.activeWindow.showOnHover }, popouts: { activeWindow: bar.popouts.activeWindow, statusIcons: bar.popouts.statusIcons, tray: bar.popouts.tray }, clock: { background: bar.clock.background, showIcon: bar.clock.showIcon }, workspaces: { activeIndicator: bar.workspaces.activeIndicator, activeTrail: bar.workspaces.activeTrail, occupiedBg: bar.workspaces.occupiedBg, showWindows: bar.workspaces.showWindows, showAppIcons: bar.workspaces.showAppIcons, monochromeIcons: bar.workspaces.monochromeIcons, maxWindowIcons: bar.workspaces.maxWindowIcons, showWindowsOnSpecialWorkspaces: bar.workspaces.showWindowsOnSpecialWorkspaces, perMonitorWorkspaces: bar.workspaces.perMonitorWorkspaces, displayType: bar.workspaces.displayType, label: bar.workspaces.label, occupiedLabel: bar.workspaces.occupiedLabel, activeLabel: bar.workspaces.activeLabel, capitalisation: bar.workspaces.capitalisation } }, idleInhibitWhenAudio, idleInhibitWhenCharging, idleLockBeforeSleep, idleTimeouts, idleSuspendOnBatteryOnly, idleInhibitWhenFullscreen,
             themeIntegrations,
             audioProtectionEnabled, audioMaxIncrease, eqEnabled, eqGains,
             osdTimeoutMs,

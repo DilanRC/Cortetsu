@@ -36,6 +36,8 @@ ShellRoot {
     readonly property var displayCalibration: DisplayCalibration
     // Asks Hyprland to reread the window look after Settings or a context changes it.
     readonly property var hyprWindowStyle: HyprWindowStyle
+    // Re-applies the saved icon theme if something else replaced it.
+    readonly property var iconThemes: IconThemes
     // The area picker, for surfaces that offer a capture (control center).
     readonly property var screenshotPicker: areaPicker
     Binding { target: ShellState; property: "shellRoot"; value: root }

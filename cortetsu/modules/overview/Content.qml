@@ -7,6 +7,7 @@ import QtQuick.Controls
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "OverviewKeys.js" as OverviewKeys
+import "../OverviewStyle.js" as OverviewStyle
 import "../../components"
 
 FocusScope {
@@ -24,6 +25,26 @@ FocusScope {
     // key alone keeps toggling floating, so the filter opens on its own key.
     property string filter: ""
     property bool filtering: false
+
+    // Ajustes › Overview; the screen's own exception wins where it has one.
+    readonly property int prefMaxColumns: CortetsuConfig.forScreen(root.screen, "overview.maxColumns")
+    readonly property string prefCardSize: CortetsuConfig.forScreen(root.screen, "overview.cardSize")
+    readonly property string prefPreviews: CortetsuConfig.forScreen(root.screen, "overview.previews")
+    readonly property string prefScope: CortetsuConfig.forScreen(root.screen, "overview.scope")
+    readonly property string prefSort: OverviewStyle.value(CortetsuConfig.overview, "sort")
+    readonly property bool prefHoverLift: OverviewStyle.value(CortetsuConfig.overview, "hoverLift")
+    readonly property var ownMonitor: CortetsuScreens.monitorFor(root.screen)
+
+    function inScope(client): bool {
+        if (root.prefScope === "all")
+            return true;
+        const monitor = root.ownMonitor;
+        if (!monitor)
+            return true;
+        if (root.prefScope === "monitor")
+            return client.monitor === monitor || client.workspace?.monitor === monitor;
+        return client.workspace?.id === monitor.activeWorkspace?.id;
+    }
 
     function matchesFilter(client): bool {
         const needle = root.filter.trim().toLowerCase();
@@ -66,9 +87,16 @@ FocusScope {
                  * orphan/helper surface during state transitions and should
                  * not become a real overview card.
                  */
-                return (special || ws.id > 0) && root.matchesFilter(c);
+                return (special || ws.id > 0) && root.inScope(c) && root.matchesFilter(c);
             });
 
+        if (root.prefSort === "title")
+            return [...values].sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
+        if (root.prefSort === "recent") {
+            // Hyprland numbers focus history from 0 (the focused window).
+            const order = c => c.lastIpcObject?.focusHistoryID ?? 2147483647;
+            return [...values].sort((a, b) => order(a) - order(b));
+        }
         return [...values].sort((a, b) => {
             const aws = a.workspace?.id ?? 2147483647;
             const bws = b.workspace?.id ?? 2147483647;
@@ -121,22 +149,25 @@ FocusScope {
     }
 
     readonly property int maxColumnsByWidth:
-        width >= 1450 ? 4 :
+        width >= 1450 ? Math.max(4, Math.floor(width / 330)) :
         width >= 1040 ? 3 : 2
 
     readonly property int gridColumns:
         Math.max(
             1,
             Math.min(
-                idealColumns,
+                clients.length >= 7 ? Math.max(idealColumns, prefMaxColumns) : idealColumns,
                 maxColumnsByWidth,
+                prefMaxColumns,
                 Math.max(1, clients.length)
             )
         )
 
-    readonly property real cardGap: 16
+    readonly property real cardGap: OverviewStyle.value(CortetsuConfig.overview, "cardGap")
+    readonly property real cardScale: OverviewStyle.CARD_SCALE[root.prefCardSize] ?? 1
 
-    readonly property real maxCardWidth: {
+    readonly property real maxCardWidth: baseCardWidth * cardScale
+    readonly property real baseCardWidth: {
         const n = clients.length;
 
         if (n <= 1)
@@ -950,6 +981,9 @@ FocusScope {
 
                         overviewVisible:
                             root.overviewVisible
+
+                        previewMode: root.prefPreviews
+                        hoverLift: root.prefHoverLift
 
                         selected:
                             root.addressOf(card.client) ===

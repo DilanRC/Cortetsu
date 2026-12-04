@@ -25,6 +25,7 @@ ColumnLayout {
             title: qsTr("Lanzador")
             detail: qsTr("Si se apaga, la tecla SUPER no lo abre")
             checked: CortetsuConfig.launcher.enabled
+            preference: "launcher.enabled"
             onToggled: value => { CortetsuConfig.launcher.enabled = value; CortetsuConfig.save(); }
         }
 
@@ -33,6 +34,7 @@ ColumnLayout {
             title: qsTr("Abrir al acercar el puntero")
             detail: qsTr("Llevar el puntero al borde inferior muestra el lanzador")
             checked: CortetsuConfig.launcher.showOnHover
+            preference: "launcher.showOnHover"
             disabled: !CortetsuConfig.launcher.enabled
             onToggled: value => { CortetsuConfig.launcher.showOnHover = value; CortetsuConfig.save(); }
         }
@@ -76,6 +78,7 @@ ColumnLayout {
             objectName: "fuzzyApplications"
             title: qsTr("Aplicaciones")
             checked: CortetsuConfig.useFuzzyApps
+            preference: "useFuzzyApps"
             onToggled: value => { CortetsuConfig.useFuzzyApps = value; CortetsuConfig.save(); }
         }
 
@@ -83,6 +86,7 @@ ColumnLayout {
             objectName: "fuzzyActions"
             title: qsTr("Acciones")
             checked: CortetsuConfig.useFuzzyActions
+            preference: "useFuzzyActions"
             onToggled: value => { CortetsuConfig.useFuzzyActions = value; CortetsuConfig.save(); }
         }
 
@@ -90,6 +94,7 @@ ColumnLayout {
             objectName: "fuzzySchemes"
             title: qsTr("Esquemas de color")
             checked: CortetsuConfig.useFuzzySchemes
+            preference: "useFuzzySchemes"
             onToggled: value => { CortetsuConfig.useFuzzySchemes = value; CortetsuConfig.save(); }
         }
 
@@ -97,6 +102,7 @@ ColumnLayout {
             objectName: "fuzzyVariants"
             title: qsTr("Variantes de color")
             checked: CortetsuConfig.useFuzzyVariants
+            preference: "useFuzzyVariants"
             onToggled: value => { CortetsuConfig.useFuzzyVariants = value; CortetsuConfig.save(); }
         }
 
@@ -104,6 +110,7 @@ ColumnLayout {
             objectName: "fuzzyWallpapers"
             title: qsTr("Fondos")
             checked: CortetsuConfig.useFuzzyWallpapers
+            preference: "useFuzzyWallpapers"
             onToggled: value => { CortetsuConfig.useFuzzyWallpapers = value; CortetsuConfig.save(); }
         }
     }

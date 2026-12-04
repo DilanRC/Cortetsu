@@ -22,6 +22,7 @@ ColumnLayout {
             title: qsTr("Reducir movimiento")
             detail: qsTr("La interfaz y las ventanas cambian sin animación")
             checked: CortetsuConfig.reducedMotion
+            preference: "reducedMotion"
             onToggled: value => { CortetsuConfig.reducedMotion = value; CortetsuConfig.save(); }
         }
 
@@ -34,6 +35,7 @@ ColumnLayout {
             to: 2
             step: 0.05
             value: CortetsuConfig.motionScale
+            preference: "motionScale"
             onMoved: next => CortetsuConfig.motionScale = WindowStyle.cleanMotionScale(next)
         }
     }
@@ -51,6 +53,7 @@ ColumnLayout {
             to: 8
             step: 1
             value: CortetsuConfig.borderThickness
+            preference: "borderThickness"
             onMoved: next => { CortetsuConfig.borderThickness = Math.round(next); CortetsuConfig.save(); }
         }
 

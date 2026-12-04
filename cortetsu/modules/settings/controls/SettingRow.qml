@@ -2,9 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import "../.."
 import "../../../components"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
+import "PreferenceDefault.js" as PreferenceDefault
 
 // The shared anatomy of a settings row: what it is, what it does, and on the
 // right the control or the value. A row that reports a failure says so in
@@ -24,6 +26,18 @@ Item {
     // somewhere or name a device.
     property string leadingIcon: ""
     readonly property bool hovered: hover.hovered
+    // Back to default: `preference` names a CortetsuConfig path, or the
+    // caller sets `defaultValue`. Subtypes bind `resetCurrent` to what they
+    // show and answer `resetRequested` through their own change signal.
+    property string preference: ""
+    property var defaultValue: preference.length > 0 ? CortetsuConfig.defaultOf(preference) : undefined
+    property var resetCurrent
+    property string defaultText: ""
+    readonly property alias modified: resetButton.modified
+    property alias overridden: resetButton.overridden
+    property alias resetAction: resetButton.action
+    property alias resetHint: resetButton.hint
+    signal resetRequested(var value)
     // Children of a row go to its right-hand slot, so the handlers for the
     // row as a whole live here and report through this signal.
     signal clicked()
@@ -125,6 +139,17 @@ Item {
                 maximumLineCount: 2
                 elide: Text.ElideRight
             }
+        }
+
+        ResetButton {
+            id: resetButton
+            preference: ""
+            defaultValue: root.defaultValue
+            currentValue: root.resetCurrent
+            settingTitle: root.title
+            defaultText: root.defaultText.length > 0 ? root.defaultText : PreferenceDefault.describe(root.defaultValue)
+            enabled: !root.disabled
+            onReset: value => root.resetRequested(value)
         }
 
         RowLayout {
