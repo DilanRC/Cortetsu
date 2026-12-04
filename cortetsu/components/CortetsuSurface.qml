@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import "../theme"
 import "../modules"
 
@@ -26,7 +27,7 @@ Rectangle {
         : Qt.alpha(CortetsuDesign.colorOutlineVariant, CortetsuDesign.materialStyle === 1 ? 0.3
             : CortetsuDesign.materialStyle === 2 ? 0.9 : 0.56)
 
-    readonly property real transparencyFactor: CortetsuConfig.transparencyEnabled ? CortetsuDesign.materialTransparencyFactor : 1
+    readonly property real transparencyFactor: CortetsuConfig.forScreen((QsWindow.window as QsWindow)?.screen ?? null, "transparencyEnabled") ? CortetsuDesign.materialTransparencyFactor : 1
 
     function paintColor(value): color {
         const colour = Qt.color(value);

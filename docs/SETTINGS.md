@@ -340,7 +340,9 @@ tema, Cortetsu vuelve a aplicar la elección guardada.
 **Sistema › Ajustes por pantalla.** Capa general con excepciones: cada
 pantalla puede tener su propio valor para columnas, tamaño de tarjetas,
 alcance y vista previa del Overview, separación de islas del Hub, posición
-del Hub (anclaje, distancia a la esquina y punto libre) y espacios visibles. Sin excepción, hereda el valor general y cambia con él. La pantalla
+del Hub (anclaje, distancia a la esquina y punto libre), espacios visibles,
+borde del indicador de volumen y brillo (arriba o abajo, siempre fuera del
+Hub), avisos emergentes en esa pantalla y transparencia de las superficies. Sin excepción, hereda el valor general y cambia con él. La pantalla
 se reconoce por modelo y número de serie, así que al reconectarla en
 cualquier puerto recupera sus excepciones; las desconectadas siguen listadas
 y se pueden olvidar. Ver [ADR-010](architecture/adr-010-per-screen-preferences.md).
@@ -348,6 +350,6 @@ y se pueden olvidar. Ver [ADR-010](architecture/adr-010-per-screen-preferences.m
 | Prueba | Qué demuestra |
 | --- | --- |
 | `perSetting`, `perSettingRestore` en `test-cortetsu-settings-runtime.py` | Reinicio de un ajuste sin tocar otros; Overview; excepción por pantalla, herencia, otro puerto, desconectada; tema de iconos aplicado a GSettings, vuelta al sistema y persistencia tras reiniciar |
-| `scripts/features/test-cortetsu-screen-prefs.py` | Saneado, herencia, claves por modelo y serie, olvido y paridad con el validador nativo |
+| `scripts/features/test-cortetsu-screen-prefs.py` | Saneado, herencia, claves por modelo y serie, olvido y paridad con el validador nativo; borde del OSD, avisos y transparencia por pantalla |
 | `icon_theme::tests` en `desktop-runtime-rs` | Listado XDG, herencia de iconos, exclusión de cursores y `hicolor`, rutas no válidas |
 | `visual_profile_carries_overview_icons_and_screens_and_old_profiles_keep_them` | Perfiles con las claves nuevas; un perfil antiguo no las borra; valores inválidos se rechazan |

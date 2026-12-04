@@ -81,6 +81,18 @@ def main() -> int:
           "a Hub offset is clamped")
     check(js(f'withOverride({{}}, {dell}, "bottomHub.position", 1.5)') == {}, "a Hub point off the edge is refused")
 
+    # OSD edge, notification popups and transparency (ADR-010 extension).
+    sankey = '{name: "HDMI-A-1", model: "AAA", serialNumber: ""}'
+    check(js(f'override(withOverride({{}}, {sankey}, "osd.position", "bottom"), "AAA", "osd.position")') == "bottom",
+          "a screen can move its mini OSD to the bottom edge")
+    check(js(f'withOverride({{}}, {sankey}, "osd.position", "left")') == {}, "an unknown OSD edge is refused")
+    check(js(f'override(withOverride({{}}, {sankey}, "notifications.popups", false), "AAA", "notifications.popups")') is False,
+          "a screen can turn notification popups off (no duplicate on that screen)")
+    check(js(f'withOverride({{}}, {sankey}, "notifications.popups", "no")') == {}, "popups take only a boolean")
+    check(js(f'override(withOverride({{}}, {sankey}, "transparencyEnabled", true), "AAA", "transparencyEnabled")') is True,
+          "a screen can have its own transparency")
+    check(js(f'withOverride({{}}, {sankey}, "transparencyEnabled", 1)') == {}, "transparency takes only a boolean")
+
     scoped = js("SCOPED")
     rust = (REPO / "cortetsu/desktop-runtime-rs/src/theme_profile.rs").read_text()
     native = re.findall(r'"([\w.]+)"', re.search(r"const SCREEN_PATHS[^=]*= &\[(.*?)\];", rust, re.S).group(1))

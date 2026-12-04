@@ -21,7 +21,14 @@ verdad para cada ajuste.
    dibujan por pantalla: `overview.maxColumns`, `overview.cardSize`,
    `overview.previews`, `overview.scope`, `bottomHub.spacing`,
    `bottomHub.anchor`, `bottomHub.offset`, `bottomHub.position`,
-   `workspacesShown`.
+   `workspacesShown`, y desde el 4 de diciembre de 2026 `osd.position`
+   (`top`/`bottom` del mini OSD), `notifications.popups` (booleano: los
+   avisos emergentes se dibujan en cada pantalla; apagarlo en una evita la
+   copia duplicada, el aviso sigue en el historial y en las demás) y
+   `transparencyEnabled` (lo leen `CortetsuSurface`, `CortetsuInkPanel` y
+   `CortetsuIsland` con la pantalla de su ventana, `QsWindow.window.screen`).
+   `osd.position` y `notifications.popups` no tienen control general: el
+   valor general es `top` y `true`.
 3. Los consumidores leen `CortetsuConfig.forScreen(pantalla, ruta)`: la
    excepción si existe, si no `globalValue(ruta)`. El valor general sigue
    siendo la única fuente cuando no hay excepción.

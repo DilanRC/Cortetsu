@@ -22,8 +22,15 @@ var SCOPED = [
     "bottomHub.anchor",
     "bottomHub.offset",
     "bottomHub.position",
-    "workspacesShown"
+    "workspacesShown",
+    // The mini OSD's edge, whether notification popups appear on this
+    // screen (each screen draws its own copy), and translucent surfaces.
+    "osd.position",
+    "notifications.popups",
+    "transparencyEnabled"
 ];
+
+var OSD_POSITIONS = ["top", "bottom"];
 
 // Before ADR-010 the Hub kept its place per connector in three maps of its
 // own (bottomHub.anchors / offsets / positions). Each map entry becomes this
@@ -60,6 +67,10 @@ function clean(path, value) {
         return typeof value === "number" && isFinite(value) && value >= 0 && value <= 1 ? value : undefined;
     if (path === "workspacesShown")
         return typeof value === "number" && isFinite(value) ? Math.max(1, Math.min(20, Math.round(value))) : undefined;
+    if (path === "osd.position")
+        return OSD_POSITIONS.indexOf(value) >= 0 ? value : undefined;
+    if (path === "notifications.popups" || path === "transparencyEnabled")
+        return typeof value === "boolean" ? value : undefined;
     return undefined;
 }
 

@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import QtQuick.Shapes
 import "../theme"
 import "../modules"
@@ -26,7 +27,7 @@ Item {
     // transparency factor, the same one CortetsuSurface uses. The wash
     // thins with it: the wallpaper now tints the ink itself, and a full wash
     // on top lifted a light wallpaper's ground past AA for secondary text.
-    readonly property real transparencyFactor: CortetsuConfig.transparencyEnabled ? CortetsuDesign.materialTransparencyFactor : 1
+    readonly property real transparencyFactor: CortetsuConfig.forScreen((QsWindow.window as QsWindow)?.screen ?? null, "transparencyEnabled") ? CortetsuDesign.materialTransparencyFactor : 1
     property real groundAlpha: CortetsuDesign.materialGroundAlpha * transparencyFactor
     property color wash: CortetsuDesign.colorPrimary
     property real washAlpha: CortetsuDesign.materialWashAlpha

@@ -82,8 +82,9 @@ pomodoro = read("cortetsu/modules/calendar/PomodoroCard.qml")
 assert "CortetsuInkWell {" in calendar and "colorSurfaceHigh" not in calendar
 assert pomodoro.count("CortetsuInkWell {") == 1 and "SecondaryContainer" not in pomodoro
 
-# The transparency setting reaches the ink through its one painter.
-assert "transparencyFactor: CortetsuConfig.transparencyEnabled ? CortetsuDesign.materialTransparencyFactor : 1" in panel
+# The transparency setting reaches the ink through its one painter, per
+# screen (ADR-010): the window's screen exception, else the general value.
+assert 'transparencyFactor: CortetsuConfig.forScreen((QsWindow.window as QsWindow)?.screen ?? null, "transparencyEnabled") ? CortetsuDesign.materialTransparencyFactor : 1' in panel
 assert "materialGroundAlpha * transparencyFactor" in panel
 # The wash thins with the ground, so a light wallpaper keeps secondary text at AA.
 assert panel.count("root.washAlpha * root.transparencyFactor") == 2

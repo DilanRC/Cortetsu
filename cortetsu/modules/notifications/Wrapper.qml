@@ -7,6 +7,9 @@ Item {
     id: root
 
     required property var screenState
+    // False on a screen that turned popups off; the notification still
+    // goes to the history and to the popups of the other screens.
+    property bool popupsHere: true
     required property Item sidebarPanel
     property Item osdPanel
     property Item sessionPanel
@@ -16,7 +19,7 @@ Item {
     implicitHeight: list.implicitHeight
     // With the sidebar open the same notification is listed there; a popup
     // on top of it would cover its header (clear all, DND).
-    visible: Notifs.popups().length > 0 && !(screenState?.sidebar ?? false)
+    visible: popupsHere && Notifs.popups().length > 0 && !(screenState?.sidebar ?? false)
 
     Column {
         id: list

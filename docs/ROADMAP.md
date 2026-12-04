@@ -10,7 +10,6 @@ Sin misión abierta. Hub 2.0 está cerrado
 
 ## Después
 
-- Ampliar la capa por pantalla (ADR-010) a OSD, avisos y transparencia.
 - Escala tipográfica por rol en Ajustes.
 - Actualizar o borrar las comprobaciones archivadas como `pendiente`
   ([TESTING.md](TESTING.md#registro-de-comprobaciones)).

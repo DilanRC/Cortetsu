@@ -1585,6 +1585,17 @@ ShellRoot {
             page("screen-bottomHub.spacing").chosen("airy");
             compare(CortetsuConfig.forScreen(screen, "overview.maxColumns"), 5);
             compare(CortetsuConfig.forScreen(screen, "bottomHub.spacing"), "airy");
+            // OSD edge, popups and transparency are chips of their own.
+            page("screen-osd.position").chosen("bottom");
+            page("screen-notifications.popups").chosen(false);
+            page("screen-transparencyEnabled").chosen(!CortetsuConfig.transparencyEnabled);
+            compare(CortetsuConfig.forScreen(screen, "osd.position"), "bottom");
+            compare(CortetsuConfig.forScreen(screen, "notifications.popups"), false);
+            compare(CortetsuConfig.forScreen(screen, "transparencyEnabled"), !CortetsuConfig.transparencyEnabled);
+            compare(CortetsuConfig.forScreen({ name: "eDP-1", model: "", serialNumber: "" }, "osd.position"), "top");
+            compare(CortetsuConfig.forScreen({ name: "eDP-1", model: "", serialNumber: "" }, "notifications.popups"), true);
+            find(page("screen-transparencyEnabled"), "resetToDefault").clicked();
+            compare(CortetsuConfig.forScreen(screen, "transparencyEnabled"), CortetsuConfig.transparencyEnabled);
             compare(CortetsuConfig.globalValue("overview.maxColumns"), 2);
             CortetsuConfig.setOverview("maxColumns", 3);
             compare(CortetsuConfig.forScreen(screen, "overview.maxColumns"), 5);
@@ -2580,11 +2591,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
 
     output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
-    assert passed(output) == 29, output
+    assert passed(output) == 35, output
     per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())
     assert per_saved["overview"] == {"scope": "monitor", "maxColumns": 3}, per_saved["overview"]
     screen_entries = list(per_saved["screens"].values())
-    assert len(screen_entries) == 1 and screen_entries[0]["overrides"] == {"bottomHub.spacing": "airy"}, per_saved["screens"]
+    assert len(screen_entries) == 1 and screen_entries[0]["overrides"] == {"bottomHub.spacing": "airy", "osd.position": "bottom", "notifications.popups": False}, per_saved["screens"]
     assert per_saved["osdTimeoutMs"] == 1500 and per_saved["iconTheme"], per_saved
     keyfile = (per_home / ".config/glib-2.0/settings/keyfile").read_text()
     assert f"icon-theme='{per_saved['iconTheme']}'" in keyfile, keyfile

@@ -268,6 +268,14 @@ QtObject {
             return -1;
         if (path === "workspacesShown")
             return workspacesShown;
+        // The mini OSD sits at the top and popups show on every screen
+        // unless a screen says otherwise; there is no general control.
+        if (path === "osd.position")
+            return "top";
+        if (path === "notifications.popups")
+            return true;
+        if (path === "transparencyEnabled")
+            return transparencyEnabled;
         return undefined;
     }
     function screenOverride(screen: var, path: string): var {

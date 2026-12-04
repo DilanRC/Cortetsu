@@ -45,6 +45,9 @@ const SCREEN_PATHS: &[&str] = &[
     "bottomHub.offset",
     "bottomHub.position",
     "workspacesShown",
+    "osd.position",
+    "notifications.popups",
+    "transparencyEnabled",
 ];
 
 fn scalar(v: &Value) -> bool {

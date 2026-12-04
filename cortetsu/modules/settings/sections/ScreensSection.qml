@@ -56,6 +56,9 @@ ColumnLayout {
         if (path === "bottomHub.position") return value < 0 ? qsTr("En la esquina") : qsTr("%1 % del borde").arg(Math.round(value * 100));
         if (path === "bottomHub.spacing" && value === "compact") return qsTr("Compacta");
         if (path === "bottomHub.spacing" && value === "standard") return qsTr("Normal");
+        if (path === "osd.position") return value === "bottom" ? qsTr("Abajo") : qsTr("Arriba");
+        if (path === "notifications.popups") return value ? qsTr("Se muestran") : qsTr("Solo en el historial");
+        if (path === "transparencyEnabled") return value ? qsTr("Translúcidas") : qsTr("Opacas");
         return labels[value] ?? String(value);
     }
     function titleOf(path: string): string {
@@ -64,7 +67,9 @@ ColumnLayout {
             "overview.scope": qsTr("Ventanas que lista el Overview"), "overview.previews": qsTr("Vista previa del Overview"),
             "bottomHub.spacing": qsTr("Separación entre islas del Hub"),
             "bottomHub.anchor": qsTr("Posición del Hub"), "bottomHub.offset": qsTr("Distancia del Hub a la esquina"),
-            "bottomHub.position": qsTr("Punto del Hub en el borde"), workspacesShown: qsTr("Espacios visibles")
+            "bottomHub.position": qsTr("Punto del Hub en el borde"), workspacesShown: qsTr("Espacios visibles"),
+            "osd.position": qsTr("Indicador de volumen y brillo"), "notifications.popups": qsTr("Avisos emergentes"),
+            "transparencyEnabled": qsTr("Superficies")
         })[path] ?? path;
     }
     function rowDetail(path: string): string {
@@ -171,6 +176,32 @@ ColumnLayout {
             resetHint: root.inheritHint("workspacesShown")
             resetAction: () => root.inherit("workspacesShown")
             onMoved: next => root.set("workspacesShown", Math.round(next))
+        }
+    }
+
+    SettingsGroup {
+        visible: root.screen !== null
+        title: qsTr("Avisos y superficies en esta pantalla")
+        icon: "notifications"
+
+        Repeater {
+            model: [
+                { path: "osd.position", title: qsTr("Indicador de volumen y brillo"), values: ["top", "bottom"] },
+                { path: "notifications.popups", title: qsTr("Avisos emergentes"), values: [true, false] },
+                { path: "transparencyEnabled", title: qsTr("Superficies"), values: [false, true] }
+            ]
+            SettingChoiceChips {
+                required property var modelData
+                objectName: "screen-" + modelData.path
+                title: modelData.title
+                detail: root.rowDetail(modelData.path)
+                options: modelData.values.map(value => ({ value, label: root.describe(modelData.path, value), name: `screen-${modelData.path}-${value}` }))
+                current: root.shown(modelData.path)
+                overridden: root.own(modelData.path) !== undefined
+                resetHint: root.inheritHint(modelData.path)
+                resetAction: () => root.inherit(modelData.path)
+                onChosen: value => root.set(modelData.path, value)
+            }
         }
     }
 

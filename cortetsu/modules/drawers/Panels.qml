@@ -43,7 +43,10 @@ Item {
     anchors.leftMargin: bar.implicitWidth
 
     function miniClearance(left: real, panelWidth: real): real {
-        if (miniOsd.opacity <= 0 || left >= miniOsd.x + miniOsd.width || left + panelWidth <= miniOsd.x)
+        // ponytail: only the top placement pushes panels down; at the bottom
+        // the mini OSD sits centred above the Hub, where no panel docks.
+        // Revisit if a bottom-centred panel appears.
+        if (miniOsd.atBottom || miniOsd.opacity <= 0 || left >= miniOsd.x + miniOsd.width || left + panelWidth <= miniOsd.x)
             return 0;
         return miniOsd.height + CortetsuDesign.spacingStandard * 2;
     }
@@ -71,16 +74,19 @@ Item {
         }
     }
 
-    // The mini OSD: top centre of this monitor, under the Hub when the Hub
-    // takes the top edge. It takes no pointer and no focus (no region in the
+    // The mini OSD: top centre of this monitor (or bottom centre when this
+    // screen says so), clear of the Hub on that edge. It takes no pointer and no focus (no region in the
     // input mask), and is independent of where the control center opens.
     Osd.MiniSlider {
         id: miniOsd
         objectName: "miniOsd"
         readonly property bool shown: osd.miniShown
+        readonly property bool atBottom: CortetsuConfig.forScreen(root.screen, "osd.position") === "bottom"
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
+        anchors.top: atBottom ? undefined : parent.top
+        anchors.bottom: atBottom ? parent.bottom : undefined
         anchors.topMargin: root.hubReserved.top + CortetsuDesign.spacingStandard - (shown ? 0 : 12)
+        anchors.bottomMargin: root.hubReserved.bottom + CortetsuDesign.spacingStandard - (shown ? 0 : 12)
         visible: opacity > 0
         opacity: shown ? 1 : 0
         z: 50
@@ -99,11 +105,15 @@ Item {
         Behavior on anchors.topMargin {
             NumberAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.OutCubic }
         }
+        Behavior on anchors.bottomMargin {
+            NumberAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.OutCubic }
+        }
     }
 
     Notifications.Wrapper {
         id: notifications
         screenState: root.screenState
+        popupsHere: CortetsuConfig.forScreen(root.screen, "notifications.popups") !== false
         sidebarPanel: sidebar
         osdPanel: osdWrapper
         sessionPanel: sessionWrapper
