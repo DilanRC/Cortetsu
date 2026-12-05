@@ -65,6 +65,7 @@ ShellRoot {
     SessionHost { lockController: lock }
     PolkitHost {}
     SecretPromptHost {}
+    FileChooserHost {}
     RetainedSurfacesHost {}
     Lock { id: lock }
     Binding { target: Orbital; property: "locked"; value: lock.lockReady }

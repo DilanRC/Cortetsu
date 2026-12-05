@@ -5,10 +5,11 @@ propia. «Abrir» y «Guardar como» de Firefox, Steam, Electron y Flatpak llega
 `xdg-desktop-portal`, que llama a un backend; el backend es `cortetsu-file-chooser`
 y el diálogo es del shell.
 
-**Estado.** La fase A está hecha: investigación, backend Rust, contrato con el
-shell y artefactos de enrutado. Faltan la superficie QML (fase B) y conectar el
-enrutado en el instalador (sección «Para activarlo»). Mientras tanto no cambia
-nada en la sesión: el portal sigue usando GTK.
+**Estado.** Hechas la fase A (investigación, backend Rust, contrato con el
+shell, artefactos de enrutado) y la fase B (respaldo a GTK en el backend y
+superficie QML con su host). Falta conectar el enrutado en el instalador (fase C,
+sección «Para activarlo»). Mientras tanto no cambia nada en la sesión: el portal
+sigue usando GTK, y el shell registra el IPC `filechooser`, que nadie llama.
 
 ## Piezas
 
@@ -17,7 +18,12 @@ nada en la sesión: el portal sigue usando GTK.
 | `cortetsu/desktop-runtime-rs/src/file_chooser.rs` | `cortetsu-file-chooser`: backend D-Bus, validación, cola y plazos |
 | `cortetsu/desktop-runtime-rs/src/file_chooser/tests.rs` | Pruebas unitarias de validación y respuesta |
 | `cortetsu/desktop-runtime-rs/src/shellprompt.rs` | Puente con el shell (socket 0600 + `qs ipc`), compartido con los diálogos de contraseña |
-| `cortetsu/desktop-runtime-rs/tests/file_chooser.rs` | Contrato D-Bus en un bus privado, con un shell falso y con `xdg-desktop-portal` real |
+| `cortetsu/desktop-runtime-rs/tests/file_chooser.rs` | Contrato D-Bus en un bus privado, con un shell falso, un GTK falso y `xdg-desktop-portal` real |
+| `cortetsu/modules/FileChooserHost.qml` | Host en el shell: IPC `filechooser`, socket, `shown`/`done`, ventana solo mientras hay petición |
+| `cortetsu/modules/filechooser/FileChooserDialog.qml` | El diálogo: lugares, lista, filtros, opciones, guardar, vista previa y estados |
+| `cortetsu/modules/filechooser/FileChooserRow.qml`, `FileChooserCycle.qml`, `FileChooserLogic.js` | Fila de la lista, selector cíclico (filtro y opciones) y lógica pura (globs, MIME, nombres, tamaños) |
+| `scripts/features/test-cortetsu-file-chooser-runtime.py` | El diálogo en `offscreen` con un HOME temporal |
+| `scripts/features/test-cortetsu-file-chooser-e2e.py` | Helper real + host real en un bus y un shell aislados |
 | `cortetsu/bin/cortetsu-file-chooser` | Punto de entrada estable (`native-helpers.tsv`) |
 | `config/portal/cortetsu.portal` | Declara el backend ante `xdg-desktop-portal` |
 | `config/portal/org.freedesktop.impl.portal.desktop.cortetsu.service` | Activación D-Bus del backend |
@@ -55,11 +61,35 @@ Rollback, medido con un `gtk` falso que posee su nombre en el bus privado:
 | Sin conf (con `.portal`) | El `default` del sistema: no se llama a `cortetsu`. |
 | Conf sin `.portal` | `x-d-p` usa GTK (`uris: ['file:///from-gtk']`). |
 | Conf + `.portal`, pero el servicio no existe o no arranca | Respuesta 2 a la app. **No hay respaldo a GTK**, ni escribiendo `cortetsu;gtk`. |
-| Shell sin el IPC `filechooser`, o sin shell | El backend responde 2 en menos de 4 s. |
+| Shell sin el IPC `filechooser`, o sin shell | Con el respaldo (abajo), responde GTK. Sin GTK, el backend responde 2 en menos de 4 s. |
 
-La consecuencia práctica: borrar la conf de usuario basta para volver a GTK, pero
-borrar el helper con la conf puesta deja sin selector hasta que se borre la
-conf. El instalador debe quitar la conf antes que el helper.
+`x-d-p` no cae a GTK si el servicio del backend no existe: de ahí que el respaldo
+viva dentro del backend (arriba, solo cubre un backend que arranca y un shell
+que no responde). Borrar el helper o el servicio con la conf puesta sigue
+dejando sin selector hasta que se borre la conf. El instalador debe quitar la
+conf antes que el helper.
+
+### Respaldo a GTK
+
+`org.freedesktop.impl.portal.desktop.gtk` es el backend que `x-d-p` usaba antes.
+El backend de Cortetsu le reenvía la llamada, con los mismos argumentos y el mismo
+`handle`, y devuelve su respuesta tal cual, cuando el shell no puede mostrar el
+diálogo:
+
+| Disparador | Cuándo |
+|---|---|
+| `ping` sin respuesta | El shell no corre, o corre sin el IPC `filechooser` (el `qs ipc` falla): respaldo inmediato. |
+| Sin `shown` | El shell recibió la llamada pero no confirma el diálogo en `CORTETSU_FILE_CHOOSER_ACK_MS` (5 s). |
+| No conecta | El socket privado no recibe conexión. |
+
+No dispara el respaldo: que el usuario cancele (respuesta 1), que el shell cierre
+el socket tras `shown` o responda fuera de la petición (respuesta 2), el plazo
+de interacción de 30 min ni `Request.Close`. Una vez mostrado el diálogo de
+Cortetsu, la llamada es suya. `Request.Close` durante el reenvío se propaga a la
+`Request` de GTK. Si GTK tampoco está disponible, la respuesta es 2. La prueba
+de contrato cubre: shell caído y GTK responde, shell vivo y no se llama a GTK,
+sin `shown`, sin el objetivo `filechooser`, `Close` durante el reenvío y sin
+GTK.
 
 ### API de `org.freedesktop.impl.portal.FileChooser`
 
@@ -118,7 +148,7 @@ app ──► xdg-desktop-portal ──► cortetsu-file-chooser ──► shell
    `(código, resultados)`.
 6. Sin llamadas durante 30 s, o al desaparecer el bus, el helper termina.
 
-## Contrato con el shell (para la fase QML)
+## Contrato con el shell
 
 El shell registra el IPC `filechooser` con dos funciones, igual que
 `secretprompt` ([SECRET-PROMPTS.md](SECRET-PROMPTS.md)):
@@ -292,36 +322,109 @@ contraseñas). Revertir una generación cambia el binario sin tocar los archivos
 de usuario. El instalador ya instala el wrapper (está en `native-helpers.tsv`),
 pero **no** los tres archivos de `config/portal/`.
 
-## Para activarlo
+## La superficie (fase B)
 
-Pendiente antes de cambiar la sesión de Dilan:
+`FileChooserHost.qml` es un `Scope` de `shell.qml` (detrás de `SecretPromptHost`).
+Sin petición no hay ventana: el `LazyLoader` solo crea la capa mientras hay una
+solicitud abierta. La ventana (`StyledWindow`, capa `Overlay`, teclado exclusivo)
+cubre el monitor enfocado (`CortetsuHypr.focusedMonitor`) con un velo y centra el
+diálogo (`FileChooserDialog`); si el monitor desaparece, pasa al enfocado. Una
+petición en cola espera su turno en el host: solo hay un diálogo.
 
-1. Fase B: `modules/FileChooserHost.qml` con el IPC `filechooser` (`ping`,
-   `request`), el contrato de arriba, teclado primero, filtros, selección
-   múltiple, nombre y carpeta, confirmación de sobrescritura, lugares, recientes,
-   vista previa, dos monitores y escala 1,5. Al añadir el IPC hay que regenerar
-   el inventario (`scripts/verification/ipc-inventory.py`) y documentarlo en
-   [IPC.md](IPC.md).
-2. Decidir el respaldo: hoy un shell caído da respuesta 2 en lugar del selector
-   GTK, y `x-d-p` no cae a GTK por su cuenta. La opción es que el helper reenvíe
-   la llamada a `org.freedesktop.impl.portal.desktop.gtk` cuando `ping` falle
-   (reenviar también `Close`).
-3. Instalador: tres entradas en `dotfiles/manifest.toml` con una etiqueta
-   propia (`file-chooser`) que se active en un perfil solo cuando exista la fase B,
-   y el reinicio de `xdg-desktop-portal` en el paso de activación. Con
-   `dbus-broker` (instalado) falta comprobar que el servicio nuevo se ve sin
-   reiniciar la sesión.
-4. QA física: Firefox, una app Flatpak (exportación por el portal de
-   documentos), `gdbus`, dos monitores y escala 1,5.
+Teclado (todo el diálogo es operable sin ratón):
+
+| Tecla | Acción |
+|---|---|
+| Letras y números | Salto al nombre que empieza así (el búfer vive 1,2 s) |
+| Flechas, Inicio, Fin, RePág, AvPág | Mueven el cursor; con Mayús extienden la selección (múltiple) |
+| Intro | Abre la carpeta o acepta el archivo bajo el cursor |
+| Espacio | Marca o desmarca (múltiple) |
+| Retroceso | Carpeta superior (con búsqueda activa, borra una letra) |
+| Alt+Arriba | Carpeta superior |
+| Ctrl+A | Selecciona todo (múltiple) |
+| `/`, `~`, Ctrl+L | Escribir una ruta |
+| Ctrl+H | Archivos ocultos |
+| Tab / Mayús+Tab | Lugares, lista, ruta o nombre, filtro, opciones, Cancelar, Aceptar |
+| Izquierda/Derecha en el filtro u opción | Cambian el valor |
+| Esc | Cierra la confirmación, la ruta o la búsqueda; si no hay nada, cancela |
+
+El foco es visible en cada elemento (anillo de la superficie) y cada control
+tiene nombre accesible (`Accessible.name`). Lo que muestra:
+
+- **Lugares.** Los directorios de `xdg-user-dirs` (`user-dirs.dirs`), Inicio,
+  Recientes (de `~/.local/share/recently-used.xbel`, solo `file://`, los más
+  nuevos primero) y los montajes de `/proc/self/mounts` en `/run/media/<usuario>/…`,
+  `/media/…` y `/mnt/…`.
+- **Lista.** `FolderListModel`, carpetas primero, tamaño y fecha con
+  `CortetsuRegional.formatDate`. La fecha de los recientes es la de modificación
+  del marcador. Una carpeta ilegible, inexistente, vacía o que carga muestra un
+  estado propio. Un reciente que ya no existe avisa («ya no existe») en lugar de
+  aceptarse.
+- **Filtros.** Los globs se aplican directamente. Un patrón MIME se traduce a las
+  extensiones que declara `/usr/share/mime/globs2`; `tipo/*` es cada tipo de esa
+  familia. **Límite:** no se inspecciona el contenido (no hay magic bytes), de
+  modo que un archivo con extensión engañosa se clasifica por su nombre. Sin la
+  base MIME, el filtro MIME deja pasar todo y el diálogo lo dice. El selector
+  de filtro y las opciones (`choices`) son selectores cíclicos o interruptores.
+- **Guardar.** Campo de nombre con el nombre sin extensión preseleccionado,
+  `current_folder` como carpeta inicial y, si el archivo existe, una pregunta de
+  sobreescritura con «Elegir otro nombre» enfocado por defecto. `saveFiles` solo
+  elige la carpeta.
+- **Vista previa.** Con 860 px o más y una imagen bajo el cursor, un `Image`
+  asíncrono con `sourceSize` acotado (el archivo no se decodifica a tamaño
+  completo).
+- **Tamaños.** Por debajo de 640 px desaparecen los lugares. Verificado en
+  1280×720 y en 853×480 (1280×720 a escala 1,5); a esa escala la lista de
+  lugares se recorta y se desplaza con el teclado.
+- **Movimiento.** Solo con los tokens `motion*Ms` (cero con movimiento reducido),
+  sin plazos que dependan de ellos.
+
+Límites conocidos: no hay miniaturas de documentos ni de vídeo, no se resuelven
+symlinks, y los archivos cuyo nombre no es UTF-8 no se pueden elegir (ver
+«Seguridad»).
+
+## Para activarlo (fase C)
+
+Pendiente, y no aplicado, antes de cambiar la sesión de Dilan:
+
+1. Instalador: tres entradas en `dotfiles/manifest.toml` con una etiqueta
+   propia (`file-chooser`) que se active en un perfil solo cuando se decida,
+   copiando los tres archivos de `config/portal/` a las rutas de la tabla de
+   «Enrutado y rollback». El helper ya llega por `native-helpers.tsv`.
+2. Reiniciar `xdg-desktop-portal` (lo hace Dilan, con sudo si hace falta) y
+   `cortetsu shell reload`: la recarga suave no aplica componentes nuevos
+   (reiniciar `cortetsu-shell` si el host no aparece). Con `dbus-broker` falta
+   comprobar que el servicio nuevo se ve sin reiniciar la sesión.
+3. Verificar en la sesión real, sin teclear sobre la terminal de la sesión:
+   `qs ipc call filechooser ping` devuelve `ok`; una app que pida un archivo
+   (Firefox, una app Flatpak) muestra el diálogo en el monitor enfocado; con el
+   shell parado, GTK responde.
+4. QA física: Firefox, una app Flatpak (exportación por el portal de documentos),
+   `gdbus`, dos monitores y escala 1,5.
+5. Rollback: borrar `hyprland-portals.conf` de usuario y reiniciar el portal.
 
 ## Pruebas
 
 - `cargo test --test file_chooser` en `cortetsu/desktop-runtime-rs`: contrato en
   bus privado (aceptar, cancelar, sin `shown`, sin respuesta, `Close`, llamante
   que desaparece, cola, respuesta fuera de la petición, sin shell, reposo, bus
-  cerrado) y, con `xdg-desktop-portal` instalado, el enrutado real con los
-  artefactos de `config/portal/`. Se omite sin `dbus-daemon`; `gdbus` y
+  cerrado), el respaldo a GTK (shell caído, shell vivo, sin `shown`, sin el
+  objetivo, `Close` durante el reenvío, sin GTK) y, con `xdg-desktop-portal`
+  instalado, el enrutado real con los artefactos de `config/portal/`. Se omite sin `dbus-daemon`; `gdbus` y
   `xdg-desktop-portal` omiten solo su prueba. `CORTETSU_TEST_XDP` cambia la ruta
   de `xdg-desktop-portal`.
 - `cargo test file_chooser` (unitarias): validación, filtros, opciones,
   respuestas contra el disco, nombres únicos y cola.
+- `scripts/features/test-cortetsu-file-chooser-runtime.py`: el diálogo en
+  `offscreen` con un HOME temporal (sin reproductor, notificaciones, batería ni
+  ImageMagick). Cubre teclado, filtros por glob y MIME, selección múltiple, modo
+  carpeta, guardar con confirmación, recientes, estados, vista previa y la
+  geometría en 1280×720 y 853×480. `CORTETSU_RENDER_DIR=<dir>` guarda una captura
+  de cada estado en los tres temas (`ink`, `washi`, `kurogane`).
+- `scripts/features/test-cortetsu-file-chooser-e2e.py`: el helper real en un bus
+  privado y el `FileChooserHost` real en un `quickshell` aislado (HOME y
+  `XDG_RUNTIME_DIR` temporales, `qs ipc` real). Un arnés responde en lugar de la
+  ventana, porque `offscreen` no tiene `layer-shell`: el diálogo se prueba en el
+  test anterior y el protocolo (aceptar, cancelar, `Close`, cola) en este. Se
+  omite sin `dbus-daemon`, `quickshell`, PyGObject o el helper compilado
+  (`CORTETSU_TEST_RUNTIME` cambia su ruta).

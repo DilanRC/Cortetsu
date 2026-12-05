@@ -46,3 +46,5 @@ test-orbital-playback-colours-runtime.py
 test-qml-design-lint.py
 test-connectivity-password-copy.py
 test-cortetsu-brightness.py
+test-cortetsu-file-chooser-runtime.py
+test-cortetsu-file-chooser-e2e.py

@@ -6,6 +6,7 @@
 //! `.portal` and routing config. Every test skips when `dbus-daemon` is
 //! missing; the xdg-desktop-portal one also when it is not installed.
 use serde_json::{Value, json};
+use std::collections::HashMap;
 use std::{
     fs,
     io::{BufRead, BufReader, Write},
@@ -22,11 +23,12 @@ use std::{
 };
 use zbus::{
     blocking::{Connection, Proxy, connection::Builder, fdo::DBusProxy},
-    zvariant::{DeserializeDict, ObjectPath, SerializeDict, Type},
+    zvariant::{DeserializeDict, ObjectPath, OwnedValue, SerializeDict, Type, Value as Variant},
 };
 
 const NAME: &str = "org.freedesktop.impl.portal.desktop.cortetsu";
 const PATH: &str = "/org/freedesktop/portal/desktop";
+const GTK: &str = "org.freedesktop.impl.portal.desktop.gtk";
 const IFACE: &str = "org.freedesktop.impl.portal.FileChooser";
 const SECS: Duration = Duration::from_secs(20);
 
@@ -52,6 +54,50 @@ struct Res {
     uris: Option<Vec<String>>,
     choices: Option<Vec<(String, String)>>,
     current_filter: Option<FilterTuple>,
+}
+
+/// A stand-in for the GTK backend on the private bus. `hang` keeps the call
+/// open until its `Request` is closed and then answers 2, like GTK.
+struct GtkFake {
+    hang: bool,
+    calls: mpsc::Sender<String>,
+}
+
+struct GtkRequest(mpsc::Sender<()>);
+
+#[zbus::interface(name = "org.freedesktop.impl.portal.Request")]
+impl GtkRequest {
+    fn close(&self) {
+        let _ = self.0.send(());
+    }
+}
+
+#[zbus::interface(name = "org.freedesktop.impl.portal.FileChooser")]
+impl GtkFake {
+    async fn open_file(
+        &self,
+        #[zbus(connection)] conn: &zbus::Connection,
+        handle: ObjectPath<'_>,
+        app_id: &str,
+        _parent_window: &str,
+        title: &str,
+        _options: HashMap<String, OwnedValue>,
+    ) -> (u32, HashMap<String, OwnedValue>) {
+        let _ = self.calls.send(format!("{app_id}|{title}"));
+        if self.hang {
+            let (tx, rx) = mpsc::channel();
+            let server = conn.object_server();
+            server.at(&handle, GtkRequest(tx)).await.unwrap();
+            let closed = blocking::unblock(move || rx.recv_timeout(SECS).is_ok()).await;
+            let _ = server.remove::<GtkRequest, _>(&handle).await;
+            return (if closed { 2 } else { 0 }, HashMap::new());
+        }
+        let uris = Variant::from(vec!["file:///from-gtk".to_owned()]);
+        (
+            0,
+            HashMap::from([("uris".into(), OwnedValue::try_from(uris).unwrap())]),
+        )
+    }
 }
 
 fn script(path: &Path, body: &str) {
@@ -843,4 +889,132 @@ fn xdg_desktop_portal_routes_file_chooser_to_the_backend() {
     let request = requests.recv_timeout(SECS).unwrap();
     assert_eq!(request["method"], "open");
     assert_eq!(request["filters"][0]["name"], "Texto");
+}
+
+fn gtk(s: &Session, hang: bool) -> (Connection, mpsc::Receiver<String>) {
+    let (calls, seen) = mpsc::channel();
+    let conn = Builder::address(s.address.as_str())
+        .unwrap()
+        .name(GTK)
+        .unwrap()
+        .serve_at(PATH, GtkFake { hang, calls })
+        .unwrap()
+        .build()
+        .unwrap();
+    (conn, seen)
+}
+
+fn uris(res: &Res) -> &[String] {
+    res.uris.as_deref().unwrap_or_default()
+}
+
+#[test]
+fn a_dead_shell_hands_the_call_to_gtk_and_a_live_one_does_not() {
+    let Some(mut s) = Session::new() else { return };
+    let (_gtk, gtk_calls) = gtk(&s, false);
+    s.qs("exit 1");
+    s.backend(&[]);
+    let handle = "/org/freedesktop/portal/desktop/request/1_9/f";
+    let (code, res) = call(&s.client(), "OpenFile", handle, Opts::default());
+    assert_eq!(
+        (code, uris(&res)),
+        (0, ["file:///from-gtk".to_owned()].as_slice())
+    );
+    assert_eq!(
+        gtk_calls.recv_timeout(SECS).unwrap(),
+        "org.example.App|Título"
+    );
+
+    // The shell comes back: the next call is Cortetsu's and GTK hears nothing.
+    s.recording_qs();
+    let file = text_file(&s, "vivo.txt");
+    let (_shell, _) = shell(s.dir.path().to_owned(), move |_, d| {
+        d.ack();
+        d.done(json!({"accept": true, "paths": [&file]}));
+    });
+    let handle = "/org/freedesktop/portal/desktop/request/1_9/g";
+    let (code, res) = call(&s.client(), "SaveFile", handle, Opts::default());
+    assert_eq!(code, 0);
+    assert!(uris(&res)[0].ends_with("/vivo.txt"), "{res:?}");
+    assert!(
+        gtk_calls.try_recv().is_err(),
+        "a live shell is never bypassed"
+    );
+}
+
+#[test]
+fn a_shell_that_does_not_confirm_shown_hands_the_call_to_gtk() {
+    let Some(mut s) = Session::new() else { return };
+    let (_gtk, gtk_calls) = gtk(&s, false);
+    s.recording_qs();
+    let (closed_tx, closed) = mpsc::channel();
+    let (_shell, _) = shell(s.dir.path().to_owned(), move |_, d| {
+        let _ = closed_tx.send(d.closed_within(SECS));
+    });
+    s.backend(&[("CORTETSU_FILE_CHOOSER_ACK_MS", "300")]);
+    let handle = "/org/freedesktop/portal/desktop/request/1_9/n";
+    let (code, res) = call(&s.client(), "OpenFile", handle, Opts::default());
+    assert_eq!(
+        (code, uris(&res)),
+        (0, ["file:///from-gtk".to_owned()].as_slice())
+    );
+    gtk_calls.recv_timeout(SECS).unwrap();
+    assert!(
+        closed.recv_timeout(SECS).unwrap(),
+        "the unanswered dialog is closed"
+    );
+}
+
+#[test]
+fn a_shell_without_the_target_falls_back_at_once() {
+    let Some(mut s) = Session::new() else { return };
+    let (_gtk, gtk_calls) = gtk(&s, false);
+    s.qs("echo 'Target not found.'\nexit 0");
+    s.backend(&[]);
+    let start = Instant::now();
+    let handle = "/org/freedesktop/portal/desktop/request/1_9/t";
+    assert_eq!(call(&s.client(), "OpenFile", handle, Opts::default()).0, 0);
+    assert!(gtk_calls.try_recv().is_ok() && start.elapsed() < Duration::from_secs(4));
+}
+
+#[test]
+fn close_during_the_forward_reaches_the_gtk_request() {
+    let Some(mut s) = Session::new() else { return };
+    let (_gtk, gtk_calls) = gtk(&s, true);
+    s.qs("exit 1");
+    s.backend(&[]);
+    let conn = s.client();
+    let handle = "/org/freedesktop/portal/desktop/request/1_9/h";
+    let caller = {
+        let conn = conn.clone();
+        thread::spawn(move || call(&conn, "OpenFile", handle, Opts::default()).0)
+    };
+    gtk_calls.recv_timeout(SECS).unwrap();
+    let start = Instant::now();
+    conn.call_method(
+        Some(NAME),
+        handle,
+        Some("org.freedesktop.impl.portal.Request"),
+        "Close",
+        &(),
+    )
+    .unwrap();
+    // GTK answers 2 only when its own Request was closed; 0 would mean its timeout.
+    assert_eq!(caller.join().unwrap(), 2);
+    assert!(
+        start.elapsed() < Duration::from_secs(5),
+        "{:?}",
+        start.elapsed()
+    );
+}
+
+#[test]
+fn without_gtk_either_the_answer_is_two() {
+    let Some(mut s) = Session::new() else { return };
+    s.qs("exit 1");
+    s.backend(&[]);
+    let handle = "/org/freedesktop/portal/desktop/request/1_9/z";
+    let start = Instant::now();
+    assert_eq!(call(&s.client(), "OpenFile", handle, Opts::default()).0, 2);
+    assert!(start.elapsed() < Duration::from_secs(4));
 }

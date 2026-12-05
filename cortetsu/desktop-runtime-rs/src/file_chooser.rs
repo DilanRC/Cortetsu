@@ -20,14 +20,14 @@ use crate::{
 };
 use serde_json::{Value, json};
 use std::{
-    collections::VecDeque,
+    collections::{HashMap, VecDeque},
     env,
     net::Shutdown,
     os::unix::net::UnixStream,
     path::{Component, Path, PathBuf},
     sync::{
         Arc, Condvar, Mutex, MutexGuard,
-        atomic::{AtomicU64, Ordering},
+        atomic::{AtomicBool, AtomicU64, Ordering},
         mpsc,
     },
     thread,
@@ -37,12 +37,14 @@ use zbus::{
     blocking::{connection::Builder, fdo::DBusProxy},
     fdo,
     message::Header,
-    zvariant::{DeserializeDict, ObjectPath, SerializeDict, Type},
+    zvariant::{DeserializeDict, ObjectPath, OwnedValue, SerializeDict, Type},
 };
 
 const NAME: &str = "org.freedesktop.impl.portal.desktop.cortetsu";
 const PATH: &str = "/org/freedesktop/portal/desktop";
 const TARGET: &str = "filechooser";
+const FALLBACK: &str = "org.freedesktop.impl.portal.desktop.gtk";
+const IFACE: &str = "org.freedesktop.impl.portal.FileChooser";
 
 const MAX_QUEUE: usize = 8;
 const MAX_FILTERS: usize = 32;
@@ -258,6 +260,7 @@ fn unique(folder: &Path, name: &str, taken: &[String]) -> Option<String> {
 
 // --- request model ------------------------------------------------------
 
+#[derive(Clone)]
 struct Spec {
     kind: Kind,
     app_id: String,
@@ -474,20 +477,41 @@ impl Spec {
 
 /// Closing a request: from `Request.Close`, a vanished caller or a timeout.
 #[derive(Default)]
-struct Cancel(Mutex<(bool, Option<UnixStream>)>);
+struct Cancel(Mutex<State>);
+
+type Hook = Box<dyn FnOnce() + Send>;
+type State = (bool, Option<UnixStream>, Option<Hook>);
 
 impl Cancel {
-    fn state(&self) -> MutexGuard<'_, (bool, Option<UnixStream>)> {
+    fn state(&self) -> MutexGuard<'_, State> {
         self.0.lock().unwrap_or_else(|e| e.into_inner())
     }
 
-    /// Closes the dialog if it is open and marks the request closed.
+    /// Closes the dialog if it is open, runs the forwarding hook and marks
+    /// the request closed.
     fn close(&self) {
-        let mut state = self.state();
-        state.0 = true;
-        if let Some(stream) = state.1.take() {
-            let _ = stream.shutdown(Shutdown::Both);
+        let hook = {
+            let mut state = self.state();
+            state.0 = true;
+            if let Some(stream) = state.1.take() {
+                let _ = stream.shutdown(Shutdown::Both);
+            }
+            state.2.take()
+        };
+        if let Some(hook) = hook {
+            hook();
         }
+    }
+
+    /// Registers what closing must also do (close the GTK request). False
+    /// when the request is already closed: the hook is not kept.
+    fn set_hook(&self, hook: Hook) -> bool {
+        let mut state = self.state();
+        if state.0 {
+            return false;
+        }
+        state.2 = Some(hook);
+        true
     }
 
     fn closed(&self) -> bool {
@@ -604,21 +628,34 @@ impl Drop for Live {
     }
 }
 
-/// Shows the dialog and waits for its answer: `Ok(answer line)` or the
-/// response code to give instead. The shell has 3 s to answer `ping` and
-/// opening the link waits on it for up to 10 s more; the shell then has `ack` to say it shows the dialog and
-/// `interaction` for the user.
-fn dialog(shared: &Shared, cancel: &Cancel, spec: &Spec) -> std::result::Result<Value, u32> {
+/// Why a dialog did not produce an answer: `Fallback` when the shell never
+/// took the request (no shell, no `filechooser` target, no `shown` in time),
+/// so GTK can still serve it; `Code` when the call ends here.
+enum Fail {
+    Fallback,
+    Code(u32),
+}
+
+impl From<u32> for Fail {
+    fn from(code: u32) -> Self {
+        Self::Code(code)
+    }
+}
+
+/// Shows the dialog and waits for its answer. The shell has 3 s to answer
+/// `ping`; opening the link waits on it for up to 10 s more; the shell then
+/// has `ack` to say it shows the dialog and `interaction` for the user.
+fn dialog(shared: &Shared, cancel: &Cancel, spec: &Spec) -> std::result::Result<Value, Fail> {
     let id = shared.ids.fetch_add(1, Ordering::Relaxed);
     let _turn = shared.gate.enter(id, cancel).ok_or(2u32)?;
     if cancel.closed() {
-        return Err(2);
+        return Err(2.into());
     }
     // A shell without the `filechooser` target prints "Target not found." and
     // exits 0: ask first, so a missing shell fails now and not after 5 s.
     if qs_ipc_to(TARGET, &["ping".as_ref()], Duration::from_secs(3)).as_deref() != Some("ok") {
         eprintln!("cortetsu-file-chooser: no shell answers");
-        return Err(2);
+        return Err(Fail::Fallback);
     }
     let (tx, rx) = mpsc::channel();
     let link = ShellLink::open_to(TARGET, "chooser", move |_, answer| {
@@ -626,17 +663,32 @@ fn dialog(shared: &Shared, cancel: &Cancel, spec: &Spec) -> std::result::Result<
     });
     let mut link = link
         .inspect_err(|e| eprintln!("cortetsu-file-chooser: {e}"))
-        .map_err(|_| 2u32)?;
-    if !cancel.attach(&link.stream) || !link.send(&spec.to_json(&link.token)) {
-        return Err(2);
+        .map_err(|_| Fail::Fallback)?;
+    if !cancel.attach(&link.stream) {
+        return Err(2.into());
+    }
+    if !link.send(&spec.to_json(&link.token)) {
+        return Err(Fail::Fallback);
     }
     let mut deadline = Instant::now() + shared.ack;
     let mut shown = false;
     loop {
+        // Until `shown`, a shell that stays silent or hangs up lets GTK serve.
+        let lost = |shown: bool| {
+            if shown || cancel.closed() {
+                Fail::Code(2)
+            } else {
+                Fail::Fallback
+            }
+        };
         let wait = deadline.saturating_duration_since(Instant::now());
-        let line = rx.recv_timeout(wait).map_err(|_| 2u32)?.ok_or(2u32)?;
+        let line = rx
+            .recv_timeout(wait)
+            .ok()
+            .flatten()
+            .ok_or_else(|| lost(shown))?;
         if line["token"].as_str() != Some(link.token.as_str()) {
-            return Err(2);
+            return Err(2.into());
         }
         match line["event"].as_str() {
             Some("shown") if !shown => {
@@ -644,7 +696,7 @@ fn dialog(shared: &Shared, cancel: &Cancel, spec: &Spec) -> std::result::Result<
                 deadline = Instant::now() + shared.interaction;
             }
             Some("done") => return Ok(line),
-            _ => return Err(2),
+            _ => return Err(2.into()),
         }
     }
 }
@@ -664,7 +716,108 @@ impl Request {
 
 struct FileChooser(Arc<Shared>);
 
-type Reply = fdo::Result<(u32, Results)>;
+type Dict = HashMap<String, OwnedValue>;
+type Reply = fdo::Result<(u32, Dict)>;
+
+/// One portal call as it arrived, kept whole so GTK can be handed the same.
+struct Call {
+    kind: Kind,
+    app_id: String,
+    parent_window: String,
+    title: String,
+    options: Dict,
+}
+
+impl Kind {
+    fn method(self) -> &'static str {
+        match self {
+            Kind::Open => "OpenFile",
+            Kind::Save => "SaveFile",
+            Kind::SaveFiles => "SaveFiles",
+        }
+    }
+}
+
+impl Call {
+    fn new(kind: Kind, app_id: &str, parent_window: &str, title: &str, options: Dict) -> Self {
+        Self {
+            kind,
+            app_id: app_id.to_owned(),
+            parent_window: parent_window.to_owned(),
+            title: title.to_owned(),
+            options,
+        }
+    }
+}
+
+fn options_of(options: &Dict) -> Option<Options> {
+    let ctx = zbus::zvariant::serialized::Context::new_dbus(zbus::zvariant::LE, 0);
+    let bytes = zbus::zvariant::to_bytes(ctx, options).ok()?;
+    bytes.deserialize::<Options>().ok().map(|(o, _)| o)
+}
+
+fn dict(results: &Results) -> Dict {
+    let ctx = zbus::zvariant::serialized::Context::new_dbus(zbus::zvariant::LE, 0);
+    zbus::zvariant::to_bytes(ctx, results)
+        .and_then(|bytes| bytes.deserialize::<Dict>().map(|(map, _)| map))
+        .unwrap_or_default()
+}
+
+/// Hands the call to the GTK backend and returns its answer; `Close` reaches
+/// the GTK request too. None when GTK is not available.
+async fn forward(
+    conn: &zbus::Connection,
+    handle: &ObjectPath<'_>,
+    call: &Call,
+    cancel: &Arc<Cancel>,
+) -> Option<(u32, Dict)> {
+    let finished = Arc::new(AtomicBool::new(false));
+    let hook = {
+        let (conn, handle, finished) = (conn.clone(), handle.to_owned(), finished.clone());
+        move || {
+            // The GTK request may not exist yet: retry for a moment.
+            thread::spawn(move || {
+                for _ in 0..30 {
+                    if finished.load(Ordering::Relaxed) {
+                        return;
+                    }
+                    let sent = zbus::block_on(conn.call_method(
+                        Some(FALLBACK),
+                        &handle,
+                        Some("org.freedesktop.impl.portal.Request"),
+                        "Close",
+                        &(),
+                    ));
+                    if sent.is_ok() {
+                        return;
+                    }
+                    thread::sleep(Duration::from_millis(100));
+                }
+            });
+        }
+    };
+    if !cancel.set_hook(Box::new(hook)) {
+        return None;
+    }
+    eprintln!("cortetsu-file-chooser: handing the call to GTK");
+    let reply = conn
+        .call_method(
+            Some(FALLBACK),
+            PATH,
+            Some(IFACE),
+            call.kind.method(),
+            &(
+                handle,
+                &call.app_id,
+                &call.parent_window,
+                &call.title,
+                &call.options,
+            ),
+        )
+        .await;
+    finished.store(true, Ordering::Relaxed);
+    reply.ok()?.body().deserialize::<(u32, Dict)>().ok()
+}
 
 impl FileChooser {
     async fn run(
@@ -672,30 +825,37 @@ impl FileChooser {
         conn: &zbus::Connection,
         header: &Header<'_>,
         handle: ObjectPath<'_>,
-        spec: Option<Spec>,
+        call: Call,
     ) -> Reply {
         let owner = header.sender().map(|s| s.to_string()).unwrap_or_default();
         let live = Live::new(&self.0, owner);
         let server = conn.object_server();
         let handle = handle.into_owned();
         if !server.at(&handle, Request(live.cancel.clone())).await? {
-            return Ok((2, Results::default()));
+            return Ok((2, Dict::new()));
         }
-        let outcome = match spec {
+        let spec = options_of(&call.options)
+            .and_then(|options| Spec::new(call.kind, &call.app_id, &call.title, options));
+        let outcome = match &spec {
             Some(spec) => {
-                let (shared, cancel) = (self.0.clone(), live.cancel.clone());
+                let (shared, cancel, spec) = (self.0.clone(), live.cancel.clone(), spec.clone());
                 blocking::unblock(move || {
-                    dialog(&shared, &cancel, &spec).and_then(|answer| spec.reply(&answer))
+                    dialog(&shared, &cancel, &spec)
+                        .and_then(|answer| spec.reply(&answer).map_err(Fail::Code))
                 })
                 .await
             }
-            None => Err(2),
+            None => Err(Fail::Code(2)),
+        };
+        let reply = match outcome {
+            Ok(results) => (0, dict(&results)),
+            Err(Fail::Code(code)) => (code, Dict::new()),
+            Err(Fail::Fallback) => forward(conn, &handle, &call, &live.cancel)
+                .await
+                .unwrap_or((2, Dict::new())),
         };
         let _ = server.remove::<Request, _>(&handle).await;
-        Ok(match outcome {
-            Ok(results) => (0, results),
-            Err(code) => (code, Results::default()),
-        })
+        Ok(reply)
     }
 }
 
@@ -708,17 +868,12 @@ impl FileChooser {
         #[zbus(header)] header: Header<'_>,
         handle: ObjectPath<'_>,
         app_id: &str,
-        _parent_window: &str,
+        parent_window: &str,
         title: &str,
-        options: Options,
-    ) -> fdo::Result<(u32, Results)> {
-        self.run(
-            conn,
-            &header,
-            handle,
-            Spec::new(Kind::Open, app_id, title, options),
-        )
-        .await
+        options: Dict,
+    ) -> fdo::Result<(u32, Dict)> {
+        let call = Call::new(Kind::Open, app_id, parent_window, title, options);
+        self.run(conn, &header, handle, call).await
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -728,17 +883,12 @@ impl FileChooser {
         #[zbus(header)] header: Header<'_>,
         handle: ObjectPath<'_>,
         app_id: &str,
-        _parent_window: &str,
+        parent_window: &str,
         title: &str,
-        options: Options,
-    ) -> fdo::Result<(u32, Results)> {
-        self.run(
-            conn,
-            &header,
-            handle,
-            Spec::new(Kind::Save, app_id, title, options),
-        )
-        .await
+        options: Dict,
+    ) -> fdo::Result<(u32, Dict)> {
+        let call = Call::new(Kind::Save, app_id, parent_window, title, options);
+        self.run(conn, &header, handle, call).await
     }
 
     #[allow(clippy::too_many_arguments)]
@@ -748,17 +898,12 @@ impl FileChooser {
         #[zbus(header)] header: Header<'_>,
         handle: ObjectPath<'_>,
         app_id: &str,
-        _parent_window: &str,
+        parent_window: &str,
         title: &str,
-        options: Options,
-    ) -> fdo::Result<(u32, Results)> {
-        self.run(
-            conn,
-            &header,
-            handle,
-            Spec::new(Kind::SaveFiles, app_id, title, options),
-        )
-        .await
+        options: Dict,
+    ) -> fdo::Result<(u32, Dict)> {
+        let call = Call::new(Kind::SaveFiles, app_id, parent_window, title, options);
+        self.run(conn, &header, handle, call).await
     }
 }
 
