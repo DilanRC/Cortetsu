@@ -8,11 +8,11 @@ diciembre de 2026.
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada: `origin/main` = `09204b87`. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261204-194641-1466879` y dotfiles `20261205-014649-1467839-727751194-09204b87`, revisión `09204b87` (comprobado con `cortetsu status` el 2026-12-05) |
-| Rollback | `cortetsu rollback` vuelve a `20261204-194230-1459832` (`d95a7813`) |
-| Código posterior a la generación | ninguno: la generación instalada coincide con `HEAD` |
-| CI remoto | `09204b87`: los cinco workflows en verde (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run list` el 2026-12-05). `d95a7813` tenía «static validation» y «QML and native installation» en rojo; `09204b87` lo corrige |
+| Rama y publicación | `main`, publicada: `origin/main` contiene `14222f06` y este registro. Todo push nuevo requiere autorización expresa de Dilan |
+| Generación instalada | shell `20261204-223717-1654937`, revisión `ecfea287` (Orbital 2.1, primer fotograma del bloqueo, pulido de temas); `cortetsu test`, `install` y `verify` PASS el 2026-12-04, adoptada con reinicio de `cortetsu-shell` |
+| Rollback | `cortetsu rollback` vuelve a `20261204-194641-1466879` (`09204b87`) |
+| Código posterior a la generación | solo documentación y pruebas (`59a09b55`, `976466da`, `14222f06`): no cambia el comportamiento; no hace falta reinstalar |
+| CI remoto | `14222f06`: los cinco workflows en verde (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run watch` el 2026-12-05). `59a09b55` y `976466da` fallaron en «QML and native installation» por dos pruebas nuevas que dependían del equipo local (reproductor, notificaciones, batería e ImageMagick); `14222f06` las corrige |
 
 ## Misiones recientes
 
