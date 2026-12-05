@@ -8,10 +8,10 @@ diciembre de 2026.
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada: `origin/main` contiene `14222f06` y este registro. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261204-223717-1654937`, revisión `ecfea287` (Orbital 2.1, primer fotograma del bloqueo, pulido de temas); `cortetsu test`, `install` y `verify` PASS el 2026-12-04, adoptada con reinicio de `cortetsu-shell` |
-| Rollback | `cortetsu rollback` vuelve a `20261204-194641-1466879` (`09204b87`) |
-| Código posterior a la generación | solo documentación y pruebas (`59a09b55`, `976466da`, `14222f06`): no cambia el comportamiento; no hace falta reinstalar |
+| Rama y publicación | `main`, publicada: `origin/main` contiene `5d18ccbd` y este registro. Todo push nuevo requiere autorización expresa de Dilan |
+| Generación instalada | shell `20261205-104939-8439`, revisión `5d18ccbd` (Orbital 2.2); `cortetsu install` y `verify` PASS el 2026-12-05, adoptada con reinicio de `cortetsu-shell` |
+| Rollback | `cortetsu rollback` vuelve a `20261204-223717-1654937` (`ecfea287`) |
+| Código posterior a la generación | ninguno |
 | CI remoto | `14222f06`: los cinco workflows en verde (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run watch` el 2026-12-05). `59a09b55` y `976466da` fallaron en «QML and native installation» por dos pruebas nuevas que dependían del equipo local (reproductor, notificaciones, batería e ImageMagick); `14222f06` las corrige |
 
 ## Misiones recientes
@@ -24,6 +24,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 | --- | --- | --- |
 | Orbital 2.0: biblioteca, historial, Workshop sin cuenta, reproducción | `DONE`: QA física el 2026-12-04 en eDP-1; GPU/VRAM medidas en la iGPU con Orbital 2.1 | [orbital-2.0/ESTADO.md](roadmap/orbital-2.0/ESTADO.md) |
 | Orbital 2.1: pausa con la sesión bloqueada, un solo monitor con audio, medición del renderer | `DONE`: instalado (`ecfea287`); QA física el 2026-12-04: al bloquear, `paused`/`locked` y los renderers bajan de 2 a 0 en ≤2 s; vuelven al desbloquear. Por renderer de vídeo 1080p a 30 fps: ~14 % CPU, ~400 MiB RSS, 6 MiB VRAM, 109 MiB GTT (iGPU) | [RENDIMIENTO.md](roadmap/orbital-2.0/RENDIMIENTO.md#orbital-21-gpu-vram-y-energía) |
+| Orbital 2.2: un renderer para varias pantallas | `DONE_WITH_CONCERNS`: instalado (`5d18ccbd`). Monitores silenciados con las mismas opciones del motor comparten un proceso; con dos salidas anidadas el RSS baja de 645 a 459 MiB (vídeo) y de 571 a 292 MiB (escena), la CPU no cambia. Un fondo con sonido va solo. Reserva: cambiar o pausar un miembro pasa a los demás por la cubierta estática; sin QA física con dos fondos silenciados | [RENDIMIENTO.md](roadmap/orbital-2.0/RENDIMIENTO.md) |
 | Latencia del OSD y del bloqueo | `DONE`: el bloqueo pasa de 295 a 83 ms hasta el primer fotograma (anidado, dos salidas, mediana de 10); el OSD ya mostraba en un vsync (~18 ms). QA física: entra sin parpadeo en eDP-1 y HDMI-A-1 a la vez | [PERFORMANCE.md](PERFORMANCE.md) |
 | Settings 2.0: Ventanas, Overview, Iconos, ajustes por pantalla, volver al predeterminado | `DONE`: QA física el 2026-12-04 (puntero, tres temas); ajustes por pantalla comprobados con HDMI-A-1 real (ADR-010) | [settings-2.0/MATRIZ_COMPARATIVA.md](roadmap/settings-2.0/MATRIZ_COMPARATIVA.md), [SETTINGS.md](SETTINGS.md) |
 | ADR-010 ampliado: borde del OSD, avisos emergentes y transparencia por pantalla | `DONE`: QA física el 2026-12-04 con eDP-1 y HDMI-A-1; tras desconectar y reconectar HDMI-A-1, eDP-1 conserva sus excepciones y el Hub su anclaje | [ADR-010](architecture/adr-010-per-screen-preferences.md), [SETTINGS.md](SETTINGS.md) |
@@ -43,9 +44,10 @@ misión; se hacen cuando llegue la condición.
 | Comprobación | Condición | Qué confirmar |
 | --- | --- | --- |
 | Persistencia del token de Calendar | después del 2026-12-12 | `cortetsu-calendar status` sigue en `ready` sin pedir login |
-| GPU NVIDIA con Orbital | el próximo reinicio (hoy NVML: `Driver/library version mismatch`) | `bench-orbital-renderer.py` con la política `system` |
+| GPU NVIDIA con Orbital | NVML responde desde el reinicio del 2026-12-05 | `bench-orbital-renderer.py` con la política `system` |
 | Un solo monitor con audio en Orbital | un fondo con sonido en los dos monitores | solo un renderer lleva `--volume` (`/proc/<pid>/cmdline`); cubierto por prueba unitaria |
 | Consumo con la sesión bloqueada | una medición con batería | descarga en reposo bloqueado frente a desbloqueado |
+| Orbital 2.2 en la sesión real | dos fondos silenciados con las mismas opciones | un solo `linux-wallpaperengine`; cambiar uno no deja hueco en el otro |
 | Cambio de puerto de un monitor | otro puerto de vídeo | el monitor conserva sus excepciones; sin número de serie, dos monitores idénticos comparten clave (ADR-010) |
 | Wi-Fi entre dos redes guardadas | un segundo perfil de red | el cambio y el estado en el Hub |
 | Micrófono en caliente | un micrófono USB o Bluetooth | aparece, se elige y el OSD lo refleja |

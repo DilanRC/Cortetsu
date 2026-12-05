@@ -5,17 +5,8 @@ Qué viene y qué queda fuera. El estado de cada misión cerrada está en
 
 ## Siguiente
 
-**Orbital 2.2: un renderer para todas las pantallas.** Hoy Orbital lanza un
-proceso de `linux-wallpaperengine` por monitor: con el mismo vídeo en eDP-1 y
-HDMI-A-1 son dos procesos de ~400 MiB RSS y ~14 % CPU cada uno
-([medición](roadmap/orbital-2.0/RENDIMIENTO.md#orbital-21-gpu-vram-y-energía)).
-El motor ya acepta varios pares `--screen-root`/`--bg` en un mismo proceso.
-Objetivo: un proceso por sesión (o por política de GPU) que sirva a todas las
-pantallas, con la cubierta estática y la pausa por monitor intactas.
-Criterios: memoria y CPU totales con dos monitores medidas antes y después con
-`bench-orbital-renderer.py`; cambiar el fondo de un monitor no corta el del
-otro, o la cubierta lo oculta sin hueco; pausa por bloqueo, batería, contexto
-y DPMS por monitor; audio en un solo monitor; prueba anidada y unitaria.
+Sin misión abierta. Orbital 2.2 está instalado
+([CONTINUATION.md](CONTINUATION.md)).
 
 Las comprobaciones de las misiones cerradas están en el
 [seguimiento](CONTINUATION.md#seguimiento) y no son misiones.
