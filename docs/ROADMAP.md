@@ -5,8 +5,19 @@ Qué viene y qué queda fuera. El estado de cada misión cerrada está en
 
 ## Siguiente
 
-Sin misión abierta. Orbital 2.2 está instalado
-([CONTINUATION.md](CONTINUATION.md)).
+**Selector de archivos propio (portal FileChooser).** Es la última ventana
+ajena de uso diario que nombra [PRODUCT.md](../PRODUCT.md): «Abrir» y «Guardar
+como» de Firefox, Steam, Electron y Flatpak abren hoy el diálogo de
+`xdg-desktop-portal-gtk` (`hyprland-portals.conf`: `default=hyprland;gtk`).
+Alcance: un backend `org.freedesktop.impl.portal.FileChooser` (`OpenFile`,
+`SaveFile`, `SaveFiles`) en `desktop-runtime-rs` y una superficie QML con
+teclado primero, filtros, selección múltiple, nombre y carpeta al guardar,
+confirmación de sobrescritura, lugares, recientes y vista previa. El enrutado
+se hace con configuración de usuario; quitarla devuelve el portal GTK.
+Criterios: Firefox, una app Flatpak y `gdbus` abren y guardan por Cortetsu;
+cancelar devuelve el código de respuesta correcto; ninguna ruta va a logs ni a
+IPC en claro; dos monitores y escala 1,5; pruebas de contrato D-Bus y prueba
+aislada; reversible por generaciones.
 
 Las comprobaciones de las misiones cerradas están en el
 [seguimiento](CONTINUATION.md#seguimiento) y no son misiones.
