@@ -91,7 +91,7 @@ def assert_controller(text: str) -> None:
         "function showTrayMenu(itemKey, centerX): void",
         "function activateTrayItem(itemKey): void",
         "function activateTraySecondary(itemKey): void",
-        "function scrollTrayItem(itemKey, delta, horizontal): void",
+        "onWorkspaceWheel: step => CortetsuHypr.focusWorkspace(step > 0 ? \"+1\" : \"-1\")",
         "function toggleSession(): void",
         "CortetsuConfig.favouriteApps",
         "SystemTray.items.values",

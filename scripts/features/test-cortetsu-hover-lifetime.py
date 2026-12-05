@@ -21,8 +21,8 @@ assert "root.systemControlsEntered();" in status
 assert "root.systemControlsExited();" in status
 assert "root.syncSystemControlHover()" not in status
 assert "onAttachedControlEntered:" in bottom
-assert "onSystemControlsEntered: hoverSurfaceController.enterTrigger()" in bottom
-assert "onSystemControlsExited: hoverSurfaceController.leaveTrigger()" in bottom
+assert "onSystemControlsEntered: hoverSurfaceController.enterTrigger(\"status\")" in bottom
+assert "onSystemControlsExited: hoverSurfaceController.leaveTrigger(\"status\")" in bottom
 
 # Dwell and grace are distinct phases; leaving before dwell completes cancels the
 # pending open instead of flashing a stale popup later.
@@ -32,8 +32,10 @@ assert "openTimer.restart();" in controller
 assert "openTimer.stop();" in controller
 assert "const samePending = pendingScreen === screen" in controller
 assert "if (openTimer.running || (samePending && hasPendingPopup()))" in controller
-leave_trigger = controller.split("function leaveTrigger(): void", 1)[1].split("function enterPopup(): void", 1)[0]
+leave_trigger = controller.split("function leaveTrigger(trigger = \"\"): void", 1)[1].split("function enterPopup(): void", 1)[0]
 assert "openTimer.stop();" in leave_trigger
+# A late exit from an older trigger must not cancel the dwell of the newer one.
+assert "if (trigger !== activeTrigger)\n            return;" in leave_trigger
 assert "if (!pinned && !triggerHovered && !popupHovered)" in controller
 assert "onPopupHoveredChanged:" in controller
 

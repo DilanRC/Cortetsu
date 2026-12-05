@@ -26,7 +26,6 @@ const SERVICE: &str = "cortetsu-google-calendar";
 #[derive(Debug)]
 struct Error {
     code: &'static str,
-    status: Option<u16>,
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -37,19 +36,13 @@ impl std::error::Error for Error {}
 impl From<ureq::Error> for Error {
     fn from(e: ureq::Error) -> Self {
         match e {
-            ureq::Error::Status(s, _) => Self {
-                code: "HTTPError",
-                status: Some(s),
-            },
-            ureq::Error::Transport(_) => Self {
-                code: "URLError",
-                status: None,
-            },
+            ureq::Error::Status(..) => Self { code: "HTTPError" },
+            ureq::Error::Transport(_) => Self { code: "URLError" },
         }
     }
 }
 fn failure(code: &'static str) -> Error {
-    Error { code, status: None }
+    Error { code }
 }
 fn paths() -> (PathBuf, PathBuf, PathBuf) {
     (
@@ -122,23 +115,21 @@ fn agent() -> ureq::Agent {
 // Google answers a dead refresh token (revoked, or expired because the
 // OAuth app is still in Testing) with 400 `invalid_grant`. Only that means
 // "sign in again"; any other 4xx/5xx is not a reason to drop the token.
-fn token_error(status: u16, body: &Value) -> Error {
+fn token_error(body: &Value) -> Error {
     Error {
         code: if body["error"].as_str() == Some("invalid_grant") {
             "auth_expired"
         } else {
             "HTTPError"
         },
-        status: Some(status),
     }
 }
 fn token_request(data: &[(&str, &str)]) -> std::result::Result<Value, Error> {
     match agent().post(TOKEN_URL).send_form(data) {
         Ok(response) => response.into_json().map_err(|_| failure("ValueError")),
-        Err(ureq::Error::Status(status, response)) => Err(token_error(
-            status,
-            &response.into_json().unwrap_or(Value::Null),
-        )),
+        Err(ureq::Error::Status(_, response)) => {
+            Err(token_error(&response.into_json().unwrap_or(Value::Null)))
+        }
         Err(e) => Err(e.into()),
     }
 }
@@ -652,10 +643,19 @@ mod tests {
     }
     #[test]
     fn only_invalid_grant_drops_the_refresh_token() {
-        assert_eq!(token_error(400, &json!({"error":"invalid_grant"})).code, "auth_expired");
-        assert_eq!(token_error(400, &json!({"error":"invalid_request"})).code, "HTTPError");
-        assert_eq!(token_error(401, &json!({"error":"invalid_client"})).code, "HTTPError");
-        assert_eq!(token_error(500, &Value::Null).code, "HTTPError");
+        assert_eq!(
+            token_error(&json!({"error":"invalid_grant"})).code,
+            "auth_expired"
+        );
+        assert_eq!(
+            token_error(&json!({"error":"invalid_request"})).code,
+            "HTTPError"
+        );
+        assert_eq!(
+            token_error(&json!({"error":"invalid_client"})).code,
+            "HTTPError"
+        );
+        assert_eq!(token_error(&Value::Null).code, "HTTPError");
     }
     #[test]
     fn google_desktop_client_and_events() {

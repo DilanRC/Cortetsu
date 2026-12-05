@@ -9,7 +9,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | compat/upstream | 7 |
 | dead | 1 |
 | generated | 1 |
-| harness/test | 66 |
+| harness/test | 67 |
 | owned-first-party | 390 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
@@ -67,7 +67,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/controls/CustomMouseArea.qml` | owned-first-party | components | 16 | 1 | - | ratón | - | 0 |
 | `components/misc/CustomShortcut.qml` | owned-first-party | components | 8 | 3 | - | - | - | 5 |
 | `modules/BatteryMonitor.qml` | owned-first-party | modules | 65 | 1 | CortetsuPower, CortetsuSession | - | - | 6 |
-| `modules/BottomHub.qml` | owned-first-party | modules | 1227 | 11 | Apps, Connectivity, CortetsuPower, Time | - | deshabilitado | 54 |
+| `modules/BottomHub.qml` | owned-first-party | modules | 1224 | 11 | Apps, Connectivity, CortetsuPower, Time | - | deshabilitado | 54 |
 | `modules/CalendarController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 2 |
 | `modules/CheatsheetController.qml` | owned-first-party | modules | 11 | 1 | - | - | - | 1 |
 | `modules/ClipboardController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 2 |
@@ -75,10 +75,10 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuAppRail.qml` | owned-first-party | modules | 257 | 1 | - | teclado, ratón | deshabilitado, movimiento | 12 |
 | `modules/CortetsuAudio.qml` | owned-first-party | modules | 85 | 8 | - | - | - | 10 |
 | `modules/CortetsuBottomHubHoverTarget.qml` | owned-first-party | modules | 21 | 2 | - | ratón | deshabilitado | 1 |
-| `modules/CortetsuBottomHubView.qml` | owned-first-party | modules | 408 | 2 | - | - | deshabilitado, movimiento | 10 |
+| `modules/CortetsuBottomHubView.qml` | owned-first-party | modules | 422 | 2 | - | ratón | deshabilitado, movimiento | 10 |
 | `modules/CortetsuBottomHubVisibility.qml` | owned-first-party | modules | 73 | 1 | - | - | - | 1 |
 | `modules/CortetsuConfig.qml` | owned-first-party | modules | 1281 | 113 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 65 |
-| `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 132 | 1 | - | - | - | 5 |
+| `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 143 | 1 | - | - | - | 6 |
 | `modules/CortetsuHypr.qml` | owned-first-party | modules | 384 | 32 | CortetsuToaster | - | - | 17 |
 | `modules/CortetsuIcon.qml` | owned-first-party | modules | 7 | 89 | - | - | - | 6 |
 | `modules/CortetsuIdleInhibitor.qml` | owned-first-party | modules | 42 | 5 | - | - | deshabilitado | 10 |
@@ -97,17 +97,17 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuShellState.qml` | owned-first-party | modules | 89 | 44 | - | - | - | 34 |
 | `modules/CortetsuShortcut.qml` | owned-first-party | modules | 8 | 7 | - | - | - | 8 |
 | `modules/CortetsuStateLayer.qml` | owned-first-party | modules | 11 | 4 | - | ratón | deshabilitado | 4 |
-| `modules/CortetsuStatusSegment.qml` | owned-first-party | modules | 433 | 1 | CortetsuPower, Time | teclado, ratón | deshabilitado | 16 |
+| `modules/CortetsuStatusSegment.qml` | owned-first-party | modules | 434 | 1 | CortetsuPower, Time | teclado, ratón | deshabilitado | 16 |
 | `modules/CortetsuSurface.qml` | owned-first-party | modules | 51 | 55 | - | - | deshabilitado, movimiento | 13 |
 | `modules/CortetsuText.qml` | owned-first-party | modules | 29 | 135 | - | - | deshabilitado, movimiento | 9 |
-| `modules/CortetsuTraySegment.qml` | owned-first-party | modules | 198 | 1 | - | teclado, ratón | deshabilitado | 13 |
+| `modules/CortetsuTraySegment.qml` | owned-first-party | modules | 185 | 1 | - | teclado, ratón | deshabilitado | 13 |
 | `modules/CortetsuWallpapers.qml` | owned-first-party | modules | 321 | 12 | CortetsuColours | - | - | 21 |
 | `modules/CortetsuWorkspaceDots.qml` | owned-first-party | modules | 166 | 1 | - | teclado, ratón | deshabilitado, movimiento | 11 |
 | `modules/DashboardHost.qml` | owned-first-party | modules | 65 | 4 | - | - | deshabilitado | 9 |
 | `modules/DesktopWidgetsController.qml` | owned-first-party | modules | 11 | 1 | - | - | - | 1 |
 | `modules/DisplayController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 8 |
 | `modules/HardwareController.qml` | owned-first-party | modules | 76 | 1 | - | - | - | 7 |
-| `modules/HubButton.qml` | owned-first-party | modules | 228 | 3 | - | teclado, ratón | deshabilitado, movimiento | 11 |
+| `modules/HubButton.qml` | owned-first-party | modules | 232 | 3 | - | teclado, ratón | deshabilitado, movimiento | 11 |
 | `modules/HubEditHost.qml` | owned-first-party | modules | 48 | 1 | CortetsuToaster | - | - | 0 |
 | `modules/HubEditMode.qml` | owned-first-party | modules | 272 | 2 | - | teclado, ratón | deshabilitado, movimiento | 0 |
 | `modules/HubEditState.qml` | owned-first-party | modules | 65 | 4 | - | - | - | 0 |
@@ -420,9 +420,10 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |
-| `tests/qml/bottomhub/tst_BottomHubDelegates.qml` | harness/test | tests | 234 | 0 | - | teclado | deshabilitado | 0 |
+| `tests/qml/bottomhub/tst_BottomHubDelegates.qml` | harness/test | tests | 244 | 0 | - | teclado, ratón | deshabilitado | 0 |
 | `tests/qml/bottomhub/tst_BottomHubResolver.qml` | harness/test | tests | 323 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubTrayPolicy.qml` | harness/test | tests | 87 | 0 | - | - | - | 0 |
+| `tests/qml/bottomhub/tst_HoverSurfaceController.qml` | harness/test | tests | 52 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_HubAnchor.qml` | harness/test | tests | 209 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_HubControls.qml` | harness/test | tests | 134 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_HubIslands.qml` | harness/test | tests | 166 | 0 | - | teclado | - | 0 |

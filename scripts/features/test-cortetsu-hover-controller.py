@@ -16,8 +16,8 @@ assert "MouseArea" not in controller
 assert "Overlay" not in controller
 assert "CortetsuHoverSurfaceController" in hub
 assert "hoverSurfaceController.request(screen, mode, anchorCenter)" in hub
-assert "hoverSurfaceController.enterTrigger()" in hub
-assert "hoverSurfaceController.leaveTrigger()" in hub
+assert "hoverSurfaceController.enterTrigger(trigger)" in hub
+assert "hoverSurfaceController.leaveTrigger(BottomHubTray.menuName(itemKey))" in hub
 assert "openAttachedControlNow" in hub
 assert "function cancelPending(): void" in controller
 assert "function hasPendingPopup(): bool" in controller
