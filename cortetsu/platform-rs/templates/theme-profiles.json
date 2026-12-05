@@ -21,6 +21,8 @@
     "colorOutline": "#82796B",
     "colorOutlineVariant": "#B6AD9F",
     "colorIndicator": "#334E68",
+    "colorSuccess": "#3F6B4B",
+    "colorWarning": "#7D5A1E",
     "colorSurfaceGlass": "#EEE6D9",
     "colorSurfaceGlassStrong": "#EAE1D3",
     "fontUi": "Noto Sans",

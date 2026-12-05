@@ -192,6 +192,8 @@
   ],
   "READABLE_TEXT_ROLES": [
     "colorVermillion",
+    "colorSuccess",
+    "colorWarning",
     "colorWashi",
     "colorOnSurface",
     "colorMuted",

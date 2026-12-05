@@ -141,3 +141,48 @@ baseline, or reapply the desired palette after a generation rollback.
   keyboard, confirmed persistence, profile roundtrip and a new process/XDG runtime.
 - `scripts/verification/build-regressions.sh STAGED_RUNTIME`: use a sealed staged
   runtime, never the source tree.
+
+## Pulido visual (2026-12-04)
+
+Los tres temas se midieron con renders del arnés (superficies compartidas,
+menú del Launcher, Ajustes, Hardware, avisos, bloqueo), no con la sesión real.
+Defectos corregidos, con su medida:
+
+| Defecto | Medida | Corrección |
+| --- | --- | --- |
+| Washi: el filo superior de todo panel (Ajustes, Hardware, popouts) era una línea negra de 1 px | `colorWashi` es la tinta oscura de Washi y el filo la usaba como luz: píxel (97, 94, 87) sobre papel (232, 224, 209) | `CortetsuInkPanel` usa el más claro entre `colorTetsu` y `colorWashi` |
+| Washi: `colorSuccess` y `colorWarning` heredaban los de Ink | 2,68:1 y 2,25:1 sobre el papel; iconos de batería y estados | Perfil Washi: `#3F6B4B` (4,65:1 sobre `colorSumi`) y `#7D5A1E` (4,74:1). Con un esquema cargado el perfil no rige, así que ambos son además `READABLE_TEXT_ROLES` y `CortetsuDesign` los lleva a 4,5:1 con `readable()` (sin efecto en Ink y Kurogane, que ya pasan) |
+| El lint de contraste solo leía los valores de Ink | Washi pasaba sin comprobarse | `qml-design-lint.py` resuelve cada perfil (`ThemeProfiles.js`) y exige 4,5:1 a éxito y aviso, y un divisor visible (>= 1,2:1) |
+
+Medidas sin defecto: separador del menú del Launcher, mezclado sobre
+`colorSurfaceHigh`, 1,28:1 en Ink, 1,36:1 en Washi y 1,46:1 en Kurogane (píxel
+medido en el render: Washi `#CBC2B3` sobre `#EAE1D3`). El texto del cuerpo y
+secundario supera 4,5:1 en los tres temas; `colorOutline` 3,25:1 como mínimo y
+`colorIndicator` 3,55:1 como mínimo sobre las superficies. El rojo de peligro
+se corrige en ejecución con `readable()`.
+
+Regresiones: `qml-design-lint.py` (en `build-regressions.sh --strict` y
+`test-qml-design-lint.py`) y `test-cortetsu-panel-edge-runtime.py` (renderiza el
+panel real en los tres temas y lee el píxel del filo; falla con el código
+anterior). Para regenerar los tokens: editar `theme-profiles.json`, compilar
+`cortetsu-platform` y ejecutar `cortetsu-platform theme compile --repo .`.
+
+### Bloqueo en pantallas bajas
+
+`LockCard` tenía las tarjetas de uso (dos filas de 118 px) y la de música sobre
+el campo de contraseña a 1280×720 (`unit` se fija en 0,7, pero las tarjetas no
+escalan: la barra medía y 457–703 contra el campo en y 429–485), y el campo
+también quedaba bajo la tarjeta de música a 1280–1600 de ancho. Ahora:
+
+- `usageRows` da dos filas si caben bajo el campo, una si solo cabe una (1280×720:
+  una fila en y 527–645) y ninguna si no (alto de 480 o ancho menor de 600). La
+  barra nace en `usageTop`, justo bajo el campo;
+- las tarjetas de música y de perdidas se apartan del campo (`entry.x ∓ 24`),
+  que es más ancho que la marca;
+- las burbujas de arriba se ocultan si no caben sobre la marca.
+
+`test-cortetsu-lock-card-runtime.py` comprueba, a 1280×720, 1366×768, 1600×900,
+1920×1080, 2560×1440 y 853×480 (1280×720 a escala 1,5), que el campo no
+intersecta ninguna pieza, que todas quedan en pantalla y que la barra no tapa
+los controles de sesión; falla con el `LockCard` anterior.
+

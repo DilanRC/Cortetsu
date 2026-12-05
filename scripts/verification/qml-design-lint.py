@@ -266,12 +266,21 @@ def lint_file(path: Path) -> list[Finding]:
     return [f for f in found if not allowed(f)]
 
 
+PROFILES = QML_ROOT / "theme/ThemeProfiles.js"
+
+
 def contrast_findings() -> list[Finding]:
-    tokens = dict(re.findall(r"^var (color\w+) = \"(#[0-9A-Fa-f]{6})\"", DEFAULTS.read_text(), re.M))
-    aliases = dict(re.findall(r"^var (color\w+) = (color\w+)$", DEFAULTS.read_text(), re.M))
-    for name, target in aliases.items():
-        if target in tokens:
-            tokens[name] = tokens[target]
+    """Token pairs of Ink (the defaults) and of every product profile.
+
+    Washi's success and warning tones once sat at 2.7:1 and 2.3:1 on paper
+    because only Ink's pairs were checked; a profile overrides the defaults,
+    so each theme is resolved the way CortetsuDesign resolves it.
+    """
+    text = DEFAULTS.read_text()
+    base = dict(re.findall(r"^var (\w+) = \"(#[0-9A-Fa-f]{6})\"", text, re.M))
+    aliases = dict(re.findall(r"^var (color\w+) = (color\w+)$", text, re.M))
+    numbers = {k: float(v) for k, v in re.findall(r"^var (\w+) = (-?[0-9.]+)$", text, re.M)}
+    profiles = json.loads(re.search(r"var profiles = (\{.*?\n\});", PROFILES.read_text(), re.S).group(1))
 
     def lum(h: str) -> float:
         def ch(v: int) -> float:
@@ -284,6 +293,10 @@ def contrast_findings() -> list[Finding]:
         la, lb = lum(a), lum(b)
         return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
+    def blend(fg: str, bg: str, alpha: float) -> str:
+        mixed = [round(int(fg[k:k + 2], 16) * alpha + int(bg[k:k + 2], 16) * (1 - alpha)) for k in (1, 3, 5)]
+        return "#" + "".join(f"{v:02X}" for v in mixed)
+
     surfaces = ("colorSumi", "colorTetsu", "colorSurfaceHigh", "colorSurfaceGlass", "colorSurfaceGlassStrong")
     pairs = [(fg, bg, 4.5) for fg in ("colorOnSurface", "colorOnSurfaceVariant", "colorOnSurfaceMuted") for bg in surfaces]
     pairs += [
@@ -291,15 +304,30 @@ def contrast_findings() -> list[Finding]:
         ("colorOnPrimaryContainer", "colorPrimaryContainer", 4.5),
         ("colorOnSecondaryContainer", "colorSecondaryContainer", 4.5),
     ]
+    # Status tones are read as text and as icons on every surface.
+    pairs += [(fg, bg, 4.5) for fg in ("colorSuccess", "colorWarning") for bg in surfaces]
     # Non-text UI: 3:1 against the surfaces they sit on.
     pairs += [(fg, bg, 3.0) for fg in ("colorIndicator", "colorVermillion", "colorOutline") for bg in ("colorTetsu", "colorSurfaceHigh")]
     out = []
     rel = DEFAULTS.relative_to(ROOT).as_posix()
-    for fg, bg, need in pairs:
-        if fg in tokens and bg in tokens:
-            r = ratio(tokens[fg], tokens[bg])
-            if r < need:
-                out.append(Finding("color-contrast", rel, 0, f"{fg} on {bg} = {r:.2f}:1 < {need}:1"))
+    for theme, override in profiles.items():
+        tokens = dict(base)
+        for name, target in aliases.items():
+            if target in tokens:
+                tokens[name] = tokens[target]
+        tokens.update({k: v for k, v in override.items() if isinstance(v, str) and v.startswith("#")})
+        for fg, bg, need in pairs:
+            if fg in tokens and bg in tokens:
+                r = ratio(tokens[fg], tokens[bg])
+                if r < need:
+                    out.append(Finding("color-contrast", rel, 0, f"{theme}: {fg} on {bg} = {r:.2f}:1 < {need}:1"))
+        # CortetsuDivider: outlineVariant at materialSeparatorAlpha over the surface it cuts.
+        alpha = override.get("materialSeparatorAlpha", numbers.get("materialSeparatorAlpha", 0))
+        for bg in ("colorTetsu", "colorSurfaceHigh"):
+            if "colorOutlineVariant" in tokens and bg in tokens:
+                r = ratio(blend(tokens["colorOutlineVariant"], tokens[bg], alpha), tokens[bg])
+                if r < 1.2:
+                    out.append(Finding("color-contrast", rel, 0, f"{theme}: the divider on {bg} reads {r:.2f}:1 < 1.2:1"))
     return out
 
 

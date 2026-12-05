@@ -23,6 +23,7 @@ diciembre de 2026.
 | ADR-010 ampliado: borde del OSD, avisos emergentes y transparencia por pantalla | `DONE`: instalado y QA física el 2026-12-04 con eDP-1 abajo/sin emergentes/opaca y HDMI-A-1 en los valores generales; OSD, avisos (van al historial y a la otra pantalla) y material respondieron en vivo | [ADR-010](architecture/adr-010-per-screen-preferences.md), [SETTINGS.md](SETTINGS.md) |
 | Escala tipográfica por rol (Accesibilidad › Tamaño del texto) | `DONE`: instalado y QA física el 2026-12-04 al 125 % en Ajustes y el Hub; la QA encontró y corrigió la columna de Ajustes cortada y el salto de fila al aparecer «restablecer» | [SETTINGS.md](SETTINGS.md) |
 | Notificaciones: cierre por la app y acciones no residentes | `DONE` (`d3c6c93f`, con prueba de regresión) | [NOTIFICATIONS.md](NOTIFICATIONS.md) |
+| Pulido de temas Ink, Washi y Kurogane (4-12) | `DONE_WITH_CONCERNS`, sin instalar: el borde superior de los paneles en Washi era una línea negra; sus tonos de éxito y aviso estaban a 2,7:1 y 2,3:1; el bloqueo a 1280×720 tapaba el campo con las tarjetas de uso y la de música. El separador del menú del Launcher en Washi está verificado (1,36:1, Ink 1,28:1). Falta QA física del conjunto | [THEMING.md](THEMING.md#pulido-visual-2026-12-04) |
 | Saneamiento de documentación, CI y registro de pruebas | ver el informe de la sesión; registro y gates en [TESTING.md](TESTING.md) | [TESTING.md](TESTING.md) |
 
 La QA física de Orbital 2.0, Settings 2.0 y notificaciones ya está hecha; no
@@ -44,8 +45,7 @@ repetirla. Lo que no se pudo verificar está en la lista de pendientes.
    real de fondo y la Radeon/NVIDIA a su frecuencia, que la escena diferida no
    parpadee al entrar en HDMI-A-1 y eDP-1 a la vez, el consumo del bloqueo y
    la privacidad (qué se ve antes de la primera pintura).
-6. Separador del menú del Launcher en Washi (verificado en Ink y Kurogane).
-7. Escalado mixto y umbrales de energía: fuera por decisión de Dilan.
+6. Escalado mixto y umbrales de energía: fuera por decisión de Dilan.
 
 ## Bloqueos
 

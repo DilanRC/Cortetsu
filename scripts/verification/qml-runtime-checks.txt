@@ -33,6 +33,7 @@ test-cortetsu-launcher-apps-runtime.py
 test-cortetsu-launcher-mode-actions-runtime.py
 test-cortetsu-lock-card-runtime.py
 test-cortetsu-notice-cards-runtime.py
+test-cortetsu-panel-edge-runtime.py
 test-cortetsu-quick-settings-runtime.py
 test-cortetsu-service-popouts-runtime.py
 test-cortetsu-session-runtime.py

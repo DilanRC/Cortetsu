@@ -68,6 +68,16 @@ Item {
     readonly property bool wings: width >= 1240
     // Nebula's proportions are drawn for 1080 p and follow the height.
     readonly property real unit: Math.max(0.7, Math.min(1.3, height / 1080))
+    // The usage cards sit below the field and never cover it or the clock.
+    // Their height does not follow `unit`, so on a short screen (1280x720)
+    // two rows no longer fit: show two rows when they fit, one when only that
+    // fits, none otherwise. 118 is LockUsageCard.implicitHeight; the runtime
+    // test checks that the rects never meet.
+    readonly property real usageCardHeight: 118
+    readonly property real usageTop: entry.y + entry.height + 26 * unit
+    readonly property real usageRoom: height - 24 * unit - usageTop
+    readonly property int usageRows: width < 600 ? 0
+        : usageRoom >= usageCardHeight * 2 + 14 * unit ? 2 : usageRoom >= usageCardHeight ? 1 : 0
     // What sits straight on the night sky follows the sky, not the theme:
     // Washi's ink is dark and vanished on it. Same rule as LockSky's stars.
     readonly property color sceneInk: CortetsuDesign.readable(CortetsuDesign.colorWashi, [CortetsuDesign.colorScrim], 7)
@@ -382,6 +392,8 @@ Item {
                 objectName: "lockBubbles"
                 x: (root.width - width) / 2
                 y: center.y - height - 24 * root.unit
+                // On a very short screen there is no room above the mark.
+                visible: y >= 8
                 spacing: 22 * root.unit
                 opacity: root.secondaryOpacity
                 LockBubble {
@@ -404,7 +416,8 @@ Item {
                 visible: root.wings && !!player
                 opacity: root.secondaryOpacity
                 width: Math.round(300 * root.unit)
-                x: center.x - width - 70 * root.unit
+                // Left of the clock and clear of the field, which is wider than the mark.
+                x: Math.min(center.x - 70 * root.unit, entry.x - 24 * root.unit) - width
                 y: center.y + center.height / 2 - height / 2
                 onHandBackFocus: root.focusRequested()
             }
@@ -414,7 +427,7 @@ Item {
                 visible: root.wings && !CortetsuConfig.lockHideNotifs && apps.length > 0
                 opacity: root.secondaryOpacity
                 width: Math.round(320 * root.unit)
-                x: center.x + center.width + 70 * root.unit
+                x: Math.max(center.x + center.width + 70 * root.unit, entry.x + entry.width + 24 * root.unit)
                 y: center.y + center.height / 2 - height / 2
             }
 
@@ -429,10 +442,11 @@ Item {
 
             Grid {
                 objectName: "lockStatusBar"
+                visible: root.usageRows > 0
                 columns: 3
                 spacing: 14 * root.unit
                 x: (root.width - width) / 2
-                y: Math.min(root.height - height - 24 * root.unit, entry.y + entry.height + 26 * root.unit)
+                y: root.usageTop
                 opacity: root.secondaryOpacity
 
                 LockUsageCard { label: qsTr("CPU"); icon: "memory"; fraction: Cpu.percentage; text: `${Math.round(Cpu.percentage * 100)} %`
@@ -446,12 +460,14 @@ Item {
                     fraction: Memory.total > 0 ? Memory.percentage : -1; text: Memory.total > 0 ? `${Math.round(Memory.percentage * 100)} %` : "—"
                     subText: Memory.total > 0 ? qsTr("%1 GB en uso").arg((Memory.used / 1048576).toFixed(1)) : "" }
                 LockUsageCard {
+                    visible: root.usageRows > 1
                     label: CortetsuPower.hasBattery ? qsTr("Batería") : qsTr("Energía"); icon: CortetsuPower.hasBattery ? Icons.getBatteryIcon(CortetsuPower.value, root.batteryCharging) : "power"
                     fraction: CortetsuPower.hasBattery ? CortetsuPower.value : -1
                     text: CortetsuPower.hasBattery ? root.batteryLabel.replace(qsTr("Batería "), "") : qsTr("Enchufado")
                     subText: CortetsuPower.hasBattery && root.batteryCharging ? qsTr("Cargando") : ""
                 }
                 LockUsageCard {
+                    visible: root.usageRows > 1
                     label: qsTr("Disco"); icon: "hard_drive"; fill: CortetsuDesign.colorSecondary
                     fraction: Storage.primaryDisk ? Storage.percentage : -1
                     text: Storage.primaryDisk ? `${Math.round(Storage.percentage * 100)} %` : "—"
@@ -465,6 +481,7 @@ Item {
                 }
                 LockUsageCard {
                     id: netCard
+                    visible: root.usageRows > 1
                     function speed(bytes: real): string {
                         return bytes >= 1048576 ? qsTr("%1 MB/s").arg((bytes / 1048576).toFixed(1)) : qsTr("%1 KB/s").arg(Math.round(bytes / 1024));
                     }

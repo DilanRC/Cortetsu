@@ -42,6 +42,38 @@ ShellRoot {
         for (const kid of item.children ?? []) { const hit = find(kid, test); if (hit) return hit; }
         return null;
     }
+    function meets(a, b) {
+        const p = a.mapToItem(card, 0, 0), q = b.mapToItem(card, 0, 0);
+        return p.x < q.x + b.width && q.x < p.x + a.width && p.y < q.y + b.height && q.y < p.y + a.height;
+    }
+    // At each size the field stays clear of everything that sits around it:
+    // 1280x720 once had the usage cards (and the music card) on top of it.
+    function layoutSteps() {
+        const out = [];
+        for (const size of [[1280, 720], [1366, 768], [1600, 900], [1920, 1080], [2560, 1440], [853, 480]]) {
+            const w = size[0], h = size[1];
+            out.push(() => { window.width = w; window.height = h; root.settle = 0; return true; });
+            out.push(() => { root.settle += 1; return root.settle > 6 && !!find(card, c => c.objectName === "lockStatusBar"); });
+            out.push(() => {
+                const field = card.passwordField;
+                const name = `${w}x${h}`;
+                for (const id of ["lockStatusBar", "lockMedia", "lockMissed", "lockBubbles", "lockCenter"]) {
+                    const item = find(card, c => c.objectName === id);
+                    if (!item || !item.visible || item.height <= 0) continue;
+                    verify(!meets(field, item), `${id} does not cover the password field at ${name}`);
+                    const p = item.mapToItem(card, 0, 0);
+                    verify(p.x >= 0 && p.y >= 0 && p.x + item.width <= w && p.y + item.height <= h, `${id} stays on screen at ${name}`);
+                }
+                const bar = find(card, c => c.objectName === "lockStatusBar");
+                const controls = find(card, c => c.objectName === "lockSessionControls");
+                if (bar.visible) verify(!meets(bar, controls), `the usage cards do not cover the session controls at ${name}`);
+                if (h >= 1080) verify(bar.visible && bar.height >= 236, `two rows of usage cards fit at ${name} (${bar.height})`);
+                if (h === 720) verify(bar.visible && bar.height >= 118, `one row of usage cards stays at ${name}`);
+                return true;
+            });
+        }
+        return out;
+    }
     function shown(text) { return find(card, c => c.visible && c.opacity > 0 && c.text === text) !== null; }
 
     QtObject {
@@ -136,7 +168,7 @@ ShellRoot {
                 verify(end <= 640, `a long user name stays on screen (${end})`);
                 grab("caps-narrow"); return true; },
         () => grabs === 5
-    ]
+    ].concat(root.layoutSteps())
 
     Timer {
         interval: 60; repeat: true; running: true
@@ -174,7 +206,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-lock-card-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "LOCK_CARD_PASS 21" in output, output
+    assert "LOCK_CARD_PASS 71" in output, output
     for marker in ("LOCK_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 

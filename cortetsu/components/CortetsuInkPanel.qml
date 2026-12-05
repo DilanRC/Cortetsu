@@ -144,14 +144,18 @@ Item {
         }
     }
 
-    // Washi: the top edge of the sheet catches the light.
+    // Washi: the top edge of the sheet catches the light. The light is the
+    // lighter of the two paper tones: Washi's own `colorWashi` is its dark
+    // ink, and as a highlight it drew a black line across every panel.
     Rectangle {
+        readonly property color light: CortetsuDesign.luminance(CortetsuDesign.colorTetsu) > CortetsuDesign.luminance(CortetsuDesign.colorWashi)
+            ? CortetsuDesign.colorTetsu : CortetsuDesign.colorWashi
         visible: root.washi
         x: root.radius
         width: root.width - root.radius * 2
         y: 1
         height: 1
-        color: Qt.alpha(CortetsuDesign.colorWashi, 0.7 * root.transparencyFactor)
+        color: Qt.alpha(light, 0.7 * root.transparencyFactor)
     }
 
     // Kurogane: a precise outline, a bevel highlight just inside it, and
