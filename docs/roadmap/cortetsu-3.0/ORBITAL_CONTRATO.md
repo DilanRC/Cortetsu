@@ -66,7 +66,7 @@ Entrada: una petición JSON por línea (máximo 64 KiB). Salida: un evento por l
 
 | `op` | Campos | Efecto |
 | --- | --- | --- |
-| `heartbeat` | `battery` | Mantiene vivo el supervisor y actualiza la batería |
+| `heartbeat` | `battery`, `hold`, `locked`, `context` | Mantiene vivo el supervisor y actualiza su estado. `locked` (WlSessionLock activo) pausa todos los monitores; un campo ausente vale `false`, así que cada latido lleva el estado completo |
 | `inspect` | `location`, `backend?` | Emite `inspection` con el veredicto del backend |
 | `apply` | `monitor`, `selection` | Inicia la transacción de ownership de ese monitor |
 | `stop` | `monitor` | Vuelve al fondo estático y desactiva restauración y rotación |
@@ -87,7 +87,7 @@ Eventos:
 
 - `snapshot`: `outputs` por conector con `state`, `generation`, `pid`, `owner`,
   `reveal`, `covered`, `error {code,message}`, `pauseReason`
-  (`battery|monitor-off|resume`), `selection` y `restarts`; además
+  (`monitor-off|locked|battery|context|resume`, por orden de prioridad), `selection` y `restarts`; además
   `preferences` y `backends [{id, available}]`. Solo se emite si cambió.
 - `inspection`: `location`, `backend`, `available` y `verdict`
   (`{supported:true, capabilities}` o `{supported:false, code, message}`).

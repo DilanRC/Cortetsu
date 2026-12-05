@@ -52,6 +52,7 @@ Column {
     readonly property var pauseLabels: ({
         battery: qsTr("Con batería se mantiene el fondo estático."),
         "monitor-off": qsTr("El monitor está apagado."),
+        locked: qsTr("La sesión está bloqueada; se reanuda al desbloquear."),
         context: qsTr("El contexto activo mantiene el fondo estático."),
         resume: qsTr("Volviendo de la suspensión; se reanuda en unos segundos.")
     })

@@ -32,3 +32,16 @@ No medido: GPU, VRAM y consumo en gaming o reposo del reproductor (no cambió en
 | 5000 | 33 ms | 248 ms | 62 ms | 62,9 fps | 254 MiB |
 
 Dentro de la variación entre ejecuciones de las tablas anteriores (búsqueda con 5000 entradas: 50–68 ms; primera miniatura: 187–248 ms).
+
+## Orbital 2.1: GPU, VRAM y energía
+
+Medición del renderizador (no de la biblioteca): `scripts/features/bench-orbital-renderer.py [--pid PID] [--seconds N]`. Sin root, solo lectura, JSON por proceso de `linux-wallpaperengine` con CPU % (`/proc/<pid>/stat`), RSS (`VmRSS`), y para amdgpu VRAM y GTT (`drm-memory-*` de `/proc/<pid>/fdinfo`, cada cliente DRM una vez) y ocupación del motor `drm-engine-gfx`. NVIDIA se consulta con `nvidia-smi`; si NVML falla (hoy: `Driver/library version mismatch` hasta reiniciar) se informa `available: false` con el motivo, nunca como 0.
+
+Cambios:
+
+- **Pausa con la sesión bloqueada.** `Orbital.qml` envía `locked` en el latido (fuente: `Lock.lockReady`, enlazado en `shell.qml`) y lo reenvía en cuanto cambia, sin esperar al intervalo. El supervisor pausa con motivo `locked`: mata el motor y deja la cubierta estática (libera VRAM), igual que `context`. Al desbloquear se reanuda en el siguiente ciclo. Orden de motivos: `monitor-off`, `locked`, `battery`, `context`, `resume`.
+- **Audio único.** Si varios monitores reproducen con sonido (sin `muted` y volumen > 0), solo el primero por nombre de monitor conserva `--volume`; los demás arrancan con `--silent`. Se decide al arrancar cada motor: si el dueño se detiene después, los demás siguen en silencio hasta su próximo reinicio (el motor no cambia el volumen en vivo). La selección guardada no cambia.
+
+Límite: `--hwdec` no se toca. El motor solo acepta `auto|nvdec-copy|no`; `auto` despierta NVDEC en la RTX 3050, por eso la política `integrated` fija `no` (decodificación por software, render en la iGPU). Una decodificación por hardware en la iGPU no está disponible hasta que el motor lo ofrezca (`ponytail:` en `orbital_session.rs`).
+
+Sin medir todavía: la tabla de coste real de un fondo animado antes y después (no se instaló ni se reinició el shell en esta entrega).

@@ -243,6 +243,15 @@ def main() -> int:
                 send({"op": "revealed", "monitor": monitor, "generation": output().get("generation")})
                 return wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "active", 10) is not None
 
+            def settle_playback() -> bool:
+                if not wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "preparing", 12, beat=False):
+                    return False
+                send({"op": "covered", "monitor": monitor, "generation": output().get("generation")})
+                if not wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "applying", 20, beat=False):
+                    return False
+                send({"op": "revealed", "monitor": monitor, "generation": output().get("generation")})
+                return wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "active", 10, beat=False) is not None
+
             if len(projects) >= 2:
                 def context(name: str, profile: str = "", hold: bool = False) -> None:
                     send({"op": "heartbeat", "hold": hold, "context": {
@@ -411,6 +420,27 @@ def main() -> int:
                         print("OK reconnect: a returning output plays its wallpaper again; the other is untouched", flush=True)
                 else:
                     print("SKIP reconnect: this Hyprland cannot create a virtual output", flush=True)
+
+            # A locked session stops the renderer (static cover) and unlocking
+            # brings it back. A bare heartbeat means "unlocked", so the waits
+            # here send none of their own.
+            started = output().get("state") == "active" or play(projects[0])
+            check(started, f"locked: no renderer playing to lock ({output()})")
+            if started:
+                send({"op": "heartbeat", "locked": True})
+                paused = wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "paused", 8, beat=False)
+                check(paused is not None and output().get("pauseReason") == "locked",
+                      f"locking did not pause with reason locked ({output()})")
+                send({"op": "covered", "monitor": monitor, "generation": output().get("generation")})
+                wait(lambda e: e.get("event") == "snapshot" and not output().get("pid"), 8, beat=False)
+                check(not output().get("pid"), "the renderer survived the lock")
+                send({"op": "heartbeat", "locked": True})
+                time.sleep(4)
+                check(not output().get("pid"), "the renderer came back while still locked")
+                send({"op": "heartbeat", "locked": False})
+                check(settle_playback(), f"unlocking did not bring the wallpaper back ({output()})")
+                if not [f for f in failures if "lock" in f]:
+                    print("OK locked: renderer stopped while locked, restarted on unlock", flush=True)
 
             # EOF: the supervisor leaves and takes its renderers with it.
             play(projects[0])

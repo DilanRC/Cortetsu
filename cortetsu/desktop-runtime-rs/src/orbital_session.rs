@@ -414,6 +414,9 @@ fn renderer_args(
         "--bg".into(),
         root.into(),
     ];
+    // ponytail: the engine only accepts --hwdec auto|nvdec-copy|no. `auto`
+    // wakes NVDEC on the discrete GPU, so the integrated policy pins `no`
+    // (software decoding). Revisit if the engine offers VA-API on the iGPU.
     a.extend(
         [
             "--scaling",
@@ -743,6 +746,8 @@ struct Session {
     battery: bool,
     /// A Cortetsu context (Gaming, Battery) asked to hold animated wallpapers.
     hold: bool,
+    /// The session is locked (WlSessionLock): nobody sees the wallpaper.
+    locked: bool,
     last_heartbeat: Instant,
     generation: u64,
     last_tick: f64,
@@ -851,6 +856,7 @@ impl Session {
             true,
             self.battery && selection.pause_on_battery,
             self.hold,
+            self.locked,
             false,
         );
         self.begin(monitor, selection)?;
@@ -953,7 +959,14 @@ impl Session {
         }
         let engine =
             backend(&selection.backend).ok_or_else(|| refuse("incompatible", "unknown backend"))?;
-        let command = engine.prepare(monitor, &selection)?;
+        // Only one monitor plays sound; the others start with --silent.
+        let command = if owns_audio(&self.outputs, monitor, &selection) {
+            engine.prepare(monitor, &selection)?
+        } else {
+            let mut quiet = selection.clone();
+            quiet.muted = true;
+            engine.prepare(monitor, &quiet)?
+        };
         let own = out.child.as_ref().map(|c| c.pid() as u64);
         for (level, namespace, pid, _) in surfaces(&hypr("layers")?, monitor) {
             if pid == own || namespace == "cortetsu-background" {
@@ -1020,6 +1033,7 @@ impl Session {
                 self.last_heartbeat = Instant::now();
                 self.battery = v["battery"].as_bool().unwrap_or(false);
                 self.hold = v["hold"].as_bool().unwrap_or(false);
+                self.locked = v["locked"].as_bool().unwrap_or(false);
                 if let Some(context) = v.get("context") {
                     let mut next: ContextProfiles = serde_json::from_value(context.clone())?;
                     if next.id.len() > 64
@@ -1463,6 +1477,7 @@ impl Session {
                 powered,
                 self.battery && out.selection.as_ref().is_some_and(|s| s.pause_on_battery),
                 self.hold,
+                self.locked,
                 resumed,
             );
             let running = matches!(
@@ -1643,17 +1658,39 @@ impl Session {
     }
 }
 
-/// Why a monitor's renderer must stop now, most important first. `None`
-/// keeps it playing. "resume" is the only reason that restarts by itself on
-/// the next tick: the others hold until their cause goes away.
+/// Whether `monitor` plays the audio of `selection`. With several audible
+/// wallpapers the first monitor by name wins, so the choice is stable.
+/// ponytail: decided when a renderer starts; if the owner stops later the
+/// others stay silent until their next restart (the engine has no live
+/// volume control). Revisit if the engine gains one.
+fn owns_audio(outputs: &BTreeMap<String, Output>, monitor: &str, selection: &Selection) -> bool {
+    !audible(selection)
+        || !outputs.iter().any(|(name, out)| {
+            name.as_str() < monitor
+                && !matches!(out.phase, Phase::Stopped | Phase::Error)
+                && out.selection.as_ref().is_some_and(audible)
+        })
+}
+
+fn audible(s: &Selection) -> bool {
+    !s.muted && s.volume > 0
+}
+
+/// Why a monitor's renderer must stop now, most important first: monitor-off,
+/// locked, battery, context, resume. `None` keeps it playing. "resume" is the
+/// only reason that restarts by itself on the next tick: the others hold until
+/// their cause goes away (unlocking releases "locked").
 fn pause_reason(
     powered: bool,
     battery_pause: bool,
     hold: bool,
+    locked: bool,
     resumed: bool,
 ) -> Option<&'static str> {
     if !powered {
         Some("monitor-off")
+    } else if locked {
+        Some("locked")
     } else if battery_pause {
         Some("battery")
     } else if hold {
@@ -1794,6 +1831,7 @@ pub fn main() -> Result<i32> {
         path,
         battery: false,
         hold: false,
+        locked: false,
         last_heartbeat: Instant::now(),
         generation: 0,
         last_tick: common::now(),
@@ -1887,6 +1925,45 @@ mod tests {
         s.muted = true;
         let a = args(&s, &entry(json!({}))).unwrap();
         assert!(a.contains(&"--silent".into()) && !a.contains(&"--volume".into()));
+    }
+
+    #[test]
+    fn only_the_first_audible_monitor_keeps_the_sound() {
+        let playing = |s: Selection| {
+            let mut out = Output::default();
+            out.transition(1, Phase::Active);
+            out.selection = Some(s);
+            out
+        };
+        let loud = Selection::default();
+        let outputs = BTreeMap::from([
+            ("DP-1".to_string(), playing(loud.clone())),
+            ("eDP-1".to_string(), playing(loud.clone())),
+        ]);
+        assert!(owns_audio(&outputs, "DP-1", &loud));
+        assert!(!owns_audio(&outputs, "eDP-1", &loud));
+        // The loser starts with --silent, the owner keeps --volume.
+        let mut quiet = loud.clone();
+        quiet.muted = true;
+        let a = args(&quiet, &entry(json!({}))).unwrap();
+        assert!(a.contains(&"--silent".into()) && !a.contains(&"--volume".into()));
+        // A muted or zero-volume neighbour does not take the sound.
+        let mut mute = loud.clone();
+        mute.muted = true;
+        let mut zero = loud.clone();
+        zero.volume = 0;
+        for other in [mute, zero] {
+            let outputs = BTreeMap::from([
+                ("DP-1".to_string(), playing(other)),
+                ("eDP-1".to_string(), Output::default()),
+            ]);
+            assert!(owns_audio(&outputs, "eDP-1", &loud));
+        }
+        // A stopped neighbour does not either.
+        let mut stopped = playing(loud.clone());
+        stopped.transition(2, Phase::Stopped);
+        let outputs = BTreeMap::from([("DP-1".to_string(), stopped)]);
+        assert!(owns_audio(&outputs, "eDP-1", &loud));
     }
 
     #[test]
@@ -2091,6 +2168,7 @@ mod tests {
             path: dir.join("orbital.json"),
             battery: false,
             hold: false,
+            locked: false,
             last_heartbeat: Instant::now(),
             generation: 1,
             last_tick: common::now(),
@@ -2108,13 +2186,32 @@ mod tests {
 
     #[test]
     fn pause_reasons_rank_and_release() {
-        assert_eq!(pause_reason(true, false, false, false), None);
-        assert_eq!(pause_reason(false, true, true, true), Some("monitor-off"));
-        assert_eq!(pause_reason(true, true, true, true), Some("battery"));
+        assert_eq!(pause_reason(true, false, false, false, false), None);
+        assert_eq!(
+            pause_reason(false, true, true, true, true),
+            Some("monitor-off")
+        );
+        // A locked session outranks battery and context, and unlocking frees it.
+        assert_eq!(pause_reason(true, true, true, true, true), Some("locked"));
+        assert_eq!(
+            pause_reason(true, false, false, true, false),
+            Some("locked")
+        );
+        assert_eq!(pause_reason(true, false, false, false, false), None);
+        assert_eq!(pause_reason(true, true, true, false, true), Some("battery"));
         // A context (Gaming, Batería) holds every monitor until it is lifted.
-        assert_eq!(pause_reason(true, false, true, true), Some("context"));
-        assert_eq!(pause_reason(true, false, true, false), Some("context"));
-        assert_eq!(pause_reason(true, false, false, true), Some("resume"));
+        assert_eq!(
+            pause_reason(true, false, true, false, true),
+            Some("context")
+        );
+        assert_eq!(
+            pause_reason(true, false, true, false, false),
+            Some("context")
+        );
+        assert_eq!(
+            pause_reason(true, false, false, false, true),
+            Some("resume")
+        );
     }
 
     #[test]

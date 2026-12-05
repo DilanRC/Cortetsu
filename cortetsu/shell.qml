@@ -67,6 +67,7 @@ ShellRoot {
     SecretPromptHost {}
     RetainedSurfacesHost {}
     Lock { id: lock }
+    Binding { target: Orbital; property: "locked"; value: lock.lockReady }
     Shortcuts {}
     BatteryMonitor {}
     OverviewController {}

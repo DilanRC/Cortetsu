@@ -121,8 +121,15 @@ Singleton {
             ensure();
     }
 
+    // Fed by shell.qml from the session lock (Lock.lockReady). While locked
+    // nobody sees the wallpaper, so the supervisor stops the renderers.
+    property bool locked: false
+    // Do not wait for the next interval: unlocking must bring the wallpaper
+    // back and locking must free the GPU at once.
+    onLockedChanged: if (available) Qt.callLater(heartbeat)
+
     function heartbeat(): void {
-        send({ op: "heartbeat", battery: CortetsuPower.onBattery, hold,
+        send({ op: "heartbeat", battery: CortetsuPower.onBattery, hold, locked,
             context: { id: contextProfileId, revision: contextRevision, profiles: contextProfiles, overrides: contextOverrides } });
     }
     readonly property string statePath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/orbital.json`
