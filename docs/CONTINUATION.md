@@ -35,8 +35,11 @@ repetirla. Lo que no se pudo verificar está en la lista de pendientes.
    reconectarlo en otro puerto y comprobar que conserva sus excepciones por
    pantalla y el anclaje del Hub; sin número de serie, dos monitores idénticos
    comparten clave (ADR-010).
-2. Orbital: suscripción de punta a punta en el cliente de Steam y medición de
-   GPU/VRAM.
+2. Orbital: suscripción de punta a punta en el cliente de Steam. Orbital 2.1
+   (pausa con la sesión bloqueada, un solo monitor con audio,
+   `scripts/features/bench-orbital-renderer.py`) falta medirlo con un fondo
+   animado real tras instalar; la GPU NVIDIA no se puede medir hasta reiniciar
+   (NVML: driver/library version mismatch el 2026-12-04).
 3. Wi-Fi: cambio entre dos redes guardadas (solo hay un perfil).
 4. Micrófono conectado en caliente (USB o Bluetooth): no hay equipo.
 5. OSD y bloqueo: la latencia del primer fotograma está medida en el anidado
@@ -45,7 +48,11 @@ repetirla. Lo que no se pudo verificar está en la lista de pendientes.
    real de fondo y la Radeon/NVIDIA a su frecuencia, que la escena diferida no
    parpadee al entrar en HDMI-A-1 y eDP-1 a la vez, el consumo del bloqueo y
    la privacidad (qué se ve antes de la primera pintura).
-6. Escalado mixto y umbrales de energía: fuera por decisión de Dilan.
+6. OAuth de Calendar: el token emitido el 2026-12-04 18:28 llega con
+   `refreshTokenExpiresIn` nulo (la app ya no está en Testing). Confirmar
+   después del 2026-12-12 que `cortetsu-calendar status` sigue en `ready` sin
+   pedir login.
+7. Escalado mixto y umbrales de energía: fuera por decisión de Dilan.
 
 ## Bloqueos
 
