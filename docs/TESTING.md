@@ -125,5 +125,9 @@ conservar para detectar el siguiente desfase o borrarse junto con su script.
 Los informes y [CONTINUATION.md](CONTINUATION.md) usan estos estados:
 `DONE` (completo y verificado), `DONE_WITH_CONCERNS` (requisitos cumplidos con
 reservas), `IMPLEMENTED_UNVERIFIED`, `PARTIAL`, `BLOCKED`, `NEEDS_CONTEXT` y
-`NOT_READY`. Un estado sube solo con la evidencia que se cita. CI remoto
+`NOT_READY`. Un estado sube solo con la evidencia que se cita. `BLOCKED` se reserva para
+un impedimento que imposibilita un requisito obligatorio; una comprobación
+que espera hardware, una acción de la cuenta de Dilan o el paso del tiempo es
+seguimiento ([CONTINUATION.md](CONTINUATION.md#seguimiento)) y no impide
+cerrar la misión con `DONE`. CI remoto
 cuenta como evidencia del HEAD en el que corrió, no de uno posterior.

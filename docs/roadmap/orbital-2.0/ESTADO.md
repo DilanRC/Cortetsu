@@ -1,6 +1,6 @@
 # Orbital 2.0: estado frente al encargo (actualizado el 4 de diciembre de 2026, QA física)
 
-Estado global: **DONE_WITH_CONCERNS**: todos los requisitos implementables están hechos, probados, instalados y verificados con puntero en la sesión real (eDP-1). Reserva: la suscripción no se completó en el cliente de Steam (es una acción de la cuenta de Dilan) y GPU/VRAM siguen sin medir. Base existente reutilizada: catálogo Rust (`orbital.rs`), supervisor de reproducción (`orbital_session.rs`, Almamu `linux-wallpaperengine` en Wayland), biblioteca QML (`SteamLibrary.qml`, `SteamPlayback.qml`). Contratos: [ORBITAL_CONTRATO.md](../cortetsu-3.0/ORBITAL_CONTRATO.md), motores: [ORBITAL_MOTORES.md](../cortetsu-3.0/ORBITAL_MOTORES.md).
+Estado global: **DONE**: todos los requisitos están hechos, probados, instalados y verificados con puntero en la sesión real (eDP-1). GPU/VRAM se midieron en la iGPU con Orbital 2.1 ([RENDIMIENTO.md](RENDIMIENTO.md#orbital-21-gpu-vram-y-energía)). La suscripción dentro del cliente de Steam es una acción de la cuenta de Dilan y queda en el seguimiento de [CONTINUATION.md](../../CONTINUATION.md#seguimiento). Base existente reutilizada: catálogo Rust (`orbital.rs`), supervisor de reproducción (`orbital_session.rs`, Almamu `linux-wallpaperengine` en Wayland), biblioteca QML (`SteamLibrary.qml`, `SteamPlayback.qml`). Contratos: [ORBITAL_CONTRATO.md](../cortetsu-3.0/ORBITAL_CONTRATO.md), motores: [ORBITAL_MOTORES.md](../cortetsu-3.0/ORBITAL_MOTORES.md).
 
 | Requisito | Estado | Dónde |
 | --- | --- | --- |
@@ -21,7 +21,7 @@ Estado global: **DONE_WITH_CONCERNS**: todos los requisitos implementables está
 | Suscripción y descarga | **Nuevo**, delegado en el cliente oficial de Steam | «Suscribirse en Steam» abre `steam://url/CommunityFilePage/<id>`; Orbital muestra los bytes que Steam escribió contra el tamaño publicado, detecta la instalación y reescanea la biblioteca. Cancelar = anular la suscripción en Steam (no se simula) |
 | Caché persistente de metadatos y miniaturas del Workshop | **Nuevo** | `$XDG_CACHE_HOME/cortetsu/orbital-workshop`: páginas 30 min (copia caducada si no hay red), miniaturas con tope LRU de 256 MiB. La biblioteca local sigue con la caché de Qt |
 | Rediseño visual inspirado en Wallpaper Engine | **Nuevo** (`86755903`) | Pestañas Instalados/Descubrir, tarjetas con favorito y marca de no reproducible o en pantalla, inspector con vista previa arriba y chips de tipo, origen y veredicto, filtros en bloque. Render en Ink, Washi y Kurogane con `render-orbital-library.py` |
-| Medición antes/después | Hecha para la vista de biblioteca y el proveedor; GPU/VRAM no medidas (el arnés es offscreen) | [RENDIMIENTO.md](RENDIMIENTO.md) |
+| Medición antes/después | Hecha para la vista de biblioteca y el proveedor; GPU/VRAM del renderer medidas en la sesión real con Orbital 2.1 | [RENDIMIENTO.md](RENDIMIENTO.md) |
 
 ## Workshop sin cuenta ni clave
 

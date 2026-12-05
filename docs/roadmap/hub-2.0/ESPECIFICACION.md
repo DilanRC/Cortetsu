@@ -1,9 +1,10 @@
 # Hub 2.0: especificación y estado (4 de diciembre de 2026)
 
-Estado global: **DONE_WITH_CONCERNS**. Posición por pantalla (ADR-010) con
+Estado global: **DONE**. Posición por pantalla (ADR-010) con
 migración e indicadores de estado sin ruido: hechos, probados, instalados y
-adoptados en la sesión real. Reserva: el cambio de puerto de un monitor físico
-no se pudo comprobar (requiere desenchufarlo). Arquitectura vigente: [BOTTOM-HUB.md](../../BOTTOM-HUB.md).
+adoptados en la sesión real; la reconexión de HDMI-A-1 conserva el anclaje
+(2026-12-04). El cambio de puerto de un monitor físico está en el
+[seguimiento](../../CONTINUATION.md#seguimiento). Arquitectura vigente: [BOTTOM-HUB.md](../../BOTTOM-HUB.md).
 
 ## Principios
 

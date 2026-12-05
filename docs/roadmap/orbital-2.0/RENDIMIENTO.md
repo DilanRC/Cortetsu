@@ -22,7 +22,7 @@ Sin regresión en la biblioteca local: Descubrir no se crea hasta pulsarlo. Prob
 
 Proveedor Workshop (red real, 4-12): primera página a los ~2,2 s y miniaturas hasta ~13 s (las vistas previas GIF no se redimensionan en el CDN de Steam: ~360 KB de media); la misma página desde caché, 4 ms. Con un Steam simulado de 1,5 s por respuesta la página llega a los 3,0 s, antes que las miniaturas. Arranque del shell tras instalar: ninguna conexión TCP de `qs` y ninguna caché del Workshop creada.
 
-No medido: GPU, VRAM y consumo en gaming o reposo del reproductor (no cambió en esta entrega).
+GPU y VRAM del reproductor: medidas con Orbital 2.1 (sección siguiente). Consumo en batería: en el seguimiento de [CONTINUATION.md](../../CONTINUATION.md#seguimiento).
 
 ## Tras el rediseño (`86755903`)
 

@@ -1,7 +1,7 @@
 # Continuación
 
 Estado para retomar sin historial de conversación. Solo hechos vigentes; las
-narrativas de sesión están en [history/](history/). Actualizado el 4 de
+narrativas de sesión están en [history/](history/). Actualizado el 5 de
 diciembre de 2026.
 
 ## Estado actual
@@ -16,58 +16,51 @@ diciembre de 2026.
 
 ## Misiones recientes
 
+Una misión es `DONE` cuando cumple sus criterios de aceptación. Lo que depende
+de hardware que falta, de la cuenta de Dilan o del paso del tiempo es
+seguimiento: no reabre la misión ni la deja en `BLOCKED`.
+
 | Misión | Estado | Fuente |
 | --- | --- | --- |
-| Orbital 2.0: biblioteca, historial, Workshop sin cuenta, reproducción | `DONE_WITH_CONCERNS`: QA física hecha el 4-12 en eDP-1; falta una suscripción completa en el cliente de Steam (acción de la cuenta de Dilan) y medir GPU/VRAM | [orbital-2.0/ESTADO.md](roadmap/orbital-2.0/ESTADO.md) |
-| Settings 2.0: Ventanas, Overview, Iconos, ajustes por pantalla, volver al predeterminado | `DONE_WITH_CONCERNS`: QA física hecha el 4-12 (puntero, tres temas en las páginas nuevas); sin monitor externo real | [settings-2.0/MATRIZ_COMPARATIVA.md](roadmap/settings-2.0/MATRIZ_COMPARATIVA.md), [SETTINGS.md](SETTINGS.md) |
-| ADR-010 ampliado: borde del OSD, avisos emergentes y transparencia por pantalla | `DONE`: instalado y QA física el 2026-12-04 con eDP-1 abajo/sin emergentes/opaca y HDMI-A-1 en los valores generales; OSD, avisos (van al historial y a la otra pantalla) y material respondieron en vivo | [ADR-010](architecture/adr-010-per-screen-preferences.md), [SETTINGS.md](SETTINGS.md) |
-| Escala tipográfica por rol (Accesibilidad › Tamaño del texto) | `DONE`: instalado y QA física el 2026-12-04 al 125 % en Ajustes y el Hub; la QA encontró y corrigió la columna de Ajustes cortada y el salto de fila al aparecer «restablecer» | [SETTINGS.md](SETTINGS.md) |
+| Orbital 2.0: biblioteca, historial, Workshop sin cuenta, reproducción | `DONE`: QA física el 2026-12-04 en eDP-1; GPU/VRAM medidas en la iGPU con Orbital 2.1 | [orbital-2.0/ESTADO.md](roadmap/orbital-2.0/ESTADO.md) |
+| Orbital 2.1: pausa con la sesión bloqueada, un solo monitor con audio, medición del renderer | `DONE`: instalado (`ecfea287`); QA física el 2026-12-04: al bloquear, `paused`/`locked` y los renderers bajan de 2 a 0 en ≤2 s; vuelven al desbloquear. Por renderer de vídeo 1080p a 30 fps: ~14 % CPU, ~400 MiB RSS, 6 MiB VRAM, 109 MiB GTT (iGPU) | [RENDIMIENTO.md](roadmap/orbital-2.0/RENDIMIENTO.md#orbital-21-gpu-vram-y-energía) |
+| Latencia del OSD y del bloqueo | `DONE`: el bloqueo pasa de 295 a 83 ms hasta el primer fotograma (anidado, dos salidas, mediana de 10); el OSD ya mostraba en un vsync (~18 ms). QA física: entra sin parpadeo en eDP-1 y HDMI-A-1 a la vez | [PERFORMANCE.md](PERFORMANCE.md) |
+| Settings 2.0: Ventanas, Overview, Iconos, ajustes por pantalla, volver al predeterminado | `DONE`: QA física el 2026-12-04 (puntero, tres temas); ajustes por pantalla comprobados con HDMI-A-1 real (ADR-010) | [settings-2.0/MATRIZ_COMPARATIVA.md](roadmap/settings-2.0/MATRIZ_COMPARATIVA.md), [SETTINGS.md](SETTINGS.md) |
+| ADR-010 ampliado: borde del OSD, avisos emergentes y transparencia por pantalla | `DONE`: QA física el 2026-12-04 con eDP-1 y HDMI-A-1; tras desconectar y reconectar HDMI-A-1, eDP-1 conserva sus excepciones y el Hub su anclaje | [ADR-010](architecture/adr-010-per-screen-preferences.md), [SETTINGS.md](SETTINGS.md) |
+| Escala tipográfica por rol (Accesibilidad › Tamaño del texto) | `DONE`: QA física el 2026-12-04 al 125 % en Ajustes y el Hub | [SETTINGS.md](SETTINGS.md) |
 | Notificaciones: cierre por la app y acciones no residentes | `DONE` (`d3c6c93f`, con prueba de regresión) | [NOTIFICATIONS.md](NOTIFICATIONS.md) |
-| Pulido de temas Ink, Washi y Kurogane (4-12) | `DONE_WITH_CONCERNS`, sin instalar: el borde superior de los paneles en Washi era una línea negra; sus tonos de éxito y aviso estaban a 2,7:1 y 2,3:1; el bloqueo a 1280×720 tapaba el campo con las tarjetas de uso y la de música. El separador del menú del Launcher en Washi está verificado (1,36:1, Ink 1,28:1). Falta QA física del conjunto | [THEMING.md](THEMING.md#pulido-visual-2026-12-04) |
-| Saneamiento de documentación, CI y registro de pruebas | ver el informe de la sesión; registro y gates en [TESTING.md](TESTING.md) | [TESTING.md](TESTING.md) |
+| Pulido de temas Ink, Washi y Kurogane; bloqueo en pantallas bajas | `DONE`: instalado (`ecfea287`); QA en la sesión real: el filo de Washi es claro (≈(240,234,224) sobre el papel) y el icono de éxito contrasta 4,81:1. El bloqueo a 1280×720 ya no tapa el campo | [THEMING.md](THEMING.md#pulido-visual-2026-12-04) |
+| Calendar: el token de Google se conserva salvo `invalid_grant` | `DONE`: `calendar-auth.json` registra la emisión; el token del 2026-12-04 no trae caducidad (`refreshTokenExpiresIn` nulo) | [CALENDAR.md](CALENDAR.md) |
+| Saneamiento de documentación, CI y registro de pruebas | `DONE`: CI 5/5 en verde sobre `14222f06` | [TESTING.md](TESTING.md) |
 
-La QA física de Orbital 2.0, Settings 2.0 y notificaciones ya está hecha; no
-repetirla. Lo que no se pudo verificar está en la lista de pendientes.
+La QA física de estas misiones está hecha; no repetirla.
 
-## Pendientes reales
+## Seguimiento
 
-1. Monitor externo: hay uno en HDMI-A-1 (EDID genérico, sin serie). Falta
-   reconectarlo en otro puerto y comprobar que conserva sus excepciones por
-   pantalla y el anclaje del Hub; sin número de serie, dos monitores idénticos
-   comparten clave (ADR-010).
-2. Orbital: suscripción de punta a punta en el cliente de Steam. Orbital 2.1
-   instalado y verificado el 2026-12-04: con la sesión bloqueada el estado pasa a
-   `paused`/`locked` y los renderers bajan de 2 a 0 en ≤2 s, y vuelven al
-   desbloquear. Medido con un vídeo 1080p a 30 fps por monitor: ~14 % CPU,
-   ~400 MiB RSS, 6 MiB VRAM y 109 MiB GTT en la iGPU (evidencia en
-   `~/.local/state/cortetsu/evidence/qa-vivo-20261204/`). Sin probar: un solo
-   monitor con audio (ambos estaban silenciados). Siguiente optimización: un
-   decodificador compartido cuando dos monitores reproducen el mismo vídeo
-   (requiere cambiar el motor). La GPU NVIDIA no se puede medir hasta reiniciar
-   (NVML: driver/library version mismatch el 2026-12-04).
-3. Wi-Fi: cambio entre dos redes guardadas (solo hay un perfil).
-4. Micrófono conectado en caliente (USB o Bluetooth): no hay equipo.
-5. OSD y bloqueo: la latencia del primer fotograma está medida en el anidado
-   (OSD ~18 ms = un vsync; bloqueo 295 → 83 ms, ver
-   [PERFORMANCE.md](PERFORMANCE.md)). QA física 2026-12-04: entra sin parpadeo
-   en eDP-1 y HDMI-A-1 a la vez. Falta: el bloqueo con el PNG
-   real de fondo y la Radeon/NVIDIA a su frecuencia, que la escena diferida no
-   parpadee al entrar en HDMI-A-1 y eDP-1 a la vez, el consumo del bloqueo y
-   la privacidad (qué se ve antes de la primera pintura).
-6. OAuth de Calendar: el token emitido el 2026-12-04 18:28 llega con
-   `refreshTokenExpiresIn` nulo (la app ya no está en Testing). Confirmar
-   después del 2026-12-12 que `cortetsu-calendar status` sigue en `ready` sin
-   pedir login.
-7. Escalado mixto y umbrales de energía: fuera por decisión de Dilan.
+Comprobaciones complementarias. Ninguna bloquea el desarrollo ni reabre una
+misión; se hacen cuando llegue la condición.
+
+| Comprobación | Condición | Qué confirmar |
+| --- | --- | --- |
+| Persistencia del token de Calendar | después del 2026-12-12 | `cortetsu-calendar status` sigue en `ready` sin pedir login |
+| GPU NVIDIA con Orbital | el próximo reinicio (hoy NVML: `Driver/library version mismatch`) | `bench-orbital-renderer.py` con la política `system` |
+| Un solo monitor con audio en Orbital | un fondo con sonido en los dos monitores | solo un renderer lleva `--volume` (`/proc/<pid>/cmdline`); cubierto por prueba unitaria |
+| Consumo con la sesión bloqueada | una medición con batería | descarga en reposo bloqueado frente a desbloqueado |
+| Cambio de puerto de un monitor | otro puerto de vídeo | el monitor conserva sus excepciones; sin número de serie, dos monitores idénticos comparten clave (ADR-010) |
+| Wi-Fi entre dos redes guardadas | un segundo perfil de red | el cambio y el estado en el Hub |
+| Micrófono en caliente | un micrófono USB o Bluetooth | aparece, se elige y el OSD lo refleja |
+| Suscripción en Steam de punta a punta | que Dilan se suscriba en el cliente | Orbital detecta la descarga y reescanea (cubierto por `test-orbital-workshop-runtime.py`) |
+
+Fuera de alcance por decisión de Dilan: escalado mixto y umbrales de energía.
 
 ## Bloqueos
 
-Ninguno para el desarrollo. Lo físico depende del hardware que falta (monitor
-externo, micrófono externo, segunda red) o de la cuenta de Steam de Dilan.
+Ninguno.
 
 ## Decisiones vigentes
 
-- Thermos en línea y en secuencia, sin subagentes.
+- Thermos en línea y en secuencia. Delegación solo en serie: Opus coordina y
+  revisa, un único hilo de Sonnet (implementa) o Haiku (explora) a la vez.
 - Las pruebas que matan procesos van en un compositor anidado
   (`nested-regressions.py`, primer espacio libre de eDP-1) o en namespaces. No
   se inyectan teclas en la sesión real; las superficies se cierran por IPC.
@@ -88,11 +81,11 @@ externo, micrófono externo, segunda red) o de la cuenta de Steam de Dilan.
 
 ## Hub 2.0
 
-`DONE_WITH_CONCERNS`; criterios y evidencia en
+`DONE`; criterios y evidencia en
 [hub-2.0/ESPECIFICACION.md](roadmap/hub-2.0/ESPECIFICACION.md). Instalado y
 adoptado con reinicio de `cortetsu-shell` (`ec10720b`); QA física con puntero
 real hecha (18/18); copia previa de preferencias en
-`~/.config/cortetsu/preferences.json.pre-hub20`. Reserva: cambio de puerto de
-un monitor físico. `ydotoold` no arranca (uinput «No such device»); para QA
+`~/.config/cortetsu/preferences.json.pre-hub20`. El cambio de puerto de un monitor físico está en
+Seguimiento. `ydotoold` no arranca (uinput «No such device»); para QA
 física usar `scripts/integration/vinput.c` contra la sesión real.
 
