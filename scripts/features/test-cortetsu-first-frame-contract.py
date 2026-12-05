@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Static contract of the first-frame decisions for the lock screen and the OSD.
+
+Measured in the nested harness (features/bench-osd-lock-latency.py, numbers in
+docs/PERFORMANCE.md):
+- the OSD lives in the always-mapped drawer window and is already built, so its
+  first frame is one vsync; making it lazy (Loader) would add what it removes;
+- the lock surface built its whole scene before painting (~295 ms to the first
+  frame with two outputs); now the mark, clock and password field come first
+  and the rest is built after the first frame, asynchronously.
+"""
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2] / "cortetsu/modules"
+card = (ROOT / "lock/LockCard.qml").read_text(encoding="utf-8")
+surface = (ROOT / "lock/LockSurface.qml").read_text(encoding="utf-8")
+panels = (ROOT / "drawers/Panels.qml").read_text(encoding="utf-8")
+
+# LockCard: the deferred scene sits in one asynchronous Loader gated by `decorated`.
+assert "property bool decorated: true" in card, "a card with no surface to wait for builds everything"
+decor = card.index('objectName: "lockDecor"')
+loader = card[card.rindex("Loader {", 0, decor):]
+assert re.search(r"active: root\.decorated\s+asynchronous: true", loader), "lockDecor must be async and gated"
+sky = card[card.rindex("Loader {", 0, card.index('objectName: "lockSkyLoader"')):]
+assert re.search(r"active: root\.decorated\s+asynchronous: true", sky.split("sourceComponent")[0]), "the sky must be async and gated"
+
+# What a locked screen must show at once stays outside the Loader.
+for name in ("lockBrand", "lockCenter", "lockMark", "lockClock", "lockPasswordField"):
+    at = card.index(f'objectName: "{name}"')
+    assert at < decor, f"{name} must be built before the deferred scene"
+# What waits for the first frame is inside it.
+for name in ("lockBubbles", "lockMedia", "lockMissed", "lockStatusBar", "lockSessionControls"):
+    assert card.index(f'objectName: "{name}"') > decor, f"{name} belongs to the deferred scene"
+
+# LockSurface: the flag flips on the surface's first swap and gates card and backdrop.
+assert "property bool firstFrameDone: false" in surface
+assert re.search(r"target: keyboardFocus\.Window\.window\s+enabled: !root\.firstFrameDone\s+"
+                 r"function onFrameSwapped\(\): void \{ root\.firstFrameDone = true \}", surface)
+assert "decorated: root.firstFrameDone" in surface
+assert "source: root.firstFrameDone ? CortetsuWallpapers.actualCurrent" in surface
+assert "layer.enabled: status === Image.Ready" in surface, "the blur effect waits for the image"
+assert "asynchronous: true" in surface and "sourceSize.width: root.width / 2" in surface
+# PAM, keys and the release never wait for the decor.
+assert "keyboardFocus" in surface and "pam.handleKey(event)" in surface
+
+# OSD: built with the drawer window, never behind a Loader.
+for item in ("Osd.Wrapper {", "Osd.MiniSlider {"):
+    block = panels[panels.index(item) - 200:panels.index(item)]
+    assert "Loader" not in block, f"{item} must stay instantiated: its first frame is one vsync"
+assert "visible: opacity > 0" in panels and "opacity: shown ? 1 : 0" in panels
+print("PASS: the lock builds its mark, clock and field first and the rest after the first frame; the OSD stays pre-built in the drawer window")

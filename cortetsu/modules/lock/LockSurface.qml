@@ -32,6 +32,11 @@ WlSessionLockSurface {
         ? qsTr("Ethernet")
         : CortetsuNetwork.active?.ssid ?? qsTr("Sin conexión")
     property bool authenticationAccepted: false
+    // The first frame carries the sumi ground, the mark, the clock and the
+    // password field; the backdrop, sky and widgets are built after it. On a
+    // two-monitor session building everything first held both surfaces back
+    // for ~300 ms (docs/PERFORMANCE.md, scripts/features/bench-osd-lock-latency.py).
+    property bool firstFrameDone: false
     color: CortetsuDesign.colorSumi
 
     Component.onCompleted: {
@@ -52,6 +57,12 @@ WlSessionLockSurface {
         }
     }
 
+    Connections {
+        target: keyboardFocus.Window.window
+        enabled: !root.firstFrameDone
+        function onFrameSwapped(): void { root.firstFrameDone = true }
+    }
+
     // The wallpaper, dimmed: never a copy of the desktop, whose windows
     // would be readable by whoever stands in front of a locked screen. If
     // the image cannot load, the surface stays plain sumi.
@@ -59,7 +70,7 @@ WlSessionLockSurface {
         objectName: "lockBackdrop"
         anchors.fill: parent
         // The applied wallpaper, never one being previewed.
-        source: CortetsuWallpapers.actualCurrent
+        source: root.firstFrameDone ? CortetsuWallpapers.actualCurrent : ""
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         cache: true
@@ -68,7 +79,7 @@ WlSessionLockSurface {
         sourceSize.width: root.width / 2
         sourceSize.height: root.height / 2
         visible: status === Image.Ready
-        layer.enabled: true
+        layer.enabled: status === Image.Ready
         layer.effect: MultiEffect {
             autoPaddingEnabled: false
             blurEnabled: true
@@ -102,6 +113,7 @@ WlSessionLockSurface {
         anchors.fill: parent
         pam: root.pam
         accepted: root.authenticationAccepted
+        decorated: root.firstFrameDone
         userLabel: root.userLabel
         keyboardLayout: root.keyboardLayout
         capsLock: root.keyboard.capsLock

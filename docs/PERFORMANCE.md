@@ -95,3 +95,71 @@ equivalente: LED de Bloq Mayús/Num (sysfs, 1 s, solo con avisos de teclado
 activados), uptime (15 s) y clima (1 h). La latencia hasta el primer
 fotograma no se midió: el IPC del realm añade ~100 ms por llamada y medirla
 exigiría instrumentar el shell.
+
+## Primer fotograma del OSD y del bloqueo (2026-12-04)
+
+Banco: `scripts/features/bench-osd-lock-latency.py`, en un Hyprland anidado con
+el shell real (salida headless de 1280×720 a 60 Hz más la ventana `WAYLAND-1`,
+Mesa sin NVIDIA, `animations` de Hyprland desactivadas), lanzado con
+`scripts/integration/ws2_run.py --workspace N`. Un sondeo que solo existe en la
+copia temporal del runtime dispara cada superficie desde dentro del proceso y
+sella `Date.now()` en el disparo y en cada `frameSwapped` de la ventana que la
+dibuja; la cifra es disparo → primer fotograma enviado, sin el coste de lanzar
+`qs ipc` (~100 ms). El bloqueo se sella desde una copia de `LockSurface.qml`.
+No se envía ninguna contraseña (PAM no interviene, sin faillock) y nunca se
+bloquea la sesión real. Medianas de 10 disparos tras uno de calentamiento
+(ms):
+
+| Escenario | Antes | Después |
+|---|---|---|
+| OSD mini (volumen/brillo), primer fotograma con la cápsula visible | 18,5 | 17,5 |
+| OSD completo (`Wrapper.show()`) | 21 | 20 |
+| Bloqueo: petición → superficie creada | 90 | 19 |
+| Bloqueo: petición → `locked` del compositor | 95 | 20 |
+| Bloqueo: petición → primer fotograma (2 salidas) | 295 (247–334) | 83 (71–93) |
+| Bloqueo: petición → escena completa | ~300 | 173 (146–189) |
+
+OSD: la ventana `drawers` ya está mapeada y el mini OSD y el panel completo
+están construidos con ella (`drawers/Panels.qml`, sin `Loader`), así que el
+primer fotograma visible es un vsync de 60 Hz (16,7 ms) más ruido; el fotograma
+sellado antes tiene aún opacidad 0 y no cuenta. No hay nada que optimizar, y
+volver las superficies perezosas añadiría el coste que hoy no existe. Las
+superficies retenidas (`RetainedSurfacesHost`) no entran en este camino: OSD y
+Lock no son retenidas. Con un fullscreen la ventana `drawers` se desmapea, pero
+el mini OSD no se anuncia entonces (`showMini` lo descarta) y el panel completo
+cierra con el fullscreen, por eso no hay camino frío que medir.
+
+Bloqueo: la superficie construía de una vez todo el árbol (cielo con 14
+lavados, estrellas en `Canvas`, tarjeta de música, avisos, seis tarjetas de
+uso, controles de sesión, y el fondo con `MultiEffect`) antes de pintar nada.
+Quitar partes por separado en el banco apenas movía el total (−30 a −80 ms
+cada una; sin tarjeta, 50 ms): el coste estaba repartido, no en un punto. Ahora
+`LockSurface` espera su primer `frameSwapped` (`firstFrameDone`); hasta
+entonces solo existen el fondo sumi, la marca, el reloj y el campo de contraseña,
+y el resto (`LockCard` → `Loader lockDecor` asíncrono, cielo, fondo desenfocado
+con su efecto) se construye después, entre fotogramas. Las teclas, PAM y la
+liberación no dependen de ese resto. Con dos salidas la segunda ya no espera a la
+escena entera de la primera. `LockCard` conserva `decorated: true` por defecto,
+de modo que los tests offscreen la construyen entera.
+
+Memoria: no se retiene ninguna superficie nueva. RSS del `qs` anidado tras los
+disparos de bloqueo (respecto al valor tras el OSD): +82 MiB antes, +55 MiB
+después en la misma sesión de prueba (una sola ejecución; el RSS en reposo
+varía entre arranques de 400 a 570 MiB, así que solo se compara la diferencia).
+
+Límites de la medición:
+
+- `frameSwapped` es el intercambio del bucle de render de Qt, no la presentación
+  del compositor, y espera al frame callback de la salida: en 60 Hz incluye hasta
+  ~17 ms de ritmo. El OSD de 17-20 ms es ese suelo.
+- Mesa en un anidado no es la Radeon a 144 Hz ni la NVIDIA: las cifras absolutas
+  del bloqueo cambiarán en hardware real; la proporción (el árbol se construye
+  después del primer fotograma) no.
+- Fondo: el anidado usa `assets/wallpaper.webp`, no el PNG real de la sesión;
+  el desenfoque sobre un PNG grande sigue sin medirse.
+- `lock-decor` sella la primera salida que termina; la segunda llega algo después.
+
+Umbrales de regresión: el banco falla si la mediana del OSD pasa de 60 ms o la
+del bloqueo de 200 ms (≈2× lo medido). Se ejecuta en
+`scripts/verification/nested-regressions.py`; la decisión se fija sin sesión en
+`scripts/features/test-cortetsu-first-frame-contract.py` (static-checks).

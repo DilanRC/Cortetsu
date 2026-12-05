@@ -31,6 +31,7 @@ CHECKS = (
     "test-keybind-editor-runtime.py",
     "test-orbital-nested-playback.py",
     "test-cortetsu-hub-fullscreen-nested.py",
+    "bench-osd-lock-latency.py",
 )
 
 

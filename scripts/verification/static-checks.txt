@@ -79,6 +79,7 @@ test-cortetsu-launcher-host.py
 test-cortetsu-launcher-identity.py
 test-cortetsu-launcher.py
 test-cortetsu-lock.py
+test-cortetsu-first-frame-contract.py
 test-cortetsu-native-popups.py
 test-cortetsu-network-dbus.py
 test-cortetsu-network-idle.py

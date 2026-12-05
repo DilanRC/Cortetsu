@@ -38,7 +38,12 @@ repetirla. Lo que no se pudo verificar está en la lista de pendientes.
    GPU/VRAM.
 3. Wi-Fi: cambio entre dos redes guardadas (solo hay un perfil).
 4. Micrófono conectado en caliente (USB o Bluetooth): no hay equipo.
-5. OSD y bloqueo: latencia del primer fotograma, HDMI, privacidad y consumo.
+5. OSD y bloqueo: la latencia del primer fotograma está medida en el anidado
+   (OSD ~18 ms = un vsync; bloqueo 295 → 83 ms, ver
+   [PERFORMANCE.md](PERFORMANCE.md)). Falta QA física: el bloqueo con el PNG
+   real de fondo y la Radeon/NVIDIA a su frecuencia, que la escena diferida no
+   parpadee al entrar en HDMI-A-1 y eDP-1 a la vez, el consumo del bloqueo y
+   la privacidad (qué se ve antes de la primera pintura).
 6. Separador del menú del Launcher en Washi (verificado en Ink y Kurogane).
 7. Escalado mixto y umbrales de energía: fuera por decisión de Dilan.
 
