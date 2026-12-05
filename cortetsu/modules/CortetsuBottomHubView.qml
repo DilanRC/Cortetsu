@@ -129,7 +129,9 @@ Item {
     signal trayHoverEnded()
     signal trayActivateRequested(string itemKey)
     signal traySecondaryActivateRequested(string itemKey)
-    signal trayScrollRequested(string itemKey, int delta, bool horizontal)
+    // One notch (120) of wheel anywhere on the Hub that no control takes:
+    // +1 is the next workspace, as SUPER + wheel down.
+    signal workspaceWheel(int step)
     signal traySecondaryRequested(string itemKey, real centerX)
     signal attachedControlRequested(string mode, real centerX)
     signal attachedControlEntered(string mode, real centerX)
@@ -255,6 +257,20 @@ Item {
         return Math.max(180, length - edgeGap * 2 - groupStep(others[0]) - groupStep(others[1]));
     }
 
+    // Touchpads send small deltas: add them up to whole notches.
+    WheelHandler {
+        property real pending: 0
+        acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+        onWheel: event => {
+            pending += event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
+            while (Math.abs(pending) >= 120) {
+                const step = pending < 0 ? 1 : -1;
+                pending += step * 120;
+                root.workspaceWheel(step);
+            }
+        }
+    }
+
     // An engaged island leans 2 px towards its popout; islands that grow
     // or appear glide to their new place (layoutAnchor keeps an edge change
     // instant). Durations are motion tokens, so reduced motion is instant.
@@ -341,8 +357,6 @@ Item {
         onHoverEnded: root.trayHoverEnded()
         onActivateRequested: itemKey => root.trayActivateRequested(itemKey)
         onSecondaryActivateRequested: itemKey => root.traySecondaryActivateRequested(itemKey)
-        onScrollRequested: (itemKey, delta, horizontal) =>
-            root.trayScrollRequested(itemKey, delta, horizontal)
         onSecondaryRequested: (itemKey, centerX) => root.traySecondaryRequested(itemKey, root.trayAt + centerX)
     }
 

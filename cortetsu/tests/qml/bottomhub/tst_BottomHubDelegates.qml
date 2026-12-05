@@ -30,6 +30,22 @@ TestCase {
     }
 
     Component {
+        id: wheelHostComponent
+        Item {
+            property var deltas: []
+            width: tray.implicitWidth
+            height: tray.implicitHeight
+            WheelHandler {
+                onWheel: event => parent.deltas = parent.deltas.concat([event.angleDelta.y])
+            }
+            CortetsuTraySegment {
+                id: tray
+                items: testCase.trayItems
+            }
+        }
+    }
+
+    Component {
         id: workspacesComponent
         CortetsuWorkspaceDots {
             workspaceCount: testCase.workspaceCount
@@ -197,24 +213,18 @@ TestCase {
         tray.destroy();
     }
 
-    function test_tray_wheel_forwards_vertical_and_horizontal_delta() {
+    // The wheel over a tray icon belongs to the Hub (workspace change), not
+    // to the app: the icon must leave it unaccepted.
+    function test_tray_wheel_passes_through() {
         trayItems = [trayItem("scroll")];
-        const tray = trayComponent.createObject(testCase);
-        verify(tray !== null);
-        tryVerify(() => findChild(tray, "tray-scroll") !== null);
-        let deltas = [];
-        tray.scrollRequested.connect((id, delta, horizontal) => deltas.push({ id, delta, horizontal }));
-        const item = findChild(tray, "tray-scroll");
-
+        const host = wheelHostComponent.createObject(testCase);
+        verify(host !== null);
+        tryVerify(() => findChild(host, "tray-scroll") !== null);
+        const item = findChild(host, "tray-scroll");
+        mouseWheel(item, item.width / 2, item.height / 2, 0, -120);
         mouseWheel(item, item.width / 2, item.height / 2, 0, 120);
-        mouseWheel(item, item.width / 2, item.height / 2, -120, 0);
-        compare(deltas.length, 2);
-        compare(deltas[0].id, "scroll");
-        compare(deltas[0].delta, 120);
-        compare(deltas[0].horizontal, false);
-        compare(deltas[1].delta, -120);
-        compare(deltas[1].horizontal, true);
-        tray.destroy();
+        compare(host.deltas, [-120, 120]);
+        host.destroy();
     }
 
     function test_workspace_dots_have_one_stable_tab_chain() {

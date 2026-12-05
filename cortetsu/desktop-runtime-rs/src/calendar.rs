@@ -119,12 +119,41 @@ fn agent() -> ureq::Agent {
         .timeout(Duration::from_secs(20))
         .build()
 }
+// Google answers a dead refresh token (revoked, or expired because the
+// OAuth app is still in Testing) with 400 `invalid_grant`. Only that means
+// "sign in again"; any other 4xx/5xx is not a reason to drop the token.
+fn token_error(status: u16, body: &Value) -> Error {
+    Error {
+        code: if body["error"].as_str() == Some("invalid_grant") {
+            "auth_expired"
+        } else {
+            "HTTPError"
+        },
+        status: Some(status),
+    }
+}
 fn token_request(data: &[(&str, &str)]) -> std::result::Result<Value, Error> {
-    agent()
-        .post(TOKEN_URL)
-        .send_form(data)?
-        .into_json()
-        .map_err(|_| failure("ValueError"))
+    match agent().post(TOKEN_URL).send_form(data) {
+        Ok(response) => response.into_json().map_err(|_| failure("ValueError")),
+        Err(ureq::Error::Status(status, response)) => Err(token_error(
+            status,
+            &response.into_json().unwrap_or(Value::Null),
+        )),
+        Err(e) => Err(e.into()),
+    }
+}
+// Non-secret evidence of how long Google lets the token live: Testing-mode
+// apps get `refresh_token_expires_in` (7 days); published apps get none.
+fn auth_state_path() -> PathBuf {
+    config().join("cortetsu/calendar-auth.json")
+}
+fn record_auth(update: Value) {
+    let path = auth_state_path();
+    let mut state = json_load(&path, json!({}));
+    if let (Some(state), Some(update)) = (state.as_object_mut(), update.as_object()) {
+        state.extend(update.clone());
+    }
+    let _ = json_save(&path, &state);
 }
 fn refresh(client: &Value, token: &str) -> std::result::Result<String, Error> {
     let body = token_request(&[
@@ -274,13 +303,17 @@ fn authorize(client: &Value) -> std::result::Result<String, Error> {
         .filter(|s| !s.is_empty())
         .ok_or_else(|| failure("refresh_token_missing"))?;
     secret_set(refresh)?;
+    record_auth(json!({"issuedAt":now(),"refreshTokenExpiresIn":body["refresh_token_expires_in"]}));
     Ok(access.to_owned())
 }
 fn token(client: &Value) -> std::result::Result<String, Error> {
     if let Some(refresh_token) = secret_get()? {
         match refresh(client, &refresh_token) {
             Ok(access) => return Ok(access),
-            Err(e) if matches!(e.status, Some(400 | 401)) => secret_clear()?,
+            Err(e) if e.code == "auth_expired" => {
+                record_auth(json!({"expiredAt":now()}));
+                secret_clear()?
+            }
             Err(e) => return Err(e),
         }
     }
@@ -567,7 +600,7 @@ pub fn main(args: &[String]) -> Result<i32> {
                 .filter(|t| t.is_finite())
                 .map(|t| (now() - t).max(0.0) as u64);
             emit(
-                &json!({"status":if client.exists(){"ready"}else{"auth_required"},"clientPath":client,"cache":cache,"cacheAgeSeconds":age,"eventCount":cached["events"].as_array().map_or(0,Vec::len)}),
+                &json!({"status":if client.exists(){"ready"}else{"auth_required"},"clientPath":client,"cache":cache,"cacheAgeSeconds":age,"eventCount":cached["events"].as_array().map_or(0,Vec::len),"auth":json_load(&auth_state_path(), json!({}))}),
             )?;
             Ok(0)
         }
@@ -616,6 +649,13 @@ mod tests {
             callback("state=s&code=authorization-code", "s"),
             (Some("authorization-code".to_owned()), None)
         );
+    }
+    #[test]
+    fn only_invalid_grant_drops_the_refresh_token() {
+        assert_eq!(token_error(400, &json!({"error":"invalid_grant"})).code, "auth_expired");
+        assert_eq!(token_error(400, &json!({"error":"invalid_request"})).code, "HTTPError");
+        assert_eq!(token_error(401, &json!({"error":"invalid_client"})).code, "HTTPError");
+        assert_eq!(token_error(500, &Value::Null).code, "HTTPError");
     }
     #[test]
     fn google_desktop_client_and_events() {

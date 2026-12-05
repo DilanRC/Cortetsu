@@ -30,7 +30,6 @@ Item {
     signal activateRequested(string itemKey)
     signal secondaryRequested(string itemKey, real centerX)
     signal secondaryActivateRequested(string itemKey)
-    signal scrollRequested(string itemKey, int delta, bool horizontal)
 
     implicitWidth: vertical ? thickness : trayRow.implicitWidth + 20
     implicitHeight: vertical ? trayRow.implicitHeight + 20 : thickness
@@ -140,18 +139,6 @@ Item {
                     onPressed: {
                         trayItem.pointerFocus = true;
                         trayItem.forceActiveFocus();
-                    }
-                    onWheel: wheel => {
-                        const delta = wheel.angleDelta.y !== 0
-                            ? wheel.angleDelta.y
-                            : wheel.angleDelta.x;
-                        if (delta !== 0)
-                            root.scrollRequested(
-                                trayItem.modelData.key,
-                                delta,
-                                wheel.angleDelta.y === 0
-                            );
-                        wheel.accepted = true;
                     }
                     onEntered: root.hoverRequested(
                         trayItem.modelData.key,

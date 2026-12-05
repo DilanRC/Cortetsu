@@ -48,6 +48,9 @@ Item {
 
     signal clicked()
     signal wheel(real delta)
+    // Only a button that does something with the wheel keeps it; the rest
+    // let it through to the Hub, which changes workspace.
+    property bool takesWheel: false
 
     implicitWidth: buttonSize
     implicitHeight: buttonSize
@@ -210,8 +213,9 @@ Item {
         }
         onClicked: root.clicked()
         onWheel: event => {
-            root.wheel(event.angleDelta.y);
-            event.accepted = true;
+            event.accepted = root.takesWheel;
+            if (root.takesWheel)
+                root.wheel(event.angleDelta.y);
         }
     }
 

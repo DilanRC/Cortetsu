@@ -142,6 +142,7 @@ Item {
                         root.attachedControlEntered("audio", root.centerFor(volumeButton));
                 }
                 onClicked: root.volumeMuteRequested()
+                takesWheel: CortetsuConfig.bar.scrollActions.volume
                 onWheel: delta => root.volumeWheel(delta)
             }
 

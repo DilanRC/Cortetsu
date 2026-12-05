@@ -868,12 +868,6 @@ Scope {
                     item.secondaryActivate();
             }
 
-            function scrollTrayItem(itemKey, delta, horizontal): void {
-                const item = trayItemForKey(itemKey);
-                if (item)
-                    item.scroll(delta, horizontal);
-            }
-
             function statusButtonRect(button: Item): rect {
                 if (!visible || !hubRoot.shown || !button?.visible)
                     return Qt.rect(0, 0, 0, 0);
@@ -1150,8 +1144,7 @@ Scope {
                 onTrayHoverEnded: hoverSurfaceController.leaveTrigger()
                 onTrayActivateRequested: itemKey => win.activateTrayItem(itemKey)
                 onTraySecondaryActivateRequested: itemKey => win.activateTraySecondary(itemKey)
-                onTrayScrollRequested: (itemKey, delta, horizontal) =>
-                    win.scrollTrayItem(itemKey, delta, horizontal)
+                onWorkspaceWheel: step => CortetsuHypr.focusWorkspace(step > 0 ? "+1" : "-1")
                 onTraySecondaryRequested: (itemKey, centerX) => win.openTrayMenu(itemKey, centerX)
                 onAttachedControlRequested: (mode, centerX) => hubRoot.showAttachedControlFor(
                     win.modelData,
