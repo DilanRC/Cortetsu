@@ -428,3 +428,22 @@ Pendiente, y no aplicado, antes de cambiar la sesión de Dilan:
   test anterior y el protocolo (aceptar, cancelar, `Close`, cola) en este. Se
   omite sin `dbus-daemon`, `quickshell`, PyGObject o el helper compilado
   (`CORTETSU_TEST_RUNTIME` cambia su ruta).
+
+## QA física (2026-12-05)
+
+Activo en la sesión real (generación `20261205-135859-176905`). Con puntero
+virtual (`scripts/integration/vinput.c`), sin teclas, contra
+`org.freedesktop.portal.FileChooser` real y una carpeta de prueba:
+
+| Caso | Resultado |
+|---|---|
+| OpenFile con filtros «Texto» e «Imágenes» | el filtro oculta `foto.png`; clic en `informe.txt` y «Abrir»: código 0 y su URI `file://` |
+| SaveFile con `current_name` existente | «Guardar» muestra la confirmación; «Reemplazar»: código 0 y la URI |
+| Cancelar | código 1, sin URIs; la capa desaparece |
+| Monitor | el diálogo abre en el monitor enfocado (HDMI-A-1 y eDP-1) |
+| Tema Ink en vivo | iconos de carpeta nítidos con el esquema real (la tenuidad era del arnés sin esquema) |
+| Journal de `cortetsu-shell` | sin avisos |
+
+La hora de las filas sigue la preferencia regional de reloj (12 h en esta
+sesión). Pendiente en el seguimiento de [CONTINUATION.md](CONTINUATION.md#seguimiento):
+Firefox y Flatpak reales, escala 1,5, teclado y el respaldo GTK en vivo.
