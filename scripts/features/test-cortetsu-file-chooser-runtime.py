@@ -269,7 +269,8 @@ ShellRoot {
         () => { if (Quickshell.env("T_ROOT") === "1") return true; dlg.go(docs + "/cerrada"); return true; },
         () => Quickshell.env("T_ROOT") === "1" || dlg.access === "denied",
         () => { if (Quickshell.env("T_ROOT") !== "1") { verify(named("state").visible, "an unreadable folder says so"); grab("denied"); } return true; },
-        () => { key(Qt.Key_Backspace); return true; },
+        // As root (the CI container) nothing was entered: stay in docs.
+        () => { if (Quickshell.env("T_ROOT") !== "1") key(Qt.Key_Backspace); return true; },
         () => dlg.folder === docs,
         // A suggested folder that is gone falls back to home.
         () => open({ currentFolder: home + "/borrada" }),
