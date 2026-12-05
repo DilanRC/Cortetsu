@@ -36,15 +36,21 @@ repetirla. Lo que no se pudo verificar está en la lista de pendientes.
    pantalla y el anclaje del Hub; sin número de serie, dos monitores idénticos
    comparten clave (ADR-010).
 2. Orbital: suscripción de punta a punta en el cliente de Steam. Orbital 2.1
-   (pausa con la sesión bloqueada, un solo monitor con audio,
-   `scripts/features/bench-orbital-renderer.py`) falta medirlo con un fondo
-   animado real tras instalar; la GPU NVIDIA no se puede medir hasta reiniciar
+   instalado y verificado el 2026-12-04: con la sesión bloqueada el estado pasa a
+   `paused`/`locked` y los renderers bajan de 2 a 0 en ≤2 s, y vuelven al
+   desbloquear. Medido con un vídeo 1080p a 30 fps por monitor: ~14 % CPU,
+   ~400 MiB RSS, 6 MiB VRAM y 109 MiB GTT en la iGPU (evidencia en
+   `~/.local/state/cortetsu/evidence/qa-vivo-20261204/`). Sin probar: un solo
+   monitor con audio (ambos estaban silenciados). Siguiente optimización: un
+   decodificador compartido cuando dos monitores reproducen el mismo vídeo
+   (requiere cambiar el motor). La GPU NVIDIA no se puede medir hasta reiniciar
    (NVML: driver/library version mismatch el 2026-12-04).
 3. Wi-Fi: cambio entre dos redes guardadas (solo hay un perfil).
 4. Micrófono conectado en caliente (USB o Bluetooth): no hay equipo.
 5. OSD y bloqueo: la latencia del primer fotograma está medida en el anidado
    (OSD ~18 ms = un vsync; bloqueo 295 → 83 ms, ver
-   [PERFORMANCE.md](PERFORMANCE.md)). Falta QA física: el bloqueo con el PNG
+   [PERFORMANCE.md](PERFORMANCE.md)). QA física 2026-12-04: entra sin parpadeo
+   en eDP-1 y HDMI-A-1 a la vez. Falta: el bloqueo con el PNG
    real de fondo y la Radeon/NVIDIA a su frecuencia, que la escena diferida no
    parpadee al entrar en HDMI-A-1 y eDP-1 a la vez, el consumo del bloqueo y
    la privacidad (qué se ve antes de la primera pintura).
