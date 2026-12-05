@@ -1,5 +1,5 @@
 schema = 1
 name = "personal"
 inherits = ["base"]
-enabled_tags = ["scenes", "hyprland", "terminal", "user-shell", "toolkit"]
+enabled_tags = ["scenes", "hyprland", "terminal", "user-shell", "toolkit", "file-chooser"]
 package_groups = ["personal-shell", "desktop-integrations", "optional-tools"]
