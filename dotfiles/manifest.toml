@@ -28,6 +28,23 @@ source = "dotfiles/home/.config/hypr/xdph.conf"
 target = ".config/hypr/xdph.conf"
 tags = ["hyprland", "portal"]
 
+# Cortetsu file chooser (docs/FILE_CHOOSER.md). The .conf routes FileChooser
+# to the backend; removing it gives the picker back to GTK.
+[[entry]]
+source = "config/portal/hyprland-portals.conf"
+target = ".config/xdg-desktop-portal/hyprland-portals.conf"
+tags = ["portal", "file-chooser"]
+
+[[entry]]
+source = "config/portal/cortetsu.portal"
+target = ".local/share/xdg-desktop-portal/portals/cortetsu.portal"
+tags = ["portal", "file-chooser"]
+
+[[entry]]
+source = "config/portal/org.freedesktop.impl.portal.desktop.cortetsu.service"
+target = ".local/share/dbus-1/services/org.freedesktop.impl.portal.desktop.cortetsu.service"
+tags = ["portal", "file-chooser"]
+
 [[entry]]
 source = "dotfiles/home/.local/share/dbus-1/services/org.gnome.keyring.SystemPrompter.service"
 target = ".local/share/dbus-1/services/org.gnome.keyring.SystemPrompter.service"
