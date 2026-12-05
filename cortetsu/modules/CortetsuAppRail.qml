@@ -26,7 +26,7 @@ Item {
     // The window preview of a running app: by hover (the Hub adds a dwell)
     // or from the Menu key, which also hands the preview the keys typed here.
     signal previewHoverRequested(string key, real centerX)
-    signal previewHoverEnded()
+    signal previewHoverEnded(string key)
     signal previewRequested(string key, real centerX)
     // (key, modifiers) => bool: an open preview takes the keys typed here.
     property var previewKeyHandler: null
@@ -200,7 +200,7 @@ Item {
                         onPressed: appItem.forceActiveFocus()
                         onEntered: if (appItem.modelData.running)
                             root.previewHoverRequested(appItem.modelData.key, appItem.centerX())
-                        onExited: root.previewHoverEnded()
+                        onExited: root.previewHoverEnded(appItem.modelData.key)
 
                         onClicked: event => {
                             if (event.button === Qt.RightButton) {

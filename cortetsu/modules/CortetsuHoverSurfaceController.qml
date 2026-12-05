@@ -12,6 +12,9 @@ Item {
     property bool triggerHovered: false
     readonly property bool popupHovered: CortetsuShellState.attachedPopupHoverOwner !== null
     property bool pinned: false
+    // The trigger the pointer entered last (a tray menu or preview name, or
+    // "status" for the status island).
+    property string activeTrigger: ""
     property var pendingScreen: null
     property string pendingMode: ""
     property real pendingAnchor: -1
@@ -66,12 +69,20 @@ Item {
         triggerHovered = false;
     }
 
-    function enterTrigger(): void {
+    function enterTrigger(trigger = ""): void {
+        activeTrigger = trigger;
         triggerHovered = true;
         closeTimer.stop();
     }
 
-    function leaveTrigger(): void {
+    // Qt hands the next trigger its `entered` before the last one gets its
+    // `exited`, so moving between two icons (or from the status island to a
+    // tray icon) enters the new trigger first. A leave from any other trigger
+    // than the last one entered is that late exit: it must not cancel the new
+    // dwell (it closed the menu instead of switching it).
+    function leaveTrigger(trigger = ""): void {
+        if (trigger !== activeTrigger)
+            return;
         triggerHovered = false;
         // A dwell that never completed must not flash a popup after the pointer
         // has already left the status icon.

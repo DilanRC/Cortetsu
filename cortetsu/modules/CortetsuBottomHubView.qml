@@ -123,10 +123,10 @@ Item {
     signal appCloseRequested(string key)
     signal appCycleRequested(string key, int direction)
     signal appPreviewHoverRequested(string key, real centerX)
-    signal appPreviewHoverEnded()
+    signal appPreviewHoverEnded(string key)
     signal appPreviewRequested(string key, real centerX)
     signal trayHoverRequested(string itemKey, real centerX)
-    signal trayHoverEnded()
+    signal trayHoverEnded(string itemKey)
     signal trayActivateRequested(string itemKey)
     signal traySecondaryActivateRequested(string itemKey)
     // One notch (120) of wheel anywhere on the Hub that no control takes:
@@ -329,7 +329,7 @@ Item {
         onCycleRequested: (key, direction) => root.appCycleRequested(key, direction)
         previewKeyHandler: root.appPreviewKeyHandler
         onPreviewHoverRequested: (key, centerX) => root.appPreviewHoverRequested(key, root.appsAt + centerX)
-        onPreviewHoverEnded: root.appPreviewHoverEnded()
+        onPreviewHoverEnded: key => root.appPreviewHoverEnded(key)
         onPreviewRequested: (key, centerX) => root.appPreviewRequested(key, root.appsAt + centerX)
     }
 
@@ -354,7 +354,7 @@ Item {
         menuKeyHandler: root.trayMenuKeyHandler
         openPopoutName: root.openPopoutName
         onHoverRequested: (itemKey, centerX) => root.trayHoverRequested(itemKey, root.trayAt + centerX)
-        onHoverEnded: root.trayHoverEnded()
+        onHoverEnded: itemKey => root.trayHoverEnded(itemKey)
         onActivateRequested: itemKey => root.trayActivateRequested(itemKey)
         onSecondaryActivateRequested: itemKey => root.traySecondaryActivateRequested(itemKey)
         onSecondaryRequested: (itemKey, centerX) => root.traySecondaryRequested(itemKey, root.trayAt + centerX)

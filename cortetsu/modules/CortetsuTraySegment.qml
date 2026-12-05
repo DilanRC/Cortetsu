@@ -26,7 +26,7 @@ Item {
     readonly property real thickness: Math.max(48, CortetsuDesign.rowHeight)
 
     signal hoverRequested(string itemKey, real centerX)
-    signal hoverEnded()
+    signal hoverEnded(string itemKey)
     signal activateRequested(string itemKey)
     signal secondaryRequested(string itemKey, real centerX)
     signal secondaryActivateRequested(string itemKey)
@@ -144,7 +144,7 @@ Item {
                         trayItem.modelData.key,
                         trayItem.centerX()
                     )
-                    onExited: root.hoverEnded()
+                    onExited: root.hoverEnded(trayItem.modelData.key)
                     onClicked: event => {
                         if (event.button === Qt.LeftButton)
                             trayItem.activatePrimary();

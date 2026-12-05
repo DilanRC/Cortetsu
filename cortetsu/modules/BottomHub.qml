@@ -232,8 +232,10 @@ Scope {
         hoverSurfaceController.request(screen, mode, anchorCenter);
     }
 
-    function enterAttachedControl(screen, mode, anchorCenter = -1, dwell = -1): void {
-        hoverSurfaceController.enterTrigger();
+    // `trigger` names what the pointer is on, for leaveTrigger(): the mode
+    // itself, or the island that holds several modes.
+    function enterAttachedControl(screen, mode, anchorCenter = -1, dwell = -1, trigger = mode): void {
+        hoverSurfaceController.enterTrigger(trigger);
         hoverSurfaceController.request(screen, mode, anchorCenter, dwell);
     }
 
@@ -1136,12 +1138,12 @@ Scope {
                 onAppCloseRequested: key => win.closeDockKey(key)
                 onAppCycleRequested: (key, direction) => win.cycleDockKey(key, direction)
                 onAppPreviewHoverRequested: (key, centerX) => win.showAppPreview(key, centerX)
-                onAppPreviewHoverEnded: hoverSurfaceController.leaveTrigger()
+                onAppPreviewHoverEnded: key => hoverSurfaceController.leaveTrigger(WindowPreview.popoutName(key))
                 onAppPreviewRequested: (key, centerX) => win.openAppPreview(key, centerX)
                 onTrayHoverRequested: (itemKey, centerX) => win.showTrayMenu(itemKey, centerX)
                 // Without it a tray menu opened by hover stayed open after the
                 // pointer left the icon for anywhere but the menu itself.
-                onTrayHoverEnded: hoverSurfaceController.leaveTrigger()
+                onTrayHoverEnded: itemKey => hoverSurfaceController.leaveTrigger(BottomHubTray.menuName(itemKey))
                 onTrayActivateRequested: itemKey => win.activateTrayItem(itemKey)
                 onTraySecondaryActivateRequested: itemKey => win.activateTraySecondary(itemKey)
                 onWorkspaceWheel: step => CortetsuHypr.focusWorkspace(step > 0 ? "+1" : "-1")
@@ -1154,10 +1156,12 @@ Scope {
                 onAttachedControlEntered: (mode, centerX) => hubRoot.enterAttachedControl(
                     win.modelData,
                     mode,
-                    win.alongScreen(centerX)
+                    win.alongScreen(centerX),
+                    -1,
+                    "status"
                 )
-                onSystemControlsEntered: hoverSurfaceController.enterTrigger()
-                onSystemControlsExited: hoverSurfaceController.leaveTrigger()
+                onSystemControlsEntered: hoverSurfaceController.enterTrigger("status")
+                onSystemControlsExited: hoverSurfaceController.leaveTrigger("status")
                 onDetachedControlRequested: mode => hubRoot.toggleDetachedControlFor(win.modelData, mode)
                 onVolumeMuteRequested: {
                     if (CortetsuAudio.sink?.audio)
