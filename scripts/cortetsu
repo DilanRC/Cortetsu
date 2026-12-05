@@ -527,7 +527,7 @@ recover_cmd() {
 command="${1:-help}"
 shift || true
 case "$command" in
-    help|-h|--help|--version|-V|version|install|test|realm) ;;
+    help|-h|--help|--version|-V|version|install|test|realm|screenshot) ;;
     *) require_platform ;;
 esac
 case "$command" in
