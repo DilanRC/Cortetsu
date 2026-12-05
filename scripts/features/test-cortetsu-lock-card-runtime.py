@@ -10,6 +10,7 @@ field and a long user name that stays inside the card.
 Set CORTETSU_RENDER_DIR to keep a PNG of each state.
 """
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -64,6 +65,14 @@ ShellRoot {
                     const p = item.mapToItem(card, 0, 0);
                     verify(p.x >= 0 && p.y >= 0 && p.x + item.width <= w && p.y + item.height <= h, `${id} stays on screen at ${name}`);
                 }
+                // The music and missed cards show only with a player or a
+                // notification, which the host may lack: their columns must
+                // clear the field whether or not they are shown.
+                const media = find(card, c => c.objectName === "lockMedia");
+                const missed = find(card, c => c.objectName === "lockMissed");
+                const fx = field.mapToItem(card, 0, 0).x;
+                verify(media.mapToItem(card, media.width, 0).x <= fx, `the music card column clears the field at ${name}`);
+                verify(missed.mapToItem(card, 0, 0).x >= fx + field.width, `the missed card column clears the field at ${name}`);
                 const bar = find(card, c => c.objectName === "lockStatusBar");
                 const controls = find(card, c => c.objectName === "lockSessionControls");
                 if (bar.visible) verify(!meets(bar, controls), `the usage cards do not cover the session controls at ${name}`);
@@ -206,7 +215,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-lock-card-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "LOCK_CARD_PASS 71" in output, output
+    # Visible-only checks (bubbles, music, missed) depend on the host's
+    # battery, player and notifications; the rest always run.
+    passed = re.search(r"LOCK_CARD_PASS (\d+)", output)
+    assert passed and int(passed.group(1)) >= 73, output
     for marker in ("LOCK_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 
