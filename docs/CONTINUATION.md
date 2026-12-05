@@ -8,11 +8,11 @@ diciembre de 2026.
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`; `origin/main` = `48e3eb21` (PR #52). Los commits locales posteriores no están publicados: `git push` requiere autorización expresa de Dilan |
-| Generación instalada | sistema `20261204-191405-1006034-464450944`, revisión `ec10720b` (Hub 2.0); `cortetsu test`, `install` y `verify` PASS; adoptada con reinicio de `cortetsu-shell` |
-| Rollback | `cortetsu rollback` vuelve a `20261204-170521-884645-55354287`; la anterior a Hub 2.0 es `20261204-071331-336563-251401774` |
-| Código posterior a la generación | solo registro de procesos en el inventario de arranque, comentarios y formato (`64d2dbf8`): la lista de componentes de arranque instalada no muestra las dos entradas de Workshop hasta la próxima instalación. No cambia el comportamiento; no hace falta reinstalar |
-| CI remoto | último resultado conocido: `48e3eb21` con «static validation» y «native owners» en rojo, corregidos localmente en `64d2dbf8`. Sin evidencia remota de los commits locales hasta que se publiquen |
+| Rama y publicación | `main`, publicada: `origin/main` = `09204b87`. Todo push nuevo requiere autorización expresa de Dilan |
+| Generación instalada | shell `20261204-194641-1466879` y dotfiles `20261205-014649-1467839-727751194-09204b87`, revisión `09204b87` (comprobado con `cortetsu status` el 2026-12-05) |
+| Rollback | `cortetsu rollback` vuelve a `20261204-194230-1459832` (`d95a7813`) |
+| Código posterior a la generación | ninguno: la generación instalada coincide con `HEAD` |
+| CI remoto | `09204b87`: los cinco workflows en verde (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run list` el 2026-12-05). `d95a7813` tenía «static validation» y «QML and native installation» en rojo; `09204b87` lo corrige |
 
 ## Misiones recientes
 
