@@ -35,6 +35,10 @@ use std::{
     time::{Duration, Instant},
 };
 
+// Several monitors served by one renderer process (Orbital 2.2).
+#[path = "orbital_group.rs"]
+mod group;
+
 const MAX_PREFERENCES_BYTES: u64 = 2 * 1024 * 1024;
 const MAX_REQUEST_BYTES: usize = 65536;
 const PREFERENCES_VERSION: u32 = 1;
@@ -503,9 +507,12 @@ fn scalar(v: &Value) -> Option<String> {
 struct Owned {
     child: Child,
     stderr: Arc<Mutex<Vec<u8>>>,
+    /// Monitors this process was started for. Outputs share it through an
+    /// `Arc`, so the process goes when the last of them lets go.
+    screens: BTreeSet<String>,
 }
 impl Owned {
-    fn spawn(command: Command) -> Result<Self> {
+    fn spawn(command: Command, screens: BTreeSet<String>) -> Result<Self> {
         // The shim is this binary: it sets PR_SET_PDEATHSIG and execs the renderer,
         // so the renderer dies with the supervisor without unsafe pre_exec code.
         let mut shim = Command::new(std::env::current_exe()?);
@@ -548,7 +555,11 @@ impl Owned {
                 }
             }
         });
-        Ok(Self { child, stderr })
+        Ok(Self {
+            child,
+            stderr,
+            screens,
+        })
     }
     fn pid(&self) -> u32 {
         self.child.id()
@@ -597,7 +608,9 @@ struct Output {
     phase: Phase,
     /// Bumped on every transition; QML acknowledgements carry it.
     generation: u64,
-    child: Option<Owned>,
+    child: Option<Arc<Owned>>,
+    /// Which renderer processes this output may share; None when it plays sound.
+    group: Option<group::Key>,
     selection: Option<Selection>,
     command: Option<Command>,
     manual_pending: bool,
@@ -617,6 +630,7 @@ impl Default for Output {
             phase: Phase::Stopped,
             generation: 0,
             child: None,
+            group: None,
             selection: None,
             command: None,
             manual_pending: false,
@@ -656,7 +670,7 @@ impl Output {
     }
 
     fn snapshot(&self) -> Value {
-        json!({"state": self.phase, "generation": self.generation, "pid": self.child.as_ref().map(Owned::pid),
+        json!({"state": self.phase, "generation": self.generation, "pid": self.child.as_ref().map(|c| c.pid()),
             "owner": if matches!(self.phase, Phase::Applying | Phase::Active) { self.selection.as_ref().map(|s| s.backend.as_str()) } else { Some("cortetsu-background") },
             "reveal": matches!(self.phase, Phase::Applying | Phase::Active), "covered": self.covered,
             "error": self.error, "pauseReason": self.pause_reason, "selection": self.selection,
@@ -960,16 +974,26 @@ impl Session {
         let engine =
             backend(&selection.backend).ok_or_else(|| refuse("incompatible", "unknown backend"))?;
         // Only one monitor plays sound; the others start with --silent.
-        let command = if owns_audio(&self.outputs, monitor, &selection) {
-            engine.prepare(monitor, &selection)?
+        let quiet;
+        let effective = if owns_audio(&self.outputs, monitor, &selection) {
+            &selection
         } else {
-            let mut quiet = selection.clone();
-            quiet.muted = true;
-            engine.prepare(monitor, &quiet)?
+            quiet = Selection {
+                muted: true,
+                ..selection.clone()
+            };
+            &quiet
         };
+        let command = engine.prepare(monitor, effective)?;
+        let group = group::key(effective);
         let own = out.child.as_ref().map(|c| c.pid() as u64);
+        let ours = self.renderer_pids();
         for (level, namespace, pid, _) in surfaces(&hypr("layers")?, monitor) {
-            if pid == own || namespace == "cortetsu-background" {
+            // A process of ours still serving this monitor for a neighbour is not a foreign owner.
+            if pid == own
+                || pid.is_some_and(|p| ours.contains(&p))
+                || namespace == "cortetsu-background"
+            {
                 continue;
             }
             // Level 0 is the background layer: any other client there would fight for the monitor.
@@ -995,6 +1019,7 @@ impl Session {
         out.transition(generation, Phase::Preparing);
         out.selection = Some(selection);
         out.command = Some(command);
+        out.group = group;
         out.error = None;
         out.pause_reason = None;
         Ok(())
@@ -1360,21 +1385,10 @@ impl Session {
                 return Ok(());
             }
             out.covered = true;
-            // The cover is on screen: the previous renderer may go.
+            // The cover is on screen: this monitor lets go of the previous
+            // renderer. The next one starts in `settle`, once every monitor
+            // that can share it is covered too.
             out.child = None;
-            if out.phase == Phase::Preparing {
-                let command = out.command.take().ok_or("missing prepared command")?;
-                match Owned::spawn(command) {
-                    Ok(child) => {
-                        out.child = Some(child);
-                        out.since = Instant::now();
-                    }
-                    Err(e) => {
-                        let g = out.generation;
-                        out.fail(g, "spawn", e);
-                    }
-                }
-            }
             return Ok(());
         }
         if out.phase != Phase::Applying {
@@ -1557,7 +1571,7 @@ impl Session {
                 let diagnostic = out
                     .child
                     .as_ref()
-                    .map(Owned::diagnostic)
+                    .map(|c| c.diagnostic())
                     .unwrap_or_default();
                 generation += 1;
                 // Applying means the surface is there and only the static
@@ -1610,6 +1624,7 @@ impl Session {
                 }
             }
         }
+        self.settle();
         self.reconcile_context()
     }
     /// A cover that QML never confirms (surface gone, shell busy) must not keep
@@ -1863,6 +1878,7 @@ pub fn main() -> Result<i32> {
                         &json!({"event": "error", "code": code, "message": e.to_string()}),
                     )?;
                 }
+                session.settle();
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => break,
             Err(mpsc::RecvTimeoutError::Timeout) => {}

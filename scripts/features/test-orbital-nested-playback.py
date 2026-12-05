@@ -11,7 +11,11 @@ state, and drives linux-wallpaperengine on that compositor's only output:
    then the output turns `active` (never before the surface);
 3. a second apply while one is in flight is refused as `busy`;
 4. stop returns the output to `stopped` and the renderer's surface goes;
-5. closing stdin ends the supervisor and its renderer (no orphan).
+5. closing stdin ends the supervisor and its renderer (no orphan);
+6. two outputs with the same selection share one renderer process (Orbital
+   2.2): changing one sends both back through the cover to active, locking
+   leaves no renderer, unlocking brings one back, and the process goes with
+   its last output.
 
 Uses the first local Workshop project of each type it is given; nothing is
 downloaded and Steam's folders are only read. Rendering is pinned to Mesa
@@ -252,6 +256,28 @@ def main() -> int:
                 send({"op": "revealed", "monitor": monitor, "generation": output().get("generation")})
                 return wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "active", 10, beat=False) is not None
 
+            acked: set = set()
+
+            def drive(names: list[str], seconds: float = 40) -> bool:
+                """Answer the static cover for every named output, as Background.qml does, until all play."""
+                end = time.monotonic() + seconds
+                while time.monotonic() < end:
+                    states = {}
+                    for name in names:
+                        out = (last.get("outputs") or {}).get(name, {})
+                        states[name] = out.get("state")
+                        step = {"preparing": "covered", "applying": "revealed"}.get(out.get("state"))
+                        if step and (name, out.get("generation"), step) not in acked:
+                            acked.add((name, out.get("generation"), step))
+                            send({"op": step, "monitor": name, "generation": out.get("generation")})
+                    if all(state == "active" for state in states.values()):
+                        return True
+                    wait(lambda e: e.get("event") == "snapshot", 1.0)
+                return False
+
+            def renderer_pids() -> set[int]:
+                return {pid for _, namespace, pid in layers() if namespace == "linux-wallpaperengine"}
+
             if len(projects) >= 2:
                 def context(name: str, profile: str = "", hold: bool = False) -> None:
                     send({"op": "heartbeat", "hold": hold, "context": {
@@ -397,29 +423,95 @@ def main() -> int:
                     # session must not depend on it.
                     send({"op": "apply", "monitor": "QA-1", "selection": {"location": str(projects[0]), "muted": True, "fps": 15, "gpu": "integrated", "assets": str(ASSETS), "restoreOnStart": False}})
                     other = lambda: (last.get("outputs") or {}).get("QA-1", {})
-                    wait(lambda e: e.get("event") == "snapshot" and other().get("state") == "preparing", 10)
-                    send({"op": "covered", "monitor": "QA-1", "generation": other().get("generation")})
-                    wait(lambda e: e.get("event") == "snapshot" and other().get("state") == "applying", 20)
-                    send({"op": "revealed", "monitor": "QA-1", "generation": other().get("generation")})
-                    wait(lambda e: e.get("event") == "snapshot" and other().get("state") == "active", 10)
-                    check(other().get("state") == "active", f"the second output did not play ({other()})")
+                    # Same selection as the first output: they share a renderer, so
+                    # the first one goes back through the cover with it.
+                    check(drive([monitor, "QA-1"]), f"the second output did not play ({other()})")
                     hyprctl_out("remove", "QA-1")
                     wait(lambda e: e.get("event") == "snapshot" and "QA-1" not in (last.get("outputs") or {}), 15)
-                    check(output().get("state") == "active", "removing the second output touched the first")
+                    # Its process served the removed output: the first restarts alone.
+                    check(drive([monitor]), "removing the second output left the first without a wallpaper")
                     hyprctl_out("create", "headless", "QA-1")
                     back = wait(lambda e: e.get("event") == "snapshot" and other().get("state") == "preparing", 20)
                     check(back is not None, f"a returning output did not get its wallpaper back ({other()})")
                     if back:
-                        send({"op": "covered", "monitor": "QA-1", "generation": other().get("generation")})
-                        wait(lambda e: e.get("event") == "snapshot" and other().get("state") == "applying", 20)
-                        send({"op": "revealed", "monitor": "QA-1", "generation": other().get("generation")})
-                        wait(lambda e: e.get("event") == "snapshot" and other().get("state") == "active", 10)
-                        check(other().get("state") == "active", f"the returning output is not playing ({other()})")
+                        check(drive([monitor, "QA-1"]), f"the returning output is not playing ({other()})")
                     hyprctl_out("remove", "QA-1")
                     if not [f for f in failures if "output" in f]:
                         print("OK reconnect: a returning output plays its wallpaper again; the other is untouched", flush=True)
                 else:
                     print("SKIP reconnect: this Hyprland cannot create a virtual output", flush=True)
+
+            # Orbital 2.2: outputs with the same global options share a process.
+            # The first output plays; a second one with the same selection
+            # joins it (both go through the cover), whatever the order.
+            check(output().get("state") == "active" or play(projects[0]), f"sharing: no renderer playing ({output()})")
+            if subprocess.run(["hyprctl", "output", "create", "headless", "QA-2"], env=env, capture_output=True, text=True, timeout=10).returncode == 0:
+                second = lambda: (last.get("outputs") or {}).get("QA-2", {})
+                both = [monitor, "QA-2"]
+                end = time.monotonic() + 10
+                while time.monotonic() < end and "QA-2" not in (last.get("outputs") or {}):
+                    wait(lambda e: e.get("event") == "snapshot", 3)
+                shared = {"location": str(projects[0]), "muted": True, "fps": 15, "gpu": "integrated", "assets": str(ASSETS)}
+                send({"op": "apply", "monitor": "QA-2", "selection": dict(shared, restoreOnStart=False)})
+                check(drive(both), f"sharing: both outputs did not reach active ({output().get('state')}, {second().get('state')})")
+                pids = renderer_pids()
+                check(len(pids) == 1 and output().get("pid") == second().get("pid") in pids,
+                      f"sharing: two outputs with one selection did not share one renderer ({pids}, {output().get('pid')}, {second().get('pid')})")
+                check({m for m, ns, _ in layers() if ns == "linux-wallpaperengine"} == set(both),
+                      "sharing: the shared renderer does not present on both outputs")
+                shared_pid = output().get("pid")
+                # Changing one: both leave the shared process and come back active.
+                send({"op": "apply", "monitor": "QA-2", "selection": dict(shared, fps=30, restoreOnStart=False)})
+                wait(lambda e: e.get("event") == "snapshot" and second().get("state") == "preparing", 10)
+                check(drive(both), f"sharing: changing one did not bring both back to active ({output().get('state')}, {second().get('state')})")
+                pids = renderer_pids()
+                check(len(pids) == 2 and shared_pid not in pids and output().get("pid") != second().get("pid"),
+                      f"sharing: different options did not end in two renderers ({pids})")
+                # Equal again: both rejoin one process.
+                send({"op": "apply", "monitor": "QA-2", "selection": dict(shared, restoreOnStart=False)})
+                wait(lambda e: e.get("event") == "snapshot" and second().get("state") == "preparing", 10)
+                check(drive(both), "sharing: matching again did not bring both back to active")
+                check(len(renderer_pids()) == 1 and output().get("pid") == second().get("pid"),
+                      f"sharing: matching again did not share one renderer ({renderer_pids()})")
+                # Locked: no renderer at all; unlocked: one again.
+                send({"op": "heartbeat", "locked": True})
+                wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "paused" and second().get("state") == "paused", 8, beat=False)
+                for name in both:
+                    send({"op": "covered", "monitor": name, "generation": (last.get("outputs") or {}).get(name, {}).get("generation")})
+                wait(lambda e: e.get("event") == "snapshot" and not output().get("pid") and not second().get("pid"), 8, beat=False)
+                time.sleep(1)
+                check(not renderer_pids(), f"sharing: a renderer survived the lock ({renderer_pids()})")
+                send({"op": "heartbeat", "locked": False})
+                wait(lambda e: e.get("event") == "snapshot" and output().get("state") == "preparing" and second().get("state") == "preparing", 10)
+                check(drive(both), "sharing: unlocking did not bring both outputs back")
+                if os.environ.get("ORBITAL_TRACE"):
+                    print("trace unlock", {n: {k: (last.get("outputs") or {}).get(n, {}).get(k) for k in ("state", "pid", "generation")} for n in both}, layers(), flush=True)
+                check(len(renderer_pids()) == 1, f"sharing: unlocking did not start one renderer ({renderer_pids()})")
+                # The process goes with its last output.
+                own = output().get("pid")
+                for name in both:
+                    send({"op": "stop", "monitor": name})
+                stopped = time.monotonic() + 10
+                while time.monotonic() < stopped:
+                    for name in both:
+                        out = (last.get("outputs") or {}).get(name, {})
+                        if out.get("state") == "stopped" and not out.get("covered") and (name, out.get("generation"), "c") not in acked:
+                            acked.add((name, out.get("generation"), "c"))
+                            send({"op": "covered", "monitor": name, "generation": out.get("generation")})
+                    gone_now = not renderer_pids() and not (own and Path(f"/proc/{own}").exists()
+                                                            and "Z" not in Path(f"/proc/{own}/stat").read_text().split()[2])
+                    if gone_now and all((last.get("outputs") or {}).get(n, {}).get("state") == "stopped" for n in both):
+                        break
+                    wait(lambda e: e.get("event") == "snapshot", 0.5)
+                check(not renderer_pids(), f"sharing: stopping both left a renderer surface ({renderer_pids()})")
+                check(not own or not Path(f"/proc/{own}").exists() or "Z" in Path(f"/proc/{own}/stat").read_text().split()[2],
+                      "sharing: the shared process outlived its last output")
+                subprocess.run(["hyprctl", "output", "remove", "QA-2"], env=env, capture_output=True, text=True, timeout=10)
+                wait(lambda e: e.get("event") == "snapshot" and "QA-2" not in (last.get("outputs") or {}), 15)
+                if not [f for f in failures if f.startswith("sharing")]:
+                    print("OK sharing: one renderer for two outputs, both restarted when one changes, none while locked, gone with the last output", flush=True)
+            else:
+                print("SKIP sharing: this Hyprland cannot create a virtual output", flush=True)
 
             # A locked session stops the renderer (static cover) and unlocking
             # brings it back. A bare heartbeat means "unlocked", so the waits
@@ -469,7 +561,7 @@ def main() -> int:
     if failures:
         print(f"FAIL: {len(failures)} Orbital playback checks")
         return 1
-    print(f"PASS: Orbital plays {', '.join(p.name for p in projects)} in a nested Hyprland: cover first, one renderer surface, busy refused, two crash restarts then the limit, a returning output restored, a foreign owner refused and left alone, damaged or newer preferences kept, stop and EOF leave nothing behind")
+    print(f"PASS: Orbital plays {', '.join(p.name for p in projects)} in a nested Hyprland: cover first, one renderer surface, busy refused, two crash restarts then the limit, a returning output restored, a foreign owner refused and left alone, two outputs with one selection share one renderer, damaged or newer preferences kept, stop and EOF leave nothing behind")
     return 0
 
 

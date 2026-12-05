@@ -96,7 +96,50 @@ Eventos:
 Contrato con QML: `reveal` indica si la cubierta debe ser transparente. QML
 responde `covered` o `revealed` con la generación vigente después de dos
 fotogramas presentados con ese estado. El supervisor no mata el motor saliente
-antes de `covered` (o 3 s sin acuse) y no declara `active` antes de `revealed`.
+antes de `covered` (o 3 s sin acuse) y no declara `active` antes de `revealed`. Si
+el proceso saliente sirve a otros monitores, muere cuando el último de ellos
+confirma `covered`.
+
+Procesos compartidos (Orbital 2.2): varios monitores pueden compartir un proceso
+`linux-wallpaperengine` (`--screen-root A --bg X … --screen-root B --bg Y …`) en
+lugar de uno por monitor; con dos pantallas ahorra ~28 % de RSS en vídeo
+([medición](../orbital-2.0/RENDIMIENTO.md#orbital-22-un-proceso-para-varias-pantallas)).
+
+- **Clave de grupo.** Dos monitores comparten proceso solo si coinciden los
+  argumentos globales del motor: `backend`, `assets`, `fps`, `gpu`,
+  `pauseFullscreen` y `properties` (que son globales; con propiedades también
+  debe coincidir `location`). `scaling` y `location` (sin propiedades) son por
+  pantalla y no cuentan. `pauseOnBattery` no está en la clave: es una política
+  del supervisor por monitor, no un argumento del motor.
+- **Audio.** El motor abre un flujo de la banda sonora por pantalla y `--volume`
+  es global al proceso, así que con sonido el vídeo sonaría una vez por monitor.
+  El dueño del audio (`owns_audio`) arranca solo en su proceso y nunca se
+  agrupa; solo comparten proceso las selecciones silenciadas (`muted`, o
+  silenciadas por no ser el dueño).
+- **Estado por monitor.** Cada `Output` conserva su fase, `generation`,
+  cubierta/revelado, motivo de pausa y errores. Lo único compartido es el
+  proceso, que cada miembro retiene con un `Arc`. `snapshot.outputs[m].pid`
+  repite el mismo `pid` en los miembros.
+- **Arranque.** Tras `covered` de un monitor, el supervisor espera (hasta 3 s,
+  `COVER_TIMEOUT`) a los pares de su misma clave que están cubriéndose y lanza un
+  único proceso con todos los que ya están cubiertos. Un par que no confirma a
+  tiempo arranca después por su cuenta.
+- **Reconstrucción.** Si un miembro cambia de selección, se pausa, se reanuda, se
+  detiene, falla o se desconecta, el proceso ya no sirve a esa lista de
+  pantallas: los demás miembros vuelven a la cubierta estática (nueva
+  `generation`, fase `preparing`), el proceso viejo muere cuando el último miembro
+  confirma `covered` y arranca uno nuevo con los que quedan. Lo mismo ocurre al
+  revés: un monitor que llega con la clave de otro en marcha, o dos monitores con
+  la misma clave en procesos distintos, se reinician juntos para compartir. Coste:
+  el monitor que no pidió nada parpadea al fondo estático (documentado en
+  RENDIMIENTO.md). Un miembro en `applying` espera a estar `active` para
+  reiniciarse.
+- **Muerte.** El proceso muere cuando no le queda ningún miembro (`Owned` sigue
+  siendo su único dueño; `Drop` mata el grupo de procesos). Si el motor sale o se
+  cae, cada miembro lo detecta y se reinicia con sus propios contadores de
+  reinicio.
+- **Detección de presentación.** Sin cambios: una capa con el `pid` del proceso en
+  el monitor, namespace `linux-wallpaperengine`.
 
 Renderizador: el shim `cortetsu-orbital renderer-child PID PROGRAMA ARGS…` es
 interno. Solo ejecuta `/opt/linux-wallpaperengine/linux-wallpaperengine`,
@@ -105,4 +148,10 @@ fija `PR_SET_PDEATHSIG=SIGKILL` y comprueba que su padre sigue vivo antes de `ex
 Pruebas escritas en `orbital_session.rs` (sin ejecutar): exclusión
 volumen/silencio, orden de argumentos por pantalla, validación de propiedades
 bool/slider/combo, rangos, inspección conservadora y preferencias versionadas y
-estrictas.
+estrictas. Las de `orbital_group.rs` cubren la clave, el audio, la unión de
+argumentos de pantalla, el arranque conjunto y la espera de pares, la
+reconstrucción al cambiar, pausar, detener, fallar o perder un miembro, la unión
+de procesos separados, el fallo de arranque y que el último miembro libere el
+proceso. `test-orbital-nested-playback.py` (sección *sharing*) lo comprueba con
+dos salidas reales: un solo renderer, ambos de vuelta a `active` al cambiar uno,
+ninguno con la sesión bloqueada, uno al desbloquear y ninguno al parar los dos.
