@@ -2,6 +2,7 @@ mod agents;
 mod calendar;
 mod common;
 mod connectivity;
+mod file_chooser;
 mod icon_theme;
 mod lyrics;
 mod orbital;
@@ -42,6 +43,7 @@ fn main() {
         "cortetsu-share-picker" => sharepicker::main(&args),
         "cortetsu-prompter" => prompter::main(&args),
         "cortetsu-agents" => agents::main(&args),
+        "cortetsu-file-chooser" => file_chooser::main(&args),
         _ => {
             eprintln!("unknown desktop helper: {helper}");
             Ok(2)

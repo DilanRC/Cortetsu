@@ -1,0 +1,5 @@
+# Cortetsu file chooser (docs/FILE_CHOOSER.md). D-Bus starts the helper when
+# xdg-desktop-portal needs a FileChooser backend named "cortetsu".
+[D-BUS Service]
+Name=org.freedesktop.impl.portal.desktop.cortetsu
+Exec=/bin/sh -c 'exec "$HOME/.local/bin/cortetsu-file-chooser"'

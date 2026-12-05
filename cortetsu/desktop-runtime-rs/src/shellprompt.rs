@@ -1,8 +1,9 @@
-//! The link between a native helper and the shell's password dialog
-//! (`modules/SecretPromptHost.qml`). For each dialog the helper opens a
-//! private 0600 socket, asks the shell over `qs ipc call secretprompt` to
-//! connect, and exchanges one JSON line per prompt. Secrets only travel over
-//! that socket, never over `qs ipc`, a command line or a log.
+//! The link between a native helper and a shell dialog: the password dialog
+//! (`modules/SecretPromptHost.qml`, IPC target `secretprompt`) or the file
+//! chooser (target `filechooser`). For each dialog the helper opens a
+//! private 0600 socket, asks the shell over `qs ipc call <target>` to
+//! connect, and exchanges one JSON line per prompt. Secrets and paths only
+//! travel over that socket, never over `qs ipc`, a command line or a log.
 use crate::common::Result;
 use serde_json::Value;
 use std::{
@@ -35,17 +36,22 @@ fn shell_path() -> PathBuf {
         .unwrap_or_else(|| crate::common::config().join("quickshell/cortetsu/current"))
 }
 
-/// Runs `qs ipc call secretprompt <args>` and returns its stdout, or None when
+/// Runs `qs ipc call secretprompt <args>`; see `qs_ipc_to`.
+pub fn qs_ipc(args: &[&std::ffi::OsStr], limit: Duration) -> Option<String> {
+    qs_ipc_to("secretprompt", args, limit)
+}
+
+/// Runs `qs ipc call <target> <args>` and returns its stdout, or None when
 /// no shell answers within `limit`, so a wedged shell never holds a prompt.
 /// `qs` exits 0 even for a target the shell lacks ("Target not found."), so
 /// callers check the output, not only the exit code.
-pub fn qs_ipc(args: &[&std::ffi::OsStr], limit: Duration) -> Option<String> {
+pub fn qs_ipc_to(target: &str, args: &[&std::ffi::OsStr], limit: Duration) -> Option<String> {
     let qs = env::var_os("CORTETSU_QS_BIN").unwrap_or_else(|| "qs".into());
     let mut command = Command::new(qs);
     command
         .arg("-p")
         .arg(shell_path())
-        .args(["ipc", "call", "secretprompt"])
+        .args(["ipc", "call", target])
         .args(args);
     let out = crate::common::run(&mut command, None, limit).ok()?;
     out.status
@@ -112,6 +118,15 @@ impl ShellLink {
         prefix: &str,
         on_answer: impl Fn(u64, Option<Value>) + Send + 'static,
     ) -> Result<Self> {
+        Self::open_to("secretprompt", prefix, on_answer)
+    }
+
+    /// Like `open`, for the dialog host registered as IPC `target`.
+    pub fn open_to(
+        target: &str,
+        prefix: &str,
+        on_answer: impl Fn(u64, Option<Value>) + Send + 'static,
+    ) -> Result<Self> {
         let token = random_token()?;
         let path = socket_dir()?.join(format!(
             "{prefix}-{}-{}.sock",
@@ -122,7 +137,8 @@ impl ShellLink {
         let listener = UnixListener::bind(&path)?;
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
         // `request` returns nothing; a shell that lacks it fails the accept.
-        let asked = qs_ipc(
+        let asked = qs_ipc_to(
+            target,
             &["request".as_ref(), path.as_os_str(), token.as_ref()],
             Duration::from_secs(5),
         );

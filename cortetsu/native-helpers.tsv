@@ -33,3 +33,4 @@ cortetsu-import-fish	cortetsu-platform	import_fish
 cortetsu-prompter	cortetsu-desktop-runtime	cortetsu-prompter
 cortetsu-agents	cortetsu-desktop-runtime	cortetsu-agents
 cortetsu-lyrics	cortetsu-desktop-runtime	cortetsu-lyrics
+cortetsu-file-chooser	cortetsu-desktop-runtime	cortetsu-file-chooser

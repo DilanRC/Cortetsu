@@ -37,7 +37,7 @@ evidencia de una entrega cerrada.
 | Atajos | [KEYBINDS.md](KEYBINDS.md), [UTILITY-SHORTCUTS.md](UTILITY-SHORTCUTS.md) |
 | Tema, colores e identidad | [THEMING.md](THEMING.md), [IDENTITY.md](IDENTITY.md) |
 | Energía, inactividad, modo juego | [POWER_AND_IDLE.md](POWER_AND_IDLE.md), [GAME_MODE.md](GAME_MODE.md) |
-| Polkit, secretos, compartir pantalla | [POLKIT.md](POLKIT.md), [SECRET-PROMPTS.md](SECRET-PROMPTS.md), [SCREENSHARE.md](SCREENSHARE.md) |
+| Polkit, secretos, compartir pantalla, selector de archivos | [POLKIT.md](POLKIT.md), [SECRET-PROMPTS.md](SECRET-PROMPTS.md), [SCREENSHARE.md](SCREENSHARE.md), [FILE_CHOOSER.md](FILE_CHOOSER.md) |
 | QA física en el portátil | [PHYSICAL_QA.md](PHYSICAL_QA.md) |
 | Agent Realms (`cortetsu realm`) | [AGENT_REALMS.md](AGENT_REALMS.md), [agent-realms/](../agent-realms/README.md) |
 
