@@ -10,6 +10,8 @@ pixels: the edge row must not be darker than the ground just below it.
 Needs ImageMagick (`magick`), as `cortetsu realm qa` does.
 """
 import subprocess
+import zlib
+import struct
 import tempfile
 from pathlib import Path
 
@@ -56,9 +58,42 @@ def luminance(rgb):
 
 
 def pixel(image, x, y):
-    raw = subprocess.run(["magick", str(image), "-crop", "1x1+%d+%d" % (x, y), "+repage", "-depth", "8", "rgb:-"],
-                         check=True, capture_output=True).stdout
-    return tuple(raw[:3])
+    """RGB of one pixel of Qt's 8-bit, non-interlaced PNG, with the standard
+    library only: the CI image has no ImageMagick."""
+    data = Path(image).read_bytes()
+    assert data[:8] == b"\x89PNG\r\n\x1a\n", image
+    pos, idat = 8, b""
+    while pos < len(data):
+        length, kind = struct.unpack(">I4s", data[pos:pos + 8])
+        body = data[pos + 8:pos + 8 + length]
+        if kind == b"IHDR":
+            width, height, depth, colour, _, _, interlace = struct.unpack(">IIBBBBB", body)
+        elif kind == b"IDAT":
+            idat += body
+        pos += 12 + length
+    assert depth == 8 and interlace == 0 and colour in (2, 6), (depth, colour, interlace)
+    bpp = 3 if colour == 2 else 4
+    stride = width * bpp
+    raw, previous = zlib.decompress(idat), bytearray(stride)
+    for row in range(y + 1):
+        start = row * (stride + 1)
+        kind, line = raw[start], bytearray(raw[start + 1:start + 1 + stride])
+        for i in range(stride):
+            left = line[i - bpp] if i >= bpp else 0
+            up = previous[i]
+            corner = previous[i - bpp] if i >= bpp else 0
+            if kind == 1:
+                line[i] = (line[i] + left) & 255
+            elif kind == 2:
+                line[i] = (line[i] + up) & 255
+            elif kind == 3:
+                line[i] = (line[i] + (left + up) // 2) & 255
+            elif kind == 4:
+                p_ = left + up - corner
+                pa, pb, pc = abs(p_ - left), abs(p_ - up), abs(p_ - corner)
+                line[i] = (line[i] + (left if pa <= pb and pa <= pc else up if pb <= pc else corner)) & 255
+        previous = line
+    return tuple(previous[x * bpp:x * bpp + 3])
 
 
 with tempfile.TemporaryDirectory(prefix="cortetsu-panel-edge-") as temporary:
