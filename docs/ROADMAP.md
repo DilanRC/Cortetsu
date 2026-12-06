@@ -5,8 +5,8 @@ Qué viene y qué queda fuera. El estado de cada misión cerrada está en
 
 ## Siguiente
 
-Sin misión abierta. El selector de archivos propio está instalado y activo
-([FILE_CHOOSER.md](FILE_CHOOSER.md)).
+Sin misión abierta. El selector Alt+Tab «Tejido» ([SWITCHER.md](SWITCHER.md)) y el
+selector de archivos propio ([FILE_CHOOSER.md](FILE_CHOOSER.md)) están instalados y activos.
 
 Las comprobaciones de las misiones cerradas están en el
 [seguimiento](CONTINUATION.md#seguimiento) y no son misiones.

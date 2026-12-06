@@ -8,11 +8,11 @@ diciembre de 2026.
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada: `origin/main` contiene `8d822996` y este registro. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261205-135859-176905`, revisión `8d822996` (selector de archivos activo); `cortetsu install` y `verify` PASS el 2026-12-05, adoptada con reinicio de `cortetsu-shell` y `xdg-desktop-portal` |
-| Rollback | `cortetsu rollback` vuelve a `20261205-104939-8439` (`5d18ccbd`). Solo el selector: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
+| Rama y publicación | `main`, publicada: `origin/main` contiene `fa40bb40` (selector Alt+Tab) y este registro. Todo push nuevo requiere autorización expresa de Dilan |
+| Generación instalada | shell `20261205-194021-101037`, revisión `fa40bb40` (selector Alt+Tab y selector de archivos activos); `cortetsu install` y `verify` PASS el 2026-12-05, adoptada con `hyprctl reload` y reinicio de `cortetsu-shell` |
+| Rollback | `cortetsu rollback` vuelve a `20261205-135859-176905` (`8d822996`), y después `hyprctl reload`. Solo el selector: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
 | Código posterior a la generación | ninguno |
-| CI remoto | `1e3d7f4a`: los cinco workflows en verde (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run list` el 2026-12-05). `0d68e6bf`, `8d822996` y `9d2da657` fallaron en «QML and native installation»: la prueba del selector de archivos pulsaba Retroceso como root y salía de la carpeta de prueba; `1e3d7f4a` la corrige |
+| CI remoto | `fa40bb40` (selector Alt+Tab): los cinco workflows en verde, como antes `1e3d7f4a` (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run list` el 2026-12-05). `0d68e6bf`, `8d822996` y `9d2da657` fallaron en «QML and native installation»: la prueba del selector de archivos pulsaba Retroceso como root y salía de la carpeta de prueba; `1e3d7f4a` la corrige |
 
 ## Misiones recientes
 
@@ -25,6 +25,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 | Orbital 2.0: biblioteca, historial, Workshop sin cuenta, reproducción | `DONE`: QA física el 2026-12-04 en eDP-1; GPU/VRAM medidas en la iGPU con Orbital 2.1 | [orbital-2.0/ESTADO.md](roadmap/orbital-2.0/ESTADO.md) |
 | Orbital 2.1: pausa con la sesión bloqueada, un solo monitor con audio, medición del renderer | `DONE`: instalado (`ecfea287`); QA física el 2026-12-04: al bloquear, `paused`/`locked` y los renderers bajan de 2 a 0 en ≤2 s; vuelven al desbloquear. Por renderer de vídeo 1080p a 30 fps: ~14 % CPU, ~400 MiB RSS, 6 MiB VRAM, 109 MiB GTT (iGPU) | [RENDIMIENTO.md](roadmap/orbital-2.0/RENDIMIENTO.md#orbital-21-gpu-vram-y-energía) |
 | Selector de archivos propio (portal FileChooser) | `DONE_WITH_CONCERNS`: instalado y activo (`8d822996`). QA física el 2026-12-05 con puntero virtual (vinput) por el portal real: OpenFile con filtro devuelve la URI (código 0), SaveFile sobre un archivo existente pide confirmación y «Reemplazar» devuelve código 0, Cancelar devuelve 1; el diálogo abre en el monitor enfocado (HDMI-A-1 y eDP-1); iconos nítidos en Ink. Respaldo a GTK si el shell no responde, cubierto por pruebas de contrato | [FILE_CHOOSER.md](FILE_CHOOSER.md) |
+| Tejido: selector Alt+Tab | `DONE_WITH_CONCERNS`: instalado (`fa40bb40`). Prueba anidada de 61 comprobaciones (toque rápido, recencia entre workspaces y monitores, Shift+Tab, Esc, letra, Alt+\`, Alt+Q, Alt+número, puntero, suelta de Alt perdida, bloqueo); primer fotograma de la tira 15–22 ms, +11,5 MiB abierto y 0 en reposo. Miniaturas reales sin ver (negras en el anidado) | [SWITCHER.md](SWITCHER.md) |
 | Orbital 2.2: un renderer para varias pantallas | `DONE_WITH_CONCERNS`: instalado (`5d18ccbd`). Monitores silenciados con las mismas opciones del motor comparten un proceso; con dos salidas anidadas el RSS baja de 645 a 459 MiB (vídeo) y de 571 a 292 MiB (escena), la CPU no cambia. Un fondo con sonido va solo. Reserva: cambiar o pausar un miembro pasa a los demás por la cubierta estática; sin QA física con dos fondos silenciados | [RENDIMIENTO.md](roadmap/orbital-2.0/RENDIMIENTO.md) |
 | Latencia del OSD y del bloqueo | `DONE`: el bloqueo pasa de 295 a 83 ms hasta el primer fotograma (anidado, dos salidas, mediana de 10); el OSD ya mostraba en un vsync (~18 ms). QA física: entra sin parpadeo en eDP-1 y HDMI-A-1 a la vez | [PERFORMANCE.md](PERFORMANCE.md) |
 | Settings 2.0: Ventanas, Overview, Iconos, ajustes por pantalla, volver al predeterminado | `DONE`: QA física el 2026-12-04 (puntero, tres temas); ajustes por pantalla comprobados con HDMI-A-1 real (ADR-010) | [settings-2.0/MATRIZ_COMPARATIVA.md](roadmap/settings-2.0/MATRIZ_COMPARATIVA.md), [SETTINGS.md](SETTINGS.md) |
@@ -49,6 +50,7 @@ misión; se hacen cuando llegue la condición.
 | Un solo monitor con audio en Orbital | un fondo con sonido en los dos monitores | solo un renderer lleva `--volume` (`/proc/<pid>/cmdline`); cubierto por prueba unitaria |
 | Consumo con la sesión bloqueada | una medición con batería | descarga en reposo bloqueado frente a desbloqueado |
 | Orbital 2.2 en la sesión real | dos fondos silenciados con las mismas opciones | un solo `linux-wallpaperengine`; cambiar uno no deja hueco en el otro |
+| Selector Alt+Tab en la sesión real | uso diario | miniaturas reales y su fundido, insignias de audio y urgencia, la repetición al mantener Tab y SUPER+Tab enfocando ventanas del mismo workspace |
 | Selector de archivos con apps reales | uso diario | Firefox (subir y guardar), una app Flatpak (portal de documentos), escala 1,5, recorrido con teclado y el respaldo GTK en vivo con el shell detenido |
 | Cambio de puerto de un monitor | otro puerto de vídeo | el monitor conserva sus excepciones; sin número de serie, dos monitores idénticos comparten clave (ADR-010) |
 | Wi-Fi entre dos redes guardadas | un segundo perfil de red | el cambio y el estado en el Hub |
