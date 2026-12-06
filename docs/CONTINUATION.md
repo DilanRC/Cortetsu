@@ -12,7 +12,7 @@ diciembre de 2026.
 | Generación instalada | shell `20261205-135859-176905`, revisión `8d822996` (selector de archivos activo); `cortetsu install` y `verify` PASS el 2026-12-05, adoptada con reinicio de `cortetsu-shell` y `xdg-desktop-portal` |
 | Rollback | `cortetsu rollback` vuelve a `20261205-104939-8439` (`5d18ccbd`). Solo el selector: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
 | Código posterior a la generación | ninguno |
-| CI remoto | `14222f06`: los cinco workflows en verde (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run watch` el 2026-12-05). `59a09b55` y `976466da` fallaron en «QML and native installation» por dos pruebas nuevas que dependían del equipo local (reproductor, notificaciones, batería e ImageMagick); `14222f06` las corrige |
+| CI remoto | `1e3d7f4a`: los cinco workflows en verde (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run list` el 2026-12-05). `0d68e6bf`, `8d822996` y `9d2da657` fallaron en «QML and native installation»: la prueba del selector de archivos pulsaba Retroceso como root y salía de la carpeta de prueba; `1e3d7f4a` la corrige |
 
 ## Misiones recientes
 
@@ -33,7 +33,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 | Notificaciones: cierre por la app y acciones no residentes | `DONE` (`d3c6c93f`, con prueba de regresión) | [NOTIFICATIONS.md](NOTIFICATIONS.md) |
 | Pulido de temas Ink, Washi y Kurogane; bloqueo en pantallas bajas | `DONE`: instalado (`ecfea287`); QA en la sesión real: el filo de Washi es claro (≈(240,234,224) sobre el papel) y el icono de éxito contrasta 4,81:1. El bloqueo a 1280×720 ya no tapa el campo | [THEMING.md](THEMING.md#pulido-visual-2026-12-04) |
 | Calendar: el token de Google se conserva salvo `invalid_grant` | `DONE`: `calendar-auth.json` registra la emisión; el token del 2026-12-04 no trae caducidad (`refreshTokenExpiresIn` nulo) | [CALENDAR.md](CALENDAR.md) |
-| Saneamiento de documentación, CI y registro de pruebas | `DONE`: CI 5/5 en verde sobre `14222f06` | [TESTING.md](TESTING.md) |
+| Saneamiento de documentación, CI y registro de pruebas | `DONE`: CI 5/5 en verde sobre `14222f06` (hoy, sobre `1e3d7f4a`) | [TESTING.md](TESTING.md) |
 
 La QA física de estas misiones está hecha; no repetirla.
 

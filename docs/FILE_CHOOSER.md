@@ -5,11 +5,16 @@ propia. «Abrir» y «Guardar como» de Firefox, Steam, Electron y Flatpak llega
 `xdg-desktop-portal`, que llama a un backend; el backend es `cortetsu-file-chooser`
 y el diálogo es del shell.
 
-**Estado.** Hechas la fase A (investigación, backend Rust, contrato con el
-shell, artefactos de enrutado) y la fase B (respaldo a GTK en el backend y
-superficie QML con su host). Falta conectar el enrutado en el instalador (fase C,
-sección «Para activarlo»). Mientras tanto no cambia nada en la sesión: el portal
-sigue usando GTK, y el shell registra el IPC `filechooser`, que nadie llama.
+**Estado.** Activo desde el 2026-12-05. Fases A (backend Rust, contrato con el
+shell, artefactos de enrutado), B (respaldo a GTK y superficie QML) y C (enrutado
+por el instalador) hechas.
+
+- Publicado: `origin/main` en `1e3d7f4a`, con CI 5/5 en verde.
+- Instalado: generación `20261205-135859-176905`, revisión `8d822996`. Los
+  commits posteriores solo tocan una prueba y documentación.
+- Probado: las suites de «Pruebas» y la QA física con puntero virtual del final
+  de este documento. Las apps reales (Firefox, Flatpak), la escala 1,5, el
+  teclado en vivo y el respaldo GTK en vivo están en el seguimiento.
 
 ## Piezas
 
@@ -383,12 +388,13 @@ Límites conocidos: no hay miniaturas de documentos ni de vídeo, no se resuelve
 symlinks, y los archivos cuyo nombre no es UTF-8 no se pueden elegir (ver
 «Seguridad»).
 
-## Para activarlo (fase C)
+## Activación (fase C, hecha el 2026-12-05)
 
-Pendiente, y no aplicado, antes de cambiar la sesión de Dilan:
+Aplicada en `0d68e6bf` (manifiesto) y `8d822996` (perfil `personal`). Los pasos
+quedan como guía para otro equipo o perfil:
 
-1. Instalador: tres entradas en `dotfiles/manifest.toml` con una etiqueta
-   propia (`file-chooser`) que se active en un perfil solo cuando se decida,
+1. Instalador: tres entradas en `dotfiles/manifest.toml` con la etiqueta
+   `file-chooser`, activa en `profiles/personal.toml`,
    copiando los tres archivos de `config/portal/` a las rutas de la tabla de
    «Enrutado y rollback». El helper ya llega por `native-helpers.tsv`.
 2. Reiniciar `xdg-desktop-portal` (lo hace Dilan, con sudo si hace falta) y
