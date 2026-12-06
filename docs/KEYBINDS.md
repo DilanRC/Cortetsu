@@ -36,6 +36,14 @@ comprueba en `hyprctl binds -j` la combinación nueva con su descripción
 (`cortetsu:<variable>` o `cortetsu-keybinds:<id>`). Si no coincide, restaura el
 snapshot y recarga.
 
+## Alt+Tab
+
+`kbWindowCycleNext` (`ALT + TAB`) y `kbWindowCyclePrev` (`SHIFT + ALT + TAB`)
+abren el selector de ventanas de Cortetsu (los globales `cortetsu:switcher` y
+`cortetsu:switcherPrev`), ya no el ciclo ciego de Hyprland. Siguen siendo
+variables `kb*` editables; el contrato, las teclas dentro del selector y sus
+límites están en [SWITCHER.md](SWITCHER.md).
+
 ## Combinaciones aceptadas
 
 - Con Super, o con Ctrl + Alt.

@@ -28,3 +28,44 @@ function liveAddresses(raw) {
 function isLive(live, address) {
     return !live || live[addressKey(address)] === true;
 }
+
+// Urgency follows Hyprland's raw events: `urgent>>ADDRESS` sets it,
+// `activewindowv2>>ADDRESS` (the window took focus) and `closewindow>>ADDRESS`
+// clear it. Returns the same object when nothing changes, so a binding on it
+// does not fire for every focus change.
+function urgentAfter(urgent, name, data) {
+    if (name !== "urgent" && name !== "activewindowv2" && name !== "closewindow")
+        return urgent;
+    var key = addressKey(String(data ?? "").split(",")[0]);
+    if (!key)
+        return urgent;
+    if (name === "urgent")
+        return urgent[key] === true ? urgent : Object.assign({}, urgent, { [key]: true });
+    if ((name === "activewindowv2" || name === "closewindow") && urgent[key] === true) {
+        var next = Object.assign({}, urgent);
+        delete next[key];
+        return next;
+    }
+    return urgent;
+}
+
+function isUrgent(urgent, address) {
+    return !!urgent && urgent[addressKey(address)] === true;
+}
+
+// Focus recency kept by the shell: addresses (addressKey form), the focused
+// window first. `lastIpcObject.focusHistoryID` only refreshes with a
+// `j/clients` probe, which focus events do not trigger, so it goes stale
+// between two focus changes. The returned array is the same one when the
+// window is already first.
+function touchRecency(order, address, limit) {
+    var key = addressKey(address);
+    if (!key || order[0] === key)
+        return order;
+    return [key].concat(order.filter(function (entry) { return entry !== key; })).slice(0, limit || 256);
+}
+
+// 0 for the most recently focused window, -1 when the shell never saw it focused.
+function recencyOf(order, address) {
+    return order.indexOf(addressKey(address));
+}

@@ -83,25 +83,7 @@ FocusScope {
         if (!root.tracking)
             return [];
         const values =
-            CortetsuHypr.toplevels.values.filter(c => {
-                if (!CortetsuHypr.isTaskbarToplevel(c))
-                    return false;
-
-                const ws = c.workspace;
-                if (!ws)
-                    return false;
-
-                const special =
-                    ws.name?.startsWith("special:") ?? false;
-
-                /*
-                 * Normal Hyprland workspaces are positive IDs.
-                 * A taskbar toplevel reporting workspace 0 is normally an
-                 * orphan/helper surface during state transitions and should
-                 * not become a real overview card.
-                 */
-                return (special || ws.id > 0) && root.inScope(c) && root.matchesFilter(c);
-            });
+            CortetsuHypr.toplevels.values.filter(c => CortetsuHypr.isListedToplevel(c) && root.inScope(c) && root.matchesFilter(c));
 
         if (root.prefSort === "title")
             return [...values].sort((a, b) => (a.title ?? "").localeCompare(b.title ?? ""));
@@ -230,22 +212,7 @@ FocusScope {
     }
 
     function workspaceIdsForScreen(shellScreen, fallbackIndex): var {
-        const mon = CortetsuScreens.monitorFor(shellScreen);
-        const name = mon?.name ?? "";
-
-        let start = fallbackIndex * 10 + 1;
-
-        if (name === "eDP-1")
-            start = 1;
-        else if (name === "HDMI-A-1")
-            start = 11;
-
-        const result = [];
-
-        for (let i = 0; i < 10; ++i)
-            result.push(start + i);
-
-        return result;
+        return OverviewKeys.workspaceIds(CortetsuScreens.monitorFor(shellScreen)?.name ?? "", fallbackIndex);
     }
 
     function selectClient(client): void {
@@ -305,22 +272,9 @@ FocusScope {
         if (!client)
             return;
 
-        const address = addressOf(client);
-
-        const ws =
-            client.workspace;
-
         screenState.cortetsuState?.setRetained("overview", false);
 
-        Qt.callLater(() => {
-            if (ws) {
-                const target = ws.name?.startsWith("special:") ? ws.name : ws.id;
-                CortetsuHypr.focusWorkspace(target);
-            }
-
-            if (address)
-                CortetsuHypr.focusWindow(address);
-        });
+        Qt.callLater(() => CortetsuHypr.focusToplevel(client));
     }
 
     function activateWorkspace(id): void {

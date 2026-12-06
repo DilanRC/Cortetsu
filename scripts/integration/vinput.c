@@ -6,6 +6,7 @@
  *   key <evdev-code> <1|0>     press/release; modifiers follow xkb state
  *   move <x> <y> <w> <h>       absolute pointer position inside w x h
  *   button <code> <1|0>        e.g. 272 = BTN_LEFT
+ *   scroll <steps>             wheel notches, vertical (positive = down, negative = up)
  */
 #define _GNU_SOURCE
 #include <stdio.h>
@@ -71,6 +72,7 @@ int main(void) {
     char line[256];
     while (fgets(line, sizeof line, stdin)) {
         unsigned a = 0, b = 0, c = 0, d = 0;
+        int sa = 0;
         if (sscanf(line, "key %u %u", &a, &b) == 2) {
             zwp_virtual_keyboard_v1_key(kb, now_ms(), a, b);
             xkb_state_update_key(state, a + 8, b ? XKB_KEY_DOWN : XKB_KEY_UP);
@@ -84,6 +86,12 @@ int main(void) {
             zwlr_virtual_pointer_v1_frame(ptr);
         } else if (sscanf(line, "button %u %u", &a, &b) == 2) {
             zwlr_virtual_pointer_v1_button(ptr, now_ms(), a, b);
+            zwlr_virtual_pointer_v1_frame(ptr);
+        } else if (sscanf(line, "scroll %d", &sa) == 1) {
+            /* A wheel notch is 15 units of axis value and one discrete step. */
+            zwlr_virtual_pointer_v1_axis_source(ptr, WL_POINTER_AXIS_SOURCE_WHEEL);
+            zwlr_virtual_pointer_v1_axis_discrete(ptr, now_ms(), WL_POINTER_AXIS_VERTICAL_SCROLL,
+                                                  wl_fixed_from_int(15 * sa), sa);
             zwlr_virtual_pointer_v1_frame(ptr);
         } else {
             fprintf(stderr, "bad command: %s", line);

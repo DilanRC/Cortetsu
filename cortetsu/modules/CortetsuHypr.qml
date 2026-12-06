@@ -99,6 +99,8 @@ Singleton {
     Component.onCompleted: {
         refreshKeyboard();
         refreshClients();
+        if (focusedToplevel)
+            focusRecency = CortetsuToplevels.touchRecency(focusRecency, focusedToplevel.address);
     }
 
     // startup inventory: cortetsu:keyboard-state (once at startup, then on demand)
@@ -338,6 +340,43 @@ Singleton {
         return Hyprland.monitors.values.find(monitor => monitor.name === name) ?? null;
     }
 
+    // The windows the overview and the Alt+Tab switcher list: taskbar windows
+    // on a real workspace. Workspace 0 is normally an orphan or helper surface
+    // during state transitions; special workspaces count.
+    function isListedToplevel(client): bool {
+        if (!isTaskbarToplevel(client))
+            return false;
+        const ws = client.workspace;
+        if (!ws)
+            return false;
+        return (ws.name?.startsWith("special:") ?? false) || ws.id > 0;
+    }
+
+    // Brings a window to the front, switching workspace or monitor if needed.
+    // Re-selecting the workspace already in focus is skipped: with
+    // `workspace_back_and_forth` it would jump back to the previous one.
+    function focusToplevel(client): bool {
+        const address = client?.lastIpcObject?.address ?? "";
+        const ws = client?.workspace;
+        if (ws) {
+            const special = ws.name?.startsWith("special:") ?? false;
+            if (special || ws.id !== focusedWorkspace?.id)
+                focusWorkspace(special ? ws.name : ws.id);
+        }
+        return address !== "" && focusWindow(address);
+    }
+
+    // Windows that asked for attention (`urgent>>ADDRESS`), keyed like
+    // CortetsuToplevels.addressKey. Cleared when the window takes focus or
+    // closes. HyprlandToplevel does not expose an urgent flag.
+    property var urgentAddresses: ({})
+
+    // Windows by focus recency, the focused one first (see
+    // CortetsuToplevels.touchRecency). The Alt+Tab switcher orders by it.
+    property var focusRecency: []
+    onFocusedToplevelChanged: if (focusedToplevel)
+        focusRecency = CortetsuToplevels.touchRecency(focusRecency, focusedToplevel.address)
+
     function isTaskbarToplevel(client): bool {
         if (!client)
             return false;
@@ -367,6 +406,7 @@ Singleton {
         function onRawEvent(event): void {
             root.lastEventAt = Date.now();
             const name = event.name;
+            root.urgentAddresses = CortetsuToplevels.urgentAfter(root.urgentAddresses, name, event.data);
             if (name === "openwindow" || name === "closewindow")
                 clientsProbeDelay.restart();
             if (name === "activelayout")

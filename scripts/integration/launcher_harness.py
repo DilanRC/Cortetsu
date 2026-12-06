@@ -32,6 +32,7 @@ HYPRCTL = os.environ.get("CORTETSU_TEST_HYPRCTL") or shutil.which("hyprctl") or 
 # evdev codes
 KEY_LEFTMETA, KEY_ESC, KEY_A, KEY_E, KEY_DOWN, KEY_RIGHT, KEY_RETURN = 125, 1, 30, 18, 108, 106, 28
 KEY_1 = 2
+KEY_LEFTALT, KEY_TAB, KEY_LEFTSHIFT, KEY_Q, KEY_GRAVE = 56, 15, 42, 16, 41
 BTN_LEFT = 272
 
 
@@ -142,6 +143,7 @@ class Session:
         self.launches = base / "launches.log"
         self.write_fixtures()
         self.compositor = self.shell = self.input = self.bus = self.client = None
+        self.extra_clients: list = []
         # Hyprland's sockets live at $XDG_RUNTIME_DIR/hypr/<62-char signature>/
         # .socket2.sock and sun_path holds 107 bytes. A longer path is
         # truncated: both sockets collapse into ".socket.so", hyprctl still
@@ -235,7 +237,7 @@ class Session:
         self.start_shell()
 
     def stop(self) -> None:
-        for process in (self.client, self.input, self.shell, self.compositor, self.bus):
+        for process in (*self.extra_clients, self.client, self.input, self.shell, self.compositor, self.bus):
             if process and process.poll() is None:
                 try:
                     os.killpg(process.pid, signal.SIGTERM)
@@ -306,18 +308,34 @@ class Session:
             time.sleep(0.3)
         return killed
 
-    def start_client(self) -> Path:
-        """A terminal whose stdin lands in a file: proves where keys go."""
-        sink = self.base / "client-keys.txt"
+    def start_client(self, name: str = "cortetsu-probe", sink_name: str = "client-keys.txt", click: bool = True) -> Path:
+        """A terminal whose stdin lands in a file: proves where keys go.
+
+        The first call keeps the client in `self.client`; further ones (other
+        classes, other workspaces) join `self.extra_clients`. `click=False`
+        focuses the window with a dispatcher instead of the pointer.
+        """
+        sink = self.base / sink_name
         sink.touch()
-        self.client = subprocess.Popen(
-            ["kitty", "--config", "NONE", "--class", "cortetsu-probe", "sh", "-c", f"stty raw -echo; cat > {sink}"],
+        known = {c["address"] for c in self.hjson("clients") or []}
+        process = subprocess.Popen(
+            ["kitty", "--config", "NONE", "-o", "confirm_os_window_close=0", "--class", name, "sh", "-c", f"stty raw -echo; cat > {sink}"],
             env=self.env(), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        client = wait_for(lambda: next((c for c in self.hjson("clients") or [] if c.get("class") == "cortetsu-probe"), None),
+        if self.client is None:
+            self.client = process
+        else:
+            self.extra_clients.append(process)
+        client = wait_for(lambda: next((c for c in self.hjson("clients") or []
+                                        if c.get("class") == name and c["address"] not in known), None),
                           "ventana cliente", timeout=20)
         time.sleep(0.8)
-        self.click(client["at"][0] + client["size"][0] // 2, client["at"][1] + client["size"][1] // 2)
-        wait_for(lambda: (self.hjson("activewindow") or {}).get("class") == "cortetsu-probe", "foco del cliente", timeout=5)
+        if click:
+            self.click(client["at"][0] + client["size"][0] // 2, client["at"][1] + client["size"][1] // 2)
+        else:
+            # The test config does not focus a window when it maps; do what a
+            # focus bind would, without moving the pointer.
+            self.hyprctl("dispatch", f'hl.dsp.focus({{ window = "address:{client["address"]}" }})')
+        wait_for(lambda: (self.hjson("activewindow") or {}).get("class") == name, "foco del cliente", timeout=5)
         return sink
 
     # queries -----------------------------------------------------------

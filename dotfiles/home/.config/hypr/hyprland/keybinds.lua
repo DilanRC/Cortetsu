@@ -129,8 +129,11 @@ create_bind(vars.kbMoveWinToWsSpecial, hl.dsp.window.move({ workspace = "special
 create_bind(vars.kbMoveWinFromWsSpecial, hl.dsp.window.move({ workspace = "e+0" }))
 
 -- Window groups
-create_bind(vars.kbWindowCycleNext, hl.dsp.window.cycle_next(), repeating)
-create_bind(vars.kbWindowCyclePrev, hl.dsp.window.cycle_next({ next = false }), repeating)
+-- Alt+Tab switcher (docs/SWITCHER.md). The global opens it and moves the
+-- selection; the confirmation is the release of Alt, which the switcher's own
+-- surface receives, so no bind on the Alt key is needed (one would swallow it).
+create_bind(vars.kbWindowCycleNext, hl.dsp.global("cortetsu:switcher"), repeating)
+create_bind(vars.kbWindowCyclePrev, hl.dsp.global("cortetsu:switcherPrev"), repeating)
 create_bind(vars.kbWindowGroupCycleNext, hl.dsp.group.next(), repeating)
 create_bind(vars.kbWindowGroupCyclePrev, hl.dsp.group.prev(), repeating)
 create_bind(vars.kbToggleGroup, hl.dsp.group.toggle())

@@ -31,3 +31,18 @@ function digitAction(key, modifiers, ids) {
         return { action: "", workspace: -1 };
     return { action: (modifiers & ALT) ? "move" : "open", workspace: workspace };
 }
+
+// The ten workspace ids of one screen in rail order: eDP-1 and HDMI-A-1 are
+// fixed, any other output takes the next free block of ten by position. Shared
+// by the overview and the Alt+Tab switcher, so a digit means the same in both.
+function workspaceIds(monitorName, fallbackIndex) {
+    var start = fallbackIndex * 10 + 1;
+    if (monitorName === "eDP-1")
+        start = 1;
+    else if (monitorName === "HDMI-A-1")
+        start = 11;
+    var result = [];
+    for (var i = 0; i < 10; ++i)
+        result.push(start + i);
+    return result;
+}

@@ -7,7 +7,7 @@ Uso: `cortetsu shell ipc <destino> <función> [argumentos]`. Una función
 llamada `show` exige `call --` (ver la memoria del proyecto). `qs ipc call`
 sale con 0 aunque el destino no exista: comprobar la salida.
 
-Destinos: 31. Un destino definido en varios archivos aparece una
+Destinos: 32. Un destino definido en varios archivos aparece una
 vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 
 ## `bottomHub`
@@ -262,6 +262,16 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 - `cortetsu/modules/SecretPromptHost.qml`
   - `ping(): string`
   - `request(socketPath: string, token: string): void`
+
+## `switcher`
+
+- `cortetsu/modules/SwitcherController.qml`
+  - `next(): void`
+  - `prev(): void`
+  - `commit(): void`
+  - `cancel(): void`
+  - `isOpen(): bool`
+  - `inspect(): string`
 
 ## `toaster`
 

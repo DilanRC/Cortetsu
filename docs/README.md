@@ -34,7 +34,7 @@ evidencia de una entrega cerrada.
 | Generaciones, instalación, adopción, rollback, recolección | [RUNTIME.md](RUNTIME.md) |
 | Plataforma de dotfiles y perfiles | [DOTFILES_PLATFORM.md](DOTFILES_PLATFORM.md) |
 | Importadores | [HYPRLAND_IMPORT.md](HYPRLAND_IMPORT.md), [FISH_IMPORT.md](FISH_IMPORT.md), [DESKTOP_IMPORT.md](DESKTOP_IMPORT.md) |
-| Atajos | [KEYBINDS.md](KEYBINDS.md), [UTILITY-SHORTCUTS.md](UTILITY-SHORTCUTS.md) |
+| Atajos | [KEYBINDS.md](KEYBINDS.md), [UTILITY-SHORTCUTS.md](UTILITY-SHORTCUTS.md), [SWITCHER.md](SWITCHER.md) (Alt+Tab) |
 | Tema, colores e identidad | [THEMING.md](THEMING.md), [IDENTITY.md](IDENTITY.md) |
 | Energía, inactividad, modo juego | [POWER_AND_IDLE.md](POWER_AND_IDLE.md), [GAME_MODE.md](GAME_MODE.md) |
 | Polkit, secretos, compartir pantalla, selector de archivos | [POLKIT.md](POLKIT.md), [SECRET-PROMPTS.md](SECRET-PROMPTS.md), [SCREENSHARE.md](SCREENSHARE.md), [FILE_CHOOSER.md](FILE_CHOOSER.md) |
