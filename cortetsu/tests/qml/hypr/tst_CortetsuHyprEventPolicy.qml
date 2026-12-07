@@ -56,4 +56,23 @@ TestCase {
             compare(plan.refreshToplevels, false);
         }
     }
+
+    function test_fallback_stream_refreshes_events_quickshell_no_longer_applies() {
+        compare(HyprEventPolicy.refreshPlan("activewindowv2", false).refreshToplevels, true);
+        compare(HyprEventPolicy.refreshPlan("windowtitlev2", false).refreshToplevels, true);
+        // The legacy aliases duplicate the v2 events, also in fallback.
+        compare(HyprEventPolicy.refreshPlan("windowtitle", false).refreshToplevels, false);
+        compare(HyprEventPolicy.refreshPlan("workspace", false).refreshMonitors, true);
+        // Other v2 duplicates stay covered by their legacy event.
+        for (const name of ["workspacev2", "focusedmonv2", "createworkspacev2"])
+            compare(HyprEventPolicy.refreshPlan(name, false).refreshToplevels, false, name);
+    }
+
+    function test_parse_event_line_accepts_only_hyprland_frames() {
+        compare(HyprEventPolicy.parseEventLine("workspace>>2"), { name: "workspace", data: "2" });
+        compare(HyprEventPolicy.parseEventLine("openwindow>>a,1,c,t>>x").data, "a,1,c,t>>x");
+        compare(HyprEventPolicy.parseEventLine("monitoradded>>"), { name: "monitoradded", data: "" });
+        for (const bad of ["", ">>x", "no separator", "BAD>>y", "a b>>c", null, "x".repeat(65537)])
+            compare(HyprEventPolicy.parseEventLine(bad), null, String(bad).slice(0, 20));
+    }
 }

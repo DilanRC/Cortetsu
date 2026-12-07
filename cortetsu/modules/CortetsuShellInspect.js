@@ -212,7 +212,10 @@ function buildSnapshot(input) {
             quickshell_reconnect_supported: eventStream.quickshellReconnectSupported === true,
             quickshell_status_observable: eventStream.quickshellStatusObservable === true,
             lost: eventStream.lost === true,
-            cortetsu_observer_reconnect_supported: eventStream.cortetsuObserverReconnectSupported === true
+            cortetsu_observer_reconnect_supported: eventStream.cortetsuObserverReconnectSupported === true,
+            fallback_connected: eventStream.fallbackConnected === true,
+            fallback_epoch: Number.isInteger(eventStream.fallbackEpoch) && eventStream.fallbackEpoch >= 0
+                ? eventStream.fallbackEpoch : 0
         }
     };
 }

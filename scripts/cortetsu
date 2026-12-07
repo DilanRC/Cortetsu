@@ -436,6 +436,7 @@ test_cmd() {
     run_quickshell_fixture "cortetsu/StartupPageFixture.qml" "STARTUP_PAGE_PASS"
     run_quickshell_fixture "cortetsu/ExclusionsFixture.qml" "EXCLUSIONS_PASS"
     run_quickshell_fixture "cortetsu/LauncherFilesFixture.qml" "LAUNCHER_FILES_PASS"
+    run_quickshell_fixture "cortetsu/HyprEventStreamFixture.qml" "HYPR_EVENT_STREAM_PASS"
     bash "$ROOT/scripts/features/test-connectivity-wifi-observation.sh"
     run_quickshell_fixture "cortetsu/ScreenShareFixture.qml" "SCREENSHARE_PASS"
     run_quickshell_fixture "cortetsu/SecretPromptFixture.qml" "SECRETPROMPT_PASS"

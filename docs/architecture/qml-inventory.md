@@ -8,13 +8,14 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | --- | --- |
 | dead | 1 |
 | generated | 1 |
-| harness/test | 69 |
-| owned-first-party | 405 |
+| harness/test | 70 |
+| owned-first-party | 406 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `ConnectivityWifiFixture.qml` | harness/test | (raíz) | 45 | 0 | - | - | - | 1 |
 | `ExclusionsFixture.qml` | harness/test | (raíz) | 35 | 0 | - | - | - | 0 |
+| `HyprEventStreamFixture.qml` | harness/test | (raíz) | 100 | 0 | - | - | - | 0 |
 | `LauncherFilesFixture.qml` | harness/test | (raíz) | 34 | 0 | Files | - | - | 0 |
 | `ScreenShareFixture.qml` | harness/test | (raíz) | 101 | 0 | - | - | deshabilitado | 0 |
 | `SecretPromptFixture.qml` | harness/test | (raíz) | 148 | 0 | - | - | - | 1 |
@@ -72,7 +73,8 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuBottomHubVisibility.qml` | owned-first-party | modules | 73 | 1 | - | - | - | 1 |
 | `modules/CortetsuConfig.qml` | owned-first-party | modules | 1281 | 113 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 66 |
 | `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 143 | 1 | - | - | - | 6 |
-| `modules/CortetsuHypr.qml` | owned-first-party | modules | 424 | 34 | CortetsuToaster | - | - | 17 |
+| `modules/CortetsuHypr.qml` | owned-first-party | modules | 454 | 34 | CortetsuToaster | - | - | 17 |
+| `modules/CortetsuHyprEventStream.qml` | owned-first-party | modules | 85 | 1 | - | - | - | 0 |
 | `modules/CortetsuIcon.qml` | owned-first-party | modules | 7 | 93 | - | - | - | 6 |
 | `modules/CortetsuIdleInhibitor.qml` | owned-first-party | modules | 42 | 5 | - | - | deshabilitado | 10 |
 | `modules/CortetsuIsland.qml` | owned-first-party | modules | 118 | 4 | - | ratón | movimiento | 7 |
@@ -120,7 +122,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/ServiceLoader.qml` | owned-first-party | modules | 21 | 1 | - | - | - | 1 |
 | `modules/SessionHost.qml` | owned-first-party | modules | 129 | 1 | - | - | deshabilitado | 11 |
 | `modules/SettingsHost.qml` | owned-first-party | modules | 100 | 1 | - | - | - | 5 |
-| `modules/ShellLifecycle.qml` | owned-first-party | modules | 172 | 1 | - | - | - | 3 |
+| `modules/ShellLifecycle.qml` | owned-first-party | modules | 174 | 1 | - | - | - | 3 |
 | `modules/Shortcuts.qml` | owned-first-party | modules | 120 | 1 | CortetsuToaster | - | - | 20 |
 | `modules/StatusPill.qml` | owned-first-party | modules | 247 | 1 | - | teclado, ratón | movimiento | 8 |
 | `modules/SwitcherController.qml` | owned-first-party | modules | 337 | 1 | - | - | - | 0 |
@@ -456,7 +458,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/hardware/tst_ProfileChoice.qml` | harness/test | tests | 54 | 0 | - | teclado | deshabilitado | 0 |
 | `tests/qml/hardware/tst_SystemInfo.qml` | harness/test | tests | 38 | 0 | - | - | - | 0 |
 | `tests/qml/hypr/tst_CortetsuHyprActions.qml` | harness/test | tests | 120 | 0 | - | - | - | 0 |
-| `tests/qml/hypr/tst_CortetsuHyprEventPolicy.qml` | harness/test | tests | 60 | 0 | - | - | - | 0 |
+| `tests/qml/hypr/tst_CortetsuHyprEventPolicy.qml` | harness/test | tests | 79 | 0 | - | - | - | 0 |
 | `tests/qml/hypr/tst_CortetsuToplevels.qml` | harness/test | tests | 91 | 0 | - | - | - | 0 |
 | `tests/qml/keyboards/tst_CaptureFlow.qml` | harness/test | tests | 149 | 0 | - | - | - | 0 |
 | `tests/qml/keyboards/tst_KeyCapture.qml` | harness/test | tests | 58 | 0 | - | - | - | 0 |
@@ -473,7 +475,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/settings/tst_SettingsConfirmation.qml` | harness/test | tests | 67 | 0 | - | - | deshabilitado | 0 |
 | `tests/qml/settings/tst_SettingsNavigation.qml` | harness/test | tests | 79 | 0 | - | - | - | 0 |
 | `tests/qml/surfaces/tst_BottomHubAutoHide.qml` | harness/test | tests | 84 | 0 | - | - | deshabilitado | 0 |
-| `tests/qml/surfaces/tst_CortetsuShellInspect.qml` | harness/test | tests | 225 | 0 | - | - | - | 0 |
+| `tests/qml/surfaces/tst_CortetsuShellInspect.qml` | harness/test | tests | 228 | 0 | - | - | - | 0 |
 | `tests/qml/surfaces/tst_HoverEdges.qml` | harness/test | tests | 26 | 0 | - | - | - | 0 |
 | `tests/qml/surfaces/tst_HoverPreview.qml` | harness/test | tests | 41 | 0 | - | - | - | 0 |
 | `tests/qml/surfaces/tst_MiniSlider.qml` | harness/test | tests | 123 | 0 | - | - | - | 0 |

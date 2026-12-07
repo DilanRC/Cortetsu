@@ -152,7 +152,9 @@ Scope {
                 quickshellReconnectSupported: false,
                 quickshellStatusObservable: false,
                 lost: CortetsuHypr.eventStreamLost,
-                cortetsuObserverReconnectSupported: true
+                cortetsuObserverReconnectSupported: true,
+                fallbackConnected: CortetsuHypr.eventStream.connected,
+                fallbackEpoch: CortetsuHypr.eventStream.epoch
             }
         };
     }

@@ -198,11 +198,14 @@ Singleton {
         if (!Number.isInteger(live) || live === focusedWorkspace?.id || lastEventAt >= streamCheckSince)
             return;
         if (!eventStreamLost)
-            console.warn("CortetsuHypr: Hyprland event stream lost; restart the shell to recover live updates");
+            console.warn(eventSocketPath
+                ? "CortetsuHypr: Hyprland event stream lost; Cortetsu reads the event socket itself from now on"
+                : "CortetsuHypr: Hyprland event stream lost and its socket path is unknown; restart the shell");
         eventStreamLost = true;
-        Hyprland.refreshMonitors();
-        Hyprland.refreshWorkspaces();
-        Hyprland.refreshToplevels();
+        // The fallback stream resnapshots when it connects; without a path
+        // this one-off resnapshot is all that can be done.
+        if (!eventSocketPath)
+            resnapshot();
     }
 
     Timer {
@@ -401,23 +404,50 @@ Singleton {
             && !/^(Wine System Tray|System Tray|Qt Tray Icon Window|TrayWindow|win[0-9]+)$/i.test(initialTitle);
     }
 
+    function handleEvent(name: string, data: string, selfParsed: bool): void {
+        root.lastEventAt = Date.now();
+        root.urgentAddresses = CortetsuToplevels.urgentAfter(root.urgentAddresses, name, data);
+        if (name === "openwindow" || name === "closewindow")
+            clientsProbeDelay.restart();
+        if (name === "activelayout")
+            root.refreshKeyboard();
+        const plan = HyprEventPolicy.refreshPlan(name, selfParsed);
+        if (plan.refreshMonitors)
+            Hyprland.refreshMonitors();
+        if (plan.refreshWorkspaces)
+            Hyprland.refreshWorkspaces();
+        if (plan.refreshToplevels)
+            root.refreshToplevelsFromEvent(name);
+    }
+
+    // Whole model from the request socket, which stays usable when the
+    // event stream is gone: monitors, workspaces, windows and keyboard.
+    function resnapshot(): void {
+        Hyprland.refreshMonitors();
+        Hyprland.refreshWorkspaces();
+        Hyprland.refreshToplevels();
+        root.refreshClients();
+        root.refreshKeyboard();
+    }
+
     Connections {
         target: Hyprland
         function onRawEvent(event): void {
-            root.lastEventAt = Date.now();
-            const name = event.name;
-            root.urgentAddresses = CortetsuToplevels.urgentAfter(root.urgentAddresses, name, event.data);
-            if (name === "openwindow" || name === "closewindow")
-                clientsProbeDelay.restart();
-            if (name === "activelayout")
-                root.refreshKeyboard();
-            const plan = HyprEventPolicy.refreshPlan(name);
-            if (plan.refreshMonitors)
-                Hyprland.refreshMonitors();
-            if (plan.refreshWorkspaces)
-                Hyprland.refreshWorkspaces();
-            if (plan.refreshToplevels)
-                root.refreshToplevelsFromEvent(name);
+            root.handleEvent(event.name, event.data, true);
         }
+    }
+
+    // UMB-02: once Quickshell's stream is lost, Cortetsu reads the event
+    // socket itself, reconnecting with a new epoch and a full resnapshot.
+    readonly property string eventSocketPath: {
+        const runtime = Quickshell.env("XDG_RUNTIME_DIR") || "";
+        const instance = Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") || "";
+        return runtime && /^[A-Za-z0-9_.-]+$/.test(instance) ? `${runtime}/hypr/${instance}/.socket2.sock` : "";
+    }
+    property CortetsuHyprEventStream eventStream: CortetsuHyprEventStream {
+        active: root.eventStreamLost
+        path: root.eventSocketPath
+        onEvent: (name, data) => root.handleEvent(name, data, false)
+        onResynced: root.resnapshot()
     }
 }

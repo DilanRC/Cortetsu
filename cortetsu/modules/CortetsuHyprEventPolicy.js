@@ -4,7 +4,10 @@ function emptyPlan() {
     return { refreshMonitors: false, refreshWorkspaces: false, refreshToplevels: false };
 }
 
-function refreshPlan(name) {
+// selfParsed: Quickshell's own event stream is alive and already applies
+// these events. When Cortetsu's fallback stream delivers them instead
+// (UMB-02), nothing else will, so they become toplevel refreshes.
+function refreshPlan(name, selfParsed = true) {
     const plan = emptyPlan();
     if (typeof name !== "string")
         return plan;
@@ -12,8 +15,10 @@ function refreshPlan(name) {
     // Quickshell consumes windowtitlev2 and activewindowv2 itself. Hyprland
     // also emits these legacy aliases when a focused window's title changes;
     // refreshing j/clients for either alias duplicates that model update.
-    if (name === "windowtitle" || name === "activewindow" || name.endsWith("v2"))
+    if (name === "windowtitle" || name === "activewindow" || name.endsWith("v2")) {
+        plan.refreshToplevels = !selfParsed && ["windowtitlev2", "activewindowv2"].includes(name);
         return plan;
+    }
 
     if (["workspace", "moveworkspace", "activespecial", "focusedmon"].includes(name)) {
         plan.refreshMonitors = true;
@@ -30,4 +35,15 @@ function refreshPlan(name) {
         plan.refreshToplevels = true;
     }
     return plan;
+}
+
+// One line of Hyprland's .socket2: "name>>data". Anything else is dropped.
+function parseEventLine(line) {
+    if (typeof line !== "string" || line.length > 65536)
+        return null;
+    const split = line.indexOf(">>");
+    if (split <= 0)
+        return null;
+    const name = line.slice(0, split);
+    return /^[a-z0-9]+$/.test(name) ? { name, data: line.slice(split + 2) } : null;
 }

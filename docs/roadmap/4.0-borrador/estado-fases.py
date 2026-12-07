@@ -64,6 +64,9 @@ F0 = {
 F3 = {
  'TR-01': 'INTEGRADO lote1: estados ayuda/carga/error/resultado verificados; LauncherFilesFixture.qml',
  'TR-03': 'INTEGRADO lote1: limpia resultados de la consulta anterior al buscar; LauncherFilesFixture.qml',
+ 'UMB-02': 'INTEGRADO lote2: CortetsuHyprEventStream.qml reconecta .socket2 con backoff, época y resnapshot; HyprEventStreamFixture.qml',
+ 'XWAY-02': 'PARCIAL lote2: época del stream propio (fallback_epoch en inspect); falta época por snapshot',
+ 'SPWS-03': 'PARCIAL lote2: el stream propio refresca tras la pérdida; falta freshness por monitor',
 }
 
 def short(row_id):

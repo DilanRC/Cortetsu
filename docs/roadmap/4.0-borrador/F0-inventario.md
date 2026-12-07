@@ -53,6 +53,7 @@ Se mantienen los umbrales provisionales del plan r1. Ninguno se confirma ni se s
 ## Qué queda
 
 - F1 cerrada: las cinco condiciones de salida tienen prueba.
-- F2 cerrada como motor y contrato con fixtures. Ningún owner mutable tiene hoy un formato schema 2; la adopción se hará por formato cuando lo necesite. Conectarlo a las generaciones selladas de `SYSTEM.json` crearía un segundo escritor.
-- F3: lote 1 integrado (TR-01/TR-03). Restan 474 filas P0/P1 y las 9 brechas de la relectura; UMB-02 es la de más valor.
+- F2 cerrada como motor y contrato con fixtures. Ningún owner mutable tiene hoy un formato schema 2; la adopción se hará por formato cuando lo necesite. Conectarlo a las generaciones selladas de `SYSTEM.json` crearía un segundo escritor. Las migraciones ad hoc de `cortetsu/platform-rs/src/migrations.rs` (Caelestia → Cortetsu) no tienen discriminador de schema; se retiran cuando ningún equipo conserve configuración Caelestia, no se portan al motor.
+- F3: lote 1 integrado (TR-01/TR-03). Lote 2 integrado: UMB-02. Cuando Cortetsu detecta que perdió el stream de eventos de Quickshell, abre su propio lector de `.socket2` (`cortetsu/modules/CortetsuHyprEventStream.qml`). Ese lector reconecta con backoff y sube la época en cada conexión. Después rehace la instantánea completa (monitores, workspaces, ventanas, teclado) por el socket de peticiones. `cortetsu-shell inspect` lo expone como `fallback_connected` y `fallback_epoch`. XWAY-02 y SPWS-03 quedan parciales. Restan 473 filas P0/P1 y las brechas HSM-01, HLS-01, SCR-01, HMIN-02 e IIO-01.
+- Límite de UMB-02: la detección de pérdida sigue dependiendo de un dispatch de workspace propio (sin sondeo en reposo). El lector se probó contra un servidor falso, no contra una pérdida real del stream de Hyprland.
 - F5: sin empezar.
