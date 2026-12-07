@@ -25,6 +25,6 @@ for r in rows:
     elif L.startswith('AGPL'):
         r['politica_licencia']='AGPL-3.0 (ADR-L1): solo idea y comportamiento hasta una decisión propia'
     else: r['politica_licencia']='Revisar licencia antes de cualquier uso'
-w=csv.DictWriter(open(out,'w',encoding='utf-8',newline=''),fieldnames=fields+new); w.writeheader(); w.writerows(rows)
+w=csv.DictWriter(open(out,'w',encoding='utf-8',newline=''),fieldnames=fields+new,lineterminator='\n'); w.writeheader(); w.writerows(rows)
 import collections
 print(len(rows),collections.Counter(r['cambio_desde_snapshot'].split(':')[0] for r in rows),collections.Counter(r['politica_licencia'].split(':')[0] for r in rows),sum(1 for r in rows if r['motivo_reclasificacion']))
