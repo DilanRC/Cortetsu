@@ -23,9 +23,14 @@ ColumnLayout {
     property var aur: []
     property string repoError: ""
     property string aurError: ""
+    property var flatpak: []
+    property string flatpakError: ""
     property bool hasYay: true
+    property bool hasFlatpak: false
     property date checkedAt: new Date()
-    readonly property int total: repo.length + aur.length
+    readonly property int total: repo.length + aur.length + flatpak.length
+    // A source that failed is not "up to date" (SYSUP-03).
+    readonly property bool partial: repoError !== "" || aurError !== "" || flatpakError !== ""
     // The list under each group stays short; the terminal shows all of it.
     readonly property int shown: 8
 
@@ -40,8 +45,15 @@ ColumnLayout {
     function receive(text: string): void {
         try {
             const data = JSON.parse(text);
-            root.repo = Array.isArray(data.repo) ? data.repo : [];
-            root.aur = Array.isArray(data.aur) ? data.aur : [];
+            // ARCHAUD-02: a malformed answer is an error, never "no updates".
+            if (!Array.isArray(data?.repo) || !Array.isArray(data?.aur)
+                    || (data.flatpak !== undefined && !Array.isArray(data.flatpak)))
+                throw new Error("invalid");
+            root.repo = data.repo;
+            root.aur = data.aur;
+            root.flatpak = data.flatpak ?? [];
+            root.flatpakError = data.flatpakError ?? "";
+            root.hasFlatpak = data.hasFlatpak === true;
             root.repoError = data.repoError ?? "";
             root.aurError = data.aurError ?? "";
             root.hasYay = data.hasYay !== false;
@@ -91,13 +103,17 @@ ColumnLayout {
         SettingActionRow {
             objectName: "checkUpdates"
             title: qsTr("Buscar actualizaciones")
-            detail: root.checkState === "idle" ? qsTr("Repositorios oficiales (pacman) y AUR (yay); no instala nada")
-                : root.checkState === "running" ? qsTr("Consultando repositorios y AUR…")
+            detail: root.checkState === "idle" ? qsTr("Repositorios oficiales (pacman), AUR (yay) y Flatpak; no instala nada")
+                : root.checkState === "running" ? qsTr("Consultando repositorios, AUR y Flatpak…")
                 : root.checkState === "error" ? root.checkError
+                : root.partial && root.total === 0 ? qsTr("Alguna fuente no respondió; las demás están al día · %1").arg(Qt.formatTime(root.checkedAt, "HH:mm"))
                 : root.total === 0 ? qsTr("Todo está al día · %1").arg(Qt.formatTime(root.checkedAt, "HH:mm"))
+                : root.partial ? qsTr("%1 pendientes; alguna fuente no respondió · %2").arg(root.total).arg(Qt.formatTime(root.checkedAt, "HH:mm"))
+                : root.hasFlatpak ? qsTr("%1 de repositorios, %2 de AUR y %3 de Flatpak pendientes · %4").arg(root.repo.length).arg(root.aur.length).arg(root.flatpak.length).arg(Qt.formatTime(root.checkedAt, "HH:mm"))
                 : qsTr("%1 de repositorios y %2 de AUR pendientes · %3").arg(root.repo.length).arg(root.aur.length).arg(Qt.formatTime(root.checkedAt, "HH:mm"))
-            status: root.checkState === "running" ? "busy" : root.checkState === "error" ? "error" : ""
-            statusText: root.checkState === "running" ? qsTr("Consultando…") : root.checkState === "error" ? root.checkError : ""
+            status: root.checkState === "running" ? "busy" : root.checkState === "error" || (root.checkState === "ready" && root.partial) ? "error" : ""
+            statusText: root.checkState === "running" ? qsTr("Consultando…") : root.checkState === "error" ? root.checkError
+                : root.checkState === "ready" && root.partial ? qsTr("Consulta incompleta") : ""
             actionLabel: root.checkState === "idle" ? qsTr("Buscar") : qsTr("Repetir")
             actionIcon: "refresh"
             actionDisabled: root.checkState === "running"
@@ -125,12 +141,24 @@ ColumnLayout {
             actionDisabled: root.checkState === "running"
             onActivated: root.runInTerminal("sudo pacman -Syu", qsTr("Actualizar pacman"))
         }
+
+        SettingActionRow {
+            objectName: "updateFlatpak"
+            visible: root.hasFlatpak
+            title: qsTr("Solo Flatpak")
+            detail: qsTr("flatpak update en una terminal; muestra la lista antes de confirmar")
+            actionLabel: qsTr("Actualizar")
+            actionIcon: "apps"
+            actionDisabled: root.checkState === "running"
+            onActivated: root.runInTerminal("flatpak update", qsTr("Actualizar Flatpak"))
+        }
     }
 
     Repeater {
         model: root.checkState === "ready" ? [
             { key: "repo", title: qsTr("Repositorios oficiales"), icon: "inventory_2", items: root.repo, error: root.repoError },
-            { key: "aur", title: qsTr("AUR"), icon: "deployed_code", items: root.aur, error: root.aurError }
+            { key: "aur", title: qsTr("AUR"), icon: "deployed_code", items: root.aur, error: root.aurError },
+            { key: "flatpak", title: qsTr("Flatpak"), icon: "apps", items: root.flatpak, error: root.flatpakError }
         ].filter(group => group.items.length > 0 || group.error !== "") : []
 
         delegate: SettingsGroup {
@@ -153,7 +181,7 @@ ColumnLayout {
                 delegate: SettingValueRow {
                     required property var modelData
                     title: modelData.name
-                    detail: qsTr("Instalada: %1").arg(modelData.from)
+                    detail: modelData.from ? qsTr("Instalada: %1").arg(modelData.from) : qsTr("Versión instalada no informada")
                     value: modelData.to
                 }
             }

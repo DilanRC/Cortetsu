@@ -8,6 +8,7 @@ import Quickshell.Wayland
 import "../../../components"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
+import "../../CortetsuToplevels.js" as Toplevels
 import ".."
 import "../.."
 
@@ -69,7 +70,18 @@ CortetsuSurface {
                 Detail { icon: "location_on"; text: qsTr("Dirección: 0x%1").arg(root.client?.address ?? "desconocida") }
                 Detail { icon: "workspaces"; text: qsTr("Espacio: %1").arg(root.client?.workspace?.name ?? "desconocido") }
                 Detail { icon: "desktop_windows"; text: qsTr("Monitor: %1").arg(root.client?.monitor?.name ?? "desconocido") }
-                Detail { icon: "resize"; text: qsTr("Tamaño: %1 × %2").arg(root.client?.lastIpcObject?.size?.[0] ?? -1).arg(root.client?.lastIpcObject?.size?.[1] ?? -1) }
+                Detail {
+                    readonly property var size: Toplevels.sizeOf(root.client?.lastIpcObject)
+                    icon: "resize"
+                    text: size ? qsTr("Tamaño: %1 × %2").arg(size.width).arg(size.height) : qsTr("Tamaño: desconocido")
+                }
+                Detail {
+                    readonly property string protocol: Toplevels.protocolOf(root.client?.lastIpcObject)
+                    icon: "layers"
+                    text: protocol === "xwayland" ? qsTr("Protocolo: XWayland")
+                        : protocol === "wayland" ? qsTr("Protocolo: Wayland nativo")
+                        : qsTr("Protocolo: desconocido")
+                }
             }
         }
 

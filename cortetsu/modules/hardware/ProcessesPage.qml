@@ -7,7 +7,9 @@ import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "summary"
 import "Format.js" as Format
+import "ProcessSignal.js" as ProcessSignal
 import Quickshell
+import Quickshell.Io
 
 Item {
     id: root
@@ -133,8 +135,47 @@ Item {
             actionStatus = qsTr("El proceso %1 ya no existe; no se envió ninguna señal").arg(pid);
             return;
         }
-        Quickshell.execDetached(["kill", `-${signal}`, String(pid)]);
-        actionStatus = qsTr("Señal %1 enviada al proceso %2").arg(signal).arg(pid);
+        // PMAN-03: the status reports kill's own result, never an assumed one.
+        if (signaller.running) {
+            actionStatus = qsTr("Hay otra señal en curso; espera su resultado");
+            return;
+        }
+        signaller.exitCode = null;
+        signaller.errorText = null;
+        signaller.target = { pid, signal };
+        signaller.command = ["kill", `-${signal}`, String(pid)];
+        actionStatus = qsTr("Enviando la señal %1 al proceso %2…").arg(signal).arg(pid);
+        signaller.running = true;
+    }
+
+    Process {
+        id: signaller
+        property var target: ({})
+        // Exit code and stderr arrive in either order; the status is
+        // written once both are known (null = not yet).
+        property var exitCode: null
+        property var errorText: null
+        // kill's messages are matched in English.
+        environment: ({ LC_ALL: "C" })
+        stderr: StdioCollector {
+            onStreamFinished: { signaller.errorText = text; signaller.report(); }
+        }
+        onExited: code => { signaller.exitCode = code; signaller.report(); }
+        function report(): void {
+            if (exitCode === null || errorText === null)
+                return;
+            const outcome = ProcessSignal.outcome(exitCode, errorText);
+            const t = target;
+            exitCode = null;
+            errorText = null;
+            // A result for a row the user has left is not shown on another.
+            if (t.pid !== root.selectedPid)
+                return;
+            root.actionStatus = outcome === "sent" ? qsTr("Señal %1 enviada al proceso %2").arg(t.signal).arg(t.pid)
+                : outcome === "denied" ? qsTr("Sin permiso para enviar la señal %1 al proceso %2").arg(t.signal).arg(t.pid)
+                : outcome === "gone" ? qsTr("El proceso %1 terminó antes de recibir la señal").arg(t.pid)
+                : qsTr("No se pudo enviar la señal %1 al proceso %2").arg(t.signal).arg(t.pid);
+        }
     }
 
     function forceClose(): void {

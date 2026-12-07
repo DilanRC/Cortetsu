@@ -116,8 +116,25 @@ Scope {
     // startup inventory: cortetsu:session-sleep-lock
     Process {
         id: sleepLock
+        readonly property bool wanted: CortetsuConfig.idleLockBeforeSleep && !root.lock.lock.secure
+        // Cleared while a dead inhibitor waits to respawn; never assign
+        // `running` directly, or the binding to `wanted` is lost.
+        property bool armed: true
         command: ["systemd-inhibit", "--what=sleep", "--mode=delay", "--who=Cortetsu", "--why=Lock before sleep", "sleep", "infinity"]
-        running: CortetsuConfig.idleLockBeforeSleep && !root.lock.lock.secure
+        running: wanted && armed
+        // LID-02: the inhibitor is a running process, not a flag. If it dies
+        // while still wanted (logind restart, a stray signal) it comes back,
+        // rate-limited, instead of leaving sleep silently unguarded.
+        onExited: if (wanted && armed) {
+            armed = false;
+            sleepLockRetry.restart();
+        }
+    }
+
+    Timer {
+        id: sleepLockRetry
+        interval: 2000
+        onTriggered: sleepLock.armed = true
     }
 
     Variants {

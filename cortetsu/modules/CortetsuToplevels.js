@@ -69,3 +69,17 @@ function touchRecency(order, address, limit) {
 function recencyOf(order, address) {
     return order.indexOf(addressKey(address));
 }
+
+// XWAY-01: which protocol a window speaks, as Hyprland reports it.
+// "unknown" when the field is absent, never a guess.
+function protocolOf(ipc) {
+    const value = ipc?.xwayland;
+    return value === true ? "xwayland" : value === false ? "wayland" : "unknown";
+}
+
+// Hyprland's [w, h]; null when either side is not a positive integer.
+function sizeOf(ipc) {
+    const size = ipc?.size;
+    return Array.isArray(size) && size.length === 2 && size.every(v => Number.isInteger(v) && v > 0)
+        ? { width: size[0], height: size[1] } : null;
+}

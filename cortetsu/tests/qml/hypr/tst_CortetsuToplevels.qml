@@ -87,4 +87,18 @@ TestCase {
         compare(big.length, 4);
         compare(big[0], "9");
     }
+
+    function test_protocol_is_reported_not_guessed() {
+        compare(Toplevels.protocolOf({ xwayland: true }), "xwayland");
+        compare(Toplevels.protocolOf({ xwayland: false }), "wayland");
+        compare(Toplevels.protocolOf({}), "unknown");
+        compare(Toplevels.protocolOf(null), "unknown");
+        compare(Toplevels.protocolOf({ xwayland: 1 }), "unknown");
+    }
+
+    function test_size_is_null_when_unknown() {
+        compare(Toplevels.sizeOf({ size: [800, 600] }), { width: 800, height: 600 });
+        for (const bad of [undefined, null, {}, { size: [] }, { size: [-1, -1] }, { size: [0, 10] }, { size: [1.5, 2] }])
+            compare(Toplevels.sizeOf(bad), null, JSON.stringify(bad));
+    }
 }

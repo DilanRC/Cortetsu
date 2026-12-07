@@ -55,6 +55,13 @@ ShellRoot {
                     && !("compact" in CortetsuConfig.bar.activeWindow)
                     && !("showDate" in CortetsuConfig.bar.clock),
                     "old retired bar preferences load and remain unexposed");
+                // 4.0 F2: a newer format is read but never rewritten as schema 1.
+                CortetsuConfig.load(JSON.stringify({ schema: 2, terminalCommand: ["foot"] }));
+                CortetsuConfig.save();
+                root.verify(CortetsuConfig.futureSchema && CortetsuConfig.saveState === "failed"
+                    && CortetsuConfig.terminalCommand[0] === "foot", "a future-schema file is read and never saved");
+                CortetsuConfig.load(JSON.stringify({ schema: 1 }));
+                root.verify(!CortetsuConfig.futureSchema, "schema 1 is writable again");
                 CortetsuHypr.acceptKeyboardState("not json");
                 root.verify(!CortetsuHypr.keyboardKnown, "an unreadable answer is reported as unknown");
                 CortetsuHypr.acceptKeyboardState(JSON.stringify({ keyboards: [] }));
@@ -135,6 +142,9 @@ JSON
 fi
 """)
     fake.chmod(0o700)
+    # Notifications from CortetsuConfig stay inside the test.
+    (folder / "bin/notify-send").write_text("#!/bin/sh\nexit 0\n")
+    (folder / "bin/notify-send").chmod(0o700)
     shell = SHELL.replace("@DEVICES@", json.dumps(DEVICES)).replace("@CHANGED_DEVICES@", json.dumps(CHANGED_DEVICES))
     (folder / "shell.qml").write_text(shell)
     isolated = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE")}
@@ -148,7 +158,7 @@ fi
     output = result.stdout + result.stderr
     assert result.returncode == 0, output
     assert "KEYBOARD_FAIL" not in output, output
-    assert "KEYBOARD_RUNTIME_PASS 11" in output, output
+    assert "KEYBOARD_RUNTIME_PASS 13" in output, output
     for marker in ("TypeError", "ReferenceError"):
         assert marker not in output, output
 

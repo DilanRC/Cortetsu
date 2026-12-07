@@ -550,6 +550,10 @@ QtObject {
     property string saveError: ""
     // Set when preferences.json could not be parsed at start-up.
     property string loadError: ""
+    // preferences.json written by a newer Cortetsu (schema other than 1):
+    // its known fields are read, but the file is never rewritten, so the
+    // newer format survives an older shell (4.0 F2: future formats are kept).
+    property bool futureSchema: false
 
     readonly property QtObject dashboard: QtObject {
         property bool enabled: true
@@ -739,6 +743,7 @@ QtObject {
     function load(raw: string): void {
         captureDefaults();
         loaded = false;
+        futureSchema = false;
         let data;
         try {
             data = JSON.parse(raw);
@@ -753,6 +758,11 @@ QtObject {
             Quickshell.execDetached(["notify-send", "--app-name=Cortetsu", qsTranslate("CortetsuConfig", "Preferencias dañadas"), loadError]);
             loaded = true;
             return;
+        }
+        if (data.schema !== undefined && data.schema !== 1) {
+            futureSchema = true;
+            loadError = qsTranslate("CortetsuConfig", "preferences.json usa un formato que esta versión no conoce (schema %1); se lee sin modificarlo").arg(JSON.stringify(data.schema));
+            Quickshell.execDetached(["notify-send", "--app-name=Cortetsu", qsTranslate("CortetsuConfig", "Preferencias de una versión más nueva"), loadError]);
         }
         try {
             if (data.themeIntegrations && typeof data.themeIntegrations === "object") {
@@ -1100,6 +1110,11 @@ QtObject {
     function save(): void {
         if (!loaded)
             return;
+        if (futureSchema) {
+            saveState = "failed";
+            saveError = qsTranslate("CortetsuConfig", "preferences.json tiene un formato más nuevo; no se modifica");
+            return;
+        }
         saveState = "pending";
         saveDelay.restart();
     }
