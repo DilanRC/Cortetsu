@@ -44,16 +44,35 @@ Sesión real del 2026-12-07, HP Victus, sin superficies abiertas a propósito, n
 | PSS de `qs` (MiB) | 557 | 560 | 499–560 |
 | Procesos lanzados por ventana | 0 | 1 | 0–1 |
 
-La corrida **no es concluyente**. Durante la medición hubo compilaciones y pruebas en paralelo, y la sesión seguía en uso. La dispersión de CPU (×5) y de wakeups (×3,6) supera cualquier umbral relativo. El PSS es estable dentro de la corrida (±2 %), pero queda muy por encima de los 232 MiB de la revisión 2.1. Ese salto de PSS es una incidencia abierta y no un umbral: requiere medir tras `cortetsu shell restart` antes de compararlo. La latencia de apertura no se volvió a medir, porque abrir superficies en la sesión real roba el teclado. Siguen como referencia las cifras del 2026-12-04 en `docs/PERFORMANCE.md` (OSD 17,5–20 ms y bloqueo 83 ms hasta el primer fotograma, medianas de 10).
+Esa primera corrida **no fue concluyente**: hubo compilaciones y pruebas en paralelo, y la dispersión de CPU (×5) superaba cualquier umbral relativo.
+
+Corrida válida del mismo día, tras `cortetsu shell restart`, 5 minutos de asentamiento y sin cargas en paralelo (una corrida intermedia se descartó porque la suite completa coincidió con ella y su p95 de CPU doblaba la mediana):
+
+| Métrica | Mediana | p95 | Mín–máx |
+|---|---:|---:|---|
+| CPU del shell (ms/min) | 97 | 109 | 83–109 |
+| Wakeups/s (cambios de contexto) | 41 | 44 | 36–44 |
+| PSS de `qs` (MiB) | 559 | 560 | 559–560 |
+| Procesos lanzados por ventana | 0 | 0 | 0–0 |
+
+El PSS sigue en 559 MiB tras el reinicio, lejos de los 232 MiB de la revisión 2.1. Es una incidencia abierta, no un umbral, y queda fuera del alcance de esta rama. La latencia de apertura no se volvió a medir, porque abrir superficies en la sesión real roba el teclado. Siguen como referencia las cifras del 2026-12-04 en `docs/PERFORMANCE.md` (OSD 17,5–20 ms y bloqueo 83 ms hasta el primer fotograma, medianas de 10).
 
 ## Umbrales
 
-Se mantienen los umbrales provisionales del plan r1. Ninguno se confirma ni se sustituye mientras no exista una corrida en reposo controlado. Las condiciones son: sin cargas en paralelo, tras un reinicio del shell, con 5 minutos de asentamiento y n ≥ 5. Para wakeups y CPU se añade una regla: si el p95 supera el doble de la mediana, la corrida se repite antes de comparar. Repetir con `scripts/verification/idle-baseline.py -n 5 --seconds 60`.
+Umbrales de reposo confirmados con la corrida válida, como techo de regresión para 4.0: CPU del shell ≤ 150 ms/min de mediana, wakeups ≤ 60/s de mediana, 0 procesos lanzados por minuto en reposo. Para PSS no se fija umbral mientras la incidencia esté abierta; el plan r1 conserva el suyo. Una corrida solo vale si el p95 de CPU y de wakeups no supera el doble de la mediana. Repetir con `scripts/verification/idle-baseline.py -n 5 --seconds 60` tras un reinicio del shell y sin cargas en paralelo.
 
 ## Qué queda
 
 - F1 cerrada: las cinco condiciones de salida tienen prueba.
-- F2 cerrada como motor y contrato con fixtures. Ningún owner mutable tiene hoy un formato schema 2; la adopción se hará por formato cuando lo necesite. Conectarlo a las generaciones selladas de `SYSTEM.json` crearía un segundo escritor. Las migraciones ad hoc de `cortetsu/platform-rs/src/migrations.rs` (Caelestia → Cortetsu) no tienen discriminador de schema; se retiran cuando ningún equipo conserve configuración Caelestia, no se portan al motor.
-- F3: lote 1 integrado (TR-01/TR-03). Lote 2 integrado: UMB-02. Cuando Cortetsu detecta que perdió el stream de eventos de Quickshell, abre su propio lector de `.socket2` (`cortetsu/modules/CortetsuHyprEventStream.qml`). Ese lector reconecta con backoff y sube la época en cada conexión. Después rehace la instantánea completa (monitores, workspaces, ventanas, teclado) por el socket de peticiones. `cortetsu-shell inspect` lo expone como `fallback_connected` y `fallback_epoch`. XWAY-02 y SPWS-03 quedan parciales. Restan 473 filas P0/P1 y las brechas HSM-01, HLS-01, SCR-01, HMIN-02 e IIO-01.
+- F2 cerrada como motor y contrato con fixtures (`cortetsu/platform-rs/src/formats.rs`). Ningún owner mutable tiene hoy un formato schema 2; la adopción se hará por formato cuando lo necesite. Conectarlo a las generaciones selladas de `SYSTEM.json` crearía un segundo escritor. Las migraciones ad hoc de `cortetsu/platform-rs/src/migrations.rs` (Caelestia → Cortetsu) no tienen discriminador de schema; se retiran cuando ningún equipo conserve configuración Caelestia, no se portan al motor. `preferences.json` aplica ya el principio de formato futuro: con un `schema` distinto de 1 se lee y nunca se reescribe.
+- F3, tres lotes integrados:
+  - Lote 1: TR-01/TR-03 (búsqueda de archivos del launcher).
+  - Lote 2: UMB-02. Cuando Cortetsu detecta que perdió el stream de eventos de Quickshell, abre su propio lector de `.socket2` (`cortetsu/modules/CortetsuHyprEventStream.qml`), que reconecta con backoff, sube la época y rehace la instantánea completa. `cortetsu-shell inspect` lo expone como `fallback_connected` y `fallback_epoch`. XWAY-02 y SPWS-03 quedan parciales.
+  - Lote 3: XWAY-01 (protocolo y tamaño desconocido en la ficha de ventana), PMAN-03 (resultado real de `kill`), SYSUP-03/SHL-01/ARCHAUD-02 (errores por fuente, Flatpak, resultado parcial nunca «al día»), LID-02 (el inhibidor de suspensión se relanza).
 - Límite de UMB-02: la detección de pérdida sigue dependiendo de un dispatch de workspace propio (sin sondeo en reposo). El lector se probó contra un servidor falso, no contra una pérdida real del stream de Hyprland.
-- F5: sin empezar.
+- Filas P0/P1 sin cerrar: 427 `NUEVA_CAPACIDAD` (Cortetsu no tiene el owner; construirlas es decisión de producto), DND-01 `DIFERIDA`, MIC-03 `POR_VERIFICAR`.
+- F5:
+  - Triage: las 493 filas P2/P3 de interés quedan `OPCIONAL_F5`, a la espera de que Dilan elija cuáles adoptar; 113 filas de clase «Descarte» quedan `DESCARTADA`.
+  - Licencias: los 10 archivos nuevos de la rama son código propio, sin copia de terceros; `docs/PROVENANCE.md` no necesita entradas. Toda adopción futura sigue `politica_licencia` de su fila (8 filas solo-idea por incompatibilidad, 1 AGPL).
+  - Accesibilidad: los textos nuevos usan los componentes existentes (`SettingActionRow`, `Detail`), sin controles nuevos ni foco propio.
+  - Despliegue reversible: ensayado en un worktree temporal; `git revert --no-edit 63cbc102..HEAD` deja el árbol idéntico a la base (diff vacío). Esta rama no instala nada: la instalación y su rollback por generación los decide Dilan.

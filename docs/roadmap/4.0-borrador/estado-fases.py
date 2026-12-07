@@ -121,6 +121,13 @@ def main():
             elif r['clase_4_0'].startswith('P0/P1'):
                 f0 = ('NUEVA_CAPACIDAD: Cortetsu no tiene el owner ni la función; construirla es una '
                       'decisión de producto de Dilan. El principio queda registrado para cuando se adopte')
+            elif r['clase_4_0'].startswith('Descarte'):
+                f0 = 'DESCARTADA: la clase 4.0 ya la descarta; sin trabajo'
+            elif r['clase_4_0'].startswith('P2/P3'):
+                # F5: optional improvements are adopted by their owner after
+                # the dependencies close; none is built without that choice.
+                f0 = ('OPCIONAL_F5: mejora opcional; la adopción la decide Dilan como owner. '
+                      'Si se adopta, rige politica_licencia y requiere prueba por capacidad')
             else:
                 f0 = 'PENDIENTE: fuera de la relectura F0'
         r['estado_f0'] = f0
