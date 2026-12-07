@@ -76,4 +76,4 @@ Se consideran áreas desarrolladas específicamente para el proyecto, sin perjui
 - reconciliación y recuperación del runtime;
 - futura capa de perfiles, generaciones, acciones y escenas de Cortetsu.
 
-Este documento no sustituye los avisos de licencia de cada dependencia ni concede por sí mismo una licencia al repositorio.
+El repositorio se distribuye bajo GPL-3.0-or-later (`LICENSE`). Las incorporaciones GPL-3.0-only conservan esa licencia en sus archivos con la cabecera SPDX. El código GPL-2.0-only es incompatible y solo admite el tipo `idea` o `behaviour`. Este documento no sustituye los avisos de licencia de cada dependencia.
