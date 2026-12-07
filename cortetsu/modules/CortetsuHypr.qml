@@ -90,7 +90,7 @@ Singleton {
         if (CortetsuConfig.toastCapsLockChanged && previousCapsLock !== capsLock)
             CortetsuToaster.toast(qsTr("Caps Lock"), capsLock ? qsTr("Activado") : qsTr("Desactivado"), "keyboard_capslock");
         if (CortetsuConfig.toastNumLockChanged && previousNumLock !== numLock)
-            CortetsuToaster.toast(qsTr("Num Lock"), numLock ? qsTr("Activado") : qsTr("Desactivado"), "keyboard_numlock");
+            CortetsuToaster.toast(qsTr("Num Lock"), numLock ? qsTr("Activado") : qsTr("Desactivado"), "pin");
         const layout = kbLayoutFull || kbLayout;
         if (CortetsuConfig.toastKbLayoutChanged && previousLayout && previousLayout !== layout)
             CortetsuToaster.toast(qsTr("Distribución del teclado"), layout, "keyboard");

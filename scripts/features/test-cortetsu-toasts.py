@@ -84,3 +84,21 @@ assert 'create_bind(vars.kbFocusToast, hl.dsp.global("cortetsu:focusToast"))' in
 assert "hubRoot.shown || toasts.visibleToasts.length > 0" in bottom_hub, "toasts stay visible while the Hub hides"
 assert 'import "../utilities/toasts" as Toasts' not in panels
 print("PASS: Cortetsu owns toast state, rendering, and event calls")
+
+# Every literal toast icon must be a real Material Symbols glyph: an unknown
+# ligature is painted as its name over the toast (keyboard_numlock did that).
+import re
+toast_icons = set()
+for path in (repo / "cortetsu").rglob("*.qml"):
+    for match in re.finditer(r'CortetsuToaster\.toast\((?:[^()]|\([^()]*\))*?,\s*"([a-z0-9_]+)"\s*(?:,[^)]*)?\)', path.read_text(encoding="utf-8")):
+        toast_icons.add(match.group(1))
+assert "pin" in toast_icons and "keyboard_numlock" not in toast_icons, toast_icons
+font = Path("/usr/share/fonts/TTF/MaterialSymbolsRounded[FILL,GRAD,opsz,wght].ttf")
+try:
+    from fontTools.ttLib import TTFont
+except ImportError:
+    TTFont = None
+if font.exists() and TTFont:
+    glyphs = set(TTFont(font).getGlyphOrder())
+    missing = sorted(i for i in toast_icons if i not in glyphs)
+    assert not missing, f"toast icons missing from Material Symbols: {missing}"

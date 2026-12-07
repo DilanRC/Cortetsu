@@ -51,3 +51,12 @@ assert "width: implicitWidth" in clip_wrapper
 assert "height: implicitHeight" in clip_wrapper
 
 print("PASS: system cluster exposes live status and stable trigger-to-popup hover ownership")
+
+# Escape in the Wi-Fi password dialog goes back to the network list. Content's
+# direct children never include the popout Loaders, so it must ask
+# Content.current (the loaded popout) rather than search children by name.
+_wrapper = (Path(__file__).resolve().parents[2] / "cortetsu/modules/bar/popouts/Wrapper.qml").read_text(encoding="utf-8")
+_content = (Path(__file__).resolve().parents[2] / "cortetsu/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")
+assert '(content.item as Content)?.current' in _wrapper and 'dialog.closeDialog()' in _wrapper
+assert 'children.find(c => c.name === "wirelesspassword")' not in _wrapper
+assert 'readonly property Item current: currentPopout?.item ?? null' in _content

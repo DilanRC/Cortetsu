@@ -136,12 +136,12 @@ Item {
     }
 
     Keys.onEscapePressed: {
-        if (currentName === "wirelesspassword" && content.item) {
-            const passwordPopout = (content.item as Content)?.children.find(c => c.name === "wirelesspassword");
-            if (passwordPopout && passwordPopout.item) {
-                passwordPopout.item.closeDialog();
-                return;
-            }
+        // The password dialog backs out to the network list instead of
+        // closing every popout. Content.current is the loaded popout item.
+        const dialog = currentName === "wirelesspassword" ? (content.item as Content)?.current : null;
+        if (dialog?.closeDialog) {
+            dialog.closeDialog();
+            return;
         }
         close();
     }
