@@ -21,7 +21,6 @@
 #![cfg_attr(not(test), allow(dead_code))]
 use crate::util::*;
 use serde_json::{Value, json};
-use sha2::{Digest, Sha256};
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -94,11 +93,26 @@ pub enum Fault {
     Fail,
 }
 pub type Hook<'a> = &'a dyn Fn(Step, &Path) -> Option<Fault>;
-const CRASH: &str = "SIMULATED_CRASH";
-const CONCURRENT: &str = "resource changed concurrently; migration abandoned";
+/// Stops the transaction without undo: an emulated crash, or a concurrent
+/// writer whose bytes are not ours to touch. Matched by type, not by text.
+#[derive(Debug)]
+struct Abort(&'static str);
+impl std::fmt::Display for Abort {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(self.0)
+    }
+}
+impl std::error::Error for Abort {}
+fn aborted(e: &(dyn std::error::Error + 'static)) -> bool {
+    e.downcast_ref::<Abort>().is_some()
+}
 
 fn sha(b: &[u8]) -> String {
-    format!("{:x}", Sha256::digest(b))
+    sha256_hex(b)
+}
+fn mode_of(path: &Path) -> Result<u32> {
+    use std::os::unix::fs::PermissionsExt;
+    Ok(fs::metadata(path)?.permissions().mode() & 0o7777)
 }
 fn side(path: &Path, suffix: &str) -> Result<PathBuf> {
     let name = path.file_name().ok_or("no filename")?.to_string_lossy();
@@ -124,11 +138,7 @@ fn read_journal(path: &Path) -> Result<Option<Value>> {
 }
 fn set_phase(path: &Path, journal: &mut Value, phase: &str) -> Result<()> {
     journal["phase"] = json!(phase);
-    atomic_write(
-        &journal_path(path)?,
-        serde_json::to_vec_pretty(journal)?,
-        0o600,
-    )
+    write_json(&journal_path(path)?, journal)
 }
 
 /// Identify a document's schema by its registered discriminator only.
@@ -151,13 +161,10 @@ pub fn identify(format: &str, bytes: &[u8]) -> std::result::Result<u64, String> 
 
 fn hook(h: Option<Hook>, step: Step, path: &Path) -> Result<()> {
     match h.and_then(|f| f(step, path)) {
-        Some(Fault::Crash) => fail(CRASH),
+        Some(Fault::Crash) => Err(Abort("simulated crash").into()),
         Some(Fault::Fail) => fail(format!("injected failure at {step:?}")),
         None => Ok(()),
     }
-}
-fn is_crash(e: &(dyn std::error::Error + 'static)) -> bool {
-    e.to_string() == CRASH
 }
 
 pub fn migrate(path: &Path, format: &str, to: u64, h: Option<Hook>) -> Result<Outcome> {
@@ -203,32 +210,36 @@ pub fn migrate(path: &Path, format: &str, to: u64, h: Option<Hook>) -> Result<Ou
         .join(".migrations")
         .join(unique());
     let backup = backup_dir.join(path.file_name().ok_or("no filename")?);
-    atomic_write(&backup, &original, 0o600)?;
-    if sha(&fs::read(&backup)?) != original_sha {
-        return fail("backup verification failed");
-    }
-    hook(h, Step::BackupVerified, path)?;
-
-    let converted = (pair.convert)(&doc, &original_sha)?;
-    (pair.validate)(&converted)?;
-    if identify(format, &serde_json::to_vec(&converted)?) != Ok(to) {
-        return fail("conversion did not produce the target schema");
-    }
-    let mut staged_bytes = serde_json::to_vec_pretty(&converted)?;
-    staged_bytes.push(b'\n');
-    let staged_sha = sha(&staged_bytes);
     let staged = side(path, "migration-staged")?;
-    let mode = {
-        use std::os::unix::fs::PermissionsExt;
-        fs::metadata(path)?.permissions().mode() & 0o7777
-    };
-    atomic_write(&staged, &staged_bytes, mode)?;
-    if let Err(e) = hook(h, Step::Staged, path) {
-        if !is_crash(e.as_ref()) {
-            let _ = remove_path(&staged);
+    // Before the journal nothing is promoted: an ordinary failure removes
+    // its own backup and staging, so retries do not accumulate copies.
+    let prepared = (|| -> Result<String> {
+        atomic_write(&backup, &original, 0o600)?;
+        if sha(&fs::read(&backup)?) != original_sha {
+            return fail("backup verification failed");
         }
-        return Err(e);
-    }
+        hook(h, Step::BackupVerified, path)?;
+        let converted = (pair.convert)(&doc, &original_sha)?;
+        (pair.validate)(&converted)?;
+        if identify(format, &serde_json::to_vec(&converted)?) != Ok(to) {
+            return fail("conversion did not produce the target schema");
+        }
+        let mut staged_bytes = serde_json::to_vec_pretty(&converted)?;
+        staged_bytes.push(b'\n');
+        atomic_write(&staged, &staged_bytes, mode_of(path)?)?;
+        hook(h, Step::Staged, path)?;
+        Ok(sha(&staged_bytes))
+    })();
+    let staged_sha = match prepared {
+        Ok(s) => s,
+        Err(e) => {
+            if !aborted(e.as_ref()) {
+                let _ = fs::remove_file(&staged);
+                let _ = remove_path(&backup_dir);
+            }
+            return Err(e);
+        }
+    };
 
     let mut journal = json!({
         "schema": 1, "owner": pair.owner, "format": format, "from": from, "to": to,
@@ -242,7 +253,7 @@ pub fn migrate(path: &Path, format: &str, to: u64, h: Option<Hook>) -> Result<Ou
         if sha(&fs::read(path)?) != original_sha {
             remove_path(&staged)?;
             set_phase(path, &mut journal, "RECOVERED")?;
-            return fail(CONCURRENT);
+            return Err(Abort("resource changed concurrently; migration abandoned").into());
         }
         fs::rename(&staged, path)?;
         fs::File::open(path.parent().ok_or("no parent")?)?.sync_all()?;
@@ -254,7 +265,7 @@ pub fn migrate(path: &Path, format: &str, to: u64, h: Option<Hook>) -> Result<Ou
     })();
     match result {
         Ok(()) => Ok(Outcome::Migrated { backup }),
-        Err(e) if is_crash(e.as_ref()) || e.to_string() == CONCURRENT => Err(e),
+        Err(e) if aborted(e.as_ref()) => Err(e),
         Err(e) => {
             undo(path, &mut journal)?;
             Err(e)
@@ -301,11 +312,7 @@ fn undo(path: &Path, journal: &mut Value) -> Result<()> {
         set_phase(path, journal, "RECOVERY_REQUIRED")?;
         return fail("migration recovery required: cannot verify a safe restore");
     }
-    let mode = {
-        use std::os::unix::fs::PermissionsExt;
-        fs::metadata(path)?.permissions().mode() & 0o7777
-    };
-    atomic_write(path, backup_bytes.unwrap(), mode)?;
+    atomic_write(path, backup_bytes.unwrap(), mode_of(path)?)?;
     if sha(&fs::read(path)?) != orig {
         set_phase(path, journal, "RECOVERY_REQUIRED")?;
         return fail("migration recovery required: restore readback failed");
@@ -349,7 +356,13 @@ mod tests {
 
     const OLD: &str = r#"{"schema":1,"buildId":"b1","builtAt":"t","shellGeneration":"/s","dotfilesGeneration":"/d"}"#;
 
-    fn fixture(content: &str) -> (PathBuf, PathBuf) {
+    struct TempDir(PathBuf);
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    fn fixture(content: &str) -> (TempDir, PathBuf) {
         static N: AtomicUsize = AtomicUsize::new(0);
         let dir = std::env::temp_dir().join(format!(
             "ct-formats-{}-{}",
@@ -360,7 +373,7 @@ mod tests {
         fs::create_dir_all(&dir).unwrap();
         let p = dir.join("SYSTEM.json");
         fs::write(&p, content).unwrap();
-        (dir, p)
+        (TempDir(dir), p)
     }
     fn phase(p: &Path) -> String {
         read_journal(p).unwrap().unwrap()["phase"]
@@ -460,7 +473,16 @@ mod tests {
             let h = move |s: Step, _: &Path| (s == step).then_some(Fault::Fail);
             assert!(migrate(&p, "system", 2, Some(&h)).is_err(), "{step:?}");
             assert_eq!(fs::read_to_string(&p).unwrap(), OLD, "{step:?}");
-            // Steps before the journal leave no journal; later ones RECOVERED.
+            // Steps before the journal leave no journal and no backup copy;
+            // later ones are RECOVERED and keep the verified backup.
+            let backups = p.with_file_name(".migrations");
+            if matches!(step, Step::BackupVerified | Step::Staged) {
+                assert!(read_journal(&p).unwrap().is_none(), "{step:?}");
+                assert!(
+                    fs::read_dir(&backups).map_or(true, |mut d| d.next().is_none()),
+                    "{step:?}"
+                );
+            }
             if let Some(j) = read_journal(&p).unwrap() {
                 assert_eq!(j["phase"], "RECOVERED", "{step:?}");
             }
@@ -569,7 +591,7 @@ mod tests {
     #[test]
     fn symlinked_resource_is_refused() {
         let (d, p) = fixture(OLD);
-        let link = d.join("link.json");
+        let link = d.0.join("link.json");
         std::os::unix::fs::symlink(&p, &link).unwrap();
         assert!(migrate(&link, "system", 2, None).is_err());
         assert_eq!(fs::read_to_string(&p).unwrap(), OLD);

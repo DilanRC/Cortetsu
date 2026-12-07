@@ -130,6 +130,10 @@ pub fn atomic_write(path: &Path, data: impl AsRef<[u8]>, mode: u32) -> Result<()
     let _ = fs::remove_file(&tmp);
     result
 }
+pub fn sha256_hex(bytes: impl AsRef<[u8]>) -> String {
+    use sha2::{Digest, Sha256};
+    format!("{:x}", Sha256::digest(bytes.as_ref()))
+}
 pub fn write_json(path: &Path, value: &Value) -> Result<()> {
     let mut b = serde_json::to_vec_pretty(value)?;
     b.push(b'\n');
