@@ -6,8 +6,15 @@ source = (root / 'cortetsu/modules/CortetsuHypr.qml').read_text(encoding='utf-8'
 assert re.search(r'function\s+onRawEvent\s*\(\s*event\s*\)\s*:\s*void\s*\{', source), (
     'Hyprland raw-event handler is missing'
 )
-assert re.search(r'HyprEventPolicy\.refreshPlan\s*\(\s*name\s*\)', source), (
-    'raw-event handler does not use the event policy'
+assert re.search(r'HyprEventPolicy\.refreshPlan\s*\(\s*name\s*,\s*selfParsed\s*\)', source), (
+    'event handler does not use the event policy'
+)
+# Quickshell's stream applies its own v2 events; Cortetsu's fallback does not.
+assert re.search(r'root\.handleEvent\s*\(\s*event\.name\s*,\s*event\.data\s*,\s*true\s*\)', source), (
+    'Quickshell raw events must be handled as self-parsed'
+)
+assert re.search(r'onEvent:.*root\.handleEvent\s*\(\s*name\s*,\s*data\s*,\s*false\s*\)', source), (
+    'fallback stream events must not be treated as self-parsed'
 )
 for flag, call in (
     ('refreshMonitors', 'Hyprland.refreshMonitors'),

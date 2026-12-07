@@ -106,7 +106,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-keyboard-state-") as temporary
     }))
     shutil.copy(ROOT / "modules/CortetsuHypr.qml", folder / "modules/CortetsuHypr.qml")
     for helper in ("CortetsuToplevels.js", "CortetsuFullscreen.js", "CortetsuHyprActions.js",
-                   "CortetsuHyprEventPolicy.js"):
+                   "CortetsuHyprEventPolicy.js", "CortetsuHyprEventStream.qml"):
         shutil.copy(ROOT / "modules" / helper, folder / "modules" / helper)
     shutil.copy(ROOT / "modules/CortetsuConfig.qml", folder / "modules/CortetsuConfig.qml")
     shutil.copy(ROOT / "modules/ThemePreferences.js", folder / "modules/ThemePreferences.js")
