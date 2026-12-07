@@ -174,3 +174,24 @@ func FuzzIPCFrame(f *testing.F) {
 		_, _ = ParseRequest(payload, &Negotiated{SessionID: "wayland-1", SessionEpoch: 1, Capabilities: []string{"snapshot"}})
 	})
 }
+
+// F1 (plan 4.0): v1 is read-only. Every mutating verb the plan names —
+// apply, preview, activate policies and revert — is refused explicitly,
+// whatever its domain, even with a well-formed empty body.
+func TestV1RejectsEveryMutatingOperation(t *testing.T) {
+	s := sessionFor(t, "wayland-1", 1)
+	for _, op := range []string{
+		"display.profile.apply", "display.profile.preview", "display.profile.revert",
+		"power.profile.set", "policy.activate", "policy.enable", "policy.disable",
+		"policy.apply", "policy.revert", "gamemode.apply", "notifications.dnd.set",
+		"system.rollback", "migration.apply",
+	} {
+		t.Run(op, func(t *testing.T) {
+			sample := strings.Replace(requestFixture, `"op":"snapshot.get"`, `"op":"`+op+`"`, 1)
+			sample = strings.Replace(sample, `"domains":["power","display"]`, ``, 1)
+			if _, err := ParseRequest([]byte(sample), s); code(err) != "UNSUPPORTED_CAPABILITY" {
+				t.Fatalf("%s: %v", op, err)
+			}
+		})
+	}
+}

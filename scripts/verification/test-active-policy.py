@@ -89,7 +89,11 @@ def main():
             time.sleep(.55);assert state()==manual,'automation overrode a manual choice'
             # SIGKILL deliberately leaves metadata and a socket inode. The next
             # owner must reclaim only that dead same-UID session under its lock.
-            daemon.kill();daemon.wait(timeout=5);daemon=start()
+            daemon.kill();daemon.wait(timeout=5)
+            # F1: manual control must not depend on the Go coordinator.
+            cli(owner,'dnd','on')
+            manual=state();assert manual['dnd'] and manual['revision']==3,'manual control failed with Go stopped'
+            daemon=start()
             new_meta=wait_for(lambda:(m if (m:=json.loads(descriptor.read_text()))['session_epoch']!=meta['session_epoch'] else None),'new session epoch')
             assert new_meta['socket']==meta['socket'];time.sleep(.55);assert state()==manual
             cli(policy,'disable','notifications')
@@ -97,7 +101,7 @@ def main():
             records=[json.loads(line) for line in audit.read_text().splitlines()]
             assert [r['outcome'] for r in records]==['INTENT','APPLIED'],records
             assert 'PRIVATE' not in audit.read_text() and 'private-monitor' not in audit.read_text()
-            print('PASS: real Go→Rust consent, verified CAS, no replay, manual override, private audit and crash reconnect')
+            print('PASS: real Go→Rust consent, verified CAS, no replay, manual override, manual control with Go stopped, private audit and crash reconnect')
         finally:
             daemon.terminate()
             try:daemon.wait(timeout=5)
