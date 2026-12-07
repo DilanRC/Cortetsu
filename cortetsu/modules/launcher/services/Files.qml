@@ -36,6 +36,8 @@ QtObject {
             root.status = "idle";
             return;
         }
+        // Hits of the previous query are not results of this one.
+        root.results = [];
         root.status = "searching";
         settle.restart();
     }
