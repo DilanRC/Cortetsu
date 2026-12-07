@@ -182,6 +182,14 @@ Singleton {
     // the lack of any event is checked once against j/activeworkspace. No
     // polling: the check only follows user actions.
     property double lastEventAt: 0
+    // XWAY-02/SPWS-03: each full resnapshot gets a new epoch and time, and
+    // each monitor keeps the time of the last event naming it (focus, add,
+    // workspace moved to it) or of the last resnapshot. Epoch 0 and no
+    // snapshot time mean the start-up model has not been re-read since:
+    // that is reported as unknown age, not as fresh.
+    property int snapshotEpoch: 0
+    property double snapshotAt: 0
+    property var monitorEventAt: ({})
     property bool eventStreamLost: false
     property double streamCheckSince: 0
 
@@ -406,6 +414,15 @@ Singleton {
 
     function handleEvent(name: string, data: string, selfParsed: bool): void {
         root.lastEventAt = Date.now();
+        const monitor = HyprEventPolicy.monitorOf(name, data);
+        if (monitor) {
+            const stamps = Object.assign({}, root.monitorEventAt);
+            if (name.startsWith("monitorremoved"))
+                delete stamps[monitor];
+            else
+                stamps[monitor] = root.lastEventAt;
+            root.monitorEventAt = stamps;
+        }
         root.urgentAddresses = CortetsuToplevels.urgentAfter(root.urgentAddresses, name, data);
         if (name === "openwindow" || name === "closewindow")
             clientsProbeDelay.restart();
@@ -423,6 +440,15 @@ Singleton {
     // Whole model from the request socket, which stays usable when the
     // event stream is gone: monitors, workspaces, windows and keyboard.
     function resnapshot(): void {
+        root.snapshotEpoch++;
+        root.snapshotAt = Date.now();
+        // The resnapshot re-reads every monitor: each current one is as
+        // fresh as it, and a monitor removed while events were lost goes.
+        const stamps = {};
+        for (const monitor of Hyprland.monitors.values)
+            if (monitor?.name)
+                stamps[monitor.name] = root.snapshotAt;
+        root.monitorEventAt = stamps;
         Hyprland.refreshMonitors();
         Hyprland.refreshWorkspaces();
         Hyprland.refreshToplevels();

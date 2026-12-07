@@ -47,3 +47,18 @@ function parseEventLine(line) {
     const name = line.slice(0, split);
     return /^[a-z0-9]+$/.test(name) ? { name, data: line.slice(split + 2) } : null;
 }
+
+// SPWS-03: the monitor an event is about, so freshness is kept per monitor.
+// Hyprland's formats: focusedmon "NAME,WS", focusedmonv2 "NAME,WSID",
+// monitoradded/monitorremoved "NAME", their v2 forms "ID,NAME,DESC",
+// moveworkspace "WS,MON" and moveworkspacev2 "ID,WS,MON".
+function monitorOf(name, data) {
+    const fields = String(data ?? "").split(",");
+    if (name === "moveworkspace" || name === "moveworkspacev2")
+        return fields.length >= 2 ? fields[fields.length - 1] : "";
+    if (name === "focusedmon" || name === "focusedmonv2" || name === "monitoradded" || name === "monitorremoved")
+        return fields[0] || "";
+    if (name === "monitoraddedv2" || name === "monitorremovedv2")
+        return fields.length >= 2 ? fields[1] : "";
+    return "";
+}

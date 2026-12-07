@@ -215,9 +215,29 @@ function buildSnapshot(input) {
             cortetsu_observer_reconnect_supported: eventStream.cortetsuObserverReconnectSupported === true,
             fallback_connected: eventStream.fallbackConnected === true,
             fallback_epoch: Number.isInteger(eventStream.fallbackEpoch) && eventStream.fallbackEpoch >= 0
-                ? eventStream.fallbackEpoch : 0
+                ? eventStream.fallbackEpoch : 0,
+            snapshot_epoch: Number.isInteger(eventStream.snapshotEpoch) && eventStream.snapshotEpoch >= 0
+                ? eventStream.snapshotEpoch : 0,
+            // null until a resnapshot happened: unknown is not "fresh".
+            snapshot_age_ms: ageOf(eventStream.snapshotAt, eventStream.now),
+            monitor_event_age_ms: agesOf(eventStream.monitorEventAt, eventStream.now)
         }
     };
+}
+
+function ageOf(at, now) {
+    return Number.isFinite(at) && at > 0 && Number.isFinite(now) && now >= at ? Math.round(now - at) : null;
+}
+
+// QML's engine has no Object.fromEntries.
+function agesOf(stamps, now) {
+    const ages = {};
+    for (const monitor of Object.keys(stamps ?? {})) {
+        const age = ageOf(stamps[monitor], now);
+        if (age !== null)
+            ages[monitor] = age;
+    }
+    return ages;
 }
 
 function stringifySnapshot(input) {

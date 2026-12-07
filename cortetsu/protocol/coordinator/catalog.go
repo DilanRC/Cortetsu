@@ -19,7 +19,10 @@ func DefaultRules() []policy.Rule {
 	}
 	return []policy.Rule{
 		rule("fullscreen-dnd-on", "hyprland", "notifications", "notifications.dnd.set", []policy.Condition{{Field: "focused_fullscreen", Equals: "true"}}, `{"enabled":true}`, 10),
-		rule("fullscreen-dnd-off", "hyprland", "notifications", "notifications.dnd.set", []policy.Condition{{Field: "focused_fullscreen", Equals: "false"}}, `{"enabled":false}`, 10),
+		// DND-01: sharing the screen keeps do-not-disturb on, so leaving
+		// fullscreen while sharing does not turn it off.
+		rule("fullscreen-dnd-off", "hyprland", "notifications", "notifications.dnd.set", []policy.Condition{{Field: "focused_fullscreen", Equals: "false"}, {Field: "screencast_active", Equals: "false"}}, `{"enabled":false}`, 10),
+		rule("screencast-dnd-on", "hyprland", "notifications", "notifications.dnd.set", []policy.Condition{{Field: "screencast_active", Equals: "true"}}, `{"enabled":true}`, 10),
 		// Game mode needs a fullscreen window tagged "game": a fullscreen video
 		// or browser only gets do-not-disturb.
 		rule("fullscreen-gamemode-on", "hyprland", "gamemode", "gamemode.set", []policy.Condition{{Field: "focused_fullscreen", Equals: "true"}, {Field: "focused_game", Equals: "true"}}, `{"enabled":true}`, 10),

@@ -54,7 +54,7 @@ func (s *Store) Apply(output observehypr.Output) {
 		// Normalized events are an explicit enum, but don't trust arbitrary
 		// test or future inputs to become telemetry sent to QML.
 		switch output.Event.Type {
-		case "workspace_changed", "focus_changed", "fullscreen_changed", "monitor_connected", "monitor_disconnected", "window_opened", "window_closed", "configuration_reloaded", "keybind_layer_changed":
+		case "workspace_changed", "focus_changed", "fullscreen_changed", "monitor_connected", "monitor_disconnected", "window_opened", "window_closed", "configuration_reloaded", "keybind_layer_changed", "screencast_changed":
 			s.value.LastType = output.Event.Type
 		default:
 			s.value.LastType = ""

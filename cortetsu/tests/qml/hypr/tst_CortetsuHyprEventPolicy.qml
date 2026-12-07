@@ -75,4 +75,17 @@ TestCase {
         for (const bad of ["", ">>x", "no separator", "BAD>>y", "a b>>c", null, "x".repeat(65537)])
             compare(HyprEventPolicy.parseEventLine(bad), null, String(bad).slice(0, 20));
     }
+
+    function test_monitor_of_event() {
+        compare(HyprEventPolicy.monitorOf("focusedmon", "DP-1,3"), "DP-1");
+        compare(HyprEventPolicy.monitorOf("focusedmonv2", "eDP-1,5"), "eDP-1");
+        compare(HyprEventPolicy.monitorOf("monitoradded", "HDMI-A-1"), "HDMI-A-1");
+        compare(HyprEventPolicy.monitorOf("monitoraddedv2", "2,HDMI-A-1,LG"), "HDMI-A-1");
+        compare(HyprEventPolicy.monitorOf("monitorremovedv2", "2"), "");
+        compare(HyprEventPolicy.monitorOf("moveworkspacev2", "4,4,DP-1"), "DP-1");
+        compare(HyprEventPolicy.monitorOf("moveworkspace", "4,eDP-1"), "eDP-1");
+        compare(HyprEventPolicy.monitorOf("moveworkspace", "4"), "");
+        compare(HyprEventPolicy.monitorOf("workspace", "3"), "");
+        compare(HyprEventPolicy.monitorOf("focusedmon", undefined), "");
+    }
 }

@@ -11,7 +11,7 @@ ColumnLayout {
     required property var context
     readonly property var bridge: context.policies
     readonly property var domains: [
-        {id: "notifications", title: qsTr("Notificaciones automáticas"), detail: qsTr("Activa No molestar en pantalla completa y lo desactiva al salir")},
+        {id: "notifications", title: qsTr("Notificaciones automáticas"), detail: qsTr("Activa No molestar en pantalla completa o al compartir pantalla, y lo desactiva cuando no hay ninguna de las dos")},
         {id: "gamemode", title: qsTr("Modo de juego automático"), detail: qsTr("Activa el modo de juego en pantalla completa y lo desactiva al salir")},
         {id: "power", title: qsTr("Energía automática"), detail: qsTr("Ahorra energía con batería baja y restaura el perfil equilibrado al conectar la corriente")},
         {id: "display", title: qsTr("Reglas de pantalla"), detail: qsTr("Permite las reglas de pantalla que hayas configurado; no incluye reglas predeterminadas")}

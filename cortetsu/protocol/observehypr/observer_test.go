@@ -199,3 +199,19 @@ func TestLegacyTwinsOfV2EventsAreDropped(t *testing.T) {
 		}
 	}
 }
+
+// DND-01: only the sharing bit of a screencast event is kept.
+func TestNormalizeScreencastKeepsOnlyState(t *testing.T) {
+	at := time.Unix(1, 0)
+	for line, want := range map[string]string{"screencast>>1,0": "true", "screencast>>0,1": "false"} {
+		event, ok := Normalize(line, "s", 1, 1, at)
+		if !ok || event.Type != "screencast_changed" || event.Fields["screencast_active"] != want || len(event.Fields) != 2 {
+			t.Fatalf("%q -> %+v %v", line, event, ok)
+		}
+	}
+	for _, line := range []string{"screencast>>", "screencast>>yes,0", "screencast>>2,0"} {
+		if _, ok := Normalize(line, "s", 1, 1, at); ok {
+			t.Fatalf("%q accepted", line)
+		}
+	}
+}

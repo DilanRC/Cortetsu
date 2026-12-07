@@ -87,8 +87,8 @@ OWNED = {
  'EXH0042-world-radio-02': 'SIN_BRECHA: DashMediaPlayer usa Players (MPRIS)',
  'EXH0042-sonolith-01': 'SIN_BRECHA: DashMediaPlayer usa Players (MPRIS)',
  'EXH0040-network-toolkit-01': 'SIN_BRECHA: Connectivity.qml es el owner de NetworkManager',
- 'DND-01': 'DIFERIDA: requiere un evento de compartir pantalla en el coordinador y una regla consentida; el owner DND ya tiene CAS',
- 'MIC-03': 'POR_VERIFICAR: setAudioSource asigna preferredDefaultAudioSource sin readback',
+ 'DND-01': 'BRECHA: no había evento de compartir pantalla en el coordinador (cerrada en F3 lote 4)',
+ 'MIC-03': 'BRECHA: setAudioSource asignaba preferredDefaultAudioSource sin readback (cerrada en F3 lote 4)',
 }
 F3 = {
  'TR-01': 'INTEGRADO lote1: estados ayuda/carga/error/resultado verificados; LauncherFilesFixture.qml',
@@ -100,8 +100,10 @@ F3 = {
  'SHL-01': 'INTEGRADO lote3: Flatpak como tercera fuente con error propio y acción «Solo Flatpak»; test-system-updates.sh',
  'LID-02': 'INTEGRADO lote3: el inhibidor de suspensión se relanza si muere mientras se necesita',
  'UMB-02': 'INTEGRADO lote2: CortetsuHyprEventStream.qml reconecta .socket2 con backoff, época y resnapshot; HyprEventStreamFixture.qml',
- 'XWAY-02': 'PARCIAL lote2: época del stream propio (fallback_epoch en inspect); falta época por snapshot',
- 'SPWS-03': 'PARCIAL lote2: el stream propio refresca tras la pérdida; falta freshness por monitor',
+ 'XWAY-02': 'INTEGRADO lotes 2 y 4: época del stream propio (fallback_epoch) y época por resnapshot (snapshot_epoch, snapshot_age_ms en inspect)',
+ 'SPWS-03': 'INTEGRADO lotes 2 y 4: refresco tras la pérdida y freshness por monitor por eventos de foco, alta y movimiento de workspace, y por resnapshot, que poda monitores retirados (monitor_event_age_ms en inspect; HyprEventPolicy.monitorOf)',
+ 'DND-01': 'INTEGRADO lote4: el observador acepta screencast>>ESTADO (solo el bit); cuenta de compartires que se olvida al perder el stream; regla consentida screencast-dnd-on y fullscreen-dnd-off no apaga DND mientras se comparte; TestDefaultDndFollowsScreenSharing',
+ 'MIC-03': 'INTEGRADO lote4: el cambio de salida o entrada se confirma leyendo el predeterminado de PipeWire; si no se confirma en 3 s, un aviso lo dice (AudioPolicy.switchConfirmed)',
 }
 
 def short(row_id):

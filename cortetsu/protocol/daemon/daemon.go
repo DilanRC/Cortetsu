@@ -104,6 +104,14 @@ func Serve(ctx context.Context, options Options) error {
 		}
 	}
 	var hyprStreamAvailable atomic.Bool
+	// DND-01: Hyprland reports screen sharing only as events, never in a
+	// request reply, so active shares are counted here (a monitor and a
+	// window can be shared at once; each ends with its own 0). The count
+	// restarts at 0 whenever the stream is lost: a share that ended while
+	// it was down must not hold do-not-disturb forever, so the failure is
+	// "fewer silenced notifications", and a share still running is seen
+	// again at its next event.
+	var screencasts atomic.Int32
 	readHypr := func() (map[string]string, error) {
 		if !hyprStreamAvailable.Load() {
 			state.MarkOwnerUnavailable()
@@ -115,7 +123,7 @@ func Serve(ctx context.Context, options Options) error {
 			return nil, errors.New("OWNER_UNAVAILABLE")
 		}
 		state.SetOwner(owner)
-		return map[string]string{"source": "hyprland", "monitor_count": strconv.Itoa(owner.MonitorCount), "focused_fullscreen": strconv.FormatBool(owner.FocusedFullscreen), "focused_game": strconv.FormatBool(owner.FocusedGame)}, nil
+		return map[string]string{"source": "hyprland", "monitor_count": strconv.Itoa(owner.MonitorCount), "focused_fullscreen": strconv.FormatBool(owner.FocusedFullscreen), "focused_game": strconv.FormatBool(owner.FocusedGame), "screencast_active": strconv.FormatBool(screencasts.Load() > 0)}, nil
 	}
 	var systemMu sync.RWMutex
 	systemState := map[string]map[string]string{}
@@ -191,6 +199,7 @@ func Serve(ctx context.Context, options Options) error {
 					continue
 				}
 				state.Apply(out)
+				applyScreencast(&screencasts, out)
 				if out.Type == "resync_required" {
 					hyprStreamAvailable.Store(true)
 				} else if out.Type == "unavailable" {
@@ -209,6 +218,7 @@ func Serve(ctx context.Context, options Options) error {
 				send(policy.Event{Producer: "hyprland", Session: session, Epoch: out.Epoch, Domain: "hyprland", Type: typ, Fields: fields, EmittedAtUnixMs: time.Now().UnixMilli()})
 			}
 			hyprStreamAvailable.Store(false)
+			screencasts.Store(0)
 			state.MarkOwnerUnavailable()
 		}()
 		if options.System != nil {
@@ -363,5 +373,20 @@ func Main(system func(string) SystemObserver) {
 	if err = Serve(ctx, options); err != nil {
 		fmt.Fprintln(os.Stderr, "cortetsu-coordinator:", err)
 		os.Exit(1)
+	}
+}
+
+// applyScreencast keeps the number of active screen shares from the
+// observer's output; any loss or resync of the stream forgets them.
+func applyScreencast(count *atomic.Int32, out observehypr.Output) {
+	switch {
+	case out.Type == "unavailable" || out.Type == "resync_required":
+		count.Store(0)
+	case out.Event != nil && out.Event.Type == "screencast_changed":
+		if out.Event.Fields["screencast_active"] == "true" {
+			count.Add(1)
+		} else if count.Add(-1) < 0 {
+			count.Store(0)
+		}
 	}
 }

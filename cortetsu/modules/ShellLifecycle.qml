@@ -154,7 +154,11 @@ Scope {
                 lost: CortetsuHypr.eventStreamLost,
                 cortetsuObserverReconnectSupported: true,
                 fallbackConnected: CortetsuHypr.eventStream.connected,
-                fallbackEpoch: CortetsuHypr.eventStream.epoch
+                fallbackEpoch: CortetsuHypr.eventStream.epoch,
+                snapshotEpoch: CortetsuHypr.snapshotEpoch,
+                snapshotAt: CortetsuHypr.snapshotAt,
+                monitorEventAt: CortetsuHypr.monitorEventAt,
+                now: Date.now()
             }
         };
     }

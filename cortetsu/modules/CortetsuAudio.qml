@@ -55,8 +55,50 @@ Singleton {
     function toggleSourceMuted(): void { if (source?.ready && source.audio) source.audio.muted = !source.audio.muted; }
     function incrementSourceVolume(amount: real): void { setSourceVolume(sourceVolume + (amount || CortetsuConfig.audioIncrement)); }
     function decrementSourceVolume(amount: real): void { setSourceVolume(sourceVolume - (amount || CortetsuConfig.audioIncrement)); }
-    function setAudioSink(node): void { Pipewire.preferredDefaultAudioSink = node; }
-    function setAudioSource(node): void { Pipewire.preferredDefaultAudioSource = node; }
+    function setAudioSink(node): void { sinkSwitch.request(node); }
+    function setAudioSource(node): void { sourceSwitch.request(node); }
+
+    // MIC-03: each switch is read back from PipeWire's default; one that
+    // does not take within the window is reported, never assumed. Output
+    // and input are watched apart, so changing one does not drop the other.
+    readonly property int switchConfirmMs: 3000
+    component DeviceSwitch: QtObject {
+        id: change
+        required property bool isSink
+        readonly property var current: isSink ? root.sink : root.source
+        property var wanted: null
+        function request(node): void {
+            if (!node)
+                return;
+            wanted = { id: node.id, name: node.description || node.name || "" };
+            if (isSink)
+                Pipewire.preferredDefaultAudioSink = node;
+            else
+                Pipewire.preferredDefaultAudioSource = node;
+            confirm();
+            if (wanted)
+                timeout.restart();
+        }
+        function confirm(): void {
+            if (wanted && AudioPolicy.switchConfirmed(wanted.id, current)) {
+                wanted = null;
+                timeout.stop();
+            }
+        }
+        onCurrentChanged: confirm()
+        property Timer timeout: Timer {
+            interval: root.switchConfirmMs
+            onTriggered: {
+                const want = change.wanted;
+                change.wanted = null;
+                if (want)
+                    CortetsuToaster.toast(change.isSink ? qsTr("Salida de audio sin cambiar") : qsTr("Entrada de audio sin cambiar"),
+                        qsTr("PipeWire no confirmó %1 como predeterminado").arg(want.name), "error", 2);
+            }
+        }
+    }
+    readonly property DeviceSwitch sinkSwitch: DeviceSwitch { isSink: true }
+    readonly property DeviceSwitch sourceSwitch: DeviceSwitch { isSink: false }
     function setStreamVolume(node, value: real): void { if (node?.ready && node.audio) node.audio.volume = Math.max(0, Math.min(CortetsuConfig.maxVolume, value)); }
     function setStreamMuted(node, value: bool): void { if (node?.ready && node.audio) node.audio.muted = value; }
     function getStreamVolume(node): real { return node?.audio?.volume ?? 0; }

@@ -39,12 +39,13 @@ var allowed = map[string]string{
 	"monitoraddedv2": "monitor_connected", "monitorremovedv2": "monitor_disconnected",
 	"openwindow": "window_opened", "closewindow": "window_closed",
 	"configreloaded": "configuration_reloaded", "submap": "keybind_layer_changed",
+	"screencast": "screencast_changed",
 }
 
 // Normalize drops all untrusted payload bytes, including window titles and
 // addresses, and produces explicitly whitelisted context only.
 func Normalize(line, session string, epoch, seq uint64, at time.Time) (policy.Event, bool) {
-	kind, _, ok := strings.Cut(strings.TrimSuffix(line, "\r"), ">>")
+	kind, payload, ok := strings.Cut(strings.TrimSuffix(line, "\r"), ">>")
 	if !ok || !identifier.MatchString(session) || epoch == 0 || seq == 0 {
 		return policy.Event{}, false
 	}
@@ -52,10 +53,24 @@ func Normalize(line, session string, epoch, seq uint64, at time.Time) (policy.Ev
 	if !ok {
 		return policy.Event{}, false
 	}
+	fields := map[string]string{"source": "hyprland"}
+	if kind == "screencast" {
+		// DND-01: "STATE,OWNER" with STATE 1 or 0. Only that bit is kept;
+		// the owner field is dropped like every other payload.
+		state, _, _ := strings.Cut(payload, ",")
+		switch state {
+		case "1":
+			fields["screencast_active"] = "true"
+		case "0":
+			fields["screencast_active"] = "false"
+		default:
+			return policy.Event{}, false
+		}
+	}
 	return policy.Event{
 		Producer: "hyprland", Session: session, Epoch: epoch, Sequence: seq,
 		EmittedAtUnixMs: at.UnixMilli(), Domain: "hyprland", Type: normalized,
-		Fields: map[string]string{"source": "hyprland"},
+		Fields: fields,
 	}, true
 }
 

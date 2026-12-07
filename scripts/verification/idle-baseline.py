@@ -4,7 +4,7 @@
 Samples n windows of `--seconds` each: CPU from the service cgroup's
 usage_usec, wakeups as context switches/s summed over every task of every
 process in the cgroup (voluntary+nonvoluntary, a wakeup proxy), PSS of the
-main `qs` from smaps_rollup, and processes spawned during the window.
+main `qs` from smaps_rollup (total, own heap = anon + swapped, and file-backed), and processes spawned during the window.
 Never sends input, signals or IPC to the shell. Prints JSON with median/p95.
 """
 import argparse, json, os, statistics, subprocess, time
@@ -26,11 +26,26 @@ def switches(pids):
                 pass
     return total
 
-def pss_kib(pid):
+def rollup_kib(pid):
+    fields = {}
     for line in Path(f'/proc/{pid}/smaps_rollup').read_text().splitlines():
-        if line.startswith('Pss:'):
-            return int(line.split()[1])
-    raise RuntimeError('no Pss')
+        key, _, rest = line.partition(':')
+        if rest.strip().endswith('kB'):
+            fields[key] = int(rest.split()[0])
+    if 'Pss' not in fields:
+        raise RuntimeError('no Pss')
+    return fields
+
+def memory_mib(pid):
+    # Pss alone moves with memory pressure: swapped-out pages leave it and
+    # reclaimed library pages are re-shared. The shell's own heap is
+    # Pss_Anon + SwapPss, which does not depend on what else is running.
+    f = rollup_kib(pid)
+    if 'Pss_Anon' not in f:
+        raise RuntimeError('no Pss_Anon')
+    return {'pss_mib': f['Pss'] / 1024,
+            'own_heap_mib': (f['Pss_Anon'] + f.get('SwapPss', 0)) / 1024,
+            'pss_file_mib': f.get('Pss_File', 0) / 1024}
 
 def p95(xs):
     s = sorted(xs)
@@ -50,9 +65,9 @@ def main():
         dt = time.monotonic() - t0; end = procs()
         runs.append({'cpu_ms_per_min': (usage() - u0) / 1000 / dt * 60,
                      'wakeups_per_s': (switches(start & end) - w0) / dt if start <= end else None,
-                     'pss_mib': pss_kib(main_pid) / 1024, 'spawned': len(seen - start)})
+                     **memory_mib(main_pid), 'spawned': len(seen - start)})
     out = {'service_pid': main_pid, 'n': a.n, 'seconds': a.seconds, 'runs': runs, 'summary': {}}
-    for k in ('cpu_ms_per_min', 'wakeups_per_s', 'pss_mib', 'spawned'):
+    for k in ('cpu_ms_per_min', 'wakeups_per_s', 'pss_mib', 'own_heap_mib', 'pss_file_mib', 'spawned'):
         xs = [r[k] for r in runs if r[k] is not None]
         out['summary'][k] = {'median': statistics.median(xs), 'p95': p95(xs), 'min': min(xs), 'max': max(xs)}
     print(json.dumps(out, indent=1))

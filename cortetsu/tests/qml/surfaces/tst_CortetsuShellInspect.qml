@@ -28,7 +28,7 @@ TestCase {
             hyprlandQueries: { clientSnapshots: { count: 4, totalMs: 12, maxMs: 5 },
                 toplevelRefreshCalls: 7, windowTitleRefreshCalls: 2 },
             eventStream: { quickshellReconnectSupported: false, quickshellStatusObservable: false, lost: true,
-                cortetsuObserverReconnectSupported: true, fallbackConnected: true, fallbackEpoch: 3 }
+                cortetsuObserverReconnectSupported: true, fallbackConnected: true, fallbackEpoch: 3, snapshotEpoch: 2, snapshotAt: 1000, now: 1750, monitorEventAt: { "eDP-1": 1500, "DP-1": 2000 } }
         });
 
         compare(snapshot.schema_version, 2);
@@ -57,6 +57,10 @@ TestCase {
         compare(snapshot.hyprland_event_stream.lost, true);
         compare(snapshot.hyprland_event_stream.fallback_connected, true);
         compare(snapshot.hyprland_event_stream.fallback_epoch, 3);
+        compare(snapshot.hyprland_event_stream.snapshot_epoch, 2);
+        compare(snapshot.hyprland_event_stream.snapshot_age_ms, 750);
+        // A stamp from the future is not an age.
+        compare(snapshot.hyprland_event_stream.monitor_event_age_ms, { "eDP-1": 250 });
         compare(snapshot.open_states, [{ monitor: "eDP-1", surface: "launcher" }]);
         compare(snapshot.overlays, []);
         compare(snapshot.conflicts, []);
@@ -122,6 +126,8 @@ TestCase {
         compare(snapshot.hyprland_event_stream.quickshell_reconnect_supported, false);
         compare(snapshot.hyprland_event_stream.lost, false);
         compare(snapshot.hyprland_event_stream.fallback_epoch, 0);
+        compare(snapshot.hyprland_event_stream.snapshot_age_ms, null);
+        compare(snapshot.hyprland_event_stream.monitor_event_age_ms, {});
         verify(JSON.parse(JSON.stringify(snapshot)).schema_version === 2);
     }
 
