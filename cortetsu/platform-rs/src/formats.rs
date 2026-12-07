@@ -10,6 +10,10 @@
 //! diagnostic. Product SemVer and BUILD_ID never select a conversion: only the
 //! format's own schema discriminator does.
 //!
+//! Limits: writers that skip the resource lock can still lose a write in the
+//! window between the compare and the rename. RECOVERY_REQUIRED has no
+//! automatic exit by design: a person reviews the file and removes the journal.
+//!
 //! ponytail: library-only until an owner adopts it. SYSTEM.json generations
 //! are sealed and the installer already checkpoints schema 1 into schema 2
 //! (`legacySourceSystem`); wiring this engine as a second SYSTEM.json writer
@@ -281,10 +285,13 @@ fn undo(path: &Path, journal: &mut Value) -> Result<()> {
         .unwrap_or_default()
         .to_owned();
     let backup = PathBuf::from(journal["backup"].as_str().ok_or("journal backup")?);
-    let staged = PathBuf::from(journal["staged"].as_str().ok_or("journal staged")?);
-    let _ = remove_path(&staged);
+    // Never trust a path from the journal for deletion: recompute it.
+    let _ = fs::remove_file(side(path, "migration-staged")?);
     let current = fs::read(path).ok().map(|b| sha(&b));
-    if current.as_deref() == Some(orig.as_str()) {
+    // PREPARED promoted nothing: whatever is there now is not ours to undo.
+    if current.as_deref() == Some(orig.as_str())
+        || (journal["phase"] == "PREPARED" && current.as_deref() != Some(staged_sha.as_str()))
+    {
         return set_phase(path, journal, "RECOVERED");
     }
     let backup_bytes = fs::read(&backup).ok();
@@ -324,7 +331,7 @@ pub fn recover(path: &Path) -> Result<Option<String>> {
                 .ok_or("journal names an unregistered migration")?;
             let staged_sha = j["stagedSha256"].as_str().unwrap_or_default().to_owned();
             if readback(path, pair, &staged_sha).is_ok() {
-                let _ = remove_path(&PathBuf::from(j["staged"].as_str().unwrap_or_default()));
+                let _ = fs::remove_file(side(path, "migration-staged")?);
                 set_phase(path, &mut j, "COMMITTED")?;
                 return Ok(Some("COMMITTED".into()));
             }
@@ -492,7 +499,7 @@ mod tests {
     }
 
     #[test]
-    fn promoted_but_corrupted_document_is_restored_from_verified_backup() {
+    fn promoted_then_externally_changed_requires_recovery_and_is_not_overwritten() {
         let (_d, p) = fixture(OLD);
         let h = |s: Step, path: &Path| {
             if s == Step::Promoted {
@@ -507,6 +514,19 @@ mod tests {
         assert_eq!(phase(&p), "RECOVERY_REQUIRED");
         assert!(migrate(&p, "system", 2, None).is_err());
         assert_eq!(fs::read_to_string(&p).unwrap(), "{corrupt");
+    }
+
+    #[test]
+    fn crash_in_prepared_then_external_write_recovers_without_touching_it() {
+        let (_d, p) = fixture(OLD);
+        let external =
+            r#"{"schema":1,"buildId":"ext","shellGeneration":"/s","dotfilesGeneration":"/d"}"#;
+        let h = |s: Step, _: &Path| (s == Step::Prepared).then_some(Fault::Crash);
+        assert!(migrate(&p, "system", 2, Some(&h)).is_err());
+        fs::write(&p, external).unwrap();
+        assert_eq!(recover(&p).unwrap().as_deref(), Some("RECOVERED"));
+        assert_eq!(fs::read_to_string(&p).unwrap(), external);
+        assert!(!side(&p, "migration-staged").unwrap().exists());
     }
 
     #[test]
