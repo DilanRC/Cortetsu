@@ -1,5 +1,6 @@
 mod doctor;
 mod dotfiles;
+mod formats;
 mod gc;
 mod imports;
 mod install;
