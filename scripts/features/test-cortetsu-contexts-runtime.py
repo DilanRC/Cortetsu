@@ -201,10 +201,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-contexts-") as temporary:
     folder = Path(temporary)
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         shutil.copytree(ROOT / name, folder / name)
-    for item in (ROOT / "base/utils").iterdir():
-        target = folder / "utils" / item.name
-        if not target.exists():
-            (shutil.copytree if item.is_dir() else shutil.copy)(item, target)
     for name, text in DOUBLES.items():
         (folder / "services" / name).write_text(text)
     (folder / "shell.qml").write_text(SHELL)

@@ -7,7 +7,7 @@
 
 ## Definición
 
-Cortetsu es un dotfiles reproducible y una plataforma de escritorio personal para CachyOS/Arch. La implementación actual utiliza Caelestia como base visual y de servicios del shell, pero Caelestia no define la identidad ni el alcance final del proyecto.
+Cortetsu es un dotfiles reproducible y una plataforma de escritorio personal para CachyOS/Arch. El shell nació sobre Caelestia Shell 2.4.0; hoy se compone solo desde este repositorio y los pocos archivos que aún derivan de Caelestia están listados en `docs/PROVENANCE.md`.
 
 El producto debe poder reconstruir el entorno completo sin copiar manualmente archivos desde una máquina viva y sin convertir `/etc/xdg/quickshell/caelestia` en una fuente de verdad accidental.
 

@@ -5,7 +5,7 @@ ROOT = Path(__file__).resolve().parents[2]
 ACTION_MODULE = ROOT / "cortetsu/modules/CortetsuHyprActions.js"
 
 leaks = []
-for directory in (ROOT / "cortetsu/modules", ROOT / "cortetsu/base"):
+for directory in (ROOT / "cortetsu/modules",):
     for suffix in ("*.qml", "*.js"):
         for path in sorted(directory.rglob(suffix)):
             if path == ACTION_MODULE:

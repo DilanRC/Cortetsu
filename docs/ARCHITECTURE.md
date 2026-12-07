@@ -8,10 +8,11 @@ Las decisiones están en los ADR de [`architecture/`](architecture/).
 
 ## Código
 
-- `cortetsu/base`: base visual vendorizada de Caelestia Shell `v2.4.0`
-  (`24aa15ee`), con su procedencia en `cortetsu/base/PROVENANCE.md`. No se
-  parchea en `/etc`: el constructor (`cortetsu/bin/build-runtime.sh`) la copia
-  en staging junto con los módulos propios y promueve una generación inmutable.
+- El constructor (`cortetsu/bin/build-runtime.sh`) copia `modules`,
+  `components`, `utils`, `services`, `theme`, `data` y `assets` en staging y
+  promueve una generación inmutable. No hay base vendorizada; los archivos
+  derivados de Caelestia Shell `v2.4.0` están listados en
+  [PROVENANCE.md](PROVENANCE.md).
 - `cortetsu/modules`, `cortetsu/components`, `cortetsu/services`: superficies,
   componentes y servicios QML de primera parte.
 - Crates Rust en las carpetas `*-rs`, `cortetsu/keyboards`,

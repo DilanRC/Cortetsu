@@ -2,7 +2,7 @@ from pathlib import Path
 
 repo = Path(__file__).resolve().parents[2]
 service = (repo / "cortetsu/services/ShellState.qml").read_text(encoding="utf-8")
-pam = (repo / "cortetsu/base/modules/lock/Pam.qml").read_text(encoding="utf-8")
+pam = (repo / "cortetsu/modules/lock/Pam.qml").read_text(encoding="utf-8")
 assert "onLockEnableFprintChanged" in pam and "onLockEnableHowdyChanged" in pam
 assert "function onEnableFprintChanged" not in pam and "function onEnableHowdyChanged" not in pam
 

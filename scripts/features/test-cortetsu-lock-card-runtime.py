@@ -199,7 +199,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-lock-card-") as temporary:
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         if (ROOT / name).exists():
             shutil.copytree(ROOT / name, folder / name)
-    shutil.copy(ROOT / "base/services/VPN.qml", folder / "services/VPN.qml")
     (folder / "shell.qml").write_text(SHELL)
     home = folder / "home"
     (home / ".config").mkdir(parents=True)

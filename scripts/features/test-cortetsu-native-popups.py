@@ -3,7 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 popouts = ROOT / "cortetsu/modules/bar/popouts"
-content = (ROOT / "cortetsu/base/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")
+content = (ROOT / "cortetsu/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")
 hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
 wrapper = (ROOT / "cortetsu/modules/bar/popouts/Wrapper.qml").read_text(encoding="utf-8")
 detached = (popouts / "CortetsuDetachedPopup.qml").read_text(encoding="utf-8")

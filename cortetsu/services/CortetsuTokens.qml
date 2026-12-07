@@ -153,7 +153,7 @@ QtObject {
         readonly property bool reduced: CortetsuDesign.reducedMotion
         readonly property QtObject durations: QtObject {
             // Legacy names read the CortetsuDesign motion tokens, so Reduced
-            // motion and the token budget reach base/ too.
+            // motion and the token budget reach every consumer.
             readonly property int small: CortetsuDesign.motionFastMs
             readonly property int normal: CortetsuDesign.motionStandardMs
             readonly property int large: CortetsuDesign.motionPopoverMs

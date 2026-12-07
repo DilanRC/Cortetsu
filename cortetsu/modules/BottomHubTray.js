@@ -1,6 +1,6 @@
 .pragma library
 
-.import "../base/modules/bar/SystemTrayIdentity.js" as TrayIdentity
+.import "bar/SystemTrayIdentity.js" as TrayIdentity
 
 function instanceKey(item) {
     return TrayIdentity.instanceKey(item);

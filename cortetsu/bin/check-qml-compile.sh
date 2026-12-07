@@ -8,7 +8,7 @@ set -euo pipefail
 
 usage() { printf 'usage: check-qml-compile.sh <runtime-root>\n' >&2; exit 2; }
 [[ $# -eq 1 && -f "$1/shell.qml" ]] || usage
-if [[ -f "$1/base/utils/Searcher.qml" && ! -f "$1/utils/Searcher.qml" ]]; then
+if [[ -d "$1/platform-rs" ]]; then
     printf 'ERROR: se recibió el árbol de fuentes Cortetsu; primero genera el runtime con build-runtime.sh --stage\n' >&2
     exit 2
 fi

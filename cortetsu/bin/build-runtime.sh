@@ -14,7 +14,6 @@ if "$STAGE_ONLY"; then exec 3>&1; exec 1>&2; fi
 [[ "$PLATFORM" == /* && -x "$PLATFORM" ]] || { printf 'ERROR: run scripts/build-native.sh first\n' >&2; exit 1; }
 DATA_ROOT="${CORTETSU_DATA_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/cortetsu}"
 RUNTIME_ROOT="${CORTETSU_RUNTIME_ROOT:-${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/cortetsu}"
-SOURCE_BASE="$REPO/cortetsu/base"
 PROVENANCE="$REPO/cortetsu/contracts/runtime-provenance.json"
 WALL_UTILITY_CONTRACT="$REPO/cortetsu/contracts/wall-utility.json"
 BUILD_ROOT="$DATA_ROOT/builds"
@@ -48,7 +47,6 @@ trap cleanup EXIT
 
 require_file "$PROVENANCE"
 require_file "$WALL_UTILITY_CONTRACT"
-require_file "$SOURCE_BASE/PROVENANCE.md"
 require_file "$REPO/cortetsu/modules/BottomHub.qml"
 require_file "$REPO/cortetsu/modules/CortetsuBottomHubView.qml"
 require_file "$REPO/cortetsu/bin/cortetsu-startup"
@@ -60,10 +58,8 @@ flock -n 9 || fail "ya hay una construcción de Cortetsu en curso"
 [[ ! -e "$FINAL" ]] || fail "la generación ya existe: $FINAL"
 mkdir -p "$STAGING"
 
-printf '==> Base source-only Cortetsu\n'
-cp -a "$SOURCE_BASE/." "$STAGING/"
-
 printf '==> Módulos propios y composición\n'
+mkdir -p "$STAGING/modules"
 cp -a "$REPO/cortetsu/modules/." "$STAGING/modules/"
 cp -a "$REPO/cortetsu/shell.qml" "$STAGING/shell.qml"
 mkdir -p "$STAGING/components"
@@ -76,17 +72,8 @@ mkdir -p "$STAGING/theme"
 cp -a "$REPO/cortetsu/theme/." "$STAGING/theme/"
 mkdir -p "$STAGING/data"
 cp -a "$REPO/cortetsu/data/." "$STAGING/data/"
-mkdir -p "$STAGING/assets/branding"
-cp -a "$REPO/cortetsu/assets/branding/." "$STAGING/assets/branding/"
-# The paper grain of the ink surfaces (CortetsuGrain).
-mkdir -p "$STAGING/assets/texture"
-cp -a "$REPO/cortetsu/assets/texture/." "$STAGING/assets/texture/"
-# Cortetsu JS imports retain their source-tree ../base path after the base
-# modules are flattened into the runtime root. Keep that referenced helper at
-# its source-relative runtime path as well.
-mkdir -p "$STAGING/base/modules/bar"
-install -m 0644 "$SOURCE_BASE/modules/bar/SystemTrayIdentity.js" \
-    "$STAGING/base/modules/bar/SystemTrayIdentity.js"
+mkdir -p "$STAGING/assets"
+cp -a "$REPO/cortetsu/assets/." "$STAGING/assets/"
 "$PLATFORM" compose-panels "$STAGING"
 install -m 0644 "$PROVENANCE" "$STAGING/provenance.json"
 install -m 0644 "$REPO/cortetsu/contracts/composition.json" "$STAGING/composition.json"
@@ -101,7 +88,13 @@ done
 
 for required in \
     shell.qml \
-    base/modules/bar/SystemTrayIdentity.js \
+    modules/bar/SystemTrayIdentity.js \
+    modules/lock/Pam.qml \
+    services/VPN.qml \
+    utils/Searcher.qml \
+    utils/Strings.qml \
+    assets/wrap_term_launch.sh \
+    assets/pam.d/passwd \
     modules/BottomHub.qml \
     modules/CortetsuBottomHubView.qml \
     components/ScreenState.qml \

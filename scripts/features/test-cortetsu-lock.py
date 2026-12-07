@@ -7,7 +7,7 @@ surface_only = (ROOT / "cortetsu/modules/lock/LockSurface.qml").read_text(encodi
 card = (ROOT / "cortetsu/modules/lock/LockCard.qml").read_text(encoding="utf-8")
 # The keyboard probe lives in Lock.qml: one for every surface.
 surface = surface_only + card + lock
-pam = (ROOT / "cortetsu/base/modules/lock/Pam.qml").read_text(encoding="utf-8")
+pam = (ROOT / "cortetsu/modules/lock/Pam.qml").read_text(encoding="utf-8")
 shell = (ROOT / "cortetsu/shell.qml").read_text(encoding="utf-8")
 
 for marker in ("WlSessionLock", "Pam", 'target: "lock"', "lockReady", "requestLock"):
@@ -72,7 +72,6 @@ for name, source in (("Lock.qml", lock), ("LockSurface.qml", surface_only), ("Lo
     assert "unlock()" not in source and "onUnlock" not in source and '"unlock"' not in source, name
 assert 'returnAction: "unlock"' not in config
 assert 'value.returnAction !== "unlock"' in config and "delete migrated.returnAction" in config
-for shadowed in ("Lock.qml", "LockSurface.qml"):
-    assert not (ROOT / "cortetsu/base/modules/lock" / shadowed).exists(), shadowed
+assert not (ROOT / "cortetsu/base").exists(), "cortetsu/base/ was retired"
 
 print("PASS: Lock keeps PAM/session-lock semantics and surfaces live Cortetsu user, keyboard, power and network context")

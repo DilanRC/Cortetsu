@@ -1,4 +1,5 @@
 .pragma library
+// SPDX-License-Identifier: MIT
 
 /*
 https://github.com/farzher/fuzzysort

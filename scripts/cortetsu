@@ -44,8 +44,6 @@ helper_path() {
 PLATFORM="$(helper_path cortetsu-platform 2>/dev/null || true)"
 require_platform() { [[ -x "$PLATFORM" ]] || fail "construye el runtime nativo con scripts/build-native.sh"; }
 
-BASE_INFO="${ROOT:+$ROOT/cortetsu/base/PROVENANCE.md}"
-
 usage() {
     cat <<'EOF'
 Cortetsu command entrypoint
@@ -82,7 +80,7 @@ EOF
 
 version_cmd() {
     require_repo
-    printf 'Cortetsu %s\n' "$(awk -F'"' '/^installed_version[[:space:]]*=/{print $2; exit}' "$ROOT/cortetsu.toml")"
+    printf 'Cortetsu %s\n' "$(git -C "$ROOT" describe --tags --always 2>/dev/null || printf unknown)"
 }
 
 fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
@@ -301,9 +299,6 @@ shell_cmd() {
 
 status_cmd() {
     printf 'Cortetsu\nRoot: %s\nStage: unified-system-generations\n' "${ROOT:-unavailable}"
-    if [[ -n "$BASE_INFO" && -f "$BASE_INFO" ]]; then
-        printf '\nShell base contract:\n'; sed 's/^/  /' "$BASE_INFO"
-    fi
     if [[ -n "$ROOT" ]] && git -C "$ROOT" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
         local branch revision dirty
         branch="$(git -C "$ROOT" branch --show-current)"

@@ -65,10 +65,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-desktop-widgets-") as temporar
     folder = Path(temporary)
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         shutil.copytree(ROOT / name, folder / name)
-    for item in (ROOT / "base/utils").iterdir():
-        target = folder / "utils" / item.name
-        if not target.exists():
-            (shutil.copytree if item.is_dir() else shutil.copy)(item, target)
     (folder / "shell.qml").write_text(SHELL)
     home = folder / "home"
     config = home / ".config/cortetsu"

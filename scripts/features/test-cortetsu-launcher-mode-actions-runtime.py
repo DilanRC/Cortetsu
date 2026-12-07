@@ -8,7 +8,7 @@ which does not exist, so choosing them did nothing and said nothing.
 
 The real Actions singleton and CortetsuConfig run in Quickshell (offscreen)
 with a temporary HOME whose preferences hold one mode action and one ordinary
-action. The runtime tree overlays base/utils the way the build does.
+action.
 """
 import json
 import os
@@ -49,10 +49,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-actions-") as tempora
     folder = Path(temporary)
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         shutil.copytree(ROOT / name, folder / name)
-    for item in (ROOT / "base/utils").iterdir():
-        target = folder / "utils" / item.name
-        if not target.exists():
-            (shutil.copytree if item.is_dir() else shutil.copy)(item, target)
     (folder / "shell.qml").write_text(SHELL)
     config = folder / "home/.config/cortetsu"
     config.mkdir(parents=True)

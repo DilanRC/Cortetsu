@@ -1,4 +1,5 @@
 .pragma library
+// SPDX-License-Identifier: BSD-3-Clause
 
 /*
 https://github.com/ajitid/fzf-for-js

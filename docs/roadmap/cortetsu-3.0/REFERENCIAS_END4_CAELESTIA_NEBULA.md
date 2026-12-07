@@ -48,8 +48,8 @@ Cortetsu no adopta ninguna de esas dependencias: no hay plugin C++, venv,
 
 ## 3. Caelestia: hallazgos
 
-Cortetsu nació de Caelestia (`cortetsu/base/` conserva siete archivos
-de compatibilidad), así que muchas piezas coinciden en nombre.
+Cortetsu nació de Caelestia (los archivos que aún derivan de ella están
+en `docs/PROVENANCE.md`), así que muchas piezas coinciden en nombre.
 
 | Característica | Archivos | Cómo funciona | Qué toma Cortetsu |
 | --- | --- | --- | --- |

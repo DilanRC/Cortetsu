@@ -6,12 +6,12 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 source = (ROOT / "cortetsu/modules/bar/popouts/CortetsuTrayMenu.qml").read_text(encoding="utf-8")
-identity = (ROOT / "cortetsu/base/modules/bar/SystemTrayIdentity.js").read_text(encoding="utf-8")
+identity = (ROOT / "cortetsu/modules/bar/SystemTrayIdentity.js").read_text(encoding="utf-8")
 bottom_hub = (ROOT / "cortetsu/modules/BottomHubTray.js").read_text(encoding="utf-8")
 bottom_hub_qml = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
 hub_tray = (ROOT / "cortetsu/modules/BottomHubTray.js").read_text(encoding="utf-8")
-popouts = (ROOT / "cortetsu/base/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")
-popout_state = (ROOT / "cortetsu/base/modules/bar/popouts/PopoutState.qml").read_text(encoding="utf-8")
+popouts = (ROOT / "cortetsu/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")
+popout_state = (ROOT / "cortetsu/modules/bar/popouts/PopoutState.qml").read_text(encoding="utf-8")
 popout_wrapper = (ROOT / "cortetsu/modules/bar/popouts/Wrapper.qml").read_text(encoding="utf-8")
 
 assert "if (!entry || !entry.enabled || entry.isSeparator)" in source, "tray activation must ignore stale or non-actionable entries"

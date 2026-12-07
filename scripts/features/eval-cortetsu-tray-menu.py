@@ -7,9 +7,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 source = (ROOT / "cortetsu/modules/bar/popouts/CortetsuTrayMenu.qml").read_text(encoding="utf-8")
 bottom_hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
-popout_state = (ROOT / "cortetsu/base/modules/bar/popouts/PopoutState.qml").read_text(encoding="utf-8")
+popout_state = (ROOT / "cortetsu/modules/bar/popouts/PopoutState.qml").read_text(encoding="utf-8")
 popout_wrapper = (ROOT / "cortetsu/modules/bar/popouts/Wrapper.qml").read_text(encoding="utf-8")
-popouts = (ROOT / "cortetsu/base/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")
+popouts = (ROOT / "cortetsu/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")
 
 criteria = {
     "live ObjectModel preserved": "model: opener.children" in source,

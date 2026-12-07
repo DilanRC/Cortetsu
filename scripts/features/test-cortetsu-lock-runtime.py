@@ -18,7 +18,7 @@ import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_PAM = ROOT / "cortetsu/base/modules/lock/Pam.qml"
+DEFAULT_PAM = ROOT / "cortetsu/modules/lock/Pam.qml"
 
 SHELL_QML = """
 import QtQuick

@@ -40,8 +40,6 @@ def qml_files() -> list[Path]:
 def classify(relative: str) -> str:
     if relative in GENERATED:
         return "generated"
-    if relative.startswith("base/"):
-        return "compat/upstream"
     if "tests/" in relative or relative.endswith("Fixture.qml"):
         return "harness/test"
     return "owned-first-party"

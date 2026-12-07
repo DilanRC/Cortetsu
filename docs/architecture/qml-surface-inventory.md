@@ -3,9 +3,9 @@
 Baseline: `9219189` (`Hide inactive popup backgrounds cleanly`).
 
 The active first-party composition enters through `cortetsu/shell.qml`. The
-`cortetsu/modules` tree owns visible Cortetsu surfaces. `cortetsu/base` is an
-upstream compatibility tree and is counted here only where an owned module
-composes it directly. `cortetsu/modules/nexus` is the detached settings and
+`cortetsu/modules` tree owns visible Cortetsu surfaces; the former
+`cortetsu/base` compatibility tree was retired on 2026-12-06 (see
+`docs/PROVENANCE.md`). `cortetsu/modules/nexus` is the detached settings and
 control surface used by the owned popup wrapper.
 
 Maturity is intentionally conservative. A surface is `VERIFIED` only after
@@ -20,11 +20,11 @@ and clean journal evidence. Technical gates alone do not promote a surface.
 | Notifications | `modules/sidebar/Content.qml`, `modules/notifications/Wrapper.qml`, `Notification.qml` | notification model, action list, scroll container | VERIFIED | real notify-send card, two-monitor toast, always-visible Dismiss, empty state, Escape close, and clean journal verified | P1 |
 | Wi-Fi / Network | `modules/bar/popouts/CortetsuNetworkPopup.qml` | network service, list rows, password popup | VERIFIED | connected networks, density, first-party rows, IPC open and Escape close verified | P1 |
 | Audio / Volume | `modules/bar/popouts/CortetsuAudioPopup.qml` | audio service, sliders and device rows | VERIFIED | selected output, volume slider, device hierarchy, IPC open and Escape close verified | P1 |
-| Bluetooth | `modules/bar/popouts/CortetsuBluetoothPopup.qml`, `base/modules/bar/popouts/Bluetooth.qml` | Bluetooth service, device rows | VERIFIED | adapter-ready state, paired devices, action surface, IPC open and Escape close verified | P1 |
+| Bluetooth | `modules/bar/popouts/CortetsuBluetoothPopup.qml` | Bluetooth service, device rows | VERIFIED | adapter-ready state, paired devices, action surface, IPC open and Escape close verified | P1 |
 | Battery | `modules/bar/popouts/CortetsuBatteryPopup.qml` | UPower state, battery details | VERIFIED | real 100% power state, charge timing, selected profile, profile focus/activation contract and Escape close verified | P1 |
 | Keyboard Layout | `modules/bar/popouts/CortetsuKeyboardPopup.qml` | layout model, selection rows | VERIFIED | active Spanish (LA) layout, empty additional-layout state, selection/focus contract and Escape close verified | P2 |
 | Lock Status | `modules/bar/popouts/CortetsuLockStatusPopup.qml` | lock state, action rows | VERIFIED | live Caps/Num indicator state, first-party service ownership and Escape close verified | P2 |
-| Active Window | `modules/bar/popouts/CortetsuActiveWindowPopup.qml`, `base/modules/bar/popouts/ActiveWindow.qml` | Hyprland active toplevel | VERIFIED | live title/class, preview, Details action, attached host, keyboard close and clean journal verified | P2 |
+| Active Window | `modules/bar/popouts/CortetsuActiveWindowPopup.qml` | Hyprland active toplevel | VERIFIED | live title/class, preview, Details action, attached host, keyboard close and clean journal verified | P2 |
 | Window Info | `modules/bar/popouts/CortetsuWindowInfoPopup.qml` | preview, details and buttons | VERIFIED | active-window details, workspace controls, keyboard focus, mouse Done, Escape, and two-monitor detached host verified | P2 |
 | Tray | `modules/CortetsuTraySegment.qml`, `modules/bar/popouts/CortetsuTrayMenu.qml` | tray items and nested menu | VERIFIED | SNI item activation, row rhythm, focus-visible menu rows and clean close verified | P1 |
 | Tray submenus | `modules/bar/popouts/CortetsuTrayMenu.qml` | menu rows, separators, submenu state | VERIFIED | `Right` opens nested state, `Left` returns to parent, `Escape` closes and clean journal verified | P1 |

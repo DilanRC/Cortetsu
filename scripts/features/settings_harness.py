@@ -460,11 +460,9 @@ def terminate_and_collect(process: subprocess.Popen) -> tuple[str, str]:
 
 def build_tree(folder: Path) -> None:
     """The same overlay the runtime builder makes, plus the service doubles."""
-    shutil.copytree(ROOT / "base", folder, dirs_exist_ok=True)
     for name in ("modules", "components", "utils", "services", "theme"):
         shutil.copytree(ROOT / name, folder / name, dirs_exist_ok=True)
-    shutil.copytree(ROOT / "assets/branding", folder / "assets/branding", dirs_exist_ok=True)
-    shutil.copytree(ROOT / "assets/texture", folder / "assets/texture", dirs_exist_ok=True)
+    shutil.copytree(ROOT / "assets", folder / "assets", dirs_exist_ok=True)
     for relative, text in STUBS.items():
         (folder / relative).write_text(text, encoding="utf-8")
     (folder / "BUILD.json").write_text(json.dumps({
