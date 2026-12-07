@@ -93,12 +93,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-notif-region-") as temporary:
     folder = Path(temporary)
     shutil.copytree(ROOT, folder, dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("*-rs", "target", "tests", "rescue", "shell.qml"))
-    # The installed shell overlays base/ under the first-party tree.
-    for source in (ROOT / "base").rglob("*"):
-        target = folder / source.relative_to(ROOT / "base")
-        if source.is_file() and not target.exists():
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy(source, target)
     (folder / "shell.qml").write_text(SHELL.replace("%ANCHORS%", str(ANCHORS).replace("'", '"')))
     (folder / "home/.config/cortetsu").mkdir(parents=True)
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "HOME": str(folder / "home"),

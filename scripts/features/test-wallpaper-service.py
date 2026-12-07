@@ -7,7 +7,7 @@ wallpaper_list = (repo / "cortetsu/modules/launcher/WallpaperList.qml").read_tex
 wallpaper_item = (repo / "cortetsu/modules/launcher/WallpaperItem.qml").read_text()
 renderer = (repo / "cortetsu/modules/background/Wallpaper.qml").read_text()
 background = (repo / "cortetsu/modules/background/Background.qml").read_text()
-legacy_service = repo / "cortetsu/base/services/Wallpapers.qml"
+legacy_service = repo / "cortetsu/services/Wallpapers.qml"
 launcher_content = (repo / "cortetsu/modules/launcher/Content.qml").read_text()
 launcher_content_list = (repo / "cortetsu/modules/launcher/ContentList.qml").read_text()
 

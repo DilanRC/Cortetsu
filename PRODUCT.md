@@ -46,8 +46,9 @@ un tema, ni un fork renombrado de Caelestia, ni una distribución.
 - Tokens en `dotfiles/home/.config/cortetsu/ui.toml`, compilados por
   `cortetsu theme compile` a `cortetsu/theme/CortetsuDesign*.{js,qml}`. Nunca se
   editan a mano los generados.
-- Primitivos propios en `cortetsu/components/` y `cortetsu/modules/Cortetsu*.qml`;
-  `cortetsu/base/` es código heredado de Caelestia 2.4.0 que se migra y se borra.
+- Primitivos propios en `cortetsu/components/` y `cortetsu/modules/Cortetsu*.qml`.
+  Los archivos aún derivados de Caelestia 2.4.0 llevan cabecera SPDX y figuran
+  en `docs/PROVENANCE.md`.
 - Paneles ocultos sin polling; sin `sh -c` en QML; secretos solo por Secret Service.
 - Las contraseñas (polkit, llavero, GPG, Wi-Fi) nunca pasan por logs ni por
   `qs ipc` en claro.

@@ -189,7 +189,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-dashboard-") as temporary:
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         if (ROOT / name).exists():
             shutil.copytree(ROOT / name, folder / name)
-    shutil.copy(ROOT / "base/services/VPN.qml", folder / "services/VPN.qml")
     # No network in the test: the weather service never gets a reading.
     (folder / "services/Weather.qml").write_text(WEATHER)
     (folder / "shell.qml").write_text(SHELL)

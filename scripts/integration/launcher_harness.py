@@ -86,13 +86,10 @@ def build_vinput(out: Path) -> Path:
 def compose_runtime(destination: Path) -> Path:
     """Same layout build-runtime.sh produces, without its regression suite."""
     src = REPO / "cortetsu"
-    shutil.copytree(src / "base", destination, symlinks=True)
     for name in ("modules", "components", "utils", "services", "theme"):
         shutil.copytree(src / name, destination / name, symlinks=True, dirs_exist_ok=True)
     shutil.copy(src / "shell.qml", destination / "shell.qml")
-    shutil.copytree(src / "assets/branding", destination / "assets/branding", dirs_exist_ok=True)
-    (destination / "base/modules/bar").mkdir(parents=True, exist_ok=True)
-    shutil.copy(src / "base/modules/bar/SystemTrayIdentity.js", destination / "base/modules/bar/SystemTrayIdentity.js")
+    shutil.copytree(src / "assets", destination / "assets", symlinks=True, dirs_exist_ok=True)
     # build-runtime.sh composes with the native platform helper; compose-panels.py
     # left with the native migration (c372e67).
     platform = os.environ.get("CORTETSU_PLATFORM") or str(REPO / "dist/native/cortetsu-platform")

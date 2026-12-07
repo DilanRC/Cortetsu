@@ -204,10 +204,6 @@ def main() -> None:
         folder = Path(temporary)
         for name in ("modules", "components", "services", "theme", "assets", "utils"):
             shutil.copytree(ROOT / name, folder / name)
-        for item in (ROOT / "base/utils").iterdir():
-            target = folder / "utils" / item.name
-            if not target.exists():
-                (shutil.copytree if item.is_dir() else shutil.copy)(item, target)
         (folder / "services/Orbital.qml").write_text(ORBITAL)
         extra = SCRIPTS / "bench-orbital-doubles"
         if extra.is_dir():

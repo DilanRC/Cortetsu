@@ -689,7 +689,6 @@ fn repository_runtime_can_be_composed_sealed_and_detects_drift() {
                 .success()
         );
     };
-    cp(&root.join("cortetsu/base"), &runtime);
     for dir in [
         "modules",
         "components",
@@ -697,16 +696,11 @@ fn repository_runtime_can_be_composed_sealed_and_detects_drift() {
         "services",
         "theme",
         "data",
+        "assets",
     ] {
         cp(&root.join("cortetsu").join(dir), &runtime.join(dir));
     }
     fs::copy(root.join("cortetsu/shell.qml"), runtime.join("shell.qml")).unwrap();
-    fs::create_dir_all(runtime.join("base/modules/bar")).unwrap();
-    fs::copy(
-        root.join("cortetsu/base/modules/bar/SystemTrayIdentity.js"),
-        runtime.join("base/modules/bar/SystemTrayIdentity.js"),
-    )
-    .unwrap();
     for (src, dest) in [
         ("runtime-provenance.json", "provenance.json"),
         ("composition.json", "composition.json"),

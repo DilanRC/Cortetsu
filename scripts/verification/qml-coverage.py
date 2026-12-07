@@ -128,8 +128,6 @@ FAMILIES = {
         surface="Bloqueo", refs=[CA, NE], deficiency="—",
         keep="Rediseñado en la fase 7 (emblema que sigue a PAM). Sin prueba manual inmediata no se toca: un error deja fuera de la sesión",
         deps="Pam.qml", risks="—", qa="Bloqueo y desbloqueo a mano con una TTY abierta"),
-    "base/modules/lock/": dict(
-        surface="Bloqueo (PAM)", refs=[CA], deficiency="—", keep="Ruta de autenticación; intocable sin autorización y prueba manual", deps="PAM", risks="—", qa="—"),
     "modules/polkit/": dict(
         surface="Polkit", refs=[E4], deficiency="—", keep="Corregido en la ola 1 (Bloq Mayús, «Comprobando…»); la lógica de autenticación no se toca",
         deps="PolkitAgent", risks="—", qa="AuthFlow falso"),
@@ -159,8 +157,6 @@ FAMILIES = {
         keep="Primitiva compartida ya conforme a ADR-008; visible en Ajustes → Biblioteca de componentes", deps="CortetsuDesign", risks="—", qa="Galería en los tres temas"),
     "theme/": dict(
         surface="Tokens (generado)", refs=[], deficiency="—", keep="Generado por platform-rs; no se edita a mano", deps="theme compile", risks="—", qa="cortetsu theme check"),
-    "base/": dict(
-        surface="Compatibilidad", refs=[CA], deficiency="—", keep="Archivos de origen Caelestia conservados por contrato", deps="—", risks="—", qa="—"),
     "utils/": dict(
         surface="Utilidades", refs=[], deficiency="—", keep="Rutas e iconos compartidos", deps="—", risks="—", qa="—"),
     "integrations/": dict(
@@ -223,7 +219,7 @@ CHANGES = {
     "modules/launcher/services/Files.qml": "Búsqueda con plocate: espera, reinicio, descarte de respuestas viejas",
     "modules/bar/popouts/CortetsuKeyboardPopup.qml": "Cabecera común con enlace a Teclado",
     "modules/bar/popouts/CortetsuLockStatusPopup.qml": "Lecturas en vez de filas pulsables; cabecera común",
-    "base/modules/bar/popouts/Content.qml": "Pasa popouts a teclado y Bloq Mayús",
+    "modules/bar/popouts/Content.qml": "Pasa popouts a teclado y Bloq Mayús",
     "modules/dashboard/DashLevelMeter.qml": "Medidor de picos por PipeWire",
     "modules/dashboard/DashMediaPlayer.qml": "Medidor; selector de reproductor con botones",
     "modules/overview/Content.qml": "Filtro de ventanas; cabecera muerta retirada",

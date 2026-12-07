@@ -1,6 +1,6 @@
 # Runtime versionado de Cortetsu
 
-Cortetsu nunca escribe `/etc/xdg/quickshell/caelestia`. El constructor toma el baseline vendorizado bajo `cortetsu/base`, ejecuta gates en staging y sólo entonces promueve una generación. `cortetsu/base/PROVENANCE.md` conserva la procedencia y licencia de los archivos aún en migración.
+Cortetsu nunca escribe `/etc/xdg/quickshell/caelestia`. El constructor compone el runtime solo desde `cortetsu/` (módulos, componentes, servicios, utilidades, tema, datos y assets), ejecuta gates en staging y sólo entonces promueve una generación. `docs/PROVENANCE.md` registra la procedencia y licencia de los archivos derivados de terceros.
 
 ```text
 ~/.local/share/cortetsu/builds/<build-id>

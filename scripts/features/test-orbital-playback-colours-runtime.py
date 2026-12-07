@@ -206,10 +206,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-orbital-colours-") as temporar
     folder = Path(temporary)
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         shutil.copytree(ROOT / name, folder / name)
-    for item in (ROOT / "base/utils").iterdir():
-        target = folder / "utils" / item.name
-        if not target.exists():
-            (shutil.copytree if item.is_dir() else shutil.copy)(item, target)
     (folder / "services/Orbital.qml").write_text(ORBITAL)
     (folder / "services/CortetsuColours.qml").write_text(COLOURS)
     (folder / "shell.qml").write_text(SHELL)

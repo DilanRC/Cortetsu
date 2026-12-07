@@ -23,8 +23,8 @@ Una generación de prueba sin promoverla:
 
 - `main` es el estado estable. Commits atómicos; nada de `git push`, fusión o
   despliegue sin autorización expresa de Dilan.
-- No editar `/etc/xdg/quickshell/caelestia` ni la base vendorizada fuera del
-  flujo de staging.
+- No editar `/etc/xdg/quickshell/caelestia` ni una generación construida: se
+  corrige el checkout y se reconstruye.
 - Un cambio de código lleva su prueba de regresión, que falla sin el arreglo,
   registrada en una suite ([TESTING.md](TESTING.md#registro-de-comprobaciones)).
 - Los procesos que inicia el QML se declaran en

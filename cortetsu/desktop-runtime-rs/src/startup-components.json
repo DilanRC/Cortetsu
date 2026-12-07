@@ -172,7 +172,7 @@
   {
     "id": "cortetsu:vpn-status",
     "name": "VPN status probe",
-    "source": "base/services/VPN.qml",
+    "source": "services/VPN.qml",
     "qmlId": "statusProc",
     "startupPhase": "on-demand",
     "condition": "Al consultar el proveedor VPN seleccionado",

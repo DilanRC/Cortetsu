@@ -14,23 +14,17 @@ canonical_command = "cortetsu"
 
 [stack]
 compositor = "Hyprland"
-shell_base = "Caelestia"
 widgets = "Quickshell"
 
-[upstream.caelestia]
-package = "caelestia-shell"
-installed_version = "2.4.0-1"
-tag = "v2.4.0"
-commit = "24aa15eefdb146350d2548c0a015b04eddbd1008"
-package_runtime = "/etc/xdg/quickshell/caelestia"
-role = "temporary-shell-adapter"
+[provenance]
+record = "docs/PROVENANCE.md"
+license = "GPL-3.0-or-later"
 
 [runtime]
 mode = "versioned-user-generations"
 current = "~/.config/quickshell/cortetsu/current"
 previous = "~/.config/quickshell/cortetsu/previous"
 generations = "~/.local/share/cortetsu/builds"
-package_runtime_policy = "read-only"
 
 [dotfiles]
 manifest = "dotfiles/manifest.toml"

@@ -1,0 +1,5 @@
+#%PAM-1.0
+# SPDX-License-Identifier: GPL-3.0-only
+# Derived from Caelestia Shell v2.4.0 (caelestia-dots/shell@24aa15ee); see docs/PROVENANCE.md.
+
+auth    required    pam_howdy.so    max-tries=1

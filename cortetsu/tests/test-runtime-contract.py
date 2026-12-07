@@ -28,7 +28,9 @@ wall_utility = json.loads((repo / "cortetsu/contracts/wall-utility.json").read_t
 
 assert provenance["project"] == "Cortetsu"
 assert provenance["sourceOfTruth"] == "https://github.com/DilanRC/Cortetsu.git"
-assert provenance["baseProvenance"] == "cortetsu/base/PROVENANCE.md"
+assert provenance["provenance"] == "docs/PROVENANCE.md"
+assert (repo / provenance["provenance"]).is_file()
+assert not (repo / "cortetsu/base").exists()
 assert composition["description"].startswith("Single staged Cortetsu")
 assert wall_utility["schema"] == 1
 assert wall_utility["id"] == "wall-utility-bcde"
@@ -36,8 +38,8 @@ assert wall_utility["configSource"] == "dotfiles/home/.config/cortetsu/ui.toml"
 assert wall_utility["runtimePreferences"] == "XDG config file cortetsu/preferences.json"
 
 for marker in (
-    "CORTETSU_DATA_ROOT", "CORTETSU_RUNTIME_ROOT", "SOURCE_BASE",
-    'cp -a "$SOURCE_BASE/." "$STAGING/"', "STAGING=", "atomic_link",
+    "CORTETSU_DATA_ROOT", "CORTETSU_RUNTIME_ROOT",
+    'cp -a "$REPO/cortetsu/assets/." "$STAGING/assets/"', "STAGING=", "atomic_link",
     # Since c372e67 the build gates on Qt Quick suites, not Python source
     # checks; this file runs in CI static validation instead.
     "qmltestrunner", "is_managed_generation",

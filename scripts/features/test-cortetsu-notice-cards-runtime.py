@@ -182,7 +182,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-notice-") as temporary:
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         if (ROOT / name).exists():
             shutil.copytree(ROOT / name, folder / name)
-    shutil.copy(ROOT / "base/services/VPN.qml", folder / "services/VPN.qml")
     (folder / "services/Players.qml").write_text("""pragma Singleton
 import QtQuick
 import Quickshell

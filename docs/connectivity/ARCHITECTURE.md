@@ -1,6 +1,6 @@
 # Cortetsu Connectivity 2.0
 
-La fuente editable es `cortetsu/` en este repositorio. `cortetsu/base/` aporta los componentes heredados; `build-runtime.sh` los copia a una generación y superpone `modules/`, `components/`, `services/` y `utils/`. El compositor migra los paneles. Nunca se corrige una generación sin corregir el checkout.
+La fuente editable es `cortetsu/` en este repositorio. `build-runtime.sh` copia `modules/`, `components/`, `services/`, `utils/` y `assets/` a una generación. El compositor migra los paneles. Nunca se corrige una generación sin corregir el checkout.
 
 ```text
 Antes: barra/BottomHub → CortetsuNetwork → Networking

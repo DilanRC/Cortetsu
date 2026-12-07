@@ -11,6 +11,11 @@ def load(name,path):
     spec=importlib.util.spec_from_file_location(name,path)
     mod=importlib.util.module_from_spec(spec);sys.modules[name]=mod;spec.loader.exec_module(mod);return mod
 
+# The files the former cortetsu/base tree held, at their unchanged runtime paths.
+BOTTOM_FIXTURE=('modules/bar/SystemTrayIdentity.js','modules/bar/popouts/Content.qml','modules/bar/popouts/PopoutState.qml',
+    'modules/bar/popouts/kblayout/KbLayoutModel.qml','modules/lock/Pam.qml','services/VPN.qml','utils/Searcher.qml','utils/Strings.qml',
+    'utils/scripts/fuzzysort.js','utils/scripts/fzf.js','assets/wrap_term_launch.sh','assets/pam.d/fprint','assets/pam.d/howdy','assets/pam.d/passwd')
+
 def native(binary,command,*args,env=None):
     p=subprocess.run([str(binary),command,*map(str,args)],text=True,capture_output=True,env=env)
     assert p.returncode==0,(command,p.stdout,p.stderr)
@@ -46,7 +51,8 @@ def main():
         content.normalize(old);native(binary,'normalize-contentwindow-overview-24',new);compare_tree(old,new)
         content.normalize(old);native(binary,'normalize-contentwindow-overview-24',new);compare_tree(old,new);cases+=2
         old=root/'bottom-old';new=root/'bottom-new'
-        shutil.copytree(REPO/'cortetsu/base',old);shutil.copytree(REPO/'cortetsu/base',new)
+        for rel in BOTTOM_FIXTURE:
+            for p in (old,new):(p/rel).parent.mkdir(parents=True,exist_ok=True);shutil.copy(REPO/'cortetsu'/rel,p/rel)
         for name in ('shell','shortcuts','panels','sidebar','utilities','bar','popout_wrapper','popout_clip','interactions'):getattr(bottom,'migrate_'+name)(old)
         native(binary,'migrate-bottom-hub-from-main',new);compare_tree(old,new);cases+=1
         for rel,fn in check.CHECKS.items():

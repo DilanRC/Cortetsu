@@ -3,7 +3,7 @@
 La auditoría Task 22 que sigue es una instantánea histórica del 2026-09-05,
 no un inventario del código activo. Desde entonces el runtime Python de
 migración se retiró y sus oráculos quedaron bajo
-`tests/reference/python-runtime/`. El staging de Cortetsu copia `base/`,
+`tests/reference/python-runtime/`. El staging de Cortetsu copia
 `modules/`, `components/`, `utils/` y servicios propios; no instala ni ejecuta
 los migradores archivados.
 

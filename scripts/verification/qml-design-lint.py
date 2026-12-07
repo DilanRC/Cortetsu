@@ -333,8 +333,8 @@ def contrast_findings() -> list[Finding]:
 
 def surface_of(path: str) -> str:
     parts = path.split("/")
-    if parts[1] in ("modules", "base") and len(parts) > 3:
-        return "/".join(parts[1:4] if parts[1] == "base" and len(parts) > 4 else parts[1:3])
+    if parts[1] == "modules" and len(parts) > 3:
+        return "/".join(parts[1:3])
     return "/".join(parts[1:2])
 
 

@@ -1,6 +1,6 @@
 [
   "shell.qml",
-  "base/modules/bar/SystemTrayIdentity.js",
+  "modules/bar/SystemTrayIdentity.js",
   "modules/BottomHub.qml",
   "modules/CortetsuBottomHubView.qml",
   "components/ScreenState.qml",

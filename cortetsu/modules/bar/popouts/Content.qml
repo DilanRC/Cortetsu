@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Derived from Caelestia Shell v2.4.0 (caelestia-dots/shell@24aa15ee); see docs/PROVENANCE.md.
+
 pragma ComponentBehavior: Bound
 
 import "./kblayout"
@@ -7,11 +10,11 @@ import Quickshell.Services.SystemTray
 import qs.components
 import qs.modules
 import qs.services
-// The same file BottomHubTray.js imports (the runtime keeps it under base/):
+// The same file BottomHubTray.js imports:
 // one URL is one library, so the Hub's icons and these menus share one
 // `tray-instance-N` registry. By another URL the two counters drifted
 // apart when an app came and went before the first popout opened.
-import "../../../base/modules/bar/SystemTrayIdentity.js" as TrayIdentity
+import "../SystemTrayIdentity.js" as TrayIdentity
 import "../../../modules/WindowPreview.js" as WindowPreview
 
 Item {

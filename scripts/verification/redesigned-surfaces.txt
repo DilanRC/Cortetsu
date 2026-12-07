@@ -9,7 +9,6 @@ cortetsu/modules/CortetsuWorkspaceDots.qml
 cortetsu/modules/CortetsuAppRail.qml
 cortetsu/modules/CortetsuStatusSegment.qml
 cortetsu/modules/bar
-cortetsu/base/modules/bar/popouts/kblayout
 cortetsu/components/CortetsuIconBadge.qml
 # Cortetsu 3.0 fase 4: islands and the Hub's edit mode
 cortetsu/modules/CortetsuIsland.qml

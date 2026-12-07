@@ -294,13 +294,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-islands-") as temporary:
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         if (ROOT / name).exists():
             shutil.copytree(ROOT / name, folder / name)
-    # Connectivity reads the VPN singleton, which only base/ provides; the
-    # preview loads next to the popouts' state, also from base/.
-    shutil.copy(ROOT / "base/services/VPN.qml", folder / "services/VPN.qml")
-    shutil.copy(ROOT / "base/modules/bar/popouts/PopoutState.qml", folder / "modules/bar/popouts/PopoutState.qml")
-    # The tray segment keys its items with the identity base/ provides.
-    (folder / "base/modules/bar").mkdir(parents=True)
-    shutil.copy(ROOT / "base/modules/bar/SystemTrayIdentity.js", folder / "base/modules/bar/SystemTrayIdentity.js")
     (folder / "shell.qml").write_text(SHELL)
     home = folder / "home"
     (home / ".config").mkdir(parents=True)
