@@ -1,223 +1,145 @@
-// SPDX-License-Identifier: GPL-3.0-only
-// Derived from Caelestia Shell v2.4.0 (caelestia-dots/shell@24aa15ee); see docs/PROVENANCE.md.
-
 pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Io
 import qs.modules
+import qs.services
 
-// TODO: handle this better later
-
+// Layouts de teclado de Hyprland para el popout de teclado.
+// Consumidor: CortetsuKeyboardPopup. XKB admite como mucho 4 distribuciones.
 Item {
-    id: model
+    id: root
 
-    property alias visibleModel: visibleModel
+    readonly property alias visibleModel: shown
     property string activeLabel: ""
     property int activeIndex: -1
-    property var _xkbMap: ({})
-    property bool _notifiedLimit: false
 
-    function start() {
-        xkbXmlBase.running = true;
-        getKbLayoutOpt.running = true;
-    }
-
-    function refresh() {
-        _notifiedLimit = false;
-        getKbLayoutOpt.running = true;
-    }
-
-    function switchTo(idx) {
-        switchProc.command = ["hyprctl", "switchxkblayout", "all", String(idx)];
-        switchProc.running = true;
-    }
-
-    function _buildXmlMap(xml) {
-        const map = {};
-
-        const re = /<name>\s*([^<]+?)\s*<\/name>[\s\S]*?<description>\s*([^<]+?)\s*<\/description>/g;
-
-        let m;
-        while ((m = re.exec(xml)) !== null) {
-            const code = (m[1] || "").trim();
-            const desc = (m[2] || "").trim();
-            if (!code || !desc)
-                continue;
-            map[code] = _short(desc);
-        }
-
-        if (Object.keys(map).length === 0)
-            return;
-
-        _xkbMap = map;
-
-        if (layoutsModel.count > 0) {
-            const tmp = [];
-            for (let i = 0; i < layoutsModel.count; i++) {
-                const it = layoutsModel.get(i);
-                tmp.push({
-                    layoutIndex: it.layoutIndex,
-                    token: it.token,
-                    label: _pretty(it.token)
-                });
-            }
-            layoutsModel.clear();
-            tmp.forEach(t => layoutsModel.append(t));
-            fetchActiveLayouts.running = true;
-        }
-    }
-
-    function _short(desc) {
-        const m = desc.match(/^(.*)\((.*)\)$/);
-        if (!m)
-            return desc;
-        const lang = m[1].trim();
-        const region = m[2].trim();
-        const code = (region.split(/[,\s-]/)[0] || region).slice(0, 2).toUpperCase();
-        return `${lang} (${code})`;
-    }
-
-    function _setLayouts(raw) {
-        const parts = raw.split(",").map(s => s.trim()).filter(Boolean);
-        layoutsModel.clear();
-
-        const seen = new Set();
-        let idx = 0;
-
-        for (const p of parts) {
-            if (seen.has(p))
-                continue;
-            seen.add(p);
-            layoutsModel.append({
-                layoutIndex: idx,
-                token: p,
-                label: _pretty(p)
-            });
-            idx++;
-        }
-    }
-
-    function _rebuildVisible() {
-        visibleModel.clear();
-
-        let arr = [];
-        for (let i = 0; i < layoutsModel.count; i++)
-            arr.push(layoutsModel.get(i));
-
-        arr = arr.filter(i => i.layoutIndex !== activeIndex);
-        arr.forEach(i => visibleModel.append(i));
-
-        if (!CortetsuConfig.toastKbLimit)
-            return;
-
-        if (layoutsModel.count > 4) {
-            Toaster.toast(qsTr("Keyboard layout limit"), qsTr("XKB supports only 4 layouts at a time"), "warning");
-        }
-    }
-
-    function _pretty(token) {
-        const code = token.replace(/\(.*\)$/, "").trim();
-        if (_xkbMap[code])
-            return code.toUpperCase() + " - " + _xkbMap[code];
-        return code.toUpperCase() + " - " + code;
-    }
+    // Tokens de layout en el orden de Hyprland y descripciones XKB por codigo.
+    property var tokens: []
+    property var descriptions: ({})
+    property bool limitWarned: false
 
     visible: false
 
-    ListModel {
-        id: visibleModel
+    function start() {
+        rules.path = "/usr/share/X11/xkb/rules/base.xml";
+        configured.running = true;
     }
 
-    ListModel {
-        id: layoutsModel
+    function switchTo(index) {
+        switcher.command = ["hyprctl", "switchxkblayout", "all", String(index)];
+        switcher.running = true;
     }
 
-    Process {
-        id: xkbXmlBase
+    function labelFor(token) {
+        const code = token.replace(/\(.*\)$/, "").trim();
+        return code.toUpperCase() + " - " + (descriptions[code] ?? code);
+    }
 
-        command: ["xmllint", "--xpath", "//layout/configItem[name and description]", "/usr/share/X11/xkb/rules/base.xml"]
-        stdout: StdioCollector {
-            onStreamFinished: model._buildXmlMap(text)
+    // "Spanish (Latin American)" -> "Spanish (LA)"
+    function shortDescription(text) {
+        const m = text.match(/^(.*)\((.*)\)$/);
+        if (!m)
+            return text;
+        const region = m[2].trim();
+        return m[1].trim() + " (" + (region.split(/[,\s-]/)[0] || region).slice(0, 2).toUpperCase() + ")";
+    }
+
+    function parseDescriptions(xml) {
+        const start = xml.indexOf("<layoutList>");
+        const section = (start >= 0 ? xml.slice(start, xml.indexOf("</layoutList>")) : xml).replace(/<!--[\s\S]*?-->/g, "");
+        const item = /<layout>\s*<configItem>\s*<name>\s*([^<]+?)\s*<\/name>(?:\s*<shortDescription>[^<]*<\/shortDescription>)?\s*<description>\s*([^<]+?)\s*<\/description>/g;
+        const found = {};
+        for (let m = item.exec(section); m !== null; m = item.exec(section)) {
+            if (found[m[1]] === undefined)
+                found[m[1]] = shortDescription(m[2]);
         }
-        onRunningChanged: if (!running && (typeof xkbXmlBase.exitCode !== "undefined") && xkbXmlBase.exitCode !== 0) // qmllint disable missing-property
-            xkbXmlEvdev.running = true
+        return found;
     }
 
-    Process {
-        id: xkbXmlEvdev
+    function setTokens(raw) {
+        tokens = String(raw).split(",").map(s => s.trim()).filter(s => s.length > 0);
+    }
 
-        command: ["xmllint", "--xpath", "//layout/configItem[name and description]", "/usr/share/X11/xkb/rules/evdev.xml"]
-        stdout: StdioCollector {
-            onStreamFinished: model._buildXmlMap(text)
+    function keyboardOf(json) {
+        const list = json?.keyboards ?? [];
+        return list.find(k => k.main) ?? list[0] ?? null;
+    }
+
+    function rebuild() {
+        shown.clear();
+        for (let i = 0; i < tokens.length; i++) {
+            if (i !== activeIndex)
+                shown.append({ layoutIndex: i, label: labelFor(tokens[i]) });
+        }
+        activeLabel = activeIndex >= 0 && activeIndex < tokens.length ? labelFor(tokens[activeIndex]) : "";
+        if (tokens.length > 4 && !limitWarned && CortetsuConfig.toastKbLimit) {
+            limitWarned = true;
+            CortetsuToaster.toast(qsTr("Keyboard layout limit"), qsTr("XKB supports only 4 layouts at a time"), "warning");
         }
     }
 
+    ListModel {
+        id: shown
+    }
+
+    FileView {
+        id: rules
+
+        onLoaded: {
+            const found = root.parseDescriptions(text());
+            if (Object.keys(found).length > 0) {
+                root.descriptions = found;
+                root.rebuild();
+            } else if (path.endsWith("base.xml")) {
+                path = "/usr/share/X11/xkb/rules/evdev.xml";
+            }
+        }
+        onLoadFailed: if (path.endsWith("base.xml"))
+            path = "/usr/share/X11/xkb/rules/evdev.xml"
+    }
+
     Process {
-        id: getKbLayoutOpt
+        id: configured
 
         command: ["hyprctl", "-j", "getoption", "input:kb_layout"]
         stdout: StdioCollector {
             onStreamFinished: {
+                let raw = "";
                 try {
-                    const j = JSON.parse(text);
-                    const raw = (j?.str || j?.value || "").toString().trim();
-                    if (raw.length) {
-                        model._setLayouts(raw);
-                        fetchActiveLayouts.running = true;
-                        return;
-                    }
+                    const json = JSON.parse(text);
+                    raw = String(json?.str || json?.value || "").trim();
                 } catch (e) {}
-                fetchLayoutsFromDevices.running = true;
+                if (raw.length > 0)
+                    root.setTokens(raw);
+                devices.running = true;
             }
         }
     }
 
     Process {
-        id: fetchLayoutsFromDevices
+        id: devices
 
         command: ["hyprctl", "-j", "devices"]
         stdout: StdioCollector {
             onStreamFinished: {
+                let index = -1;
                 try {
-                    const dev = JSON.parse(text);
-                    const kb = dev?.keyboards?.find(k => k.main) || dev?.keyboards?.[0];
-                    const raw = (kb?.layout || "").trim();
-                    if (raw.length)
-                        model._setLayouts(raw);
+                    const kb = root.keyboardOf(JSON.parse(text));
+                    if (root.tokens.length === 0 && kb?.layout)
+                        root.setTokens(kb.layout);
+                    index = kb?.active_layout_index ?? -1;
                 } catch (e) {}
-                fetchActiveLayouts.running = true;
+                root.activeIndex = index >= 0 ? index : -1;
+                root.rebuild();
             }
         }
     }
 
     Process {
-        id: fetchActiveLayouts
-
-        command: ["hyprctl", "-j", "devices"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const dev = JSON.parse(text);
-                    const kb = dev?.keyboards?.find(k => k.main) || dev?.keyboards?.[0];
-                    const idx = kb?.active_layout_index ?? -1;
-
-                    model.activeIndex = idx >= 0 ? idx : -1;
-                    model.activeLabel = (idx >= 0 && idx < layoutsModel.count) ? layoutsModel.get(idx).label : "";
-                } catch (e) {
-                    model.activeIndex = -1;
-                    model.activeLabel = "";
-                }
-
-                model._rebuildVisible();
-            }
-        }
-    }
-
-    Process {
-        id: switchProc
+        id: switcher
 
         onRunningChanged: if (!running)
-            fetchActiveLayouts.running = true
+            devices.running = true
     }
 }

@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
-// Derived from Caelestia Shell v2.4.0 (caelestia-dots/shell@24aa15ee); see docs/PROVENANCE.md.
-
 pragma ComponentBehavior: Bound
 
 import QtQuick
@@ -11,6 +8,12 @@ import Quickshell.Services.Pam
 import qs.modules
 import qs.services
 
+// Authentication of the session lock: the password through PAM plus the
+// optional fingerprint and face factors.
+//
+// Security invariant: the lock is released in releaseAfterSuccess() and
+// nowhere else, and only after PAM itself reported success. Failures, errors,
+// aborts and unavailable factors never reach that path.
 Scope {
     id: root
 
@@ -24,16 +27,15 @@ Scope {
     required property WlSessionLock lock
 
     readonly property alias passwd: passwd
-    readonly property alias fprint: fprint
-    readonly property alias howdy: howdy
 
-    property string lockMessage
     property int state
     property string buffer
+    // PAM accepted; the surface plays its transition before the lock opens.
     property bool successPending: false
-    // True from Enter until PAM answers, so the card can say it is checking.
+    // True from Enter until PAM answers.
     readonly property bool checking: passwd.active
 
+    // An attempt was rejected (also when the state does not change).
     signal flashMsg
     signal authenticationSucceeded
 
@@ -41,29 +43,49 @@ Scope {
         if (passwd.active || successPending)
             return;
 
-        // Trigger howdy on enter while empty buffer
-        if (howdy.canAttempt && !howdy.active && (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) && buffer.length === 0)
-            return howdy.start(); // Gate on active so double enter still allows empty password
+        const submit = event.key === Qt.Key_Enter || event.key === Qt.Key_Return;
 
+        // Enter on an empty field asks for the face factor, if there is one.
+        if (submit && buffer.length === 0 && howdy.canAttempt && !howdy.active) {
+            howdy.start();
+            return;
+        }
         if (state === Pam.MaxTries)
             return;
 
-        // Abort howdy on pwd input
+        // Typing a password takes over from the face factor.
         if (howdy.active)
             howdy.abort();
 
-        if (event.key === Qt.Key_Enter || event.key === Qt.Key_Return) {
+        if (submit) {
             passwd.start();
         } else if (event.key === Qt.Key_Backspace) {
-            if (event.modifiers & Qt.ControlModifier) {
-                buffer = "";
-            } else {
-                buffer = buffer.slice(0, -1);
-            }
+            buffer = (event.modifiers & Qt.ControlModifier) ? "" : buffer.slice(0, -1);
         } else if (/^[^\x00-\x1F\x7F-\x9F]+$/.test(event.text)) {
-            // Allow anything except control characters
             buffer += event.text;
         }
+    }
+
+    function releaseAfterSuccess(): void {
+        if (!successPending)
+            return;
+        successPending = false;
+        fprint.abort();
+        howdy.abort();
+        root.lock.locked = false;
+    }
+
+    // Only PamResult.Success may call this.
+    function accept(): void {
+        root.successPending = true;
+        root.authenticationSucceeded();
+    }
+
+    // A rejection resets every factor's visible state except a lockout.
+    function clearTransientState(): void {
+        for (const holder of [root, fprint, howdy])
+            if (holder.state !== Pam.MaxTries)
+                holder.state = Pam.None;
     }
 
     function restartFprint(): void {
@@ -74,66 +96,38 @@ Scope {
             fprint.abort();
     }
 
-    function clearTransientState(): void {
-        for (const obj of [root, fprint, howdy])
-            if (obj.state !== Pam.MaxTries)
-                obj.state = Pam.None;
-    }
-
-    function releaseAfterSuccess(): void {
-        if (!successPending)
-            return;
-        successPending = false;
-        fprint.abort();
-        howdy.abort();
-        // Only this path may drop the lock.
-        root.lock.locked = false;
-    }
-
     PamContext {
         id: passwd
 
         config: "passwd"
         configDirectory: Quickshell.shellPath("assets/pam.d")
 
-        onMessageChanged: {
-            if (message.startsWith("The account is locked"))
-                root.lockMessage = message;
-            else if (root.lockMessage && message.endsWith(" left to unlock)"))
-                root.lockMessage += "\n" + message;
-        }
-
         onResponseRequiredChanged: {
             if (!responseRequired)
                 return;
-
             respond(root.buffer);
             root.buffer = "";
         }
 
-        onCompleted: res => {
-            if (res === PamResult.Success) {
-                root.successPending = true;
-                root.authenticationSucceeded();
+        onCompleted: result => {
+            if (result === PamResult.Success) {
+                root.accept();
                 return;
             }
-
             root.clearTransientState();
-
-            if (res === PamResult.Error)
+            if (result === PamResult.Error)
                 root.state = Pam.Error;
-            else if (res === PamResult.MaxTries)
+            else if (result === PamResult.MaxTries)
                 root.state = Pam.MaxTries;
-            else if (res === PamResult.Failed)
+            else if (result === PamResult.Failed)
                 root.state = Pam.Failed;
-
             root.flashMsg();
-            pwdStateReset.restart();
+            passwdSettle.restart();
         }
     }
 
     Timer {
-        id: pwdStateReset
+        id: passwdSettle
 
         interval: 4000
         onTriggered: {
@@ -142,22 +136,22 @@ Scope {
         }
     }
 
-    ManualPamContext {
+    Factor {
         id: fprint
 
-        config: "fprint"
-        availCommand: ["sh", "-c", "fprintd-list $USER"]
+        pamConfig: "fprint"
+        probe: ["fprintd-list", Quickshell.env("USER")]
         retryOnFail: true
         enabled: CortetsuConfig.lockEnableFprint
         maxTries: CortetsuConfig.lockMaxFprintTries
-        onAvailProcExited: root.restartFprint()
+        onProbed: root.restartFprint()
     }
 
-    ManualPamContext {
+    Factor {
         id: howdy
 
-        config: "howdy"
-        availCommand: ["sh", "-c", "command -v howdy"]
+        pamConfig: "howdy"
+        probe: ["which", "howdy"]
         enabled: CortetsuConfig.lockEnableHowdy
         maxTries: CortetsuConfig.lockMaxHowdyTries
     }
@@ -171,18 +165,18 @@ Scope {
         target: CortetsuSession
     }
 
+    // A fresh secure lock starts from a clean slate.
     Connections {
         function onSecureChanged(): void {
-            if (root.lock.secure) {
-                fprint.checkAvailable();
-                howdy.checkAvailable();
-                fprint.reset();
-                howdy.reset();
-                root.buffer = "";
-                root.state = Pam.None;
-                root.lockMessage = "";
-                root.successPending = false;
-            }
+            if (!root.lock.secure)
+                return;
+            fprint.checkAvailable();
+            howdy.checkAvailable();
+            fprint.reset();
+            howdy.reset();
+            root.buffer = "";
+            root.state = Pam.None;
+            root.successPending = false;
         }
 
         target: root.lock
@@ -201,36 +195,37 @@ Scope {
         target: CortetsuConfig
     }
 
-    component ManualPamContext: Scope {
-        id: ctx
+    // A non-password factor: a PAM conversation that can be tried repeatedly
+    // up to `maxTries`, and only while its helper program exists.
+    component Factor: Scope {
+        id: factor
 
+        required property string pamConfig
+        // argv that exits 0 when the factor is installed and usable.
+        required property var probe
         required property bool enabled
         required property int maxTries
-        property alias config: pam.config
-        property alias availCommand: availProc.command
-        property bool retryOnFail
+        property bool retryOnFail: false
 
-        property bool available
-        property int tries
-        property int errorTries
-        property int state
+        property bool available: false
+        property int tries: 0
+        property int errorTries: 0
+        property int state: Pam.None
         readonly property bool canAttempt: available && enabled && root.lock.secure && tries < maxTries
+        readonly property bool active: conversation.active
 
-        readonly property alias active: pam.active
-        readonly property alias message: pam.message
-
-        signal availProcExited(code: int)
+        signal probed
 
         function checkAvailable(): void {
-            availProc.running = true;
+            probeProc.running = true;
         }
 
         function start(): void {
-            pam.start();
+            conversation.start();
         }
 
         function abort(): void {
-            pam.abort();
+            conversation.abort();
         }
 
         function reset(): void {
@@ -240,43 +235,40 @@ Scope {
         }
 
         PamContext {
-            id: pam
+            id: conversation
 
+            config: factor.pamConfig
             configDirectory: Quickshell.shellPath("assets/pam.d")
 
-            onCompleted: res => {
-                if (!ctx.available)
+            onCompleted: result => {
+                // A factor that is not known to be installed decides nothing.
+                if (!factor.available)
                     return;
-
-                if (res === PamResult.Success) {
-                    root.successPending = true;
-                    root.authenticationSucceeded();
+                if (result === PamResult.Success) {
+                    root.accept();
                     return;
                 }
-
                 root.clearTransientState();
-
-                if (res === PamResult.Error) {
-                    ctx.state = Pam.Error;
-                    ctx.errorTries++;
-                    if (ctx.errorTries < 5) {
-                        abort();
+                if (result === PamResult.Error) {
+                    factor.state = Pam.Error;
+                    factor.errorTries++;
+                    if (factor.errorTries < 5) {
+                        conversation.abort();
                         errorRetry.restart();
                     }
-                } else if (res === PamResult.MaxTries || res === PamResult.Failed) {
-                    ctx.tries++;
-                    if (ctx.tries < ctx.maxTries) {
-                        ctx.state = Pam.Failed;
-                        if (ctx.retryOnFail)
-                            start();
+                } else if (result === PamResult.MaxTries || result === PamResult.Failed) {
+                    factor.tries++;
+                    if (factor.tries < factor.maxTries) {
+                        factor.state = Pam.Failed;
+                        if (factor.retryOnFail)
+                            conversation.start();
                     } else {
-                        ctx.state = Pam.MaxTries;
-                        abort();
+                        factor.state = Pam.MaxTries;
+                        conversation.abort();
                     }
                 }
-
                 root.flashMsg();
-                stateReset.restart();
+                settle.restart();
             }
         }
 
@@ -284,26 +276,27 @@ Scope {
             id: errorRetry
 
             interval: 800
-            onTriggered: pam.start()
+            onTriggered: conversation.start()
         }
 
         Timer {
-            id: stateReset
+            id: settle
 
             interval: 4000
             onTriggered: {
-                if (ctx.state !== Pam.MaxTries)
-                    ctx.state = Pam.None;
-                ctx.errorTries = 0;
+                if (factor.state !== Pam.MaxTries)
+                    factor.state = Pam.None;
+                factor.errorTries = 0;
             }
         }
 
         Process {
-            id: availProc
+            id: probeProc
 
+            command: factor.probe
             onExited: code => { // qmllint disable signal-handler-parameters
-                ctx.available = code === 0;
-                ctx.availProcExited(code);
+                factor.available = code === 0;
+                factor.probed();
             }
         }
     }

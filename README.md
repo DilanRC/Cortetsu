@@ -37,7 +37,7 @@ Una plataforma de dotfiles que construye el escritorio como un sistema versionad
 - Rust para CLI, estado, helpers y recuperación; Go para coordinación y políticas;
 - PipeWire/WirePlumber, NetworkManager, UPower y systemd --user para integración del sistema.
 
-Cortetsu se distribuye bajo GPL-3.0-or-later. Unos pocos archivos derivan de Caelestia Shell `v2.4.0` y conservan su licencia GPL-3.0-only con cabecera SPDX; la lista exacta y las bibliotecas de terceros están en [docs/PROVENANCE.md](docs/PROVENANCE.md). El shell no depende de ningún paquete de Caelestia: el constructor compone el runtime solo desde este repositorio.
+Cortetsu se distribuye bajo GPL-3.0-or-later. Las bibliotecas de terceros y la procedencia histórica están en [docs/PROVENANCE.md](docs/PROVENANCE.md). El runtime se compone solo desde este repositorio.
 
 ## Superficies
 

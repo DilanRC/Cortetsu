@@ -1,29 +1,24 @@
-// SPDX-License-Identifier: GPL-3.0-only
-// Derived from Caelestia Shell v2.4.0 (caelestia-dots/shell@24aa15ee); see docs/PROVENANCE.md.
-
 pragma Singleton
 
 import Quickshell
 
+// Matches an id against a user list of patterns. An entry written as
+// ^…$ is a regular expression; anything else must equal the id exactly.
 Singleton {
-    property var _regexCache: ({})
+    property var _compiled: ({})
+
+    function _pattern(entry: string): var {
+        if (entry.length < 2 || entry[0] !== "^" || entry[entry.length - 1] !== "$")
+            return null;
+        if (!(entry in _compiled))
+            _compiled[entry] = new RegExp(entry);
+        return _compiled[entry];
+    }
 
     function testRegexList(filterList: list<string>, target: string): bool {
-        const regexChecker = /^\^.*\$$/;
-        for (const filter of filterList) {
-            if (regexChecker.test(filter)) {
-                let re = _regexCache[filter];
-                if (!re) {
-                    re = new RegExp(filter);
-                    _regexCache[filter] = re;
-                }
-                if (re.test(target))
-                    return true;
-            } else {
-                if (filter === target)
-                    return true;
-            }
-        }
-        return false;
+        return filterList.some(entry => {
+            const re = _pattern(entry);
+            return re ? re.test(target) : entry === target;
+        });
     }
 }

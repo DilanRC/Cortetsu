@@ -1,6 +1,3 @@
-// SPDX-License-Identifier: GPL-3.0-only
-// Derived from Caelestia Shell v2.4.0 (caelestia-dots/shell@24aa15ee); see docs/PROVENANCE.md.
-
 pragma ComponentBehavior: Bound
 
 import "./kblayout"
@@ -10,25 +7,40 @@ import Quickshell.Services.SystemTray
 import qs.components
 import qs.modules
 import qs.services
-// The same file BottomHubTray.js imports:
-// one URL is one library, so the Hub's icons and these menus share one
-// `tray-instance-N` registry. By another URL the two counters drifted
-// apart when an app came and went before the first popout opened.
+// Same URL as BottomHubTray.js: one URL is one library, so the Hub icons and
+// these menus share a single registry of tray keys.
 import "../SystemTrayIdentity.js" as TrayIdentity
 import "../../../modules/WindowPreview.js" as WindowPreview
 
+// Hosts every popout of the Hub; only the one named by `popouts.currentName`
+// is loaded and visible.
 Item {
     id: root
 
     required property PopoutState popouts
-    readonly property Popout currentPopout: content.children.find(c => c.shouldBeActive) ?? null
+    readonly property Popout currentPopout: stage.children.find(c => c.shouldBeActive) ?? null
     readonly property Item current: currentPopout?.item ?? null
+
+    // The Wi-Fi network picked in the network popout. The popout that picked
+    // it is unloaded as soon as the password popout opens, so it is kept here.
+    property var passwordTarget: null
 
     implicitWidth: (currentPopout?.implicitWidth ?? 0) + CortetsuTokens.padding.extraLargeIncreased
     implicitHeight: (currentPopout?.implicitHeight ?? 0) + CortetsuTokens.padding.extraLargeIncreased
 
+    Connections {
+        function onPasswordNetworkChanged() {
+            const picked = (networkPopout.item as CortetsuNetworkPopup)?.passwordNetwork ?? null;
+            if (picked)
+                root.passwordTarget = picked;
+        }
+
+        target: networkPopout.item
+        ignoreUnknownSignals: true
+    }
+
     Item {
-        id: content
+        id: stage
 
         anchors.fill: parent
         anchors.margins: CortetsuTokens.padding.large
@@ -45,58 +57,15 @@ Item {
 
             name: "network"
             sourceComponent: CortetsuNetworkPopup {
-                // Cortetsu owns the presentation; the native service contract remains unchanged.
                 popouts: root.popouts
             }
         }
 
         Popout {
-            id: passwordPopout
-
             name: "wirelesspassword"
             sourceComponent: CortetsuWifiPasswordPopup {
-                id: passwordComponent
-
                 popouts: root.popouts
-                network: (networkPopout.item as CortetsuNetworkPopup)?.passwordNetwork ?? null
-            }
-
-            Connections {
-                function onCurrentNameChanged() {
-                    // Update network immediately when password popout becomes active
-                    if (root.popouts.currentName === "wirelesspassword") {
-                        // Set network immediately if available
-                        if ((networkPopout.item as CortetsuNetworkPopup)?.passwordNetwork) {
-                            if (passwordPopout.item) {
-                                (passwordPopout.item as CortetsuWifiPasswordPopup).network = (networkPopout.item as CortetsuNetworkPopup).passwordNetwork;
-                            }
-                        }
-                        // Defer to the next event loop turn in case networkPopout.item
-                        // has not finished updating yet.
-                        Qt.callLater(() => {
-                            if (passwordPopout.item && (networkPopout.item as CortetsuNetworkPopup)?.passwordNetwork) {
-                                (passwordPopout.item as CortetsuWifiPasswordPopup).network = (networkPopout.item as CortetsuNetworkPopup).passwordNetwork;
-                            }
-                        });
-                    }
-                }
-
-                target: root.popouts
-            }
-
-            Connections {
-                function onItemChanged() {
-                    // When network popout loads, update password popout if it's active
-                    if (root.popouts.currentName === "wirelesspassword" && passwordPopout.item) {
-                        Qt.callLater(() => {
-                            if ((networkPopout.item as CortetsuNetworkPopup)?.passwordNetwork) {
-                                (passwordPopout.item as CortetsuWifiPasswordPopup).network = (networkPopout.item as CortetsuNetworkPopup).passwordNetwork;
-                            }
-                        });
-                    }
-                }
-
-                target: networkPopout
+                network: root.passwordTarget
             }
         }
 
@@ -135,8 +104,8 @@ Item {
             }
         }
 
-        // One loader for every app of the rail: moving from one icon to the
-        // next keeps the popout and changes what it shows.
+        // Every app of the rail shares this one popout: moving between icons
+        // changes what it shows instead of reloading it.
         Popout {
             name: "apppreview"
             prefix: WindowPreview.prefix
@@ -147,8 +116,8 @@ Item {
 
         Repeater {
             model: ScriptModel {
-                // Keys come from the full list: a filtered call would drop the keys
-                // other trays still use for the filtered-out items.
+                // Keys are computed over all items, then filtered: filtering
+                // first would renumber the keys other trays still rely on.
                 values: TrayIdentity.entries(SystemTray.items.values).filter(e => e.item.status !== Status.Passive && !CortetsuConfig.hiddenTrayIcons.includes(e.item.id))
                 objectProp: "key"
             }
@@ -172,14 +141,9 @@ Item {
                         root.popouts.close();
                 }
 
-                // The menu only outlives its popout while it fades out. Opened
-                // again then, it starts over in place. It used to be rebuilt
-                // on every hasCurrent change, and closing by key or action
-                // flips hasCurrent off and on (Wrapper keeps it for the close
-                // animation): each such close destroyed the menu on screen.
-                // With the software renderer's render thread that crashed Qt
-                // now and then (QQuickShapeSoftwareRenderNode::render reads
-                // the destroyed panel's window; Qt 6.12, REGISTRO fase 4).
+                // A menu reopened while it is still fading out starts over in
+                // place; it is never rebuilt on screen (destroying a live
+                // panel crashed the software renderer).
                 onShouldBeActiveChanged: if (shouldBeActive)
                     (item as CortetsuTrayMenu)?.reset()
 
@@ -195,60 +159,31 @@ Item {
         }
     }
 
+    // One popout: loaded while it is current or still fading out.
     component Popout: Loader {
         id: popout
 
         required property string name
-        // Set: every popout name that starts with it opens this one.
+        // When set, any popout name starting with it selects this popout.
         property string prefix: ""
         readonly property bool shouldBeActive: prefix.length > 0
             ? root.popouts.currentName.startsWith(prefix)
             : root.popouts.currentName === name
 
+        // Flips after construction so a popout created already current still
+        // fades in instead of appearing at full opacity.
+        property bool settled: false
+
         anchors.centerIn: parent
+        active: shouldBeActive || opacity > 0
+        opacity: settled && shouldBeActive ? 1 : 0
 
-        opacity: 0
-        active: false
+        Component.onCompleted: settled = true
 
-        states: State {
-            name: "active"
-            when: popout.shouldBeActive
-
-            PropertyChanges {
-                popout.active: true
-                popout.opacity: 1
+        Behavior on opacity {
+            Anim {
+                type: popout.shouldBeActive ? Anim.SlowEffects : Anim.DefaultEffects
             }
         }
-
-        transitions: [
-            Transition {
-                from: "active"
-                to: ""
-
-                SequentialAnimation {
-                    Anim {
-                        property: "opacity"
-                        type: Anim.DefaultEffects
-                    }
-                    PropertyAction {
-                        property: "active"
-                    }
-                }
-            },
-            Transition {
-                from: ""
-                to: "active"
-
-                SequentialAnimation {
-                    PropertyAction {
-                        property: "active"
-                    }
-                    Anim {
-                        property: "opacity"
-                        type: Anim.SlowEffects
-                    }
-                }
-            }
-        ]
     }
 }

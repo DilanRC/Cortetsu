@@ -1,31 +1,27 @@
-// SPDX-License-Identifier: GPL-3.0-only
-// Derived from Caelestia Shell v2.4.0 (caelestia-dots/shell@24aa15ee); see docs/PROVENANCE.md.
-
 import "scripts/fzf.js" as Fzf
 import "scripts/fuzzysort.js" as Fuzzy
 import QtQuick
 import Quickshell
 
+// Base for the launcher's searchable catalogues. Two engines: fzf over one
+// field (`key`, or `selector`), or fuzzysort over several weighted fields.
+// Subclasses may rewrite the query in transformSearch (e.g. drop a prefix).
 Singleton {
+    id: searcher
+
     required property list<QtObject> list
     property string key: "name"
     property bool useFuzzy: false
     property var extraOpts: ({})
-
-    // Extra stuff for fuzzy
     property list<string> keys: [key]
     property list<real> weights: [1]
 
-    readonly property var fzf: useFuzzy ? [] : new Fzf.Finder(list, Object.assign({
-        selector
-    }, extraOpts))
-    readonly property list<var> fuzzyPrepped: useFuzzy ? list.map(e => {
-        const obj = {
-            _item: e
-        };
-        for (const k of keys)
-            obj[k] = Fuzzy.prepare(e[k]);
-        return obj;
+    readonly property var _fzfIndex: useFuzzy ? null
+        : new Fzf.Finder(list, Object.assign({ selector: item => searcher.selector(item) }, extraOpts))
+    readonly property list<var> _fuzzyIndex: useFuzzy ? list.map(item => {
+        const entry = { _item: item };
+        keys.forEach(field => entry[field] = Fuzzy.prepare(item[field]));
+        return entry;
     }) : []
 
     function transformSearch(search: string): string {
@@ -33,26 +29,30 @@ Singleton {
     }
 
     function selector(item: var): string {
-        // Only for fzf
         return item[key];
     }
 
-    function query(search: string): var {
-        search = transformSearch(search.trim().replace(/\s+/g, " "));
-        if (!search)
-            return [...list];
+    function _weighted(result: var): real {
+        let total = 0;
+        for (let i = 0; i < weights.length; i++)
+            total += result[i].score * weights[i];
+        return total;
+    }
 
-        if (useFuzzy)
-            return Fuzzy.go(search, fuzzyPrepped, Object.assign({
-                all: true,
-                keys,
-                scoreFn: r => weights.reduce((a, w, i) => a + r[i].score * w, 0)
-            }, extraOpts)).map(r => r.obj._item);
-
-        return fzf.find(search).sort((a, b) => {
-            if (a.score === b.score)
-                return selector(a.item).trim().length - selector(b.item).trim().length;
+    function _byScoreThenLength(a: var, b: var): int {
+        if (a.score !== b.score)
             return b.score - a.score;
-        }).map(r => r.item);
+        return selector(a.item).trim().length - selector(b.item).trim().length;
+    }
+
+    function query(search: string): var {
+        const text = transformSearch(search.trim().replace(/\s+/g, " "));
+        if (text === "")
+            return list.slice();
+        if (useFuzzy) {
+            const opts = Object.assign({ all: true, keys: keys, scoreFn: r => _weighted(r) }, extraOpts);
+            return Fuzzy.go(text, _fuzzyIndex, opts).map(r => r.obj._item);
+        }
+        return _fzfIndex.find(text).sort(_byScoreThenLength).map(r => r.item);
     }
 }

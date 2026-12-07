@@ -28,8 +28,6 @@ Singleton {
             ? absolutePath(CortetsuConfig.screenRecordSavePath)
             : `${videos}/Recordings`)
     readonly property string libdir: `${data}/lib`
-    readonly property string noNotifsPic: Quickshell.shellPath("assets/dino.png")
-    readonly property string lockNoNotifsPic: noNotifsPic
 
     function userDirectory(name: string): string {
         switch (name) {

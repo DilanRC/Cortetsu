@@ -27,7 +27,7 @@ Cortetsu 4.0 convierte el escritorio en un sistema que **explica y arbitra** su 
 
 ## Política de licencias (ADR-L1, decidida el 2026-12-06)
 
-**Decisión:** el repositorio se licencia como **GPL-3.0-or-later** (`LICENSE` en la raíz). Encaja con los archivos derivados de Caelestia Shell, que conservan su licencia GPL-3.0-only y su atribución (la base vendorizada `cortetsu/base` se retiró el 2026-12-06). `docs/PROVENANCE.md` sigue exigiendo registrar cada incorporación. La matriz contiene 62 filas GPL/AGPL de 19 plugins, 1.201 MIT, 6 CC0 y 3 MIT AND Apache-2.0.
+**Decisión:** el repositorio se licencia como **GPL-3.0-or-later** (`LICENSE` en la raíz). `docs/PROVENANCE.md` sigue exigiendo registrar cada incorporación. La matriz contiene 62 filas GPL/AGPL de 19 plugins, 1.201 MIT, 6 CC0 y 3 MIT AND Apache-2.0.
 
 | Licencia de origen | Regla | Filas |
 |---|---|---:|
@@ -151,11 +151,11 @@ migrar(recurso, bytes, destino):
 
 Los diagramas, wireframes y el manifiesto siguen en el ZIP original de Drive y no se copiaron a esta carpeta. Los enlaces relativos funcionan dentro del ZIP.
 
-- Arquitectura de responsabilidades. [Mermaid](Cortetsu-4.0-diagrama-arquitectura.mmd) · [SVG](Cortetsu-4.0-diagrama-arquitectura.svg) · [PNG](Cortetsu-4.0-diagrama-arquitectura.png)
-- Migración, promoción y recuperación. [Mermaid](Cortetsu-4.0-diagrama-migracion.mmd) · [SVG](Cortetsu-4.0-diagrama-migracion.svg) · [PNG](Cortetsu-4.0-diagrama-migracion.png)
-- Pantallas, preview y cuenta atrás. [SVG](Cortetsu-4.0-wireframe-pantallas.svg) · [PNG](Cortetsu-4.0-wireframe-pantallas.png)
-- Energía, estado efectivo y simulación. [SVG](Cortetsu-4.0-wireframe-energia.svg) · [PNG](Cortetsu-4.0-wireframe-energia.png)
-- [Matriz CSV r1](Cortetsu-4.0-matriz-Noctalia-r1.csv) (original en el ZIP) · [Manifiesto SHA-256](Cortetsu-4.0-SHA256SUMS.txt)
+- Arquitectura de responsabilidades. Mermaid (`Cortetsu-4.0-diagrama-arquitectura.mmd`) · SVG (`Cortetsu-4.0-diagrama-arquitectura.svg`) · PNG (`Cortetsu-4.0-diagrama-arquitectura.png`)
+- Migración, promoción y recuperación. Mermaid (`Cortetsu-4.0-diagrama-migracion.mmd`) · SVG (`Cortetsu-4.0-diagrama-migracion.svg`) · PNG (`Cortetsu-4.0-diagrama-migracion.png`)
+- Pantallas, preview y cuenta atrás. SVG (`Cortetsu-4.0-wireframe-pantallas.svg`) · PNG (`Cortetsu-4.0-wireframe-pantallas.png`)
+- Energía, estado efectivo y simulación. SVG (`Cortetsu-4.0-wireframe-energia.svg`) · PNG (`Cortetsu-4.0-wireframe-energia.png`)
+- [Matriz CSV r1](Cortetsu-4.0-matriz-Noctalia-r1.csv) (original en el ZIP) · Manifiesto SHA-256 (`Cortetsu-4.0-SHA256SUMS.txt`)
 
 Los wireframes interpretan los roles visuales sumi, tetsu, ai, shu y washi. Las muestras de color son conceptuales. La implementación debe consumir los tokens vigentes y validar contraste, lector de pantalla, tamaños, foco y movimiento reducido.
 

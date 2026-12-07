@@ -1,16 +1,14 @@
-// SPDX-License-Identifier: GPL-3.0-only
-// Derived from Caelestia Shell v2.4.0 (caelestia-dots/shell@24aa15ee); see docs/PROVENANCE.md.
-
 import QtQuick
 
+// Shared state of one monitor's Hub popouts: which one is open, on which
+// screen, and whether the Hub is holding the keyboard for it.
 QtObject {
     property string currentName
     property bool hasCurrent
-    // The monitor these popouts belong to, for content that reads that
-    // monitor's Hub (the App Rail's window preview).
+    // Monitor whose Hub owns these popouts; the App Rail preview reads it.
     property var screen: null
-    // The Hub holds the keyboard for this popout (Wrapper.keyboardHeld): the
-    // keys typed on its icon drive it, so it shows where they act.
+    // True while keys typed on the popout's Hub icon drive the popout
+    // (Wrapper.keyboardHeld), so the popout can show where they land.
     property bool keyboardHeld: false
 
     signal detachRequested(mode: string)

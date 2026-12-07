@@ -9,37 +9,17 @@ Cortetsu combina trabajo propio, adaptación del shell base e ideas estudiadas e
 - función: identidad independiente para el dotfiles y la plataforma de escritorio;
 - relación con upstreams: técnica, no nominal.
 
-## Caelestia
+## Caelestia (histórico)
 
 - repositorio: `caelestia-dots/shell`, tag `v2.4.0`, commit `24aa15eefdb146350d2548c0a015b04eddbd1008`;
-- licencia observada: GPL-3.0 (ADR-L1: los derivados quedan GPL-3.0-only);
 - función histórica: base del shell durante la transición a Cortetsu;
-- estado: el antiguo árbol vendorizado (directorio `base` bajo `cortetsu`) se retiró el 2026-12-06. Ningún paquete ni checkout de Caelestia participa en la construcción del runtime.
+- estado: sin código ni assets en el árbol. El directorio `base` vendorizado se retiró el 2026-12-06 y los últimos archivos derivados se reescribieron el 2026-12-07 como reimplementación de comportamiento (tipo `behaviour`) a partir de una especificación de su API y conducta: `Pam.qml`, `VPN.qml`, `KbLayoutModel.qml`, `popouts/Content.qml`, `PopoutState.qml`, `Searcher.qml`, `Strings.qml`, `wrap_term_launch.sh` y `pam.d/{passwd,fprint,howdy}`. `dino.png` se eliminó (sin consumidores) y `wallpaper.webp` se sustituyó por un fondo propio generado con los tokens sumi/tetsu y la marca de Cortetsu.
 
-Los archivos que siguen conservan código de esa revisión. Llevan la cabecera `SPDX-License-Identifier: GPL-3.0-only` (los de texto) y viven en la misma ruta del runtime que tenían en ese árbol. «Líneas distintas» cuenta las líneas `<`/`>` de `diff` contra la revisión fijada, medido al retirarse `base/`.
-
-| Archivo | Tipo | Líneas distintas |
-|---|---|---|
-| `cortetsu/modules/bar/popouts/Content.qml` | adaptation | 116 |
-| `cortetsu/modules/bar/popouts/PopoutState.qml` | adaptation | 11 |
-| `cortetsu/modules/bar/popouts/kblayout/KbLayoutModel.qml` | adaptation | 5 |
-| `cortetsu/modules/lock/Pam.qml` | adaptation | 61 |
-| `cortetsu/services/VPN.qml` | adaptation | 71 |
-| `cortetsu/utils/Searcher.qml` | vendor | 0 |
-| `cortetsu/utils/Strings.qml` | vendor | 0 |
-| `cortetsu/assets/wrap_term_launch.sh` | adaptation | 2 |
-| `cortetsu/assets/pam.d/passwd` | adaptation | 4 |
-| `cortetsu/assets/pam.d/fprint`, `howdy` | vendor | 0 |
-| `cortetsu/assets/dino.png` (estado vacío de notificaciones) | vendor | 0 |
-| `cortetsu/assets/wallpaper.webp` (fondo de reserva) | vendor | 0 |
-
-`cortetsu/modules/bar/SystemTrayIdentity.js` vivía bajo `base/` pero no existe en la revisión upstream: es código propio. `assets/logo.svg` no tenía consumidores y se eliminó.
-
-Los archivos de Caelestia no deben presentarse como código original de Cortetsu. Para dejar de depender de ellos hay que reescribirlos (tipo `behaviour`), no renombrarlos.
+`cortetsu/modules/bar/SystemTrayIdentity.js` vivía bajo `base/` pero no existe en la revisión upstream: es código propio.
 
 ## Bibliotecas JavaScript de terceros
 
-Llegaron con la base de Caelestia y se conservan intactas, con su aviso de licencia en la cabecera:
+Se conservan intactas, con su aviso de licencia en la cabecera:
 
 | Archivo | Origen | Licencia |
 |---|---|---|

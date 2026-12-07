@@ -141,10 +141,6 @@ SettingsPage {
                     detail: qsTr("El compositor Wayland")
                 }
                 SettingValueRow {
-                    title: "Caelestia Shell"
-                    detail: qsTr("Origen de PAM del bloqueo, VPN, búsqueda y popouts de la barra (v2.4.0, GPL-3.0)")
-                }
-                SettingValueRow {
                     title: "fzf-for-js y fuzzysort"
                     detail: qsTr("Búsqueda difusa del lanzador (BSD-3-Clause y MIT)")
                 }
