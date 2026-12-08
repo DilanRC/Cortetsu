@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Latest Arch Linux news (INT-DEV-04), marking those published after the last
+# full system upgrade recorded in pacman.log: the ones to read before the next
+# `pacman -Syu` (manual interventions are announced there). JSON:
+#
+#   {"news":[{"title":…,"link":…,"date":"2026-10-21T19:29:36Z","unread":true}],
+#    "lastUpgrade":"2026-12-03T21:58:13-0600","error":""}
+#
+# "lastUpgrade" is "" when pacman.log is unreadable or has no full upgrade;
+# then "unread" is false everywhere and the caller must say it cannot tell.
+# A cancelled upgrade also logs the start line (documented limit). Links
+# outside https://archlinux.org/ are dropped to "": the caller opens them.
+#
+# One HTTPS request per run, only on request and only while enabled.
+#
+#   cortetsu-arch-news [--source FEED.xml] [--log pacman.log]   (tests)
+set -u
+trap 'kill $(jobs -p) 2>/dev/null; exit 143' TERM
+fail() { jq -cn --arg e "$1" '{news: [], lastUpgrade: "", error: $e}'; exit 0; }
+command -v jq >/dev/null || { printf '{"news":[],"lastUpgrade":"","error":"Falta jq"}\n'; exit 0; }
+command -v xmllint >/dev/null || fail "Falta xmllint (paquete libxml2)"
+source="" log=/var/log/pacman.log
+while (($#)); do case $1 in --source) source=${2:-}; shift 2;; --log) log=${2:-}; shift 2;; *) shift;; esac; done
+
+feed=$(mktemp); trap 'rm -f "$feed"' EXIT
+if [[ -n $source ]]; then cp -- "$source" "$feed" 2>/dev/null || fail "No se pudo leer el feed de prueba"
+else
+    curl -fsSL --proto '=https' --proto-redir '=https' --compressed \
+        --max-time 30 --max-filesize 5000000 -o "$feed" https://archlinux.org/feeds/news/ &
+    wait $! || fail "No se pudieron descargar las noticias de Arch"
+fi
+count=$(xmllint --nonet --xpath 'count(/rss/channel/item)' "$feed" 2>/dev/null) || fail "El feed de noticias no es válido"
+[[ $count =~ ^[0-9]+$ && $count -gt 0 ]] || fail "El feed de noticias no es válido"
+
+# Last "starting full system upgrade"; empty when unknown (then nothing is unread).
+last=$(grep -a 'starting full system upgrade' "$log" 2>/dev/null | tail -n 1 | sed -n 's/^\[\([^]]*\)\].*/\1/p')
+last_epoch=0
+if [[ -n $last ]]; then last_epoch=$(date -d "$last" +%s 2>/dev/null) || { last=""; last_epoch=0; }; fi
+
+rows=""
+for ((i = 1; i <= count && i <= 5; i++)); do
+    title=$(xmllint --nonet --xpath "string(/rss/channel/item[$i]/title)" "$feed")
+    link=$(xmllint --nonet --xpath "normalize-space(/rss/channel/item[$i]/link)" "$feed")
+    [[ $link =~ ^https://archlinux\.org/[^[:space:]]*$ ]] || link=""
+    pub=$(xmllint --nonet --xpath "string(/rss/channel/item[$i]/pubDate)" "$feed")
+    epoch=$(date -d "$pub" +%s 2>/dev/null) || fail "Fecha no válida en el feed"
+    rows+=$(jq -cn --arg t "$title" --arg l "$link" --argjson e "$epoch" --argjson u "$(( last_epoch > 0 && epoch > last_epoch ))" \
+        '{title: $t, link: $l, date: ($e | todate), unread: ($u == 1)}')$'\n'
+done
+printf '%s' "$rows" | jq -cs --arg last "$last" '{news: ., lastUpgrade: $last, error: ""}'

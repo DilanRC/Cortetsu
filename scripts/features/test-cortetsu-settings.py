@@ -87,8 +87,10 @@ assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n
 # and cortetsu-system-updates (checkupdates + yay -Qua, no root) when
 # «Buscar» is pressed in Actualizar el sistema. All die with the page and
 # change nothing; the update itself runs in a terminal the user confirms.
+# UpdatesIntegrations adds the opt-in read-only Arch Security and Arch news
+# helpers, started by the same «Buscar» only while enabled (INT-DEV-07/04).
 with_process = sorted(path.name for path, text in sources.items() if re.search(r"\bProcess \{", text))
-assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesSection.qml"], with_process
+assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesIntegrations.qml", "UpdatesSection.qml"], with_process
 updates = (SHELL / "modules/settings/sections/UpdatesSection.qml").read_text(encoding="utf-8")
 assert 'command: ["cortetsu-system-updates"]' in updates and "running: true" not in updates
 assert "CortetsuProcessLauncher.launchPersistent" in updates and '"yay -Syu"' in updates
