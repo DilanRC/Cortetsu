@@ -9,6 +9,10 @@
 # Flatpak (SHL-01): `flatpak remote-ls --updates` lists pending refs without
 # installing anything; it reports the remote version only, so "from" is "".
 set -u
+# --skip-repo: Ajustes reads the official repositories with
+# `cortetsu-system-update plan` (sizes included); only AUR and Flatpak here.
+skip_repo=false
+[[ ${1:-} == --skip-repo ]] && skip_repo=true
 
 # "name old -> new" lines on stdin to a JSON array.
 parse() {
@@ -21,7 +25,8 @@ parse() {
 }
 
 repo="[]"; repo_error=""
-if command -v checkupdates >/dev/null; then
+if $skip_repo; then :
+elif command -v checkupdates >/dev/null; then
     text=$(timeout 120 checkupdates 2>/dev/null); code=$?
     # 0: updates, 2: none; anything else is a failure (no network, lock…).
     if [[ $code == 0 ]]; then repo=$(printf '%s\n' "$text" | parse)

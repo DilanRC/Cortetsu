@@ -15,7 +15,8 @@ for record in \
     'rescue cortetsu-rescue' \
     'platform-rs cortetsu-platform' \
     'hardware-runtime-rs cortetsu-hardware-runtime' \
-    'desktop-runtime-rs cortetsu-desktop-runtime'; do
+    'desktop-runtime-rs cortetsu-desktop-runtime' \
+    'system-update-rs cortetsu-system-update'; do
     read -r crate binary <<< "$record"
     printf 'Building %s\n' "$binary"
     cargo build --release --locked --manifest-path "$REPO/cortetsu/$crate/Cargo.toml"

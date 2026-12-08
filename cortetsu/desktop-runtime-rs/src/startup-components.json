@@ -750,6 +750,33 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:settings-updates-plan",
+    "name": "Repository upgrade plan in Settings",
+    "source": "modules/settings/sections/UpdatesSection.qml",
+    "qmlId": "plan",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar buscar en Ajustes → Avanzado → Actualizar el sistema",
+    "command": [
+      "cortetsu-system-update",
+      "plan"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:system-upgrade-start",
+    "name": "Start the native system upgrade",
+    "source": "services/SystemUpgrade.qml",
+    "qmlId": "starter",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar Actualizar con el actualizador nativo instalado",
+    "command": [
+      "pkexec",
+      "/usr/local/libexec/cortetsu/cortetsu-system-update",
+      "start"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:settings-doctor",
     "name": "Diagnostics in Settings",
     "source": "modules/settings/sections/DiagnosticsSection.qml",

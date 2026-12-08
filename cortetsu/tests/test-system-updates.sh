@@ -9,7 +9,7 @@ run() { # repo_code repo_out yay_code yay_out yay_err [flatpak_code flatpak_out]
     printf '#!/bin/sh\nprintf "%%b" "%s"\nprintf "%%b" "%s" >&2\nexit %s\n' "$4" "$5" "$3" > "$bin/yay"
     printf '#!/bin/sh\nprintf "%%b" "%s"\nexit %s\n' "${7:-}" "${6:-0}" > "$bin/flatpak"
     chmod +x "$bin/checkupdates" "$bin/yay" "$bin/flatpak"
-    PATH="$bin:/usr/bin:/bin" bash "$root/cortetsu/bin/cortetsu-system-updates"
+    PATH="$bin:/usr/bin:/bin" bash "$root/cortetsu/bin/cortetsu-system-updates" ${SKIP:+--skip-repo}
 }
 # jq, not python3: the CLI that runs this suite does not need Python.
 check() { jq -e "$2" <<<"$1" >/dev/null || { echo "FAIL: $3: $1"; exit 1; }; }
@@ -22,4 +22,7 @@ check "$(run 2 '' 1 '' 'warning: something minor\n')" '.aurError==""' "warnings 
 check "$(run 2 '' 3 '' '')" '.aurError|contains("3")' "unexpected yay exit"
 check "$(run 2 '' 1 '' '' 0 'org.app.X\t1.2\tstable\norg.rt.Y\t\t24.08\n')" '[.flatpak[].to]==["1.2","24.08"] and .hasFlatpak' "flatpak updates"
 check "$(run 2 '' 1 '' '' 1 '')" '.flatpak==[] and (.flatpakError|contains("1"))' "flatpak failure"
+# Ajustes reads the repositories with cortetsu-system-update plan: a broken
+# checkupdates must not surface here when --skip-repo is passed.
+check "$(SKIP=1 run 1 '' 0 'yay-bin 1 -> 2\n' '')" '.repo==[] and .repoError=="" and .aur[0].name=="yay-bin"' "skip repo"
 echo "PASS: system updates report per-source failures"

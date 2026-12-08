@@ -46,3 +46,24 @@ Las pruebas con contraseñas incorrectas cuentan para `pam_faillock`. Con la
 configuración por defecto (`deny=3`, `unlock_time=600`), tres fallos bloquean
 la cuenta 10 minutos, también para `sudo` y para el Lock. No automatices
 pruebas con contraseñas incorrectas en la sesión real.
+
+## Actualizador nativo del sistema (Ajustes → Actualizaciones)
+
+`cortetsu-system-update` (crate `cortetsu/system-update-rs`) actualiza los repositorios oficiales desde Ajustes sin abrir una terminal.
+
+- `plan` corre como usuario. Sincroniza una copia privada de las bases de datos (`checkupdates`, en `$XDG_RUNTIME_DIR/cortetsu-checkup-db`) y lee `pacman -Sup --print-format` para mostrar cada paquete con versión instalada, nueva y tamaño de descarga. No toca el sistema.
+- `start` solo se ejecuta como root a través de `pkexec`. Rechaza si ya hay una actualización o si `db.lck` existe, y lanza la unidad transitoria `cortetsu-system-upgrade` con `systemd-run`. La actualización sigue aunque se cierre Ajustes o se reinicie el shell.
+- `run` solo corre dentro de esa unidad (root e `INVOCATION_ID`). Ejecuta `pacman -Sy` y luego `pacman -Su --noconfirm`. No acepta nombres de paquete, así que no puede pedirse una actualización parcial. Publica el estado en `/run/cortetsu-update/status.json` (escritura atómica, renovada cada segundo como mínimo) y registra la salida de pacman en `/var/log/cortetsu-update.log`.
+- El porcentaje llega a 100 solo después de los hooks y de comprobar con `pacman -Qu` que no queda nada pendiente (los paquetes de `IgnorePkg` no cuentan). Ajustes avisa de los `.pacnew` creados y de los paquetes que requieren reinicio (kernel, NVIDIA, glibc, systemd, microcódigo, DKMS).
+- Si el estado no cambia en 30 s, Ajustes lo muestra como «sin noticias», nunca como progreso. AUR y Flatpak siguen en terminal, como el usuario.
+
+Instalación de la parte root (la ejecuta Dilan):
+
+```bash
+scripts/build-native.sh
+sudo scripts/install-system-updater.sh --no-password
+```
+
+Sin `--no-password`, polkit pide autorización una vez (`auth_admin_keep`). Con él, una regla permite **solo esta acción** a miembros de `wheel` en una sesión local activa. El helper se copia a `/usr/local/libexec/cortetsu/`, propiedad de root: un helper modificable por el usuario detrás de polkit equivaldría a dar root. `sudo scripts/install-system-updater.sh --uninstall` lo retira todo. Cortetsu nunca ve ni guarda una contraseña y no usa `NOPASSWD`.
+
+Diagnóstico: `systemctl status cortetsu-system-upgrade`, `journalctl -u cortetsu-system-upgrade` y `/var/log/cortetsu-update.log`.

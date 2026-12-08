@@ -90,7 +90,8 @@ assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n
 with_process = sorted(path.name for path, text in sources.items() if re.search(r"\bProcess \{", text))
 assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesSection.qml"], with_process
 updates = (SHELL / "modules/settings/sections/UpdatesSection.qml").read_text(encoding="utf-8")
-assert 'command: ["cortetsu-system-updates"]' in updates and "running: true" not in updates
+assert 'command: ["cortetsu-system-updates", "--skip-repo"]' in updates
+assert 'command: ["cortetsu-system-update", "plan"]' in updates and "running: true" not in updates
 assert "CortetsuProcessLauncher.launchPersistent" in updates and '"yay -Syu"' in updates
 helper = (SHELL / "bin/cortetsu-system-updates").read_text(encoding="utf-8")
 assert "checkupdates" in helper and "yay -Qua" in helper and "sudo" not in helper and "-Syu" not in helper
