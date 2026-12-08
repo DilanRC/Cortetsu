@@ -319,6 +319,9 @@ pub fn main(args: &[String]) -> Result<i32> {
     if args.first().map(String::as_str) == Some("session") {
         return crate::orbital_session::main();
     }
+    if args.first().map(String::as_str) == Some("wallhaven") {
+        return crate::orbital_wallhaven::main(&args[1..]);
+    }
     if args.first().map(String::as_str) == Some("workshop") {
         return crate::orbital_workshop::main(&args[1..]);
     }
@@ -327,7 +330,7 @@ pub fn main(args: &[String]) -> Result<i32> {
     }
     if args.first().map(String::as_str) != Some("catalog") {
         return Err(
-            "usage: cortetsu-orbital catalog [absolute-wallpaper-root ...] | session | workshop"
+            "usage: cortetsu-orbital catalog [absolute-wallpaper-root ...] | session | workshop | wallhaven"
                 .into(),
         );
     }

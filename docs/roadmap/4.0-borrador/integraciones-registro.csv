@@ -43,7 +43,7 @@ INT-MUS-06,AniList,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
 INT-MUS-07,Bangumi,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
 INT-MUS-08,Podcasts,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
 INT-MUS-09,OwnTone,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
-INT-PERS-01,Wallhaven,Personalización,AUTHORIZED,AUTHORIZED_PENDING,noctalia/wallhaven::CONT-wallhaven-01; noctalia/wallhaven::CONT-wallhaven-02; noctalia/wallhaven::CONT-wallhaven-03,Fuente de búsqueda y descarga dentro de Orbital (requisito 10); API pública con clave opcional.
+INT-PERS-01,Wallhaven,Personalización,AUTHORIZED,IMPLEMENTED_UNVERIFIED,noctalia/wallhaven::CONT-wallhaven-01; noctalia/wallhaven::CONT-wallhaven-02; noctalia/wallhaven::CONT-wallhaven-03,Fuente Wallhaven dentro de Orbital › Descubrir (requisito 10): API pública SFW sin cuenta ni clave; descarga solo desde w.wallhaven.cc a <fondos>/wallhaven.
 INT-PERS-02,Steam Workshop,Personalización,AUTHORIZED,ALREADY_COVERED,,desktop-runtime-rs/src/orbital_workshop.rs ya integra Workshop en Orbital.
 INT-PERS-03,Fondos según clima,Personalización,AUTHORIZED,AUTHORIZED_PENDING,nzlov/daily-wallpaper::DAILY-01; nzlov/daily-wallpaper::DAILY-02; nzlov/daily-wallpaper::DAILY-03,Regla de Orbital alimentada por Weather.qml (Open-Meteo); sin peticiones de red nuevas.
 INT-PERS-04,Sincronización de configuraciones,Personalización,AUTHORIZED,AUTHORIZED_PENDING,,"Exportar e importar prefs portables con lista blanca, backup y restauración; transporte con Syncthing o git, sin servicio propio."

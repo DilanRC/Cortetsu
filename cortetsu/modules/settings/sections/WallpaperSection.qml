@@ -164,6 +164,15 @@ ColumnLayout {
             preference: "wallpaperEnabled"
             onToggled: value => { CortetsuConfig.wallpaperEnabled = value; CortetsuConfig.save(); }
         }
+
+        // INT-PERS-01, opt-in: off means no Wallhaven button and no request.
+        SettingToggleRow {
+            objectName: "wallhavenToggle"
+            title: qsTr("Buscar fondos en Wallhaven")
+            detail: qsTr("Añade Wallhaven a Orbital › Descubrir: búsqueda pública solo SFW, sin cuenta; las descargas van a la carpeta wallhaven de tus fondos")
+            checked: CortetsuConfig.integrationEnabled("INT-PERS-01")
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-PERS-01", checked)
+        }
     }
 
     // The 2.x desktop clock is now a widget among others.

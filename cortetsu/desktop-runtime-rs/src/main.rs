@@ -7,6 +7,7 @@ mod icon_theme;
 mod lyrics;
 mod orbital;
 mod orbital_session;
+mod orbital_wallhaven;
 mod orbital_workshop;
 mod palette;
 mod pomodoro;

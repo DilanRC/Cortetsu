@@ -45,7 +45,22 @@ FocusScope {
     // created on first use only, so opening the library never touches the network.
     property bool discover: false
     property bool discoverUsed: false
-    onDiscoverChanged: if (discover) discoverUsed = true
+    // Which public source "Descubrir" shows; Wallhaven only when opted in.
+    property string source: "workshop"
+    readonly property bool wallhavenEnabled: CortetsuConfig.integrationEnabled("INT-PERS-01")
+    property bool wallhavenUsed: false
+
+    function revealInLibrary(location: string): void {
+        root.discover = false;
+        root.query = "";
+        root.selectedPath = location;
+    }
+    onWallhavenEnabledChanged: if (!wallhavenEnabled) source = "workshop"
+    onWallhavenShownChanged: if (wallhavenShown) wallhavenUsed = true
+    // A source's view is created the first time it is shown and then kept.
+    readonly property bool workshopShown: discover && source === "workshop"
+    readonly property bool wallhavenShown: discover && source === "wallhaven"
+    onWorkshopShownChanged: if (workshopShown) discoverUsed = true
     property string requestedMonitor: initialMonitor
     readonly property string monitor: Quickshell.screens.some(screen => screen.name === root.requestedMonitor)
         ? root.requestedMonitor : Quickshell.screens[0]?.name || ""
@@ -261,9 +276,19 @@ FocusScope {
                 compact: true
                 icon: "travel_explore"
                 label: qsTr("Descubrir")
-                active: root.discover
+                active: root.workshopShown
                 tooltipText: qsTr("Steam Workshop, sin salir de Orbital")
-                onClicked: root.discover = true
+                onClicked: { root.source = "workshop"; root.discover = true; }
+            }
+            CortetsuButton {
+                objectName: "wallhaven"
+                visible: root.wallhavenEnabled
+                compact: true
+                icon: "image_search"
+                label: "Wallhaven"
+                active: root.wallhavenShown
+                tooltipText: qsTr("Fondos públicos de wallhaven.cc (SFW)")
+                onClicked: { root.source = "wallhaven"; root.discover = true; }
             }
         }
         CortetsuSearchBar {
@@ -766,15 +791,24 @@ FocusScope {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         active: root.discoverUsed
-        visible: root.discover
+        visible: root.workshopShown
         sourceComponent: WorkshopBrowser {
-            visible: root.discover
+            visible: root.workshopShown
             onLibraryChanged: root.refresh()
-            onShowInLibrary: location => {
-                root.discover = false;
-                root.query = "";
-                root.selectedPath = location;
-            }
+            onShowInLibrary: location => root.revealInLibrary(location)
+        }
+    }
+
+    Loader {
+        id: wallhavenView
+        anchors.fill: discoverView
+        active: root.wallhavenEnabled && root.wallhavenUsed
+        visible: root.wallhavenShown
+        sourceComponent: WallhavenBrowser {
+            directory: CortetsuWallpapers.wallsdir
+            visible: root.wallhavenShown
+            onLibraryChanged: root.refresh()
+            onShowInLibrary: location => root.revealInLibrary(location)
         }
     }
 }

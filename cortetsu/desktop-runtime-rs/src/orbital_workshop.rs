@@ -261,19 +261,19 @@ fn now() -> u64 {
         .map(|d| d.as_secs())
         .unwrap_or(0)
 }
-fn key(text: &str) -> String {
+pub(crate) fn key(text: &str) -> String {
     let digest = Sha256::digest(text.as_bytes());
     digest.iter().take(16).map(|b| format!("{b:02x}")).collect()
 }
 
 /// `(value, age in seconds)` of a cached JSON document.
-fn cache_read(path: &Path) -> Option<(Value, u64)> {
+pub(crate) fn cache_read(path: &Path) -> Option<(Value, u64)> {
     let text = fs::read_to_string(path).ok()?;
     let doc: Value = serde_json::from_str(&text).ok()?;
     let fetched = doc["fetched"].as_u64()?;
     Some((doc["value"].clone(), now().saturating_sub(fetched)))
 }
-fn cache_write(path: &Path, value: &Value) {
+pub(crate) fn cache_write(path: &Path, value: &Value) {
     if let Some(parent) = path.parent() {
         let _ = fs::create_dir_all(parent);
     }
@@ -412,7 +412,7 @@ fn thumb_url(preview: &str) -> String {
     format!("{preview}{sep}imw=480&imh=270&ima=fit&impolicy=Letterbox")
 }
 
-fn emit(out: &mut impl Write, value: &Value) -> io::Result<()> {
+pub(crate) fn emit(out: &mut impl Write, value: &Value) -> io::Result<()> {
     writeln!(out, "{value}")?;
     out.flush()
 }

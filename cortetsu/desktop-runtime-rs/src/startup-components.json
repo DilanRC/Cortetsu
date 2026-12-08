@@ -887,6 +887,30 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:orbital-wallhaven-browse",
+    "name": "Orbital Wallhaven browse",
+    "source": "modules/wallpaper/WallhavenBrowser.qml",
+    "qmlId": "browse",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente con INT-PERS-01 activado, al abrir Orbital › Wallhaven o cambiar búsqueda, orden o página",
+    "command": [
+      "cortetsu-orbital"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:orbital-wallhaven-download",
+    "name": "Orbital Wallhaven download",
+    "source": "modules/wallpaper/WallhavenBrowser.qml",
+    "qmlId": "fetch",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar Descargar en Orbital › Wallhaven",
+    "command": [
+      "cortetsu-orbital"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:orbital-supervisor",
     "name": "Orbital playback supervisor",
     "source": "services/Orbital.qml",
