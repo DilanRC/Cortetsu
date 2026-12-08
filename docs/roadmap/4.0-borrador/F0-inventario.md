@@ -86,8 +86,8 @@ La columna `veredicto_4_0` clasifica las filas pendientes (920 al empezar) con l
 
 | Estado F0 | Filas | API externa | Candidata a owner | Sin owner | HW ausente | Otro compositor | Política |
 |---|---|---|---|---|---|---|---|
-| NUEVA_CAPACIDAD | 423 | 150 | 208 | 16 | 20 | 13 | 16 |
-| OPCIONAL_F5 | 493 | 145 | 285 | 19 | 12 | 15 | 17 |
+| NUEVA_CAPACIDAD | 410 | 150 | 195 | 16 | 20 | 13 | 16 |
+| OPCIONAL_F5 | 491 | 145 | 283 | 19 | 12 | 15 | 17 |
 
 - `REQUIERE_AUTORIZACION_API`: servicio externo, red o credencial. No se construye sin autorización de Dilan por API (AGENTS.md).
 - `CANDIDATA_OWNER`: el principio encaja en un owner existente. **No verifica la brecha**: cada fila se relee contra el owner antes de implementarla.
@@ -98,9 +98,9 @@ La columna `veredicto_4_0` clasifica las filas pendientes (920 al empezar) con l
 
 Límite del triage: es textual. Una fila puede caer en una regla anterior por una palabra de sus dependencias (por ejemplo `token`). El error va hacia el lado seguro: pedir autorización de más.
 
-Candidatas por owner: `cortetsu/hardware-runtime-rs/src/hardware.rs` 127, `cortetsu/modules/IdleMonitors.qml` 36, `cortetsu/services/Players.qml` 35, `cortetsu/services/Audio.qml` 34, `cortetsu/services/DisplayTransaction.qml` 25, `cortetsu/modules/utilities` 24, `cortetsu/services/Connectivity.qml` 24, `cortetsu/modules/launcher` 22, `cortetsu/desktop-runtime-rs/src/pomodoro.rs` 18, `cortetsu/modules/launcher/services/Files.qml` 18, `cortetsu/desktop-runtime-rs/src/orbital.rs` 17, `cortetsu/services/Notifs.qml` 14, `cortetsu/desktop-runtime-rs/src/calendar.rs` 12, `cortetsu/modules/clipboard` 11, `cortetsu/services/CortetsuSession.qml` 11, `cortetsu/modules/CortetsuHypr.qml` 10, `cortetsu/desktop-runtime-rs/src/recorder.rs` 10, `cortetsu/services/CortetsuPower.qml` 8, `cortetsu/services/Gpu.qml` 7, `cortetsu/services/Brightness.qml` 7, `cortetsu/desktop-runtime-rs/src/palette.rs` 7, `cortetsu/modules/cheatsheet` 7, `cortetsu/hardware-runtime-rs/src/gamemode.rs` 5, `cortetsu/modules/CortetsuRegional.qml` 4.
+Candidatas por owner: `cortetsu/hardware-runtime-rs/src/hardware.rs` 127, `cortetsu/services/Audio.qml` 34, `cortetsu/modules/IdleMonitors.qml` 34, `cortetsu/services/Players.qml` 34, `cortetsu/services/DisplayTransaction.qml` 25, `cortetsu/modules/utilities` 24, `cortetsu/modules/launcher` 22, `cortetsu/desktop-runtime-rs/src/pomodoro.rs` 18, `cortetsu/modules/launcher/services/Files.qml` 18, `cortetsu/desktop-runtime-rs/src/orbital.rs` 17, `cortetsu/services/Notifs.qml` 14, `cortetsu/desktop-runtime-rs/src/calendar.rs` 12, `cortetsu/services/Connectivity.qml` 12, `cortetsu/modules/clipboard` 11, `cortetsu/services/CortetsuSession.qml` 11, `cortetsu/modules/CortetsuHypr.qml` 10, `cortetsu/desktop-runtime-rs/src/recorder.rs` 10, `cortetsu/services/CortetsuPower.qml` 8, `cortetsu/services/Gpu.qml` 7, `cortetsu/services/Brightness.qml` 7, `cortetsu/desktop-runtime-rs/src/palette.rs` 7, `cortetsu/modules/cheatsheet` 7, `cortetsu/hardware-runtime-rs/src/gamemode.rs` 5, `cortetsu/modules/CortetsuRegional.qml` 4.
 
-Memoria del shell (heap propio 308 MiB): **BLOCKED**. `heaptrack` 1.5.0 está en `cachyos-extra-znver4`, pero no está instalado y su instalación requiere sudo, que ejecuta Dilan (`sudo pacman -S heaptrack`). El perfil se toma después sobre una instancia aislada, nunca sobre el `qs` real.
+Memoria del shell (heap propio 308 MiB): `heaptrack` quedó instalado el 2026-12-07 (`/usr/bin/heaptrack`). El perfil está pendiente y se toma sobre una instancia aislada, nunca sobre el `qs` real.
 
 ## F3 lote 5: señales a procesos con identidad comprobada en el momento (2026-12-07)
 
@@ -123,3 +123,19 @@ Relectura de las filas `CANDIDATA_OWNER` de `Audio.qml` y `Players.qml`. Encontr
 - La política está en `services/LyricsCache.js` (límite 12, `RETRY_MS`) y la prueba `tst_LyricsCache`, que detecta un cambio del límite de reintento (mutación comprobada). La suite `tests/qml/services` entra en `build-regressions.sh`.
 - Fila integrada: `EXH0043-lyrics-carousel-06`. Las demás filas de Audio y Players siguen como candidatas: la mayoría llegaron a esos owners por palabras («audio», «media») y son de alarmas, descargas o auriculares.
 - `LyricsCache.js` es un archivo QML nuevo: hace falta `cortetsu shell restart` (la recarga suave no basta).
+
+## Relectura de IdleMonitors y Connectivity (2026-12-07)
+
+No encontré ninguna brecha que implementar. Los principios de las filas ya se cumplen en los dos owners:
+
+- La contraseña Wi-Fi viaja por stdin a `cortetsu-connectivity-secret` dentro de una cola serializada. La conexión solo se da por hecha cuando NetworkManager la confirma.
+- El inhibidor de sueño se relanza si muere (LID-02) y el sueño espera a que el lock esté confirmado.
+
+Las filas que piden funciones que Cortetsu no tiene quedan como `NUEVA_FUNCION`, porque crearlas es decisión de producto:
+
+- Hotspot (HOT-03, HOT-04).
+- IP estática (EXH0042-network-control-01) y DNS por perfil (EXH34-dns-switcher-02).
+- Perfiles VPN y su automatización (EXH38-vpn-manager-02/03, OpenVPN 3).
+- Mantener la sesión con la tapa cerrada (CAF-01), con riesgo térmico en el portátil cerrado.
+
+LogonBox VPN no está instalado, así que sus filas quedan en `NO_APLICA`. FACE-01 no tiene brecha. Las demás filas asignadas a estos owners por palabras («bloqueo», «red») pertenecen a otros dominios: secretos, OBS, captura o editores.
