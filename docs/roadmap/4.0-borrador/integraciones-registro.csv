@@ -1,18 +1,18 @@
 id,candidato,categoria,autorizacion,estado,filas_auditoria,notas
-INT-PROD-01,Google Calendar,Productividad,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-PROD-02,Google Tasks,Productividad,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-PROD-03,Google Drive,Productividad,AUTHORIZED,AUTHORIZED_PENDING,,
+INT-PROD-01,Google Calendar,Productividad,AUTHORIZED,ALREADY_COVERED,yuta/meeting-bar::EXH36-meeting-bar-01; yuta/meeting-bar::EXH36-meeting-bar-02; yuta/meeting-bar::EXH36-meeting-bar-03,desktop-runtime-rs/src/calendar.rs: OAuth de solo lectura (calendar.events.readonly).
+INT-PROD-02,Google Tasks,Productividad,AUTHORIZED,AUTHORIZED_PENDING,,Tareas con vencimiento junto a la agenda del Hub; reutiliza el OAuth de calendar.rs añadiendo tasks.readonly. Valor alto y coste bajo.
+INT-PROD-03,Google Drive,Productividad,AUTHORIZED,AUTHORIZED_NOT_JUSTIFIED,,Un cliente de archivos replicaría la app web o rclone; no hay ninguna acción rápida de escritorio que lo justifique.
 INT-PROD-04,Gmail,Productividad,REJECTED,NOT_APPLICABLE,,
 INT-PROD-05,Todoist,Productividad,REJECTED,NOT_APPLICABLE,,
 INT-PROD-06,Habitica,Productividad,REJECTED,NOT_APPLICABLE,,
 INT-PROD-07,Super Productivity,Productividad,REJECTED,NOT_APPLICABLE,,
-INT-DEV-01,GitHub,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DEV-02,Vercel,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DEV-03,Cloudflare,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DEV-04,Arch Linux Packages,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DEV-05,AUR RPC,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DEV-06,OSV,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DEV-07,Arch Security,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,,
+INT-DEV-01,GitHub,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,raycursive/github-prs::EXH30-github-prs-01; raycursive/github-prs::EXH30-github-prs-02; raycursive/github-prs::EXH30-github-prs-03; alexmnrs/github-activity::EXH33-github-activity-01; alexmnrs/github-activity::EXH33-github-activity-02; alexmnrs/github-activity::EXH33-github-activity-03; darulqutni-q/github-contributions-desktop::EXH34-github-contributions-desktop-01; darulqutni-q/github-contributions-desktop::EXH34-github-contributions-desktop-02; hy4ri/github-notifications::EXH36-github-notifications-01; hy4ri/github-notifications::EXH36-github-notifications-02; hy4ri/github-notifications::EXH36-github-notifications-03; tphilippot/git_companion::EXH36-git_companion-01; tphilippot/git_companion::EXH36-git_companion-02; tphilippot/git_companion::EXH36-git_companion-03; shangshui0302/github-kanban::EXH0041-github-kanban-01; shangshui0302/github-kanban::EXH0041-github-kanban-02; shangshui0302/github-kanban::EXH0041-github-kanban-03; shangshui0302/github-kanban::EXH0041-github-kanban-04; shangshui0302/github-kanban::EXH0041-github-kanban-05,Notificaciones y PR pendientes en el Hub reutilizando la sesión de `gh` (sin un secreto nuevo); sondeo con backoff y solo mientras esté activado.
+INT-DEV-02,Vercel,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,,Aviso de despliegue fallido en proyectos propios; prioridad baja y solo con token en Secret Service.
+INT-DEV-03,Cloudflare,Desarrollo y Linux,AUTHORIZED,ALREADY_COVERED,,WARP ya figura en VPN.qml; un panel de la API de cuenta replicaría el dashboard.
+INT-DEV-04,Arch Linux Packages,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,yuuto/arch-updater::AU2-01; yuuto/arch-updater::AU2-02; yuuto/arch-updater::AU2-03; yuuto/arch-updater::AU2-04; yuuto/arch-updater::AU2-05; yuuto/arch-updater::AU2-06; yuuto/arch-updater::AU2-07,"Actualizaciones ya cubiertas (checkupdates); falta el aviso de noticias de Arch que exigen intervención manual, en UpdatesSection."
+INT-DEV-05,AUR RPC,Desarrollo y Linux,AUTHORIZED,ALREADY_COVERED,tordex/system-updater::SYSUP-01; tordex/system-updater::SYSUP-02; tordex/system-updater::SYSUP-03; tordex/system-updater::SYSUP-04; tordex/system-updater::SYSUP-05; tordex/system-updater::SYSUP-06; yuuto/arch-updater::AU2-01; yuuto/arch-updater::AU2-02; yuuto/arch-updater::AU2-03; yuuto/arch-updater::AU2-04; yuuto/arch-updater::AU2-05; yuuto/arch-updater::AU2-06; yuuto/arch-updater::AU2-07,"cortetsu-system-updates usa `yay -Qua`, que consulta el RPC del AUR."
+INT-DEV-06,OSV,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_NOT_JUSTIFIED,,OSV cubre ecosistemas de lenguajes; para los paquetes del sistema basta con Arch Security.
+INT-DEV-07,Arch Security,Desarrollo y Linux,AUTHORIZED,AUTHORIZED_PENDING,cero800/arch-audit::ARCHAUD-01; cero800/arch-audit::ARCHAUD-02; cero800/arch-audit::ARCHAUD-03; cero800/arch-audit::ARCHAUD-04,Avisos de vulnerabilidades (arch-audit o security.archlinux.org) en UpdatesSection; filas ARCHAUD-*.
 INT-DEV-08,VS Code,Desarrollo y Linux,REJECTED,NOT_APPLICABLE,,
 INT-DEV-09,Docker / Podman,Desarrollo y Linux,REJECTED,NOT_APPLICABLE,,
 INT-DEV-10,Flathub,Desarrollo y Linux,REJECTED,NOT_APPLICABLE,,
@@ -28,11 +28,11 @@ INT-IA-09,Gemini API,Inteligencia artificial,REJECTED,NOT_APPLICABLE,,
 INT-IA-10,OpenRouter,Inteligencia artificial,REJECTED,NOT_APPLICABLE,,
 INT-IA-11,Groq,Inteligencia artificial,REJECTED,NOT_APPLICABLE,,
 INT-IA-12,DeepSeek,Inteligencia artificial,REJECTED,NOT_APPLICABLE,,
-INT-GAME-01,Steam Web API,Gaming,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-GAME-02,SteamGridDB,Gaming,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-GAME-03,ProtonDB,Gaming,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-GAME-04,IsThereAnyDeal,Gaming,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-GAME-05,Monkeytype,Gaming,AUTHORIZED,AUTHORIZED_PENDING,,
+INT-GAME-01,Steam Web API,Gaming,AUTHORIZED,AUTHORIZED_NOT_JUSTIFIED,alexander/game-launcher::GL-01; alexander/game-launcher::GL-02; alexander/game-launcher::GL-03; alexander/game-launcher::GL-04; alexander/game-launcher::GL-05; alexander/game-launcher::GL-06,La biblioteca local (libraryfolders.vdf) no necesita la API; amigos y logros ya los ofrece el cliente de Steam.
+INT-GAME-02,SteamGridDB,Gaming,AUTHORIZED,AUTHORIZED_NOT_JUSTIFIED,,La caché local de Steam (librarycache) ya tiene las portadas; no existe una cuadrícula de juegos que las requiera.
+INT-GAME-03,ProtonDB,Gaming,AUTHORIZED,AUTHORIZED_NOT_JUSTIFIED,,Sin API oficial estable (requisito 18) y sin una superficie de detalle del juego donde mostrarlo.
+INT-GAME-04,IsThereAnyDeal,Gaming,AUTHORIZED,AUTHORIZED_NOT_JUSTIFIED,,Seguir precios es tarea de la web o de sus avisos por correo; no aporta nada al escritorio.
+INT-GAME-05,Monkeytype,Gaming,AUTHORIZED,AUTHORIZED_NOT_JUSTIFIED,faminec/monkeytype-activity::EXH0042-monkeytype-activity-01; faminec/monkeytype-activity::EXH0042-monkeytype-activity-02; faminec/monkeytype-activity::EXH0042-monkeytype-activity-03; faminec/monkeytype-activity::EXH0042-monkeytype-activity-04,Un widget de estadísticas replica la web sin acción útil (filas EXH0042-monkeytype-*).
 INT-GAME-06,WarframeStatus,Gaming,REJECTED,NOT_APPLICABLE,,
 INT-MUS-01,Spotify,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
 INT-MUS-02,YouTube Music,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
@@ -43,23 +43,23 @@ INT-MUS-06,AniList,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
 INT-MUS-07,Bangumi,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
 INT-MUS-08,Podcasts,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
 INT-MUS-09,OwnTone,Música y entretenimiento,REJECTED,NOT_APPLICABLE,,
-INT-PERS-01,Wallhaven,Personalización,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-PERS-02,Steam Workshop,Personalización,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-PERS-03,Fondos según clima,Personalización,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-PERS-04,Sincronización de configuraciones,Personalización,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DISP-01,KDE Connect,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DISP-02,ADB / scrcpy,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DISP-03,LocalSend,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DISP-04,Syncthing,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DISP-05,Tailscale,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-DISP-06,Home Assistant,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,,
+INT-PERS-01,Wallhaven,Personalización,AUTHORIZED,AUTHORIZED_PENDING,noctalia/wallhaven::CONT-wallhaven-01; noctalia/wallhaven::CONT-wallhaven-02; noctalia/wallhaven::CONT-wallhaven-03,Fuente de búsqueda y descarga dentro de Orbital (requisito 10); API pública con clave opcional.
+INT-PERS-02,Steam Workshop,Personalización,AUTHORIZED,ALREADY_COVERED,,desktop-runtime-rs/src/orbital_workshop.rs ya integra Workshop en Orbital.
+INT-PERS-03,Fondos según clima,Personalización,AUTHORIZED,AUTHORIZED_PENDING,nzlov/daily-wallpaper::DAILY-01; nzlov/daily-wallpaper::DAILY-02; nzlov/daily-wallpaper::DAILY-03,Regla de Orbital alimentada por Weather.qml (Open-Meteo); sin peticiones de red nuevas.
+INT-PERS-04,Sincronización de configuraciones,Personalización,AUTHORIZED,AUTHORIZED_PENDING,,"Exportar e importar prefs portables con lista blanca, backup y restauración; transporte con Syncthing o git, sin servicio propio."
+INT-DISP-01,KDE Connect,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,demencia89/androidconnect::AND-01; demencia89/androidconnect::AND-02; demencia89/androidconnect::AND-03; demencia89/androidconnect::AND-04; demencia89/androidconnect::AND-05; demencia89/androidconnect::AND-06; demencia89/androidconnect::AND-07; demencia89/androidconnect::AND-08; icefish/phone-connect::EXH38-phone-connect-01; icefish/phone-connect::EXH38-phone-connect-02; icefish/phone-connect::EXH38-phone-connect-03,"D-Bus local de kdeconnectd: batería y notificaciones del teléfono, enviar archivo; sin red externa."
+INT-DISP-02,ADB / scrcpy,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,profidev/hypr-screen-mirror::MIR-01; profidev/hypr-screen-mirror::MIR-02; elijaharch/wl-screen-mirror::WLM-01; elijaharch/wl-screen-mirror::WLM-02; goldesquemoon/screen-mirror::EXH38-screen-mirror-01; goldesquemoon/screen-mirror::EXH38-screen-mirror-02; goldesquemoon/screen-mirror::EXH38-screen-mirror-03; icefish/phone-operate::EXH0040-phone-operate-01,Acción del launcher para reflejar o controlar el teléfono por scrcpy; dispositivo local.
+INT-DISP-03,LocalSend,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,mera/localsend::LS-01; mera/localsend::LS-02; mera/localsend::LS-03; mera/localsend::LS-04; mera/localsend::LS-05; 0rgl/localsend-plus::EXH0043-localsend-plus-01; 0rgl/localsend-plus::EXH0043-localsend-plus-02; 0rgl/localsend-plus::EXH0043-localsend-plus-03,"«Enviar con LocalSend» desde el launcher o el portapapeles si la CLI lo permite; si no, AUTHORIZED_NOT_JUSTIFIED."
+INT-DISP-04,Syncthing,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,rylos/syncthing::EXH36-syncthing-01; rylos/syncthing::EXH36-syncthing-02; rylos/syncthing::EXH36-syncthing-03,Estado de las carpetas y conflictos mediante la REST local (127.0.0.1) con la clave de config.xml del usuario.
+INT-DISP-05,Tailscale,Dispositivos y conectividad,AUTHORIZED,ALREADY_COVERED,carlocamacho/taildrop::EXH32-taildrop-01; carlocamacho/taildrop::EXH32-taildrop-02; carlocamacho/taildrop::EXH32-taildrop-03; rylos/tailnet::EXH35-tailnet-01; rylos/tailnet::EXH35-tailnet-02; rylos/tailnet::EXH35-tailnet-03; davemhammer/tailscale::EXH39-tailscale-01; davemhammer/tailscale::EXH39-tailscale-02; davemhammer/tailscale::EXH39-tailscale-03; davemhammer/tailscale::EXH39-tailscale-04,VPN.qml ya gestiona tailscale up/down; queda abierto el estado de los pares (filas EXH35-tailnet).
+INT-DISP-06,Home Assistant,Dispositivos y conectividad,AUTHORIZED,AUTHORIZED_PENDING,,Requiere la instancia del usuario; API REST o WebSocket local con token de larga duración en Secret Service.
 INT-DISP-07,Mullvad,Dispositivos y conectividad,REJECTED,NOT_APPLICABLE,,
 INT-DISP-08,Proton VPN,Dispositivos y conectividad,REJECTED,NOT_APPLICABLE,,
 INT-DISP-09,LogonBox,Dispositivos y conectividad,REJECTED,NOT_APPLICABLE,,
 INT-DISP-10,Mihomo,Dispositivos y conectividad,REJECTED,NOT_APPLICABLE,,
 INT-DISP-11,Soundcore / Honor,Dispositivos y conectividad,REJECTED,NOT_APPLICABLE,,
-INT-INFO-01,Open-Meteo,Información y utilidades,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-INFO-02,OpenStreetMap,Información y utilidades,AUTHORIZED,AUTHORIZED_PENDING,,
+INT-INFO-01,Open-Meteo,Información y utilidades,AUTHORIZED,ALREADY_COVERED,,Weather.qml y CortetsuRegional.js.
+INT-INFO-02,OpenStreetMap,Información y utilidades,AUTHORIZED,ALREADY_COVERED,,Geocodificación con Nominatim en CortetsuRegional.js.
 INT-INFO-03,BCCR,Información y utilidades,REJECTED,NOT_APPLICABLE,,
 INT-INFO-04,Frankfurter,Información y utilidades,REJECTED,NOT_APPLICABLE,,
 INT-INFO-05,Wikimedia,Información y utilidades,REJECTED,NOT_APPLICABLE,,
@@ -67,9 +67,9 @@ INT-INFO-06,RSS / Atom,Información y utilidades,REJECTED,NOT_APPLICABLE,,
 INT-INFO-07,Binance,Información y utilidades,REJECTED,NOT_APPLICABLE,,
 INT-INFO-08,Concursos de programación,Información y utilidades,REJECTED,NOT_APPLICABLE,,
 INT-INFO-09,Horarios de oración,Información y utilidades,REJECTED,NOT_APPLICABLE,,
-INT-SEG-01,Bitwarden,Seguridad y servidores,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-SEG-02,KWallet,Seguridad y servidores,AUTHORIZED,AUTHORIZED_PENDING,,
-INT-SEG-03,Handy,Seguridad y servidores,AUTHORIZED,AUTHORIZED_PENDING,,
+INT-SEG-01,Bitwarden,Seguridad y servidores,AUTHORIZED,AUTHORIZED_PENDING,noctalia/bitwarden::BW-01; noctalia/bitwarden::BW-02; noctalia/bitwarden::BW-03; noctalia/bitwarden::BW-04; noctalia/bitwarden::BW-05; noctalia/bitwarden::BW-06; noctalia/bitwarden::BW-07; noctalia/bitwarden::BW-08; noctalia/bitwarden::BW-09,Búsqueda en el launcher y copia temporal mediante rbw o bw CLI; sin leer la base local (filas BW-*).
+INT-SEG-02,KWallet,Seguridad y servidores,AUTHORIZED,AUTHORIZED_NOT_JUSTIFIED,grassyloki/kwallet-secrets::EXH33-kwallet-secrets-01; grassyloki/kwallet-secrets::EXH33-kwallet-secrets-02; grassyloki/kwallet-secrets::EXH33-kwallet-secrets-03,"Las credenciales se guardan en Secret Service, que KWallet puede servir; un cliente propio sería un segundo almacén."
+INT-SEG-03,Handy,Seguridad y servidores,AUTHORIZED,AUTHORIZED_PENDING,ooodnakov/handy::EXH36-handy-01; ooodnakov/handy::EXH36-handy-02; ooodnakov/handy::EXH36-handy-03,Dictado local: estado y atajo; hay que verificar su interfaz (CLI o IPC) antes de implementarlo.
 INT-SEG-04,OPNsense,Seguridad y servidores,REJECTED,NOT_APPLICABLE,,
 INT-SEG-05,Uptime Kuma,Seguridad y servidores,REJECTED,NOT_APPLICABLE,,
 INT-SEG-06,Umami,Seguridad y servidores,REJECTED,NOT_APPLICABLE,,
