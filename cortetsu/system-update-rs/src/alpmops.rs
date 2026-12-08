@@ -12,6 +12,7 @@ use alpm_utils::configure_alpm;
 use pacmanconf::Config;
 use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     fs,
     os::unix::fs::symlink,
     path::{Path, PathBuf},
@@ -29,6 +30,11 @@ fn config() -> Result<Config, String> {
         None => Config::new(),
     }
     .map_err(|e| format!("pacman-conf: {e}"))
+}
+
+/// pacman's log (LogFile), where libalpm records every transaction.
+pub fn log_file() -> Result<PathBuf, String> {
+    Ok(PathBuf::from(config()?.log_file))
 }
 
 /// The real handle, on the system databases (root only).
@@ -209,4 +215,26 @@ pub fn pending(handle: &Alpm) -> Vec<String> {
         .filter(|p| !ignored.contains(&p.name()) && !p.groups().iter().any(|g| groups.contains(&g)))
         .map(|p| p.name().to_string())
         .collect()
+}
+
+/// Installed versions, and the newest version the sync databases carry.
+pub fn versions(handle: &Alpm) -> (BTreeMap<String, String>, BTreeMap<String, String>) {
+    let installed = handle
+        .localdb()
+        .pkgs()
+        .iter()
+        .map(|p| (p.name().to_string(), p.version().to_string()))
+        .collect();
+    let mut repo: BTreeMap<String, String> = BTreeMap::new();
+    for db in handle.syncdbs() {
+        for p in db.pkgs() {
+            let newer = repo
+                .get(p.name())
+                .is_none_or(|v| alpm::vercmp(p.version().as_str(), v.as_str()) == std::cmp::Ordering::Greater);
+            if newer {
+                repo.insert(p.name().to_string(), p.version().to_string());
+            }
+        }
+    }
+    (installed, repo)
 }

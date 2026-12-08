@@ -11,13 +11,11 @@ import "../controls"
 import "../../../components"
 import "../../../services/SystemUpgradeModel.js" as UpgradeModel
 
-// System updates. The official repositories are read without root by
-// `cortetsu-system-update plan` (name, installed and new version, download
-// size) and, once scripts/install-system-updater.sh is installed, upgraded
-// here: polkit authorizes, a system unit runs pacman, and this page shows
-// its progress (SystemUpgrade). AUR and Flatpak are read by
-// cortetsu-system-updates and still update in a terminal, as the user.
-// Cortetsu never sees or stores a password.
+// System updates. `cortetsu-system-update` (libalpm) lists the official
+// repositories without root and, once scripts/install-system-updater.sh is
+// installed, upgrades them here through polkit and a system unit
+// (SystemUpgrade). AUR and Flatpak update in a terminal, as the user.
+// Advisories and history follow. Cortetsu never sees or stores a password.
 ColumnLayout {
     id: root
 
@@ -144,7 +142,11 @@ ColumnLayout {
     Connections {
         target: SystemUpgrade
         function onStatusChanged(): void {
-            if (SystemUpgrade.status?.state === "done" && root.checkState === "ready")
+            if (SystemUpgrade.status?.state !== "done")
+                return;
+            history.load();
+            advisories.load(false);
+            if (root.checkState === "ready")
                 root.check();
         }
     }
@@ -387,4 +389,8 @@ ColumnLayout {
             }
         }
     }
+
+    UpdatesAdvisories { id: advisories; Layout.fillWidth: true }
+
+    UpdatesHistory { id: history; Layout.fillWidth: true }
 }

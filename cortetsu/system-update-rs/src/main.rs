@@ -3,6 +3,10 @@
 //!   plan    (user)  pending official-repository updates with installed and
 //!                   new version and download size: libalpm on a private copy
 //!                   of the sync databases (like checkupdates); no root.
+//!   history (user)  the transactions in pacman's log, newest first: when,
+//!                   which command, the result and every package changed.
+//!   advisories (user)  Arch Security Tracker issue groups that affect
+//!                   installed packages, with OSV summaries (advisories.rs).
 //!   start   (root, through pkexec)  launches `run` as a transient system
 //!                   unit, so closing Ajustes or restarting the shell never
 //!                   interrupts pacman; refuses if one already runs or the
@@ -16,7 +20,9 @@
 //! The percentage is 100 only after the hooks and a check that nothing is
 //! left to upgrade.
 
+mod advisories;
 mod alpmops;
+mod history;
 mod progress;
 
 use alpm::TransFlag;
@@ -68,8 +74,11 @@ fn main() -> ExitCode {
         ["plan"] => plan(),
         ["start"] => start(),
         ["run"] => run(),
+        ["history"] => history(),
+        ["advisories"] => advisories(false),
+        ["advisories", "--refresh"] => advisories(true),
         _ => {
-            eprintln!("usage: cortetsu-system-update plan|start|run");
+            eprintln!("usage: cortetsu-system-update plan|history|advisories [--refresh]|start|run");
             2
         }
     };
@@ -91,8 +100,7 @@ pub fn is_root() -> bool {
 }
 
 fn plan() -> u8 {
-    let runtime = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
-    let dir = PathBuf::from(runtime).join("cortetsu-checkup-db");
+    let dir = checkup_dir();
     let result = (|| {
         let mut handle = alpmops::private(&dir)?;
         alpmops::watch(&handle, &Arc::default(), |_| {});
@@ -107,6 +115,39 @@ fn plan() -> u8 {
             json!({"packages": packages, "download": total, "error": ""})
         }
         Err(error) => json!({"packages": [], "download": 0, "error": error}),
+    };
+    println!("{value}");
+    0
+}
+
+fn history() -> u8 {
+    let value = alpmops::log_file()
+        .and_then(|path| fs::read(&path).map_err(|e| format!("{}: {e}", path.display())))
+        .map(|bytes| history::to_json(history::parse(&String::from_utf8_lossy(&bytes)), 50))
+        .unwrap_or_else(|error| json!({"transactions": [], "error": error}));
+    println!("{value}");
+    0
+}
+
+fn checkup_dir() -> PathBuf {
+    let runtime = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
+    PathBuf::from(runtime).join("cortetsu-checkup-db")
+}
+
+fn advisories(refresh: bool) -> u8 {
+    // The private databases `plan` synced are newer than the system's, when
+    // they exist; they tell whether the fix is already in the repositories.
+    let handle = if checkup_dir().join("sync").is_dir() {
+        alpmops::private(&checkup_dir())
+    } else {
+        alpmops::system()
+    };
+    let value = match handle {
+        Ok(handle) => {
+            let (installed, repo) = alpmops::versions(&handle);
+            advisories::report(refresh, &installed, &repo)
+        }
+        Err(error) => json!({"advisories": [], "checked_ms": 0, "stale": false, "error": error}),
     };
     println!("{value}");
     0
@@ -213,6 +254,8 @@ fn publish(status: &mut Status, tracker: &Tracker, speed: &mut (u64, Instant)) {
 fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Value>, String> {
     let mut handle = alpmops::system()?;
     alpmops::watch(&handle, tracker, log);
+    // So the history names Ajustes as the origin of this transaction.
+    let _ = handle.log_action(history::CORTETSU_PREFIX, format!("{}\n", history::CORTETSU_RUNNING));
     alpmops::sync(&mut handle).map_err(|e| format!("No se pudieron sincronizar las bases de datos: {e}"))?;
     tracker.lock().unwrap().phase = Some(Phase::Resolve);
     let packages = alpmops::prepare(&mut handle, TransFlag::NONE)

@@ -69,3 +69,51 @@ function eta(status) {
         return `quedan ${minutes} min`;
     return `quedan ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
 }
+
+// pacman.log time, "2026-12-08T01:42:13-0600", as a Date (JS wants -06:00).
+function logTime(text) {
+    const value = String(text ?? "").replace(/([+-]\d\d)(\d\d)$/, "$1:$2");
+    const date = new Date(value);
+    return isNaN(date.getTime()) ? null : date;
+}
+
+// What started a transaction, from the command pacman.log recorded.
+function origin(command) {
+    const c = String(command ?? "");
+    if (c === "")
+        return "Origen desconocido";
+    if (c === "Ajustes")
+        return "Ajustes";
+    if (/ -U /.test(` ${c} `) && /\/(yay|paru)\//.test(c))
+        return "AUR";
+    if (/ -S\S*y\S*u\b| -y -u\b| -u -y\b/.test(` ${c}`))
+        return "Actualización del sistema";
+    if (/ -R/.test(` ${c}`))
+        return "Eliminación";
+    if (/ -U /.test(` ${c} `))
+        return "Paquete local";
+    if (/ -S/.test(` ${c}`))
+        return "Instalación";
+    return c;
+}
+
+const OPS = [["upgraded", "actualizado", "actualizados"], ["installed", "instalado", "instalados"],
+    ["removed", "eliminado", "eliminados"], ["downgraded", "revertido", "revertidos"],
+    ["reinstalled", "reinstalado", "reinstalados"]];
+
+// "12 actualizados · 1 instalado".
+function changeSummary(changes) {
+    const list = changes ?? [];
+    return OPS.map(([op, one, many]) => {
+        const n = list.filter(c => c?.op === op).length;
+        return n === 0 ? "" : `${n} ${n === 1 ? one : many}`;
+    }).filter(Boolean).join(" · ") || "Sin cambios de paquetes";
+}
+
+function resultLabel(result) {
+    return ({ completed: "Completada", failed: "Falló", interrupted: "Interrumpida", open: "Sin terminar" })[result] ?? "";
+}
+
+function severityLabel(severity) {
+    return ({ Critical: "Crítica", High: "Alta", Medium: "Media", Low: "Baja" })[severity] ?? "Sin clasificar";
+}

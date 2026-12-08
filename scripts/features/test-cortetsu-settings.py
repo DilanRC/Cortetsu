@@ -88,7 +88,14 @@ assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n
 # «Buscar» is pressed in Actualizar el sistema. All die with the page and
 # change nothing; the update itself runs in a terminal the user confirms.
 with_process = sorted(path.name for path, text in sources.items() if re.search(r"\bProcess \{", text))
-assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesSection.qml"], with_process
+assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesAdvisories.qml",
+                        "UpdatesHistory.qml", "UpdatesSection.qml"], with_process
+# History reads a local log; advisories read the helper's six-hour cache.
+# Both open with the page and only read: neither runs pacman nor a terminal.
+for name in ("UpdatesHistory.qml", "UpdatesAdvisories.qml"):
+    text = sources[SETTINGS / f"sections/{name}"]
+    assert '"cortetsu-system-update"' in text and "launchPersistent" not in text and "sudo" not in text, name
+assert '"advisories", ...(refresh ? ["--refresh"] : [])' in sources[SETTINGS / "sections/UpdatesAdvisories.qml"]
 updates = (SHELL / "modules/settings/sections/UpdatesSection.qml").read_text(encoding="utf-8")
 assert 'command: ["cortetsu-system-updates", "--skip-repo"]' in updates
 assert 'command: ["cortetsu-system-update", "plan"]' in updates and "running: true" not in updates

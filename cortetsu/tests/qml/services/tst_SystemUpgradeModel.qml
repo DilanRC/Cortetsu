@@ -57,4 +57,29 @@ TestCase {
         compare(Model.eta({ download: 100, bytes: 100, speed: 5 }), "");
         compare(Model.eta(null), "");
     }
+
+    function test_log_time_reads_pacman_offsets() {
+        const d = Model.logTime("2026-12-08T01:42:13-0600");
+        compare(d.getTime(), Date.UTC(2026, 11, 8, 7, 42, 13));
+        compare(Model.logTime("nonsense"), null);
+    }
+
+    function test_origin_names_the_command() {
+        compare(Model.origin("Ajustes"), "Ajustes");
+        compare(Model.origin("pacman -Syu"), "Actualización del sistema");
+        compare(Model.origin("pacman -S -y -u --config /etc/pacman.conf --"), "Actualización del sistema");
+        compare(Model.origin("pacman -U --config /etc/pacman.conf -- /home/u/.cache/yay/foo/foo-1-1-x86_64.pkg.tar.zst"), "AUR");
+        compare(Model.origin("pacman -S heaptrack"), "Instalación");
+        compare(Model.origin("pacman -Rns foo"), "Eliminación");
+        compare(Model.origin("pacman -U /tmp/x.pkg.tar.zst"), "Paquete local");
+        compare(Model.origin(""), "Origen desconocido");
+    }
+
+    function test_change_summary_counts_each_operation() {
+        compare(Model.changeSummary([{ op: "upgraded" }, { op: "upgraded" }, { op: "installed" }]), "2 actualizados · 1 instalado");
+        compare(Model.changeSummary([]), "Sin cambios de paquetes");
+        compare(Model.resultLabel("interrupted"), "Interrumpida");
+        compare(Model.severityLabel("High"), "Alta");
+        compare(Model.severityLabel("Unknown"), "Sin clasificar");
+    }
 }

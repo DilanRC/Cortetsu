@@ -134,6 +134,36 @@ log = (root / "pacman.log").read_text()
 assert "upgraded cortetsu-probe (1.0-1 -> 2.0-1)" in log, log
 EOF
 
+# The history names Ajustes and the package it changed, newest first.
+python3 - "$("$binary" history)" <<'EOF2'
+import json, sys
+h = json.loads(sys.argv[1])
+assert h["error"] == "", h
+first = h["transactions"][0]
+assert first["command"] == "Ajustes" and first["result"] == "completed", first
+assert first["changes"] == [{"op": "upgraded", "name": "cortetsu-probe", "from": "1.0-1", "to": "2.0-1"}], first
+EOF2
+
+# Advisories, from recorded answers (no network in a test system): the
+# installed 2.0 is older than the fix 2.1, 1.0-era groups are left out.
+mkdir -p "$work/fixtures"
+cat >"$work/fixtures/all.json" <<'EOF2'
+[{"name": "AVG-9001", "packages": ["cortetsu-probe"], "status": "Vulnerable", "severity": "High",
+  "type": "arbitrary code execution", "affected": "2.0-1", "fixed": "2.1-1", "issues": ["CVE-2099-0001"], "advisories": []},
+ {"name": "AVG-9002", "packages": ["cortetsu-probe"], "status": "Fixed", "severity": "Low",
+  "type": "x", "affected": "0.9-1", "fixed": "1.5-1", "issues": [], "advisories": []}]
+EOF2
+printf '{"id": "CVE-2099-0001", "summary": "Probe overflow"}' >"$work/fixtures/CVE-2099-0001"
+python3 - "$("$binary" advisories)" <<'EOF2'
+import json, sys
+a = json.loads(sys.argv[1])
+assert a["error"] == "" and not a["stale"], a
+assert [g["avg"] for g in a["advisories"]] == ["AVG-9001"], a
+g = a["advisories"][0]
+assert g["packages"] == [{"name": "cortetsu-probe", "installed": "2.0-1", "upgradeable": False}], g
+assert g["cves"] == [{"id": "CVE-2099-0001", "summary": "Probe overflow"}], g
+EOF2
+
 # Up to date: done, nothing changed.
 "$binary" run
 python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["state"]=="done" and s["packages"]==[], s' "$work/status.json"
@@ -151,4 +181,4 @@ assert "cortetsu-missing" in s["error"] and "necesita" in s["error"], s
 EOF
 [[ $(cat "$root/usr/share/cortetsu-probe/version") == 2.0 ]] || { echo "a failed upgrade changed files"; exit 1; }
 
-echo "PASS: libalpm plan and upgrade on a test system: same list, files and database replaced, .pacnew kept, broken dependency reported"
+echo "PASS: libalpm plan and upgrade on a test system: same list, files and database replaced, .pacnew kept, broken dependency reported, history names Ajustes, advisories matched"

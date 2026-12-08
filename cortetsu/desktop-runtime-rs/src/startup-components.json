@@ -763,6 +763,32 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:settings-updates-history",
+    "name": "Update history in Settings",
+    "source": "modules/settings/sections/UpdatesHistory.qml",
+    "qmlId": "reader",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir Ajustes → Avanzado → Actualizar el sistema y al terminar una actualización",
+    "command": [
+      "cortetsu-system-update",
+      "history"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:settings-updates-advisories",
+    "name": "Security advisories in Settings",
+    "source": "modules/settings/sections/UpdatesAdvisories.qml",
+    "qmlId": "reader",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir Ajustes → Avanzado → Actualizar el sistema (red como mucho cada 6 h) y al pulsar Comprobar",
+    "command": [
+      "cortetsu-system-update",
+      "advisories"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:system-upgrade-start",
     "name": "Start the native system upgrade",
     "source": "services/SystemUpgrade.qml",
