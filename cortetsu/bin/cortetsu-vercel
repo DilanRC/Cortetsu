@@ -1,0 +1,88 @@
+#!/usr/bin/env bash
+# Failed Vercel deployments (INT-DEV-02) through the user's own `vercel`
+# login: no new token, nothing stored but the ids already announced. `poll`
+# lists the latest failed deployments of every project, announces the new
+# ones with notify-send (an «Abrir» action opens the deployment) and prints:
+#
+#   {"failed":2,"announced":1,"error":""}
+#
+# "failed" counts failures of the last 7 days. A first poll, or one after more
+# than a day without polling (the integration was off), only records what is
+# there, so failures during a longer gap are not announced. Seen ids are kept
+# 30 days (deployments are immutable: the id alone, unlike GitHub threads).
+# State is written before announcing, under a lock.
+#
+# ponytail: only the latest 20 failures of the active scope are read; the
+# panel shows "20+" at the cap. Derived from cortetsu-github: extract a shared
+# poll-and-announce library with a third such helper or a second fix copied. Errors are reported, never "0 failed".
+#
+#   cortetsu-vercel poll [--state FILE] [--source list.json] [--dry-run] [--now EPOCH]
+set -u
+cli_pid=""
+trap '[[ -n $cli_pid ]] && kill "$cli_pid" 2>/dev/null; exit 143' TERM
+fail() { jq -cn --arg e "$1" '{failed: 0, announced: 0, error: $e}'; exit 0; }
+command -v jq >/dev/null || { printf '{"failed":0,"announced":0,"error":"Falta jq"}\n'; exit 0; }
+[[ ${1:-} == poll ]] || { echo "usage: cortetsu-vercel poll" >&2; exit 2; }; shift
+state="${XDG_STATE_HOME:-$HOME/.local/state}/cortetsu/vercel-seen.json" source="" dry=false now=$(date +%s)
+while (($#)); do case $1 in --state) state=${2:-}; shift 2;; --source) source=${2:-}; shift 2;;
+    --dry-run) dry=true; shift;; --now) now=${2:-0}; shift 2;;
+    *) echo "cortetsu-vercel: argumento desconocido $1" >&2; exit 2;; esac; done
+[[ -n $state && $now =~ ^[0-9]+$ ]] || { echo "usage: cortetsu-vercel poll [--state FILE]" >&2; exit 2; }
+mkdir -p -- "$(dirname -- "$state")"
+exec 9>"$state.lock"
+flock -n 9 || fail "Ya hay una consulta de Vercel en curso"
+
+if [[ -n $source ]]; then data=$(cat -- "$source" 2>/dev/null) || fail "No se pudo leer la fuente de prueba"
+else
+    command -v vercel >/dev/null || fail "Falta vercel (Vercel CLI)"
+    out=$(mktemp); trap 'rm -f "$out"' EXIT
+    # A neutral directory: never link or read a project from the caller's cwd.
+    (cd / && exec timeout 60 vercel list --all --status ERROR --json --limit 20 --no-color) </dev/null >"$out" 2>/dev/null &
+    cli_pid=$!
+    wait "$cli_pid" || fail "vercel no pudo listar los despliegues (¿sesión iniciada con vercel login?)"
+    cli_pid=""
+    data=$(cat "$out")
+fi
+# Field names checked against vercel 65 (id, state, createdAt ms, url):
+# a list whose items lack them is a changed CLI, not "0 failed".
+jq -e '.deployments | type == "array" and all(.[]; (.id | type == "string") and (.state | type == "string") and (.createdAt | type == "number"))' <<<"$data" >/dev/null 2>&1 \
+    || fail "Respuesta de Vercel no válida (¿cambió el formato de vercel list --json?)"
+old=$(jq -c 'if type == "object" then . else {} end' "$state" 2>/dev/null || echo '{}')
+
+result=$(jq -c --argjson old "$old" --argjson now "$now" '
+    def prune: with_entries(select($now - (.value // 0) < 2592000));
+    ($old.seen // {}) as $seen
+    | (($old.primed == true) and ($now - ($old.checkedAt // 0) < 86400)) as $primed
+    | [.deployments[] | select(.state == "ERROR" and (.id | type == "string"))
+        | {id, name: (.name // "?"), target: (.target // "preview"), url: (.url // ""),
+           at: ((.createdAt // 0) / 1000 | floor)}] as $items
+    | {
+        state: {primed: true, checkedAt: $now,
+                seen: (($seen | prune) + ($items | map({key: .id, value: $now}) | from_entries))},
+        failed: ($items | map(select($now - .at < 604800)) | length),
+        announce: (if $primed then $items | map(select($seen[.id] == null)) else [] end)
+      }' <<<"$data") || fail "Respuesta de Vercel no válida"
+
+tmp=$(mktemp "$state.XXXXXX") && jq -c '.state' <<<"$result" > "$tmp" && mv -f -- "$tmp" "$state" \
+    || fail "No se pudo guardar el estado de Vercel"
+
+# Detached and bounded: waits up to 10 minutes for the click on «Abrir». The
+# lock fd is closed so the notifier does not hold it into the next poll.
+announce() { # title body url
+    setsid timeout 600 bash -c 'choice=$(notify-send --app-name=Vercel --icon=dialog-error --expire-time=600000 -A open=Abrir -- "$1" "$2"); [[ $choice == open ]] && xdg-open "$3"' \
+        _ "$1" "$2" "$3" </dev/null >/dev/null 2>&1 9>&- &
+    disown
+}
+if ! $dry; then
+    while IFS=$'\x1f' read -r name target url; do
+        [[ -n $name ]] || continue
+        # Deployment hosts are bare names under vercel.app; anything else opens the dashboard.
+        if [[ $url =~ ^[a-z0-9.-]+\.vercel\.app$ ]]; then url="https://$url"; else url="https://vercel.com/dashboard"; fi
+        announce "Despliegue fallido: $name" "Vercel · $target" "$url"
+    done < <(jq -r '.announce[:5][] | [.name, .target, .url] | map(tostring | gsub("[\t\n\u001f]"; " ")) | join("\u001f")' <<<"$result")
+    announced=$(jq '.announce | length' <<<"$result")
+    if (( announced > 5 )); then
+        announce "$((announced - 5)) despliegues fallidos más" "Vercel" "https://vercel.com/dashboard"
+    fi
+fi
+jq -c '{failed, announced: (.announce | length), error: ""}' <<<"$result"

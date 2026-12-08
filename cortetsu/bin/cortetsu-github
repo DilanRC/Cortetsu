@@ -69,10 +69,11 @@ result=$(jq -c --argjson old "$old" --argjson now "$now" '
 tmp=$(mktemp "$state.XXXXXX") && jq -c '.state' <<<"$result" > "$tmp" && mv -f -- "$tmp" "$state" \
     || fail "No se pudo guardar el estado de GitHub"
 
-# Detached and bounded: waits up to 10 minutes for the click on «Abrir».
+# Detached and bounded: waits up to 10 minutes for the click on «Abrir». The
+# lock fd is closed so the notifier does not hold it into the next poll.
 announce() { # title body url
     setsid timeout 600 bash -c 'choice=$(notify-send --app-name=GitHub --icon=github --expire-time=600000 -A open=Abrir -- "$1" "$2"); [[ $choice == open ]] && xdg-open "$3"' \
-        _ "$1" "$2" "$3" </dev/null >/dev/null 2>&1 &
+        _ "$1" "$2" "$3" </dev/null >/dev/null 2>&1 9>&- &
     disown
 }
 announced=$(jq '.announce | length' <<<"$result")

@@ -464,6 +464,7 @@ test_cmd() {
     bash "$ROOT/cortetsu/tests/test-system-updates.sh"
     bash "$ROOT/cortetsu/tests/test-arch-security.sh"
     bash "$ROOT/cortetsu/tests/test-config-sync.sh"
+    bash "$ROOT/cortetsu/tests/test-vercel.sh"
     bash "$ROOT/cortetsu/tests/test-arch-news.sh"
     bash "$ROOT/cortetsu/tests/test-github.sh"
     bash "$ROOT/cortetsu/tests/test-wallpaper-first-select.sh"

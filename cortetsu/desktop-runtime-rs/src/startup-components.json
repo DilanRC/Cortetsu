@@ -450,6 +450,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:vercel-deployments",
+    "name": "Vercel failed deployments",
+    "source": "services/VercelDeployments.qml",
+    "qmlId": "probe",
+    "startupPhase": "conditional",
+    "condition": "Cada 10 minutos solo con la integración Vercel activada en Ajustes → Notificaciones",
+    "command": [
+      "cortetsu-vercel",
+      "poll"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:calendar-tasks-authorize",
     "name": "Google Tasks consent",
     "source": "modules/calendar/CalendarService.qml",

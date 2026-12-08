@@ -190,4 +190,28 @@ ColumnLayout {
             attention: GitHubNotifications.state === "error"
         }
     }
+
+    SettingsGroup {
+        objectName: "vercelDeployments"
+        title: qsTr("Vercel")
+        icon: "rocket_launch"
+
+        SettingToggleRow {
+            objectName: "vercelToggle"
+            title: qsTr("Avisar de despliegues fallidos en Vercel")
+            detail: qsTr("Cada 10 minutos consulta tus proyectos con tu sesión de vercel y avisa de cada despliegue fallido nuevo; «Abrir» lleva al despliegue. La primera consulta solo registra lo que ya había")
+            checked: VercelDeployments.enabled
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled(VercelDeployments.integrationId, checked)
+        }
+
+        SettingValueRow {
+            visible: VercelDeployments.enabled
+            title: VercelDeployments.state === "error" ? qsTr("No se pudo consultar")
+                : VercelDeployments.state === "ready" ? qsTr("%1 fallidos en 7 días").arg(VercelDeployments.failed >= 20 ? "20+" : VercelDeployments.failed)
+                : qsTr("Consultando…")
+            detail: VercelDeployments.state === "error" ? VercelDeployments.error
+                : qsTr("Última consulta · %1").arg(Qt.formatTime(VercelDeployments.checkedAt, "HH:mm"))
+            attention: VercelDeployments.state === "error"
+        }
+    }
 }
