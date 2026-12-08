@@ -77,7 +77,12 @@ pub fn affected(
             }))
         })
         .collect();
-    out.sort_by_key(|g| (severity_rank(g["severity"].as_str().unwrap_or("")), g["avg"].as_str().map(str::to_owned)));
+    out.sort_by_key(|g| {
+        (
+            severity_rank(g["severity"].as_str().unwrap_or("")),
+            g["avg"].as_str().map(str::to_owned),
+        )
+    });
     out
 }
 
@@ -117,7 +122,16 @@ fn get(url: &str) -> Result<Vec<u8>, String> {
         return fs::read(dir.join("fixtures").join(name)).map_err(|e| e.to_string());
     }
     let out = Command::new("curl")
-        .args(["-fsSL", "--globoff", "--connect-timeout", "5", "--max-time", "20", "--proto", "=https"])
+        .args([
+            "-fsSL",
+            "--globoff",
+            "--connect-timeout",
+            "5",
+            "--max-time",
+            "20",
+            "--proto",
+            "=https",
+        ])
         .args(["-A", "cortetsu-system-update"])
         .arg(url)
         .output()
@@ -157,7 +171,11 @@ fn tracker(refresh: bool) -> Result<(Vec<Value>, SystemTime, bool), String> {
     {
         return Ok((list, at, false));
     }
-    match get(TRACKER).and_then(|b| serde_json::from_slice::<Vec<Value>>(&b).map(|l| (l, b)).map_err(|e| e.to_string())) {
+    match get(TRACKER).and_then(|b| {
+        serde_json::from_slice::<Vec<Value>>(&b)
+            .map(|l| (l, b))
+            .map_err(|e| e.to_string())
+    }) {
         Ok((list, bytes)) => {
             write(&path, &bytes);
             Ok((list, SystemTime::now(), false))
@@ -191,7 +209,10 @@ fn osv_cache() -> (PathBuf, Map<String, Value>) {
 /// Fills the summaries already cached; asks nobody.
 fn summarize_cached(groups: &mut [Value]) {
     let (_, known) = osv_cache();
-    for cve in groups.iter_mut().flat_map(|g| g["cves"].as_array_mut().into_iter().flatten()) {
+    for cve in groups
+        .iter_mut()
+        .flat_map(|g| g["cves"].as_array_mut().into_iter().flatten())
+    {
         if let Some(summary) = cve["id"].as_str().and_then(|id| known.get(id)) {
             cve["summary"] = summary.clone();
         }
@@ -214,7 +235,9 @@ pub fn cves(ids: &[String]) -> Value {
         // or without text is asked again next time.
         match get(&format!("{OSV}{id}")) {
             Ok(bytes) => {
-                let summary = serde_json::from_slice::<Value>(&bytes).map(|r| osv_summary(&r)).unwrap_or_default();
+                let summary = serde_json::from_slice::<Value>(&bytes)
+                    .map(|r| osv_summary(&r))
+                    .unwrap_or_default();
                 if !summary.is_empty() {
                     known.insert(id.clone(), json!(summary));
                     changed = true;
@@ -234,12 +257,19 @@ pub fn cves(ids: &[String]) -> Value {
     json!({"summaries": found, "error": error})
 }
 
-pub fn report(refresh: bool, installed: &BTreeMap<String, String>, repo: &BTreeMap<String, String>) -> Value {
+pub fn report(
+    refresh: bool,
+    installed: &BTreeMap<String, String>,
+    repo: &BTreeMap<String, String>,
+) -> Value {
     match tracker(refresh) {
         Ok((list, at, stale)) => {
             let mut groups = affected(&list, installed, repo, |a, b| alpm::vercmp(a, b));
             summarize_cached(&mut groups);
-            let checked = at.duration_since(UNIX_EPOCH).map(|d| d.as_millis() as u64).unwrap_or(0);
+            let checked = at
+                .duration_since(UNIX_EPOCH)
+                .map(|d| d.as_millis() as u64)
+                .unwrap_or(0);
             json!({"advisories": groups, "checked_ms": checked, "stale": stale, "error": ""})
         }
         Err(error) => json!({"advisories": [], "checked_ms": 0, "stale": false, "error": error}),
@@ -251,7 +281,10 @@ mod tests {
     use super::*;
 
     fn versions(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
-        pairs.iter().map(|(n, v)| (n.to_string(), v.to_string())).collect()
+        pairs
+            .iter()
+            .map(|(n, v)| (n.to_string(), v.to_string()))
+            .collect()
     }
 
     #[test]
@@ -268,14 +301,30 @@ mod tests {
             json!({"name": "AVG-5", "packages": ["absent"], "status": "Vulnerable", "severity": "High",
                    "type": "x", "affected": "1-1", "fixed": null, "issues": []}),
         ];
-        let installed = versions(&[("openssl", "3.0-2"), ("vim", "9.1-3"), ("bash", "5.2-1"), ("zsh", "5.9-1")]);
+        let installed = versions(&[
+            ("openssl", "3.0-2"),
+            ("vim", "9.1-3"),
+            ("bash", "5.2-1"),
+            ("zsh", "5.9-1"),
+        ]);
         let repo = versions(&[("openssl", "3.1-1")]);
         let out = affected(&groups, &installed, &repo, |a, b| alpm::vercmp(a, b));
         let names: Vec<_> = out.iter().map(|g| g["avg"].as_str().unwrap()).collect();
-        assert_eq!(names, ["AVG-2", "AVG-1"], "critical first; fixed bash and not-affected zsh left out");
-        assert_eq!(out[0]["packages"].as_array().unwrap().len(), 1, "gvim is not installed");
+        assert_eq!(
+            names,
+            ["AVG-2", "AVG-1"],
+            "critical first; fixed bash and not-affected zsh left out"
+        );
+        assert_eq!(
+            out[0]["packages"].as_array().unwrap().len(),
+            1,
+            "gvim is not installed"
+        );
         assert_eq!(out[0]["packages"][0]["upgradeable"], false, "no fix exists");
-        assert_eq!(out[1]["packages"][0]["upgradeable"], true, "the repositories carry the fix");
+        assert_eq!(
+            out[1]["packages"][0]["upgradeable"], true,
+            "the repositories carry the fix"
+        );
         assert_eq!(out[0]["cves"][1]["id"], "CVE-3");
     }
 
@@ -284,16 +333,35 @@ mod tests {
         for id in ["CVE-2024-1234", "CVE-1999-0001", "CVE-2024-1234567"] {
             assert!(is_cve(id), "{id}");
         }
-        for id in ["CVE-2024-123", "CVE-24-1234", "CVE-2024-12a4", "GHSA-xxxx", "CVE-2024-{1,2}", "CVE-2024-1234/../x", ""] {
+        for id in [
+            "CVE-2024-123",
+            "CVE-24-1234",
+            "CVE-2024-12a4",
+            "GHSA-xxxx",
+            "CVE-2024-{1,2}",
+            "CVE-2024-1234/../x",
+            "",
+        ] {
             assert!(!is_cve(id), "{id}");
         }
     }
 
     #[test]
     fn osv_summary_prefers_the_summary_and_stays_short() {
-        assert_eq!(osv_summary(&json!({"summary": "Heap overflow in foo", "details": "long"})), "Heap overflow in foo");
-        assert_eq!(osv_summary(&json!({"summary": " ", "details": "First line.\nSecond"})), "First line.");
+        assert_eq!(
+            osv_summary(&json!({"summary": "Heap overflow in foo", "details": "long"})),
+            "Heap overflow in foo"
+        );
+        assert_eq!(
+            osv_summary(&json!({"summary": " ", "details": "First line.\nSecond"})),
+            "First line."
+        );
         assert_eq!(osv_summary(&json!({})), "");
-        assert_eq!(osv_summary(&json!({"details": "x".repeat(500)})).chars().count(), 200);
+        assert_eq!(
+            osv_summary(&json!({"details": "x".repeat(500)}))
+                .chars()
+                .count(),
+            200
+        );
     }
 }

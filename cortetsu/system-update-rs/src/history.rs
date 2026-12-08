@@ -60,7 +60,9 @@ pub fn tail(bytes: &[u8], limit: usize) -> String {
     let start = if bytes[at - 1] == b'\n' {
         0
     } else {
-        cut.iter().position(|&b| b == b'\n').map_or(cut.len(), |i| i + 1)
+        cut.iter()
+            .position(|&b| b == b'\n')
+            .map_or(cut.len(), |i| i + 1)
     };
     String::from_utf8_lossy(&cut[start..]).into_owned()
 }
@@ -84,7 +86,10 @@ pub fn parse(text: &str) -> Vec<Transaction> {
     for (time, source, message) in text.lines().filter_map(split) {
         match (source, message) {
             ("PACMAN", m) if m.starts_with("Running '") => {
-                command = m.trim_start_matches("Running '").trim_end_matches('\'').to_string();
+                command = m
+                    .trim_start_matches("Running '")
+                    .trim_end_matches('\'')
+                    .to_string();
             }
             (CORTETSU_PREFIX, m) if m == CORTETSU_RUNNING => command = "Ajustes".to_string(),
             ("ALPM", "transaction started") => {
@@ -99,7 +104,10 @@ pub fn parse(text: &str) -> Vec<Transaction> {
                     ..Default::default()
                 });
             }
-            ("ALPM", "transaction completed" | "transaction failed" | "transaction interrupted") => {
+            (
+                "ALPM",
+                "transaction completed" | "transaction failed" | "transaction interrupted",
+            ) => {
                 if let Some(mut t) = open.take() {
                     t.finished = time.to_string();
                     t.result = match message {
@@ -206,10 +214,24 @@ garbage line
         );
         assert_eq!(t[2].command, "Ajustes");
         assert_eq!(t[2].result, "interrupted");
-        assert_eq!(t[2].changes[0], ("downgraded", "mesa".into(), "2:26.1-1".into(), "1:26.0-1".into()));
-        assert_eq!(t[3].command, "", "a command is used by one transaction only");
+        assert_eq!(
+            t[2].changes[0],
+            (
+                "downgraded",
+                "mesa".into(),
+                "2:26.1-1".into(),
+                "1:26.0-1".into()
+            )
+        );
+        assert_eq!(
+            t[3].command, "",
+            "a command is used by one transaction only"
+        );
         assert_eq!(t[3].result, "failed");
-        assert_eq!(t[4].result, "interrupted", "libalpm writes 'transaction interrupted'");
+        assert_eq!(
+            t[4].result, "interrupted",
+            "libalpm writes 'transaction interrupted'"
+        );
         assert_eq!(t[4].finished, "2026-12-03T20:00:02-0600");
         assert_eq!(t[5].result, "open");
     }
@@ -219,7 +241,10 @@ garbage line
         let text = tail(LOG.as_bytes(), LOG.len() - 30);
         assert!(text.starts_with('['), "{text}");
         let t = parse(&text);
-        assert_eq!(t[0].command, "", "the first transaction lost its Running line");
+        assert_eq!(
+            t[0].command, "",
+            "the first transaction lost its Running line"
+        );
         assert_eq!(tail(b"abc", 10), "abc");
         let cut = parse(&tail(LOG.as_bytes(), 120));
         assert!(cut.iter().all(|t| !t.started.is_empty()));
@@ -233,6 +258,10 @@ garbage line
         assert_eq!(results, ["open", "interrupted", "failed"]);
         assert_eq!(list[0]["changes"][0]["name"], "vim");
         let all = to_json(parse(LOG), 50);
-        assert_eq!(all["transactions"].as_array().unwrap().len(), 5, "the empty 'pacman -S' one is left out");
+        assert_eq!(
+            all["transactions"].as_array().unwrap().len(),
+            5,
+            "the empty 'pacman -S' one is left out"
+        );
     }
 }

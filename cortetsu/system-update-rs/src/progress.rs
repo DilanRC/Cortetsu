@@ -77,7 +77,10 @@ impl Tracker {
             // Databases are fetched before RetrieveStart; they are not
             // package bytes.
             Signal::Downloaded(file, bytes) => {
-                if self.phase == Some(Phase::Download) && !file.ends_with(".db") && !file.ends_with(".sig") {
+                if self.phase == Some(Phase::Download)
+                    && !file.ends_with(".db")
+                    && !file.ends_with(".sig")
+                {
                     self.files.insert(file, bytes);
                 }
             }
@@ -194,15 +197,29 @@ mod tests {
                 assert!(t.bytes() <= 110);
             }
         }
-        assert_eq!(seen, [Phase::Download, Phase::Verify, Phase::Install, Phase::Hooks]);
-        assert_eq!(t.bytes(), 110, "databases and signatures are not package bytes; a file counts once");
+        assert_eq!(
+            seen,
+            [Phase::Download, Phase::Verify, Phase::Install, Phase::Hooks]
+        );
+        assert_eq!(
+            t.bytes(),
+            110,
+            "databases and signatures are not package bytes; a file counts once"
+        );
         assert_eq!(t.step, (2, 3));
         assert_eq!(t.current, "Updating the info directory file...");
-        assert_eq!(t.pacnew.iter().collect::<Vec<_>>(), ["/etc/bash.bashrc.pacnew"]);
-        t.feed(Signal::Error("failed to commit transaction (conflicting files)".into()));
-        assert_eq!(t.errors, ["failed to commit transaction (conflicting files)"]);
+        assert_eq!(
+            t.pacnew.iter().collect::<Vec<_>>(),
+            ["/etc/bash.bashrc.pacnew"]
+        );
+        t.feed(Signal::Error(
+            "failed to commit transaction (conflicting files)".into(),
+        ));
+        assert_eq!(
+            t.errors,
+            ["failed to commit transaction (conflicting files)"]
+        );
     }
-
 
     #[test]
     fn percent_rises_and_is_100_only_when_done() {
@@ -226,7 +243,6 @@ mod tests {
         }
     }
 
-
     #[test]
     fn reboot_packages() {
         for name in [
@@ -244,5 +260,4 @@ mod tests {
             assert_eq!(needs_reboot(name), name.starts_with("linux"), "{name}");
         }
     }
-
 }

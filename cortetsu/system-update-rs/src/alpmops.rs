@@ -46,14 +46,27 @@ pub fn log_file() -> Result<PathBuf, String> {
 /// - XferCommand would be silently ignored: refused instead.
 pub fn configure(handle: &mut Alpm, conf: &Config) -> Result<(), String> {
     if !conf.xfer_command.is_empty() {
-        return Err("XferCommand en pacman.conf no está soportado; actualiza con pacman en una terminal".into());
+        return Err(
+            "XferCommand en pacman.conf no está soportado; actualiza con pacman en una terminal"
+                .into(),
+        );
     }
     let system: Vec<String> = handle.hookdirs().iter().map(str::to_owned).collect();
     configure_alpm(handle, conf).map_err(|e| e.to_string())?;
     let mut dirs = system;
-    dirs.extend(conf.hook_dir.iter().filter(|d| !dirs.contains(d)).cloned().collect::<Vec<_>>());
-    handle.set_hookdirs(dirs.iter()).map_err(|e| e.to_string())?;
-    handle.set_ignoregroups(conf.ignore_group.iter()).map_err(|e| e.to_string())
+    dirs.extend(
+        conf.hook_dir
+            .iter()
+            .filter(|d| !dirs.contains(d))
+            .cloned()
+            .collect::<Vec<_>>(),
+    );
+    handle
+        .set_hookdirs(dirs.iter())
+        .map_err(|e| e.to_string())?;
+    handle
+        .set_ignoregroups(conf.ignore_group.iter())
+        .map_err(|e| e.to_string())
 }
 
 /// libalpm's lock of the real databases (DBPath/db.lck).
@@ -74,7 +87,9 @@ pub fn synced_at(db_path: &Path) -> Option<std::time::SystemTime> {
 pub fn freshest(private_dir: Option<&Path>) -> Result<Alpm, String> {
     let system_at = synced_at(Path::new(&config()?.db_path));
     match private_dir {
-        Some(dir) if synced_at(dir).is_some_and(|p| system_at.is_none_or(|s| p > s)) => private(dir),
+        Some(dir) if synced_at(dir).is_some_and(|p| system_at.is_none_or(|s| p > s)) => {
+            private(dir)
+        }
         _ => system(),
     }
 }
@@ -97,10 +112,13 @@ pub fn private(dir: &Path) -> Result<Alpm, String> {
     if fs::symlink_metadata(&local).is_err() {
         symlink(PathBuf::from(&conf.db_path).join("local"), &local).map_err(|e| e.to_string())?;
     }
-    let mut handle = Alpm::new(&*conf.root_dir, dir.to_string_lossy().as_ref()).map_err(|e| e.to_string())?;
+    let mut handle =
+        Alpm::new(&*conf.root_dir, dir.to_string_lossy().as_ref()).map_err(|e| e.to_string())?;
     configure(&mut handle, &conf)?;
     handle.set_logfile("/dev/null").map_err(|e| e.to_string())?;
-    handle.set_sandbox_user(None::<String>).map_err(|e| e.to_string())?;
+    handle
+        .set_sandbox_user(None::<String>)
+        .map_err(|e| e.to_string())?;
     Ok(handle)
 }
 
@@ -166,7 +184,9 @@ pub fn watch(handle: &Alpm, tracker: &Shared, log: fn(&str)) {
     });
     handle.set_progress_cb(Arc::clone(tracker), |p, name, _pct, howmany, current, t| {
         if let Some(what) = operation(p, name) {
-            t.lock().unwrap_or_else(|e| e.into_inner()).feed(Signal::Operation(what, current as u32, howmany as u32));
+            t.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .feed(Signal::Operation(what, current as u32, howmany as u32));
         }
     });
     handle.set_dl_cb(Arc::clone(tracker), |file, e: AnyDownloadEvent, t| {
@@ -175,7 +195,9 @@ pub fn watch(handle: &Alpm, tracker: &Shared, log: fn(&str)) {
             DownloadEvent::Completed(c) if c.result == DownloadResult::Success => c.total,
             _ => return,
         };
-        t.lock().unwrap_or_else(|e| e.into_inner()).feed(Signal::Downloaded(file.to_string(), bytes.max(0) as u64));
+        t.lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .feed(Signal::Downloaded(file.to_string(), bytes.max(0) as u64));
     });
     handle.set_log_cb((Arc::clone(tracker), log), |level, line, (t, log)| {
         // libalpm passes every level, debug included (a line per extracted
@@ -186,14 +208,20 @@ pub fn watch(handle: &Alpm, tracker: &Shared, log: fn(&str)) {
         let line = line.trim();
         log(line);
         if level.contains(LogLevel::ERROR) {
-            t.lock().unwrap_or_else(|e| e.into_inner()).feed(Signal::Error(line.to_string()));
+            t.lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .feed(Signal::Error(line.to_string()));
         }
     });
 }
 
 pub fn sync(handle: &mut Alpm) -> Result<(), String> {
     // All at once, so they download in parallel as with pacman -Sy.
-    handle.syncdbs_mut().update(false).map(|_| ()).map_err(|e| e.to_string())
+    handle
+        .syncdbs_mut()
+        .update(false)
+        .map(|_| ())
+        .map_err(|e| e.to_string())
 }
 
 /// Prepares the full upgrade (sysupgrade) and lists it: name, installed
@@ -282,7 +310,8 @@ pub fn versions(handle: &Alpm) -> (BTreeMap<String, String>, BTreeMap<String, St
     let mut repo: BTreeMap<String, String> = BTreeMap::new();
     for db in handle.syncdbs() {
         for p in db.pkgs() {
-            repo.entry(p.name().to_string()).or_insert_with(|| p.version().to_string());
+            repo.entry(p.name().to_string())
+                .or_insert_with(|| p.version().to_string());
         }
     }
     (installed, repo)
@@ -305,7 +334,10 @@ mod tests {
             ),
         )
         .unwrap();
-        let conf = Config::options().pacman_conf(conf.to_string_lossy()).read().unwrap();
+        let conf = Config::options()
+            .pacman_conf(conf.to_string_lossy())
+            .read()
+            .unwrap();
         let mut handle = Alpm::new(&*conf.root_dir, &*conf.db_path).unwrap();
         configure(&mut handle, &conf).map(|()| handle)
     }
@@ -323,7 +355,9 @@ mod tests {
 
     #[test]
     fn refuses_a_custom_download_command() {
-        let error = handle_for("XferCommand = /usr/bin/curl -o %o %u").err().unwrap();
+        let error = handle_for("XferCommand = /usr/bin/curl -o %o %u")
+            .err()
+            .unwrap();
         assert!(error.contains("XferCommand"), "{error}");
     }
 }

@@ -71,7 +71,9 @@ fn main() -> ExitCode {
             0
         }
         _ => {
-            eprintln!("usage: cortetsu-system-update plan|history|advisories [--refresh]|cves CVE…|start|run");
+            eprintln!(
+                "usage: cortetsu-system-update plan|history|advisories [--refresh]|cves CVE…|start|run"
+            );
             2
         }
     };
@@ -102,7 +104,9 @@ fn plan() -> u8 {
         let guard = fs::File::create(dir.join(".plan.lock")).map_err(|e| e.to_string())?;
         match guard.try_lock() {
             Ok(()) => {}
-            Err(fs::TryLockError::WouldBlock) => return Err("Ya hay una comprobación en curso".to_string()),
+            Err(fs::TryLockError::WouldBlock) => {
+                return Err("Ya hay una comprobación en curso".to_string());
+            }
             Err(fs::TryLockError::Error(e)) => return Err(format!("{}: {e}", dir.display())),
         }
         let _ = fs::remove_file(dir.join("db.lck"));
@@ -127,7 +131,9 @@ fn plan() -> u8 {
 fn history() -> u8 {
     const LIMIT: u64 = 4 << 20;
     let value = alpmops::log_file()
-        .and_then(|path| history::read_tail(&path, LIMIT).map_err(|e| format!("{}: {e}", path.display())))
+        .and_then(|path| {
+            history::read_tail(&path, LIMIT).map_err(|e| format!("{}: {e}", path.display()))
+        })
         .map(|text| history::to_json(history::parse(&text), 50))
         .unwrap_or_else(|error| json!({"transactions": [], "error": error}));
     println!("{value}");

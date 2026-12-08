@@ -3,9 +3,9 @@
 //! the state Ajustes reads in STATUS_DIR/status.json.
 
 use crate::{
-    UNIT, alpmops, history, now_ms,
+    UNIT, alpmops, history, is_root, now_ms,
     progress::{Phase, Tracker, needs_reboot, percent},
-    test_dir, is_root,
+    test_dir,
 };
 use alpm::TransFlag;
 use serde_json::{Value, json};
@@ -91,13 +91,22 @@ fn publish(status: &mut Status, tracker: &Tracker, speed: &mut (u64, Instant)) {
 fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Value>, String> {
     let mut handle = alpmops::system()?;
     alpmops::watch(&handle, tracker, log);
-    alpmops::sync(&mut handle).map_err(|e| format!("No se pudieron sincronizar las bases de datos: {e}"))?;
+    alpmops::sync(&mut handle)
+        .map_err(|e| format!("No se pudieron sincronizar las bases de datos: {e}"))?;
     tracker.lock().unwrap().phase = Some(Phase::Resolve);
     let packages = alpmops::prepare(&mut handle, TransFlag::NONE)
         .map_err(|e| format!("No se pudo resolver la actualización: {e}"))?;
     {
         let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
-        s.set("download", json!(packages.iter().filter_map(|p| p["size"].as_u64()).sum::<u64>()));
+        s.set(
+            "download",
+            json!(
+                packages
+                    .iter()
+                    .filter_map(|p| p["size"].as_u64())
+                    .sum::<u64>()
+            ),
+        );
         s.set("packages", json!(packages));
     }
     if packages.is_empty() {
@@ -106,7 +115,10 @@ fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Valu
     }
     // So the history names Ajustes as the origin of this transaction; just
     // before it, so nothing else can take the name.
-    let _ = handle.log_action(history::CORTETSU_PREFIX, format!("{}\n", history::CORTETSU_RUNNING));
+    let _ = handle.log_action(
+        history::CORTETSU_PREFIX,
+        format!("{}\n", history::CORTETSU_RUNNING),
+    );
     alpmops::commit(&mut handle).map_err(|e| {
         let detail = tracker.lock().unwrap().errors.last().cloned();
         match detail {
@@ -119,7 +131,10 @@ fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Valu
     tracker.lock().unwrap().phase = Some(Phase::Check);
     let left = alpmops::pending(&alpmops::system()?);
     if !left.is_empty() {
-        return Err(format!("Tras actualizar aún quedan paquetes pendientes: {}", left.join(", ")));
+        return Err(format!(
+            "Tras actualizar aún quedan paquetes pendientes: {}",
+            left.join(", ")
+        ));
     }
     Ok(packages)
 }
@@ -144,7 +159,8 @@ pub fn run() -> u8 {
     // minutes, and Ajustes takes a state older than STALE_MS for a dead unit.
     let stop = Arc::new(AtomicBool::new(false));
     let beat = {
-        let (status, tracker, stop) = (Arc::clone(&status), Arc::clone(&tracker), Arc::clone(&stop));
+        let (status, tracker, stop) =
+            (Arc::clone(&status), Arc::clone(&tracker), Arc::clone(&stop));
         thread::spawn(move || {
             let mut speed = (0, Instant::now());
             while !stop.load(Ordering::Relaxed) {
@@ -180,7 +196,11 @@ pub fn run() -> u8 {
             s.set("phase", json!(Phase::Done.key()));
             s.set("percent", json!(100));
             s.write();
-            log(if packages.is_empty() { "nothing to upgrade" } else { "done" });
+            log(if packages.is_empty() {
+                "nothing to upgrade"
+            } else {
+                "done"
+            });
             0
         }
         Err(error) => {
@@ -200,10 +220,15 @@ mod tests {
 
     #[test]
     fn publish_never_counts_more_than_the_download() {
-        let mut status = Status { value: json!({"download": 100}) };
+        let mut status = Status {
+            value: json!({"download": 100}),
+        };
         let mut tracker = Tracker::default();
         tracker.feed(crate::progress::Signal::Retrieve);
-        tracker.feed(crate::progress::Signal::Downloaded("a.pkg.tar.zst".into(), 500));
+        tracker.feed(crate::progress::Signal::Downloaded(
+            "a.pkg.tar.zst".into(),
+            500,
+        ));
         let mut speed = (0, Instant::now());
         publish(&mut status, &tracker, &mut speed);
         assert_eq!(status.value["bytes"], 100);
@@ -211,6 +236,9 @@ mod tests {
         assert_eq!(status.value["percent"], 60);
         tracker.feed(crate::progress::Signal::Transaction);
         publish(&mut status, &tracker, &mut speed);
-        assert_eq!(status.value["bytes"], 100, "after the download the whole of it is fetched");
+        assert_eq!(
+            status.value["bytes"], 100,
+            "after the download the whole of it is fetched"
+        );
     }
 }
