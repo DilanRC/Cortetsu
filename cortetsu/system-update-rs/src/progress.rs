@@ -185,8 +185,10 @@ mod tests {
         ];
         for signal in signals {
             t.feed(signal);
-            if t.phase.is_some() && seen.last() != t.phase.as_ref() {
-                seen.push(t.phase.unwrap());
+            if let Some(phase) = t.phase
+                && seen.last() != Some(&phase)
+            {
+                seen.push(phase);
             }
             if t.phase == Some(Phase::Download) {
                 assert!(t.bytes() <= 110);

@@ -47,6 +47,18 @@ fn change(op: &'static str, rest: &str) -> Option<(&'static str, String, String,
     Some((op, name.to_string(), from.to_string(), to.to_string()))
 }
 
+/// The end of the log: at most `limit` bytes, from the first whole line.
+/// 50 transactions fit many times over; a transaction cut at the start has
+/// no "transaction started" and is left out by `parse`.
+pub fn tail(bytes: &[u8], limit: usize) -> String {
+    if bytes.len() <= limit {
+        return String::from_utf8_lossy(bytes).into_owned();
+    }
+    let cut = &bytes[bytes.len() - limit..];
+    let start = cut.iter().position(|&b| b == b'\n').map_or(cut.len(), |i| i + 1);
+    String::from_utf8_lossy(&cut[start..]).into_owned()
+}
+
 pub fn parse(text: &str) -> Vec<Transaction> {
     let mut done = Vec::new();
     let mut open: Option<Transaction> = None;
@@ -174,6 +186,17 @@ garbage line
         assert_eq!(t[4].result, "interrupted", "libalpm writes 'transaction interrupted'");
         assert_eq!(t[4].finished, "2026-12-03T20:00:02-0600");
         assert_eq!(t[5].result, "open");
+    }
+
+    #[test]
+    fn tail_starts_at_a_whole_line_and_drops_a_cut_transaction() {
+        let text = tail(LOG.as_bytes(), LOG.len() - 30);
+        assert!(text.starts_with('['), "{text}");
+        let t = parse(&text);
+        assert_eq!(t[0].command, "", "the first transaction lost its Running line");
+        assert_eq!(tail(b"abc", 10), "abc");
+        let cut = parse(&tail(LOG.as_bytes(), 120));
+        assert!(cut.iter().all(|t| !t.started.is_empty()));
     }
 
     #[test]
