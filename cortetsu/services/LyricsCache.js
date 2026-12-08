@@ -25,6 +25,12 @@ function replaceable(entry) {
     return !entry || entry.failed === true;
 }
 
+// Whether a helper that exited with `code` records a failure over `entry`:
+// a new failure also replaces an old one, so its retry time starts again.
+function failsOnExit(entry, code) {
+    return code !== 0 && replaceable(entry);
+}
+
 // Whether the track has to be looked up (again).
 function needsLookup(entry, now) {
     return !entry || (entry.failed === true && !(now - entry.at < RETRY_MS));

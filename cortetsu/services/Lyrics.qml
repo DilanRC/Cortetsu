@@ -139,7 +139,7 @@ Singleton {
             }
         }
         onExited: code => {
-            if (code !== 0 && lookup.key && !root.cache[lookup.key])
+            if (lookup.key && LyricsCache.failsOnExit(root.cache[lookup.key], code))
                 root.store(lookup.key, LyricsCache.failure(Date.now()));
             // The song may have changed while this lookup ran: startFor
             // refused it then, so it is looked up now.

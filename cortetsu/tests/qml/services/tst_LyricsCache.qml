@@ -25,6 +25,18 @@ TestCase {
         verify(LyricsCache.needsLookup({ failed: true, at: undefined }, 5));
     }
 
+    function test_a_failed_exit_renews_an_old_failure() {
+        const old = LyricsCache.failure(0);
+        verify(LyricsCache.failsOnExit(undefined, 1));
+        verify(LyricsCache.failsOnExit(old, 1), "a new failure replaces the old one");
+        verify(!LyricsCache.failsOnExit(old, 0));
+        verify(!LyricsCache.failsOnExit({ source: "lrclib", lines: [] }, 1), "a real answer is kept");
+        // Renewed at 10 min, it is not looked up again until 15 min.
+        const renewed = LyricsCache.failure(10 * 60 * 1000);
+        verify(LyricsCache.needsLookup(old, 10 * 60 * 1000));
+        verify(!LyricsCache.needsLookup(renewed, 14 * 60 * 1000));
+    }
+
     function test_a_real_answer_is_kept_and_replaces_a_failure() {
         const none = { source: "lrclib", synced: false, lines: [] };
         verify(!LyricsCache.needsLookup(none, 1e12));
