@@ -224,11 +224,37 @@ pub fn sync(handle: &mut Alpm) -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Removes the `*.part` files in the package caches. `prepare` calls it once
+/// trans_init took libalpm's lock (never for a NO_LOCK plan), so no download owns them; they
+/// are left by an earlier run that failed. Resuming one is not worth it: a
+/// mirror that served different bytes leaves a .part every other mirror
+/// answers with 416, and libalpm then reports the package missing from the
+/// cache on every retry. Before sysupgrade, since libalpm subtracts a .part
+/// from the download size.
+fn drop_partial_downloads(handle: &Alpm) {
+    for dir in handle.cachedirs() {
+        let Ok(entries) = std::fs::read_dir(dir) else {
+            continue;
+        };
+        for path in entries.flatten().map(|e| e.path()) {
+            if path.extension().is_some_and(|e| e == "part")
+                && path.is_file()
+                && std::fs::remove_file(&path).is_ok()
+            {
+                eprintln!("removed partial download {}", path.display());
+            }
+        }
+    }
+}
+
 /// Prepares the full upgrade (sysupgrade) and lists it: name, installed
 /// version, new version, download size. The transaction stays open for
 /// `commit`; `release` closes it.
 pub fn prepare(handle: &mut Alpm, flags: TransFlag) -> Result<Vec<Value>, String> {
     handle.trans_init(flags).map_err(|e| e.to_string())?;
+    if !flags.contains(TransFlag::NO_LOCK) {
+        drop_partial_downloads(handle);
+    }
     let prepared = handle
         .sync_sysupgrade(false)
         .map_err(|e| e.to_string())

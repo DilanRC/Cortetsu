@@ -132,9 +132,14 @@ check "$plan" '[.packages[] | [.name, .from, .to]] == [["cortetsu-probe", "1.0-1
 check "$plan" '.download > 0 and .download == .packages[0].size' "plan download is the package size"
 [[ $(cat "$root/usr/share/cortetsu-probe/version") == 1.0 ]] || { echo "plan changed the system"; exit 1; }
 
-"$binary" run
+# A failed earlier run left a .part larger than the package: resuming it is
+# impossible, so run must drop it instead of failing on every retry.
+mkdir -p "$root/cache"
+head -c 1048576 /dev/zero >"$root/cache/$(basename "$work/repo"/cortetsu-probe-2.0-1-any.pkg.tar.*).part"
+"$binary" run || : # the checks below report a failed run with its status
 status=$(<"$work/status.json")
 check "$status" '.state == "done" and .phase == "done" and .percent == 100' "run ends done at 100"
+compgen -G "$root/cache/*.part" >/dev/null && { echo "FAIL: a stale .part survived the run"; exit 1; }
 check "$status" '[.packages[].name] == ["cortetsu-probe"]' "run lists the probe"
 check "$status" '.bytes == .download and .download > 0' "run counts the whole download"
 check "$status" '.warnings == []' "a clean run has no warnings"
