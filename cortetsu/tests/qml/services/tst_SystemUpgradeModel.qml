@@ -32,6 +32,13 @@ TestCase {
         compare(Model.parse(status({ state: "done", phase: "done", percent: 100 })).percent, 100);
     }
 
+    function test_hook_errors_reach_the_view() {
+        compare(Model.parse(status({})).warnings, [], "older helpers without the key");
+        compare(Model.parse(status({ state: "done", phase: "done", warnings: ["mkinitcpio failed", 3] })).warnings,
+            ["mkinitcpio failed"], "only text");
+        compare(Model.parse(status({ warnings: "x" })).warnings, []);
+    }
+
     function test_a_silent_run_is_stale() {
         const s = Model.parse(status({}));
         verify(!Model.stale(s, 1000 + Model.STALE_MS));

@@ -30,6 +30,9 @@ function parse(text) {
         current: typeof data.current === "string" ? data.current : "",
         pacnew: Array.isArray(data.pacnew) ? data.pacnew : [],
         reboot: Array.isArray(data.reboot) ? data.reboot : [],
+        // Errors libalpm reported without failing the transaction (a hook or
+        // scriptlet such as mkinitcpio): the upgrade is done but not clean.
+        warnings: Array.isArray(data.warnings) ? data.warnings.filter(w => typeof w === "string") : [],
         error: typeof data.error === "string" ? data.error : "",
         updated: Number(data.updated_ms) || 0
     };

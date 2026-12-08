@@ -62,6 +62,10 @@ pub struct Tracker {
     pub current: String,
     pub pacnew: BTreeSet<String>,
     pub errors: Vec<String>,
+    /// Errors once packages are being installed (scriptlets, hooks): the
+    /// transaction may still complete, but not cleanly. A mirror that failed
+    /// while downloading is not one of them: another mirror is tried.
+    pub install_errors: Vec<String>,
     files: BTreeMap<String, u64>,
 }
 
@@ -103,7 +107,12 @@ impl Tracker {
             Signal::Pacnew(path) => {
                 self.pacnew.insert(path);
             }
-            Signal::Error(text) => self.errors.push(text),
+            Signal::Error(text) => {
+                if matches!(self.phase, Some(Phase::Install | Phase::Hooks)) {
+                    self.install_errors.push(text.clone());
+                }
+                self.errors.push(text);
+            }
         }
     }
 
@@ -156,7 +165,10 @@ pub fn needs_reboot(name: &str) -> bool {
         "intel-ucode",
     ];
     EXACT.contains(&name)
-        || name.starts_with("linux")
+        || name == "linux"
+        // Kernels (linux-zen, linux-cachyos-lts…), their bundled modules and
+        // firmware; not headers, docs or linux-api-headers, nor linuxdoc-*.
+        || (name.starts_with("linux-") && !name.ends_with("-headers") && !name.ends_with("-docs"))
         || name.starts_with("nvidia")
         || name.starts_with("systemd-")
         || name.ends_with("-dkms")
@@ -215,10 +227,26 @@ mod tests {
         t.feed(Signal::Error(
             "failed to commit transaction (conflicting files)".into(),
         ));
+        assert_eq!(t.install_errors, t.errors, "raised while running hooks");
         assert_eq!(
             t.errors,
             ["failed to commit transaction (conflicting files)"]
         );
+    }
+
+    #[test]
+    fn a_mirror_failing_while_downloading_is_not_a_warning() {
+        let mut t = Tracker::default();
+        t.feed(Signal::Retrieve);
+        t.feed(Signal::Error(
+            "failed retrieving file 'a.pkg.tar.zst' from mirror".into(),
+        ));
+        t.feed(Signal::Transaction);
+        assert!(t.install_errors.is_empty());
+        t.feed(Signal::Hooks);
+        t.feed(Signal::Error("command failed to execute correctly".into()));
+        assert_eq!(t.install_errors, ["command failed to execute correctly"]);
+        assert_eq!(t.errors.len(), 2);
     }
 
     #[test]
@@ -256,8 +284,24 @@ mod tests {
         ] {
             assert!(needs_reboot(name), "{name}");
         }
-        for name in ["bash", "mesa", "hyprland", "linuxdoc-tools-x"] {
-            assert_eq!(needs_reboot(name), name.starts_with("linux"), "{name}");
+        for name in [
+            "linux",
+            "linux-cachyos-lts",
+            "linux-cachyos-nvidia-open",
+            "linux-firmware-amdgpu",
+        ] {
+            assert!(needs_reboot(name), "{name}");
+        }
+        for name in [
+            "bash",
+            "mesa",
+            "hyprland",
+            "linuxdoc-tools",
+            "linux-api-headers",
+            "linux-cachyos-headers",
+            "linux-docs",
+        ] {
+            assert!(!needs_reboot(name), "{name}");
         }
     }
 }

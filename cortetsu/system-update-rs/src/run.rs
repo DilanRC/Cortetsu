@@ -28,6 +28,10 @@ fn status_dir() -> PathBuf {
     test_dir().unwrap_or_else(|| STATUS_DIR.into())
 }
 
+pub fn status_file() -> PathBuf {
+    status_dir().join("status.json")
+}
+
 fn log_path() -> PathBuf {
     test_dir().map_or_else(|| LOG_PATH.into(), |d| d.join("cortetsu-update.log"))
 }
@@ -43,7 +47,7 @@ impl Status {
         let dir = status_dir();
         let tmp = dir.join(".status.json.tmp");
         if fs::write(&tmp, self.value.to_string()).is_ok() {
-            let _ = fs::rename(&tmp, dir.join("status.json"));
+            let _ = fs::rename(&tmp, status_file());
         }
     }
     fn set(&mut self, key: &str, value: Value) {
@@ -87,13 +91,39 @@ fn publish(status: &mut Status, tracker: &Tracker, speed: &mut (u64, Instant)) {
     status.set("pacnew", json!(tracker.pacnew));
 }
 
-/// The upgrade itself. Ok carries the packages it changed.
-fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Value>, String> {
+/// What `upgrade` brings back: the packages it changed and what libalpm
+/// reported as an error while committing without failing the transaction (a
+/// hook or scriptlet that failed, such as mkinitcpio).
+struct Outcome {
+    packages: Vec<Value>,
+    warnings: Vec<String>,
+}
+
+/// A stop asked for before the commit starts cancels cleanly: nothing
+/// changed yet.
+/// ponytail: trans_commit downloads and installs in one call, so a stop
+/// during a long download waits for the whole transaction. Splitting it with
+/// TransFlag::DOWNLOAD_ONLY would let it cancel there; revisit if stops
+/// during downloads turn out to matter.
+fn cancelled(stop: &AtomicBool) -> Result<(), String> {
+    if stop.load(Ordering::Relaxed) {
+        return Err("Actualización cancelada antes de instalar; el sistema no cambió".into());
+    }
+    Ok(())
+}
+
+/// The upgrade itself.
+fn upgrade(
+    status: &Mutex<Status>,
+    tracker: &alpmops::Shared,
+    stop: &AtomicBool,
+) -> Result<Outcome, String> {
     let mut handle = alpmops::system()?;
     alpmops::watch(&handle, tracker, log);
     alpmops::sync(&mut handle)
         .map_err(|e| format!("No se pudieron sincronizar las bases de datos: {e}"))?;
-    tracker.lock().unwrap().phase = Some(Phase::Resolve);
+    cancelled(stop)?;
+    alpmops::lock(tracker).phase = Some(Phase::Resolve);
     let packages = alpmops::prepare(&mut handle, TransFlag::NONE)
         .map_err(|e| format!("No se pudo resolver la actualización: {e}"))?;
     {
@@ -111,7 +141,14 @@ fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Valu
     }
     if packages.is_empty() {
         alpmops::release(&mut handle);
-        return Ok(packages);
+        return Ok(Outcome {
+            packages,
+            warnings: Vec::new(),
+        });
+    }
+    if let Err(error) = cancelled(stop) {
+        alpmops::release(&mut handle);
+        return Err(error);
     }
     // So the history names Ajustes as the origin of this transaction; just
     // before it, so nothing else can take the name.
@@ -119,16 +156,19 @@ fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Valu
         history::CORTETSU_PREFIX,
         format!("{}\n", history::CORTETSU_RUNNING),
     );
+    // From here a stop is not obeyed: like pacman, the transaction finishes
+    // (run() registered SIGTERM/SIGINT/SIGHUP as a flag only).
     alpmops::commit(&mut handle).map_err(|e| {
-        let detail = tracker.lock().unwrap().errors.last().cloned();
+        let detail = alpmops::lock(tracker).errors.last().cloned();
         match detail {
             Some(d) => format!("La actualización no se completó: {e} ({d})"),
             None => format!("La actualización no se completó: {e}"),
         }
     })?;
     drop(handle);
+    let warnings = alpmops::lock(tracker).install_errors.clone();
     // Done only when nothing is left to upgrade against the synced databases.
-    tracker.lock().unwrap().phase = Some(Phase::Check);
+    alpmops::lock(tracker).phase = Some(Phase::Check);
     let left = alpmops::pending(&alpmops::system()?);
     if !left.is_empty() {
         return Err(format!(
@@ -136,7 +176,33 @@ fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Valu
             left.join(", ")
         ));
     }
-    Ok(packages)
+    Ok(Outcome { packages, warnings })
+}
+
+/// Holds a logind block inhibitor (shutdown and sleep) while the upgrade
+/// runs: `systemd-inhibit` keeps it until its `cat` sees stdin close, which
+/// happens when this value is dropped or the process dies.
+fn inhibit() -> Option<std::process::Child> {
+    let mut child = std::process::Command::new("systemd-inhibit")
+        .args([
+            "--what=shutdown:sleep",
+            "--who=Cortetsu",
+            "--why=Actualizando el sistema",
+            "--mode=block",
+            "cat",
+        ])
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::null())
+        .spawn()
+        .map_err(|e| log(&format!("no inhibitor: {e}")))
+        .ok()?;
+    // Without logind it exits at once: the upgrade goes on, unguarded.
+    thread::sleep(Duration::from_millis(200));
+    if let Ok(Some(code)) = child.try_wait() {
+        log(&format!("no inhibitor: systemd-inhibit exited ({code})"));
+        return None;
+    }
+    Some(child)
 }
 
 pub fn run() -> u8 {
@@ -150,10 +216,24 @@ pub fn run() -> u8 {
     let status = Arc::new(Mutex::new(Status {
         value: json!({"state": "running", "phase": Phase::Sync.key(), "percent": 0, "packages": [], "download": 0,
                       "bytes": 0, "speed": 0, "step": [0, 0], "current": "", "pacnew": [], "reboot": [],
-                      "error": "", "started_ms": now_ms()}),
+                      "warnings": [], "error": "", "started_ms": now_ms()}),
     }));
     let tracker: alpmops::Shared = Arc::default();
-    tracker.lock().unwrap().phase = Some(Phase::Sync);
+    alpmops::lock(&tracker).phase = Some(Phase::Sync);
+    // A stop (unit stopped, shutdown) only sets this flag instead of killing
+    // the process mid-install; upgrade() obeys it only before the commit.
+    let stop_asked = Arc::new(AtomicBool::new(false));
+    for signal in [
+        signal_hook::consts::SIGTERM,
+        signal_hook::consts::SIGINT,
+        signal_hook::consts::SIGHUP,
+    ] {
+        if signal_hook::flag::register(signal, Arc::clone(&stop_asked)).is_err() {
+            eprintln!("could not guard against signal {signal}");
+            return 1;
+        }
+    }
+    let inhibitor = if unit { inhibit() } else { None };
     log("start");
     // The heartbeat: long hooks (dkms, mkinitcpio) send no callbacks for
     // minutes, and Ajustes takes a state older than STALE_MS for a dead unit.
@@ -174,22 +254,33 @@ pub fn run() -> u8 {
             }
         })
     };
-    let result = upgrade(&status, &tracker);
+    let result = upgrade(&status, &tracker, &stop_asked);
     stop.store(true, Ordering::Relaxed);
     let _ = beat.join();
+    if let Some(mut child) = inhibitor {
+        drop(child.stdin.take());
+        let _ = child.wait();
+    }
+    if stop_asked.load(Ordering::Relaxed) {
+        log("a stop was asked for; the transaction was not cut");
+    }
 
     let pacnew = json!(tracker.lock().unwrap_or_else(|e| e.into_inner()).pacnew);
     let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
     s.set("pacnew", pacnew);
     s.set("speed", json!(0));
     match result {
-        Ok(packages) => {
+        Ok(Outcome { packages, warnings }) => {
             let reboot: Vec<_> = packages
                 .iter()
                 .filter_map(|p| p["name"].as_str())
                 .filter(|n| needs_reboot(n))
                 .collect();
             s.set("reboot", json!(reboot));
+            for warning in &warnings {
+                log(&format!("warning: {warning}"));
+            }
+            s.set("warnings", json!(warnings));
             let download = s.value["download"].clone();
             s.set("bytes", download);
             s.set("state", json!("done"));

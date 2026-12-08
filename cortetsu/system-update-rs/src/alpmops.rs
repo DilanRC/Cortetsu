@@ -22,6 +22,12 @@ use std::{
 /// Written by the callbacks, read by the thread that publishes the state.
 pub type Shared = Arc<Mutex<Tracker>>;
 
+/// The tracker, even after a callback panicked while holding it: a poisoned
+/// lock must not keep the run from publishing that it failed.
+pub fn lock(tracker: &Shared) -> std::sync::MutexGuard<'_, Tracker> {
+    tracker.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 fn config() -> Result<Config, String> {
     match crate::test_dir() {
         Some(dir) => Config::options()

@@ -15,6 +15,8 @@ SettingsGroup {
     id: root
     objectName: "upgradeProgress"
     readonly property var run: SystemUpgrade.status
+    readonly property var warnings: run?.warnings ?? []
+    readonly property bool hasWarnings: warnings.length > 0
     visible: !!run
     title: !run ? "" : run.state === "done" ? qsTr("Actualización terminada")
         : run.state === "failed" ? qsTr("La actualización falló")
@@ -35,7 +37,8 @@ SettingsGroup {
                     sync: qsTr("Sincronizando las bases de datos"), resolve: qsTr("Resolviendo dependencias"),
                     download: qsTr("Descargando paquetes"), verify: qsTr("Verificando firmas e integridad"),
                     install: qsTr("Instalando paquetes"), hooks: qsTr("Ejecutando tareas posteriores"),
-                    check: qsTr("Comprobando el resultado"), done: qsTr("Sistema al día"), failed: root.run.error
+                    check: qsTr("Comprobando el resultado"),
+                    done: root.hasWarnings ? qsTr("Terminada con avisos") : qsTr("Sistema al día"), failed: root.run.error
                 })[root.run.phase] ?? ""
                 elide: Text.ElideRight
             }
@@ -62,9 +65,21 @@ SettingsGroup {
         }
 
         CortetsuText {
+            objectName: "upgradeWarnings"
+            Layout.fillWidth: true
+            visible: root.hasWarnings && root.run?.state === "done"
+            text: qsTr("Una tarea posterior informó de errores. Revísalos antes de reiniciar: %1")
+                .arg(root.warnings.slice(0, 3).join(" · ") + (root.warnings.length > 3 ? " " + qsTr("y %1 más").arg(root.warnings.length - 3) : ""))
+            color: CortetsuDesign.colorVermillion
+            wrapMode: Text.Wrap
+        }
+
+        CortetsuText {
             Layout.fillWidth: true
             visible: (root.run?.reboot.length ?? 0) > 0 && root.run?.state === "done"
-            text: qsTr("Reinicia para usar: %1").arg((root.run?.reboot ?? []).join(", "))
+            text: root.hasWarnings
+                ? qsTr("Cuando los hayas revisado, reinicia para usar: %1").arg((root.run?.reboot ?? []).join(", "))
+                : qsTr("Reinicia para usar: %1").arg((root.run?.reboot ?? []).join(", "))
             wrapMode: Text.Wrap
         }
 

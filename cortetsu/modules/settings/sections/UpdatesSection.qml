@@ -205,12 +205,13 @@ ColumnLayout {
             detail: SystemUpgrade.installed
                 ? (SystemUpgrade.running ? qsTr("Actualización en curso; sigue aunque cierres Ajustes")
                     : SystemUpgrade.startState === "locked" ? qsTr("pacman está ocupado (base de datos bloqueada); inténtalo cuando termine")
+                    : SystemUpgrade.startState === "stale-lock" ? qsTr("La base de datos de pacman está bloqueada y ningún gestor conocido la usa; quizá se interrumpió una actualización. Comprueba que no haya pacman en marcha (pgrep -a pacman) antes de borrar /var/lib/pacman/db.lck")
                     : SystemUpgrade.startState === "denied" ? qsTr("Autorización rechazada; no se cambió nada")
                     : SystemUpgrade.startState === "failed" ? qsTr("No se pudo iniciar la actualización")
                     : qsTr("Actualización completa (pacman -Syu) aquí mismo, con progreso; nunca parcial"))
                 : qsTr("sudo pacman -Syu en una terminal. Para hacerlo aquí: sudo scripts/install-system-updater.sh")
             status: SystemUpgrade.running || SystemUpgrade.startState === "starting" ? "busy"
-                : ["locked", "denied", "failed"].includes(SystemUpgrade.startState) ? "error" : ""
+                : ["locked", "stale-lock", "denied", "failed"].includes(SystemUpgrade.startState) ? "error" : ""
             actionLabel: SystemUpgrade.running ? qsTr("En curso") : qsTr("Actualizar")
             actionIcon: "inventory_2"
             actionDisabled: root.checkState === "running" || SystemUpgrade.running || SystemUpgrade.startState === "starting"

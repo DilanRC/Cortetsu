@@ -23,7 +23,7 @@ Singleton {
     property real now: Date.now()
     readonly property bool running: !!status && status.state === "running" && !stale
     readonly property bool stale: Model.stale(status, now)
-    // "" | starting | running | locked | denied | failed
+    // "" | starting | running | locked | stale-lock | denied | failed
     property string startState: ""
 
     // The policy can be installed while the shell runs; a missing file has
@@ -83,7 +83,7 @@ Singleton {
             try { state = JSON.parse(starterOutput.text.trim()).state ?? ""; } catch (error) {}
             // pkexec: 126 = authorization refused or dismissed, 127 = not authorized.
             root.startState = state === "started" || state === "running" ? "running"
-                : state === "locked" ? "locked"
+                : state === "locked" || state === "stale-lock" ? state
                 : code === 126 || code === 127 ? "denied"
                 : "failed";
             statusFile.reload();

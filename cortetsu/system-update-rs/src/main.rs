@@ -54,7 +54,7 @@ fn main() -> ExitCode {
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
     // Through pkexec only start and run exist: polkit allows the binary with
     // any argument, and the reading commands have no business as root.
-    if is_root() && !matches!(words.as_slice(), ["start"] | ["run"]) {
+    if is_root() && !allowed_as_root(&words) {
         eprintln!("as root only start and run are accepted");
         return ExitCode::from(3);
     }
@@ -78,6 +78,13 @@ fn main() -> ExitCode {
         }
     };
     ExitCode::from(code)
+}
+
+/// Through pkexec only `start` and `run`, with no other argument: polkit
+/// allows the binary as such, and the reading commands have no business as
+/// root.
+fn allowed_as_root(words: &[&str]) -> bool {
+    matches!(words, ["start"] | ["run"])
 }
 
 pub fn now_ms() -> u64 {
@@ -163,11 +170,18 @@ fn advisories(refresh: bool) -> u8 {
     0
 }
 
+/// Whether the unit exists in any live state: `is-active` says no while it
+/// is deactivating, which lasts as long as a commit that ignores the stop.
 fn unit_active() -> bool {
     Command::new("systemctl")
-        .args(["is-active", "--quiet", UNIT])
-        .status()
-        .is_ok_and(|s| s.success())
+        .args(["show", "--property=ActiveState", "--value", UNIT])
+        .output()
+        .is_ok_and(|o| {
+            matches!(
+                String::from_utf8_lossy(&o.stdout).trim(),
+                "active" | "activating" | "deactivating" | "reloading"
+            )
+        })
 }
 
 fn start() -> u8 {
@@ -182,8 +196,18 @@ fn start() -> u8 {
         return answer("running", 0);
     }
     if alpmops::lock_path().is_ok_and(|p| p.exists()) {
-        return answer("locked", 4);
+        // Nobody holding it means an earlier transaction died: say so, and
+        // leave removing it to the user, who can check what happened.
+        return if libalpm_running() {
+            answer("locked", 4)
+        } else {
+            answer("stale-lock", 4)
+        };
     }
+    // An old status.json (/run lives until reboot) must not stand for this
+    // run if the unit dies before writing its first state.
+    let status = run::status_file();
+    let _ = fs::remove_file(&status);
     let Ok(me) = std::env::current_exe() else {
         return answer("failed", 1);
     };
@@ -194,13 +218,79 @@ fn start() -> u8 {
             "--collect",
             "--quiet",
             "--property=Type=exec",
+            // SIGTERM reaches only `run`, which ignores it once the commit
+            // started; hooks are not signalled. Only after TimeoutStopSec
+            // does systemd SIGKILL the whole cgroup.
+            "--property=KillMode=mixed",
+            // Long enough for any dkms build or mkinitcpio; a hook hung past
+            // it must not block shutdown forever.
+            "--property=TimeoutStopSec=1h",
         ])
         .arg("--description=Cortetsu system upgrade")
         .arg(me)
         .arg("run")
         .status();
-    match started {
-        Ok(s) if s.success() => answer("started", 0),
-        _ => answer("failed", 1),
+    if !started.is_ok_and(|s| s.success()) {
+        return answer("failed", 1);
+    }
+    // Type=exec reports success once execve ran; a helper that cannot load
+    // (a new libalpm soname) dies right after. Wait for its first state.
+    for _ in 0..30 {
+        if status.exists() {
+            return answer("started", 0);
+        }
+        if !unit_active() {
+            return answer("failed", 1);
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    if unit_active() {
+        answer("started", 0)
+    } else {
+        answer("failed", 1)
+    }
+}
+
+/// Whether a program that takes libalpm's lock is running.
+fn libalpm_running() -> bool {
+    // Our own run is the unit, which unit_active() already covers in every
+    // live state (deactivating included).
+    const USERS: [&str; 6] = [
+        "pacman",
+        "paru",
+        "yay",
+        "pamac-daemon",
+        "pikaur",
+        "packagekitd",
+    ];
+    fs::read_dir("/proc")
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|e| fs::read_to_string(e.path().join("comm")).ok())
+        .any(|comm| USERS.contains(&comm.trim()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::allowed_as_root;
+
+    #[test]
+    fn root_accepts_only_start_and_run_alone() {
+        assert!(allowed_as_root(&["start"]));
+        assert!(allowed_as_root(&["run"]));
+        for words in [
+            &[][..],
+            &["plan"],
+            &["history"],
+            &["advisories", "--refresh"],
+            &["cves", "CVE-2024-1234"],
+            &["start", "x"],
+            &["run", "--refresh"],
+            &["start", "run"],
+            &["Start"],
+        ] {
+            assert!(!allowed_as_root(words), "{words:?}");
+        }
     }
 }
