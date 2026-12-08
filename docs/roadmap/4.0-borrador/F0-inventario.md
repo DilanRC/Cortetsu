@@ -168,3 +168,11 @@ Siguiente paso:
 - En reposo, las imágenes vivas ocupan 9,2 MiB, de los que 7,9 MiB son el fondo ya escalado que se muestra. Los dos monitores de 1920×1080 comparten la entrada de la caché.
 - Los bloques de más de 32 MiB van por mmap y se devuelven al liberarse, así que el pico no queda en el heap propio. No hay recorte útil: guardar una copia del fondo preescalada evitaría el pico, pero añadiría una caché con escritor propio a cambio de nada residente. No la construyo.
 - La mayor partida viva sin atribuir (31,6 MiB, 330 000 llamadas) sale de `libgallium` (Mesa) de la instancia anidada. La sesión real dibuja con NVIDIA, así que esa cifra no es representativa.
+
+### Motor JS (V4) y reparto de la memoria anónima (2026-12-07)
+
+- `heap-profile.py --v4` arranca la instancia aislada sin heaptrack, con `QV4_MM_STATS` y las categorías `qt.qml.gc.*`, y guarda `smaps_rollup`, `smaps` y la prueba de que `--env` llegó a `qs`.
+- **V4 no explica la memoria.** En la instancia aislada, el heap gestionado ocupa 11 MiB en chunks, de los que quedan 5,4 MiB vivos tras el GC, más 1 MiB no gestionado. En el `qs` real (lectura de `smaps`, sin señales ni attach), `memfd:JSGCHeap` ocupa 20 MiB de 405 MiB anónimos.
+- En el `qs` real, otros 365 MiB son memoria anónima sin nombre, en 98 regiones de 1 a 64 MiB. Unos 110 MiB son malloc (heaptrack). El resto no pasa por malloc: búferes y cachés del driver gráfico (NVIDIA en la sesión, Mesa en la instancia aislada, con cifras parecidas) y las pilas de 57 hilos.
+- `MALLOC_ARENA_MAX=2` no sirve. Pss_Anon de la instancia aislada en cuatro muestras: sin la variable, 320 y 322 MiB; con ella, 324 y 323 MiB, con la variable comprobada en el entorno de `qs`. Una primera muestra de 111 MiB, con Rss de 268 MiB frente a unos 482 y el mismo registro, no se repitió en dos intentos y queda como anomalía sin explicar. No se cambia `cortetsu-shell.service`.
+- El `qs` real pasó de 308 MiB (línea base de F5) a 405 MiB anónimos en esta sesión. La diferencia es un indicio de crecimiento con el uso, no una medida: hay que comparar en reposo tras `cortetsu shell restart`.
