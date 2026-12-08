@@ -463,6 +463,7 @@ test_cmd() {
     run_quickshell_fixture "cortetsu/SecretPromptFixture.qml" "SECRETPROMPT_PASS"
     bash "$ROOT/cortetsu/tests/test-system-updates.sh"
     bash "$ROOT/cortetsu/tests/test-arch-security.sh"
+    bash "$ROOT/cortetsu/tests/test-integrations-list.sh"
     bash "$ROOT/cortetsu/tests/test-config-sync.sh"
     bash "$ROOT/cortetsu/tests/test-vercel.sh"
     bash "$ROOT/cortetsu/tests/test-arch-news.sh"

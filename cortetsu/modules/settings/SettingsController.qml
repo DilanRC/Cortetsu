@@ -105,9 +105,9 @@ QtObject {
               keywords: qsTr("movimiento reducido animación velocidad duración rápido lento contraste bordes"), settings: [qsTr("Reducir movimiento"), qsTr("Duración de las animaciones"), qsTr("Grosor de bordes")] }
         ] },
         { id: "advanced", title: qsTr("Avanzado"), icon: "construction", keywords: qsTr("avanzado"), pages: [
-            { id: "sync", title: qsTr("Sincronización de aplicaciones"), icon: "sync", summary: "", detail: qsTr("Hyprland, Kitty, GTK y Qt"),
-              keywords: qsTr("sincronización integraciones kitty gtk qt kde hyprland compositor"),
-              settings: [qsTr("Compositor"), qsTr("Terminal Kitty"), qsTr("GTK"), qsTr("Qt / KDE"), qsTr("Volver a sincronizar")] },
+            { id: "sync", title: qsTr("Sincronización e integraciones"), icon: "sync", summary: "", detail: qsTr("Hyprland, Kitty, GTK, Qt y servicios externos"),
+              keywords: qsTr("sincronización integraciones kitty gtk qt kde hyprland compositor github vercel wallhaven arch tasks"),
+              settings: [qsTr("Compositor"), qsTr("Terminal Kitty"), qsTr("GTK"), qsTr("Qt / KDE"), qsTr("Volver a sincronizar"), qsTr("Integraciones")] },
             { id: "profiles", title: qsTr("Perfiles y recuperación"), icon: "settings_backup_restore", summary: "", detail: qsTr("Exportar, importar, deshacer y restaurar el tema"),
               keywords: qsTr("perfil exportar importar restaurar respaldo deshacer recuperar copia"),
               settings: [qsTr("Exportar perfil actual"), qsTr("Importar perfil visual"), qsTr("Deshacer la última importación"), qsTr("Restaurar colores, material y geometría del tema")] },

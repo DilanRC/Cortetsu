@@ -62,7 +62,9 @@ SUPER+I
 | Interfaz | Lanzador, Notificaciones, Indicadores y formatos |
 | Aplicaciones y servicios | Automatización, Clima |
 | Accesibilidad | Movimiento y contraste (opens directly) |
-| Avanzado | Sincronización de aplicaciones, Perfiles y recuperación, Diagnóstico |
+| Avanzado | Sincronización e integraciones, Perfiles y recuperación, Diagnóstico |
+
+Avanzado › Sincronización e integraciones incluye la lista de solo lectura «Integraciones»: dice si cada integración opcional (`INT-*`) está activa y lleva a su interruptor. Google Tasks se activa desde Calendario y no tiene enlace. Al añadir una integración con interruptor, se añade su fila y se actualiza `expected` en `cortetsu/tests/test-integrations-list.sh`.
 | Acerca de Cortetsu | Identity, components and their state, credits, documentation |
 
 A category with one subpage opens straight on it; otherwise it shows its own

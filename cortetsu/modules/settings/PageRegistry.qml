@@ -182,6 +182,7 @@ QtObject {
     readonly property Component sync: Component {
         SettingsPage {
             IntegrationsSection {}
+            IntegrationsList {}
         }
     }
     readonly property Component profiles: Component {
