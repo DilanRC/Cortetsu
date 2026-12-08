@@ -22,3 +22,17 @@ El registro canónico es [integraciones-registro.csv](integraciones-registro.csv
 | INT-DEV-07 | Arch Security | IMPLEMENTED_UNVERIFIED | `cortetsu-arch-security` y `test-arch-security.sh` (fixture, fallos de pacman, vercmp y forma). La ejecución real dio 21 avisos. Falta la QA visual de la sección en la sesión real. |
 
 Coste: una descarga HTTPS comprimida de unos 0,9 MB, solo al pulsar «Buscar actualizaciones» o al activarla. Tarda menos de 1 s y no deja procesos residentes. Ninguno de los datos sale del equipo: la lista de paquetes se compara localmente.
+
+## Autorizadas sin justificar
+
+Estas integraciones están autorizadas, pero no aportan nada en este equipo: falta la herramienta que integrarían. No se implementan para no añadir código muerto. Cada una se reevalúa cuando su condición cambie. El motivo exacto está en el registro.
+
+| ID | Integración | Condición para reevaluar |
+|---|---|---|
+| INT-DISP-01 | KDE Connect | Instalar KDE Connect |
+| INT-DISP-02 | ADB / scrcpy | Instalar scrcpy |
+| INT-DISP-03 | LocalSend | Instalar LocalSend |
+| INT-DISP-04 | Syncthing | Instalar Syncthing |
+| INT-DISP-06 | Home Assistant | Dar la URL de una instancia |
+| INT-SEG-01 | Bitwarden | Instalar `rbw` o `bw` |
+| INT-SEG-03 | Handy | Instalar Handy y verificar su interfaz |
