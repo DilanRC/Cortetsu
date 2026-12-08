@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Installed packages with open Arch Security advisories (INT-DEV-07,
+# ARCHAUD-*), as JSON, without root and without arch-audit:
+#
+#   {"advisories":[{"group":"AVG-1","package":"vim","installed":"9.0-1",
+#     "fixed":"9.1-1","severity":"High","type":"arbitrary code execution"}],
+#    "error":""}
+#
+# One HTTPS request to the public tracker per run; the package list never
+# leaves the machine. The caller runs it only on request and only while the
+# integration is enabled. "fixed" is "" when no fixed package exists yet.
+# A failed download, an unreadable package list or a malformed answer is an
+# error, never "no advisories".
+#
+# ponytail: like arch-audit, a version below "affected" counts as not
+# affected; the tracker sets "affected" to the first vulnerable release.
+#
+#   cortetsu-arch-security [--source FILE]   (FILE: a saved all.json, for tests)
+set -u
+# A stop request (QML disabling the integration) also ends the download.
+# Only this script's own jobs: never `kill 0`, which shares Quickshell's group.
+trap 'kill $(jobs -p) 2>/dev/null; exit 143' TERM
+url="https://security.archlinux.org/all.json"
+fail() { jq -cn --arg e "$1" '{advisories: [], error: $e}'; exit 0; }
+command -v jq >/dev/null || { printf '{"advisories":[],"error":"Falta jq"}\n'; exit 0; }
+command -v vercmp >/dev/null || fail "Falta vercmp (paquete pacman)"
+
+packages=$(LC_ALL=C pacman -Q 2>/dev/null) && [[ -n $packages ]] \
+    || fail "No se pudo leer la lista de paquetes instalados"
+
+data=$(mktemp); trap 'rm -f "$data"' EXIT
+if [[ ${1:-} == --source ]]; then cp -- "${2:-}" "$data" 2>/dev/null || fail "No se pudo leer el registro de prueba"
+else
+    curl -fsSL --proto '=https' --proto-redir '=https' --compressed \
+        --max-time 30 --max-filesize 20000000 -o "$data" "$url" &
+    wait $! || fail "No se pudo descargar el registro de seguridad de Arch"
+fi
+# The real tracker is never empty; an empty or reshaped answer is an error.
+jq -e 'type == "array" and length > 0 and all(.[]; (.name | type) == "string" and (.packages | type) == "array")' \
+    "$data" >/dev/null 2>&1 || fail "El registro de seguridad no es válido"
+
+# Only installed packages reach the vercmp loop; fields are joined by \x1f
+# (not tab, which `read` would merge when "fixed" is empty).
+rows=$(jq -r --arg installed "$packages" '
+    ($installed | split("\n") | map(split(" ") | {key: .[0], value: .[1]}) | from_entries) as $have
+    | .[] | select(.status != "Not affected") as $g | $g.packages[] | select($have[.] != null)
+    | [$g.name, ., $have[.], ($g.affected // ""), ($g.fixed // ""), ($g.severity // ""), ($g.type // "")]
+    | map(tostring | gsub("[\t\n\u001f]"; " ")) | join("\u001f")' "$data") \
+    || fail "El registro de seguridad no es válido"
+
+# A vercmp failure is an error, never a silently dropped advisory.
+cmp() { local c; c=$(vercmp "$1" "$2") && [[ $c =~ ^-?[0-9]+$ ]] && printf '%s' "$c"; }
+found=""
+while IFS=$'\x1f' read -r group pkg have affected fixed severity type; do
+    [[ -n $pkg ]] || continue
+    if [[ -n $fixed ]]; then c=$(cmp "$have" "$fixed") || fail "vercmp no pudo comparar $pkg"; (( c < 0 )) || continue; fi
+    if [[ -n $affected ]]; then c=$(cmp "$have" "$affected") || fail "vercmp no pudo comparar $pkg"; (( c >= 0 )) || continue; fi
+    found+="$group"$'\x1f'"$pkg"$'\x1f'"$have"$'\x1f'"$fixed"$'\x1f'"$severity"$'\x1f'"$type"$'\n'
+done <<<"$rows"
+printf '%s' "$found" | jq -cRs '{advisories: (split("\n") | map(select(. != "") | split("\u001f")
+    | {group: .[0], package: .[1], installed: .[2], fixed: .[3], severity: .[4], type: .[5]})), error: ""}'

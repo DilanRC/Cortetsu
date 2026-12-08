@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Valida el registro canónico de integraciones 4.0 y emite sus conteos."""
-import csv, sys, collections, pathlib
+import csv, sys, collections, pathlib, re
 AUTH = {"AUTHORIZED", "REJECTED", "REQUIRES_AUTHORIZATION"}
 STATE = {"AUTHORIZED_PENDING", "AUTHORIZED_NOT_JUSTIFIED", "ALREADY_COVERED",
          "IMPLEMENTED_UNVERIFIED", "VERIFIED", "BLOCKED", "NOT_APPLICABLE"}
@@ -23,5 +23,13 @@ by = collections.defaultdict(collections.Counter)
 for r in rows: by[r["categoria"]][r["autorizacion"]] += 1
 for cat, k in by.items(): print(f"{cat}: {k['AUTHORIZED']} autorizados, {k['REJECTED']} rechazados")
 print("estados:", dict(collections.Counter(r["estado"] for r in rows if r["autorizacion"] == "AUTHORIZED")))
+# Every INT-* cited by shipped code must be an authorized candidate (B3):
+# a rejected or invented id must not reach the opt-in registry.
+repo = pathlib.Path(__file__).resolve().parents[3]
+auth = {r["id"] for r in rows if r["autorizacion"] == "AUTHORIZED"}
+for path in list((repo / "cortetsu").rglob("*.qml")) + list((repo / "cortetsu/bin").glob("*")):
+    if path.is_file():
+        for cited in re.findall(r"\bINT-[A-Z0-9]+-[0-9]{2}\b", path.read_text(errors="ignore")):
+            if cited not in auth: err.append(f"{path.relative_to(repo)}: {cited} no es un candidato autorizado")
 for e in err: print("ERROR:", e, file=sys.stderr)
 sys.exit(1 if err else 0)

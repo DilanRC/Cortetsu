@@ -750,6 +750,18 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:settings-arch-security",
+    "name": "Arch Security advisories in Settings",
+    "source": "modules/settings/sections/UpdatesSection.qml",
+    "qmlId": "security",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar buscar en Ajustes → Actualizar el sistema y con la integración Arch Security activada",
+    "command": [
+      "cortetsu-arch-security"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:settings-doctor",
     "name": "Diagnostics in Settings",
     "source": "modules/settings/sections/DiagnosticsSection.qml",

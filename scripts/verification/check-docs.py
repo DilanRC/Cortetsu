@@ -33,6 +33,7 @@ GENERATED = [
     ["scripts/verification/feature-contracts-index.py", "--check"],
     ["scripts/verification/ipc-inventory.py", "--check"],
     ["scripts/verification/qml-inventory.py", "--check", "docs/architecture/qml-inventory.md"],
+    ["docs/roadmap/4.0-borrador/integraciones-check.py"],
 ]
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)|!\[[^\]]*\]\(([^)\s]+)\)")
 CODE = re.compile(r"`([^`\n]+)`")
