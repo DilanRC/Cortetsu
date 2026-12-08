@@ -82,7 +82,6 @@ SettingsGroup {
     detail: qsTr("Arch Linux Security Tracker; al abrir un aviso, OSV resume sus CVE (y sabe así que lo consultaste)")
     Component.onCompleted: load(false)
 
-    // startup inventory: cortetsu:settings-updates-advisories (with the page)
     // startup inventory: cortetsu:settings-updates-cves (opening an advisory)
     Process {
         id: summarizer
@@ -97,6 +96,7 @@ SettingsGroup {
         }
     }
 
+    // startup inventory: cortetsu:settings-updates-advisories (with the page)
     Process {
         id: reader
         stdout: StdioCollector { id: readerOutput }

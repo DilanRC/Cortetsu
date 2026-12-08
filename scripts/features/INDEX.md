@@ -3,8 +3,8 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **235** se ejecutan en CI en cada push y pull request.
-- **15** solo se ejecutan en suites locales o en workflows manuales.
+- **236** se ejecutan en CI en cada push y pull request.
+- **14** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
 
@@ -242,6 +242,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `cortetsu/tests/test-startup-inventory.py` | CI: Cortetsu static validation; build-regressions.sh |
 | `cortetsu/tests/test-status-pill.sh` | CI: Cortetsu QML and native installation |
 | `test-super-e-dolphin.py` | CI: Cortetsu static validation |
+| `test-system-update-alpm.sh` | CI: Cortetsu native owners; cortetsu test |
 | `test-utilities-content.py` | CI: Cortetsu static validation |
 | `test-v2-migration-unreadable.sh` | CI: Cortetsu static validation |
 | `test-wallpaper-color-daemon.py` | CI: Cortetsu QML and native installation |
@@ -268,7 +269,6 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-keybind-editor-runtime.py` | nested-regressions.py |
 | `test-orbital-nested-playback.py` | nested-regressions.py |
 | `scripts/verification/test-staged-assets.py` | build-regressions.sh |
-| `test-system-update-alpm.sh` | cortetsu test |
 | `cortetsu/tests/test-system-updates.sh` | cortetsu test |
 | `cortetsu/tests/test-wallpaper-first-select.sh` | cortetsu test |
 
