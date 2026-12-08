@@ -53,3 +53,19 @@ function size(bytes) {
 function total(packages) {
     return (packages ?? []).reduce((sum, p) => sum + (Number(p?.size) || 0), 0);
 }
+
+// Time left for the download, from the bytes still missing and the speed now:
+// "quedan 2 min", or "" while the speed is unknown.
+function eta(status) {
+    const left = (Number(status?.download) || 0) - (Number(status?.bytes) || 0);
+    const speed = Number(status?.speed) || 0;
+    if (left <= 0 || speed <= 0)
+        return "";
+    const seconds = Math.ceil(left / speed);
+    if (seconds < 60)
+        return `quedan ${seconds} s`;
+    const minutes = Math.ceil(seconds / 60);
+    if (minutes < 60)
+        return `quedan ${minutes} min`;
+    return `quedan ${Math.floor(minutes / 60)} h ${minutes % 60} min`;
+}

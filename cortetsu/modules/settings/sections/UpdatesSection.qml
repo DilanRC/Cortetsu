@@ -149,28 +149,17 @@ ColumnLayout {
         }
     }
 
-    // One row of the package table: name, installed, new, size.
-    component Cells: Row {
-        id: cells
-        required property var texts
-        property bool header: false
-        readonly property var columns: [0.40, 0.22, 0.22, 0.16]
-        Repeater {
-            model: cells.texts
-            delegate: CortetsuText {
-                required property string modelData
-                required property int index
-                width: cells.width * cells.columns[index]
-                text: modelData
-                elide: Text.ElideRight
-                horizontalAlignment: index === 3 ? Text.AlignRight : Text.AlignLeft
-                opacity: cells.header ? 0.7 : 1
-                font.weight: cells.header ? Font.DemiBold : Font.Normal
-            }
-        }
-    }
-
     spacing: CortetsuDesign.spacingSection
+
+    UpdatesHero {
+        Layout.fillWidth: true
+        checkState: root.checkState
+        partial: root.partial
+        pending: root.total
+        download: root.repoDownload
+        checkedAt: root.checkedAt
+        run: SystemUpgrade.status
+    }
 
     SettingsGroup {
         title: qsTr("Actualizar el sistema")
@@ -284,7 +273,8 @@ ColumnLayout {
                 Layout.fillWidth: true
                 readonly property var run: SystemUpgrade.status
                 text: !run ? "" : run.phase === "download"
-                    ? qsTr("%1 de %2 · %3/s").arg(UpgradeModel.size(run.bytes)).arg(UpgradeModel.size(run.download)).arg(UpgradeModel.size(run.speed))
+                    ? [qsTr("%1 de %2").arg(UpgradeModel.size(run.bytes)).arg(UpgradeModel.size(run.download)),
+                        qsTr("%1/s").arg(UpgradeModel.size(run.speed)), UpgradeModel.eta(run)].filter(Boolean).join(" · ")
                     : run.step[1] > 0 && run.state === "running" ? qsTr("%1 de %2 · %3").arg(run.step[0]).arg(run.step[1]).arg(run.current)
                     : qsTr("%1 paquetes · %2").arg(run.packages.length).arg(UpgradeModel.size(run.download))
                 elide: Text.ElideRight
@@ -343,13 +333,13 @@ ColumnLayout {
             clip: true
             boundsBehavior: Flickable.StopAtBounds
             model: root.repo
-            header: Cells {
+            header: UpdatesCells {
                 header: true
                 width: repoPackages.width
                 texts: [qsTr("Paquete"), qsTr("Instalada"), qsTr("Nueva"), qsTr("Tamaño")]
                 bottomPadding: CortetsuDesign.spacingCompact
             }
-            delegate: Cells {
+            delegate: UpdatesCells {
                 required property var modelData
                 width: repoPackages.width
                 texts: [modelData.name, modelData.from || "—", modelData.to, UpgradeModel.size(modelData.size)]

@@ -48,4 +48,13 @@ TestCase {
         compare(Model.size(3 * 1024 * 1024 * 1024), "3.0 GiB");
         compare(Model.total([{ size: 1 }, { size: 2 }, {}]), 3);
     }
+
+    function test_eta_from_missing_bytes_and_speed() {
+        compare(Model.eta({ download: 100, bytes: 40, speed: 2 }), "quedan 30 s");
+        compare(Model.eta({ download: 600, bytes: 0, speed: 2 }), "quedan 5 min");
+        compare(Model.eta({ download: 7200, bytes: 0, speed: 1 }), "quedan 2 h 0 min");
+        compare(Model.eta({ download: 100, bytes: 40, speed: 0 }), "");
+        compare(Model.eta({ download: 100, bytes: 100, speed: 5 }), "");
+        compare(Model.eta(null), "");
+    }
 }

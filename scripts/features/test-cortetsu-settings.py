@@ -98,6 +98,10 @@ assert "CortetsuProcessLauncher.launchPersistent" in updates and '"yay -Syu"' in
 upgrade = (SHELL / "services/SystemUpgrade.qml").read_text(encoding="utf-8")
 assert re.search(r"function refresh\(\): void \{\s*policyFile\.reload\(\);", upgrade)
 assert "Component.onCompleted: SystemUpgrade.refresh()" in updates
+# The summary head is always there, also before the first check (no hidden UI).
+hero = (SHELL / "modules/settings/sections/UpdatesHero.qml").read_text(encoding="utf-8")
+assert "UpdatesHero {" in updates and updates.index("UpdatesHero {") < updates.index('objectName: "checkUpdates"')
+assert "visible:" not in hero.split("RowLayout")[0], "the head never hides itself"
 assert re.search(r"function check\(\): void \{[^}]*SystemUpgrade\.refresh\(\);", updates)
 helper = (SHELL / "bin/cortetsu-system-updates").read_text(encoding="utf-8")
 assert "checkupdates" in helper and "yay -Qua" in helper and "sudo" not in helper and "-Syu" not in helper
