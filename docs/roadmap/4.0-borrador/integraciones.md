@@ -6,6 +6,8 @@ El registro canónico es [integraciones-registro.csv](integraciones-registro.csv
 
 - **Activación:** el modelo está centralizado en `CortetsuConfig.enabledIntegrations`, una lista de IDs `INT-*`. Todas están desactivadas por defecto. Una integración desactivada no hace peticiones de red ni arranca procesos.
 - **Interruptor en la sección de origen:** cada integración se activa desde la sección de Ajustes donde se usa. Por ejemplo, Arch Security está en Actualizar el sistema. No hay un panel aparte (requisito 15). Si llega a haber más de 3 activas, se añadirá una lista de solo lectura «Integraciones» en Ajustes que lea el mismo registro.
+- **Google Tasks** se activa desde Calendario, la superficie donde se ven las tareas, y no desde Ajustes. Ahí mismo se pide el permiso cuando falta. Cuando la lista de solo lectura «Integraciones» exista en Ajustes, la incluirá.
+- **Deuda de Tasks:** si `calendar.rs` supera las 1000 líneas o llega otro proveedor de Google, la paginación triple (`calendar_list`, `events`, `tasks`) pasará a una sola función, y el booleano `tasks` a un `Scope`. Las tareas se separarán en `tasks.rs`.
 - **Helpers:** cada consulta externa es un helper en `cortetsu/bin` que devuelve JSON con `error`. Un fallo nunca se presenta como «sin datos». Cada helper se registra en `startup-components.json` como `on-demand`.
 - **Sonda y parseo:** cada integración declara su propio `Process`, por simplicidad. El validador de inventario solo exige que el comando y el `qmlId` aparezcan en el archivo fuente. El contrato JSON `{<lista>, error}` se interpreta con `IntegrationProbe.js`. Cuando una tercera integración llegue a UpdatesSection, sus grupos se moverán a un archivo propio.
 
@@ -13,6 +15,7 @@ El registro canónico es [integraciones-registro.csv](integraciones-registro.csv
 
 | ID | Integración | Estado | Evidencia |
 |---|---|---|---|
+| INT-PROD-02 | Google Tasks | IMPLEMENTED_UNVERIFIED | `cortetsu-calendar sync --tasks` (`calendar.rs`) muestra en Calendario las tareas con fecha como entradas de todo el día. El permiso `tasks.readonly` solo se pide con `authorize --tasks`. Un 401 o 403 se muestra como «Autorizar Google Tasks», nunca como «sin tareas». Cubierto por el test unitario de `normalize_task`. Falta la prueba con una cuenta real, que necesita tu consentimiento en el navegador. |
 | INT-DEV-04 | Noticias de Arch | IMPLEMENTED_UNVERIFIED | `cortetsu-arch-news` y `test-arch-news.sh`. La ejecución real devolvió 5 noticias y la última actualización completa del 2026-12-03 en pacman.log. Falta la QA visual. |
 | INT-DEV-07 | Arch Security | IMPLEMENTED_UNVERIFIED | `cortetsu-arch-security` y `test-arch-security.sh` (fixture, fallos de pacman, vercmp y forma). La ejecución real dio 21 avisos. Falta la QA visual de la sección en la sesión real. |
 

@@ -1,6 +1,6 @@
 id,candidato,categoria,autorizacion,estado,filas_auditoria,notas
 INT-PROD-01,Google Calendar,Productividad,AUTHORIZED,ALREADY_COVERED,yuta/meeting-bar::EXH36-meeting-bar-01; yuta/meeting-bar::EXH36-meeting-bar-02; yuta/meeting-bar::EXH36-meeting-bar-03,desktop-runtime-rs/src/calendar.rs: OAuth de solo lectura (calendar.events.readonly).
-INT-PROD-02,Google Tasks,Productividad,AUTHORIZED,AUTHORIZED_PENDING,,Tareas con vencimiento junto a la agenda del Hub; reutiliza el OAuth de calendar.rs añadiendo tasks.readonly. Valor alto y coste bajo.
+INT-PROD-02,Google Tasks,Productividad,AUTHORIZED,IMPLEMENTED_UNVERIFIED,,Tareas con vencimiento junto a la agenda del Hub; reutiliza el OAuth de calendar.rs añadiendo tasks.readonly. Valor alto y coste bajo.
 INT-PROD-03,Google Drive,Productividad,AUTHORIZED,AUTHORIZED_NOT_JUSTIFIED,,Un cliente de archivos replicaría la app web o rclone; no hay ninguna acción rápida de escritorio que lo justifique.
 INT-PROD-04,Gmail,Productividad,REJECTED,NOT_APPLICABLE,,
 INT-PROD-05,Todoist,Productividad,REJECTED,NOT_APPLICABLE,,

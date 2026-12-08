@@ -437,6 +437,20 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:calendar-tasks-authorize",
+    "name": "Google Tasks consent",
+    "source": "modules/calendar/CalendarService.qml",
+    "qmlId": "tasksAuthorize",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar Autorizar Google Tasks en Calendario, con la integración activada",
+    "command": [
+      "cortetsu-calendar",
+      "authorize",
+      "--tasks"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:calendar-sync",
     "name": "Calendar synchronization",
     "source": "modules/calendar/CalendarService.qml",

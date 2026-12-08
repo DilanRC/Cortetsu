@@ -19,6 +19,13 @@ QtObject {
     readonly property bool syncing: calendarSync.running
     readonly property var events: Array.isArray(payload.events) ? payload.events : []
     readonly property var calendars: Array.isArray(payload.calendars) ? payload.calendars : []
+    // Google Tasks (INT-PROD-02), opt-in: dated tasks join the cache as
+    // all-day entries ("kind":"task"). "scope_missing" means the stored
+    // authorization predates the Tasks scope; authorizeTasks() asks again.
+    readonly property string tasksId: "INT-PROD-02"
+    readonly property bool tasksEnabled: CortetsuConfig.integrationEnabled(tasksId)
+    readonly property string tasksStatus: typeof payload.tasksStatus === "string" ? payload.tasksStatus : "disabled"
+    readonly property bool tasksAuthorizing: tasksAuthorize.running
     readonly property var enabledCalendars: Array.isArray(selection.enabled) ? selection.enabled : []
     // The calendar surface is open on some screen. Opening it requests a sync;
     // the helper reuses a cache younger than 15 minutes.
@@ -48,11 +55,19 @@ QtObject {
         }
     }
 
+    // A request that arrives during a sync (a toggle, a finished consent) runs
+    // right after it instead of being dropped.
+    property bool pendingSync: false
+    property bool pendingForce: false
+
     function requestSync(force: bool): void {
-        if (calendarSync.running)
+        if (calendarSync.running) {
+            pendingSync = true;
+            pendingForce = pendingForce || force;
             return;
+        }
         syncStatus = qsTr("Sincronizando…");
-        calendarSync.command = force ? [helperPath, "sync", "--force"] : [helperPath, "sync"];
+        calendarSync.command = [helperPath, "sync", ...(tasksEnabled ? ["--tasks"] : []), ...(force ? ["--force"] : [])];
         calendarSync.running = true;
     }
 
@@ -63,7 +78,21 @@ QtObject {
         selectionProcess.running = true;
     }
 
+    function setTasksEnabled(enabled: bool): void {
+        CortetsuConfig.setIntegrationEnabled(tasksId, enabled);
+    }
+
+    // Opens the browser consent page; the helper waits up to five minutes.
+    function authorizeTasks(): void {
+        if (tasksAuthorize.running)
+            return;
+        tasksAuthorize.command = [helperPath, "authorize", "--tasks"];
+        tasksAuthorize.running = true;
+    }
+
     onOpenChanged: if (open) requestSync(false)
+    // The cache records whether it holds tasks; the helper refetches on a change.
+    onTasksEnabledChanged: if (open) requestSync(false)
 
     property FileView cacheFile: FileView {
         path: root.cachePath
@@ -88,7 +117,20 @@ QtObject {
         stdout: StdioCollector {
             onStreamFinished: root.syncStatus = root.statusLabel(root.parse(text.trim()).status ?? "")
         }
-        onExited: root.cacheFile.reload()
+        onExited: {
+            root.cacheFile.reload();
+            if (root.pendingSync) {
+                const force = root.pendingForce;
+                root.pendingSync = false;
+                root.pendingForce = false;
+                Qt.callLater(() => root.requestSync(force));
+            }
+        }
+    }
+
+    // startup inventory: cortetsu:calendar-tasks-authorize
+    property Process tasksAuthorize: Process {
+        onExited: root.requestSync(true)
     }
 
     property Process selectionProcess: Process {

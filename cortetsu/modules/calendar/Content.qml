@@ -163,6 +163,7 @@ Item {
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: chip.toggle() }
                             }
                         }
+                        TasksChip { }
                     }
                 }
 
@@ -195,7 +196,7 @@ Item {
                                     ColumnLayout {
                                         id: eventDetails; Layout.fillWidth: true; spacing: 1
                                         CortetsuText { Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight; color: CortetsuDesign.colorOnSurface; textSize: CortetsuTypography.bodyLargePx }
-                                        CortetsuText { Layout.fillWidth: true; text: `${root.eventTime(modelData)}  ·  ${root.friendlyName(modelData)}`; elide: Text.ElideRight; color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.labelSmallPx }
+                                        CortetsuText { Layout.fillWidth: true; text: `${modelData.kind === "task" ? qsTr("Tarea") : root.eventTime(modelData)}  ·  ${root.friendlyName(modelData)}`; elide: Text.ElideRight; color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.labelSmallPx }
                                         CortetsuText { visible: !!modelData.location; Layout.fillWidth: true; text: modelData.location; elide: Text.ElideRight; color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.labelSmallPx }
                                     }
                                 }
