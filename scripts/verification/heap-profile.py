@@ -30,15 +30,22 @@ from launcher_harness import Session, wait_for  # noqa: E402
 
 
 class HeapSession(Session):
-    def __init__(self, base: Path, out: Path, v4: bool, extra_env: dict):
+    def __init__(self, base: Path, out: Path, v4: bool, extra_env: dict, thp_off: bool = False):
         super().__init__(base)
         self.out = out
         self.v4 = v4
         self.extra_env = extra_env
+        self.thp_off = thp_off
 
     def start_shell(self, log_mode: str = "a") -> None:
         env = self.env() | self.extra_env
         command = ["qs", "-p", str(self.shell_dir)]
+        if self.thp_off:
+            # prctl(PR_SET_THP_DISABLE) survives execve: qs and only qs runs
+            # without transparent huge pages.
+            command = [sys.executable, "-c", "import ctypes, os, sys; "
+                       "assert ctypes.CDLL(None).prctl(41, 1, 0, 0, 0) == 0; os.execvp(sys.argv[1], sys.argv[1:])",
+                       *command]
         if self.v4:
             env |= {"QV4_MM_STATS": "1",
                     "QT_LOGGING_RULES": "qt.qml.gc.statistics=true;qt.qml.gc.allocatorStats=true"}
@@ -55,6 +62,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--idle", type=int, default=120)
     parser.add_argument("--v4", action="store_true")
+    parser.add_argument("--thp-off", action="store_true", help="run qs with transparent huge pages disabled")
     parser.add_argument("--env", action="append", default=[], metavar="NAME=VALUE",
                         help="extra environment for qs only, e.g. MALLOC_ARENA_MAX=2")
     parser.add_argument("outdir")
@@ -63,7 +71,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="cortetsu-heap-") as tmp:
         session = HeapSession(Path(tmp), out, options.v4,
-                             dict(item.split('=', 1) for item in options.env))
+                             dict(item.split('=', 1) for item in options.env), options.thp_off)
         try:
             session.start()
             print(f"shell listo; reposo {options.idle} s", flush=True)
@@ -75,6 +83,7 @@ def main() -> int:
             for pid in qs:
                 rollup = Path(f"/proc/{pid}/smaps_rollup").read_text()
                 (out / "smaps_rollup.txt").write_text(rollup)
+                (out / "status.txt").write_text(Path(f"/proc/{pid}/status").read_text())
                 (out / "smaps.txt").write_text(Path(f"/proc/{pid}/smaps").read_text())
                 # Proof that --env reached qs: only the requested names.
                 environ = Path(f"/proc/{pid}/environ").read_bytes().split(b"\0")
