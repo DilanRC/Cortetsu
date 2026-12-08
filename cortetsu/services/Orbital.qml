@@ -136,6 +136,10 @@ Singleton {
 
     function output(monitor: string): var { return outputs[monitor] || {}; }
     function activeOn(monitor: string): bool { return output(monitor).state === "active"; }
+    // Owns the screen: starting, playing or paused (a paused frame still covers it).
+    readonly property var runningStates: ["preparing", "applying", "active", "paused"]
+    function isRunning(monitor: string): bool { return runningStates.includes(output(monitor).state); }
+    readonly property bool anyRunning: Object.values(outputs).some(o => runningStates.includes(o?.state))
 
     function ensure(): void {
         if (worker.running || restartTimer.running) return;

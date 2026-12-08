@@ -18,5 +18,7 @@ Scope {
         Orbital;
         // Opt-in (INT-DEV-01): no timer or process while disabled.
         GitHubNotifications;
+        // Opt-in (INT-PERS-03): touches Weather only while enabled.
+        WeatherWallpaper;
     }
 }

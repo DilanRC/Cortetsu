@@ -173,6 +173,15 @@ ColumnLayout {
             checked: CortetsuConfig.integrationEnabled("INT-PERS-01")
             onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-PERS-01", checked)
         }
+
+        // INT-PERS-03, opt-in: reuses the forecast the shell already shows.
+        SettingToggleRow {
+            objectName: "weatherWallpaperToggle"
+            title: qsTr("Fondo según el clima")
+            detail: qsTr("Cuando cambia el cielo pone un fondo de %1/clima/<despejado, nublado, niebla, lluvia, nieve o tormenta>; de noche prueba antes <cielo>-noche. Sin carpeta no cambia nada").arg(CortetsuConfig.wallpaperDirectory)
+            checked: CortetsuConfig.integrationEnabled("INT-PERS-03")
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-PERS-03", checked)
+        }
     }
 
     // The 2.x desktop clock is now a widget among others.
@@ -204,7 +213,7 @@ ColumnLayout {
                 readonly property string name: modelData.name
                 readonly property var output: Orbital.output(name)
                 readonly property string phase: output.state ?? "stopped"
-                readonly property bool running: ["preparing", "applying", "active", "paused"].includes(phase)
+                readonly property bool running: Orbital.runningStates.includes(phase)
                 readonly property var previous: Orbital.preferences.previous?.[name]
                 readonly property string wallpaper: (output.selection?.location ?? "").split("/").pop()
                 title: name

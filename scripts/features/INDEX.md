@@ -273,6 +273,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `scripts/verification/test-staged-assets.py` | build-regressions.sh |
 | `cortetsu/tests/test-system-updates.sh` | cortetsu test |
 | `cortetsu/tests/test-wallpaper-first-select.sh` | cortetsu test |
+| `cortetsu/tests/test-weather-wallpaper.node.js` | cortetsu test |
 
 ## Archivadas
 
