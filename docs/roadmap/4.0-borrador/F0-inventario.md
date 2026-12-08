@@ -152,7 +152,7 @@ LogonBox VPN no está instalado, así que sus filas quedan en `NO_APLICA`. FACE-
 | Sin símbolos (una biblioteca, 330 000 llamadas) | 32 MiB |
 | Compilación de QML (QmlIR) | 7 MiB |
 
-Conclusión: malloc explica unos 110 de los 308 MiB del `own_heap_mib` (Pss_Anon + SwapPss). El resto es memoria anónima que heaptrack no intercepta: el heap del motor JS (V4 reserva con mmap), los búferes de Mesa/GL y las pilas de hilos. La mayor partida visible son las imágenes decodificadas, que no se reparten a tamaño de pantalla.
+Conclusión: malloc explica unos 110 de los 308 MiB del `own_heap_mib` (Pss_Anon + SwapPss). El resto es memoria anónima que heaptrack no intercepta: el heap del motor JS (V4 reserva con mmap), los búferes de Mesa/GL y las pilas de hilos. Los 42 MiB de imágenes son un pico transitorio, no memoria residente (ver «Imágenes» abajo).
 
 Límites de la medición:
 - Las bibliotecas Qt no traen símbolos de depuración, así que la atribución llega hasta el decodificador y no hasta la superficie QML.
@@ -161,4 +161,10 @@ Límites de la medición:
 
 Siguiente paso:
 - Medir el heap de V4 con `QV4_MM_STATS=1` en la misma instancia.
-- Fijar `sourceSize` en los `Image` que decodifican WebP y SVG.
+
+### Imágenes: pico transitorio, no residente (2026-12-07)
+
+- `background/Wallpaper.qml` ya fija `sourceSize` al tamaño de pantalla y el lock a la mitad. Los decodificadores PNG y WebP de Qt no reducen al decodificar: decodifican la imagen entera y la escalan después. Medido con heaptrack sobre `qml`: el `wallpaper.webp` 4K con `sourceSize` 1920×1080 tiene un pico de 44 MiB, frente a 36 MiB sin él. El fondo de la sesión (PNG de 4625×2600) cuesta unos 48 MiB transitorios en cada decodificación.
+- En reposo, las imágenes vivas ocupan 9,2 MiB, de los que 7,9 MiB son el fondo ya escalado que se muestra. Los dos monitores de 1920×1080 comparten la entrada de la caché.
+- Los bloques de más de 32 MiB van por mmap y se devuelven al liberarse, así que el pico no queda en el heap propio. No hay recorte útil: guardar una copia del fondo preescalada evitaría el pico, pero añadiría una caché con escritor propio a cambio de nada residente. No la construyo.
+- La mayor partida viva sin atribuir (31,6 MiB, 330 000 llamadas) sale de `libgallium` (Mesa) de la instancia anidada. La sesión real dibuja con NVIDIA, así que esa cifra no es representativa.
