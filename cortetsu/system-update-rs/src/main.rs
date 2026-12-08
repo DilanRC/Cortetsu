@@ -33,7 +33,7 @@ use serde_json::{Value, json};
 use std::{
     fs,
     io::Write,
-    path::{Path, PathBuf},
+    path::PathBuf,
     process::{Command, ExitCode},
     sync::{
         Arc, Mutex,
@@ -63,7 +63,6 @@ fn status_dir() -> PathBuf {
 fn log_path() -> PathBuf {
     test_dir().map_or_else(|| LOG_PATH.into(), |d| d.join("cortetsu-update.log"))
 }
-const LOCK_PATH: &str = "/var/lib/pacman/db.lck";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -116,8 +115,10 @@ fn plan() -> u8 {
         // db.lck behind (checkupdates removes it in a trap), so the one
         // holding this lock removes it.
         let guard = fs::File::create(dir.join(".plan.lock")).map_err(|e| e.to_string())?;
-        if guard.try_lock().is_err() {
-            return Err("Ya hay una comprobación en curso".to_string());
+        match guard.try_lock() {
+            Ok(()) => {}
+            Err(fs::TryLockError::WouldBlock) => return Err("Ya hay una comprobación en curso".to_string()),
+            Err(fs::TryLockError::Error(e)) => return Err(format!("{}: {e}", dir.display())),
         }
         let _ = fs::remove_file(dir.join("db.lck"));
         let mut handle = alpmops::private(&dir)?;
@@ -156,12 +157,9 @@ fn checkup_dir() -> Result<PathBuf, String> {
 }
 
 fn advisories(refresh: bool) -> u8 {
-    // The private databases `plan` synced are newer than the system's, when
-    // they exist; they tell whether the fix is already in the repositories.
-    let handle = match checkup_dir() {
-        Ok(dir) if dir.join("sync").is_dir() => alpmops::private(&dir),
-        _ => alpmops::system(),
-    };
+    // Whichever databases were synced last tell whether the fix is already
+    // in the repositories: the private ones of `plan`, or the system's.
+    let handle = alpmops::freshest(checkup_dir().ok().as_deref());
     let value = match handle {
         Ok(handle) => {
             let (installed, repo) = alpmops::versions(&handle);
@@ -191,7 +189,7 @@ fn start() -> u8 {
     if unit_active() {
         return answer("running", 0);
     }
-    if Path::new(LOCK_PATH).exists() {
+    if alpmops::lock_path().is_ok_and(|p| p.exists()) {
         return answer("locked", 4);
     }
     let Ok(me) = std::env::current_exe() else {

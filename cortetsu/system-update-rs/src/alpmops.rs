@@ -56,6 +56,29 @@ pub fn configure(handle: &mut Alpm, conf: &Config) -> Result<(), String> {
     handle.set_ignoregroups(conf.ignore_group.iter()).map_err(|e| e.to_string())
 }
 
+/// libalpm's lock of the real databases (DBPath/db.lck).
+pub fn lock_path() -> Result<PathBuf, String> {
+    Ok(PathBuf::from(config()?.db_path).join("db.lck"))
+}
+
+/// When the sync databases under `db_path` were last refreshed.
+pub fn synced_at(db_path: &Path) -> Option<std::time::SystemTime> {
+    fs::read_dir(db_path.join("sync"))
+        .ok()?
+        .flatten()
+        .filter_map(|e| e.metadata().ok()?.modified().ok())
+        .max()
+}
+
+/// The newer of the system databases and the private ones `plan` synced.
+pub fn freshest(private_dir: Option<&Path>) -> Result<Alpm, String> {
+    let system_at = synced_at(Path::new(&config()?.db_path));
+    match private_dir {
+        Some(dir) if synced_at(dir).is_some_and(|p| system_at.is_none_or(|s| p > s)) => private(dir),
+        _ => system(),
+    }
+}
+
 /// The real handle, on the system databases (root only).
 pub fn system() -> Result<Alpm, String> {
     let conf = config()?;
@@ -138,12 +161,12 @@ pub fn watch(handle: &Alpm, tracker: &Shared, log: fn(&str)) {
     handle.set_question_cb((), |q, _| answer(q));
     handle.set_event_cb(Arc::clone(tracker), |e, t| {
         if let Some(s) = signal(&e) {
-            t.lock().unwrap().feed(s);
+            t.lock().unwrap_or_else(|e| e.into_inner()).feed(s);
         }
     });
     handle.set_progress_cb(Arc::clone(tracker), |p, name, _pct, howmany, current, t| {
         if let Some(what) = operation(p, name) {
-            t.lock().unwrap().feed(Signal::Operation(what, current as u32, howmany as u32));
+            t.lock().unwrap_or_else(|e| e.into_inner()).feed(Signal::Operation(what, current as u32, howmany as u32));
         }
     });
     handle.set_dl_cb(Arc::clone(tracker), |file, e: AnyDownloadEvent, t| {
@@ -152,7 +175,7 @@ pub fn watch(handle: &Alpm, tracker: &Shared, log: fn(&str)) {
             DownloadEvent::Completed(c) if c.result == DownloadResult::Success => c.total,
             _ => return,
         };
-        t.lock().unwrap().feed(Signal::Downloaded(file.to_string(), bytes.max(0) as u64));
+        t.lock().unwrap_or_else(|e| e.into_inner()).feed(Signal::Downloaded(file.to_string(), bytes.max(0) as u64));
     });
     handle.set_log_cb((Arc::clone(tracker), log), |level, line, (t, log)| {
         // libalpm passes every level, debug included (a line per extracted
@@ -163,7 +186,7 @@ pub fn watch(handle: &Alpm, tracker: &Shared, log: fn(&str)) {
         let line = line.trim();
         log(line);
         if level.contains(LogLevel::ERROR) {
-            t.lock().unwrap().feed(Signal::Error(line.to_string()));
+            t.lock().unwrap_or_else(|e| e.into_inner()).feed(Signal::Error(line.to_string()));
         }
     });
 }

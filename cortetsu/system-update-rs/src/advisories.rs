@@ -137,7 +137,7 @@ fn write(path: &Path, bytes: &[u8]) {
     if let Some(dir) = path.parent() {
         let _ = fs::create_dir_all(dir);
     }
-    let tmp = path.with_extension("tmp");
+    let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
     if fs::write(&tmp, bytes).is_ok() {
         let _ = fs::rename(tmp, path);
     }
@@ -210,17 +210,19 @@ pub fn cves(ids: &[String]) -> Value {
             continue;
         }
         budget -= 1;
-        // A CVE OSV does not know is remembered as such ("").
-        let summary = match get(&format!("{OSV}{id}")) {
-            Ok(bytes) => serde_json::from_slice::<Value>(&bytes).map(|r| osv_summary(&r)).unwrap_or_default(),
-            Err(e) if e.contains("404") => String::new(),
-            Err(e) => {
-                error = format!("api.osv.dev: {e}");
-                continue;
+        // Only real summaries are kept: a CVE OSV does not know yet (404)
+        // or without text is asked again next time.
+        match get(&format!("{OSV}{id}")) {
+            Ok(bytes) => {
+                let summary = serde_json::from_slice::<Value>(&bytes).map(|r| osv_summary(&r)).unwrap_or_default();
+                if !summary.is_empty() {
+                    known.insert(id.clone(), json!(summary));
+                    changed = true;
+                }
             }
-        };
-        known.insert(id.clone(), json!(summary));
-        changed = true;
+            Err(e) if e.contains("404") => {}
+            Err(e) => error = format!("api.osv.dev: {e}"),
+        }
     }
     if changed {
         write(&path, Value::Object(known.clone()).to_string().as_bytes());

@@ -36,10 +36,17 @@ SettingsGroup {
     }
 
     // OSV lines for the CVEs of one advisory, merged into the list.
+    // One request at a time; an advisory opened meanwhile waits its turn.
+    property var waiting: null
+
     function summarize(advisory: var): void {
         const missing = advisory.cves.filter(c => !c.summary).map(c => c.id);
-        if (missing.length === 0 || summarizer.running)
+        if (missing.length === 0)
             return;
+        if (summarizer.running) {
+            root.waiting = advisory;
+            return;
+        }
         summarizer.command = ["cortetsu-system-update", "cves", ...missing];
         summarizer.running = true;
     }
@@ -80,7 +87,14 @@ SettingsGroup {
     Process {
         id: summarizer
         stdout: StdioCollector { id: summarizerOutput }
-        onExited: code => { if (code === 0) root.receiveSummaries(summarizerOutput.text); }
+        onExited: code => {
+            if (code === 0)
+                root.receiveSummaries(summarizerOutput.text);
+            const next = root.waiting;
+            root.waiting = null;
+            if (next)
+                root.summarize(root.advisories.find(a => a.avg === next.avg) ?? next);
+        }
     }
 
     Process {
