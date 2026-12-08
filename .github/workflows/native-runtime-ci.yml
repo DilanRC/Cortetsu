@@ -66,3 +66,29 @@ jobs:
         run: |
           python3 tools/gen-keycodes.py /usr/include/linux/input-event-codes.h
           git diff --exit-code -- src/keycodes.rs || echo "::warning::Runner kernel headers differ from the committed key table"
+  # The system updater links libalpm, which Ubuntu runners lack: its gates run
+  # in an Arch container. It is the only helper that runs as root. Rust and
+  # libalpm come from Arch itself (unpinned, like the system it ships to), so
+  # an Arch update can turn this red without a code change.
+  system-update:
+    runs-on: ubuntu-latest
+    container: archlinux:latest
+    steps:
+      - name: Install libalpm, Rust and the alpm test tools
+        run: pacman -Syu --noconfirm --needed base-devel git rust jq pacman-contrib
+      - uses: actions/checkout@v6
+      # makepkg refuses root: one unprivileged user builds and tests once.
+      - name: Prepare an unprivileged builder
+        run: useradd -m builder && chown -R builder "$GITHUB_WORKSPACE"
+      - name: Format, lint, unit tests and an upgrade on a private test repository
+        env:
+          CORTETSU_REQUIRE_ALPM: "1"
+        run: |
+          su builder -c '
+            set -e
+            m=cortetsu/system-update-rs/Cargo.toml
+            cargo fmt --all --manifest-path "$m" -- --check
+            cargo clippy --locked --all-targets --manifest-path "$m" -- -D warnings
+            cargo test --locked --all-targets --manifest-path "$m"
+            CORTETSU_REQUIRE_ALPM=1 bash scripts/features/test-system-update-alpm.sh
+          '

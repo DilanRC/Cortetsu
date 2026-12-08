@@ -412,7 +412,7 @@ test_cmd() {
         exec bash "$ROOT/scripts/verification/developer-regressions.sh"
     fi
     [[ $# == 0 ]] || fail "uso: cortetsu test [--developer]"
-    for crate in keyboards notification-helper display-presets-rs prune-applications-rs rescue platform-rs hardware-runtime-rs desktop-runtime-rs; do
+    for crate in keyboards notification-helper display-presets-rs prune-applications-rs rescue platform-rs hardware-runtime-rs desktop-runtime-rs system-update-rs; do
         cargo test --locked --manifest-path "$ROOT/cortetsu/$crate/Cargo.toml"
     done
     (cd "$ROOT/cortetsu/protocol" && go test ./...)
@@ -428,7 +428,7 @@ test_cmd() {
     run_node_test "scripts/features/test-settings-display-layout.mjs"
     run_node_test "scripts/features/test-hypr-shell-layer-rules.cjs"
     local directory
-    for directory in focus components hardware hypr keyboards settings surfaces calendar pomodoro bottomhub polkit prompt launcher areapicker themes policy; do
+    for directory in focus components hardware hypr keyboards settings surfaces calendar pomodoro bottomhub polkit prompt launcher areapicker themes policy services; do
         run_qml_test "cortetsu/tests/qml/$directory"
     done
     run_qml_test "cortetsu/modules/wallpaper/tests"
