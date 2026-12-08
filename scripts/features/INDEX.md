@@ -258,6 +258,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | --- | --- |
 | `cortetsu/tests/test-arch-news.sh` | cortetsu test |
 | `cortetsu/tests/test-arch-security.sh` | cortetsu test |
+| `cortetsu/tests/test-config-sync.sh` | cortetsu test |
 | `test-connectivity-wifi-observation.sh` | cortetsu test |
 | `test-connectivity-wifi-runtime.py` | build-regressions.sh |
 | `test-cortetsu-hub-fullscreen-nested.py` | nested-regressions.py |

@@ -1137,6 +1137,21 @@ QtObject {
             storage.reload();
     }
 
+    // `cortetsu config import|restore` (INT-PERS-04) replaced the file: reread
+    // it, or the next save would write the in-memory copy back over it.
+    property IpcHandler ipc: IpcHandler {
+        target: "config"
+        // load() only assigns the keys a file has: start from the defaults so a
+        // key the new file lacks (or a removed file) does not keep its old value.
+        function reload(): bool {
+            if (root.writing || saveDelay.running)
+                return false;
+            root.load(JSON.stringify(root.defaults));
+            storage.reload();
+            return true;
+        }
+    }
+
     function flush(): void {
         if (!saveDelay.running)
             return;

@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Portable Cortetsu preferences (INT-PERS-04): one JSON bundle the user moves
+# with Syncthing, git or a USB stick; Cortetsu runs no service of its own.
+#
+#   cortetsu-config-sync export FILE    write the bundle (mode 600)
+#   cortetsu-config-sync import FILE    back up, then apply the bundle
+#   cortetsu-config-sync restore [ID]   put a backup back (default: newest)
+#   cortetsu-config-sync backups        list backup IDs, newest first
+#
+# Only preferences.json travels. Machine-bound keys (screens, display
+# calibration, GPU) are dropped on export and kept from this machine on
+# import. Every import and restore first copies the current file to
+# $XDG_STATE_HOME/cortetsu/config-backups/<UTC timestamp>/; restoring twice
+# swaps back. The caller asks the running shell to reread the file: the shell
+# keeps preferences in memory and would otherwise write its copy back.
+#
+# ponytail: keybinds.json is left out because its binds carry shell commands
+# (a received bundle would run code); power-auto.json because its service
+# does not reread it. Add them with a trust review and a reload path.
+#
+# Exit 0 with a one-line summary; non-zero with the reason on stderr.
+set -euo pipefail
+umask 077
+command -v jq >/dev/null || { echo "Falta jq" >&2; exit 1; }
+
+config=${CORTETSU_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/cortetsu}
+backups=${CORTETSU_CONFIG_BACKUPS:-${XDG_STATE_HOME:-$HOME/.local/state}/cortetsu/config-backups}
+name=preferences.json
+machine='["screens","displayCalibration","gpuType"]'
+# A shell on another schema would turn read-only; refuse instead.
+valid='type == "object" and ((has("schema") | not) or .schema == 1)'
+tmp="" merged=""
+trap 'rm -f ${tmp:+"$tmp"} ${merged:+"$merged"}' EXIT
+
+die() { echo "$*" >&2; exit 1; }
+
+# A symlink (dotfile manager) is refused rather than silently turned into a
+# regular file; checked before any backup is made.
+refuse_symlink() {
+    [[ ! -L "$config/$name" ]] || die "$config/$name es un enlace simbólico; no lo reemplazo"
+}
+
+# Atomic replace next to the target.
+write_from() {
+    mkdir -p "$config"
+    tmp=$(mktemp "$config/.$name.XXXXXX")
+    cat "$1" > "$tmp"
+    mv -f "$tmp" "$config/$name"
+    tmp=""
+}
+
+backup() {
+    local id dir
+    id=$(date -u +%Y%m%dT%H%M%SZ)
+    [[ ! -e "$backups/$id" ]] || id="$id-$$"
+    dir="$backups/$id"
+    mkdir -p "$dir"
+    # An empty backup records that the file did not exist.
+    if [[ -f "$config/$name" ]]; then cp "$config/$name" "$dir/$name"; fi
+    printf '%s\n' "$id"
+}
+
+list_backups() {
+    [[ -d "$backups" ]] || return 0
+    find "$backups" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r
+}
+
+export_bundle() {
+    local out=${1:-}
+    [[ -n "$out" ]] || die "uso: export FICHERO"
+    local source=/dev/null
+    if [[ -f "$config/$name" ]]; then
+        jq -e "$valid" "$config/$name" >/dev/null 2>&1 || die "$name no es válido (objeto JSON, schema 1)"
+        source="$config/$name"
+    fi
+    tmp=$(mktemp "$(dirname -- "$out")/.cortetsu-config.XXXXXX")
+    jq -n --argjson m "$machine" --slurpfile v "$source" \
+        '{schema: 1, kind: "cortetsu-config", files: (if ($v | length) > 0 then {"preferences.json": ($v[0] | delpaths([$m[] | [.]]))} else {} end)}' > "$tmp"
+    chmod 600 "$tmp"
+    mv -f "$tmp" "$out"
+    tmp=""
+    echo "Exportado: $(jq -r '.files | keys | join(", ") | if . == "" then "nada" else . end' "$out") → $out"
+}
+
+import_bundle() {
+    local in=${1:-} id local_file=/dev/null merged
+    [[ -n "$in" && -f "$in" ]] || die "uso: import FICHERO"
+    jq -e --arg n "$name" ".schema == 1 and .kind == \"cortetsu-config\" and (.files | type == \"object\")
+        and (.files | keys - [\$n] | length == 0) and (.files[\$n] // {} | $valid)" "$in" >/dev/null 2>&1 \
+        || die "El fichero no es una exportación de Cortetsu válida (schema 1, solo $name)"
+    jq -e --arg n "$name" '.files | has($n)' "$in" >/dev/null || { echo "La exportación no trae preferencias; nada que importar"; exit 3; }
+    # A damaged local file is not merged: importing is how it gets rescued.
+    [[ -f "$config/$name" ]] && jq -e 'type == "object"' "$config/$name" >/dev/null 2>&1 && local_file="$config/$name"
+    refuse_symlink
+    id=$(backup)
+    merged=$(mktemp)
+    jq -n --arg n "$name" --argjson m "$machine" --slurpfile b "$in" --slurpfile l "$local_file" \
+        '($b[0].files[$n] | delpaths([$m[] | [.]])) + (($l[0] // {}) | with_entries(select(.key as $k | $m | index($k))))' > "$merged"
+    write_from "$merged"
+    echo "Importado; copia anterior en $backups/$id (cortetsu config restore $id)"
+}
+
+restore() {
+    local id=${1:-} before
+    [[ -n "$id" ]] || id=$(list_backups | head -n1)
+    [[ "$id" =~ ^[0-9]{8}T[0-9]{6}Z(-[0-9]+)?$ && -d "$backups/$id" ]] || die "No hay una copia «$id» en $backups"
+    if [[ -f "$backups/$id/$name" ]]; then
+        jq -e "$valid" "$backups/$id/$name" >/dev/null 2>&1 || die "La copia $id está dañada"
+    fi
+    refuse_symlink
+    before=$(backup)
+    if [[ -f "$backups/$id/$name" ]]; then
+        write_from "$backups/$id/$name"
+    else
+        rm -f "$config/$name"
+    fi
+    echo "Restaurada la copia $id; el estado previo quedó en $backups/$before"
+}
+
+case ${1:-} in
+    export) export_bundle "${2:-}" ;;
+    import) import_bundle "${2:-}" ;;
+    restore) restore "${2:-}" ;;
+    backups) list_backups ;;
+    *) die "uso: cortetsu-config-sync export FICHERO | import FICHERO | restore [ID] | backups" ;;
+esac
