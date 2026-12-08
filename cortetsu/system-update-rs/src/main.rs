@@ -49,7 +49,6 @@ pub fn test_dir() -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
-
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
@@ -139,8 +138,8 @@ fn log_tail(path: &std::path::Path, limit: u64) -> std::io::Result<Vec<u8>> {
 fn history() -> u8 {
     const LIMIT: u64 = 4 << 20;
     let value = alpmops::log_file()
-        .and_then(|path| log_tail(&path, LIMIT + 1).map_err(|e| format!("{}: {e}", path.display())))
         // One byte more than kept, so `tail` knows whether it starts mid-line.
+        .and_then(|path| log_tail(&path, LIMIT + 1).map_err(|e| format!("{}: {e}", path.display())))
         .map(|bytes| history::to_json(history::parse(&history::tail(&bytes, LIMIT as usize)), 50))
         .unwrap_or_else(|error| json!({"transactions": [], "error": error}));
     println!("{value}");

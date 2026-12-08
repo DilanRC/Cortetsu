@@ -54,8 +54,14 @@ pub fn tail(bytes: &[u8], limit: usize) -> String {
     if bytes.len() <= limit {
         return String::from_utf8_lossy(bytes).into_owned();
     }
-    let cut = &bytes[bytes.len() - limit..];
-    let start = cut.iter().position(|&b| b == b'\n').map_or(cut.len(), |i| i + 1);
+    // The byte before the cut says whether the kept part starts a line.
+    let at = bytes.len() - limit;
+    let cut = &bytes[at..];
+    let start = if bytes[at - 1] == b'\n' {
+        0
+    } else {
+        cut.iter().position(|&b| b == b'\n').map_or(cut.len(), |i| i + 1)
+    };
     String::from_utf8_lossy(&cut[start..]).into_owned()
 }
 
@@ -134,6 +140,14 @@ pub fn to_json(transactions: Vec<Transaction>, limit: usize) -> Value {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn tail_keeps_whole_lines_at_every_boundary() {
+        assert_eq!(super::tail(b"ab\ncd\n", 6), "ab\ncd\n");
+        assert_eq!(super::tail(b"ab\ncd\n", 3), "cd\n");
+        assert_eq!(super::tail(b"ab\ncd\n", 4), "cd\n");
+        assert_eq!(super::tail(b"ab\ncd\n", 2), "");
+    }
+
     use super::*;
 
     const LOG: &str = "\
