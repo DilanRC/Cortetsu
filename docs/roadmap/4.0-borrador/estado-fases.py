@@ -93,6 +93,7 @@ OWNED = {
  'EXH0042-world-radio-02': 'SIN_BRECHA: DashMediaPlayer usa Players (MPRIS)',
  'EXH0042-sonolith-01': 'SIN_BRECHA: DashMediaPlayer usa Players (MPRIS)',
  'EXH0040-network-toolkit-01': 'SIN_BRECHA: Connectivity.qml es el owner de NetworkManager',
+ 'EXH0040-processes-01': 'SIN_BRECHA: ProcessesPage congela la lista (togglePause) y el detalle tiene su propio intervalo (detailIntervalMs)',
  'DND-01': 'BRECHA: no había evento de compartir pantalla en el coordinador (cerrada en F3 lote 4)',
  'MIC-03': 'BRECHA: setAudioSource asignaba preferredDefaultAudioSource sin readback (cerrada en F3 lote 4)',
 }
@@ -110,6 +111,9 @@ F3 = {
  'SPWS-03': 'INTEGRADO lotes 2 y 4: refresco tras la pérdida y freshness por monitor por eventos de foco, alta y movimiento de workspace, y por resnapshot, que poda monitores retirados (monitor_event_age_ms en inspect; HyprEventPolicy.monitorOf)',
  'DND-01': 'INTEGRADO lote4: el observador acepta screencast>>ESTADO (solo el bit); cuenta de compartires que se olvida al perder el stream; regla consentida screencast-dnd-on y fullscreen-dnd-off no apaga DND mientras se comparte; TestDefaultDndFollowsScreenSharing',
  'MIC-03': 'INTEGRADO lote4: el cambio de salida o entrada se confirma leyendo el predeterminado de PipeWire; si no se confirma en 3 s, un aviso lo dice (AudioPolicy.switchConfirmed)',
+ 'EXH0040-processes-02': 'INTEGRADO lote5: --signal PID:START:SEÑAL del probe relee start_ticks en /proc justo antes de kill(2) y responde sent/denied/gone/replaced; SIGKILL sigue con confirmación armada; signal_tests y tst_ProcessSignal',
+ 'EXH32-procmon-02': 'INTEGRADO lote5: --signal PID:START:SEÑAL del probe relee start_ticks en /proc justo antes de kill(2) y responde sent/denied/gone/replaced; SIGKILL sigue con confirmación armada; signal_tests y tst_ProcessSignal',
+ 'CONT-process-monitor-02': 'INTEGRADO lote5: --signal PID:START:SEÑAL del probe relee start_ticks en /proc justo antes de kill(2) y responde sent/denied/gone/replaced; SIGKILL sigue con confirmación armada; signal_tests y tst_ProcessSignal',
 }
 
 def short(row_id):

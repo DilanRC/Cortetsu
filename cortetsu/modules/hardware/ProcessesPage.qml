@@ -141,9 +141,12 @@ Item {
             return;
         }
         signaller.exitCode = null;
-        signaller.errorText = null;
+        signaller.output = null;
         signaller.target = { pid, signal };
-        signaller.command = ["kill", `-${signal}`, String(pid)];
+        // EXH0040-processes-02: the probe reads the start time again right before kill(2)
+        // and refuses a PID reused since the last reading.
+        signaller.command = [Quickshell.env("HOME") + "/.local/bin/cortetsu-hardware-probe",
+            "--signal", `${root.selectedKey}:${signal}`];
         actionStatus = qsTr("Enviando la señal %1 al proceso %2…").arg(signal).arg(pid);
         signaller.running = true;
     }
@@ -151,29 +154,28 @@ Item {
     Process {
         id: signaller
         property var target: ({})
-        // Exit code and stderr arrive in either order; the status is
+        // Exit code and stdout arrive in either order; the status is
         // written once both are known (null = not yet).
         property var exitCode: null
-        property var errorText: null
-        // kill's messages are matched in English.
-        environment: ({ LC_ALL: "C" })
-        stderr: StdioCollector {
-            onStreamFinished: { signaller.errorText = text; signaller.report(); }
+        property var output: null
+        stdout: StdioCollector {
+            onStreamFinished: { signaller.output = text; signaller.report(); }
         }
         onExited: code => { signaller.exitCode = code; signaller.report(); }
         function report(): void {
-            if (exitCode === null || errorText === null)
+            if (exitCode === null || output === null)
                 return;
-            const outcome = ProcessSignal.outcome(exitCode, errorText);
+            const outcome = ProcessSignal.outcome(exitCode, output);
             const t = target;
             exitCode = null;
-            errorText = null;
+            output = null;
             // A result for a row the user has left is not shown on another.
             if (t.pid !== root.selectedPid)
                 return;
             root.actionStatus = outcome === "sent" ? qsTr("Señal %1 enviada al proceso %2").arg(t.signal).arg(t.pid)
                 : outcome === "denied" ? qsTr("Sin permiso para enviar la señal %1 al proceso %2").arg(t.signal).arg(t.pid)
                 : outcome === "gone" ? qsTr("El proceso %1 terminó antes de recibir la señal").arg(t.pid)
+                : outcome === "replaced" ? qsTr("El PID %1 ya es otro proceso; no se envió ninguna señal").arg(t.pid)
                 : qsTr("No se pudo enviar la señal %1 al proceso %2").arg(t.signal).arg(t.pid);
         }
     }

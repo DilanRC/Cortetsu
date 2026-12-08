@@ -82,12 +82,12 @@ Umbrales de reposo confirmados con la corrida válida, como techo de regresión 
 
 ## Triage de NUEVA_CAPACIDAD y OPCIONAL_F5 (2026-12-07)
 
-La columna `veredicto_4_0` clasifica las 920 filas pendientes con las reglas de `triage_reglas.py` (la primera que coincide gana). `estado-fases.py --check` forma parte de `check-docs.py`: falla si la matriz no está regenerada o si un owner citado ya no existe.
+La columna `veredicto_4_0` clasifica las filas pendientes (920 al empezar) con las reglas de `triage_reglas.py` (la primera que coincide gana). `estado-fases.py --check` forma parte de `check-docs.py`: falla si la matriz no está regenerada o si un owner citado ya no existe.
 
 | Estado F0 | Filas | API externa | Candidata a owner | Sin owner | HW ausente | Otro compositor | Política |
 |---|---|---|---|---|---|---|---|
-| NUEVA_CAPACIDAD | 427 | 150 | 212 | 16 | 20 | 13 | 16 |
-| OPCIONAL_F5 | 493 | 146 | 285 | 19 | 12 | 15 | 16 |
+| NUEVA_CAPACIDAD | 423 | 150 | 208 | 16 | 20 | 13 | 16 |
+| OPCIONAL_F5 | 493 | 145 | 285 | 19 | 12 | 15 | 17 |
 
 - `REQUIERE_AUTORIZACION_API`: servicio externo, red o credencial. No se construye sin autorización de Dilan por API (AGENTS.md).
 - `CANDIDATA_OWNER`: el principio encaja en un owner existente. **No verifica la brecha**: cada fila se relee contra el owner antes de implementarla.
@@ -98,6 +98,18 @@ La columna `veredicto_4_0` clasifica las 920 filas pendientes con las reglas de 
 
 Límite del triage: es textual. Una fila puede caer en una regla anterior por una palabra de sus dependencias (por ejemplo `token`). El error va hacia el lado seguro: pedir autorización de más.
 
-Candidatas por owner: `cortetsu/hardware-runtime-rs/src/hardware.rs` 131, `cortetsu/modules/IdleMonitors.qml` 36, `cortetsu/services/Players.qml` 35, `cortetsu/services/Audio.qml` 34, `cortetsu/services/DisplayTransaction.qml` 25, `cortetsu/modules/utilities` 24, `cortetsu/services/Connectivity.qml` 24, `cortetsu/modules/launcher` 22, `cortetsu/desktop-runtime-rs/src/pomodoro.rs` 18, `cortetsu/modules/launcher/services/Files.qml` 18, `cortetsu/desktop-runtime-rs/src/orbital.rs` 17, `cortetsu/services/Notifs.qml` 14, `cortetsu/desktop-runtime-rs/src/calendar.rs` 12, `cortetsu/modules/clipboard` 11, `cortetsu/services/CortetsuSession.qml` 11, `cortetsu/modules/CortetsuHypr.qml` 10, `cortetsu/desktop-runtime-rs/src/recorder.rs` 10, `cortetsu/services/CortetsuPower.qml` 8, `cortetsu/services/Gpu.qml` 7, `cortetsu/services/Brightness.qml` 7, `cortetsu/desktop-runtime-rs/src/palette.rs` 7, `cortetsu/modules/cheatsheet` 7, `cortetsu/hardware-runtime-rs/src/gamemode.rs` 5, `cortetsu/modules/CortetsuRegional.qml` 4.
+Candidatas por owner: `cortetsu/hardware-runtime-rs/src/hardware.rs` 127, `cortetsu/modules/IdleMonitors.qml` 36, `cortetsu/services/Players.qml` 35, `cortetsu/services/Audio.qml` 34, `cortetsu/services/DisplayTransaction.qml` 25, `cortetsu/modules/utilities` 24, `cortetsu/services/Connectivity.qml` 24, `cortetsu/modules/launcher` 22, `cortetsu/desktop-runtime-rs/src/pomodoro.rs` 18, `cortetsu/modules/launcher/services/Files.qml` 18, `cortetsu/desktop-runtime-rs/src/orbital.rs` 17, `cortetsu/services/Notifs.qml` 14, `cortetsu/desktop-runtime-rs/src/calendar.rs` 12, `cortetsu/modules/clipboard` 11, `cortetsu/services/CortetsuSession.qml` 11, `cortetsu/modules/CortetsuHypr.qml` 10, `cortetsu/desktop-runtime-rs/src/recorder.rs` 10, `cortetsu/services/CortetsuPower.qml` 8, `cortetsu/services/Gpu.qml` 7, `cortetsu/services/Brightness.qml` 7, `cortetsu/desktop-runtime-rs/src/palette.rs` 7, `cortetsu/modules/cheatsheet` 7, `cortetsu/hardware-runtime-rs/src/gamemode.rs` 5, `cortetsu/modules/CortetsuRegional.qml` 4.
 
 Memoria del shell (heap propio 308 MiB): **BLOCKED**. `heaptrack` 1.5.0 está en `cachyos-extra-znver4`, pero no está instalado y su instalación requiere sudo, que ejecuta Dilan (`sudo pacman -S heaptrack`). El perfil se toma después sobre una instancia aislada, nunca sobre el `qs` real.
+
+## F3 lote 5: señales a procesos con identidad comprobada en el momento (2026-12-07)
+
+Relectura de las filas `CANDIDATA_OWNER` de `hardware.rs`. La única brecha real que encontré: `ProcessesPage` validaba el PID contra la última lectura, de hasta un intervalo de antigüedad, y después ejecutaba `kill PID`. Si el PID se reutilizaba en ese hueco, la señal le llegaba a otro proceso.
+
+- `cortetsu-hardware-probe --signal PID:START_TICKS:SEÑAL` relee `start_ticks` en el `/proc` real justo antes de `kill(2)`. Responde `sent`, `denied`, `gone` o `replaced`. Solo admite INT, TERM, KILL, STOP y CONT, y rechaza el PID 1.
+- `ProcessSignal.outcome` interpreta el JSON del probe. Un PID reutilizado se comunica como tal y no recibe la señal.
+- Ventana residual: microsegundos entre la lectura y `kill(2)`. Cerrarla exige `pidfd_send_signal`, que nix 0.30 no expone y que el crate no puede usar porque prohíbe `unsafe` (comentario `ponytail:` en `hardware.rs`).
+- Pruebas: `hardware::signal_tests` (un hijo `sleep` real: rechaza el inicio equivocado sin señalarlo, señala con el correcto y después da `gone`) y `tst_ProcessSignal`.
+- Filas: `EXH0040-processes-02`, `EXH32-procmon-02` y `CONT-process-monitor-02` integradas; `EXH0040-processes-01` sin brecha (la pausa y el intervalo del detalle ya existen).
+- El resto de filas asignadas a `hardware.rs` por la palabra «proceso» pertenecen a otros dominios (agentes, auriculares, VPN). Siguen como candidatas sin verificar; la regla las agrupa por texto, no por owner real.
+- Corrección del triage: `rss` ya no cuenta como API externa (es memoria residente), salvo en «rss feed» o «rss remoto».

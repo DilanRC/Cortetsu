@@ -6,7 +6,7 @@ CANDIDATA_OWNER solo afirma que el owner citado existe en el árbol.
 """
 import re
 # Order matters: the first matching rule wins.
-API = r'api (remota|http|rest|v\d)|graphql|habitica|uptime kuma|opnsense|aladhan|wallhaven|hassio|home assistant|warp-cli|easytier|codexbar|opencode|nectarlink|oauth|token|cloud|https?\b|spotify|todoist|binance|umami|bitwarden|claude|openai|anthropic|gemini|\bllm|ollama|\bia\b|\bai\b|youtube|yt-music|github|weather|clima|prayer|bangumi|monkeytype|tailscale|taildrop|crypto|steam api|discord|telegram|google|caldav|webdav|rss|feed|traduc|translat'
+API = r'api (remota|http|rest|v\d)|graphql|habitica|uptime kuma|opnsense|aladhan|wallhaven|hassio|home assistant|warp-cli|easytier|codexbar|opencode|nectarlink|oauth|token|cloud|https?\b|spotify|todoist|binance|umami|bitwarden|claude|openai|anthropic|gemini|\bllm|ollama|\bia\b|\bai\b|youtube|yt-music|github|weather|clima|prayer|bangumi|monkeytype|tailscale|taildrop|crypto|steam api|discord|telegram|google|caldav|webdav|\brss (feed|remot)|feed|traduc|translat'
 HW = r'\bups\b|nut-|razer|openrazer|impresora|printer|cups|android|\badb\b|kdeconnect|gsconnect|scrcpy|\bals\b|ambient light|sensor de luz|iio|thinkpad|asusctl|framework laptop|fprint|huella'
 COMP = r'niri|\bsway\b|mango|mmsg|river|kwin|gnome-shell|labwc|wayfire'
 POL = r'\bsh -c|shell arbitrario|comando arbitrario|ejecutable configurado|plugins? ejecutable|\bsudo\b|\beval\b'
