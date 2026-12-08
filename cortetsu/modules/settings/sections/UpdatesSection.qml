@@ -41,9 +41,12 @@ ColumnLayout {
     // The list under each group stays short; the terminal shows all of it.
     readonly property int shown: 8
 
+    Component.onCompleted: SystemUpgrade.refresh()
+
     function check(): void {
         if (probe.running || plan.running)
             return;
+        SystemUpgrade.refresh();
         root.checkState = "running";
         root.checkError = "";
         root.pending = 2;

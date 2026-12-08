@@ -93,6 +93,12 @@ updates = (SHELL / "modules/settings/sections/UpdatesSection.qml").read_text(enc
 assert 'command: ["cortetsu-system-updates", "--skip-repo"]' in updates
 assert 'command: ["cortetsu-system-update", "plan"]' in updates and "running: true" not in updates
 assert "CortetsuProcessLauncher.launchPersistent" in updates and '"yay -Syu"' in updates
+# The polkit policy may be installed after the shell started; a FileView on a
+# missing file never fires again, so opening or re-checking the page re-reads it.
+upgrade = (SHELL / "services/SystemUpgrade.qml").read_text(encoding="utf-8")
+assert re.search(r"function refresh\(\): void \{\s*policyFile\.reload\(\);", upgrade)
+assert "Component.onCompleted: SystemUpgrade.refresh()" in updates
+assert re.search(r"function check\(\): void \{[^}]*SystemUpgrade\.refresh\(\);", updates)
 helper = (SHELL / "bin/cortetsu-system-updates").read_text(encoding="utf-8")
 assert "checkupdates" in helper and "yay -Qua" in helper and "sudo" not in helper and "-Syu" not in helper
 diagnostics = (SHELL / "modules/settings/sections/DiagnosticsSection.qml").read_text(encoding="utf-8")

@@ -26,6 +26,12 @@ Singleton {
     // "" | starting | running | locked | denied | failed
     property string startState: ""
 
+    // The policy can be installed while the shell runs; a missing file has
+    // nothing to watch, so callers re-check when the section is shown.
+    function refresh(): void {
+        policyFile.reload();
+    }
+
     function start(): void {
         if (!installed || running || starter.running)
             return;
@@ -34,6 +40,7 @@ Singleton {
     }
 
     FileView {
+        id: policyFile
         path: root.policyPath
         printErrors: false
         onLoaded: root.installed = true
