@@ -79,3 +79,25 @@ Umbrales de reposo confirmados con la corrida válida, como techo de regresión 
   - Licencias: los 10 archivos nuevos de la rama son código propio, sin copia de terceros; `docs/PROVENANCE.md` no necesita entradas. Toda adopción futura sigue `politica_licencia` de su fila (8 filas solo-idea por incompatibilidad, 1 AGPL).
   - Accesibilidad: los textos nuevos usan los componentes existentes (`SettingActionRow`, `Detail`), sin controles nuevos ni foco propio.
   - Despliegue reversible: ensayado en un worktree temporal; `git revert --no-edit 63cbc102..HEAD` deja el árbol idéntico a la base (diff vacío). Esta rama no instala nada: la instalación y su rollback por generación los decide Dilan.
+
+## Triage de NUEVA_CAPACIDAD y OPCIONAL_F5 (2026-12-07)
+
+La columna `veredicto_4_0` clasifica las 920 filas pendientes con las reglas de `triage_reglas.py` (la primera que coincide gana). `estado-fases.py --check` forma parte de `check-docs.py`: falla si la matriz no está regenerada o si un owner citado ya no existe.
+
+| Estado F0 | Filas | API externa | Candidata a owner | Sin owner | HW ausente | Otro compositor | Política |
+|---|---|---|---|---|---|---|---|
+| NUEVA_CAPACIDAD | 427 | 150 | 212 | 16 | 20 | 13 | 16 |
+| OPCIONAL_F5 | 493 | 146 | 285 | 19 | 12 | 15 | 16 |
+
+- `REQUIERE_AUTORIZACION_API`: servicio externo, red o credencial. No se construye sin autorización de Dilan por API (AGENTS.md).
+- `CANDIDATA_OWNER`: el principio encaja en un owner existente. **No verifica la brecha**: cada fila se relee contra el owner antes de implementarla.
+- `SIN_OWNER`: crear el owner es decisión de producto.
+- `NO_APLICA_HW`: UPS, Razer, impresoras, Android, sensor de luz u otro hardware ausente en el HP Victus.
+- `NO_APLICA_COMPOSITOR`: Niri, Sway, MangoWC u otros sin mención de Hyprland.
+- `DESCARTAR_POLITICA`: `sh -c`, `sudo`, ejecutables configurables o plugins ejecutables.
+
+Límite del triage: es textual. Una fila puede caer en una regla anterior por una palabra de sus dependencias (por ejemplo `token`). El error va hacia el lado seguro: pedir autorización de más.
+
+Candidatas por owner: `cortetsu/hardware-runtime-rs/src/hardware.rs` 131, `cortetsu/modules/IdleMonitors.qml` 36, `cortetsu/services/Players.qml` 35, `cortetsu/services/Audio.qml` 34, `cortetsu/services/DisplayTransaction.qml` 25, `cortetsu/modules/utilities` 24, `cortetsu/services/Connectivity.qml` 24, `cortetsu/modules/launcher` 22, `cortetsu/desktop-runtime-rs/src/pomodoro.rs` 18, `cortetsu/modules/launcher/services/Files.qml` 18, `cortetsu/desktop-runtime-rs/src/orbital.rs` 17, `cortetsu/services/Notifs.qml` 14, `cortetsu/desktop-runtime-rs/src/calendar.rs` 12, `cortetsu/modules/clipboard` 11, `cortetsu/services/CortetsuSession.qml` 11, `cortetsu/modules/CortetsuHypr.qml` 10, `cortetsu/desktop-runtime-rs/src/recorder.rs` 10, `cortetsu/services/CortetsuPower.qml` 8, `cortetsu/services/Gpu.qml` 7, `cortetsu/services/Brightness.qml` 7, `cortetsu/desktop-runtime-rs/src/palette.rs` 7, `cortetsu/modules/cheatsheet` 7, `cortetsu/hardware-runtime-rs/src/gamemode.rs` 5, `cortetsu/modules/CortetsuRegional.qml` 4.
+
+Memoria del shell (heap propio 308 MiB): **BLOCKED**. `heaptrack` 1.5.0 está en `cachyos-extra-znver4`, pero no está instalado y su instalación requiere sudo, que ejecuta Dilan (`sudo pacman -S heaptrack`). El perfil se toma después sobre una instancia aislada, nunca sobre el `qs` real.

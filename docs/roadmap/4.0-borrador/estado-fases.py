@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Añade o actualiza las columnas `estado_f0` y `estado_f3` de la matriz r1.
+"""Añade o actualiza las columnas `estado_f0`, `estado_f3` y `veredicto_4_0` de la matriz r1.
 
 Idempotente: vuelve a calcular ambas columnas desde las tablas de este archivo
-y conserva intactas las 26 columnas de r1. Ejecutar desde la raíz del repo.
+y conserva intactas las 26 columnas de r1. Con --check no escribe: falla si
+la matriz no coincide con lo regenerado o si un owner citado no existe.
 """
 import csv, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from triage_reglas import OWNERS, classify  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[3]
 
 MATRIX = Path(__file__).with_name('Cortetsu-4.0-matriz-Noctalia-r1.csv')
 
@@ -111,7 +117,11 @@ def short(row_id):
 
 def main():
     rows = list(csv.DictReader(MATRIX.open(newline='', encoding='utf-8')))
-    fields = [f for f in rows[0].keys() if f not in ('estado_f0', 'estado_f3')] + ['estado_f0', 'estado_f3']
+    extra = ('estado_f0', 'estado_f3', 'veredicto_4_0')
+    fields = [f for f in rows[0].keys() if f not in extra] + list(extra)
+    missing = [o for _, o in OWNERS if not (REPO / o).exists()]
+    if missing:
+        sys.exit(f'Owners inexistentes: {missing}')
     for r in rows:
         sid = short(r['id'])
         f0 = F0.get(sid) or OWNED.get(sid)
@@ -134,12 +144,20 @@ def main():
                 f0 = 'PENDIENTE: fuera de la relectura F0'
         r['estado_f0'] = f0
         r['estado_f3'] = F3.get(sid, '')
+        pending = f0.startswith(('NUEVA_CAPACIDAD', 'OPCIONAL_F5'))
+        r['veredicto_4_0'] = classify(r) if pending else ''
     unknown = (set(F0) | set(OWNED) | set(F3)) - {short(r['id']) for r in rows}
     if unknown:
         sys.exit(f'IDs desconocidos: {sorted(unknown)}')
-    with MATRIX.open('w', newline='', encoding='utf-8') as out:
-        w = csv.DictWriter(out, fieldnames=fields, lineterminator='\n')
-        w.writeheader(); w.writerows(rows)
+    import io
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=fields, lineterminator='\n')
+    w.writeheader(); w.writerows(rows)
+    if '--check' in sys.argv:
+        if MATRIX.read_text(encoding='utf-8') != buf.getvalue():
+            sys.exit('La matriz no está al día: ejecuta estado-fases.py')
+        return
+    MATRIX.write_text(buf.getvalue(), encoding='utf-8')
 
 if __name__ == '__main__':
     main()
