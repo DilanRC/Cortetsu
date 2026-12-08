@@ -441,6 +441,7 @@ test_cmd() {
     run_quickshell_fixture "cortetsu/ScreenShareFixture.qml" "SCREENSHARE_PASS"
     run_quickshell_fixture "cortetsu/SecretPromptFixture.qml" "SECRETPROMPT_PASS"
     bash "$ROOT/cortetsu/tests/test-system-updates.sh"
+    bash "$ROOT/scripts/features/test-system-update-alpm.sh"
     bash "$ROOT/cortetsu/tests/test-wallpaper-first-select.sh"
     bash "$ROOT/cortetsu/tests/test-qml-compile-check.sh"
     bash "$ROOT/cortetsu/tests/test-cortetsu-realm.sh"

@@ -269,6 +269,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-orbital-nested-playback.py` | nested-regressions.py |
 | `scripts/verification/test-staged-assets.py` | build-regressions.sh |
 | `cortetsu/tests/test-system-updates.sh` | cortetsu test |
+| `test-system-update-alpm.sh` | cortetsu test |
 | `cortetsu/tests/test-wallpaper-first-select.sh` | cortetsu test |
 
 ## Archivadas

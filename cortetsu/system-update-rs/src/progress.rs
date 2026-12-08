@@ -1,8 +1,8 @@
-//! Reading pacman's own output (LC_ALL=C, --noprogressbar) into phases,
-//! and the overall percentage. Pure functions: the runner feeds them lines
-//! and byte counts, the tests feed them recorded transcripts.
+//! What a libalpm transaction has reported so far, and the overall
+//! percentage. Pure: the runner turns libalpm callbacks into `Signal`s, the
+//! tests feed recorded sequences of them.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Phase {
@@ -33,69 +33,81 @@ impl Phase {
     }
 }
 
+/// One libalpm callback, reduced to what Ajustes shows.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Signal {
+    /// RetrieveStart: package files are being fetched.
+    Retrieve,
+    /// Keyring, integrity, loading, file conflicts, disk space.
+    Verify,
+    /// TransactionStart: packages are changed from here on.
+    Transaction,
+    /// Download progress of one file: name, bytes so far.
+    Downloaded(String, u64),
+    /// Progress callback of a package operation: what, index, count.
+    Operation(String, u32, u32),
+    /// HookStart(post): the post-transaction hooks begin.
+    Hooks,
+    /// HookRunStart: description, position, total.
+    Hook(String, u32, u32),
+    Pacnew(String),
+    Error(String),
+}
+
 /// What one transaction has said so far.
 #[derive(Debug, Default)]
-pub struct Transcript {
+pub struct Tracker {
     pub phase: Option<Phase>,
     pub step: (u32, u32),
     pub current: String,
     pub pacnew: BTreeSet<String>,
     pub errors: Vec<String>,
+    files: BTreeMap<String, u64>,
 }
 
-impl Transcript {
-    pub fn feed(&mut self, line: &str) {
-        let line = line.trim_end();
-        let text = line.trim_start();
-        if let Some(rest) = text.strip_prefix("warning: ")
-            && let Some(path) = rest.split(" installed as ").nth(1)
-            && path.ends_with(".pacnew")
-        {
-            self.pacnew.insert(path.to_string());
-            return;
-        }
-        if let Some(rest) = text.strip_prefix("error: ") {
-            self.errors.push(rest.to_string());
-            return;
-        }
-        match text {
-            "resolving dependencies..." | "looking for conflicting packages..." => {
-                self.phase = Some(Phase::Resolve)
-            }
-            ":: Retrieving packages..." => self.phase = Some(Phase::Download),
-            t if t.starts_with("checking keyring")
-                || t.starts_with("checking package integrity")
-                || t.starts_with("loading package files")
-                || t.starts_with("checking for file conflicts")
-                || t.starts_with("checking available disk space") =>
-            {
-                self.phase = Some(Phase::Verify)
-            }
-            ":: Processing package changes..." => {
+impl Tracker {
+    pub fn feed(&mut self, signal: Signal) {
+        match signal {
+            Signal::Retrieve => self.phase = Some(Phase::Download),
+            Signal::Verify => self.phase = Some(Phase::Verify),
+            Signal::Transaction => {
                 self.phase = Some(Phase::Install);
                 self.step = (0, 0);
             }
-            ":: Running post-transaction hooks..." => {
+            // Databases are fetched before RetrieveStart; they are not
+            // package bytes.
+            Signal::Downloaded(file, bytes) => {
+                if self.phase == Some(Phase::Download) && !file.ends_with(".db") && !file.ends_with(".sig") {
+                    self.files.insert(file, bytes);
+                }
+            }
+            Signal::Operation(what, i, n) => {
+                if n > 0 && i <= n {
+                    self.step = (i, n);
+                    self.current = what;
+                }
+            }
+            Signal::Hooks => {
                 self.phase = Some(Phase::Hooks);
                 self.step = (0, 0);
             }
-            t => {
-                if let Some((step, what)) = counted(t) {
-                    self.step = step;
-                    self.current = what.to_string();
+            Signal::Hook(what, i, n) => {
+                if n > 0 && i <= n {
+                    self.step = (i, n);
+                    self.current = what;
                 }
             }
+            Signal::Pacnew(path) => {
+                self.pacnew.insert(path);
+            }
+            Signal::Error(text) => self.errors.push(text),
         }
     }
-}
 
-/// "(3/12) upgrading foo" -> ((3, 12), "upgrading foo").
-fn counted(text: &str) -> Option<((u32, u32), &str)> {
-    let rest = text.strip_prefix('(')?;
-    let (counts, what) = rest.split_once(") ")?;
-    let (i, n) = counts.split_once('/')?;
-    let (i, n) = (i.trim().parse().ok()?, n.trim().parse().ok()?);
-    (n > 0 && i <= n).then_some(((i, n), what))
+    /// Package bytes fetched so far in this transaction.
+    pub fn bytes(&self) -> u64 {
+        self.files.values().sum()
+    }
 }
 
 /// Overall percentage. It never reaches 100 before the check after the
@@ -147,78 +159,48 @@ pub fn needs_reboot(name: &str) -> bool {
         || name.ends_with("-dkms")
 }
 
-/// One "%n %v %s" line of `pacman -Sup --print-format`.
-pub fn plan_line(line: &str) -> Option<(String, String, u64)> {
-    let mut parts = line.split_whitespace();
-    let (name, version, size) = (parts.next()?, parts.next()?, parts.next()?);
-    if parts.next().is_some() || name.starts_with("::") {
-        return None;
-    }
-    Some((name.to_string(), version.to_string(), size.parse().ok()?))
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    const TRANSCRIPT: &str = "\
-:: Starting full system upgrade...
-resolving dependencies...
-looking for conflicting packages...
-
-Packages (2) bash-5.3.20-3  mesa-1:26.0.2-1
-
-Total Download Size:   34.10 MiB
-:: Proceed with installation? [Y/n]
-:: Retrieving packages...
- bash-5.3.20-3-x86_64 downloading...
-checking keyring...
-checking package integrity...
-loading package files...
-checking for file conflicts...
-checking available disk space...
-:: Processing package changes...
-(1/2) upgrading bash
-warning: /etc/bash.bashrc installed as /etc/bash.bashrc.pacnew
-(2/2) upgrading mesa
-:: Running post-transaction hooks...
-(1/3) Arming ConditionNeedsUpdate...
-(2/3) Updating the info directory file...
-";
-
     #[test]
-    fn reads_phases_steps_and_pacnew_from_pacman() {
-        let mut t = Transcript::default();
+    fn follows_a_transaction_from_its_signals() {
+        let mut t = Tracker::default();
         let mut seen = vec![];
-        for line in TRANSCRIPT.lines() {
-            t.feed(line);
-            if seen.last() != t.phase.as_ref() {
+        let signals = [
+            Signal::Downloaded("core.db".into(), 900),
+            Signal::Retrieve,
+            Signal::Downloaded("bash-5.3-x86_64.pkg.tar.zst".into(), 40),
+            Signal::Downloaded("bash-5.3-x86_64.pkg.tar.zst.sig".into(), 1),
+            Signal::Downloaded("mesa-26-x86_64.pkg.tar.zst".into(), 60),
+            Signal::Downloaded("bash-5.3-x86_64.pkg.tar.zst".into(), 50),
+            Signal::Verify,
+            Signal::Transaction,
+            Signal::Operation("bash".into(), 1, 2),
+            Signal::Pacnew("/etc/bash.bashrc.pacnew".into()),
+            Signal::Operation("mesa".into(), 2, 2),
+            Signal::Operation("bad".into(), 3, 2),
+            Signal::Hooks,
+            Signal::Hook("Updating the info directory file...".into(), 2, 3),
+        ];
+        for signal in signals {
+            t.feed(signal);
+            if t.phase.is_some() && seen.last() != t.phase.as_ref() {
                 seen.push(t.phase.unwrap());
             }
+            if t.phase == Some(Phase::Download) {
+                assert!(t.bytes() <= 110);
+            }
         }
-        assert_eq!(
-            seen,
-            [
-                Phase::Resolve,
-                Phase::Download,
-                Phase::Verify,
-                Phase::Install,
-                Phase::Hooks
-            ]
-        );
+        assert_eq!(seen, [Phase::Download, Phase::Verify, Phase::Install, Phase::Hooks]);
+        assert_eq!(t.bytes(), 110, "databases and signatures are not package bytes; a file counts once");
         assert_eq!(t.step, (2, 3));
         assert_eq!(t.current, "Updating the info directory file...");
-        assert_eq!(
-            t.pacnew.iter().collect::<Vec<_>>(),
-            ["/etc/bash.bashrc.pacnew"]
-        );
-        assert!(t.errors.is_empty());
-        t.feed("error: failed to commit transaction (conflicting files)");
-        assert_eq!(
-            t.errors,
-            ["failed to commit transaction (conflicting files)"]
-        );
+        assert_eq!(t.pacnew.iter().collect::<Vec<_>>(), ["/etc/bash.bashrc.pacnew"]);
+        t.feed(Signal::Error("failed to commit transaction (conflicting files)".into()));
+        assert_eq!(t.errors, ["failed to commit transaction (conflicting files)"]);
     }
+
 
     #[test]
     fn percent_rises_and_is_100_only_when_done() {
@@ -242,16 +224,6 @@ warning: /etc/bash.bashrc installed as /etc/bash.bashrc.pacnew
         }
     }
 
-    #[test]
-    fn counted_lines_must_be_well_formed() {
-        assert_eq!(
-            counted("(3/12) upgrading foo"),
-            Some(((3, 12), "upgrading foo"))
-        );
-        assert_eq!(counted("(13/12) upgrading foo"), None);
-        assert_eq!(counted("(1/0) x"), None);
-        assert_eq!(counted("(a/2) x"), None);
-    }
 
     #[test]
     fn reboot_packages() {
@@ -271,18 +243,4 @@ warning: /etc/bash.bashrc installed as /etc/bash.bashrc.pacnew
         }
     }
 
-    #[test]
-    fn plan_lines() {
-        assert_eq!(
-            plan_line("bash 5.3.20-3 2107124"),
-            Some(("bash".into(), "5.3.20-3".into(), 2107124))
-        );
-        assert_eq!(
-            plan_line("mesa 1:26.0.2-1 0"),
-            Some(("mesa".into(), "1:26.0.2-1".into(), 0))
-        );
-        assert_eq!(plan_line(":: Synchronizing package databases..."), None);
-        assert_eq!(plan_line("bash 5.3"), None);
-        assert_eq!(plan_line("bash 5.3 x"), None);
-    }
 }
