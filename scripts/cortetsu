@@ -443,6 +443,7 @@ test_cmd() {
     bash "$ROOT/cortetsu/tests/test-system-updates.sh"
     bash "$ROOT/cortetsu/tests/test-arch-security.sh"
     bash "$ROOT/cortetsu/tests/test-arch-news.sh"
+    bash "$ROOT/cortetsu/tests/test-github.sh"
     bash "$ROOT/cortetsu/tests/test-wallpaper-first-select.sh"
     bash "$ROOT/cortetsu/tests/test-qml-compile-check.sh"
     bash "$ROOT/cortetsu/tests/test-cortetsu-realm.sh"

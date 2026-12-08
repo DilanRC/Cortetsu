@@ -166,4 +166,28 @@ ColumnLayout {
             onActivated: CortetsuNotifications.clear()
         }
     }
+
+    SettingsGroup {
+        objectName: "githubNotifications"
+        title: qsTr("GitHub")
+        icon: "code"
+
+        SettingToggleRow {
+            objectName: "githubToggle"
+            title: qsTr("Avisar de notificaciones de GitHub")
+            detail: qsTr("Cada 5 minutos consulta GitHub con tu sesión de gh y avisa de lo nuevo sin leer; «Abrir» lleva a la página. La primera consulta solo registra lo que ya había")
+            checked: GitHubNotifications.enabled
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled(GitHubNotifications.integrationId, checked)
+        }
+
+        SettingValueRow {
+            visible: GitHubNotifications.enabled
+            title: GitHubNotifications.state === "error" ? qsTr("No se pudo consultar")
+                : GitHubNotifications.state === "ready" ? qsTr("%1 sin leer").arg(GitHubNotifications.unread)
+                : qsTr("Consultando…")
+            detail: GitHubNotifications.state === "error" ? GitHubNotifications.error
+                : qsTr("Última consulta · %1").arg(Qt.formatTime(GitHubNotifications.checkedAt, "HH:mm"))
+            attention: GitHubNotifications.state === "error"
+        }
+    }
 }

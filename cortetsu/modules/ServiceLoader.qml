@@ -16,5 +16,7 @@ Scope {
         // starts no process otherwise.
         CortetsuEqualizer;
         Orbital;
+        // Opt-in (INT-DEV-01): no timer or process while disabled.
+        GitHubNotifications;
     }
 }

@@ -2698,7 +2698,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     host = run_host(folder)
     assert not host or "SETTINGS_HOST_PASS 1" in host, host
 
-    assert (reactivity, navigation, states, unwritable, pages) == (49, 58, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
+    # navigation 58 -> 59: the GitHub toggle in Notificaciones (INT-DEV-01).
+    assert (reactivity, navigation, states, unwritable, pages) == (49, 59, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

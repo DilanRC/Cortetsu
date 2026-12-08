@@ -15,6 +15,7 @@ El registro canónico es [integraciones-registro.csv](integraciones-registro.csv
 
 | ID | Integración | Estado | Evidencia |
 |---|---|---|---|
+| INT-DEV-01 | GitHub | IMPLEMENTED_UNVERIFIED | `cortetsu-github poll` y `test-github.sh`, que cubre el primer sondeo sin avisos, un solo aviso por elemento y la apertura de la URL web. Usa la sesión de `gh` sin guardar ningún token nuevo. Se activa en Ajustes → Notificaciones. Falta la QA real de las notificaciones. |
 | INT-PROD-02 | Google Tasks | IMPLEMENTED_UNVERIFIED | `cortetsu-calendar sync --tasks` (`calendar.rs`) muestra en Calendario las tareas con fecha como entradas de todo el día. El permiso `tasks.readonly` solo se pide con `authorize --tasks`. Un 401 o 403 se muestra como «Autorizar Google Tasks», nunca como «sin tareas». Cubierto por el test unitario de `normalize_task`. Falta la prueba con una cuenta real, que necesita tu consentimiento en el navegador. |
 | INT-DEV-04 | Noticias de Arch | IMPLEMENTED_UNVERIFIED | `cortetsu-arch-news` y `test-arch-news.sh`. La ejecución real devolvió 5 noticias y la última actualización completa del 2026-12-03 en pacman.log. Falta la QA visual. |
 | INT-DEV-07 | Arch Security | IMPLEMENTED_UNVERIFIED | `cortetsu-arch-security` y `test-arch-security.sh` (fixture, fallos de pacman, vercmp y forma). La ejecución real dio 21 avisos. Falta la QA visual de la sección en la sesión real. |

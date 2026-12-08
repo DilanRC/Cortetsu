@@ -437,6 +437,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:github-notifications",
+    "name": "GitHub notifications",
+    "source": "services/GitHubNotifications.qml",
+    "qmlId": "probe",
+    "startupPhase": "conditional",
+    "condition": "Cada 5 minutos solo con la integración GitHub activada en Ajustes → Notificaciones",
+    "command": [
+      "cortetsu-github",
+      "poll"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:calendar-tasks-authorize",
     "name": "Google Tasks consent",
     "source": "modules/calendar/CalendarService.qml",

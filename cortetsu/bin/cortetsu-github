@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# GitHub notifications (INT-DEV-01) through the user's own `gh` login: no new
+# token, nothing stored but the ids already announced. `poll` reads every page
+# of unread notifications, announces the new ones with notify-send (an «Abrir»
+# action opens the web page) and prints:
+#
+#   {"unread":3,"announced":1,"error":""}
+#
+# A first poll, or one after more than a day without polling (the integration
+# was off), only records what is there: enabling never floods the screen.
+# Seen ids are kept 30 days, read or not, so a thread that leaves and comes
+# back with the same update is not announced twice. State is written before
+# announcing, under a lock. Errors are reported, never "0 unread".
+#
+#   cortetsu-github poll [--state FILE] [--source notifications.json] [--dry-run] [--now EPOCH]
+set -u
+gh_pid=""
+# Stop only the GitHub query; announcements already shown stay usable.
+trap '[[ -n $gh_pid ]] && kill "$gh_pid" 2>/dev/null; exit 143' TERM
+fail() { jq -cn --arg e "$1" '{unread: 0, announced: 0, error: $e}'; exit 0; }
+command -v jq >/dev/null || { printf '{"unread":0,"announced":0,"error":"Falta jq"}\n'; exit 0; }
+[[ ${1:-} == poll ]] || { echo "usage: cortetsu-github poll" >&2; exit 2; }; shift
+state="${XDG_STATE_HOME:-$HOME/.local/state}/cortetsu/github-seen.json" source="" dry=false now=$(date +%s)
+while (($#)); do case $1 in --state) state=${2:-}; shift 2;; --source) source=${2:-}; shift 2;;
+    --dry-run) dry=true; shift;; --now) now=${2:-0}; shift 2;;
+    *) echo "cortetsu-github: argumento desconocido $1" >&2; exit 2;; esac; done
+[[ -n $state && $now =~ ^[0-9]+$ ]] || { echo "usage: cortetsu-github poll [--state FILE]" >&2; exit 2; }
+mkdir -p -- "$(dirname -- "$state")"
+exec 9>"$state.lock"
+flock -n 9 || fail "Ya hay una consulta de GitHub en curso"
+
+if [[ -n $source ]]; then data=$(cat -- "$source" 2>/dev/null) || fail "No se pudo leer la fuente de prueba"
+else
+    command -v gh >/dev/null || fail "Falta gh (GitHub CLI)"
+    out=$(mktemp); trap 'rm -f "$out"' EXIT
+    timeout 60 gh api notifications --method GET -f per_page=50 --paginate --slurp >"$out" 2>/dev/null &
+    gh_pid=$!
+    wait "$gh_pid" || fail "gh no pudo leer las notificaciones (¿sesión iniciada con gh auth login?)"
+    gh_pid=""
+    data=$(jq -c 'add // []' "$out" 2>/dev/null) || fail "Respuesta de GitHub no válida"
+fi
+jq -e 'type == "array"' <<<"$data" >/dev/null 2>&1 || fail "Respuesta de GitHub no válida"
+old=$(jq -c 'if type == "object" then . else {} end' "$state" 2>/dev/null || echo '{}')
+
+# One pass: next state, unread count and the items to announce (\x1f-joined).
+result=$(jq -c --argjson old "$old" --argjson now "$now" '
+    # API url of a pull request or issue -> its web page; anything else -> the
+    # repository (anchored: a repository named "pulls" keeps its name).
+    def weburl($repo):
+        if test("^https://api\\.github\\.com/repos/[^/]+/[^/]+/(pulls|issues)/[0-9]+$")
+        then sub("^https://api\\.github\\.com/repos/"; "https://github.com/")
+             | sub("^(?<base>https://github\\.com/[^/]+/[^/]+)/pulls/"; "\(.base)/pull/")
+        else "https://github.com/" + $repo end;
+    # Seen ids are kept 30 days, read or not.
+    def prune: with_entries(select($now - (.value.at // 0) < 2592000));
+    ($old.seen // {}) as $seen
+    | (($old.primed == true) and ($now - ($old.checkedAt // 0) < 86400)) as $primed
+    | [.[] | select(.unread) | .repository.full_name as $repo
+        | {id, updated: .updated_at, title: .subject.title, repo: $repo, reason,
+           url: ((.subject.url // "") | weburl($repo))}] as $items
+    | {
+        state: {primed: true, checkedAt: $now,
+                seen: (($seen | prune)
+                       + ($items | map({key: .id, value: {updated: .updated, at: $now}}) | from_entries))},
+        unread: ($items | length),
+        announce: (if $primed then $items | map(select(($seen[.id].updated // "") != .updated)) else [] end)
+      }' <<<"$data") || fail "Respuesta de GitHub no válida"
+
+tmp=$(mktemp "$state.XXXXXX") && jq -c '.state' <<<"$result" > "$tmp" && mv -f -- "$tmp" "$state" \
+    || fail "No se pudo guardar el estado de GitHub"
+
+# Detached and bounded: waits up to 10 minutes for the click on «Abrir».
+announce() { # title body url
+    setsid timeout 600 bash -c 'choice=$(notify-send --app-name=GitHub --icon=github --expire-time=600000 -A open=Abrir -- "$1" "$2"); [[ $choice == open ]] && xdg-open "$3"' \
+        _ "$1" "$2" "$3" </dev/null >/dev/null 2>&1 &
+    disown
+}
+announced=$(jq '.announce | length' <<<"$result")
+if ! $dry; then
+    while IFS=$'\x1f' read -r title repo reason url; do
+        [[ -n $title ]] || continue
+        [[ $url =~ ^https://github\.com/[^[:space:]]*$ ]] || url="https://github.com/notifications"
+        announce "$title" "$repo · $reason" "$url"
+    done < <(jq -r '.announce[:5][] | [.title, .repo, .reason, .url] | map(tostring | gsub("[\t\n\u001f]"; " ")) | join("\u001f")' <<<"$result")
+    if (( announced > 5 )); then
+        announce "$((announced - 5)) notificaciones más de GitHub" "github.com/notifications" "https://github.com/notifications"
+    fi
+fi
+jq -c '{unread, announced: (.announce | length), error: ""}' <<<"$result"
