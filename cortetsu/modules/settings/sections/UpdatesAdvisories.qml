@@ -11,9 +11,11 @@ import "../../CortetsuTypography.js" as CortetsuTypography
 import "../../../services/SystemUpgradeModel.js" as UpgradeModel
 
 // Security advisories for what is installed: Arch Linux Security Tracker
-// says which issue groups affect the installed versions, OSV adds a line
-// about each CVE. The helper keeps the tracker answer six hours, so opening
-// the page asks the network at most that often; «Comprobar» asks now.
+// says which issue groups affect the installed versions. Its list is the
+// same for everybody; the helper keeps it six hours, so opening the page
+// asks the network at most that often, «Comprobar» asks now. OSV adds a
+// line per CVE only when an advisory is opened: asking it for every
+// affected CVE would tell it what is installed.
 SettingsGroup {
     id: root
 
@@ -33,6 +35,27 @@ SettingsGroup {
         reader.running = true;
     }
 
+    // OSV lines for the CVEs of one advisory, merged into the list.
+    function summarize(advisory: var): void {
+        const missing = advisory.cves.filter(c => !c.summary).map(c => c.id);
+        if (missing.length === 0 || summarizer.running)
+            return;
+        summarizer.command = ["cortetsu-system-update", "cves", ...missing];
+        summarizer.running = true;
+    }
+
+    function receiveSummaries(text: string): void {
+        let found = {};
+        try {
+            found = JSON.parse(text).summaries ?? {};
+        } catch (e) {
+            return;
+        }
+        root.advisories = root.advisories.map(a => Object.assign({}, a, {
+            cves: a.cves.map(c => c.summary || !found[c.id] ? c : Object.assign({}, c, { summary: found[c.id] }))
+        }));
+    }
+
     function receive(text: string): void {
         try {
             const data = JSON.parse(text);
@@ -49,10 +72,17 @@ SettingsGroup {
     objectName: "updatesAdvisories"
     title: qsTr("Avisos de seguridad")
     icon: "shield"
-    detail: qsTr("Arch Linux Security Tracker y OSV; solo se consulta qué hay publicado, nunca qué tienes instalado")
+    detail: qsTr("Arch Linux Security Tracker; al abrir un aviso, OSV resume sus CVE (y sabe así que lo consultaste)")
     Component.onCompleted: load(false)
 
     // startup inventory: cortetsu:settings-updates-advisories (with the page)
+    // startup inventory: cortetsu:settings-updates-cves (opening an advisory)
+    Process {
+        id: summarizer
+        stdout: StdioCollector { id: summarizerOutput }
+        onExited: code => { if (code === 0) root.receiveSummaries(summarizerOutput.text); }
+    }
+
     Process {
         id: reader
         stdout: StdioCollector { id: readerOutput }
@@ -69,7 +99,9 @@ SettingsGroup {
         detail: root.error !== "" ? root.error
             : root.checkedMs === 0 ? ""
             : [root.fixable > 0 ? qsTr("%n se corrigen al actualizar", "", root.fixable) : "",
-               qsTr("Datos de las %1").arg(Qt.formatTime(new Date(root.checkedMs), CortetsuRegional.clockPattern)),
+               new Date(root.checkedMs).toDateString() === new Date().toDateString()
+                   ? qsTr("Datos de las %1").arg(Qt.formatTime(new Date(root.checkedMs), CortetsuRegional.clockPattern))
+                   : qsTr("Datos del %1").arg(CortetsuRegional.formatDate(new Date(root.checkedMs), "longDay", false)),
                root.stale ? qsTr("sin conexión: datos guardados") : ""].filter(Boolean).join(" · ")
         status: reader.running ? "busy" : root.error !== "" ? "error" : ""
         actionLabel: qsTr("Comprobar")
@@ -107,7 +139,11 @@ SettingsGroup {
                 Accessible.onPressAction: clicked()
                 Keys.onReturnPressed: clicked()
                 Keys.onSpacePressed: clicked()
-                onClicked: root.expanded = advisory.open ? "" : advisory.modelData.avg
+                onClicked: {
+                    root.expanded = advisory.open ? "" : advisory.modelData.avg;
+                    if (root.expanded !== "")
+                        root.summarize(advisory.modelData);
+                }
 
                 CortetsuIcon {
                     text: advisory.open ? "expand_less" : "expand_more"

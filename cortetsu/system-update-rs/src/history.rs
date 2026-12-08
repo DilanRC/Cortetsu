@@ -69,10 +69,14 @@ pub fn parse(text: &str) -> Vec<Transaction> {
                     ..Default::default()
                 });
             }
-            ("ALPM", "transaction completed" | "transaction failed") => {
+            ("ALPM", "transaction completed" | "transaction failed" | "transaction interrupted") => {
                 if let Some(mut t) = open.take() {
                     t.finished = time.to_string();
-                    t.result = if message.ends_with("completed") { "completed" } else { "failed" };
+                    t.result = match message {
+                        "transaction completed" => "completed",
+                        "transaction failed" => "failed",
+                        _ => "interrupted",
+                    };
                     done.push(t);
                 }
             }
@@ -140,6 +144,9 @@ mod tests {
 [2026-12-03T09:10:01-0600] [ALPM] reinstalled zsh (5.9-5)
 [2026-12-03T09:10:02-0600] [ALPM] transaction failed
 garbage line
+[2026-12-03T20:00:00-0600] [ALPM] transaction started
+[2026-12-03T20:00:01-0600] [ALPM] upgraded git (2.50-1 -> 2.51-1)
+[2026-12-03T20:00:02-0600] [ALPM] transaction interrupted
 [2026-12-04T09:10:01-0600] [ALPM] transaction started
 [2026-12-04T09:10:02-0600] [ALPM] upgraded vim (9.1-1 -> 9.1-2)
 ";
@@ -147,7 +154,7 @@ garbage line
     #[test]
     fn groups_changes_by_transaction_and_names_the_command() {
         let t = parse(LOG);
-        assert_eq!(t.len(), 5);
+        assert_eq!(t.len(), 6);
         assert_eq!(t[0].command, "pacman -Syu");
         assert_eq!(t[0].result, "completed");
         assert_eq!(t[0].finished, "2026-12-01T10:00:09-0600");
@@ -164,7 +171,9 @@ garbage line
         assert_eq!(t[2].changes[0], ("downgraded", "mesa".into(), "2:26.1-1".into(), "1:26.0-1".into()));
         assert_eq!(t[3].command, "", "a command is used by one transaction only");
         assert_eq!(t[3].result, "failed");
-        assert_eq!(t[4].result, "open");
+        assert_eq!(t[4].result, "interrupted", "libalpm writes 'transaction interrupted'");
+        assert_eq!(t[4].finished, "2026-12-03T20:00:02-0600");
+        assert_eq!(t[5].result, "open");
     }
 
     #[test]
@@ -172,9 +181,9 @@ garbage line
         let value = to_json(parse(LOG), 3);
         let list = value["transactions"].as_array().unwrap();
         let results: Vec<_> = list.iter().map(|t| t["result"].as_str().unwrap()).collect();
-        assert_eq!(results, ["open", "failed", "interrupted"]);
+        assert_eq!(results, ["open", "interrupted", "failed"]);
         assert_eq!(list[0]["changes"][0]["name"], "vim");
         let all = to_json(parse(LOG), 50);
-        assert_eq!(all["transactions"].as_array().unwrap().len(), 4, "the empty 'pacman -S' one is left out");
+        assert_eq!(all["transactions"].as_array().unwrap().len(), 5, "the empty 'pacman -S' one is left out");
     }
 }

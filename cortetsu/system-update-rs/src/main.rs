@@ -6,7 +6,9 @@
 //!   history (user)  the transactions in pacman's log, newest first: when,
 //!                   which command, the result and every package changed.
 //!   advisories (user)  Arch Security Tracker issue groups that affect
-//!                   installed packages, with OSV summaries (advisories.rs).
+//!                   installed packages, with the OSV summaries already cached.
+//!   cves    (user)  OSV summaries for the CVEs of one advisory the user
+//!                   opened (advisories.rs says why only then).
 //!   start   (root, through pkexec)  launches `run` as a transient system
 //!                   unit, so closing Ajustes or restarting the shell never
 //!                   interrupts pacman; refuses if one already runs or the
@@ -65,20 +67,27 @@ const LOCK_PATH: &str = "/var/lib/pacman/db.lck";
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let code = match args
-        .iter()
-        .map(String::as_str)
-        .collect::<Vec<_>>()
-        .as_slice()
-    {
+    let words: Vec<&str> = args.iter().map(String::as_str).collect();
+    // Through pkexec only start and run exist: polkit allows the binary with
+    // any argument, and the reading commands have no business as root.
+    if is_root() && !matches!(words.as_slice(), ["start"] | ["run"]) {
+        eprintln!("as root only start and run are accepted");
+        return ExitCode::from(3);
+    }
+    let code = match words.as_slice() {
         ["plan"] => plan(),
         ["start"] => start(),
         ["run"] => run(),
         ["history"] => history(),
         ["advisories"] => advisories(false),
         ["advisories", "--refresh"] => advisories(true),
+        ["cves", ids @ ..] if !ids.is_empty() => {
+            let ids: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
+            println!("{}", advisories::cves(&ids));
+            0
+        }
         _ => {
-            eprintln!("usage: cortetsu-system-update plan|history|advisories [--refresh]|start|run");
+            eprintln!("usage: cortetsu-system-update plan|history|advisories [--refresh]|cves CVE…|start|run");
             2
         }
     };
@@ -100,8 +109,17 @@ pub fn is_root() -> bool {
 }
 
 fn plan() -> u8 {
-    let dir = checkup_dir();
     let result = (|| {
+        let dir = checkup_dir()?;
+        fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
+        // One plan at a time; a plan killed while syncing leaves libalpm's
+        // db.lck behind (checkupdates removes it in a trap), so the one
+        // holding this lock removes it.
+        let guard = fs::File::create(dir.join(".plan.lock")).map_err(|e| e.to_string())?;
+        if guard.try_lock().is_err() {
+            return Err("Ya hay una comprobación en curso".to_string());
+        }
+        let _ = fs::remove_file(dir.join("db.lck"));
         let mut handle = alpmops::private(&dir)?;
         alpmops::watch(&handle, &Arc::default(), |_| {});
         alpmops::sync(&mut handle)?;
@@ -129,18 +147,20 @@ fn history() -> u8 {
     0
 }
 
-fn checkup_dir() -> PathBuf {
-    let runtime = std::env::var("XDG_RUNTIME_DIR").unwrap_or_else(|_| "/tmp".into());
-    PathBuf::from(runtime).join("cortetsu-checkup-db")
+/// The private databases live in the user's runtime directory, never in a
+/// shared one like /tmp.
+fn checkup_dir() -> Result<PathBuf, String> {
+    std::env::var_os("XDG_RUNTIME_DIR")
+        .map(|d| PathBuf::from(d).join("cortetsu-checkup-db"))
+        .ok_or_else(|| "XDG_RUNTIME_DIR no está definido".to_string())
 }
 
 fn advisories(refresh: bool) -> u8 {
     // The private databases `plan` synced are newer than the system's, when
     // they exist; they tell whether the fix is already in the repositories.
-    let handle = if checkup_dir().join("sync").is_dir() {
-        alpmops::private(&checkup_dir())
-    } else {
-        alpmops::system()
+    let handle = match checkup_dir() {
+        Ok(dir) if dir.join("sync").is_dir() => alpmops::private(&dir),
+        _ => alpmops::system(),
     };
     let value = match handle {
         Ok(handle) => {
@@ -254,8 +274,6 @@ fn publish(status: &mut Status, tracker: &Tracker, speed: &mut (u64, Instant)) {
 fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Value>, String> {
     let mut handle = alpmops::system()?;
     alpmops::watch(&handle, tracker, log);
-    // So the history names Ajustes as the origin of this transaction.
-    let _ = handle.log_action(history::CORTETSU_PREFIX, format!("{}\n", history::CORTETSU_RUNNING));
     alpmops::sync(&mut handle).map_err(|e| format!("No se pudieron sincronizar las bases de datos: {e}"))?;
     tracker.lock().unwrap().phase = Some(Phase::Resolve);
     let packages = alpmops::prepare(&mut handle, TransFlag::NONE)
@@ -269,6 +287,9 @@ fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Valu
         alpmops::release(&mut handle);
         return Ok(packages);
     }
+    // So the history names Ajustes as the origin of this transaction; just
+    // before it, so nothing else can take the name.
+    let _ = handle.log_action(history::CORTETSU_PREFIX, format!("{}\n", history::CORTETSU_RUNNING));
     alpmops::commit(&mut handle).map_err(|e| {
         let detail = tracker.lock().unwrap().errors.last().cloned();
         match detail {
@@ -324,8 +345,9 @@ fn run() -> u8 {
     stop.store(true, Ordering::Relaxed);
     let _ = beat.join();
 
-    let mut s = status.lock().unwrap();
-    s.set("pacnew", json!(tracker.lock().unwrap().pacnew));
+    let pacnew = json!(tracker.lock().unwrap_or_else(|e| e.into_inner()).pacnew);
+    let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
+    s.set("pacnew", pacnew);
     s.set("speed", json!(0));
     match result {
         Ok(packages) => {

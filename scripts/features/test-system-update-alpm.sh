@@ -161,7 +161,14 @@ assert a["error"] == "" and not a["stale"], a
 assert [g["avg"] for g in a["advisories"]] == ["AVG-9001"], a
 g = a["advisories"][0]
 assert g["packages"] == [{"name": "cortetsu-probe", "installed": "2.0-1", "upgradeable": False}], g
-assert g["cves"] == [{"id": "CVE-2099-0001", "summary": "Probe overflow"}], g
+assert g["cves"] == [{"id": "CVE-2099-0001", "summary": ""}], "OSV is asked only on request"
+EOF2
+python3 - "$("$binary" cves CVE-2099-0001 'CVE-2099-{1,2}')" "$("$binary" advisories)" <<'EOF2'
+import json, sys
+c = json.loads(sys.argv[1])
+assert c == {"summaries": {"CVE-2099-0001": "Probe overflow"}, "error": ""}, c
+a = json.loads(sys.argv[2])
+assert a["advisories"][0]["cves"] == [{"id": "CVE-2099-0001", "summary": "Probe overflow"}], "cached from then on"
 EOF2
 
 # Up to date: done, nothing changed.
