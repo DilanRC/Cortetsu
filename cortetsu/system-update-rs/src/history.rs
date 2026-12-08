@@ -65,6 +65,18 @@ pub fn tail(bytes: &[u8], limit: usize) -> String {
     String::from_utf8_lossy(&cut[start..]).into_owned()
 }
 
+/// The end of pacman's log, read by seeking (the file only grows): one byte
+/// more than kept, so `tail` knows whether the kept part starts a line.
+pub fn read_tail(path: &std::path::Path, limit: u64) -> std::io::Result<String> {
+    use std::io::{Read, Seek, SeekFrom};
+    let mut file = std::fs::File::open(path)?;
+    let len = file.metadata()?.len();
+    file.seek(SeekFrom::Start(len.saturating_sub(limit + 1)))?;
+    let mut bytes = Vec::new();
+    file.read_to_end(&mut bytes)?;
+    Ok(tail(&bytes, limit as usize))
+}
+
 pub fn parse(text: &str) -> Vec<Transaction> {
     let mut done = Vec::new();
     let mut open: Option<Transaction> = None;
@@ -140,15 +152,15 @@ pub fn to_json(transactions: Vec<Transaction>, limit: usize) -> Value {
 
 #[cfg(test)]
 mod tests {
+    use super::*;
+
     #[test]
     fn tail_keeps_whole_lines_at_every_boundary() {
-        assert_eq!(super::tail(b"ab\ncd\n", 6), "ab\ncd\n");
-        assert_eq!(super::tail(b"ab\ncd\n", 3), "cd\n");
-        assert_eq!(super::tail(b"ab\ncd\n", 4), "cd\n");
-        assert_eq!(super::tail(b"ab\ncd\n", 2), "");
+        assert_eq!(tail(b"ab\ncd\n", 6), "ab\ncd\n");
+        assert_eq!(tail(b"ab\ncd\n", 3), "cd\n");
+        assert_eq!(tail(b"ab\ncd\n", 4), "cd\n");
+        assert_eq!(tail(b"ab\ncd\n", 2), "");
     }
-
-    use super::*;
 
     const LOG: &str = "\
 [2026-12-01T10:00:00-0600] [PACMAN] Running 'pacman -Syu'

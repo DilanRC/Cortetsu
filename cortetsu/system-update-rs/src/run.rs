@@ -96,7 +96,7 @@ fn upgrade(status: &Mutex<Status>, tracker: &alpmops::Shared) -> Result<Vec<Valu
     let packages = alpmops::prepare(&mut handle, TransFlag::NONE)
         .map_err(|e| format!("No se pudo resolver la actualización: {e}"))?;
     {
-        let mut s = status.lock().unwrap();
+        let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
         s.set("download", json!(packages.iter().filter_map(|p| p["size"].as_u64()).sum::<u64>()));
         s.set("packages", json!(packages));
     }
@@ -148,8 +148,8 @@ pub fn run() -> u8 {
         thread::spawn(move || {
             let mut speed = (0, Instant::now());
             while !stop.load(Ordering::Relaxed) {
-                let snapshot = tracker.lock().unwrap();
-                let mut s = status.lock().unwrap();
+                let snapshot = tracker.lock().unwrap_or_else(|e| e.into_inner());
+                let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
                 publish(&mut s, &snapshot, &mut speed);
                 drop(snapshot);
                 s.write();

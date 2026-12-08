@@ -26,55 +26,52 @@ SettingsGroup {
         Layout.fillWidth: true
         Layout.margins: CortetsuDesign.spacingCompact
         spacing: CortetsuDesign.spacingCompact
-        visible: !!root.run
 
         RowLayout {
             Layout.fillWidth: true
             CortetsuText {
                 Layout.fillWidth: true
-                readonly property var run: SystemUpgrade.status
-                text: !run ? "" : ({
+                text: !root.run ? "" : ({
                     sync: qsTr("Sincronizando las bases de datos"), resolve: qsTr("Resolviendo dependencias"),
                     download: qsTr("Descargando paquetes"), verify: qsTr("Verificando firmas e integridad"),
                     install: qsTr("Instalando paquetes"), hooks: qsTr("Ejecutando tareas posteriores"),
-                    check: qsTr("Comprobando el resultado"), done: qsTr("Sistema al día"), failed: run.error
-                })[run.phase] ?? ""
+                    check: qsTr("Comprobando el resultado"), done: qsTr("Sistema al día"), failed: root.run.error
+                })[root.run.phase] ?? ""
                 elide: Text.ElideRight
             }
             CortetsuText {
                 objectName: "upgradePercent"
-                text: SystemUpgrade.status ? `${SystemUpgrade.status.percent} %` : ""
+                text: root.run ? `${root.run.percent} %` : ""
             }
         }
 
         CortetsuProgressBar {
             Layout.fillWidth: true
-            value: (SystemUpgrade.status?.percent ?? 0) / 100
+            value: (root.run?.percent ?? 0) / 100
         }
 
         CortetsuText {
             Layout.fillWidth: true
-            readonly property var run: SystemUpgrade.status
-            text: !run ? "" : run.phase === "download"
-                ? [qsTr("%1 de %2").arg(UpgradeModel.size(run.bytes)).arg(UpgradeModel.size(run.download)),
-                    qsTr("%1/s").arg(UpgradeModel.size(run.speed)), UpgradeModel.eta(run)].filter(Boolean).join(" · ")
-                : run.step[1] > 0 && run.state === "running" ? qsTr("%1 de %2 · %3").arg(run.step[0]).arg(run.step[1]).arg(run.current)
-                : qsTr("%1 paquetes · %2").arg(run.packages.length).arg(UpgradeModel.size(run.download))
+            text: !root.run ? "" : root.run.phase === "download"
+                ? [qsTr("%1 de %2").arg(UpgradeModel.size(root.run.bytes)).arg(UpgradeModel.size(root.run.download)),
+                    qsTr("%1/s").arg(UpgradeModel.size(root.run.speed)), UpgradeModel.eta(root.run)].filter(Boolean).join(" · ")
+                : root.run.step[1] > 0 && root.run.state === "running" ? qsTr("%1 de %2 · %3").arg(root.run.step[0]).arg(root.run.step[1]).arg(root.run.current)
+                : qsTr("%1 paquetes · %2").arg(root.run.packages.length).arg(UpgradeModel.size(root.run.download))
             elide: Text.ElideRight
             opacity: 0.8
         }
 
         CortetsuText {
             Layout.fillWidth: true
-            visible: (SystemUpgrade.status?.reboot.length ?? 0) > 0 && SystemUpgrade.status?.state === "done"
-            text: qsTr("Reinicia para usar: %1").arg((SystemUpgrade.status?.reboot ?? []).join(", "))
+            visible: (root.run?.reboot.length ?? 0) > 0 && root.run?.state === "done"
+            text: qsTr("Reinicia para usar: %1").arg((root.run?.reboot ?? []).join(", "))
             wrapMode: Text.Wrap
         }
 
         CortetsuText {
             Layout.fillWidth: true
-            visible: (SystemUpgrade.status?.pacnew.length ?? 0) > 0
-            text: qsTr("Revisa estos archivos .pacnew: %1").arg((SystemUpgrade.status?.pacnew ?? []).join(", "))
+            visible: (root.run?.pacnew.length ?? 0) > 0
+            text: qsTr("Revisa estos archivos .pacnew: %1").arg((root.run?.pacnew ?? []).join(", "))
             wrapMode: Text.Wrap
         }
 

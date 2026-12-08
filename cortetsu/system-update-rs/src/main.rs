@@ -124,23 +124,11 @@ fn plan() -> u8 {
     0
 }
 
-/// The last bytes of pacman's log, read by seeking: the file only grows.
-fn log_tail(path: &std::path::Path, limit: u64) -> std::io::Result<Vec<u8>> {
-    use std::io::{Read, Seek, SeekFrom};
-    let mut file = fs::File::open(path)?;
-    let len = file.metadata()?.len();
-    file.seek(SeekFrom::Start(len.saturating_sub(limit)))?;
-    let mut bytes = Vec::new();
-    file.read_to_end(&mut bytes)?;
-    Ok(bytes)
-}
-
 fn history() -> u8 {
     const LIMIT: u64 = 4 << 20;
     let value = alpmops::log_file()
-        // One byte more than kept, so `tail` knows whether it starts mid-line.
-        .and_then(|path| log_tail(&path, LIMIT + 1).map_err(|e| format!("{}: {e}", path.display())))
-        .map(|bytes| history::to_json(history::parse(&history::tail(&bytes, LIMIT as usize)), 50))
+        .and_then(|path| history::read_tail(&path, LIMIT).map_err(|e| format!("{}: {e}", path.display())))
+        .map(|text| history::to_json(history::parse(&text), 50))
         .unwrap_or_else(|error| json!({"transactions": [], "error": error}));
     println!("{value}");
     0
