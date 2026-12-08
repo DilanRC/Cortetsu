@@ -42,5 +42,9 @@ args=(/usr/bin/systemd-run --user --scope --collect --quiet "--unit=$unit")
 if [[ -n "$working_directory" ]]; then
     args+=("--working-directory=$working_directory")
 fi
-args+=(-- "${command[@]}")
+# The shell runs with MemoryTHP=disable, which the app would inherit
+# through this scope; cortetsu-thp-exec gives it the system policy back.
+thp=()
+command -v cortetsu-thp-exec >/dev/null && thp=(cortetsu-thp-exec)
+args+=(-- "${thp[@]}" "${command[@]}")
 exec "${args[@]}"

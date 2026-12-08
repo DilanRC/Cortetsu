@@ -22,6 +22,24 @@ mod theme_sync;
 mod toolkit_settings;
 mod utilities;
 
+/// cortetsu-shell.service runs qs with MemoryTHP=disable (half its
+/// anonymous memory was 2 MiB huge-page padding), and prctl's flag is
+/// inherited across fork and exec. Apps the shell launches go through this
+/// to get the system THP policy back before they start.
+fn thp_exec(args: &[String]) -> common::Result<i32> {
+    use std::os::unix::process::CommandExt;
+    let Some((program, rest)) = args.split_first() else {
+        eprintln!("usage: cortetsu-thp-exec COMMAND [ARGS...]");
+        return Ok(2);
+    };
+    if let Err(e) = nix::sys::prctl::set_thp_disable(false) {
+        eprintln!("cortetsu-thp-exec: THP policy unchanged: {e}");
+    }
+    let error = std::process::Command::new(program).args(rest).exec();
+    eprintln!("cortetsu-thp-exec: {program}: {error}");
+    Ok(127)
+}
+
 fn main() {
     let mut args = std::env::args().skip(1);
     let helper = args.next().unwrap_or_default();
@@ -44,6 +62,7 @@ fn main() {
         "cortetsu-prompter" => prompter::main(&args),
         "cortetsu-agents" => agents::main(&args),
         "cortetsu-file-chooser" => file_chooser::main(&args),
+        "cortetsu-thp-exec" => thp_exec(&args),
         _ => {
             eprintln!("unknown desktop helper: {helper}");
             Ok(2)

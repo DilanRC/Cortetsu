@@ -425,7 +425,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/Time.qml` | owned-first-party | services | 27 | 8 | - | - | deshabilitado | 6 |
 | `services/VPN.qml` | owned-first-party | services | 655 | 1 | CortetsuToaster | - | - | 1 |
 | `services/Weather.qml` | owned-first-party | services | 124 | 6 | Requests | - | - | 9 |
-| `shell.qml` | owned-first-party | (raíz) | 85 | 46 | - | - | deshabilitado | 158 |
+| `shell.qml` | owned-first-party | (raíz) | 85 | 46 | - | - | deshabilitado | 159 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |
