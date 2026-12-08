@@ -113,3 +113,13 @@ Relectura de las filas `CANDIDATA_OWNER` de `hardware.rs`. La única brecha real
 - Filas: `EXH0040-processes-02`, `EXH32-procmon-02` y `CONT-process-monitor-02` integradas; `EXH0040-processes-01` sin brecha (la pausa y el intervalo del detalle ya existen).
 - El resto de filas asignadas a `hardware.rs` por la palabra «proceso» pertenecen a otros dominios (agentes, auriculares, VPN). Siguen como candidatas sin verificar; la regla las agrupa por texto, no por owner real.
 - Corrección del triage: `rss` ya no cuenta como API externa (es memoria residente), salvo en «rss feed» o «rss remoto».
+
+## F3 lote 6: letras sin búsquedas perdidas ni fallos permanentes (2026-12-07)
+
+Relectura de las filas `CANDIDATA_OWNER` de `Audio.qml` y `Players.qml`. Encontré dos defectos en `services/Lyrics.qml`:
+
+- Si la canción cambiaba mientras otra búsqueda seguía en curso, `startFor` la rechazaba y nada la relanzaba: la canción nueva se quedaba en «cargando» indefinidamente. Ahora, al terminar, se busca la canción actual si todavía lo necesita.
+- Un fallo del helper (red caída, salida ilegible) se guardaba como «sin letra» durante toda la sesión. Ahora es un fallo marcado: se reintenta cuando la canción vuelve a sonar pasados 5 minutos, y una respuesta real lo sustituye. Una respuesta vacía válida se conserva como antes.
+- La política está en `services/LyricsCache.js` (límite 12, `RETRY_MS`) y la prueba `tst_LyricsCache`, que detecta un cambio del límite de reintento (mutación comprobada). La suite `tests/qml/services` entra en `build-regressions.sh`.
+- Fila integrada: `EXH0043-lyrics-carousel-06`. Las demás filas de Audio y Players siguen como candidatas: la mayoría llegaron a esos owners por palabras («audio», «media») y son de alarmas, descargas o auriculares.
+- `LyricsCache.js` es un archivo QML nuevo: hace falta `cortetsu shell restart` (la recarga suave no basta).

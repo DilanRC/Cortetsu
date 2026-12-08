@@ -8,7 +8,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | --- | --- |
 | dead | 1 |
 | generated | 1 |
-| harness/test | 71 |
+| harness/test | 72 |
 | owned-first-party | 406 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
@@ -409,7 +409,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/Hypr.qml` | owned-first-party | services | 55 | 3 | - | - | - | 6 |
 | `services/HyprWindowStyle.qml` | owned-first-party | services | 85 | 3 | - | - | - | 1 |
 | `services/IconThemes.qml` | owned-first-party | services | 141 | 3 | - | - | - | 1 |
-| `services/Lyrics.qml` | owned-first-party | services | 169 | 5 | Players | - | - | 3 |
+| `services/Lyrics.qml` | owned-first-party | services | 172 | 5 | Players | - | - | 3 |
 | `services/Memory.qml` | owned-first-party | services | 40 | 7 | - | - | - | 3 |
 | `services/NetworkUsage.qml` | owned-first-party | services | 79 | 6 | - | - | - | 2 |
 | `services/NotifData.qml` | owned-first-party | services | 118 | 2 | Notifs | - | - | 7 |
@@ -473,6 +473,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/services/fixture_CalendarPomodoroServices.qml` | harness/test | tests | 94 | 0 | CortetsuToaster | - | - | 1 |
 | `tests/qml/services/fixture_WeatherRefresh.qml` | harness/test | tests | 128 | 0 | Requests, Weather | - | - | 1 |
 | `tests/qml/services/mock_Requests.qml` | harness/test | tests | 19 | 0 | - | - | - | 1 |
+| `tests/qml/services/tst_LyricsCache.qml` | harness/test | tests | 36 | 0 | - | - | - | 0 |
 | `tests/qml/settings/tst_SettingsConfirmation.qml` | harness/test | tests | 67 | 0 | - | - | deshabilitado | 0 |
 | `tests/qml/settings/tst_SettingsNavigation.qml` | harness/test | tests | 79 | 0 | - | - | - | 0 |
 | `tests/qml/surfaces/tst_BottomHubAutoHide.qml` | harness/test | tests | 84 | 0 | - | - | deshabilitado | 0 |
