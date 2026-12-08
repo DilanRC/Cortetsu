@@ -27,13 +27,14 @@ mod alpmops;
 mod history;
 mod progress;
 mod run;
+mod unit;
 
 use alpm::TransFlag;
 use serde_json::json;
 use std::{
     fs,
     path::PathBuf,
-    process::{Command, ExitCode},
+    process::ExitCode,
     sync::Arc,
     time::{SystemTime, UNIX_EPOCH},
 };
@@ -60,7 +61,7 @@ fn main() -> ExitCode {
     }
     let code = match words.as_slice() {
         ["plan"] => plan(),
-        ["start"] => start(),
+        ["start"] => unit::start(),
         ["run"] => run::run(),
         ["history"] => history(),
         ["advisories"] => advisories(false),
@@ -168,107 +169,6 @@ fn advisories(refresh: bool) -> u8 {
     };
     println!("{value}");
     0
-}
-
-/// Whether the unit exists in any live state: `is-active` says no while it
-/// is deactivating, which lasts as long as a commit that ignores the stop.
-fn unit_active() -> bool {
-    Command::new("systemctl")
-        .args(["show", "--property=ActiveState", "--value", UNIT])
-        .output()
-        .is_ok_and(|o| {
-            matches!(
-                String::from_utf8_lossy(&o.stdout).trim(),
-                "active" | "activating" | "deactivating" | "reloading"
-            )
-        })
-}
-
-fn start() -> u8 {
-    let answer = |state: &str, code: u8| {
-        println!("{}", json!({"state": state}));
-        code
-    };
-    if !is_root() {
-        return answer("not-root", 3);
-    }
-    if unit_active() {
-        return answer("running", 0);
-    }
-    if alpmops::lock_path().is_ok_and(|p| p.exists()) {
-        // Nobody holding it means an earlier transaction died: say so, and
-        // leave removing it to the user, who can check what happened.
-        return if libalpm_running() {
-            answer("locked", 4)
-        } else {
-            answer("stale-lock", 4)
-        };
-    }
-    // An old status.json (/run lives until reboot) must not stand for this
-    // run if the unit dies before writing its first state.
-    let status = run::status_file();
-    let _ = fs::remove_file(&status);
-    let Ok(me) = std::env::current_exe() else {
-        return answer("failed", 1);
-    };
-    let started = Command::new("systemd-run")
-        .args([
-            "--unit",
-            UNIT,
-            "--collect",
-            "--quiet",
-            "--property=Type=exec",
-            // SIGTERM reaches only `run`, which ignores it once the commit
-            // started; hooks are not signalled. Only after TimeoutStopSec
-            // does systemd SIGKILL the whole cgroup.
-            "--property=KillMode=mixed",
-            // Long enough for any dkms build or mkinitcpio; a hook hung past
-            // it must not block shutdown forever.
-            "--property=TimeoutStopSec=1h",
-        ])
-        .arg("--description=Cortetsu system upgrade")
-        .arg(me)
-        .arg("run")
-        .status();
-    if !started.is_ok_and(|s| s.success()) {
-        return answer("failed", 1);
-    }
-    // Type=exec reports success once execve ran; a helper that cannot load
-    // (a new libalpm soname) dies right after. Wait for its first state.
-    for _ in 0..30 {
-        if status.exists() {
-            return answer("started", 0);
-        }
-        if !unit_active() {
-            return answer("failed", 1);
-        }
-        std::thread::sleep(std::time::Duration::from_millis(100));
-    }
-    if unit_active() {
-        answer("started", 0)
-    } else {
-        answer("failed", 1)
-    }
-}
-
-/// Whether a program that takes libalpm's lock is running.
-fn libalpm_running() -> bool {
-    // Our own run is the unit, which unit_active() already covers in every
-    // live state (deactivating included).
-    const USERS: [&str; 6] = [
-        "pacman",
-        "paru",
-        "yay",
-        "pamac-daemon",
-        "pikaur",
-        "packagekitd",
-    ];
-    fs::read_dir("/proc")
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter_map(|e| fs::read_to_string(e.path().join("comm")).ok())
-        .any(|comm| USERS.contains(&comm.trim()))
 }
 
 #[cfg(test)]

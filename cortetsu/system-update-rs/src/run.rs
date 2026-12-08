@@ -55,7 +55,7 @@ impl Status {
     }
 }
 
-fn log(line: &str) {
+pub(crate) fn log(line: &str) {
     if let Ok(mut f) = fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -127,7 +127,7 @@ fn upgrade(
     let packages = alpmops::prepare(&mut handle, TransFlag::NONE)
         .map_err(|e| format!("No se pudo resolver la actualización: {e}"))?;
     {
-        let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = alpmops::lock(status);
         s.set(
             "download",
             json!(
@@ -179,32 +179,6 @@ fn upgrade(
     Ok(Outcome { packages, warnings })
 }
 
-/// Holds a logind block inhibitor (shutdown and sleep) while the upgrade
-/// runs: `systemd-inhibit` keeps it until its `cat` sees stdin close, which
-/// happens when this value is dropped or the process dies.
-fn inhibit() -> Option<std::process::Child> {
-    let mut child = std::process::Command::new("systemd-inhibit")
-        .args([
-            "--what=shutdown:sleep",
-            "--who=Cortetsu",
-            "--why=Actualizando el sistema",
-            "--mode=block",
-            "cat",
-        ])
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::null())
-        .spawn()
-        .map_err(|e| log(&format!("no inhibitor: {e}")))
-        .ok()?;
-    // Without logind it exits at once: the upgrade goes on, unguarded.
-    thread::sleep(Duration::from_millis(200));
-    if let Ok(Some(code)) = child.try_wait() {
-        log(&format!("no inhibitor: systemd-inhibit exited ({code})"));
-        return None;
-    }
-    Some(child)
-}
-
 pub fn run() -> u8 {
     // Only the transient unit started by `start` runs this.
     let unit = is_root() && std::env::var_os("INVOCATION_ID").is_some();
@@ -233,7 +207,7 @@ pub fn run() -> u8 {
             return 1;
         }
     }
-    let inhibitor = if unit { inhibit() } else { None };
+    let inhibitor = if unit { crate::unit::inhibit() } else { None };
     log("start");
     // The heartbeat: long hooks (dkms, mkinitcpio) send no callbacks for
     // minutes, and Ajustes takes a state older than STALE_MS for a dead unit.
@@ -244,8 +218,8 @@ pub fn run() -> u8 {
         thread::spawn(move || {
             let mut speed = (0, Instant::now());
             while !stop.load(Ordering::Relaxed) {
-                let snapshot = tracker.lock().unwrap_or_else(|e| e.into_inner());
-                let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
+                let snapshot = alpmops::lock(&tracker);
+                let mut s = alpmops::lock(&status);
                 publish(&mut s, &snapshot, &mut speed);
                 drop(snapshot);
                 s.write();
@@ -265,8 +239,8 @@ pub fn run() -> u8 {
         log("a stop was asked for; the transaction was not cut");
     }
 
-    let pacnew = json!(tracker.lock().unwrap_or_else(|e| e.into_inner()).pacnew);
-    let mut s = status.lock().unwrap_or_else(|e| e.into_inner());
+    let pacnew = json!(alpmops::lock(&tracker).pacnew);
+    let mut s = alpmops::lock(&status);
     s.set("pacnew", pacnew);
     s.set("speed", json!(0));
     match result {

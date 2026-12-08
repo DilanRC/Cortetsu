@@ -28,9 +28,12 @@ if [[ -z ${CORTETSU_SYSTEM_UPDATE_BIN:-} ]]; then
 fi
 binary=${CORTETSU_SYSTEM_UPDATE_BIN:-$repo_root/cortetsu/system-update-rs/target/debug/cortetsu-system-update}
 
-# check JSON FILTER MESSAGE: fails with the JSON unless FILTER is true.
+# check JSON FILTER MESSAGE [JQ_ARGS...]: fails with the JSON unless FILTER
+# is true. Values go in as --arg, never spliced into the filter.
 check() {
-    jq -e "$2" >/dev/null <<<"$1" || { printf 'FAIL: %s\n%s\n' "$3" "$1"; exit 1; }
+    local json=$1 filter=$2 message=$3
+    shift 3
+    jq -e "$@" "$filter" >/dev/null <<<"$json" || { printf 'FAIL: %s\n%s\n' "$message" "$json"; exit 1; }
 }
 
 work=$(mktemp -d)
@@ -135,7 +138,7 @@ check "$status" '.state == "done" and .phase == "done" and .percent == 100' "run
 check "$status" '[.packages[].name] == ["cortetsu-probe"]' "run lists the probe"
 check "$status" '.bytes == .download and .download > 0' "run counts the whole download"
 check "$status" '.warnings == []' "a clean run has no warnings"
-check "$status" ".pacnew == [\"$root/etc/cortetsu-probe.conf.pacnew\"]" "run reports the .pacnew"
+check "$status" '.pacnew == [$root + "/etc/cortetsu-probe.conf.pacnew"]' "run reports the .pacnew" --arg root "$root"
 [[ $(<"$root/usr/share/cortetsu-probe/version") == 2.0 ]] || { echo "FAIL: files not upgraded"; exit 1; }
 [[ $(<"$root/etc/cortetsu-probe.conf") == setting=mine ]] || { echo "FAIL: a changed backup file is kept"; exit 1; }
 [[ $(<"$root/etc/cortetsu-probe.conf.pacnew") == setting=2.0 ]] || { echo "FAIL: .pacnew content"; exit 1; }
