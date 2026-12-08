@@ -311,7 +311,7 @@ FocusScope {
                 compact: true
                 label: qsTr("Steam Workshop")
                 icon: "storefront"
-                onClicked: Quickshell.execDetached(["xdg-open", "steam://url/SteamWorkshopPage/431960"])
+                onClicked: CortetsuProcessLauncher.openUri("steam://url/SteamWorkshopPage/431960")
             }
             Flow {
                 id: filters

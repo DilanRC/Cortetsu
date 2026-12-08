@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../.."
+import "../../../services"
 
 // File search for the launcher (">files texto"). The index is plocate's
 // (the system's updatedb, already installed and refreshed by its timer):
@@ -78,7 +79,7 @@ QtObject {
             dangerous: false,
             onClicked: list => {
                 list.screenState.launcher = false;
-                Quickshell.execDetached(["xdg-open", hit.path]);
+                CortetsuProcessLauncher.openUri(hit.path);
             }
         }));
         root.status = "ready";

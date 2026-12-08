@@ -2,6 +2,7 @@
 """Guard the isolated persistent desktop-entry launch contract."""
 
 from pathlib import Path
+import tempfile
 
 
 REPO = Path(__file__).resolve().parents[2]
@@ -51,5 +52,21 @@ if runtime.exists():
         return subprocess.run(argv, preexec_fn=pre, capture_output=True, text=True).stdout
     assert "THP_enabled:\t0" in child(["grep", "THP_enabled", "/proc/self/status"])
     assert "THP_enabled:\t1" in child([str(runtime), "cortetsu-thp-exec", "grep", "THP_enabled", "/proc/self/status"])
+
+# Without the native runtime the wrapper still runs the app (it used to exit 1,
+# which kept every persistent app from starting).
+with tempfile.TemporaryDirectory() as tmp:
+    fake = Path(tmp) / "bin"
+    fake.mkdir()
+    shutil.copy(repo / "cortetsu/bin/cortetsu-thp-exec", fake)
+    ran = subprocess.run([str(fake / "cortetsu-thp-exec"), "echo", "launched"], capture_output=True, text=True,
+                         env={**os.environ, "CORTETSU_RESOURCE_ROOT": tmp})
+    assert ran.returncode == 0 and ran.stdout == "launched\n", ran
+# Only CortetsuProcessLauncher runs xdg-open: everything else calls openUri,
+# so the apps it opens get their own scope and the system THP policy.
+launcher_qml = repo / "cortetsu/services/CortetsuProcessLauncher.qml"
+for qml in repo.joinpath("cortetsu").rglob("*.qml"):
+    if qml != launcher_qml and "/tests/" not in str(qml):
+        assert "xdg-open" not in qml.read_text(encoding="utf-8"), f"{qml}: use CortetsuProcessLauncher.openUri"
 
 print("PASS: launcher desktop entries use isolated persistent user scopes")

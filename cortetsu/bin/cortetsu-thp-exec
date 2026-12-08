@@ -11,5 +11,10 @@ fi
 if [[ -z "${CORTETSU_RESOURCE_ROOT:-}" && -x "$BUNDLE/cortetsu-resource-root" ]]; then
     export CORTETSU_RESOURCE_ROOT="$("$BUNDLE/cortetsu-resource-root")"
 fi
-[[ -x "$BUNDLE/cortetsu-desktop-runtime" ]] || { printf 'ERROR: construye el runtime con scripts/build-native.sh\n' >&2; exit 1; }
+# Without the runtime the app still starts, only with the shell's THP policy:
+# a missing build must never keep every persistent app from launching.
+if [[ ! -x "$BUNDLE/cortetsu-desktop-runtime" ]]; then
+    printf 'cortetsu-thp-exec: falta el runtime nativo; se lanza sin restaurar THP\n' >&2
+    exec "$@"
+fi
 exec "$BUNDLE/cortetsu-desktop-runtime" cortetsu-thp-exec "$@"

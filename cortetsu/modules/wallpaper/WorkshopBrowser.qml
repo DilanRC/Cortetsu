@@ -7,6 +7,7 @@ import ".."
 import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "../../services"
 
 // Orbital › Descubrir: the public Steam Workshop for Wallpaper Engine.
 // Reads through `cortetsu-orbital workshop` (no account, no API key); the
@@ -121,7 +122,7 @@ FocusScope {
     }
 
     function subscribe(item: var): void {
-        Quickshell.execDetached(["xdg-open", `steam://url/CommunityFilePage/${item.id}`]);
+        CortetsuProcessLauncher.openUri(`steam://url/CommunityFilePage/${item.id}`);
         const next = Object.assign({}, root.watched);
         next[item.id] = item.fileSize || 0;
         root.watched = next;
