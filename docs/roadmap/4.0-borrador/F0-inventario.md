@@ -100,7 +100,7 @@ Límite del triage: es textual. Una fila puede caer en una regla anterior por un
 
 Candidatas por owner: `cortetsu/hardware-runtime-rs/src/hardware.rs` 127, `cortetsu/services/Audio.qml` 34, `cortetsu/modules/IdleMonitors.qml` 34, `cortetsu/services/Players.qml` 34, `cortetsu/services/DisplayTransaction.qml` 25, `cortetsu/modules/utilities` 24, `cortetsu/modules/launcher` 22, `cortetsu/desktop-runtime-rs/src/pomodoro.rs` 18, `cortetsu/modules/launcher/services/Files.qml` 18, `cortetsu/desktop-runtime-rs/src/orbital.rs` 17, `cortetsu/services/Notifs.qml` 14, `cortetsu/desktop-runtime-rs/src/calendar.rs` 12, `cortetsu/services/Connectivity.qml` 12, `cortetsu/modules/clipboard` 11, `cortetsu/services/CortetsuSession.qml` 11, `cortetsu/modules/CortetsuHypr.qml` 10, `cortetsu/desktop-runtime-rs/src/recorder.rs` 10, `cortetsu/services/CortetsuPower.qml` 8, `cortetsu/services/Gpu.qml` 7, `cortetsu/services/Brightness.qml` 7, `cortetsu/desktop-runtime-rs/src/palette.rs` 7, `cortetsu/modules/cheatsheet` 7, `cortetsu/hardware-runtime-rs/src/gamemode.rs` 5, `cortetsu/modules/CortetsuRegional.qml` 4.
 
-Memoria del shell (heap propio 308 MiB): `heaptrack` quedó instalado el 2026-12-07 (`/usr/bin/heaptrack`). El perfil está pendiente y se toma sobre una instancia aislada, nunca sobre el `qs` real.
+Memoria del shell (heap propio 308 MiB): perfilada con heaptrack el 2026-12-07. Detalle en la sección «Perfil de heap».
 
 ## F3 lote 5: señales a procesos con identidad comprobada en el momento (2026-12-07)
 
@@ -139,3 +139,26 @@ Las filas que piden funciones que Cortetsu no tiene quedan como `NUEVA_FUNCION`,
 - Mantener la sesión con la tapa cerrada (CAF-01), con riesgo térmico en el portátil cerrado.
 
 LogonBox VPN no está instalado, así que sus filas quedan en `NO_APLICA`. FACE-01 no tiene brecha. Las demás filas asignadas a estos owners por palabras («bloqueo», «red») pertenecen a otros dominios: secretos, OBS, captura o editores.
+
+## Perfil de heap con heaptrack (2026-12-07)
+
+`scripts/verification/heap-profile.py` arranca el shell compuesto desde este checkout dentro del arnés anidado (`launcher_harness.Session`: Hyprland, HOME, D-Bus y runtime propios), con solo `qs` bajo `heaptrack --record-only`. Lo lancé con `ws2_run.py --workspace 3`, con 120 s de reposo. Durante la medición no se tocó ni se señaló el shell de la sesión. Datos en `~/.local/state/cortetsu/heap-profile-20261207/`.
+
+| Medida | Valor |
+|---|---|
+| Pico de heap (malloc) | 109 MiB |
+| Asignaciones | 2,85 M en 125 s (22 800/s; 6 000/s temporales) |
+| QImage decodificadas (WebP y SVG, desde Variants de Quickshell) | 42 MiB del pico |
+| Sin símbolos (una biblioteca, 330 000 llamadas) | 32 MiB |
+| Compilación de QML (QmlIR) | 7 MiB |
+
+Conclusión: malloc explica unos 110 de los 308 MiB del `own_heap_mib` (Pss_Anon + SwapPss). El resto es memoria anónima que heaptrack no intercepta: el heap del motor JS (V4 reserva con mmap), los búferes de Mesa/GL y las pilas de hilos. La mayor partida visible son las imágenes decodificadas, que no se reparten a tamaño de pantalla.
+
+Límites de la medición:
+- Las bibliotecas Qt no traen símbolos de depuración, así que la atribución llega hasta el decodificador y no hasta la superficie QML.
+- La instancia anidada no es la de la sesión: no tiene coordinador (`cortetsu-coordinator` no está en su PATH), ni fondo real, ni la segunda salida.
+- Los 75 MiB «leaked» son memoria sin liberar al recibir SIGTERM, no fugas en reposo.
+
+Siguiente paso:
+- Medir el heap de V4 con `QV4_MM_STATS=1` en la misma instancia.
+- Fijar `sourceSize` en los `Image` que decodifican WebP y SVG.
