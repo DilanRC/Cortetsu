@@ -335,7 +335,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/sections/DiagnosticsSection.qml` | owned-first-party | modules/settings/sections | 134 | 1 | - | - | - | 2 |
 | `modules/settings/sections/IconThemeSection.qml` | owned-first-party | modules/settings/sections | 161 | 1 | IconThemes | teclado, ratón | vacío/error | 0 |
 | `modules/settings/sections/InputSection.qml` | owned-first-party | modules/settings/sections | 38 | 1 | - | - | - | 0 |
-| `modules/settings/sections/IntegrationsList.qml` | owned-first-party | modules/settings/sections | 48 | 1 | - | teclado | - | 1 |
+| `modules/settings/sections/IntegrationsList.qml` | owned-first-party | modules/settings/sections | 47 | 1 | - | teclado | - | 1 |
 | `modules/settings/sections/IntegrationsSection.qml` | owned-first-party | modules/settings/sections | 46 | 1 | CortetsuThemes | - | deshabilitado | 0 |
 | `modules/settings/sections/LauncherSection.qml` | owned-first-party | modules/settings/sections | 118 | 1 | - | - | deshabilitado | 1 |
 | `modules/settings/sections/NotificationsSection.qml` | owned-first-party | modules/settings/sections | 218 | 1 | GitHubNotifications, VercelDeployments | - | deshabilitado | 1 |
@@ -354,13 +354,13 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/sections/ThemeOptionsSection.qml` | owned-first-party | modules/settings/sections | 43 | 1 | CortetsuColours, CortetsuThemes | - | deshabilitado | 0 |
 | `modules/settings/sections/ThemeProfileSection.qml` | owned-first-party | modules/settings/sections | 55 | 1 | CortetsuThemes | - | deshabilitado | 0 |
 | `modules/settings/sections/ThemeResetSection.qml` | owned-first-party | modules/settings/sections | 20 | 1 | CortetsuThemes | - | - | 0 |
-| `modules/settings/sections/UpdatesAdvisories.qml` | owned-first-party | modules/settings/sections | 206 | 1 | - | teclado, ratón | - | 1 |
+| `modules/settings/sections/UpdatesAdvisories.qml` | owned-first-party | modules/settings/sections | 206 | 2 | - | teclado, ratón | - | 1 |
 | `modules/settings/sections/UpdatesCells.qml` | owned-first-party | modules/settings/sections | 24 | 2 | - | - | - | 0 |
 | `modules/settings/sections/UpdatesHero.qml` | owned-first-party | modules/settings/sections | 127 | 1 | SystemUpgrade | - | - | 1 |
 | `modules/settings/sections/UpdatesHistory.qml` | owned-first-party | modules/settings/sections | 145 | 1 | - | teclado, ratón | - | 1 |
-| `modules/settings/sections/UpdatesIntegrations.qml` | owned-first-party | modules/settings/sections | 236 | 1 | - | - | deshabilitado | 1 |
+| `modules/settings/sections/UpdatesIntegrations.qml` | owned-first-party | modules/settings/sections | 131 | 1 | CortetsuProcessLauncher | - | deshabilitado | 1 |
 | `modules/settings/sections/UpdatesProgress.qml` | owned-first-party | modules/settings/sections | 101 | 1 | SystemUpgrade | - | - | 0 |
-| `modules/settings/sections/UpdatesSection.qml` | owned-first-party | modules/settings/sections | 331 | 3 | CortetsuProcessLauncher, SystemUpgrade | - | - | 1 |
+| `modules/settings/sections/UpdatesSection.qml` | owned-first-party | modules/settings/sections | 330 | 3 | CortetsuProcessLauncher, SystemUpgrade | - | - | 1 |
 | `modules/settings/sections/VisualiserSection.qml` | owned-first-party | modules/settings/sections | 42 | 1 | - | - | deshabilitado | 0 |
 | `modules/settings/sections/WallpaperSection.qml` | owned-first-party | modules/settings/sections | 248 | 1 | DesktopWidgets, Orbital | ratón | deshabilitado | 1 |
 | `modules/settings/sections/WeatherSection.qml` | owned-first-party | modules/settings/sections | 66 | 1 | - | - | - | 0 |
@@ -398,7 +398,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/CortetsuContexts.qml` | owned-first-party | services | 403 | 6 | CortetsuPower, CortetsuToaster, GameMode, Notifs, Orbital, ShellState | - | - | 1 |
 | `services/CortetsuEqualizer.qml` | owned-first-party | services | 120 | 3 | - | - | deshabilitado | 1 |
 | `services/CortetsuPower.qml` | owned-first-party | services | 40 | 16 | - | - | - | 20 |
-| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 28 | 9 | - | - | - | 2 |
+| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 28 | 10 | - | - | - | 2 |
 | `services/CortetsuSession.qml` | owned-first-party | services | 115 | 6 | - | - | - | 8 |
 | `services/CortetsuSettingsNetwork.qml` | owned-first-party | services | 168 | 4 | ConnectivityWifi | - | - | 2 |
 | `services/CortetsuSpectrum.qml` | owned-first-party | services | 94 | 4 | - | - | deshabilitado | 4 |

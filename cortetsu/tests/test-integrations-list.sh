@@ -7,7 +7,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 list="$root/modules/settings/sections/IntegrationsList.qml"
 sections="$root/modules/settings/sections"
 controller="$root/modules/settings/SettingsController.qml"
-expected=7  # INT-* with a switch; update with integraciones.md
+expected=6  # INT-* with a switch; update with integraciones.md
 
 rows=$(grep -cE '^\s*\{id: "INT-[A-Z]+-[0-9]{2}"' "$list")
 [ "$rows" -eq "$expected" ] || { echo "FAIL: $rows rows, expected $expected"; exit 1; }

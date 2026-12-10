@@ -978,18 +978,6 @@
     "manageable": false
   },
   {
-    "id": "cortetsu:settings-arch-security",
-    "name": "Arch Security advisories in Settings",
-    "source": "modules/settings/sections/UpdatesIntegrations.qml",
-    "qmlId": "security",
-    "startupPhase": "on-demand",
-    "condition": "Únicamente al pulsar buscar en Ajustes → Actualizar el sistema y con la integración Arch Security activada",
-    "command": [
-      "cortetsu-arch-security"
-    ],
-    "manageable": false
-  },
-  {
     "id": "cortetsu:orbital-wallhaven-browse",
     "name": "Orbital Wallhaven browse",
     "source": "modules/wallpaper/WallhavenBrowser.qml",

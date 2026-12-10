@@ -87,8 +87,8 @@ assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n
 # and cortetsu-system-updates (checkupdates + yay -Qua, no root) when
 # «Buscar» is pressed in Actualizar el sistema. All die with the page and
 # change nothing; the update itself runs in a terminal the user confirms.
-# UpdatesIntegrations adds the opt-in read-only Arch Security and Arch news
-# helpers, started by the same «Buscar» only while enabled (INT-DEV-07/04).
+# UpdatesIntegrations adds the opt-in read-only Arch news helper,
+# started by the same «Buscar» only while enabled (INT-DEV-04).
 with_process = sorted(path.name for path, text in sources.items() if re.search(r"\bProcess \{", text))
 assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesAdvisories.qml",
                         "UpdatesHistory.qml", "UpdatesIntegrations.qml", "UpdatesSection.qml"], with_process

@@ -1,6 +1,6 @@
 .pragma library
 
-// Shared contract of the opt-in integration helpers (cortetsu-arch-*):
+// Shared contract of the opt-in integration helpers (today cortetsu-arch-news):
 // stdout is JSON {<key>: [...], error: "", ...}. Returns the list and error,
 // or null when the answer is malformed; the caller shows its own message.
 function parse(text, key) {

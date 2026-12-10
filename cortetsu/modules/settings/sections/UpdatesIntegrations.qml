@@ -15,25 +15,14 @@ import "IntegrationProbe.js" as IntegrationProbe
 ColumnLayout {
     id: root
 
-    // Rows listed per group before "y N más".
-    property int shown: 8
 
     function refresh(): void {
-        startSecurity();
         startNews();
     }
 
-    // Arch Security (INT-DEV-07): installed packages with open advisories.
-    // One download of the public tracker per check, only while enabled.
-    readonly property string securityId: "INT-DEV-07"
-    readonly property bool securityEnabled: CortetsuConfig.integrationEnabled(securityId)
-    // idle | running | ready | error
-    property string securityState: "idle"
-    property string securityError: ""
-    property var advisories: []
-
     // Arch news (INT-DEV-04): the latest announcements, marking those
-    // published after the last full upgrade. Same opt-in rules as above.
+    // published after the last full upgrade. One download per check, only
+    // while enabled. Security advisories are UpdatesAdvisories' job.
     readonly property string newsId: "INT-DEV-04"
     readonly property bool newsEnabled: CortetsuConfig.integrationEnabled(newsId)
     property string newsState: "idle"
@@ -67,30 +56,6 @@ ColumnLayout {
         root.newsError = "";
     }
 
-    function startSecurity(): void {
-        if (root.securityEnabled && !security.running) {
-            root.securityState = "running";
-            security.running = true;
-        }
-    }
-
-    function receiveSecurity(text: string): void {
-        const data = IntegrationProbe.parse(text, "advisories");
-        root.advisories = data?.advisories ?? [];
-        root.securityError = data ? data.error : qsTr("La respuesta del registro de seguridad no se pudo leer");
-        root.securityState = root.securityError === "" ? "ready" : "error";
-    }
-
-    // Turning it on answers at once instead of waiting for the next check.
-    onSecurityEnabledChanged: if (securityEnabled) {
-        startSecurity();
-    } else {
-        root.securityState = "idle";
-        security.running = false;
-        root.advisories = [];
-    }
-
-
     // startup inventory: cortetsu:settings-arch-news (on request, opt-in)
     Process {
         id: newsProbe
@@ -113,77 +78,7 @@ ColumnLayout {
         }
     }
 
-    // startup inventory: cortetsu:settings-arch-security (on request, opt-in)
-    Process {
-        id: security
-        command: ["cortetsu-arch-security"]
-        stdout: StdioCollector { id: securityOutput }
-        onExited: code => {
-            // A run stopped by disabling (or re-enabling mid-run) is not an error.
-            if (!root.securityEnabled)
-                return;
-            if (root.securityState !== "running") {
-                root.startSecurity();
-                return;
-            }
-            if (code === 0 && securityOutput.text.trim().length > 0)
-                root.receiveSecurity(securityOutput.text);
-            else {
-                root.securityError = qsTr("La consulta de seguridad terminó con el código %1").arg(code);
-                root.securityState = "error";
-            }
-        }
-    }
-
-
     spacing: CortetsuDesign.spacingSection
-
-    SettingsGroup {
-        objectName: "updates-security"
-        title: root.securityState === "ready" && root.advisories.length > 0
-            ? qsTr("Avisos de seguridad · %1").arg(root.advisories.length) : qsTr("Avisos de seguridad")
-        icon: "security"
-
-        SettingToggleRow {
-            objectName: "archSecurityToggle"
-            title: qsTr("Consultar Arch Security")
-            detail: qsTr("Al buscar actualizaciones descarga el registro público security.archlinux.org y lo compara con los paquetes instalados; no envía la lista de paquetes")
-            checked: root.securityEnabled
-            onToggled: checked => CortetsuConfig.setIntegrationEnabled(root.securityId, checked)
-        }
-
-        SettingValueRow {
-            visible: root.securityEnabled && root.securityState !== "ready"
-            title: root.securityState === "running" ? qsTr("Consultando…")
-                : root.securityState === "error" ? qsTr("No se pudo consultar") : qsTr("Sin consultar")
-            detail: root.securityState === "error" ? root.securityError : qsTr("Se consulta junto con «Buscar actualizaciones»")
-            attention: root.securityState === "error"
-        }
-
-        SettingValueRow {
-            visible: root.securityState === "ready" && root.advisories.length === 0
-            title: qsTr("Ningún paquete instalado tiene avisos abiertos")
-        }
-
-        Repeater {
-            model: root.securityState === "ready" ? root.advisories.slice(0, root.shown) : []
-            delegate: SettingValueRow {
-                required property var modelData
-                title: `${modelData.package} · ${modelData.group}`
-                detail: modelData.fixed
-                    ? qsTr("Instalada %1; corregida en %2 · %3").arg(modelData.installed).arg(modelData.fixed).arg(modelData.type)
-                    : qsTr("Instalada %1; aún sin versión corregida · %2").arg(modelData.installed).arg(modelData.type)
-                value: modelData.severity
-                attention: modelData.severity === "Critical" || modelData.severity === "High"
-            }
-        }
-
-        SettingValueRow {
-            visible: root.securityState === "ready" && root.advisories.length > root.shown
-            title: qsTr("y %1 más").arg(root.advisories.length - root.shown)
-            detail: qsTr("Lista completa en security.archlinux.org")
-        }
-    }
 
     SettingsGroup {
         objectName: "updates-news"
@@ -225,10 +120,10 @@ ColumnLayout {
                 status: modelData.unread ? "error" : ""
                 statusText: modelData.unread ? qsTr("Sin leer") : ""
                 actionLabel: qsTr("Abrir")
-                // Deliberate second check at the Qt.openUrlExternally boundary.
+                // Deliberate second check at the launcher boundary.
                 actionDisabled: !modelData.link.startsWith("https://archlinux.org/")
                 actionIcon: "open_in_new"
-                onActivated: Qt.openUrlExternally(modelData.link)
+                onActivated: CortetsuProcessLauncher.openUri(modelData.link)
             }
         }
     }

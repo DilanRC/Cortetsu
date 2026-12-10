@@ -18,7 +18,6 @@ SettingsGroup {
             {id: "INT-DEV-01", title: qsTr("GitHub"), page: "notifications", setting: qsTr("Avisar de notificaciones de GitHub")},
             {id: "INT-DEV-02", title: qsTr("Vercel"), page: "notifications", setting: qsTr("Avisar de despliegues fallidos en Vercel")},
             {id: "INT-DEV-04", title: qsTr("Noticias de Arch"), page: "updates", setting: qsTr("Consultar noticias de Arch")},
-            {id: "INT-DEV-07", title: qsTr("Arch Security"), page: "updates", setting: qsTr("Consultar Arch Security")},
             {id: "INT-PERS-01", title: qsTr("Wallhaven"), page: "background", setting: qsTr("Buscar fondos en Wallhaven")},
             {id: "INT-PERS-03", title: qsTr("Fondo según el clima"), page: "background", setting: qsTr("Fondo según el clima")},
             {id: "INT-PROD-02", title: qsTr("Google Tasks"), page: "", setting: ""}

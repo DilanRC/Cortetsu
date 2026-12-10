@@ -322,7 +322,6 @@ ColumnLayout {
     UpdatesIntegrations {
         id: integrations
         Layout.fillWidth: true
-        shown: root.shown
     }
     UpdatesAdvisories { id: advisories; Layout.fillWidth: true }
 
