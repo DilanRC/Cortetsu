@@ -568,7 +568,7 @@ Column {
             delegate: Row {
                 id: profile
                 required property string modelData
-                spacing: 2
+                spacing: CortetsuDesign.spacingUnit
                 CortetsuButton { compact: true; label: profile.modelData; disabled: root.busy || !Orbital.available; tooltipText: qsTr("Aplicar este perfil"); onClicked: Orbital.send({ op: "profile-apply", monitor: root.monitor, name: profile.modelData }) }
                 CortetsuButton {
                     compact: true

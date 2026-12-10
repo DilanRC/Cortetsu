@@ -78,7 +78,7 @@ ColumnLayout {
                 }
                 CortetsuText {
                     anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 10
+                    anchors.bottomMargin: CortetsuDesign.spacingStandard
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: parent.width - 10
                     horizontalAlignment: Text.AlignHCenter

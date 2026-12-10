@@ -186,9 +186,9 @@ Rectangle {
         anchors.fill: parent
         anchors.leftMargin: CortetsuDesign.spacingComfortable
         anchors.rightMargin: CortetsuDesign.spacingStandard
-        anchors.topMargin: 10
-        anchors.bottomMargin: 10
-        spacing: 14
+        anchors.topMargin: CortetsuDesign.spacingStandard
+        anchors.bottomMargin: CortetsuDesign.spacingStandard
+        spacing: CortetsuDesign.spacingComfortable
 
         Rectangle {
             id: previewBox
@@ -251,7 +251,7 @@ Rectangle {
                 )
 
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 7
+            spacing: CortetsuDesign.spacingCompact
 
             CortetsuText {
                 width: parent.width

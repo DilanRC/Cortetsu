@@ -58,7 +58,7 @@ Item {
     Column {
         id: column
         width: parent.width
-        spacing: 14
+        spacing: CortetsuDesign.spacingComfortable
 
         Repeater {
             model: root.apps
@@ -105,7 +105,7 @@ Item {
                 }
                 Column {
                     anchors.left: disc.right
-                    anchors.leftMargin: 14
+                    anchors.leftMargin: CortetsuDesign.spacingComfortable
                     anchors.right: parent.right
                     anchors.rightMargin: 20
                     anchors.verticalCenter: parent.verticalCenter

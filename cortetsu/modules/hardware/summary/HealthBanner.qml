@@ -114,7 +114,7 @@ Item {
                 anchors.right: retry.visible ? retry.left : parent.right
                 anchors.rightMargin: CortetsuDesign.spacingComfortable
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: CortetsuDesign.spacingUnit
 
                 CortetsuText {
                     objectName: "healthHeadline"

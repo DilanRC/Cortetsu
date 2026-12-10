@@ -22,7 +22,7 @@ ColumnLayout {
     signal backRequested()
     signal categoryRequested()
 
-    spacing: 2
+    spacing: CortetsuDesign.spacingUnit
 
     RowLayout {
         id: headerRow

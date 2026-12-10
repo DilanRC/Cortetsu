@@ -97,7 +97,7 @@ Item {
             Column {
                 anchors.centerIn: parent
                 width: parent.width - CortetsuDesign.spacingCompact * 2
-                spacing: 2
+                spacing: CortetsuDesign.spacingUnit
 
                 CortetsuText {
                     width: parent.width

@@ -82,7 +82,7 @@ Scope {
                         }
                         Column {
                             anchors.verticalCenter: parent.verticalCenter
-                            spacing: 2
+                            spacing: CortetsuDesign.spacingUnit
                             CortetsuText { text: qsTr("Sesión"); font.family: CortetsuDesign.fontInk; font.weight: Font.Light; textSize: CortetsuTypography.inkTitlePx; color: CortetsuDesign.colorWashi }
                             CortetsuText { text: qsTr("Acciones de energía y sesión"); textSize: CortetsuTypography.bodySmallPx; color: CortetsuDesign.colorOnSurfaceVariant }
                         }

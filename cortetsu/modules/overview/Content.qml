@@ -578,7 +578,7 @@ FocusScope {
                 height:
                     childrenRect.height
 
-                spacing: 10
+                spacing: CortetsuDesign.spacingStandard
 
                 Repeater {
                     model: CortetsuScreens.screens
@@ -633,9 +633,9 @@ FocusScope {
 
                         Row {
                             anchors.fill: parent
-                            anchors.margins: 9
+                            anchors.margins: CortetsuDesign.spacingCompact
 
-                            spacing: 10
+                            spacing: CortetsuDesign.spacingStandard
 
                             Row {
                                 width: 116
@@ -643,7 +643,7 @@ FocusScope {
                                 anchors.verticalCenter:
                                     parent.verticalCenter
 
-                                spacing: 7
+                                spacing: CortetsuDesign.spacingCompact
 
                                 CortetsuIcon {
                                     anchors.verticalCenter:
@@ -693,7 +693,7 @@ FocusScope {
                                 id: chips
 
                                 width:
-                                    parent.width - 126
+                                    parent.width - 116 - parent.spacing
 
                                 anchors.verticalCenter:
                                     parent.verticalCenter
@@ -730,7 +730,7 @@ FocusScope {
                                             ) /
                                             10
 
-                                        implicitHeight: 36
+                                        implicitHeight: CortetsuDesign.controlHeight
 
                                         radius:
                                             CortetsuDesign.radiusMedium

@@ -266,7 +266,7 @@ FocusScope {
             CortetsuSectionHeader { title: qsTr("Orden") }
             Flow {
                 width: parent.width
-                spacing: 6
+                spacing: CortetsuDesign.spacingCompact
                 Repeater {
                     model: root.sorts
                     delegate: CortetsuButton {
@@ -285,7 +285,7 @@ FocusScope {
             CortetsuSectionHeader { title: qsTr("Tipo") }
             Flow {
                 width: parent.width
-                spacing: 6
+                spacing: CortetsuDesign.spacingCompact
                 Repeater {
                     model: [{ key: "", label: qsTr("Todos") }, { key: "Scene", label: qsTr("Escenas") }, { key: "Video", label: qsTr("Vídeos") }]
                     delegate: CortetsuButton {
@@ -299,7 +299,7 @@ FocusScope {
             }
             Flow {
                 width: parent.width
-                spacing: 6
+                spacing: CortetsuDesign.spacingCompact
                 CortetsuButton {
                     compact: true; icon: "verified"; label: qsTr("Solo reproducibles")
                     active: root.compatibleOnly
@@ -315,7 +315,7 @@ FocusScope {
             CortetsuSectionHeader { title: qsTr("Categoría") }
             Flow {
                 width: parent.width
-                spacing: 6
+                spacing: CortetsuDesign.spacingCompact
                 Repeater {
                     model: [""].concat(root.categories)
                     delegate: CortetsuButton {
@@ -416,7 +416,7 @@ FocusScope {
                     visible: cell.installed
                     anchors.top: parent.top
                     anchors.right: parent.right
-                    anchors.margins: 10
+                    anchors.margins: CortetsuDesign.spacingStandard
                     height: 22
                     width: installedText.implicitWidth + 16
                     radius: height / 2
@@ -543,7 +543,7 @@ FocusScope {
             // Only what Steam wrote: no invented percentage, no fake cancel.
             Column {
                 width: parent.width
-                spacing: 6
+                spacing: CortetsuDesign.spacingCompact
                 visible: info.sent && !info.installed
                 CortetsuText {
                     width: parent.width

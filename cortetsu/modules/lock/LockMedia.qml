@@ -64,7 +64,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: CortetsuDesign.spacingUnit
                 CortetsuText {
                     Layout.fillWidth: true
                     text: root.player?.trackTitle || qsTr("Sin título")

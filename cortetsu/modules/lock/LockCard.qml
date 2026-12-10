@@ -283,7 +283,7 @@ Item {
                 anchors.left: lockIcon.right
                 anchors.leftMargin: CortetsuDesign.spacingStandard
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 6
+                spacing: CortetsuDesign.spacingCompact
                 visible: root.pam.buffer.length > 0 && !root.checking && !root.accepted
                 Repeater {
                     model: Math.min(root.pam.buffer.length, 12)
@@ -494,7 +494,7 @@ Item {
                         x: 12
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: CortetsuDesign.spacingStandard
-                        spacing: 6
+                        spacing: CortetsuDesign.spacingCompact
                         Repeater {
                             model: [["arrow_downward", NetworkUsage.downloadSpeed], ["arrow_upward", NetworkUsage.uploadSpeed]]
                             delegate: Rectangle {

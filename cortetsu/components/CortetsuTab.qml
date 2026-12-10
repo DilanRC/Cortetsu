@@ -73,7 +73,7 @@ Item {
         scale: root.visualScale
         id: content
         anchors.centerIn: parent
-        spacing: 6
+        spacing: CortetsuDesign.spacingCompact
 
         CortetsuIcon {
             anchors.verticalCenter: parent.verticalCenter

@@ -22,7 +22,7 @@ Item {
 
     signal clicked()
 
-    implicitHeight: 52
+    implicitHeight: CortetsuDesign.rowHeight
     activeFocusOnTab: true
     Accessible.role: Accessible.Button
     Accessible.name: title

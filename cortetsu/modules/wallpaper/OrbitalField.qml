@@ -11,7 +11,7 @@ TextField {
     selectedTextColor: CortetsuDesign.colorOnPrimary
     selectByMouse: true
     Accessible.name: placeholderText
-    implicitHeight: 36
+    implicitHeight: CortetsuDesign.controlHeight
     background: Rectangle {
         color: CortetsuDesign.colorSurface
         radius: CortetsuDesign.radiusSmall

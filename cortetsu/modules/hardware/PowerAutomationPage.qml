@@ -443,7 +443,7 @@ Item {
         property bool dimmed: false
         readonly property real choicesX: Math.round(rule.width * 0.3)
 
-        height: 52
+        height: CortetsuDesign.rowHeight
 
         CortetsuIcon {
             id: ruleIcon

@@ -111,7 +111,7 @@ Item {
         Column {
             visible: !root.compact
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: CortetsuDesign.spacingUnit
             width: Math.max(0, parent.width - x)
 
             CortetsuText {

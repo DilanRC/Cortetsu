@@ -337,7 +337,7 @@ Item {
                         anchors.right: toggle.left
                         anchors.rightMargin: CortetsuDesign.spacingStandard
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 2
+                        spacing: CortetsuDesign.spacingUnit
 
                         CortetsuText {
                             width: parent.width
@@ -469,7 +469,7 @@ Item {
 
         visible: detail.value.length > 0
         width: parent.width
-        spacing: 2
+        spacing: CortetsuDesign.spacingUnit
 
         CortetsuText {
             width: parent.width

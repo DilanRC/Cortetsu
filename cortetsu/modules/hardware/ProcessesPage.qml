@@ -588,7 +588,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             anchors.left: columnHeader.alignRight ? undefined : parent.left
             anchors.right: columnHeader.alignRight ? parent.right : undefined
-            spacing: 2
+            spacing: CortetsuDesign.spacingUnit
 
             CortetsuText {
                 anchors.verticalCenter: parent.verticalCenter

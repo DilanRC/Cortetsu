@@ -178,8 +178,8 @@ Item {
             anchors.top: parent.top
             anchors.left: parent.left
 
-            anchors.topMargin: 9
-            anchors.leftMargin: 9
+            anchors.topMargin: CortetsuDesign.spacingCompact
+            anchors.leftMargin: CortetsuDesign.spacingCompact
 
             implicitWidth: selectedLabel.implicitWidth + 18
             implicitHeight: 28
@@ -192,7 +192,7 @@ Item {
 
             Row {
                 anchors.centerIn: parent
-                spacing: 5
+                spacing: CortetsuDesign.spacingUnit
 
                 CortetsuIcon {
                     anchors.verticalCenter: parent.verticalCenter
@@ -242,8 +242,8 @@ Item {
             anchors.left: parent.left
             anchors.bottom: parent.bottom
 
-            anchors.leftMargin: 9
-            anchors.bottomMargin: 9
+            anchors.leftMargin: CortetsuDesign.spacingCompact
+            anchors.bottomMargin: CortetsuDesign.spacingCompact
 
             implicitWidth:
                 workspaceLabel.implicitWidth + 16
@@ -295,10 +295,10 @@ Item {
             anchors.top: parent.top
             anchors.right: parent.right
 
-            anchors.topMargin: 9
-            anchors.rightMargin: 9
+            anchors.topMargin: CortetsuDesign.spacingCompact
+            anchors.rightMargin: CortetsuDesign.spacingCompact
 
-            spacing: 6
+            spacing: CortetsuDesign.spacingCompact
 
             opacity:
                 pointer.containsMouse || root.selected
@@ -314,8 +314,8 @@ Item {
             }
 
             Rectangle {
-                implicitWidth: 36
-                implicitHeight: 36
+                implicitWidth: CortetsuDesign.controlHeight
+                implicitHeight: CortetsuDesign.controlHeight
                 activeFocusOnTab: true
 
                 radius: height / 2
@@ -377,8 +377,8 @@ Item {
             }
 
             Rectangle {
-                implicitWidth: 36
-                implicitHeight: 36
+                implicitWidth: CortetsuDesign.controlHeight
+                implicitHeight: CortetsuDesign.controlHeight
                 activeFocusOnTab: true
 
                 radius: height / 2
@@ -449,11 +449,11 @@ Item {
         anchors.bottom: parent.bottom
         scale: root.visualScale
 
-        anchors.leftMargin: 13
-        anchors.rightMargin: 13
-        anchors.bottomMargin: 9
+        anchors.leftMargin: CortetsuDesign.spacingStandard
+        anchors.rightMargin: CortetsuDesign.spacingStandard
+        anchors.bottomMargin: CortetsuDesign.spacingCompact
 
-        spacing: 10
+        spacing: CortetsuDesign.spacingStandard
 
         Image {
             width: 30

@@ -36,6 +36,6 @@ ColumnLayout {
         id: body
         Layout.fillWidth: true
         Layout.fillHeight: true
-        spacing: 2
+        spacing: CortetsuDesign.spacingUnit
     }
 }

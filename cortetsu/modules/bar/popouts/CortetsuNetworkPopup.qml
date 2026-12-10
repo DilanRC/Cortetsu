@@ -102,7 +102,7 @@ CortetsuPopupSurface {
 
                 Column {
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 3
+                    spacing: CortetsuDesign.spacingUnit
                     width: Math.max(0, parent.width - x)
 
                     CortetsuText {

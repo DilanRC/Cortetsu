@@ -60,7 +60,7 @@ CortetsuHero {
 
         ColumnLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: CortetsuDesign.spacingUnit
 
             CortetsuText {
                 text: qsTr("Actualizaciones del sistema")

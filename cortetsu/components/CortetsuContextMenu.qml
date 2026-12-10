@@ -43,7 +43,7 @@ Menu {
             y: CortetsuDesign.spacingStandard
             width: parent.width - x * 2
             bottomPadding: CortetsuDesign.spacingCompact
-            spacing: 2
+            spacing: CortetsuDesign.spacingUnit
             CortetsuText {
                 width: parent.width
                 text: root.heading

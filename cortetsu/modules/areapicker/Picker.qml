@@ -217,14 +217,14 @@ MouseArea {
                         required property var modelData
                         readonly property bool selected: root.state.mode === modelData.mode
                         width: chipRow.implicitWidth + 28
-                        height: 36
+                        height: CortetsuDesign.controlHeight
                         radius: height / 2
                         color: selected ? (modelData.mode === "record" ? CortetsuDesign.colorVermillion : CortetsuDesign.colorPrimary) : "transparent"
                         Behavior on color { ColorAnimation { duration: CortetsuDesign.motionStandardMs } }
                         Row {
                             id: chipRow
                             anchors.centerIn: parent
-                            spacing: 6
+                            spacing: CortetsuDesign.spacingCompact
                             CortetsuIcon {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: chip.modelData.icon

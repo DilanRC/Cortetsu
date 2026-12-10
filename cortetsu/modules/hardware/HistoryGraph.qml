@@ -309,7 +309,7 @@ Panel {
         property color colour: "transparent"
 
         visible: legend.text.length > 0
-        spacing: 6
+        spacing: CortetsuDesign.spacingCompact
 
         Rectangle {
             anchors.verticalCenter: parent.verticalCenter

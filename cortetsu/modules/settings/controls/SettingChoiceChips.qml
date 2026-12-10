@@ -71,7 +71,7 @@ ColumnLayout {
 
     Flow {
         Layout.fillWidth: true
-        spacing: 6
+        spacing: CortetsuDesign.spacingCompact
 
         Repeater {
             id: chips

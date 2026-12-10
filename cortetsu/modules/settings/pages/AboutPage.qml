@@ -76,7 +76,7 @@ SettingsPage {
                 Flow {
                     Layout.fillWidth: true
                     Layout.topMargin: CortetsuDesign.spacingCompact
-                    spacing: 6
+                    spacing: CortetsuDesign.spacingCompact
 
                     Repeater {
                         model: [

@@ -33,8 +33,8 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 18
-        spacing: 10
+        anchors.margins: CortetsuDesign.spacingComfortable
+        spacing: CortetsuDesign.spacingStandard
 
         Item {
             Layout.alignment: Qt.AlignHCenter
@@ -128,7 +128,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.bottom: parent.bottom
-        anchors.margins: 18
+        anchors.margins: CortetsuDesign.spacingComfortable
         spacing: CortetsuDesign.spacingCompact
 
         CortetsuText {

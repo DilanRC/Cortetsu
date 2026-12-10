@@ -97,7 +97,7 @@ Item {
             clip: true
             interactive: contentHeight + topMargin + bottomMargin > root.maxListHeight
             boundsBehavior: Flickable.StopAtBounds
-            spacing: 3
+            spacing: CortetsuDesign.spacingUnit
             topMargin: CortetsuDesign.spacingUnit
             bottomMargin: CortetsuDesign.spacingUnit
             model: root.page.shownDevices

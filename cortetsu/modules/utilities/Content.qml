@@ -61,7 +61,7 @@ Item {
 
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 2
+                        spacing: CortetsuDesign.spacingUnit
 
                         CortetsuText {
                             Layout.fillWidth: true
@@ -215,7 +215,7 @@ Item {
 
             Column {
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: 2
+                spacing: CortetsuDesign.spacingUnit
                 width: Math.max(0, parent.width - x)
 
                 CortetsuText {

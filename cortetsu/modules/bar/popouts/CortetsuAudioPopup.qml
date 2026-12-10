@@ -51,7 +51,7 @@ CortetsuPopupSurface {
 
                 ColumnLayout {
                     Layout.fillWidth: true
-                    spacing: 2
+                    spacing: CortetsuDesign.spacingUnit
 
                     RowLayout {
                         Layout.fillWidth: true

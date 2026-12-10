@@ -124,7 +124,7 @@ FocusScope {
                 Row {
                     id: tabContent
                     anchors.centerIn: parent
-                    spacing: 6
+                    spacing: CortetsuDesign.spacingCompact
                     Text {
                         anchors.baseline: tabLabel.baseline
                         text: tab.modelData.glyph

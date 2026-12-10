@@ -53,7 +53,7 @@ Item {
     RowLayout {
         id: row
         anchors.centerIn: parent
-        spacing: 6
+        spacing: CortetsuDesign.spacingCompact
 
         CortetsuIcon {
             visible: root.icon.length > 0 || root.busy

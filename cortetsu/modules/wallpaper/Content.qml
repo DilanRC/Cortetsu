@@ -849,7 +849,7 @@ FocusScope {
 
                     WallpaperTile {
                         anchors.fill: parent
-                        anchors.margins: 5
+                        anchors.margins: CortetsuDesign.spacingUnit
                         source: cell.modelData.path
                         selected: cell.index === root.currentIndex
                         applied: cell.modelData.path === CortetsuWallpapers.actualCurrent

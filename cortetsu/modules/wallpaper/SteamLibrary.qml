@@ -261,7 +261,7 @@ FocusScope {
         // Wallpaper Engine's split: what you have, and what you can find.
         Row {
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: CortetsuDesign.spacingUnit
             rightPadding: CortetsuDesign.spacingStandard
             CortetsuButton {
                 objectName: "libraryInstalled"
@@ -341,7 +341,7 @@ FocusScope {
             Flow {
                 id: filters
                 width: parent.width
-                spacing: 6
+                spacing: CortetsuDesign.spacingCompact
                 Repeater {
                     model: [{ key: "all", label: qsTr("Todos") }, { key: "scene", label: qsTr("Escenas") }, { key: "video", label: qsTr("Vídeos") }, { key: "web", label: qsTr("Web") }, { key: "image", label: qsTr("Imágenes") }]
                     delegate: CortetsuButton {
@@ -709,7 +709,7 @@ FocusScope {
             Flow {
                 objectName: "inspectorChips"
                 width: parent.width
-                spacing: 6
+                spacing: CortetsuDesign.spacingCompact
                 visible: !!root.selected
                 Repeater {
                     model: {

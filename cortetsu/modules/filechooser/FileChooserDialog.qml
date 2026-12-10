@@ -684,7 +684,7 @@ CortetsuPopupSurface {
                 model: root.places
                 activeFocusOnTab: false
                 currentIndex: 0
-                spacing: 2
+                spacing: CortetsuDesign.spacingUnit
                 Accessible.role: Accessible.List
                 Accessible.name: qsTr("Lugares")
                 Keys.onPressed: event => {
@@ -759,7 +759,7 @@ CortetsuPopupSurface {
                     clip: true
                     model: root.recent ? recentModel : folderModel
                     currentIndex: -1
-                    spacing: 2
+                    spacing: CortetsuDesign.spacingUnit
                     reuseItems: true
                     boundsBehavior: Flickable.StopAtBounds
                     highlightMoveDuration: 0

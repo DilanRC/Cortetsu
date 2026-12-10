@@ -284,7 +284,7 @@ Item {
                 objectName: "quickAudioDevices"
                 Layout.fillWidth: true
                 visible: root.audioExpanded
-                spacing: 2
+                spacing: CortetsuDesign.spacingUnit
 
                 CortetsuSectionHeader {
                     Layout.fillWidth: true

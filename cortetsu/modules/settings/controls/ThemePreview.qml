@@ -66,7 +66,7 @@ Item {
 
     ColumnLayout {
         anchors.fill: sheet
-        anchors.margins: 14
+        anchors.margins: CortetsuDesign.spacingComfortable
         spacing: CortetsuDesign.spacingCompact
 
         Text {
@@ -123,7 +123,7 @@ Item {
         }
 
         RowLayout {
-            spacing: 6
+            spacing: CortetsuDesign.spacingCompact
 
             Repeater {
                 model: [true, false]

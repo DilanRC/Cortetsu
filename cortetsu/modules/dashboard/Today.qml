@@ -90,7 +90,7 @@ Item {
         ColumnLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: 2
+            spacing: CortetsuDesign.spacingUnit
 
             Repeater {
                 model: root.todayEvents.slice(0, 2)

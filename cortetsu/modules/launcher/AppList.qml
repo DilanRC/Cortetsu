@@ -483,7 +483,7 @@ GridView {
                 visible: app.favourite
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.topMargin: 10
+                anchors.topMargin: CortetsuDesign.spacingStandard
                 anchors.rightMargin: CortetsuDesign.spacingStandard
                 text: "keep"
                 iconSize: CortetsuTypography.labelMediumPx
@@ -576,7 +576,7 @@ GridView {
                 id: actionIcon
 
                 anchors.left: parent.left
-                anchors.leftMargin: 18
+                anchors.leftMargin: CortetsuDesign.spacingComfortable
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: action.modelData?.icon ?? "help_outline"
@@ -590,7 +590,7 @@ GridView {
             Column {
                 anchors.left: actionIcon.right
                 anchors.right: parent.right
-                anchors.leftMargin: 13
+                anchors.leftMargin: CortetsuDesign.spacingStandard
                 anchors.rightMargin: CortetsuDesign.spacingStandard
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
@@ -668,8 +668,8 @@ GridView {
             Column {
                 anchors.left: calcIcon.right
                 anchors.right: openCalc.left
-                anchors.leftMargin: 15
-                anchors.rightMargin: 15
+                anchors.leftMargin: CortetsuDesign.spacingComfortable
+                anchors.rightMargin: CortetsuDesign.spacingComfortable
                 anchors.verticalCenter: parent.verticalCenter
 
                 CortetsuText {
@@ -702,7 +702,7 @@ GridView {
                 id: openCalc
 
                 anchors.right: parent.right
-                anchors.rightMargin: 17
+                anchors.rightMargin: CortetsuDesign.spacingComfortable
                 anchors.verticalCenter: parent.verticalCenter
 
                 visible: calc.math.length > 0
@@ -794,9 +794,9 @@ GridView {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                anchors.leftMargin: 7
-                anchors.rightMargin: 7
-                anchors.bottomMargin: 9
+                anchors.leftMargin: CortetsuDesign.spacingCompact
+                anchors.rightMargin: CortetsuDesign.spacingCompact
+                anchors.bottomMargin: CortetsuDesign.spacingCompact
 
                 text: emoji.modelData?.name ?? ""
                 color: CortetsuDesign.colorOutline
@@ -869,8 +869,8 @@ GridView {
                 anchors.top: parent.top
                 anchors.leftMargin: CortetsuDesign.spacingComfortable
                 anchors.rightMargin: CortetsuDesign.spacingComfortable
-                anchors.topMargin: 17
-                spacing: 6
+                anchors.topMargin: CortetsuDesign.spacingComfortable
+                spacing: CortetsuDesign.spacingCompact
 
                 Repeater {
                     model: scheme.previewSwatches
@@ -893,9 +893,9 @@ GridView {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: swatches.bottom
-                anchors.topMargin: 13
-                anchors.leftMargin: 14
-                anchors.rightMargin: 14
+                anchors.topMargin: CortetsuDesign.spacingStandard
+                anchors.leftMargin: CortetsuDesign.spacingComfortable
+                anchors.rightMargin: CortetsuDesign.spacingComfortable
 
                 text: scheme.modelData?.name ?? ""
                     font.pixelSize: CortetsuTypography.bodyPx
@@ -923,8 +923,8 @@ GridView {
                 visible: scheme.current
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.topMargin: 9
-                anchors.rightMargin: 10
+                anchors.topMargin: CortetsuDesign.spacingCompact
+                anchors.rightMargin: CortetsuDesign.spacingStandard
                 text: "check_circle"
                 color: CortetsuDesign.colorPrimary
                 iconSize: CortetsuTypography.iconSmallPx
@@ -971,7 +971,7 @@ GridView {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.top
-                anchors.topMargin: 11
+                anchors.topMargin: CortetsuDesign.spacingStandard
 
                 text: variant.modelData?.icon ?? ""
                 iconSize: CortetsuTypography.iconLargePx
@@ -981,7 +981,7 @@ GridView {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: variantIcon.bottom
-                anchors.topMargin: 5
+                anchors.topMargin: CortetsuDesign.spacingUnit
                 anchors.leftMargin: CortetsuDesign.spacingCompact
                 anchors.rightMargin: CortetsuDesign.spacingCompact
 
@@ -995,9 +995,9 @@ GridView {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: 7
-                anchors.leftMargin: 9
-                anchors.rightMargin: 9
+                anchors.bottomMargin: CortetsuDesign.spacingCompact
+                anchors.leftMargin: CortetsuDesign.spacingCompact
+                anchors.rightMargin: CortetsuDesign.spacingCompact
 
                 text: variant.modelData?.description ?? ""
                 color: CortetsuDesign.colorOutline
@@ -1013,7 +1013,7 @@ GridView {
 
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.topMargin: 7
+                anchors.topMargin: CortetsuDesign.spacingCompact
                 anchors.rightMargin: CortetsuDesign.spacingCompact
 
                 text: "check"

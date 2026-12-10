@@ -56,7 +56,7 @@ Item {
         anchors.rightMargin: CortetsuDesign.spacingStandard
         anchors.topMargin: CortetsuDesign.spacingCompact
         anchors.bottomMargin: CortetsuDesign.spacingCompact
-        spacing: 2
+        spacing: CortetsuDesign.spacingUnit
 
         RowLayout {
             Layout.fillWidth: true

@@ -396,15 +396,15 @@ FocusScope {
 
         Column {
             anchors.fill: parent
-            anchors.margins: 22
-            spacing: 13
+            anchors.margins: CortetsuDesign.spacingSpacious
+            spacing: CortetsuDesign.spacingStandard
 
             Row {
                 id: header
 
                 width: parent.width
                 height: 62
-                spacing: 14
+                spacing: CortetsuDesign.spacingComfortable
 
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
@@ -530,7 +530,7 @@ FocusScope {
                     id: searchInput
 
                     anchors.left: searchIcon.right
-                    anchors.leftMargin: 11
+                    anchors.leftMargin: CortetsuDesign.spacingStandard
                     anchors.right: searchShortcut.left
                     anchors.rightMargin: CortetsuDesign.spacingStandard
                     anchors.verticalCenter: parent.verticalCenter
@@ -623,7 +623,7 @@ FocusScope {
 
                 model: root.filteredEntries
                 clip: true
-                spacing: 10
+                spacing: CortetsuDesign.spacingStandard
                 boundsBehavior: Flickable.StopAtBounds
                 currentIndex: root.selectedIndex
 
@@ -670,7 +670,7 @@ FocusScope {
 
                 width: parent.width
                 height: 36
-                spacing: 14
+                spacing: CortetsuDesign.spacingComfortable
 
                 CortetsuText {
                     anchors.verticalCenter: parent.verticalCenter
@@ -695,7 +695,7 @@ FocusScope {
                         required property var modelData
 
                         anchors.verticalCenter: parent.verticalCenter
-                        spacing: 7
+                        spacing: CortetsuDesign.spacingCompact
 
                         Rectangle {
                             width: keyLabel.implicitWidth + 16

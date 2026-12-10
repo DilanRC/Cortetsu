@@ -11,7 +11,7 @@ MenuItem {
     property string iconName: ""
     property bool danger: false
 
-    implicitHeight: 36
+    implicitHeight: CortetsuDesign.controlHeight
     // The pointer marks the row it is over, as the keys do.
     hoverEnabled: true
     readonly property bool lit: enabled && (hovered || highlighted)

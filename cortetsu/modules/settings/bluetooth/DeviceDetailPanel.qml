@@ -83,7 +83,7 @@ Item {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: CortetsuDesign.spacingUnit
 
                 CortetsuText {
                     objectName: "bluetoothDeviceName"

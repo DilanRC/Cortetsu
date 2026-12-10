@@ -122,7 +122,7 @@ Item {
         Column {
             id: heroInfo
             anchors.left: parent.left
-            anchors.leftMargin: 14
+            anchors.leftMargin: CortetsuDesign.spacingComfortable
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, root.width - 2 * CortetsuDesign.spacingComfortable - 28)
             spacing: CortetsuDesign.spacingUnit

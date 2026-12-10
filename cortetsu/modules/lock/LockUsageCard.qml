@@ -62,7 +62,7 @@ Item {
     Row {
         x: 14
         y: 12
-        spacing: 6
+        spacing: CortetsuDesign.spacingCompact
         Rectangle {
             width: 24
             height: 24

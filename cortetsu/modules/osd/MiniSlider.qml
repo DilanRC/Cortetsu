@@ -75,7 +75,7 @@ Item {
         RowLayout {
             anchors.fill: parent
             anchors.leftMargin: CortetsuDesign.spacingStandard
-            anchors.rightMargin: 22
+            anchors.rightMargin: CortetsuDesign.spacingSpacious
             spacing: CortetsuDesign.spacingStandard
 
             // The icon in a disc of its own tone: the kind reads before the

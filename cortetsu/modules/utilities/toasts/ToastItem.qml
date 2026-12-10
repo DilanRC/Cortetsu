@@ -57,7 +57,7 @@ CortetsuSurface {
         Column {
             width: Math.max(0, parent.width - 36 - parent.spacing)
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 2
+            spacing: CortetsuDesign.spacingUnit
 
             CortetsuText {
                 width: parent.width

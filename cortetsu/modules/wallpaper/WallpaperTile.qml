@@ -68,7 +68,7 @@ Item {
         visible: root.applied
         anchors.right: parent.right
         anchors.top: parent.top
-        anchors.margins: 6
+        anchors.margins: CortetsuDesign.spacingCompact
         width: 18
         height: 18
         radius: height / 2

@@ -56,7 +56,7 @@ Item {
         anchors.verticalCenter: root.compact ? parent.verticalCenter : undefined
         anchors.rightMargin: root.padding - 4
         anchors.topMargin: root.padding - 2
-        spacing: 2
+        spacing: CortetsuDesign.spacingUnit
 
         CortetsuText {
             anchors.verticalCenter: parent.verticalCenter

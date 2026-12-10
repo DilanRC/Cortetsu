@@ -305,7 +305,7 @@ Item {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: 6
+            anchors.bottomMargin: CortetsuDesign.spacingCompact
             // The track ends at the critical limit, so the fill shows how much
             // margin is left.
             value: Format.known(thermal.celsius) ? Math.min(1, Number(thermal.celsius) / thermal.limits[1]) : -1

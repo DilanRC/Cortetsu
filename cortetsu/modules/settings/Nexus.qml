@@ -186,7 +186,7 @@ Item {
             Column {
                 id: column
                 width: list.width
-                spacing: 2
+                spacing: CortetsuDesign.spacingUnit
 
                 Repeater {
                     id: rows
@@ -201,7 +201,7 @@ Item {
 
                         width: column.width
                         visible: !root.searching
-                        spacing: 2
+                        spacing: CortetsuDesign.spacingUnit
 
                         Rectangle {
                             visible: root.groupStarts.includes(entry.category.id)
