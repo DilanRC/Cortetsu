@@ -335,7 +335,7 @@ GridView {
             text: qsTr("Abrir carpeta del acceso directo")
             iconName: "folder_open"
             enabled: !!appMenu.path
-            onTriggered: Quickshell.execDetached(["xdg-open", appMenu.path.slice(0, appMenu.path.lastIndexOf("/"))])
+            onTriggered: CortetsuProcessLauncher.openUri(appMenu.path.slice(0, appMenu.path.lastIndexOf("/")))
         }
         Components.CortetsuMenuItem {
             text: qsTr("Copiar identificador")
@@ -406,7 +406,7 @@ GridView {
             if (backend === "shortcut") {
                 Quickshell.execDetached(["gio", "trash", "--", packageId]);
             } else if (backend === "steam") {
-                Quickshell.execDetached(["xdg-open", `steam://uninstall/${packageId}`]);
+                CortetsuProcessLauncher.openUri(`steam://uninstall/${packageId}`);
             } else {
                 const command = backend === "pacman"
                     ? ["sudo", "pacman", "-R", "--", packageId]

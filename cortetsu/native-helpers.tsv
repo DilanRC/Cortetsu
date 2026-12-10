@@ -20,6 +20,7 @@ cortetsu-pomodoro	cortetsu-desktop-runtime	cortetsu-pomodoro
 cortetsu-emoji	cortetsu-desktop-runtime	cortetsu-emoji
 cortetsu-startup	cortetsu-desktop-runtime	cortetsu-startup
 cortetsu-area-capture	cortetsu-desktop-runtime	cortetsu-area-capture
+cortetsu-thp-exec	cortetsu-desktop-runtime	cortetsu-thp-exec
 cortetsu-record	cortetsu-desktop-runtime	cortetsu-record
 cortetsu-share-picker	cortetsu-desktop-runtime	cortetsu-share-picker
 cortetsu-scheme	cortetsu-desktop-runtime	cortetsu-scheme

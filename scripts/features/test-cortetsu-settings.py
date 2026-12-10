@@ -90,10 +90,28 @@ assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n
 # UpdatesIntegrations adds the opt-in read-only Arch Security and Arch news
 # helpers, started by the same «Buscar» only while enabled (INT-DEV-07/04).
 with_process = sorted(path.name for path, text in sources.items() if re.search(r"\bProcess \{", text))
-assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesIntegrations.qml", "UpdatesSection.qml"], with_process
+assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesAdvisories.qml",
+                        "UpdatesHistory.qml", "UpdatesIntegrations.qml", "UpdatesSection.qml"], with_process
+# History reads a local log; advisories read the helper's six-hour cache.
+# Both open with the page and only read: neither runs pacman nor a terminal.
+for name in ("UpdatesHistory.qml", "UpdatesAdvisories.qml"):
+    text = sources[SETTINGS / f"sections/{name}"]
+    assert '"cortetsu-system-update"' in text and "launchPersistent" not in text and "sudo" not in text, name
+assert '"advisories", ...(refresh ? ["--refresh"] : [])' in sources[SETTINGS / "sections/UpdatesAdvisories.qml"]
 updates = (SHELL / "modules/settings/sections/UpdatesSection.qml").read_text(encoding="utf-8")
-assert 'command: ["cortetsu-system-updates"]' in updates and "running: true" not in updates
+assert 'command: ["cortetsu-system-updates", "--skip-repo"]' in updates
+assert 'command: ["cortetsu-system-update", "plan"]' in updates and "running: true" not in updates
 assert "CortetsuProcessLauncher.launchPersistent" in updates and '"yay -Syu"' in updates
+# The polkit policy may be installed after the shell started; a FileView on a
+# missing file never fires again, so opening or re-checking the page re-reads it.
+upgrade = (SHELL / "services/SystemUpgrade.qml").read_text(encoding="utf-8")
+assert re.search(r"function refresh\(\): void \{\s*policyFile\.reload\(\);", upgrade)
+assert "Component.onCompleted: SystemUpgrade.refresh()" in updates
+# The summary head is always there, also before the first check (no hidden UI).
+hero = (SHELL / "modules/settings/sections/UpdatesHero.qml").read_text(encoding="utf-8")
+assert "UpdatesHero {" in updates and updates.index("UpdatesHero {") < updates.index('objectName: "checkUpdates"')
+assert "visible:" not in hero.split("RowLayout")[0], "the head never hides itself"
+assert re.search(r"function check\(\): void \{[^}]*SystemUpgrade\.refresh\(\);", updates)
 helper = (SHELL / "bin/cortetsu-system-updates").read_text(encoding="utf-8")
 assert "checkupdates" in helper and "yay -Qua" in helper and "sudo" not in helper and "-Syu" not in helper
 diagnostics = (SHELL / "modules/settings/sections/DiagnosticsSection.qml").read_text(encoding="utf-8")

@@ -289,7 +289,7 @@ FocusScope {
     }
 
     function openFolder(): void {
-        Quickshell.execDetached(["xdg-open", CortetsuWallpapers.wallsdir]);
+        CortetsuProcessLauncher.openUri(CortetsuWallpapers.wallsdir);
         cancel();
     }
 

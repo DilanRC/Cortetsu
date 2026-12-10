@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Añade o actualiza las columnas `estado_f0` y `estado_f3` de la matriz r1.
+"""Añade o actualiza las columnas `estado_f0`, `estado_f3` y `veredicto_4_0` de la matriz r1.
 
 Idempotente: vuelve a calcular ambas columnas desde las tablas de este archivo
-y conserva intactas las 26 columnas de r1. Ejecutar desde la raíz del repo.
+y conserva intactas las 26 columnas de r1. Con --check no escribe: falla si
+la matriz no coincide con lo regenerado o si un owner citado no existe.
 """
 import csv, sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
+from triage_reglas import OWNERS, classify  # noqa: E402
+
+REPO = Path(__file__).resolve().parents[3]
 
 MATRIX = Path(__file__).with_name('Cortetsu-4.0-matriz-Noctalia-r1.csv')
 
@@ -87,6 +93,21 @@ OWNED = {
  'EXH0042-world-radio-02': 'SIN_BRECHA: DashMediaPlayer usa Players (MPRIS)',
  'EXH0042-sonolith-01': 'SIN_BRECHA: DashMediaPlayer usa Players (MPRIS)',
  'EXH0040-network-toolkit-01': 'SIN_BRECHA: Connectivity.qml es el owner de NetworkManager',
+ 'EXH0040-processes-01': 'SIN_BRECHA: ProcessesPage congela la lista (togglePause) y el detalle tiene su propio intervalo (detailIntervalMs)',
+ 'HOT-03': 'NUEVA_FUNCION: Cortetsu no crea hotspots (decisión de producto). El principio ya rige en Wi-Fi: la contraseña va por stdin a cortetsu-connectivity-secret, nunca en argv (ConnectivityNmAdapter save-secret)',
+ 'HOT-04': 'NUEVA_FUNCION: sin hotspot. El principio ya rige: ConnectivityWifi da por conectada la red solo tras observar el estado de NetworkManager (operation id)',
+ 'EXH0042-network-control-01': 'NUEVA_FUNCION: Cortetsu no edita IP estática/DHCP; crear la transacción con ventana de confirmación es decisión de producto',
+ 'EXH34-dns-switcher-02': 'NUEVA_FUNCION: sin cambio de DNS por perfil; decisión de producto',
+ 'EXH38-vpn-manager-02': 'NUEVA_FUNCION: Cortetsu solo conmuta proveedores VPN ya configurados (CortetsuConfig.vpn); automatizar por red es decisión de producto',
+ 'EXH38-vpn-manager-03': 'NUEVA_FUNCION: sin importación ni edición de perfiles VPN; decisión de producto',
+ 'EXH0040-openvpn3-01': 'NUEVA_FUNCION: sin adaptador OpenVPN 3 (no instalado en el equipo)',
+ 'EXH0040-openvpn3-02': 'NUEVA_FUNCION: depende de EXH0040-openvpn3-01',
+ 'EXH0040-openvpn3-03': 'NUEVA_FUNCION: depende de EXH0040-openvpn3-01',
+ 'EXH0042-logonbox-01': 'NO_APLICA: LogonBox VPN no está instalado',
+ 'EXH0042-logonbox-02': 'NO_APLICA: LogonBox VPN no está instalado',
+ 'EXH0042-logonbox-03': 'NO_APLICA: LogonBox VPN no está instalado',
+ 'CAF-01': 'NUEVA_FUNCION: mantener la sesión con la tapa cerrada no existe; el inhibidor de sueño (LID-02) solo retrasa para bloquear. Riesgo térmico en portátil cerrado: decisión de Dilan',
+ 'FACE-01': 'SIN_BRECHA: IdleMonitors y el lock son owners distintos y el sueño espera la confirmación del lock; sin cámara en el alcance',
  'DND-01': 'BRECHA: no había evento de compartir pantalla en el coordinador (cerrada en F3 lote 4)',
  'MIC-03': 'BRECHA: setAudioSource asignaba preferredDefaultAudioSource sin readback (cerrada en F3 lote 4)',
 }
@@ -104,6 +125,13 @@ F3 = {
  'SPWS-03': 'INTEGRADO lotes 2 y 4: refresco tras la pérdida y freshness por monitor por eventos de foco, alta y movimiento de workspace, y por resnapshot, que poda monitores retirados (monitor_event_age_ms en inspect; HyprEventPolicy.monitorOf)',
  'DND-01': 'INTEGRADO lote4: el observador acepta screencast>>ESTADO (solo el bit); cuenta de compartires que se olvida al perder el stream; regla consentida screencast-dnd-on y fullscreen-dnd-off no apaga DND mientras se comparte; TestDefaultDndFollowsScreenSharing',
  'MIC-03': 'INTEGRADO lote4: el cambio de salida o entrada se confirma leyendo el predeterminado de PipeWire; si no se confirma en 3 s, un aviso lo dice (AudioPolicy.switchConfirmed)',
+ 'EXH0040-processes-02': 'INTEGRADO lote5: --signal PID:START:SEÑAL del probe relee start_ticks en /proc justo antes de kill(2) y responde sent/denied/gone/replaced; SIGKILL sigue con confirmación armada; signal_tests y tst_ProcessSignal',
+ 'EXH32-procmon-02': 'INTEGRADO lote5: --signal PID:START:SEÑAL del probe relee start_ticks en /proc justo antes de kill(2) y responde sent/denied/gone/replaced; SIGKILL sigue con confirmación armada; signal_tests y tst_ProcessSignal',
+ 'CONT-process-monitor-02': 'INTEGRADO lote5: --signal PID:START:SEÑAL del probe relee start_ticks en /proc justo antes de kill(2) y responde sent/denied/gone/replaced; SIGKILL sigue con confirmación armada; signal_tests y tst_ProcessSignal',
+ 'EXH0043-lyrics-carousel-06': 'INTEGRADO lote6: caché de letras acotada (12) en LyricsCache.js; un fallo de búsqueda se reintenta tras 5 min en vez de quedar como «sin letra»; una canción que llega con otra búsqueda en curso se busca al terminar; tst_LyricsCache',
+ 'OCR-02': 'SIN_BRECHA: utilities.rs solo notifica tras confirmar wl-copy; un fallo de copia no se anuncia como copiado',
+ 'EXH0043-umbriel-settings-02': 'SIN_BRECHA: DisplayArrangement.qml dibuja las salidas a escala y permite arrastrarlas antes de aplicar',
+ 'EXH38-umbriel-monitor-control-03': 'SIN_BRECHA: DisplayTransaction aplica con vista previa, temporizador de confirmación y reversión automática'
 }
 
 def short(row_id):
@@ -111,7 +139,11 @@ def short(row_id):
 
 def main():
     rows = list(csv.DictReader(MATRIX.open(newline='', encoding='utf-8')))
-    fields = [f for f in rows[0].keys() if f not in ('estado_f0', 'estado_f3')] + ['estado_f0', 'estado_f3']
+    extra = ('estado_f0', 'estado_f3', 'veredicto_4_0')
+    fields = [f for f in rows[0].keys() if f not in extra] + list(extra)
+    missing = [o for _, o in OWNERS if not (REPO / o).exists()]
+    if missing:
+        sys.exit(f'Owners inexistentes: {missing}')
     for r in rows:
         sid = short(r['id'])
         f0 = F0.get(sid) or OWNED.get(sid)
@@ -134,12 +166,20 @@ def main():
                 f0 = 'PENDIENTE: fuera de la relectura F0'
         r['estado_f0'] = f0
         r['estado_f3'] = F3.get(sid, '')
+        pending = f0.startswith(('NUEVA_CAPACIDAD', 'OPCIONAL_F5'))
+        r['veredicto_4_0'] = classify(r) if pending else ''
     unknown = (set(F0) | set(OWNED) | set(F3)) - {short(r['id']) for r in rows}
     if unknown:
         sys.exit(f'IDs desconocidos: {sorted(unknown)}')
-    with MATRIX.open('w', newline='', encoding='utf-8') as out:
-        w = csv.DictWriter(out, fieldnames=fields, lineterminator='\n')
-        w.writeheader(); w.writerows(rows)
+    import io
+    buf = io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=fields, lineterminator='\n')
+    w.writeheader(); w.writerows(rows)
+    if '--check' in sys.argv:
+        if MATRIX.read_text(encoding='utf-8') != buf.getvalue():
+            sys.exit('La matriz no está al día: ejecuta estado-fases.py')
+        return
+    MATRIX.write_text(buf.getvalue(), encoding='utf-8')
 
 if __name__ == '__main__':
     main()

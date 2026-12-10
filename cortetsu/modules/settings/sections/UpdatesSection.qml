@@ -8,11 +8,14 @@ import "../../../services"
 import "../../../theme"
 import "../.."
 import "../controls"
+import "../../../components"
+import "../../../services/SystemUpgradeModel.js" as UpgradeModel
 
-// System updates: what pacman and the AUR have pending, read without root
-// (cortetsu-system-updates), and one button that updates everything in a
-// terminal, where yay or pacman show the transaction and ask for the
-// password themselves. Cortetsu never sees or stores that password.
+// System updates. `cortetsu-system-update` (libalpm) lists the official
+// repositories without root and, once scripts/install-system-updater.sh is
+// installed, upgrades them here through polkit and a system unit
+// (SystemUpgrade). AUR and Flatpak update in a terminal, as the user.
+// Advisories and history follow. Cortetsu never sees or stores a password.
 ColumnLayout {
     id: root
 
@@ -29,18 +32,52 @@ ColumnLayout {
     property bool hasFlatpak: false
     property date checkedAt: new Date()
     readonly property int total: repo.length + aur.length + flatpak.length
+    readonly property real repoDownload: UpgradeModel.total(repo)
+    property int pending: 0
     // A source that failed is not "up to date" (SYSUP-03).
     readonly property bool partial: repoError !== "" || aurError !== "" || flatpakError !== ""
     // The list under each group stays short; the terminal shows all of it.
     readonly property int shown: 8
 
+    Component.onCompleted: SystemUpgrade.refresh()
+
     function check(): void {
-        if (probe.running)
+        if (probe.running || plan.running)
             return;
+        SystemUpgrade.refresh();
         root.checkState = "running";
         root.checkError = "";
+        root.pending = 2;
         probe.running = true;
         integrations.refresh();
+        plan.running = true;
+    }
+
+    function finishOne(): void {
+        root.pending = Math.max(0, root.pending - 1);
+        if (root.pending === 0 && root.checkState === "running") {
+            root.checkedAt = new Date();
+            root.checkState = "ready";
+        }
+    }
+
+    function fail(message: string): void {
+        root.checkError = message;
+        root.checkState = "error";
+        root.pending = Math.max(0, root.pending - 1);
+    }
+
+    function receivePlan(text: string): void {
+        try {
+            const data = JSON.parse(text);
+            if (!Array.isArray(data?.packages) || typeof data.error !== "string")
+                throw new Error("invalid");
+            root.repo = data.packages.filter(p => typeof p?.name === "string");
+            root.repoError = data.error;
+            root.finishOne();
+        } catch (failure) {
+            root.fail(qsTr("La respuesta de la comprobación no se pudo leer"));
+        }
     }
 
     function receive(text: string): void {
@@ -50,19 +87,15 @@ ColumnLayout {
             if (!Array.isArray(data?.repo) || !Array.isArray(data?.aur)
                     || (data.flatpak !== undefined && !Array.isArray(data.flatpak)))
                 throw new Error("invalid");
-            root.repo = data.repo;
             root.aur = data.aur;
             root.flatpak = data.flatpak ?? [];
             root.flatpakError = data.flatpakError ?? "";
             root.hasFlatpak = data.hasFlatpak === true;
-            root.repoError = data.repoError ?? "";
             root.aurError = data.aurError ?? "";
             root.hasYay = data.hasYay !== false;
-            root.checkedAt = new Date();
-            root.checkState = "ready";
+            root.finishOne();
         } catch (failure) {
-            root.checkError = qsTr("La respuesta de la comprobación no se pudo leer");
-            root.checkState = "error";
+            root.fail(qsTr("La respuesta de la comprobación no se pudo leer"));
         }
     }
 
@@ -83,19 +116,53 @@ ColumnLayout {
     // startup inventory: cortetsu:settings-updates (on request only)
     Process {
         id: probe
-        command: ["cortetsu-system-updates"]
+        command: ["cortetsu-system-updates", "--skip-repo"]
         stdout: StdioCollector { id: probeOutput }
         onExited: code => {
             if (code === 0 && probeOutput.text.trim().length > 0)
                 root.receive(probeOutput.text);
-            else {
-                root.checkError = qsTr("La comprobación terminó con el código %1").arg(code);
-                root.checkState = "error";
-            }
+            else
+                root.fail(qsTr("La comprobación terminó con el código %1").arg(code));
+        }
+    }
+
+    // startup inventory: cortetsu:settings-updates-plan (on request only)
+    Process {
+        id: plan
+        command: ["cortetsu-system-update", "plan"]
+        stdout: StdioCollector { id: planOutput }
+        onExited: code => {
+            if (code === 0 && planOutput.text.trim().length > 0)
+                root.receivePlan(planOutput.text);
+            else
+                root.fail(qsTr("La comprobación terminó con el código %1").arg(code));
+        }
+    }
+
+    // The upgrade finished: what is pending changed.
+    Connections {
+        target: SystemUpgrade
+        function onStatusChanged(): void {
+            if (SystemUpgrade.status?.state !== "done")
+                return;
+            history.load();
+            advisories.load(false);
+            if (root.checkState === "ready")
+                root.check();
         }
     }
 
     spacing: CortetsuDesign.spacingSection
+
+    UpdatesHero {
+        Layout.fillWidth: true
+        checkState: root.checkState
+        partial: root.partial
+        pending: root.total
+        download: root.repoDownload
+        checkedAt: root.checkedAt
+        run: SystemUpgrade.status
+    }
 
     SettingsGroup {
         title: qsTr("Actualizar el sistema")
@@ -136,11 +203,21 @@ ColumnLayout {
         SettingActionRow {
             objectName: "updateRepo"
             title: qsTr("Solo repositorios oficiales")
-            detail: qsTr("sudo pacman -Syu en una terminal, sin tocar AUR")
-            actionLabel: qsTr("Actualizar")
+            detail: SystemUpgrade.installed
+                ? (SystemUpgrade.running ? qsTr("Actualización en curso; sigue aunque cierres Ajustes")
+                    : SystemUpgrade.startState === "locked" ? qsTr("pacman está ocupado (base de datos bloqueada); inténtalo cuando termine")
+                    : SystemUpgrade.startState === "stale-lock" ? qsTr("La base de datos de pacman está bloqueada y ningún gestor conocido la usa; quizá se interrumpió una actualización. Comprueba que no haya pacman en marcha (pgrep -a pacman) antes de borrar /var/lib/pacman/db.lck")
+                    : SystemUpgrade.startState === "denied" ? qsTr("Autorización rechazada; no se cambió nada")
+                    : SystemUpgrade.startState === "failed" ? qsTr("No se pudo iniciar la actualización")
+                    : qsTr("Actualización completa (pacman -Syu) aquí mismo, con progreso; nunca parcial"))
+                : qsTr("sudo pacman -Syu en una terminal. Para hacerlo aquí: sudo scripts/install-system-updater.sh")
+            status: SystemUpgrade.running || SystemUpgrade.startState === "starting" ? "busy"
+                : ["locked", "stale-lock", "denied", "failed"].includes(SystemUpgrade.startState) ? "error" : ""
+            actionLabel: SystemUpgrade.running ? qsTr("En curso") : qsTr("Actualizar")
             actionIcon: "inventory_2"
-            actionDisabled: root.checkState === "running"
-            onActivated: root.runInTerminal("sudo pacman -Syu", qsTr("Actualizar pacman"))
+            actionDisabled: root.checkState === "running" || SystemUpgrade.running || SystemUpgrade.startState === "starting"
+            onActivated: SystemUpgrade.installed ? SystemUpgrade.start()
+                : root.runInTerminal("sudo pacman -Syu", qsTr("Actualizar pacman"))
         }
 
         SettingActionRow {
@@ -155,9 +232,56 @@ ColumnLayout {
         }
     }
 
+    // Progress of the native upgrade, also after reopening Ajustes.
+    UpdatesProgress { Layout.fillWidth: true }
+
+    // Official repositories as a table: name, installed, new, download size.
+    // A ListView, so 300 pending packages cost only the visible rows.
+    SettingsGroup {
+        id: repoTable
+        objectName: "updates-repo"
+        visible: root.checkState === "ready" && (root.repo.length > 0 || root.repoError !== "")
+        title: root.repo.length > 0
+            ? qsTr("Repositorios oficiales · %1 paquetes · %2").arg(root.repo.length).arg(UpgradeModel.size(root.repoDownload))
+            : qsTr("Repositorios oficiales")
+        icon: "inventory_2"
+
+        SettingValueRow {
+            visible: root.repoError !== ""
+            title: qsTr("No se pudo consultar")
+            detail: root.repoError
+            value: qsTr("Error")
+            attention: true
+        }
+
+        ListView {
+            id: repoPackages
+            objectName: "repoPackages"
+            visible: root.repo.length > 0
+            Layout.fillWidth: true
+            Layout.margins: CortetsuDesign.spacingCompact
+            implicitHeight: Math.min(contentHeight, 320)
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+            model: root.repo
+            header: UpdatesCells {
+                header: true
+                width: repoPackages.width
+                texts: [qsTr("Paquete"), qsTr("Instalada"), qsTr("Nueva"), qsTr("Tamaño")]
+                bottomPadding: CortetsuDesign.spacingCompact
+            }
+            delegate: UpdatesCells {
+                required property var modelData
+                width: repoPackages.width
+                texts: [modelData.name, modelData.from || "—", modelData.to, UpgradeModel.size(modelData.size)]
+                topPadding: 2
+                bottomPadding: 2
+            }
+        }
+    }
+
     Repeater {
         model: root.checkState === "ready" ? [
-            { key: "repo", title: qsTr("Repositorios oficiales"), icon: "inventory_2", items: root.repo, error: root.repoError },
             { key: "aur", title: qsTr("AUR"), icon: "deployed_code", items: root.aur, error: root.aurError },
             { key: "flatpak", title: qsTr("Flatpak"), icon: "apps", items: root.flatpak, error: root.flatpakError }
         ].filter(group => group.items.length > 0 || group.error !== "") : []
@@ -200,4 +324,7 @@ ColumnLayout {
         Layout.fillWidth: true
         shown: root.shown
     }
+    UpdatesAdvisories { id: advisories; Layout.fillWidth: true }
+
+    UpdatesHistory { id: history; Layout.fillWidth: true }
 }

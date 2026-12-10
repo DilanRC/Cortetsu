@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- One action: start a full upgrade of the official repositories through
+     the root-owned helper. argv1 is pinned to "start", so this action can
+     never run the helper's other modes or name a package. -->
+<policyconfig>
+  <vendor>Cortetsu</vendor>
+  <action id="org.cortetsu.system-update.start">
+    <description>Update the system packages</description>
+    <description xml:lang="es">Actualizar los paquetes del sistema</description>
+    <message>Authentication is required to update the system packages</message>
+    <message xml:lang="es">Se necesita autorización para actualizar los paquetes del sistema</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/cortetsu/cortetsu-system-update</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">start</annotate>
+  </action>
+</policyconfig>

@@ -780,6 +780,50 @@ fn mangohud_log(path: &Path) -> Result<Value> {
     )
 }
 
+// EXH0040-processes-02: signal one process named by PID and start time. The start time
+// is read again from the real /proc right before kill(2), so a PID reused
+// since the view's last reading (seconds old) is refused, not signalled.
+// ponytail: a window of microseconds remains between the read and kill(2);
+// closing it needs pidfd_send_signal, which nix 0.30 does not wrap and this
+// crate forbids unsafe for. Revisit when nix exposes pidfd.
+const SIGNALS: [(&str, nix::sys::signal::Signal); 5] = {
+    use nix::sys::signal::Signal::*;
+    [
+        ("INT", SIGINT),
+        ("TERM", SIGTERM),
+        ("KILL", SIGKILL),
+        ("STOP", SIGSTOP),
+        ("CONT", SIGCONT),
+    ]
+};
+// Always the real /proc: CORTETSU_PROCFS_ROOT simulates readings and must
+// never decide which real process gets a signal.
+fn real_start_ticks(pid: u32) -> Option<i64> {
+    let stat = std::fs::read_to_string(format!("/proc/{pid}/stat")).ok()?;
+    stat_fields(&stat)?[STAT_START].parse().ok()
+}
+fn signal_process(pid: u32, start: i64, name: &str) -> &'static str {
+    use nix::errno::Errno;
+    let Some((_, signal)) = SIGNALS.iter().find(|(n, _)| *n == name) else {
+        return "failed";
+    };
+    match real_start_ticks(pid) {
+        None => return "gone",
+        Some(s) if s != start => return "replaced",
+        _ => {}
+    }
+    match nix::sys::signal::kill(nix::unistd::Pid::from_raw(pid as i32), *signal) {
+        Ok(()) => "sent",
+        Err(Errno::EPERM) => "denied",
+        Err(Errno::ESRCH) => "gone",
+        Err(_) => "failed",
+    }
+}
+fn parse_signal_target(arg: &str) -> Option<(u32, i64, &str)> {
+    let (target, name) = arg.rsplit_once(':')?;
+    let (pid, start) = parse_detail_target(target)?;
+    (pid > 1 && pid <= i32::MAX as u32).then_some((pid, start, name))
+}
 pub fn main(args: &[String]) -> (Value, i32) {
     if let [option, path] = args
         && option == "--mangohud-log"
@@ -787,6 +831,20 @@ pub fn main(args: &[String]) -> (Value, i32) {
         return match mangohud_log(Path::new(path)) {
             Ok(value) => (value, 0),
             Err(error) => (json!({"error": error}), 1),
+        };
+    }
+    if let [option, target] = args
+        && option == "--signal"
+    {
+        return match parse_signal_target(target) {
+            Some((pid, start, name)) => {
+                let outcome = signal_process(pid, start, name);
+                (json!({"pid": pid, "signal": name, "outcome": outcome}), 0)
+            }
+            None => {
+                eprintln!("cortetsu-hardware-probe: --signal requires PID:START_TICKS:SIGNAL");
+                (Value::Null, 2)
+            }
         };
     }
     let (mut top, mut only_gpus, mut only_cpu_temp) = (0_i64, false, false);
@@ -812,7 +870,7 @@ pub fn main(args: &[String]) -> (Value, i32) {
             },
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: cortetsu-hardware-probe [--gpus | --cpu-temp | --mangohud-log FILE | --process-detail PID:START_TICKS] [--top-processes N]"
+                    "usage: cortetsu-hardware-probe [--gpus | --cpu-temp | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL] [--top-processes N]"
                 );
                 return (Value::Null, 0);
             }
@@ -878,5 +936,37 @@ mod mango_tests {
             json!({"samples": 2, "mean_fps": 90.0, "frametime_p95_ms": 16.67})
         );
         assert!(mangohud_log(Path::new("log.csv")).is_err());
+    }
+}
+
+#[cfg(test)]
+mod signal_tests {
+    use super::*;
+
+    #[test]
+    fn signals_only_the_process_with_the_named_start() {
+        let mut child = std::process::Command::new("sleep")
+            .arg("30")
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let start = real_start_ticks(pid).unwrap();
+        assert_eq!(signal_process(pid, start + 1, "TERM"), "replaced");
+        assert_eq!(signal_process(pid, start, "BOGUS"), "failed");
+        assert!(
+            child.try_wait().unwrap().is_none(),
+            "a refused signal must not reach the process"
+        );
+        assert_eq!(signal_process(pid, start, "KILL"), "sent");
+        child.wait().unwrap();
+        assert_eq!(signal_process(pid, start, "KILL"), "gone");
+    }
+
+    #[test]
+    fn signal_target_rejects_init_and_malformed_input() {
+        assert_eq!(parse_signal_target("42:7:TERM"), Some((42, 7, "TERM")));
+        assert_eq!(parse_signal_target("1:7:TERM"), None);
+        assert_eq!(parse_signal_target("42:TERM"), None);
+        assert_eq!(parse_signal_target("x:7:TERM"), None);
     }
 }

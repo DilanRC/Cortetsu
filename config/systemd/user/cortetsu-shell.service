@@ -15,6 +15,12 @@ Environment=QS_PIPEWIRE_IMMEDIATE_RECONNECT=1
 # shell exits. Without it a crash ends the unit and Restart= relaunches it
 # with a clean cgroup; systemd-coredump and the journal keep the evidence.
 Environment=QS_DISABLE_CRASH_HANDLER=1
+# With THP "always", half of qs's anonymous memory was 2 MiB huge-page
+# padding (334 vs 165 MiB, heap-profile.py --thp-off). The policy is
+# inherited: apps opened through CortetsuProcessLauncher (launcher, xdg-open
+# of files, folders and steam:// links) get the system policy back through
+# cortetsu-thp-exec; short helpers (notify-send, wl-copy, cortetsu-*) keep it.
+MemoryTHP=disable
 ExecStart=/usr/bin/qs -p %h/.config/quickshell/cortetsu/current -n
 Restart=on-failure
 RestartSec=1

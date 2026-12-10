@@ -437,46 +437,6 @@
     "manageable": false
   },
   {
-    "id": "cortetsu:github-notifications",
-    "name": "GitHub notifications",
-    "source": "services/GitHubNotifications.qml",
-    "qmlId": "probe",
-    "startupPhase": "conditional",
-    "condition": "Cada 5 minutos solo con la integración GitHub activada en Ajustes → Notificaciones",
-    "command": [
-      "cortetsu-github",
-      "poll"
-    ],
-    "manageable": false
-  },
-  {
-    "id": "cortetsu:vercel-deployments",
-    "name": "Vercel failed deployments",
-    "source": "services/VercelDeployments.qml",
-    "qmlId": "probe",
-    "startupPhase": "conditional",
-    "condition": "Cada 10 minutos solo con la integración Vercel activada en Ajustes → Notificaciones",
-    "command": [
-      "cortetsu-vercel",
-      "poll"
-    ],
-    "manageable": false
-  },
-  {
-    "id": "cortetsu:calendar-tasks-authorize",
-    "name": "Google Tasks consent",
-    "source": "modules/calendar/CalendarService.qml",
-    "qmlId": "tasksAuthorize",
-    "startupPhase": "on-demand",
-    "condition": "Únicamente al pulsar Autorizar Google Tasks en Calendario, con la integración activada",
-    "command": [
-      "cortetsu-calendar",
-      "authorize",
-      "--tasks"
-    ],
-    "manageable": false
-  },
-  {
     "id": "cortetsu:calendar-sync",
     "name": "Calendar synchronization",
     "source": "modules/calendar/CalendarService.qml",
@@ -790,26 +750,68 @@
     "manageable": false
   },
   {
-    "id": "cortetsu:settings-arch-news",
-    "name": "Arch news in Settings",
-    "source": "modules/settings/sections/UpdatesIntegrations.qml",
-    "qmlId": "newsProbe",
+    "id": "cortetsu:settings-updates-plan",
+    "name": "Repository upgrade plan in Settings",
+    "source": "modules/settings/sections/UpdatesSection.qml",
+    "qmlId": "plan",
     "startupPhase": "on-demand",
-    "condition": "Únicamente al pulsar buscar en Ajustes → Actualizar el sistema y con la integración Noticias de Arch activada",
+    "condition": "Únicamente al pulsar buscar en Ajustes → Avanzado → Actualizar el sistema",
     "command": [
-      "cortetsu-arch-news"
+      "cortetsu-system-update",
+      "plan"
     ],
     "manageable": false
   },
   {
-    "id": "cortetsu:settings-arch-security",
-    "name": "Arch Security advisories in Settings",
-    "source": "modules/settings/sections/UpdatesIntegrations.qml",
-    "qmlId": "security",
+    "id": "cortetsu:settings-updates-history",
+    "name": "Update history in Settings",
+    "source": "modules/settings/sections/UpdatesHistory.qml",
+    "qmlId": "reader",
     "startupPhase": "on-demand",
-    "condition": "Únicamente al pulsar buscar en Ajustes → Actualizar el sistema y con la integración Arch Security activada",
+    "condition": "Al abrir Ajustes → Avanzado → Actualizar el sistema y al terminar una actualización",
     "command": [
-      "cortetsu-arch-security"
+      "cortetsu-system-update",
+      "history"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:settings-updates-advisories",
+    "name": "Security advisories in Settings",
+    "source": "modules/settings/sections/UpdatesAdvisories.qml",
+    "qmlId": "reader",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir Ajustes → Avanzado → Actualizar el sistema (red como mucho cada 6 h) y al pulsar Comprobar",
+    "command": [
+      "cortetsu-system-update",
+      "advisories"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:settings-updates-cves",
+    "name": "OSV summaries of one advisory in Settings",
+    "source": "modules/settings/sections/UpdatesAdvisories.qml",
+    "qmlId": "summarizer",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir un aviso en Ajustes → Avanzado → Actualizar el sistema",
+    "command": [
+      "cortetsu-system-update",
+      "cves"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:system-upgrade-start",
+    "name": "Start the native system upgrade",
+    "source": "services/SystemUpgrade.qml",
+    "qmlId": "starter",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar Actualizar con el actualizador nativo instalado",
+    "command": [
+      "pkexec",
+      "/usr/local/libexec/cortetsu/cortetsu-system-update",
+      "start"
     ],
     "manageable": false
   },
@@ -900,30 +902,6 @@
     "manageable": false
   },
   {
-    "id": "cortetsu:orbital-wallhaven-browse",
-    "name": "Orbital Wallhaven browse",
-    "source": "modules/wallpaper/WallhavenBrowser.qml",
-    "qmlId": "browse",
-    "startupPhase": "on-demand",
-    "condition": "Únicamente con INT-PERS-01 activado, al abrir Orbital › Wallhaven o cambiar búsqueda, orden o página",
-    "command": [
-      "cortetsu-orbital"
-    ],
-    "manageable": false
-  },
-  {
-    "id": "cortetsu:orbital-wallhaven-download",
-    "name": "Orbital Wallhaven download",
-    "source": "modules/wallpaper/WallhavenBrowser.qml",
-    "qmlId": "fetch",
-    "startupPhase": "on-demand",
-    "condition": "Únicamente al pulsar Descargar en Orbital › Wallhaven",
-    "command": [
-      "cortetsu-orbital"
-    ],
-    "manageable": false
-  },
-  {
     "id": "cortetsu:orbital-supervisor",
     "name": "Orbital playback supervisor",
     "source": "services/Orbital.qml",
@@ -944,6 +922,94 @@
     "condition": "Únicamente al pulsar «Usar sus colores» con un fondo animado activo",
     "command": [
       "cortetsu-apply-wallpaper-colors"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:github-notifications",
+    "name": "GitHub notifications",
+    "source": "services/GitHubNotifications.qml",
+    "qmlId": "probe",
+    "startupPhase": "conditional",
+    "condition": "Cada 5 minutos solo con la integración GitHub activada en Ajustes → Notificaciones",
+    "command": [
+      "cortetsu-github",
+      "poll"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:vercel-deployments",
+    "name": "Vercel failed deployments",
+    "source": "services/VercelDeployments.qml",
+    "qmlId": "probe",
+    "startupPhase": "conditional",
+    "condition": "Cada 10 minutos solo con la integración Vercel activada en Ajustes → Notificaciones",
+    "command": [
+      "cortetsu-vercel",
+      "poll"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:calendar-tasks-authorize",
+    "name": "Google Tasks consent",
+    "source": "modules/calendar/CalendarService.qml",
+    "qmlId": "tasksAuthorize",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar Autorizar Google Tasks en Calendario, con la integración activada",
+    "command": [
+      "cortetsu-calendar",
+      "authorize",
+      "--tasks"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:settings-arch-news",
+    "name": "Arch news in Settings",
+    "source": "modules/settings/sections/UpdatesIntegrations.qml",
+    "qmlId": "newsProbe",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar buscar en Ajustes → Actualizar el sistema y con la integración Noticias de Arch activada",
+    "command": [
+      "cortetsu-arch-news"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:settings-arch-security",
+    "name": "Arch Security advisories in Settings",
+    "source": "modules/settings/sections/UpdatesIntegrations.qml",
+    "qmlId": "security",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar buscar en Ajustes → Actualizar el sistema y con la integración Arch Security activada",
+    "command": [
+      "cortetsu-arch-security"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:orbital-wallhaven-browse",
+    "name": "Orbital Wallhaven browse",
+    "source": "modules/wallpaper/WallhavenBrowser.qml",
+    "qmlId": "browse",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente con INT-PERS-01 activado, al abrir Orbital › Wallhaven o cambiar búsqueda, orden o página",
+    "command": [
+      "cortetsu-orbital"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:orbital-wallhaven-download",
+    "name": "Orbital Wallhaven download",
+    "source": "modules/wallpaper/WallhavenBrowser.qml",
+    "qmlId": "fetch",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar Descargar en Orbital › Wallhaven",
+    "command": [
+      "cortetsu-orbital"
     ],
     "manageable": false
   }

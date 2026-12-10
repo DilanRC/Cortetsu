@@ -6,6 +6,7 @@ import Quickshell.Io
 import Quickshell.Services.Mpris
 import "../modules"
 import "../utils"
+import "LyricsCache.js" as LyricsCache
 
 // Lyrics for the active player.
 //
@@ -58,13 +59,9 @@ Singleton {
     readonly property string currentLine: index >= 0 ? lines[index].text : ""
 
     function store(key: string, value: var): void {
-        const next = Object.assign({}, cache);
-        next[key] = value;
-        const order = cacheOrder.filter(k => k !== key).concat([key]);
-        while (order.length > 12)
-            delete next[order.shift()];
-        cacheOrder = order;
-        cache = next;
+        const next = LyricsCache.store(cache, cacheOrder, key, value);
+        cacheOrder = next.order;
+        cache = next.cache;
     }
 
     // ---------------------------------------------------------- Spotify bridge
@@ -83,7 +80,7 @@ Singleton {
                 const key = `spotify:${doc.trackId}`;
                 // An empty answer from Spotify leaves room for lrclib.
                 if (doc.lines.length === 0) {
-                    if (key === root.trackKey && !root.entry)
+                    if (key === root.trackKey && LyricsCache.needsLookup(root.entry, Date.now()))
                         lookup.startFor(key);
                     return;
                 }
@@ -106,12 +103,12 @@ Singleton {
     Timer {
         id: fallbackDelay
         interval: root.isSpotify ? 2500 : 300
-        onTriggered: if (root.trackKey && !root.entry) lookup.startFor(root.trackKey)
+        onTriggered: if (root.trackKey && LyricsCache.needsLookup(root.entry, Date.now())) lookup.startFor(root.trackKey)
     }
 
     onTrackKeyChanged: {
         positionMs = (player?.position ?? 0) * 1000;
-        if (trackKey && !entry)
+        if (trackKey && LyricsCache.needsLookup(entry, Date.now()))
             fallbackDelay.restart();
     }
 
@@ -135,13 +132,19 @@ Singleton {
                 try { doc = JSON.parse(text); } catch (e) {}
                 const k = lookup.key;
                 // A Spotify answer that came in meanwhile wins.
-                if (k && !root.cache[k])
-                    root.store(k, { source: doc?.source ?? "lrclib", synced: !!doc?.synced, lines: doc?.lines ?? [] });
+                // An unreadable answer is a failure, retried later.
+                if (k && LyricsCache.replaceable(root.cache[k]))
+                    root.store(k, doc ? { source: doc.source ?? "lrclib", synced: !!doc.synced, lines: doc.lines ?? [] }
+                        : LyricsCache.failure(Date.now()));
             }
         }
         onExited: code => {
-            if (code !== 0 && lookup.key && !root.cache[lookup.key])
-                root.store(lookup.key, { source: "", synced: false, lines: [] });
+            if (lookup.key && LyricsCache.failsOnExit(root.cache[lookup.key], code))
+                root.store(lookup.key, LyricsCache.failure(Date.now()));
+            // The song may have changed while this lookup ran: startFor
+            // refused it then, so it is looked up now.
+            if (root.trackKey && root.trackKey !== lookup.key && LyricsCache.needsLookup(root.entry, Date.now()))
+                fallbackDelay.restart();
         }
     }
 

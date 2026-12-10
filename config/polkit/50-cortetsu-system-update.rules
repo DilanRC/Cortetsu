@@ -1,0 +1,11 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Opt-in (install-system-updater.sh --no-password): members of wheel in an
+// active local session start the repository upgrade without a password.
+// It covers this one action only; the helper takes no package names, so
+// it can do nothing but a full `pacman -Syu` of the official repositories.
+polkit.addRule(function (action, subject) {
+    if (action.id === "org.cortetsu.system-update.start"
+            && subject.local && subject.active && subject.isInGroup("wheel")) {
+        return polkit.Result.YES;
+    }
+});

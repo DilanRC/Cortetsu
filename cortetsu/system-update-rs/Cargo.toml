@@ -1,0 +1,35 @@
+[package]
+name = "cortetsu-system-update"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "GPL-3.0-or-later"
+publish = false
+
+[[bin]]
+name = "cortetsu-system-update"
+path = "src/main.rs"
+
+[dependencies]
+alpm = "5"
+alpm-utils = "5"
+pacmanconf = "3"
+serde_json = { version = "1", features = ["preserve_order"] }
+signal-hook = "0.3"
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# ponytail: alpm 5.0.2 reads every event and question through a pointer to
+# the whole C union, while libalpm passes the smaller member it built on the
+# stack; debug builds abort on that alignment check. Release builds (what
+# paru and this helper ship) read only the member, as C does. Revisit when
+# alpm.rs reads the members directly.
+[profile.dev.package.alpm]
+debug-assertions = false
