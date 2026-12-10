@@ -184,8 +184,8 @@ Rectangle {
         z: 1
 
         anchors.fill: parent
-        anchors.leftMargin: 16
-        anchors.rightMargin: 12
+        anchors.leftMargin: CortetsuDesign.spacingComfortable
+        anchors.rightMargin: CortetsuDesign.spacingStandard
         anchors.topMargin: 10
         anchors.bottomMargin: 10
         spacing: 14
@@ -217,7 +217,7 @@ Rectangle {
             Image {
                 visible: root.isImage
                 anchors.fill: parent
-                anchors.margins: 4
+                anchors.margins: CortetsuDesign.spacingUnit
                 source:
                     root.isImage
                         ? `file://${root.filePath}`
@@ -297,7 +297,7 @@ Rectangle {
             id: actions
 
             anchors.verticalCenter: parent.verticalCenter
-            spacing: 4
+            spacing: CortetsuDesign.spacingUnit
 
             CortetsuButton {
                 compact: true

@@ -67,7 +67,7 @@ Item {
     ColumnLayout {
         anchors.fill: sheet
         anchors.margins: 14
-        spacing: 8
+        spacing: CortetsuDesign.spacingCompact
 
         Text {
             text: root.token("labelCaps") ? qsTr("AJUSTES") : qsTr("Ajustes")
@@ -80,7 +80,7 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: 8
+            spacing: CortetsuDesign.spacingCompact
 
             Text {
                 Layout.fillWidth: true

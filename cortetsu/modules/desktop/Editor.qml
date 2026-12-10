@@ -190,7 +190,7 @@ FocusScope {
 
             CortetsuText {
                 anchors.bottom: parent.top
-                anchors.bottomMargin: 8
+                anchors.bottomMargin: CortetsuDesign.spacingCompact
                 anchors.left: parent.left
                 visible: frame.selected
                 text: qsTr("%1 · %2").arg(DesktopWidgets.info(frame.item?.type)?.title ?? "").arg(

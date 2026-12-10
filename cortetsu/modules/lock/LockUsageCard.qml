@@ -91,7 +91,7 @@ Item {
     Column {
         x: 14
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
+        anchors.bottomMargin: CortetsuDesign.spacingStandard
         CortetsuText {
             text: root.text
             textSize: CortetsuTypography.titleMediumPx

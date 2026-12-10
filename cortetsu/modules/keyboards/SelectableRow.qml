@@ -61,7 +61,7 @@ Item {
         anchors.leftMargin: CortetsuDesign.spacingStandard
         anchors.verticalCenter: parent.verticalCenter
         visible: root.icon.length > 0 && appImage.status !== Image.Ready
-        width: root.icon.length > 0 || root.image.length > 0 ? 22 : 0
+        width: root.icon.length > 0 || root.image.length > 0 ? CortetsuTypography.iconMediumPx : 0
         text: root.icon
         iconSize: CortetsuTypography.iconMediumPx
         color: root.selected ? CortetsuDesign.colorWashi : CortetsuDesign.colorPrimary
@@ -70,9 +70,9 @@ Item {
     Image {
         id: appImage
         anchors.centerIn: glyph
-        width: 22
-        height: 22
-        sourceSize: Qt.size(44, 44)
+        width: CortetsuTypography.iconMediumPx
+        height: CortetsuTypography.iconMediumPx
+        sourceSize: Qt.size(CortetsuTypography.iconMediumPx * 2, CortetsuTypography.iconMediumPx * 2)
         source: root.image
         asynchronous: false // image://icon must stay on the GUI thread (KIconLoader)
         visible: status === Image.Ready

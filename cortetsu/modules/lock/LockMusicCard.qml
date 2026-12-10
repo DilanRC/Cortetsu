@@ -129,7 +129,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: 18
-        spacing: 8
+        spacing: CortetsuDesign.spacingCompact
 
         CortetsuText {
             objectName: "lockLyricLine"
@@ -147,7 +147,7 @@ Item {
 
         RowLayout {
             width: parent.width
-            spacing: 8
+            spacing: CortetsuDesign.spacingCompact
             readonly property real length: root.player?.length ?? 0
             readonly property real progress: length > 0 ? Math.min(1, (root.player?.position ?? 0) / length) : 0
 

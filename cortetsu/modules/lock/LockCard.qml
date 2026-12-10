@@ -493,7 +493,7 @@ Item {
                     Column {
                         x: 12
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 12
+                        anchors.bottomMargin: CortetsuDesign.spacingStandard
                         spacing: 6
                         Repeater {
                             model: [["arrow_downward", NetworkUsage.downloadSpeed], ["arrow_upward", NetworkUsage.uploadSpeed]]

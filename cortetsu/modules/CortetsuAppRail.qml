@@ -161,7 +161,7 @@ Item {
                     Row {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 4
+                        anchors.bottomMargin: CortetsuDesign.spacingUnit
                         spacing: 3
                         visible: appItem.modelData.running
 

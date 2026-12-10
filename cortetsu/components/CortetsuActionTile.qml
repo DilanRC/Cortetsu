@@ -89,7 +89,7 @@ Item {
         scale: root.visualScale
         anchors.centerIn: parent
         width: parent.width - CortetsuDesign.spacingCompact * 2
-        spacing: 4
+        spacing: CortetsuDesign.spacingUnit
 
         CortetsuIcon {
             Layout.alignment: Qt.AlignHCenter
@@ -122,7 +122,7 @@ Item {
         visible: root.stacked && root.seal !== "" && root.highlighted && !root.warning
         anchors.top: parent.top
         anchors.right: parent.right
-        anchors.margins: 4
+        anchors.margins: CortetsuDesign.spacingUnit
         size: 18
         glyph: root.seal
     }

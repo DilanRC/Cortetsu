@@ -22,7 +22,7 @@ Row {
         anchors.verticalCenter: leadText.verticalCenter
         severity: root.severity
         iconSize: root.textSize + 4
-        rightPadding: 4
+        rightPadding: CortetsuDesign.spacingUnit
     }
 
     CortetsuText {

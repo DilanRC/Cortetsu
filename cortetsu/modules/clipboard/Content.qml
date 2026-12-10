@@ -514,7 +514,7 @@ FocusScope {
                     id: searchIcon
 
                     anchors.left: parent.left
-                    anchors.leftMargin: 16
+                    anchors.leftMargin: CortetsuDesign.spacingComfortable
                     anchors.verticalCenter: parent.verticalCenter
                     text: "search"
                     color:
@@ -532,7 +532,7 @@ FocusScope {
                     anchors.left: searchIcon.right
                     anchors.leftMargin: 11
                     anchors.right: searchShortcut.left
-                    anchors.rightMargin: 12
+                    anchors.rightMargin: CortetsuDesign.spacingStandard
                     anchors.verticalCenter: parent.verticalCenter
 
                     height: 30
@@ -587,7 +587,7 @@ FocusScope {
                     id: searchShortcut
 
                     anchors.right: parent.right
-                    anchors.rightMargin: 12
+                    anchors.rightMargin: CortetsuDesign.spacingStandard
                     anchors.verticalCenter: parent.verticalCenter
                     width: shortcutLabel.implicitWidth + 18
                     height: 28
@@ -746,7 +746,7 @@ FocusScope {
             CortetsuText {
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: parent.verticalCenter
-                anchors.topMargin: 12
+                anchors.topMargin: CortetsuDesign.spacingStandard
                 text:
                     root.query.length > 0
                         ? qsTr("No hay elementos coincidentes en el portapapeles")

@@ -125,7 +125,7 @@ Item {
             anchors.leftMargin: 14
             anchors.verticalCenter: parent.verticalCenter
             width: Math.min(implicitWidth, root.width - 2 * CortetsuDesign.spacingComfortable - 28)
-            spacing: 4
+            spacing: CortetsuDesign.spacingUnit
 
             CortetsuText {
                 width: Math.min(implicitWidth, root.width - 2 * CortetsuDesign.spacingComfortable - 28)

@@ -408,7 +408,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 severity: entry.failed ? "critical" : ""
                                 iconSize: CortetsuTypography.iconSmallPx
-                                rightPadding: 4
+                                rightPadding: CortetsuDesign.spacingUnit
                             }
 
                             CortetsuText {

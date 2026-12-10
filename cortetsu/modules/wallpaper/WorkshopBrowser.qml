@@ -361,7 +361,7 @@ FocusScope {
             height: grid.cellHeight
             Item {
                 anchors.fill: parent
-                anchors.margins: 8
+                anchors.margins: CortetsuDesign.spacingCompact
                 scale: mouse.pressed ? 0.98 : 1
                 Behavior on scale { NumberAnimation { duration: CortetsuDesign.motionFastMs } }
                 CortetsuRoundedImage {
@@ -393,7 +393,7 @@ FocusScope {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    anchors.margins: 12
+                    anchors.margins: CortetsuDesign.spacingStandard
                     text: cell.modelData.title || qsTr("Sin título")
                     textFormat: Text.PlainText
                     font.weight: Font.DemiBold

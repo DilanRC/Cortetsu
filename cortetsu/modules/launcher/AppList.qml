@@ -484,7 +484,7 @@ GridView {
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.topMargin: 10
-                anchors.rightMargin: 12
+                anchors.rightMargin: CortetsuDesign.spacingStandard
                 text: "keep"
                 iconSize: CortetsuTypography.labelMediumPx
                 color: app.selected ? CortetsuDesign.colorOnSurface : CortetsuDesign.colorOnSurfaceVariant
@@ -591,7 +591,7 @@ GridView {
                 anchors.left: actionIcon.right
                 anchors.right: parent.right
                 anchors.leftMargin: 13
-                anchors.rightMargin: 12
+                anchors.rightMargin: CortetsuDesign.spacingStandard
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: 1
 
@@ -776,9 +776,9 @@ GridView {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.leftMargin: 8
-                anchors.rightMargin: 8
-                anchors.topMargin: 12
+                anchors.leftMargin: CortetsuDesign.spacingCompact
+                anchors.rightMargin: CortetsuDesign.spacingCompact
+                anchors.topMargin: CortetsuDesign.spacingStandard
                 height: 42
 
                 text: emoji.modelData?.glyph ?? ""
@@ -867,8 +867,8 @@ GridView {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.top: parent.top
-                anchors.leftMargin: 16
-                anchors.rightMargin: 16
+                anchors.leftMargin: CortetsuDesign.spacingComfortable
+                anchors.rightMargin: CortetsuDesign.spacingComfortable
                 anchors.topMargin: 17
                 spacing: 6
 
@@ -909,8 +909,8 @@ GridView {
                 anchors.right: parent.right
                 anchors.top: parent.top
                 anchors.topMargin: 102
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
+                anchors.leftMargin: CortetsuDesign.spacingStandard
+                anchors.rightMargin: CortetsuDesign.spacingStandard
 
                         text: `${scheme.modelData?.flavour ?? "predeterminado"} · ${scheme.previewLight ? qsTr("Claro") : qsTr("Oscuro")}`
                 color: CortetsuDesign.colorOnSurfaceVariant
@@ -982,8 +982,8 @@ GridView {
                 anchors.right: parent.right
                 anchors.top: variantIcon.bottom
                 anchors.topMargin: 5
-                anchors.leftMargin: 8
-                anchors.rightMargin: 8
+                anchors.leftMargin: CortetsuDesign.spacingCompact
+                anchors.rightMargin: CortetsuDesign.spacingCompact
 
                 text: variant.modelData?.name ?? ""
                     font.pixelSize: CortetsuTypography.labelSmallPx
@@ -1014,7 +1014,7 @@ GridView {
                 anchors.top: parent.top
                 anchors.right: parent.right
                 anchors.topMargin: 7
-                anchors.rightMargin: 8
+                anchors.rightMargin: CortetsuDesign.spacingCompact
 
                 text: "check"
                 color: CortetsuDesign.colorPrimary

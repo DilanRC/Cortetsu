@@ -96,8 +96,8 @@ Item {
                 Image {
                     objectName: `tray-${trayItem.modelData.key}-icon`
                     anchors.centerIn: parent
-                    width: 22
-                    height: 22
+                    width: CortetsuDesign.iconMediumPx
+                    height: CortetsuDesign.iconMediumPx
                     source: trayItem.modelData.iconSource
                     sourceSize.width: 48
                     sourceSize.height: 48

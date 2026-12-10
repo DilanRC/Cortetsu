@@ -183,7 +183,7 @@ Item {
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: 4
+        anchors.bottomMargin: CortetsuDesign.spacingUnit
         visible: root.indicator
         // Focus arrives by keyboard, so the wider mark appears at once.
         width: root.focusVisible ? 20 : 16

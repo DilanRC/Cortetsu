@@ -55,7 +55,7 @@ SettingsPage {
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: CortetsuDesign.spacingUnit
 
                 CortetsuText {
                     text: "Cortetsu"

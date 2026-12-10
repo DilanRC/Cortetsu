@@ -74,7 +74,7 @@ Item {
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
+            anchors.leftMargin: CortetsuDesign.spacingStandard
             anchors.rightMargin: 22
             spacing: CortetsuDesign.spacingStandard
 

@@ -200,7 +200,7 @@ FocusScope {
             height: grid.cellHeight
             Item {
                 anchors.fill: parent
-                anchors.margins: 8
+                anchors.margins: CortetsuDesign.spacingCompact
                 CortetsuRoundedImage {
                     id: picture
                     anchors.fill: parent

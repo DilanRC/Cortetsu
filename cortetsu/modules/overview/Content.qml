@@ -501,8 +501,8 @@ FocusScope {
 
         anchors.fill: parent
 
-        anchors.topMargin: 24
-        anchors.bottomMargin: 24
+        anchors.topMargin: CortetsuDesign.spacingSpacious
+        anchors.bottomMargin: CortetsuDesign.spacingSpacious
         anchors.leftMargin: 38
         anchors.rightMargin: 38
 
@@ -698,7 +698,7 @@ FocusScope {
                                 anchors.verticalCenter:
                                     parent.verticalCenter
 
-                                spacing: 4
+                                spacing: CortetsuDesign.spacingUnit
 
                                 Repeater {
                                     model:

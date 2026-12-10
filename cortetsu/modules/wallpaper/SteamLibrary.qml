@@ -511,7 +511,7 @@ FocusScope {
             Item {
                 id: card
                 anchors.fill: parent
-                anchors.margins: 8
+                anchors.margins: CortetsuDesign.spacingCompact
                 scale: cardMouse.pressed ? 0.98 : 1
                 Behavior on scale { NumberAnimation { duration: CortetsuDesign.motionFastMs } }
 
@@ -546,7 +546,7 @@ FocusScope {
                     anchors.left: parent.left
                     anchors.right: parent.right
                     anchors.bottom: parent.bottom
-                    anchors.margins: 12
+                    anchors.margins: CortetsuDesign.spacingStandard
                     text: cell.modelData.title || qsTr("Sin título")
                     textSize: CortetsuTypography.bodyPx
                     font.weight: Font.DemiBold
@@ -597,7 +597,7 @@ FocusScope {
                     visible: favorite || cardMouse.containsMouse || starMouse.containsMouse
                     anchors.top: parent.top
                     anchors.right: parent.right
-                    anchors.margins: 8
+                    anchors.margins: CortetsuDesign.spacingCompact
                     width: 30
                     height: 30
                     radius: height / 2

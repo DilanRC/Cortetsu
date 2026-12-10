@@ -145,9 +145,9 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
 
-        anchors.topMargin: 8
-        anchors.leftMargin: 8
-        anchors.rightMargin: 8
+        anchors.topMargin: CortetsuDesign.spacingCompact
+        anchors.leftMargin: CortetsuDesign.spacingCompact
+        anchors.rightMargin: CortetsuDesign.spacingCompact
 
         implicitHeight: root.previewHeight
 

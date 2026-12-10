@@ -25,7 +25,7 @@ Item {
     }
     CortetsuRingGauge {
         anchors.fill: parent
-        anchors.margins: 4
+        anchors.margins: CortetsuDesign.spacingUnit
         visible: root.ring >= 0
         value: root.ring
         label: ""

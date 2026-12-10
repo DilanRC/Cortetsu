@@ -18,7 +18,7 @@ ColumnLayout {
     readonly property var f: NetworkUsage.formatBytesRate(value)
     spacing: 0
     RowLayout {
-        spacing: 4
+        spacing: CortetsuDesign.spacingUnit
         DashInk { text: rate.f.value.toFixed(1); textSize: CortetsuTypography.inkTitlePx }
         CortetsuText { Layout.alignment: Qt.AlignBaseline; text: `${rate.f.unit}/s`; color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.bodySmallPx }
     }

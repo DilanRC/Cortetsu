@@ -98,8 +98,8 @@ Item {
             interactive: contentHeight + topMargin + bottomMargin > root.maxListHeight
             boundsBehavior: Flickable.StopAtBounds
             spacing: 3
-            topMargin: 4
-            bottomMargin: 4
+            topMargin: CortetsuDesign.spacingUnit
+            bottomMargin: CortetsuDesign.spacingUnit
             model: root.page.shownDevices
             currentIndex: root.page.shownDevices.findIndex(device => root.page.same(device, root.page.selectedDevice))
             // One Tab stop; Up and Down move the selection inside it. It stays
