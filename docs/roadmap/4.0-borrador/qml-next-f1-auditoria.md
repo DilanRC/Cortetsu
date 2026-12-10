@@ -105,3 +105,15 @@ Sin medir en esta fase: la latencia de apertura y la fluidez a 144 Hz. Abrir sup
    - Tamaños de cajas propias de una superficie (anchos de 300–760, miniaturas, insignias): son correctos como literal o como propiedad con nombre en su componente; un token global no aporta.
    - La métrica no cuenta `x:`/`y:` ni literales dentro de expresiones, así que hay posiciones de 12 (`LockCard`, `WorkshopBrowser`) que siguen siendo literales sin aparecer en la cifra.
 3. Repetir la línea base válida antes de cualquier cambio visual, para tener con qué comparar.
+   **Hecho (2026-12-10) sobre `2b07418b`**, instalado con `cortetsu install`, shell reiniciado, 5 min de asentamiento, sin uso del equipo; n = 5 × 60 s. Cumple la regla de estabilidad. Es la referencia para los cambios visuales que siguen.
+
+   | Métrica | Mediana | p95 | Corrida del 2026-12-10 sobre `4086ef77` |
+   |---|---:|---:|---:|
+   | CPU del shell (ms/min) | 99 | 112 | 123 |
+   | Wakeups/s | 37 | 38 | 27 |
+   | Heap propio de `qs` (MiB) | 182 | 184 | 183 |
+   | iGPU ocupada (%) | 70 | 70 | 0 |
+   | NVIDIA despierta (%) | 0 | 0 | 0 |
+   | Procesos lanzados | 0 | 0 | 0 |
+
+   Los umbrales de F0 se cumplen (99 ≤ 150 ms/min, 37 ≤ 60 wakeups/s). La iGPU no es comparable: mide todo el escritorio y la única ventana visible era la app de Claude, que redibujaba sin parar mientras esperaba la medición (Hyprland al 5–7 % de CPU, sin fondo animado ni otro monitor; la CPU del shell no se movió). Los 10 wakeups/s de más quedan sin atribuir y dentro del umbral. Para que la iGPU sirva al comparar, la próxima corrida debe dejar visible un espacio de trabajo vacío.
