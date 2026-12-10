@@ -181,7 +181,7 @@ Item {
             anchors.topMargin: CortetsuDesign.spacingCompact
             anchors.leftMargin: CortetsuDesign.spacingCompact
 
-            implicitWidth: selectedLabel.implicitWidth + 18
+            implicitWidth: selectedRow.implicitWidth + CortetsuDesign.spacingCompact * 2
             implicitHeight: 28
 
             radius: height / 2
@@ -191,6 +191,7 @@ Item {
             visible: root.selected
 
             Row {
+                id: selectedRow
                 anchors.centerIn: parent
                 spacing: CortetsuDesign.spacingUnit
 
@@ -203,6 +204,7 @@ Item {
 
                 CortetsuText {
                     id: selectedLabel
+                    anchors.verticalCenter: parent.verticalCenter
                     text: qsTr("Seleccionada")
                     color: CortetsuDesign.colorOnSecondaryContainer
                     textSize: CortetsuTypography.labelSmallPx

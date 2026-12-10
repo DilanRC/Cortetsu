@@ -3,6 +3,7 @@ import Quickshell.Io
 import "."
 import "SurfaceRegistry.js" as SurfaceRegistry
 import "CortetsuShellInspect.js" as ShellInspect
+import "../components/LayoutAudit.js" as LayoutAudit
 
 // A soft reload reparses the promoted generation while keeping the Quickshell
 // process and reusable windows alive. This is the safe adoption path for
@@ -172,6 +173,12 @@ Scope {
 
         function inspect(): string {
             return ShellInspect.stringifySnapshot(root.inspectionInput());
+        }
+
+        // Detail faults on the open surfaces: text wider than its box,
+        // content spilling out of a container, off-centre pills.
+        function layoutAudit(): string {
+            return JSON.stringify(LayoutAudit.audit());
         }
     }
 }

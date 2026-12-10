@@ -506,7 +506,8 @@ Item {
             visible: root.shows("power")
             attention: CortetsuPower.critical
 
-            // The battery line and the profile it runs on, in one row.
+            // The battery line on top, as the other cards carry their status,
+            // and the profile it runs on across the full width below it.
             RowLayout {
                 Layout.fillWidth: true
                 spacing: CortetsuDesign.spacingCompact
@@ -519,8 +520,7 @@ Item {
                     color: CortetsuPower.critical ? CortetsuDesign.colorVermillion : CortetsuDesign.colorPrimary
                 }
                 ColumnLayout {
-                    Layout.preferredWidth: 112
-                    Layout.maximumWidth: 112
+                    Layout.fillWidth: true
                     spacing: 0
                     CortetsuText {
                         Layout.fillWidth: true
@@ -538,17 +538,6 @@ Item {
                         elide: Text.ElideRight
                     }
                 }
-                // The selection is what power-profiles-daemon reports, not
-                // what was pressed: a refused change keeps the old tab.
-                CortetsuTabBar {
-                    objectName: "quickProfiles"
-                    Layout.fillWidth: true
-                    Layout.minimumWidth: 260
-                    accessibleName: qsTr("Perfil de energía")
-                    model: root.profiles
-                    currentIndex: root.profileIndex
-                    onSelected: index => PowerProfiles.profile = root.profiles[index].profile
-                }
                 CortetsuButton {
                     compact: true
                     icon: "chevron_right"
@@ -556,6 +545,17 @@ Item {
                     tooltipText: qsTr("Energía en Ajustes")
                     onClicked: root.openSettingsPage("power")
                 }
+            }
+
+            // The selection is what power-profiles-daemon reports, not
+            // what was pressed: a refused change keeps the old tab.
+            CortetsuTabBar {
+                objectName: "quickProfiles"
+                Layout.fillWidth: true
+                accessibleName: qsTr("Perfil de energía")
+                model: root.profiles
+                currentIndex: root.profileIndex
+                onSelected: index => PowerProfiles.profile = root.profiles[index].profile
             }
 
             CortetsuText {

@@ -31,7 +31,9 @@ Item {
     Accessible.focused: root.activeFocus
     Accessible.onPressAction: if (!root.disabled) root.activated()
     implicitHeight: 40
-    implicitWidth: content.implicitWidth + CortetsuDesign.spacingStandard * 2
+    // Compact tabs trade side padding for room: a strip with many pages.
+    property bool compact: false
+    implicitWidth: content.implicitWidth + (root.compact ? CortetsuDesign.spacingCompact : CortetsuDesign.spacingStandard) * 2
     opacity: root.disabled ? 0.46 : 1
 
     // Press feedback scales the painted content only; the hitbox stays put.

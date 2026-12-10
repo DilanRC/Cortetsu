@@ -114,6 +114,22 @@ qa_log live "$TMP" own
     && ok "ANSI colours stripped, qmlscanner and INFO dropped, the rest left for review" || bad "triage logs"
 unset -f in_realm_bounded
 
+# The layout audit: the shell's own findings decide, a shell that does not
+# answer is a failure too, and the JSON is kept next to the capture.
+QA_REPORT="$TMP/layout.tsv"; : > "$QA_REPORT"; QA_FAILS=0
+if (
+    ipc() { printf '%s\n' "$LAYOUT_REPLY"; }
+    LAYOUT_REPLY='{"windows":2,"findings":[]}' layout live "$TMP/clean.layout.json" clean
+    LAYOUT_REPLY='{"windows":2,"findings":[{"rule":"off-centre-in-pill"}]}' layout live "$TMP/broken.layout.json" broken
+    LAYOUT_REPLY='' layout live "$TMP/silent.layout.json" silent
+    [[ "$(cut -f1,2,4 "$QA_REPORT")" == $'PASS\tclean sin defectos de layout\tgot=0\nFAIL\tbroken sin defectos de layout\tgot=1\nFAIL\tsilent sin defectos de layout\tgot=sin respuesta' ]] || exit 1
+    grep -q off-centre-in-pill "$TMP/broken.layout.json"
+); then
+    ok "layout findings fail the round, a silent shell fails, the findings are kept"
+else
+    bad "layout audit: $(cat "$QA_REPORT")"
+fi
+
 # Snapshot of a dirty checkout: untracked files are in it, ignored ones are
 # not, and the user's index, branch and files are untouched.
 git init -q "$TMP/repo"

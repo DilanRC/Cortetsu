@@ -103,6 +103,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 - `cortetsu/modules/ShellLifecycle.qml`
   - `reload(): void`
   - `inspect(): string`
+  - `layoutAudit(): string`
 
 ## `cortetsu-v2-bridge`
 

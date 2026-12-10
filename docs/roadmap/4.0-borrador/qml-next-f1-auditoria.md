@@ -109,6 +109,20 @@ Sin medir en esta fase: la latencia de apertura y la fluidez a 144 Hz. Abrir sup
    - Nombrar el invariante del BottomHub (hueco 2 + 2 × 3) y marcar las exclusiones decorativas para que la métrica las separe de la deuda real.
    - Tamaños de cajas propias de una superficie (anchos de 300–760, miniaturas, insignias): son correctos como literal o como propiedad con nombre en su componente; un token global no aporta.
    - La métrica no cuenta `x:`/`y:` ni literales dentro de expresiones, así que hay posiciones de 12 (`LockCard`, `WorkshopBrowser`) que siguen siendo literales sin aparecer en la cifra.
+   **Pulido de detalles (2026-12-10).** Para encontrar lo descentrado o lo que se sale de sus márgenes sin revisar capturas una a una, el shell se audita a sí mismo: `components/LayoutAudit.js` recorre los elementos visibles de cada ventana registrada por `CortetsuSurface` y `cortetsu-shell layoutAudit` devuelve los hallazgos en JSON. Hay cuatro reglas:
+   - texto sin elisión más ancho que su caja;
+   - texto o imagen que pasa del borde de su contenedor pintado;
+   - contenido descentrado en una píldora (16–48 px de alto, radio completo; en horizontal solo si la píldora abraza su contenido);
+   - una celda cortada en el borde de una tira horizontal desplazable.
+
+   Lo que está dentro de un `Flickable` no se juzga, porque está hecho para desplazarse. `cortetsu realm qa` lo ejecuta con cada captura: un hallazgo es un FAIL y el JSON queda junto a la imagen. Se cubre con `tests/qml/surfaces/tst_LayoutAudit.qml` y `test-cortetsu-realm.sh`.
+
+   La primera pasada, en los tres temas sobre todas las superficies, los popouts, las páginas de Hardware y las categorías de Ajustes, encontró tres defectos, y los tres están corregidos:
+   - La insignia «Seleccionada» de `WindowCard` medía su ancho sin el icono y el texto quedaba alto.
+   - En la tira de Hardware, «Gaming» quedaba cortado en el borde: `CortetsuTab` gana `compact` y las once páginas caben.
+   - En Ajustes rápidos, la tarjeta Energía recortaba su estado («Alimentación e…») a 112 px. Ahora tiene dos filas: el estado arriba y el selector de perfil a todo el ancho.
+
+   El auditor no ve lo que no está en una ventana con `CortetsuSurface` ni lo que no está abierto en el momento de la llamada.
 3. Repetir la línea base válida antes de cualquier cambio visual, para tener con qué comparar.
    **Hecho (2026-12-10) sobre `2b07418b`**, instalado con `cortetsu install`, shell reiniciado, 5 min de asentamiento, sin uso del equipo; n = 5 × 60 s. Cumple la regla de estabilidad. Es la referencia para los cambios visuales que siguen.
 

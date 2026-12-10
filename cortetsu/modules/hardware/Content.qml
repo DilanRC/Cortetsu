@@ -243,6 +243,7 @@ FocusScope {
                             CortetsuTab {
                                 id: tab
                                 anchors.fill: parent
+                                compact: true // every page in view at once
                                 index: tabDelegate.index
                                 count: root.pageTabs.length
                                 label: tabDelegate.modelData.label

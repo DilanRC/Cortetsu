@@ -251,6 +251,18 @@ wait_for() {  # wait_for TRIES CMD... ; retries every 0.25 s until CMD succeeds
 }
 
 drawer_is() { [[ "$(ipc "$1" drawers isOpen "$2")" == "$3" ]]; }
+
+# What is on screen right now, checked by the shell itself
+# (components/LayoutAudit.js): text cut off or past its box, content off
+# centre in a pill, a cell cut at the edge of a strip. The findings are kept
+# next to the capture; any finding is a FAIL.
+layout() {  # layout NAME FILE LABEL
+    local json findings
+    json="$(ipc "$1" cortetsu-shell layoutAudit 2>/dev/null)"
+    printf '%s\n' "$json" > "$2"
+    findings="$(jq -r '.findings | length' <<< "$json" 2>/dev/null)"
+    check "$3 sin defectos de layout" 0 "${findings:-sin respuesta}"
+}
 polkit_visible() {
     in_realm_bounded "$1" /usr/bin/hyprctl -j layers \
         | jq -e 'any(.. | objects | select(has("namespace")); .namespace == "cortetsu-polkit-preview")' >/dev/null
@@ -264,6 +276,7 @@ qa_drawer() {  # qa_drawer NAME DIR TAG DRAWER
     check "$tag $drawer abre" 1 "$(ipc "$name" drawers isOpen "$drawer")"
     sleep 0.9  # let the open transition settle before the capture
     shot "$name" "$dir/$tag-$drawer.png"
+    layout "$name" "$dir/$tag-$drawer.layout.json" "$tag $drawer"
     ipc "$name" drawers toggle "$drawer" >/dev/null || true
     wait_for 20 drawer_is "$name" "$drawer" 0 || true
     check "$tag $drawer cierra" 0 "$(ipc "$name" drawers isOpen "$drawer")"
@@ -282,6 +295,7 @@ qa_control() {  # qa_control NAME DIR TAG MODE ; a BottomHub popout
     check "$tag popout $mode abre" "$mode" "$(hub "$name" popup)"
     sleep 0.9
     shot "$name" "$dir/$tag-popout-$mode.png"
+    layout "$name" "$dir/$tag-popout-$mode.layout.json" "$tag popout $mode"
     ipc "$name" bottomHub closeControl >/dev/null || true
     wait_for 20 hub_is "$name" open false || true
     check "$tag popout $mode cierra" false "$(hub "$name" open)"
@@ -295,6 +309,7 @@ qa_quick_settings() {  # qa_quick_settings NAME DIR TAG ; the shortcut path, a t
     check "$tag ajustes rápidos abren" 1 "$(ipc "$name" drawers isOpen osd)"
     sleep 0.9
     shot "$name" "$dir/$tag-quick-settings.png"
+    layout "$name" "$dir/$tag-quick-settings.layout.json" "$tag ajustes rápidos"
     ipc "$name" bottomHub quickSettings >/dev/null || true
     wait_for 20 drawer_is "$name" osd 0 || true
     check "$tag ajustes rápidos cierran" 0 "$(ipc "$name" drawers isOpen osd)"
@@ -313,6 +328,7 @@ qa_notifications() {  # qa_notifications NAME DIR TAG
     check "$tag notificación recibida" 1 "$(ipc "$name" cortetsu-notifications count)"
     sleep 0.9
     shot "$name" "$dir/$tag-notification.png"
+    layout "$name" "$dir/$tag-notification.layout.json" "$tag notificación"
     qa_drawer "$name" "$dir" "$tag" sidebar
     ipc "$name" cortetsu-notifications clear >/dev/null || true
     wait_for 20 notifications_are "$name" 0 || true
@@ -363,6 +379,7 @@ qa_round() {  # qa_round NAME WORKTREE DIR BACKGROUND TRANSPARENCY REDUCED_MOTIO
     check "$tag tema $QA_THEME en el esquema" "$QA_THEME" \
         "$(in_realm_bounded "$name" /bin/sh -c 'jq -r .themeId ~/.local/state/cortetsu/scheme.json' 2>/dev/null)"
     shot "$name" "$dir/$tag-desktop.png"
+    layout "$name" "$dir/$tag-desktop.layout.json" "$tag escritorio"
     qa_drawer "$name" "$dir" "$tag" dashboard
     qa_drawer "$name" "$dir" "$tag" calendar
     qa_drawer "$name" "$dir" "$tag" session

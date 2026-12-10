@@ -1,6 +1,7 @@
 import QtQuick
 import "../theme"
 import "../modules"
+import "LayoutAudit.js" as LayoutAudit
 
 Rectangle {
     id: root
@@ -46,4 +47,9 @@ Rectangle {
             easing.bezierCurve: CortetsuDesign.easeOut
         }
     }
+
+    // Lets `cortetsu-shell layoutAudit` find this window (components/LayoutAudit.js);
+    // a surface built inside a Loader only gets its window after completion.
+    readonly property var auditWindow: Window.window
+    onAuditWindowChanged: LayoutAudit.track(auditWindow)
 }
