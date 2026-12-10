@@ -78,6 +78,19 @@ scripts/verification/idle-baseline.py -n 5 --seconds 60
 
 Ejecuta el segundo comando 5 minutos después del primero, con el escritorio quieto. Si la mediana sigue por encima de 150, el siguiente paso es atribuir el consumo: fondo Orbital animado, integraciones activas o el stream de eventos.
 
+**Corrida válida del 2026-12-10.** Shell recién reiniciado, 5 min de asentamiento, sin uso del equipo; n = 5 × 60 s. Cumple la regla de estabilidad.
+
+| Métrica | Mediana | p95 |
+|---|---:|---:|
+| CPU del shell (ms/min) | 123 | 163 |
+| Wakeups/s | 27 | 30 |
+| Heap propio de `qs` (MiB) | 183 | 184 |
+| iGPU ocupada (%) | 0 | 0 |
+| NVIDIA despierta (%) | 0 | 0 |
+| Procesos lanzados | 0 | 0 |
+
+Ambos umbrales de F0 se cumplen: 123 ≤ 150 ms/min y 27 ≤ 60 wakeups/s. Los 394 ms/min de la primera corrida venían de las cargas en paralelo; no hay regresión. Esta es la línea base de la fase 2.
+
 Sin medir en esta fase: la latencia de apertura y la fluidez a 144 Hz. Abrir superficies en la sesión real roba el teclado, así que se miden en el arnés anidado o en QA física. Siguen como referencia las cifras de [PERFORMANCE.md](../../PERFORMANCE.md).
 
 ## Para la fase 2
