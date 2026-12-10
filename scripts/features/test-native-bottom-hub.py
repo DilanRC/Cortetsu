@@ -236,6 +236,9 @@ def assert_view_contract(source: dict[str, str]) -> None:
     assert 'CortetsuTypography.iconFamily' in icon
     assert 'property font fontStyle' in icon
     text = source["CortetsuText.qml"]
+    if "Native.CortetsuText {}" in text:
+        assert 'import "../components" as Native' in text
+        text = read(repo / "cortetsu/components/CortetsuText.qml")
     assert 'font.family: CortetsuDesign.fontUi' in text
 
 

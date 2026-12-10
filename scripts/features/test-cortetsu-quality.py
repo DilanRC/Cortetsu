@@ -41,7 +41,7 @@ assert "drag.target" in (modules / "settings/display/DisplayArrangement.qml").re
 
 hub = (modules / "HubButton.qml").read_text(encoding="utf-8")
 status = (modules / "StatusPill.qml").read_text(encoding="utf-8")
-surface = (modules / "CortetsuSurface.qml").read_text(encoding="utf-8")
+surface = (modules.parent / "components/CortetsuSurface.qml").read_text(encoding="utf-8")
 design = (modules.parent / "theme/CortetsuDesignDefaults.js").read_text(encoding="utf-8")
 visualiser = (modules / "background/Visualiser.qml").read_text(encoding="utf-8")
 launcher = (modules / "launcher/Wrapper.qml").read_text(encoding="utf-8")

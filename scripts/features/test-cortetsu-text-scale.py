@@ -29,9 +29,9 @@ assert js("scaledPx(titleLargePx, {title: 1.2})") == 26, "a title grows with its
 assert js("scaledPx(bodyPx, {title: 1.2})") == 13, "other roles keep their size"
 assert js("scaledPx(bodyPx, null)") == 13 and js("scaledPx(bodyPx, {body: 'x'})") == 13
 
-for path in ("cortetsu/modules/CortetsuText.qml", "cortetsu/components/CortetsuText.qml"):
-    text = (REPO / path).read_text()
-    assert "font.pixelSize: CortetsuConfig.textPx(textSize)" in text, path
+assert "font.pixelSize: CortetsuConfig.textPx(textSize)" in (REPO / "cortetsu/components/CortetsuText.qml").read_text()
+# modules/ keeps only an adapter, so the scale has one applier.
+assert "Native.CortetsuText {}" in (REPO / "cortetsu/modules/CortetsuText.qml").read_text()
 
 defaults = json.loads((REPO / "cortetsu/platform-rs/templates/preferences-defaults.json").read_text())
 assert defaults["textScale"] == {role: 1 for role in js("TEXT_ROLES")}

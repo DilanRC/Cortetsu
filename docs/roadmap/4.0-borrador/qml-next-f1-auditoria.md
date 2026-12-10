@@ -96,5 +96,6 @@ Sin medir en esta fase: la latencia de apertura y la fluidez a 144 Hz. Abrir sup
 ## Para la fase 2
 
 1. Unificar `CortetsuSurface` y `CortetsuText` en una sola implementación, eligiendo el comportamiento de `components/` (transparencia por pantalla, `PlainText`), y comprobar el aspecto en los tres temas.
+   **Hecho (2026-12-10).** `modules/CortetsuSurface.qml` y `modules/CortetsuText.qml` son ya adaptadores de una línea sobre `components/`, como `CortetsuIcon`. Se conservan porque QML resuelve un nombre por el último `import` de directorio explícito (el directorio propio va el último): 51 archivos tomaban `CortetsuText` y 17 `CortetsuSurface` de `modules/`. Esos archivos ganan la transparencia por pantalla, el anillo de foco de 2 px, el contorno en reposo más visible y `PlainText`; el último evita que un texto externo, como el mensaje de polkit o el título de una ventana, se interprete como HTML. Ningún llamador usaba `danger` sobre la superficie, así que el tinte de peligro en reposo que solo tenía la copia no afecta a nada.
 2. Bajar la proporción de geometría literal, empezando por settings, hardware y launcher.
 3. Repetir la línea base válida antes de cualquier cambio visual, para tener con qué comparar.

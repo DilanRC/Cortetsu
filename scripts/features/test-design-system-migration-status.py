@@ -41,11 +41,11 @@ def main() -> None:
     offenders: list[str] = []
     for path in MODULES.rglob("*.qml"):
         text = path.read_text(encoding="utf-8", errors="ignore")
-        # CortetsuColours is the owned reactive palette bridge; only the
-        # inherited bare Colours. namespace belongs to the retired vocabulary.
-        text_for_audit = text.replace("CortetsuColours.", "")
+        # CortetsuColours and CortetsuTokens are the owned bridges; only the
+        # inherited names, bare or qualified, belong to the retired vocabulary;
+        # the lookbehind only exempts the Cortetsu-prefixed bridges.
         for token in LEGACY_TOKENS:
-            if token in text_for_audit:
+            if re.search(rf"(?<!Cortetsu){re.escape(token)}", text):
                 offenders.append(f"{path.relative_to(REPO)}: {token}")
 
     assert not offenders, (
