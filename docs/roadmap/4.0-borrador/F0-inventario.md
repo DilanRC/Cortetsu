@@ -33,7 +33,7 @@ Límite: el veredicto proviene de lectura de código en HEAD, no de prueba funci
 
 ## Línea base en reposo
 
-Banco nuevo, de solo lectura: `scripts/verification/idle-baseline.py` (CPU por `usage_usec` del cgroup de `cortetsu-shell.service`, cambios de contexto por segundo de todas las tareas como aproximación de wakeups, PSS del `qs` principal y procesos lanzados). No envía teclas, señales ni IPC.
+Banco nuevo, de solo lectura: `scripts/verification/idle-baseline.py` (CPU por `usage_usec` del cgroup de `cortetsu-shell.service`, cambios de contexto por segundo de todas las tareas como aproximación de wakeups, PSS del `qs` principal procesos lanzados y, desde la fase 1 de QML Next Generation, GPU por sysfs: ver [qml-next-f1-auditoria.md](qml-next-f1-auditoria.md)). No envía teclas, señales ni IPC.
 
 Sesión real del 2026-12-07, HP Victus, sin superficies abiertas a propósito, n = 5 ventanas de 60 s:
 

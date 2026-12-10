@@ -1,0 +1,87 @@
+# QML Next Generation · Fase 1: auditoría y reconciliación
+
+Plan de referencia: «03-QML-NEXT-GENERATION.md» (Drive, 2026-12-07). Su fase 1 pide verificar versiones, inventario, duplicados, deuda y una línea base reproducible sin rehacer lo verificado. [F0-inventario.md](F0-inventario.md) ya cubre la matriz de Noctalia, la reconciliación con el código, el reposo de CPU y wakeups, el perfil de heap y THP. Este documento añade solo lo que F0 no tenía. Base: `main` en `4086ef77`, 2026-12-09.
+
+## Plataforma real
+
+| Componente | Versión instalada | Nota |
+|---|---|---|
+| Qt | 6.12.1 (`qt6-base`, `qt6-declarative`, `qt6-wayland`, `qt6-shadertools`, `qt6-svg`, `qt6-multimedia`) | — |
+| Quickshell | `quickshell-git` 0.3.2.r11 (9b0f339), compilado contra Qt 6.12.1 | Sin el aviso «built against Qt» en el journal. **La CI usa otro binario:** `quickshell 0.3.2-1` del repositorio, anclado al snapshot `2026/11/22` con Qt 6.12.0 ([TESTING.md](../../TESTING.md)). Un fallo solo local o solo en CI puede venir de esa diferencia. |
+| Hyprland | 0.57.2 (Lua) | `docs/KEYBOARDS.md` y `docs/connectivity/VALIDATION.md` citan 0.56.x como versión de sus pruebas; son registros históricos, no requisitos. |
+| GPU | AMD Radeon 740M (amdgpu, dibuja el escritorio) y RTX 3050 Laptop (nvidia 620.85.02) | La NVIDIA está en runtime `suspended` en reposo. Ningún banco debe llamar a `nvidia-smi`: la despierta. |
+| Kernel | 6.18.67 LTS en uso; 7.3.8 instalado | 7.3.8 multiplicó por 5 el tiempo de CPU por fotograma en un juego Proton (14 frente a 79 FPS); la sesión sigue en LTS hasta una versión posterior. |
+| Resto | Mesa 26.3.1, PipeWire 1.6.12, NetworkManager 1.58.1, BlueZ 5.88, UPower 1.91.5, power-profiles-daemon 0.30, Rust 1.100.1, Go 1.27.4 | — |
+
+Tecnología gráfica en uso: `QtQuick.Shapes` en 8 archivos, `MultiEffect` en 3, `layer.effect` en 5; ningún `ShaderEffect` propio. La fase 2 evalúa más solo con beneficio medido.
+
+## Duplicados
+
+Barrido de los binarios que lanza más de un archivo QML (`startup-components.json`) y de los nombres de QML repetidos.
+
+| Hallazgo | Veredicto |
+|---|---|
+| Avisos de Arch Security en el actualizador nativo y como integración opt-in INT-DEV-07 | **Duplicado real**, retirado en `4086ef77`. |
+| `CortetsuIcon`, `CortetsuStateLayer`, `CortetsuSurface`, `CortetsuText` en `modules/` y `components/` | Icon y StateLayer de `modules/` ya son adaptadores sobre `components/` (StateLayer solo cambia opacidades y radio). **Surface y Text son dos implementaciones divergentes** (colores de borde y hover, `transparencyFactor` por pantalla, animación de color, `PlainText`). Unificarlas es trabajo de la fase 2 (Foundation): cambia el aspecto de todas las superficies que las usan desde `modules/`. |
+| `cortetsu-hardware-probe`, `cortetsu-keybinds`, `cortetsu-scheme`, `cortetsu-system-update`, `cortetsu-orbital` desde varias vistas | Subcomandos distintos o vistas bajo demanda del mismo owner; sin duplicación. |
+| `cortetsu-nvibrant status` desde `Nvibrant.qml` e `IdleMonitors.qml` | Dos usos con motivos distintos: el valor para Ajustes y las salidas que restaurar tras reanudar. Ninguno sondea en reposo. |
+| `hyprctl -j` desde `CortetsuHypr.qml` y `Lock.qml` | Cosas distintas: `Lock.qml` sondea `hyprctl -j devices` cada 2 s solo mientras está bloqueado, para Bloq Mayús, Bloq Num y la distribución. |
+| `Content.qml` y `Wrapper.qml` en 14 y 16 módulos | Convención por superficie, no duplicación. |
+
+**Registro de arranque desfasado (corregido en esta fase).** `startup-components.json` decía que `Cpu.qml` y `Storage.qml` lanzan `sh -c`, cuando hace tiempo que usan `cortetsu-hardware-probe --cpu-temp` y `df` sin shell. El validador lo dejaba pasar porque buscaba el nombre del binario como subcadena: `sh` aparece en casi cualquier archivo. Ahora exige el binario (`argv[0]`, no los argumentos) como literal completo o como final de una ruta literal (`test-startup-inventory.py`); con esa regla solo fallaban esas dos entradas.
+
+## Deuda visual
+
+- `qml-design-lint.py --strict`: 0 hallazgos en 428 archivos, con 47 excepciones justificadas en línea (24 de ellas `motion-layout-property`). Cubre color, radio, duración y movimiento.
+- **Geometría, sin cubrir hasta ahora:** `scripts/verification/qml-geometry-debt.py` cuenta los tamaños, márgenes y espaciados escritos como número en lugar de token. Hay al menos 591 literales en 138 archivos frente a 770 bindings con token, un 43 % literal. Es un suelo: no cuenta varias propiedades en una línea ni literales dentro de expresiones. Los módulos con más literales son settings (75), hardware (71), launcher (55) y lock (47). Excluye `theme/`, `tests/` y `fixtures/` como el lint, y los tamaños de fuente; `test-qml-geometry-debt.py` fija la regla. Es la métrica de avance de la fase 2, no un gate: algunos literales son correctos (la caja de un glifo, una línea de un píxel).
+
+## Componentes y variantes: lo que ya existe
+
+| Propuesta del plan | Existe en el repo | Consecuencia |
+|---|---|---|
+| Registro de componentes (fase 3) | `modules/SurfaceRegistry.js`, inventario canónico de superficies con tipo, exclusividad, teclado y guarda de pantalla completa, verificado por `test-cortetsu-surface-registry.py` | El registro de variantes amplía esta tabla; no se crea otro. |
+| Variantes visuales | `materialStyle` (token global con tres estilos de material) | Es el precedente de una variante persistida y compartida por todas las superficies. |
+| Alt+Tab «Tejido» | `modules/switcher/` (`SwitcherSurface`, `SwitcherStrip`) | Hay una sola variante; «Clásico» no existe todavía. |
+| Hub 2.0, Orbital 2.0 | Generaciones ya instaladas (`BottomHub`, Orbital) | Los nombres «Hub 2.0» del plan son las mismas superficies; no se abren de nuevo sin evidencia. |
+
+## Línea base
+
+**Arranque y recarga** (journal de `cortetsu-shell`, 14 días, de «Launching config» o «Reloading configuration» a «Configuration Loaded»):
+
+| Medida | n | Mediana | p95 | Mín–máx |
+|---|---:|---:|---:|---|
+| Arranque en frío | 20 | 1,36 s | 1,63 s | 1,00–1,78 s |
+| Recarga suave | 4 | 0,96 s | 1,16 s | 0,72–1,77 s |
+
+**GPU en reposo.** `idle-baseline.py` mide ahora la GPU solo por sysfs: `igpu_busy_pct` (`gpu_busy_percent` de las tarjetas amdgpu despiertas, todo el escritorio; leer una Radeon suspendida la despertaría) y `dgpu_awake_pct` (porcentaje de muestras con la NVIDIA despierta).
+
+**Corrida del 2026-12-09: no concluyente.** n = 5 × 60 s, sin reiniciar antes el shell, con carga en paralelo: indexado de codebase-memory, Brave y un contenedor.
+
+| Métrica | Mediana | p95 | Mín–máx |
+|---|---:|---:|---|
+| CPU del shell (ms/min) | 394 | 641 | 230–641 |
+| Wakeups/s | 126 | 152 | 18–152 |
+| Heap propio de `qs` (MiB) | 223 | 223 | 208–223 |
+| iGPU ocupada (% del escritorio) | 29 | 48 | 8–48 |
+| NVIDIA despierta (% del tiempo) | 0 | 0 | 0–0 |
+| Procesos lanzados | 0 | 0 | 0–0 |
+
+La CPU del shell cuadruplica la corrida válida de F0 (97 ms/min), por encima del umbral de 150. **Es un indicio, no una regresión demostrada:** la corrida incumple las condiciones de F0 (shell recién reiniciado, 5 min de asentamiento, sin cargas), aunque cumple su regla de estabilidad (p95 ≤ 2 × mediana). Para confirmarlo o descartarlo:
+
+```bash
+cortetsu shell restart
+```
+
+```bash
+scripts/verification/idle-baseline.py -n 5 --seconds 60
+```
+
+Ejecuta el segundo comando 5 minutos después del primero, con el escritorio quieto. Si la mediana sigue por encima de 150, el siguiente paso es atribuir el consumo: fondo Orbital animado, integraciones activas o el stream de eventos.
+
+Sin medir en esta fase: la latencia de apertura y la fluidez a 144 Hz. Abrir superficies en la sesión real roba el teclado, así que se miden en el arnés anidado o en QA física. Siguen como referencia las cifras de [PERFORMANCE.md](../../PERFORMANCE.md).
+
+## Para la fase 2
+
+1. Unificar `CortetsuSurface` y `CortetsuText` en una sola implementación, eligiendo el comportamiento de `components/` (transparencia por pantalla, `PlainText`), y comprobar el aspecto en los tres temas.
+2. Bajar la proporción de geometría literal, empezando por settings, hardware y launcher.
+3. Repetir la línea base válida antes de cualquier cambio visual, para tener con qué comparar.

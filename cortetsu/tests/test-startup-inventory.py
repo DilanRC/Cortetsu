@@ -437,7 +437,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-startup-test-") as temp:
                 model = (source.parent / relative).resolve()
                 assert model.is_relative_to(REPO / "cortetsu"), model
                 command_sources.append(model.read_text(encoding="utf-8"))
-            assert any(entry["command"][0] in text for text in command_sources), entry["id"]
+            # The binary as a whole string literal ("df") or as the end of a
+            # path literal (".../cortetsu-hardware-probe"); a bare substring
+            # let a stale "sh" pass anywhere a word contained it. Only argv[0]
+            # is checked, not the arguments.
+            program = re.escape(entry["command"][0])
+            literal = re.compile(rf'["\'`](?:[^"\'`\n]*/)?{program}["\'`]')
+            assert any(literal.search(text) for text in command_sources), entry["id"]
         else:
             assert entry["commandSource"] in source_text, entry["id"]
         if entry["qmlId"]:

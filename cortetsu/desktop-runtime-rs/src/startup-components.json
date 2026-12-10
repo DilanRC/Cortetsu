@@ -263,9 +263,8 @@
     "startupPhase": "on-demand",
     "condition": "Cuando Dashboard o el bloqueo consulta recursos",
     "command": [
-      "sh",
-      "-c",
-      "for f in /sys/class/thermal/thermal_zone*/temp; do [ -r \"$f\" ] && cat \"$f\" && break; done"
+      "cortetsu-hardware-probe",
+      "--cpu-temp"
     ],
     "manageable": false
   },
@@ -290,9 +289,12 @@
     "startupPhase": "on-demand",
     "condition": "Cuando Dashboard o el bloqueo consulta almacenamiento",
     "command": [
-      "sh",
-      "-c",
-      "df -kP -x tmpfs -x devtmpfs 2>/dev/null"
+      "df",
+      "-kP",
+      "-x",
+      "tmpfs",
+      "-x",
+      "devtmpfs"
     ],
     "manageable": false
   },
