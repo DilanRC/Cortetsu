@@ -37,6 +37,10 @@ assert "CanTakeOverFromAnything" in card
 assert "root.actionAt(closeMouse, event.x, event.y)" in card
 assert "root.actionAt(floatMouse, event.x, event.y)" in card
 
+# Cards are keyed by window: a plain array model rebuilt every card and restarted
+# every capture whenever any title or the focus changed.
+_overview = (Path(__file__).resolve().parents[2] / "cortetsu/modules/overview/Content.qml").read_text(encoding="utf-8")
+assert "model: ScriptModel {\n                        values: root.clients" in _overview, "overview cards use a ScriptModel"
 print("PASS: Overview wrapper and window cards use Cortetsu visual primitives")
 
 # A hidden Overview does not track the window list (R-06): opening, closing

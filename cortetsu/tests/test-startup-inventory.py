@@ -415,7 +415,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-startup-test-") as temp:
         "cortetsu:connectivity-command", "cortetsu:network-password-copy", "cortetsu:network-password-clipboard", "cortetsu:vpn-status",
         "cortetsu:brightness-discovery", "cortetsu:brightness-connector", "cortetsu:brightness-read", "cortetsu:nvibrant-status",
         "cortetsu:cpu-temperature", "cortetsu:gpu-probe", "cortetsu:storage-probe",
-        "cortetsu:network-usage-probe", "cortetsu:recorder-status", "cortetsu:lock-keyboard-probe",
+        "cortetsu:recorder-status", "cortetsu:lock-keyboard-probe",
         "cortetsu:launcher-scheme-list", "cortetsu:calendar-sync",
         "cortetsu:display-presets", "cortetsu:display-preview-status", "cortetsu:hardware-probe",
         "cortetsu:hardware-power-probe", "cortetsu:hardware-power-automation-status",

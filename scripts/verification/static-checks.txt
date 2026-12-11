@@ -70,6 +70,7 @@ test-cortetsu-audio.py
 test-cortetsu-branding.py
 test-cortetsu-calendar-controls.py
 test-cortetsu-dashboard.py
+test-cortetsu-image-decoding.py
 test-cortetsu-evolving-branding.py
 test-cortetsu-hover-controller.py
 test-cortetsu-hover-lifetime.py

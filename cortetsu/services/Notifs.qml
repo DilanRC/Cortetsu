@@ -11,6 +11,14 @@ import "../modules/CortetsuNotificationModel.js" as HistoryModel
 Singleton {
     id: root
     property var list: []
+    // One clock for every notification's relative time ("5 min"): a timer per
+    // NotifData meant one wakeup per notification, history included.
+    readonly property Timer timeStrClock: Timer {
+        running: root.list.length > 0
+        repeat: true
+        interval: 30000
+        onTriggered: root.list.forEach(item => item && !item.closed && item.updateTimeStr())
+    }
     property int revision: 0
     property bool dnd: false
     property bool dndLoaded: false
@@ -152,11 +160,9 @@ Singleton {
             root.clearStorageReady = false;
         }
     }
-    Timer {
+    CortetsuRetryTimer {
         running: !root.clearStorageReady
-        interval: 1000
-        repeat: true
-        onTriggered: clearStorage.reload()
+        onRetry: clearStorage.reload()
     }
 
     FileView {
@@ -181,11 +187,9 @@ Singleton {
         stderr: StdioCollector {}
         onExited: dndStorage.reload()
     }
-    Timer {
-        interval: 1000
-        repeat: true
+    CortetsuRetryTimer {
         running: !root.dndStorageReady
-        onTriggered: dndStorage.reload()
+        onRetry: dndStorage.reload()
     }
     function setDnd(enabled: bool): void {
         Quickshell.execDetached(["cortetsu-notifications", "dnd", enabled ? "on" : "off"]);

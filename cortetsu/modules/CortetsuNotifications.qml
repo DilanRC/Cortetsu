@@ -80,11 +80,9 @@ Singleton {
             root.clearStorageReady = false;
         }
     }
-    Timer {
+    CortetsuRetryTimer {
         running: !root.clearStorageReady
-        interval: 1000
-        repeat: true
-        onTriggered: clearStorage.reload()
+        onRetry: clearStorage.reload()
     }
 
     FileView {
@@ -104,11 +102,9 @@ Singleton {
 
     // A missing file cannot be watched; Notifs creates it on its first save,
     // so retry until it exists.
-    Timer {
+    CortetsuRetryTimer {
         running: !root.historyReady
-        interval: 1000
-        repeat: true
-        onTriggered: notifications.reload()
+        onRetry: notifications.reload()
     }
 
     FileView {
@@ -128,11 +124,9 @@ Singleton {
         }
     }
 
-    Timer {
+    CortetsuRetryTimer {
         running: !root.statusReady
-        interval: 1000
-        repeat: true
-        onTriggered: status.reload()
+        onRetry: status.reload()
     }
 
     IpcHandler {

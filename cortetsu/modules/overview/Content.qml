@@ -935,7 +935,12 @@ FocusScope {
                 Repeater {
                     id: windowRepeater
 
-                    model: root.clients
+                    // `clients` is a new array on every title or focus change.
+                    // As a plain model it rebuilt every card and restarted every
+                    // capture; ScriptModel keeps the cards of the same windows.
+                    model: ScriptModel {
+                        values: root.clients
+                    }
 
                     WindowCard {
                         id: card

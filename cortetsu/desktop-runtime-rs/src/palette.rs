@@ -694,24 +694,35 @@ fn static_path() -> String {
         .unwrap_or_default()
         .replace('\n', "")
 }
-fn engine_running() -> bool {
-    let root = env::var_os("CORTETSU_PROC_ROOT")
+fn proc_root() -> PathBuf {
+    env::var_os("CORTETSU_PROC_ROOT")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/proc"));
-    let Ok(entries) = fs::read_dir(root) else {
-        return false;
-    };
-    let uid = nix::unistd::getuid().as_raw();
-    entries.flatten().any(|e| {
-        e.file_name()
-            .to_string_lossy()
-            .parse::<u32>()
-            .is_ok_and(|pid| pid != std::process::id())
-            && e.metadata().is_ok_and(|m| m.uid() == uid)
-            && fs::read(e.path().join("cmdline")).is_ok_and(|b| {
-                b.windows(b"linux-wallpaperengine".len())
-                    .any(|v| v == b"linux-wallpaperengine")
-            })
+        .unwrap_or_else(|| PathBuf::from("/proc"))
+}
+/// Whether `pid` is one of the user's linux-wallpaperengine processes.
+fn is_engine(root: &Path, pid: u32, uid: u32) -> bool {
+    let dir = root.join(pid.to_string());
+    pid != std::process::id()
+        && dir.metadata().is_ok_and(|m| m.uid() == uid)
+        && fs::read(dir.join("cmdline")).is_ok_and(|b| {
+            b.windows(b"linux-wallpaperengine".len())
+                .any(|v| v == b"linux-wallpaperengine")
+        })
+}
+/// The engine's pid. A known pid that is still the engine is checked alone.
+/// Otherwise /proc is walked: always when the known engine is gone (a new one
+/// may have replaced it, and no static palette may be applied over it), and
+/// with none known only when `may_walk`. Walking /proc every 2 s cost the
+/// daemon about 330 ms of CPU a minute.
+fn engine_pid(root: &Path, uid: u32, known: Option<u32>, may_walk: bool) -> Option<u32> {
+    match known {
+        Some(pid) if is_engine(root, pid, uid) => return Some(pid),
+        None if !may_walk => return None,
+        _ => {}
+    }
+    fs::read_dir(root).ok()?.flatten().find_map(|e| {
+        let pid = e.file_name().to_string_lossy().parse::<u32>().ok()?;
+        is_engine(root, pid, uid).then_some(pid)
     })
 }
 fn stat_line(p: &Path) -> String {
@@ -833,8 +844,20 @@ pub fn wallpaper_daemon(args: &[String]) -> Result<i32> {
         .and_then(|s| s.parse::<f64>().ok())
         .filter(|v| v.is_finite() && *v > 0.0)
         .unwrap_or(2.0);
+    // With no engine known, /proc is walked at most every 15 s: noticing a
+    // start only stops static palettes, so 15 s is soon enough.
+    let full_walk_every = Duration::from_secs(15);
+    let root = proc_root();
+    let uid = nix::unistd::getuid().as_raw();
+    let mut engine: Option<u32> = None;
+    let mut last_walk: Option<std::time::Instant> = None;
     loop {
-        let running = engine_running();
+        let may_walk = last_walk.is_none_or(|t| t.elapsed() >= full_walk_every);
+        if may_walk && engine.is_none() {
+            last_walk = Some(std::time::Instant::now());
+        }
+        engine = engine_pid(&root, uid, engine, may_walk);
+        let running = engine.is_some();
         let current = sources(running);
         if current != previous {
             let p = static_path();
@@ -891,6 +914,25 @@ pub fn wallpaper_daemon(args: &[String]) -> Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn engine_pid_checks_a_known_pid_alone_and_walks_proc_only_when_needed() {
+        let root = env::temp_dir().join(format!("cortetsu-proc-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("4242")).unwrap();
+        fs::write(root.join("4242/cmdline"), b"linux-wallpaperengine\0--screen-root\0").unwrap();
+        fs::create_dir_all(root.join("7")).unwrap();
+        fs::write(root.join("7/cmdline"), b"bash\0").unwrap();
+        let uid = nix::unistd::getuid().as_raw();
+        // None known and no walk allowed: nothing is read.
+        assert_eq!(engine_pid(&root, uid, None, false), None);
+        assert_eq!(engine_pid(&root, uid, None, true), Some(4242));
+        // A known live engine needs no walk.
+        assert_eq!(engine_pid(&root, uid, Some(4242), false), Some(4242));
+        // A lost engine walks at once, even when a walk is not due, and finds
+        // its replacement.
+        assert_eq!(engine_pid(&root, uid, Some(7), false), Some(4242));
+        fs::remove_dir_all(&root).unwrap();
+    }
     #[test]
     fn kitty_colours_cover_every_role_and_reject_partial_schemes() {
         let mut colours = colours(Argb::from_u32(0xff4285f4), true);

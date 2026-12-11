@@ -69,4 +69,7 @@ assert "CortetsuConfig.dashboard.enabled && CortetsuConfig.dashboard.showDashboa
 
 assert "visible: false" in panels
 assert "DashboardHost {}" in shell
+# Procfs is read in place: a process per sample cost a fork and exec every 2 s.
+network_usage = (ROOT / "cortetsu/services/NetworkUsage.qml").read_text(encoding="utf-8")
+assert "Process {" not in network_usage and 'path: "/proc/net/dev"' in network_usage, "NetworkUsage reads /proc/net/dev with FileView"
 print("PASS: Dashboard is monitor-local and first-party with four zones: Inicio, Multimedia, Rendimiento and Clima")

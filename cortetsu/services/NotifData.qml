@@ -29,7 +29,6 @@ QtObject {
     property bool resident: false
     property bool hasActionIcons: false
     property list<var> actions: []
-    readonly property Timer timeStrTimer: Timer { running: !root.closed; repeat: true; interval: 30000; onTriggered: root.updateTimeStr() }
     readonly property Timer timer: Timer {
         running: root.popup && root.expireTimeout > 0 && !root.interactionActive
         interval: root.expireTimeout

@@ -48,4 +48,9 @@ for old in ("forged C + star core", "forged C/star-core", "forged C"):
     for path in (BRANDING / "README.md", BRANDING / "manifest.json", ROOT / "docs/design/CORTETSU-PRODUCT-REBUILD.md"):
         assert old not in path.read_text(encoding="utf-8"), (old, path)
 
+# The incoming mark exists only during a phase change; idle, it held a layer
+# and a colorization effect in every mark on screen.
+incoming = renderer[renderer.index("id: incomingMark"):renderer.index("SequentialAnimation")]
+assert "visible: phaseTransition.running" in incoming
+assert "layer.enabled: visible && root.effectiveColor.a > 0" in incoming
 print("PASS: five approved phases, fixed renderer, semantic isolation and real apply acknowledgement are wired")

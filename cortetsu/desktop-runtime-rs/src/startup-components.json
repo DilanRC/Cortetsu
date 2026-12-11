@@ -299,19 +299,6 @@
     "manageable": false
   },
   {
-    "id": "cortetsu:network-usage-probe",
-    "name": "Network usage probe",
-    "source": "services/NetworkUsage.qml",
-    "qmlId": "probe",
-    "startupPhase": "on-demand",
-    "condition": "Cuando Dashboard muestra tráfico de red",
-    "command": [
-      "cat",
-      "/proc/net/dev"
-    ],
-    "manageable": false
-  },
-  {
     "id": "cortetsu:recorder-status",
     "name": "Recorder status query",
     "source": "modules/CortetsuRecorder.qml",

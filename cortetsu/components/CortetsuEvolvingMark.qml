@@ -81,6 +81,9 @@ Item {
         id: incomingMark
         anchors.fill: parent
         opacity: 0
+        // Only drawn during a phase change. At opacity 0 it still held a layer
+        // and a colorization effect in every mark, the Hub's included.
+        visible: phaseTransition.running
         fillMode: Image.PreserveAspectFit
         sourceSize.width: Math.max(1, Math.round(root.width * 3))
         sourceSize.height: Math.max(1, Math.round(root.height * 3))
@@ -89,7 +92,7 @@ Item {
         smooth: true
         mipmap: true
 
-        layer.enabled: root.effectiveColor.a > 0
+        layer.enabled: visible && root.effectiveColor.a > 0
         layer.effect: MultiEffect {
             colorization: root.effectiveColor.a > 0 ? 1 : 0
             colorizationColor: root.effectiveColor

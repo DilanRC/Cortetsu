@@ -223,6 +223,10 @@ Rectangle {
                         ? `file://${root.filePath}`
                         : ""
                 fillMode: Image.PreserveAspectCrop
+                // Decoded at the thumbnail's size (twice, for HiDPI), not at the
+                // size of a 4K screenshot.
+                sourceSize.width: Math.max(1, width * 2)
+                sourceSize.height: Math.max(1, height * 2)
                 asynchronous: true
                 cache: false
                 smooth: true

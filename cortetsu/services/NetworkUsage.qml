@@ -61,11 +61,12 @@ Singleton {
         root.uploadHistory = root.uploadHistory.concat([root.uploadSpeed]).slice(-root.historyLength);
     }
 
-    // startup inventory: cortetsu:network-usage-probe (on-demand dashboard telemetry)
-    Process {
-        id: probe
-        command: ["cat", "/proc/net/dev"]
-        stdout: StdioCollector { onStreamFinished: root.readStats(text) }
+    // Read in place, like Memory and Cpu: a `cat` process every 2 s cost a fork
+    // and an exec to read one procfs file.
+    FileView {
+        id: netdev
+        path: "/proc/net/dev"
+        onLoaded: root.readStats(text())
     }
 
     Timer {
@@ -73,6 +74,6 @@ Singleton {
         triggeredOnStart: true
         repeat: true
         interval: 2000
-        onTriggered: probe.running = true
+        onTriggered: netdev.reload()
     }
 }

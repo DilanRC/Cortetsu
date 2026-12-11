@@ -57,7 +57,7 @@ STUBS = {
     "modules/CortetsuShortcut.qml": "import QtQuick\nQtObject { property string name; property string description; signal pressed() }\n",
 }
 COPIES = ("services/Notifs.qml", "services/NotifData.qml", "modules/CortetsuNotifications.qml",
-          "modules/CortetsuNotificationModel.js")
+          "modules/CortetsuNotificationModel.js", "modules/CortetsuRetryTimer.qml")
 
 WRAPPER = r'''
 import os, subprocess, sys, time

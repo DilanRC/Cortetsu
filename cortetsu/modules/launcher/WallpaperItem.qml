@@ -63,6 +63,7 @@ Item {
             anchors.fill: parent
             source: root.modelData.path
             fillMode: Image.PreserveAspectCrop
+            asynchronous: true
             smooth: !(PathView.view?.moving ?? false)
             sourceSize: {
                 const dpr = (QsWindow.window as QsWindow)?.devicePixelRatio ?? 1;
