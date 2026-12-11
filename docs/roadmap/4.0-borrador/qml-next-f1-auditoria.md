@@ -136,3 +136,27 @@ Sin medir en esta fase: la latencia de apertura y la fluidez a 144 Hz. Abrir sup
    | Procesos lanzados | 0 | 0 | 0 |
 
    Los umbrales de F0 se cumplen (99 ≤ 150 ms/min, 37 ≤ 60 wakeups/s). La iGPU no es comparable: mide todo el escritorio y la única ventana visible era la app de Claude, que redibujaba sin parar mientras esperaba la medición (Hyprland al 5–7 % de CPU, sin fondo animado ni otro monitor; la CPU del shell no se movió). Los 10 wakeups/s de más quedan sin atribuir y dentro del umbral. Para que la iGPU sirva al comparar, la próxima corrida debe dejar visible un espacio de trabajo vacío.
+
+## Fase 3: registro de variantes
+
+**Primera variante hecha (2026-12-10): el mini OSD flotante.**
+
+- **Registro.** `modules/SurfaceRegistry.js` gana una tabla de componentes con variantes; no se crea otro registro. Cada entrada nombra sus variantes y la de reserva. Hoy solo hay una: `miniOsd`, con `capsule` (reserva) y `floating`. Una variante entra en la tabla solo si cambia algo real: forma, posición o información.
+- **Estado compartido.** Las dos variantes heredan de `osd/MiniReading.qml` el nivel, el tono, el icono, el texto y el nombre accesible, y dibujan el mismo icono o portada (`osd/MiniGlyph.qml`). Cada variante solo dibuja su forma: `MiniSlider` es la cápsula de arriba en el centro con el nombre de lo que cambia, y `MiniFloating` es una losa vertical en el borde derecho. La losa muestra el nivel subiendo desde abajo; un estado (micrófono, perfil, multimedia) se muestra con su icono y una palabra. Dueño, configuración y tokens son los mismos para las dos.
+- **Solo existe la elegida.** `drawers/Panels.qml` la carga en un `Loader` siempre activo y síncrono: se construye con la ventana, no al mostrarse, y el primer fotograma sigue siendo de un vsync. Elegir otra la reconstruye una vez. Se coloca con `x`/`y`, no con anclas que dependan de la variante: anclas arriba y en el centro, mantenidas a la vez durante una actualización, fijaban la altura del `Loader`, y la losa siguiente heredaba toda la altura de la pantalla. Al arrancar se carga la cápsula antes que las preferencias, así que ocurría siempre. `test-cortetsu-first-frame-contract.py` prohíbe esas anclas y `test-cortetsu-osd-variants-runtime.py` reproduce el cambio.
+- **Persistencia.** `preferences.json` guarda `variants: {schema: 1, choices: {...}}`. La reserva no se guarda. Al leer:
+  - un mapa plano, el esquema 0, se migra;
+  - una variante o un componente que ya no existen se descartan y se vuelve a la reserva;
+  - un esquema más nuevo se conserva tal cual hasta que se elige otra variante.
+
+  `platform-rs` emite el valor por defecto y `parity.py` lo comprueba.
+- **Vista previa reversible.** Ajustes › Indicadores › «Estilo del indicador» muestra cada variante real a media escala sobre una pantalla en miniatura. Se maneja con flechas, Espacio o clic, tiene Restablecer y un botón «Probar» que muestra el OSD real en la pantalla activa. Por IPC: `miniOsd variant|variants|setVariant|preview|isShown`.
+- **Añadir una variante.** El registro valida los nombres; no construye nada. Una tercera variante añade su entrada en el registro, su `Component` y su colocación en `Panels.qml`, y su baldosa en `OsdVariantPicker.qml`. La losa crece con la escala de texto y se aparta a la izquierda del centro de notificaciones y de las tarjetas cuando la taparían.
+- **Reversión.** Una generación anterior ignora `variants` y muestra la cápsula. Al guardar, la escribe sin esa clave, así que al volver a esta generación también se ve la cápsula.
+
+`LayoutAudit` mide ahora los elementos escalados por su tamaño dibujado; antes, la vista previa a media escala daba un falso desbordamiento. `test-cortetsu-osd-focus.sh` no podía fallar: `! grep` no detiene un script con `set -e`.
+
+Pendiente:
+- añadir las dos variantes a las capturas de `cortetsu realm qa`;
+- que «Probar» avise cuando el OSD no puede mostrarse (pantalla completa, centro de control abierto);
+- una ranura de vista previa en `CortetsuChoiceCard` para que el selector deje de repetir su rol y sus teclas.

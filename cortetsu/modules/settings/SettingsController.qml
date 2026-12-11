@@ -87,8 +87,8 @@ QtObject {
               keywords: qsTr("overview vista general ventanas super tab columnas tarjetas tamaño separación orden reciente título escritorio pantalla vista previa en vivo captura icono animación"),
               settings: [qsTr("Columnas como máximo"), qsTr("Tamaño de las tarjetas"), qsTr("Separación entre tarjetas"), qsTr("Ventanas"), qsTr("Orden"), qsTr("Vista previa de cada ventana"), qsTr("Realzar la tarjeta seleccionada"), qsTr("Restablecer el Overview")] },
             { id: "indicators", title: qsTr("Indicadores y formatos"), icon: "schedule", summary: "", detail: qsTr("OSD, reloj y unidades"),
-              keywords: qsTr("osd indicadores reloj hora segundos 12 horas fahrenheit unidades"),
-              settings: [qsTr("Duración del OSD"), qsTr("Reloj de 12 horas"), qsTr("Mostrar segundos"), qsTr("Temperatura en Fahrenheit")] }
+              keywords: qsTr("osd indicadores volumen brillo cápsula flotante estilo variante reloj hora segundos 12 horas fahrenheit unidades"),
+              settings: [qsTr("Estilo del indicador"), qsTr("Duración del OSD"), qsTr("Reloj de 12 horas"), qsTr("Mostrar segundos"), qsTr("Temperatura en Fahrenheit")] }
         ] },
         { id: "apps", title: qsTr("Aplicaciones y servicios"), icon: "widgets", keywords: qsTr("servicios aplicaciones"), pages: [
             { id: "contexts", title: qsTr("Contextos"), icon: "tune", summary: "", detail: qsTr("Normal, Gaming, Batería, Presentación, Concentración y perfiles propios"),

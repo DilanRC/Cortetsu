@@ -86,9 +86,11 @@ function scrolled(item, stop) {
     return false;
 }
 
-function rectIn(item, ancestor) {
-    const p = item.mapToItem(ancestor, 0, 0);
-    return { x: p.x, y: p.y, w: item.width, h: item.height };
+// `item`'s box (or the part of it given in its own coordinates) in
+// `ancestor`'s coordinates; a scaled item maps to its drawn size.
+function rectIn(item, ancestor, x, y, w, h) {
+    const r = item.mapToItem(ancestor, x ?? 0, y ?? 0, w ?? item.width, h ?? item.height);
+    return { x: r.x, y: r.y, w: r.width, h: r.height };
 }
 
 // Union of the shown descendants that draw something (text, icons, images).
@@ -99,14 +101,13 @@ function inkBox(item, box, depth, texts) {
             continue;
         let part = null;
         if (isText(child)) {
-            const r = rectIn(child, box);
             const contentH = Math.min(child.height, child.contentHeight);
-            const top = child.verticalAlignment === ALIGN_VCENTER ? r.y + (r.h - contentH) / 2
-                : child.verticalAlignment === ALIGN_BOTTOM ? r.y + r.h - contentH : r.y;
+            const top = child.verticalAlignment === ALIGN_VCENTER ? (child.height - contentH) / 2
+                : child.verticalAlignment === ALIGN_BOTTOM ? child.height - contentH : 0;
             const contentW = Math.min(child.width, child.contentWidth);
-            const left = child.horizontalAlignment === ALIGN_HCENTER ? r.x + (r.w - contentW) / 2
-                : child.horizontalAlignment === ALIGN_RIGHT ? r.x + r.w - contentW : r.x;
-            part = { x: left, y: top, w: contentW, h: contentH };
+            const left = child.horizontalAlignment === ALIGN_HCENTER ? (child.width - contentW) / 2
+                : child.horizontalAlignment === ALIGN_RIGHT ? child.width - contentW : 0;
+            part = rectIn(child, box, left, top, contentW, contentH);
             if (texts)
                 texts.push(part);
         } else if (isLoadedImage(child) || (child.children.length === 0 && painted(child))) {

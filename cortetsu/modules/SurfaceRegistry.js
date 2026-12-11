@@ -89,3 +89,77 @@ function isPreviewable(name) {
 function anyOpen(state, flags) {
     return !!state && flags.some(flag => !!state[flag]);
 }
+
+// ---- Visual variants (QML Next, phase 3) -----------------------------------
+//
+// A component that can be drawn in more than one way lists its variants here.
+// Every variant reads the same state, owners, configuration and tokens; only
+// the chosen one is built. A component enters this table only when its
+// variants differ for real, not to keep an old look around.
+//
+// preferences.json keeps the choices as
+//     variants: { schema: VARIANT_SCHEMA, choices: { <component>: <variant> } }
+// with only the choices that differ from the fallback. sanitiseVariants reads
+// any stored form: the current one, the flat map of schema 0, or a newer
+// schema it does not know, which falls back to every default and is handed
+// back untouched (`foreign`) so a downgrade does not erase it.
+const VARIANT_SCHEMA = 1;
+
+const components = Object.freeze([
+    // The transient volume, brightness, microphone, profile and media
+    // reading (osd/MiniReading.qml).
+    //   capsule   wide pill at the top or bottom centre (osd.position)
+    //   floating  narrow upright slab at the right edge, centred
+    { name: "miniOsd", fallback: "capsule", variants: Object.freeze(["capsule", "floating"]) }
+].map(entry => Object.freeze(entry)));
+
+function component(name) {
+    return components.find(entry => entry.name === name) ?? null;
+}
+
+function variantsOf(name) {
+    return component(name)?.variants ?? Object.freeze([]);
+}
+
+function fallbackOf(name) {
+    return component(name)?.fallback ?? "";
+}
+
+function isVariant(name, variant) {
+    return variantsOf(name).indexOf(variant) >= 0;
+}
+
+// The variant `choices` gives `name`, or its fallback when the choice is
+// missing or no longer offered.
+function variantFor(choices, name) {
+    const chosen = choices && typeof choices === "object" ? choices[name] : undefined;
+    return isVariant(name, chosen) ? chosen : fallbackOf(name);
+}
+
+function cleanChoices(raw) {
+    const out = {};
+    if (!raw || typeof raw !== "object" || Array.isArray(raw))
+        return out;
+    for (const { name } of components) {
+        const value = raw[name];
+        if (isVariant(name, value) && value !== fallbackOf(name))
+            out[name] = value;
+    }
+    return out;
+}
+
+// { choices, foreign }: `foreign` is the stored value when it comes from a
+// newer schema (to be written back as it was), otherwise null.
+function sanitiseVariants(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw))
+        return { choices: {}, foreign: null };
+    if (raw.schema === undefined)
+        return { choices: cleanChoices(raw), foreign: null };
+    if (raw.schema === VARIANT_SCHEMA)
+        return { choices: cleanChoices(raw.choices), foreign: null };
+    return { choices: {}, foreign: raw };
+}
+
+function serialiseVariants(choices, foreign) {
+    return foreign ?? { schema: VARIANT_SCHEMA, choices: cleanChoices(choices) };
+}

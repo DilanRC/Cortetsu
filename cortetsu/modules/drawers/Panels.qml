@@ -43,12 +43,27 @@ Item {
     anchors.leftMargin: bar.implicitWidth
 
     function miniClearance(left: real, panelWidth: real): real {
-        // ponytail: only the top placement pushes panels down; at the bottom
-        // the mini OSD sits centred above the Hub, where no panel docks.
+        // ponytail: only the top capsule pushes panels down; at the bottom
+        // it sits centred above the Hub, where no panel docks, and the
+        // floating slab keeps to the middle of the right edge.
         // Revisit if a bottom-centred panel appears.
-        if (miniOsd.atBottom || miniOsd.opacity <= 0 || left >= miniOsd.x + miniOsd.width || left + panelWidth <= miniOsd.x)
+        if (miniOsd.atBottom || miniOsd.floating || miniOsd.opacity <= 0 || left >= miniOsd.x + miniOsd.width || left + panelWidth <= miniOsd.x)
             return 0;
         return miniOsd.height + CortetsuDesign.spacingStandard * 2;
+    }
+
+    // The floating slab steps left of the notification drawer and the cards
+    // where they cover its height, as the capsule pushes them down.
+    function besideRightPanels(edgeX: real, top: real, slabWidth: real, slabHeight: real): real {
+        let x = edgeX;
+        for (const panel of [sidebar, notifications]) {
+            if (!panel.visible || panel.width <= 0 || panel.height <= 0
+                    || panel.y >= top + slabHeight || panel.y + panel.height <= top
+                    || panel.x >= x + slabWidth || panel.x + panel.width <= x)
+                continue;
+            x = Math.min(x, panel.x - slabWidth - CortetsuDesign.spacingStandard);
+        }
+        return x;
     }
 
     Component.onCompleted: CortetsuShellState.registerComponents(root.screen, root)
@@ -74,39 +89,79 @@ Item {
         }
     }
 
-    // The mini OSD: top centre of this monitor (or bottom centre when this
-    // screen says so), clear of the Hub on that edge. It takes no pointer and no focus (no region in the
-    // input mask), and is independent of where the control center opens.
-    Osd.MiniSlider {
+    // The mini OSD, in the variant chosen in Settings (SurfaceRegistry.js,
+    // components): the capsule at the top centre of this monitor (bottom
+    // centre when this screen says so), or the floating slab at the right
+    // edge, each clear of the Hub on its edge. It takes no pointer and no
+    // focus (no region in the input mask), and is independent of where the
+    // control center opens. Only the chosen variant exists, and it is built
+    // with the drawer window, not when it shows: its first frame is one
+    // vsync. Choosing another variant rebuilds it once.
+    Loader {
         id: miniOsd
         objectName: "miniOsd"
+        readonly property string variant: CortetsuConfig.variantFor("miniOsd")
+        readonly property bool floating: variant === "floating"
         readonly property bool shown: osd.miniShown
-        readonly property bool atBottom: CortetsuConfig.forScreen(root.screen, "osd.position") === "bottom"
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: atBottom ? undefined : parent.top
-        anchors.bottom: atBottom ? parent.bottom : undefined
-        anchors.topMargin: root.hubReserved.top + CortetsuDesign.spacingStandard - (shown ? 0 : 12)
-        anchors.bottomMargin: root.hubReserved.bottom + CortetsuDesign.spacingStandard - (shown ? 0 : 12)
+        readonly property bool atBottom: !floating && CortetsuConfig.forScreen(root.screen, "osd.position") === "bottom"
+        // A hidden reading moves 12 px back towards its edge and fades.
+        property real hiddenShift: shown ? 0 : 12
+        active: true
+        asynchronous: false
+        // ponytail: one component per variant, chosen by name; placement and
+        // the room other panels leave (miniClearance, besideRightPanels) are
+        // per variant. A third variant adds its entry here, its Component
+        // below, its placement, and its tile in OsdVariantPicker.qml.
+        readonly property var sources: ({ capsule: capsuleMini, floating: floatingMini })
+        sourceComponent: sources[variant] ?? capsuleMini
+        // Placed by position, not by anchors that change with the variant:
+        // the top and centre anchors held together for one update fix the
+        // height, and the Loader then forces it on the next variant (at
+        // start-up the capsule loads before the preferences do).
+        x: floating
+            ? root.besideRightPanels(parent.width - width - root.hubReserved.right - CortetsuDesign.spacingStandard + hiddenShift
+                - session.width * (1 - session.offsetScale), y, width, height)
+            : (parent.width - width) / 2
+        y: floating ? (parent.height - height) / 2
+            : atBottom ? parent.height - height - root.hubReserved.bottom - CortetsuDesign.spacingStandard + hiddenShift
+            : root.hubReserved.top + CortetsuDesign.spacingStandard - hiddenShift
         visible: opacity > 0
         opacity: shown ? 1 : 0
         z: 50
-        kind: osd.compactKind
-        value: osd.miniValue
-        maximum: osd.miniMaximum
-        available: osd.miniAvailable
-        muted: osd.miniMuted
-        name: osd.miniName
-        detail: osd.miniDetail
-        art: osd.miniArt
 
         Behavior on opacity {
             NumberAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.OutCubic }
         }
-        Behavior on anchors.topMargin {
+        Behavior on hiddenShift {
             NumberAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.OutCubic }
         }
-        Behavior on anchors.bottomMargin {
-            NumberAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.OutCubic }
+    }
+
+    Component {
+        id: capsuleMini
+        Osd.MiniSlider {
+            kind: osd.compactKind
+            value: osd.miniValue
+            maximum: osd.miniMaximum
+            available: osd.miniAvailable
+            muted: osd.miniMuted
+            name: osd.miniName
+            detail: osd.miniDetail
+            art: osd.miniArt
+        }
+    }
+
+    Component {
+        id: floatingMini
+        Osd.MiniFloating {
+            kind: osd.compactKind
+            value: osd.miniValue
+            maximum: osd.miniMaximum
+            available: osd.miniAvailable
+            muted: osd.miniMuted
+            name: osd.miniName
+            detail: osd.miniDetail
+            art: osd.miniArt
         }
     }
 

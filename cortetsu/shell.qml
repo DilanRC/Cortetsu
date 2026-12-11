@@ -72,6 +72,7 @@ ShellRoot {
     Shortcuts {}
     BatteryMonitor {}
     OverviewController {}
+    MiniOsdController {}
     SwitcherController { lockController: lock }
     CalendarController {}
     ClipboardController {}

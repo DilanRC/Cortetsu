@@ -8,6 +8,7 @@ import "HubAnchor.js" as HubAnchor
 import "WindowStyle.js" as WindowStyle
 import "OverviewStyle.js" as OverviewStyle
 import "ScreenPrefs.js" as ScreenPrefs
+import "SurfaceRegistry.js" as SurfaceRegistry
 import "CortetsuTypography.js" as Typography
 import "desktop/DesktopLayout.js" as DesktopLayout
 
@@ -254,6 +255,33 @@ QtObject {
     function setIconTheme(id: string): void {
         iconTheme = typeof id === "string" ? id.slice(0, 128) : "";
         save();
+    }
+
+    // Visual variants (SurfaceRegistry.js, components): the choices that
+    // differ from each component's fallback. `variantsForeign` holds a
+    // stored value of a newer schema, written back as it was until a variant
+    // is chosen here.
+    property var variants: ({})
+    property var variantsForeign: null
+    function variantFor(name: string): string {
+        return SurfaceRegistry.variantFor(variants, name);
+    }
+    function setVariant(name: string, variant: string): bool {
+        // Nothing is written that could not be saved, and choosing what
+        // already shows keeps a newer schema intact.
+        if (!SurfaceRegistry.isVariant(name, variant) || !loaded || futureSchema)
+            return false;
+        if (variant === variantFor(name))
+            return true;
+        const next = Object.assign({}, variants);
+        if (variant === SurfaceRegistry.fallbackOf(name))
+            delete next[name];
+        else
+            next[name] = variant;
+        variants = next;
+        variantsForeign = null;
+        save();
+        return true;
     }
 
     // Overview choices; only the keys that differ (OverviewStyle.js).
@@ -961,6 +989,11 @@ QtObject {
                 iconTheme = data.iconTheme.slice(0, 128);
             if (data.overview !== undefined)
                 overview = OverviewStyle.sanitise(data.overview);
+            {
+                const stored = SurfaceRegistry.sanitiseVariants(data.variants);
+                variants = stored.choices;
+                variantsForeign = stored.foreign;
+            }
             if (data.screens !== undefined)
                 screens = ScreenPrefs.sanitise(data.screens);
             if (data.motionScale !== undefined)
@@ -1182,8 +1215,12 @@ QtObject {
         storage.setText(text);
     }
 
+    // ponytail: an older generation writes only the keys it knows, so going
+    // back and saving drops `variants` (and any other newer key): the choice
+    // falls back to each component's default. Keep unknown top-level keys
+    // if a rollback ever needs to carry user choices across.
     function snapshot(): var {
-        return ({ schema: 1, favouriteApps, hiddenApps, hiddenTrayIcons, terminalCommand, audioCommand, playbackCommand, explorerCommand, gpuType, lyricsBackend, statusIcons, quickToggles, vpn: { providers: vpn.providers, selectedProvider: vpn.selectedProvider, enabled: vpn.enabled }, actions, actionPrefix, specialPrefix, enableDangerousActions, useFuzzyApps, useFuzzyWallpapers, useFuzzyActions, useFuzzySchemes, useFuzzyVariants, smartScheme, wallpaperDirectory, wallpaperEnabled, transparencyEnabled, themeId, themePreferences, reducedMotion, motionScale, textScale: { secondary: textScale.secondary, body: textScale.body, title: textScale.title, display: textScale.display }, windows, iconTheme, overview, screens, desktopClockEnabled, desktopClockPosition, desktopClockShowDate, desktopWidgets, borderThickness, borderSmoothing, useTwelveHourClock, useSecondPrecision, useFahrenheit, useFahrenheitPerformance, batteryLowWarningPercent, weatherLocation, screenRecordSavePath, screenSnipSavePath, weatherRefreshInterval, audioIncrement, brightnessIncrement, maxVolume, visualiserBars, visualiserEnabled, visualiserAutoHide, visualiserBlur, visualiserSpacing, visualiserRounding, defaultPlayer, playerAliases, toastAudioOutputChanged, toastAudioInputChanged, toastNowPlaying, toastFullscreen, maxToasts, toastChargingChanged, toastCapsLockChanged, toastNumLockChanged, toastKbLayoutChanged, toastKbLimit, toastVpnChanged, notificationExpire, suppressNotificationsInFullscreen, notificationDefaultExpireTimeout, notificationFullscreenExpireTimeout, notificationActionOnClick, notificationFullscreenMode, notificationClearThreshold, notificationExpandThreshold, notificationGroupPreviewNum, notificationOpenExpanded, mutedNotificationApps, enabledIntegrations, toastDndChanged, toastGameModeChanged, lockRecolourLogo, lockHideNotifs, notificationPrivate, quickSettingsExpanded, launcherListView, launcherSort, wallpaperCompact, lockEnableFprint, lockMaxFprintTries, lockEnableHowdy, lockMaxHowdyTries, lockTriggerHowdyOnWake, vimKeybinds, workspacesShown, dashboardMediaUpdateInterval, dashboardResourceUpdateInterval, nexusWallpapersPerRow, nexusMaxNetworksShown, nexusNetworkRescanInterval, dashboard: { enabled: dashboard.enabled, showOnHover: dashboard.showOnHover, showDashboard: dashboard.showDashboard, showMedia: dashboard.showMedia, showPerformance: dashboard.showPerformance, showWeather: dashboard.showWeather, dragThreshold: dashboard.dragThreshold, performance: { showCpu: dashboard.performance.showCpu, showGpu: dashboard.performance.showGpu, showMemory: dashboard.performance.showMemory, showStorage: dashboard.performance.showStorage, showNetwork: dashboard.performance.showNetwork, showBattery: dashboard.performance.showBattery } }, launcher: { enabled: launcher.enabled, showOnHover: launcher.showOnHover, maxShown: launcher.maxShown, maxWallpapers: launcher.maxWallpapers, dragThreshold: launcher.dragThreshold }, sidebar: { enabled: sidebar.enabled, showOnHover: sidebar.showOnHover, dragThreshold: sidebar.dragThreshold, minHoverThreshold: sidebar.minHoverThreshold }, utilities: { enabled: utilities.enabled, cards: { keepAwake: utilities.cards.keepAwake, recorder: utilities.cards.recorder, quickToggles: utilities.cards.quickToggles } }, bar: { showOnHover: bar.showOnHover, dragThreshold: bar.dragThreshold, entries: bar.entries, scrollActions: { volume: bar.scrollActions.volume }, tray: { background: bar.tray.background, recolour: bar.tray.recolour }, activeWindow: { inverted: bar.activeWindow.inverted, showOnHover: bar.activeWindow.showOnHover }, popouts: { activeWindow: bar.popouts.activeWindow, statusIcons: bar.popouts.statusIcons, tray: bar.popouts.tray }, clock: { background: bar.clock.background, showIcon: bar.clock.showIcon }, workspaces: { activeIndicator: bar.workspaces.activeIndicator, activeTrail: bar.workspaces.activeTrail, occupiedBg: bar.workspaces.occupiedBg, showWindows: bar.workspaces.showWindows, showAppIcons: bar.workspaces.showAppIcons, monochromeIcons: bar.workspaces.monochromeIcons, maxWindowIcons: bar.workspaces.maxWindowIcons, showWindowsOnSpecialWorkspaces: bar.workspaces.showWindowsOnSpecialWorkspaces, perMonitorWorkspaces: bar.workspaces.perMonitorWorkspaces, displayType: bar.workspaces.displayType, label: bar.workspaces.label, occupiedLabel: bar.workspaces.occupiedLabel, activeLabel: bar.workspaces.activeLabel, capitalisation: bar.workspaces.capitalisation } }, idleInhibitWhenAudio, idleInhibitWhenCharging, idleLockBeforeSleep, idleTimeouts, idleSuspendOnBatteryOnly, idleInhibitWhenFullscreen,
+        return ({ schema: 1, favouriteApps, hiddenApps, hiddenTrayIcons, terminalCommand, audioCommand, playbackCommand, explorerCommand, gpuType, lyricsBackend, statusIcons, quickToggles, vpn: { providers: vpn.providers, selectedProvider: vpn.selectedProvider, enabled: vpn.enabled }, actions, actionPrefix, specialPrefix, enableDangerousActions, useFuzzyApps, useFuzzyWallpapers, useFuzzyActions, useFuzzySchemes, useFuzzyVariants, smartScheme, wallpaperDirectory, wallpaperEnabled, transparencyEnabled, themeId, themePreferences, reducedMotion, motionScale, textScale: { secondary: textScale.secondary, body: textScale.body, title: textScale.title, display: textScale.display }, windows, iconTheme, overview, variants: SurfaceRegistry.serialiseVariants(variants, variantsForeign), screens, desktopClockEnabled, desktopClockPosition, desktopClockShowDate, desktopWidgets, borderThickness, borderSmoothing, useTwelveHourClock, useSecondPrecision, useFahrenheit, useFahrenheitPerformance, batteryLowWarningPercent, weatherLocation, screenRecordSavePath, screenSnipSavePath, weatherRefreshInterval, audioIncrement, brightnessIncrement, maxVolume, visualiserBars, visualiserEnabled, visualiserAutoHide, visualiserBlur, visualiserSpacing, visualiserRounding, defaultPlayer, playerAliases, toastAudioOutputChanged, toastAudioInputChanged, toastNowPlaying, toastFullscreen, maxToasts, toastChargingChanged, toastCapsLockChanged, toastNumLockChanged, toastKbLayoutChanged, toastKbLimit, toastVpnChanged, notificationExpire, suppressNotificationsInFullscreen, notificationDefaultExpireTimeout, notificationFullscreenExpireTimeout, notificationActionOnClick, notificationFullscreenMode, notificationClearThreshold, notificationExpandThreshold, notificationGroupPreviewNum, notificationOpenExpanded, mutedNotificationApps, enabledIntegrations, toastDndChanged, toastGameModeChanged, lockRecolourLogo, lockHideNotifs, notificationPrivate, quickSettingsExpanded, launcherListView, launcherSort, wallpaperCompact, lockEnableFprint, lockMaxFprintTries, lockEnableHowdy, lockMaxHowdyTries, lockTriggerHowdyOnWake, vimKeybinds, workspacesShown, dashboardMediaUpdateInterval, dashboardResourceUpdateInterval, nexusWallpapersPerRow, nexusMaxNetworksShown, nexusNetworkRescanInterval, dashboard: { enabled: dashboard.enabled, showOnHover: dashboard.showOnHover, showDashboard: dashboard.showDashboard, showMedia: dashboard.showMedia, showPerformance: dashboard.showPerformance, showWeather: dashboard.showWeather, dragThreshold: dashboard.dragThreshold, performance: { showCpu: dashboard.performance.showCpu, showGpu: dashboard.performance.showGpu, showMemory: dashboard.performance.showMemory, showStorage: dashboard.performance.showStorage, showNetwork: dashboard.performance.showNetwork, showBattery: dashboard.performance.showBattery } }, launcher: { enabled: launcher.enabled, showOnHover: launcher.showOnHover, maxShown: launcher.maxShown, maxWallpapers: launcher.maxWallpapers, dragThreshold: launcher.dragThreshold }, sidebar: { enabled: sidebar.enabled, showOnHover: sidebar.showOnHover, dragThreshold: sidebar.dragThreshold, minHoverThreshold: sidebar.minHoverThreshold }, utilities: { enabled: utilities.enabled, cards: { keepAwake: utilities.cards.keepAwake, recorder: utilities.cards.recorder, quickToggles: utilities.cards.quickToggles } }, bar: { showOnHover: bar.showOnHover, dragThreshold: bar.dragThreshold, entries: bar.entries, scrollActions: { volume: bar.scrollActions.volume }, tray: { background: bar.tray.background, recolour: bar.tray.recolour }, activeWindow: { inverted: bar.activeWindow.inverted, showOnHover: bar.activeWindow.showOnHover }, popouts: { activeWindow: bar.popouts.activeWindow, statusIcons: bar.popouts.statusIcons, tray: bar.popouts.tray }, clock: { background: bar.clock.background, showIcon: bar.clock.showIcon }, workspaces: { activeIndicator: bar.workspaces.activeIndicator, activeTrail: bar.workspaces.activeTrail, occupiedBg: bar.workspaces.occupiedBg, showWindows: bar.workspaces.showWindows, showAppIcons: bar.workspaces.showAppIcons, monochromeIcons: bar.workspaces.monochromeIcons, maxWindowIcons: bar.workspaces.maxWindowIcons, showWindowsOnSpecialWorkspaces: bar.workspaces.showWindowsOnSpecialWorkspaces, perMonitorWorkspaces: bar.workspaces.perMonitorWorkspaces, displayType: bar.workspaces.displayType, label: bar.workspaces.label, occupiedLabel: bar.workspaces.occupiedLabel, activeLabel: bar.workspaces.activeLabel, capitalisation: bar.workspaces.capitalisation } }, idleInhibitWhenAudio, idleInhibitWhenCharging, idleLockBeforeSleep, idleTimeouts, idleSuspendOnBatteryOnly, idleInhibitWhenFullscreen,
             themeIntegrations,
             audioProtectionEnabled, audioMaxIncrease, eqEnabled, eqGains,
             osdTimeoutMs,

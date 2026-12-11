@@ -45,6 +45,10 @@
   "windows": {},
   "iconTheme": "",
   "overview": {},
+  "variants": {
+    "schema": 1,
+    "choices": {}
+  },
   "screens": {},
   "borderThickness": 1,
   "brightnessIncrement": 0.1,

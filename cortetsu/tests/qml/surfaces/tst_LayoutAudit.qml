@@ -129,6 +129,18 @@ TestCase {
         }
     }
 
+    // A preview drawn at half size: what counts is the drawn size.
+    Component {
+        id: scaledPreview
+        Rectangle {
+            width: 120; height: 60; color: "#333"
+            Item {
+                width: 200; height: 40; scale: 0.5; transformOrigin: Item.TopLeft
+                Text { text: "Contenido de 180 px"; width: 180; font.pixelSize: 12 }
+            }
+        }
+    }
+
     function rules(component) {
         const item = createTemporaryObject(component, testCase);
         verify(item);
@@ -180,5 +192,9 @@ TestCase {
 
     function test_wideSearchPillKeepsItsTextLeft() {
         compare(rules(searchPill).join(","), "");
+    }
+
+    function test_scaledContentIsMeasuredAsDrawn() {
+        compare(rules(scaledPreview).join(","), "");
     }
 }

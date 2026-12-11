@@ -82,6 +82,31 @@ QtObject {
         return states.find(entry => CortetsuHypr.monitorFor(entry.screen) === monitor)?.state ?? null;
     }
 
+    // The screen the focused monitor shows, or null.
+    function activeScreen(): var {
+        const state = forActive();
+        return state ? (states.find(entry => entry.state === state)?.screen ?? null) : null;
+    }
+
+    // The kinds the mini OSD reads (osd/MiniReading.qml).
+    readonly property var miniOsdKinds: ["volume", "brightness", "microphone", "profile", "media"]
+
+    // Shows the current reading of `kind` on the focused screen as if it had
+    // just changed, without changing it; false when it cannot show (an open
+    // control center, a fullscreen window, no focused screen), as for a real
+    // change. Settings («Probar») and the `miniOsd` IPC both go through here.
+    function previewMiniOsd(kind: string): bool {
+        const panels = componentsFor(activeScreen());
+        if (!panels || miniOsdKinds.indexOf(kind) < 0)
+            return false;
+        panels.osd.showMini(kind);
+        return panels.osd.miniShown;
+    }
+
+    function miniOsdShown(): bool {
+        return !!componentsFor(activeScreen())?.osd.miniShown;
+    }
+
     function componentsFor(screen): var {
         return components.find(entry => entry.screen === screen)?.component ?? null;
     }

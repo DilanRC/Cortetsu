@@ -306,4 +306,33 @@ TestCase {
         verify(!OverlayPolicy.setFlag(null, "launcher", true));
         verify(!OverlayPolicy.hasCompetingPanel(null));
     }
+
+    // Visual variants (phase 3): only the chosen one is built, and any stored
+    // form reads as a valid choice.
+    function test_variants_fall_back_to_a_known_variant() {
+        compare(Surfaces.variantsOf("miniOsd").join(","), "capsule,floating");
+        compare(Surfaces.fallbackOf("miniOsd"), "capsule");
+        compare(Surfaces.variantFor({}, "miniOsd"), "capsule");
+        compare(Surfaces.variantFor({ miniOsd: "floating" }, "miniOsd"), "floating");
+        compare(Surfaces.variantFor({ miniOsd: "sideways" }, "miniOsd"), "capsule", "a gone variant");
+        compare(Surfaces.variantFor(null, "miniOsd"), "capsule");
+        compare(Surfaces.variantFor({}, "nothing"), "", "an unknown component has no variant");
+        verify(!Surfaces.isVariant("miniOsd", "capsule ") && !Surfaces.isVariant("bar", "capsule"));
+    }
+
+    function test_stored_variants_migrate_and_keep_a_newer_schema() {
+        compare(JSON.stringify(Surfaces.sanitiseVariants(undefined)), JSON.stringify({ choices: {}, foreign: null }));
+        compare(JSON.stringify(Surfaces.sanitiseVariants([1])), JSON.stringify({ choices: {}, foreign: null }));
+        compare(JSON.stringify(Surfaces.sanitiseVariants({ miniOsd: "floating" }).choices), JSON.stringify({ miniOsd: "floating" }),
+            "schema 0, a flat map, is migrated");
+        compare(JSON.stringify(Surfaces.sanitiseVariants({ schema: 1, choices: { miniOsd: "capsule", bar: "x" } }).choices), "{}",
+            "the fallback and unknown components are not stored");
+        const newer = { schema: 2, choices: { miniOsd: "orbit" } };
+        const read = Surfaces.sanitiseVariants(newer);
+        compare(JSON.stringify(read.choices), "{}");
+        verify(read.foreign === newer, "a newer schema is handed back as it was");
+        verify(Surfaces.serialiseVariants({ miniOsd: "floating" }, newer) === newer);
+        compare(JSON.stringify(Surfaces.serialiseVariants({ miniOsd: "floating" }, null)),
+            JSON.stringify({ schema: 1, choices: { miniOsd: "floating" } }));
+    }
 }

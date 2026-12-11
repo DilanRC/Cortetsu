@@ -9,6 +9,8 @@ SettingsGroup {
     icon: "tune"
     detail: qsTr("El indicador compacto se oculta 0,2 s antes; cada pulsación reinicia el tiempo")
 
+    OsdVariantPicker {}
+
     SettingSliderRow {
         objectName: "osdTimeout"
         title: qsTr("Duración del OSD")

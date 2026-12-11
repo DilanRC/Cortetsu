@@ -44,9 +44,31 @@ assert "asynchronous: true" in surface and "sourceSize.width: root.width / 2" in
 # PAM, keys and the release never wait for the decor.
 assert "keyboardFocus" in surface and "pam.handleKey(event)" in surface
 
-# OSD: built with the drawer window, never behind a Loader.
-for item in ("Osd.Wrapper {", "Osd.MiniSlider {"):
-    block = panels[panels.index(item) - 200:panels.index(item)]
-    assert "Loader" not in block, f"{item} must stay instantiated: its first frame is one vsync"
+# OSD: built with the drawer window, never created when it shows.
+block = panels[panels.index("Osd.Wrapper {") - 200:panels.index("Osd.Wrapper {")]
+assert "Loader" not in block, "Osd.Wrapper must stay instantiated: its first frame is one vsync"
+# The mini OSD is one variant in a Loader that is always active and loads in
+# the same frame: only the chosen variant exists, and it exists before it shows.
+def block_at(text: str, start: int) -> str:
+    """The `{ ... }` block that opens at or after `start`, braces balanced."""
+    depth, begin = 0, text.index("{", start)
+    for index in range(begin, len(text)):
+        depth += {"{": 1, "}": -1}.get(text[index], 0)
+        if depth == 0:
+            return text[start:index + 1]
+    raise AssertionError("unbalanced block")
+
+
+mini_start = panels.rindex("Loader {", 0, panels.index('objectName: "miniOsd"'))
+mini = block_at(panels, mini_start)
+mini = "\n".join(line for line in mini.splitlines() if not line.strip().startswith("//"))
+assert "Loader {" in mini and "active: true" in mini and "asynchronous: false" in mini, mini
+assert "sourceComponent: sources[variant]" in mini and "capsule: capsuleMini" in mini
+# Anchors that change with the variant fix the Loader's height for the next one.
+assert "anchors." not in mini, "the mini OSD is placed by x and y, not by anchors"
+
+assert "shown" not in mini.split("active:")[1].split("\n")[0], "the loader must not follow `shown`"
+for item in ("Osd.MiniSlider {", "Osd.MiniFloating {"):
+    assert panels.count(item) == 1, item
 assert "visible: opacity > 0" in panels and "opacity: shown ? 1 : 0" in panels
 print("PASS: the lock builds its mark, clock and field first and the rest after the first frame; the OSD stays pre-built in the drawer window")
