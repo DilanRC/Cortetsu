@@ -564,6 +564,7 @@ CortetsuPopupSurface {
     // --- layout --------------------------------------------------------------
 
     ColumnLayout {
+        id: column
         anchors.fill: parent
         anchors.margins: CortetsuDesign.spacingComfortable
         spacing: CortetsuDesign.spacingStandard
@@ -936,7 +937,10 @@ CortetsuPopupSurface {
                 id: nameField
                 objectName: "name"
                 visible: root.saving
-                width: root.narrow ? parent.width : Math.max(220, parent.width * 0.5)
+                // column.width, not parent.width: a Flow is as wide as its children
+                // until the layout sizes it, so half of the Flow fed back into the
+                // Flow and the first polish never ended (docs/FILE_CHOOSER.md).
+                width: root.narrow ? column.width : Math.max(220, column.width * 0.5)
                 implicitHeight: CortetsuDesign.controlHeight
                 font.family: CortetsuDesign.fontUi
                 color: CortetsuDesign.colorOnSurface

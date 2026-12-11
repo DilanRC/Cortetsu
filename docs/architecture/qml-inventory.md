@@ -101,7 +101,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/DashboardHost.qml` | owned-first-party | modules | 65 | 4 | - | - | deshabilitado | 9 |
 | `modules/DesktopWidgetsController.qml` | owned-first-party | modules | 11 | 1 | - | - | - | 1 |
 | `modules/DisplayController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 8 |
-| `modules/FileChooserHost.qml` | owned-first-party | modules | 175 | 1 | - | - | - | 1 |
+| `modules/FileChooserHost.qml` | owned-first-party | modules | 175 | 1 | - | - | - | 2 |
 | `modules/HardwareController.qml` | owned-first-party | modules | 76 | 1 | - | - | - | 7 |
 | `modules/HubButton.qml` | owned-first-party | modules | 232 | 3 | - | teclado, ratón | deshabilitado, movimiento | 11 |
 | `modules/HubEditHost.qml` | owned-first-party | modules | 48 | 1 | CortetsuToaster | - | - | 0 |
@@ -198,7 +198,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/drawers/RegionCutout.qml` | owned-first-party | modules/drawers | 23 | 1 | - | - | - | 1 |
 | `modules/drawers/Regions.qml` | owned-first-party | modules/drawers | 92 | 2 | - | - | - | 6 |
 | `modules/filechooser/FileChooserCycle.qml` | owned-first-party | modules/filechooser | 88 | 1 | - | teclado, ratón | - | 0 |
-| `modules/filechooser/FileChooserDialog.qml` | owned-first-party | modules/filechooser | 1052 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 1 |
+| `modules/filechooser/FileChooserDialog.qml` | owned-first-party | modules/filechooser | 1056 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 1 |
 | `modules/filechooser/FileChooserRow.qml` | owned-first-party | modules/filechooser | 100 | 1 | - | ratón | - | 0 |
 | `modules/hardware/Content.qml` | owned-first-party | modules/hardware | 361 | 26 | - | teclado, ratón | - | 72 |
 | `modules/hardware/EnergyPage.qml` | owned-first-party | modules/hardware | 269 | 1 | - | - | - | 1 |
@@ -454,7 +454,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/VercelDeployments.qml` | owned-first-party | services | 74 | 2 | GitHubNotifications | - | deshabilitado | 0 |
 | `services/Weather.qml` | owned-first-party | services | 124 | 8 | Requests | - | - | 9 |
 | `services/WeatherWallpaper.qml` | owned-first-party | services | 66 | 1 | Orbital, Weather | - | deshabilitado | 0 |
-| `shell.qml` | owned-first-party | (raíz) | 87 | 49 | - | - | deshabilitado | 161 |
+| `shell.qml` | owned-first-party | (raíz) | 87 | 49 | - | - | deshabilitado | 163 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |

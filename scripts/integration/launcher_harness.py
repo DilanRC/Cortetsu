@@ -348,9 +348,9 @@ class Session:
     def monitors(self) -> list[dict]:
         return self.hjson("monitors") or []
 
-    def ipc(self, target: str, method: str, *args: str) -> subprocess.CompletedProcess:
+    def ipc(self, target: str, method: str, *args: str, timeout: float = 10) -> subprocess.CompletedProcess:
         return subprocess.run(["qs", "ipc", "-p", str(self.shell_dir), "call", target, method, *args],
-                              text=True, capture_output=True, env=self.env(), timeout=10)
+                              text=True, capture_output=True, env=self.env(), timeout=timeout)
 
     def headless(self) -> list[str]:
         """Outputs with their own frame clock.

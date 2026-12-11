@@ -29,6 +29,7 @@ por el instalador) hechas.
 | `cortetsu/modules/filechooser/FileChooserRow.qml`, `FileChooserCycle.qml`, `FileChooserLogic.js` | Fila de la lista, selector cíclico (filtro y opciones) y lógica pura (globs, MIME, nombres, tamaños) |
 | `scripts/features/test-cortetsu-file-chooser-runtime.py` | El diálogo en `offscreen` con un HOME temporal |
 | `scripts/features/test-cortetsu-file-chooser-e2e.py` | Helper real + host real en un bus y un shell aislados |
+| `scripts/features/test-cortetsu-file-chooser-window-runtime.py` | La ventana real del diálogo en un Hyprland anidado: con un filtro el shell sigue en reposo y responde |
 | `cortetsu/bin/cortetsu-file-chooser` | Punto de entrada estable (`native-helpers.tsv`) |
 | `config/portal/cortetsu.portal` | Declara el backend ante `xdg-desktop-portal` |
 | `config/portal/org.freedesktop.impl.portal.desktop.cortetsu.service` | Activación D-Bus del backend |
@@ -408,6 +409,24 @@ quedan como guía para otro equipo o perfil:
 4. QA física: Firefox, una app Flatpak (exportación por el portal de documentos),
    `gdbus`, dos monitores y escala 1,5.
 5. Rollback: borrar `hyprland-portals.conf` de usuario y reiniciar el portal.
+
+## Cuelgue con filtros (2026-12-11)
+
+Cada «Guardar como» que traía un filtro dejaba el shell real al 100 % de CPU y
+sin responder. Brave mandaba `*.[zZ][iI][pP]` y «Todos los archivos». El
+diálogo nunca llegaba a verse, y Brave se quedaba esperando.
+
+- **Causa:** el campo del nombre medía `parent.width * 0.5` dentro del `Flow`
+  de nombre, filtro y opciones. Un `Flow` mide lo que sus hijos hasta que el
+  layout le da ancho. Con el filtro al lado del nombre, la primera colocación de
+  la ventana de capa oscilaba sin fin dentro de `polishItems`. La pila se obtuvo
+  con gdb sobre un `qs` anidado.
+- **Arreglo:** el campo toma el ancho de la columna del diálogo, que fijan las
+  anclas del diálogo.
+- **Por qué las pruebas no lo vieron:** `offscreen` no lo reproduce, así que la
+  regresión es anidada (`test-cortetsu-file-chooser-window-runtime.py`, en
+  `nested-regressions.py`). Con el arreglo retirado falla: 99 % de CPU e IPC
+  mudo.
 
 ## Pruebas
 
