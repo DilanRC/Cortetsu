@@ -29,6 +29,13 @@ Item {
     readonly property bool hasSwatches: root.swatches.some(colour => String(colour) !== "transparent")
     property bool selected: false
     property bool disabled: false
+    // What the choice looks like, above the title (a variant on a small
+    // screen, say): children of the card go here. Without one the card keeps
+    // its fixed scheme-card height.
+    default property alias preview: previewSlot.data
+    readonly property bool hasPreview: previewSlot.children.length > 0
+    // The subtitle wraps instead of eliding when it explains the choice.
+    property bool subtitleWraps: false
     readonly property bool hovered: mouse.containsMouse
     readonly property bool pressed: mouse.pressed
     property real visualScale: root.pressed
@@ -40,7 +47,7 @@ Item {
     signal clicked()
 
     implicitWidth: 192
-    implicitHeight: 116
+    implicitHeight: root.hasPreview ? content.implicitHeight + 2 * CortetsuDesign.spacingStandard : 116
     opacity: root.disabled ? 0.46 : 1
     Behavior on visualScale {
         NumberAnimation {
@@ -75,10 +82,18 @@ Item {
     }
 
     Column {
+        id: content
         anchors.fill: parent
         anchors.margins: CortetsuDesign.spacingStandard
         spacing: CortetsuDesign.spacingUnit
         scale: root.visualScale
+
+        Item {
+            id: previewSlot
+            visible: root.hasPreview
+            width: parent.width
+            height: root.hasPreview ? childrenRect.height + CortetsuDesign.spacingCompact : 0
+        }
 
         CortetsuText {
             width: parent.width
@@ -96,7 +111,8 @@ Item {
             color: root.selected
                 ? CortetsuDesign.colorOnPrimaryContainer
                 : CortetsuDesign.colorOnSurfaceVariant
-            elide: Text.ElideRight
+            elide: root.subtitleWraps ? Text.ElideNone : Text.ElideRight
+            wrapMode: root.subtitleWraps ? Text.WordWrap : Text.NoWrap
         }
 
         Item { width: 1; height: 1 }

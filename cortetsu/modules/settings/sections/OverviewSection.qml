@@ -154,4 +154,13 @@ ColumnLayout {
             onActivated: CortetsuConfig.resetOverview()
         }
     }
+
+    // Alt+Tab is the other way between windows; its look lives beside the
+    // Overview's.
+    SettingsGroup {
+        title: qsTr("Alt+Tab")
+        icon: "swap_horiz"
+
+        SwitcherVariantPicker {}
+    }
 }

@@ -83,9 +83,9 @@ QtObject {
             { id: "notifications", title: qsTr("Notificaciones"), icon: "notifications", summary: "notifications", detail: qsTr("No molestar, duración, avisos e historial"),
               keywords: qsTr("notificaciones avisos no molestar historial pantalla completa silenciar aplicación app"),
               settings: [qsTr("No molestar"), qsTr("Aplicaciones silenciadas"), qsTr("Ocultar en pantalla completa"), qsTr("Cerrar después de"), qsTr("Avisar del modo de juego"), qsTr("Avisar de Bloq Mayús"), qsTr("Abrir avisos expandidos"), qsTr("Vaciar historial")] },
-            { id: "overview", title: qsTr("Overview"), icon: "grid_view", summary: "", detail: qsTr("Distribución, orden, alcance, vistas previas y movimiento"),
-              keywords: qsTr("overview vista general ventanas super tab columnas tarjetas tamaño separación orden reciente título escritorio pantalla vista previa en vivo captura icono animación"),
-              settings: [qsTr("Columnas como máximo"), qsTr("Tamaño de las tarjetas"), qsTr("Separación entre tarjetas"), qsTr("Ventanas"), qsTr("Orden"), qsTr("Vista previa de cada ventana"), qsTr("Realzar la tarjeta seleccionada"), qsTr("Restablecer el Overview")] },
+            { id: "overview", title: qsTr("Overview"), icon: "grid_view", summary: "", detail: qsTr("Distribución, orden, alcance, vistas previas, movimiento y estilo de Alt+Tab"),
+              keywords: qsTr("overview vista general ventanas super tab columnas tarjetas tamaño separación orden reciente título escritorio pantalla vista previa en vivo captura icono animación alt tab cambiar de ventana tejido clásico iconos estilo variante"),
+              settings: [qsTr("Columnas como máximo"), qsTr("Tamaño de las tarjetas"), qsTr("Separación entre tarjetas"), qsTr("Ventanas"), qsTr("Orden"), qsTr("Vista previa de cada ventana"), qsTr("Realzar la tarjeta seleccionada"), qsTr("Restablecer el Overview"), qsTr("Estilo de Alt+Tab")] },
             { id: "indicators", title: qsTr("Indicadores y formatos"), icon: "schedule", summary: "", detail: qsTr("OSD, reloj y unidades"),
               keywords: qsTr("osd indicadores volumen brillo cápsula flotante estilo variante reloj hora segundos 12 horas fahrenheit unidades"),
               settings: [qsTr("Estilo del indicador"), qsTr("Duración del OSD"), qsTr("Reloj de 12 horas"), qsTr("Mostrar segundos"), qsTr("Temperatura en Fahrenheit")] }

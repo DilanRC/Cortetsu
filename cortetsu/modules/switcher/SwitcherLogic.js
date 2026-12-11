@@ -184,10 +184,13 @@ function keyAction(key, modifiers, text, scan) {
     var shift = (modifiers & SHIFT) !== 0;
     if (key === KEY.backtab || (key === KEY.tab && shift))
         return { type: "step", delta: -1 };
-    if (key === KEY.tab || key === KEY.right || key === KEY.down)
+    if (key === KEY.tab || key === KEY.right)
         return { type: "step", delta: 1 };
-    if (key === KEY.left || key === KEY.up)
+    if (key === KEY.left)
         return { type: "step", delta: -1 };
+    // A row in a view drawn in rows; one window in the strip.
+    if (key === KEY.down || key === KEY.up)
+        return { type: "row", delta: key === KEY.down ? 1 : -1 };
     if (key === KEY.quoteLeft || scan === SCAN_GRAVE)
         return { type: "sameApp", delta: shift ? -1 : 1 };
     if (key === KEY.q)

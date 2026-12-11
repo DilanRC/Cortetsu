@@ -37,8 +37,11 @@ CortetsuPopupSurface {
     implicitHeight: root.cardHeight + 2 * root.pad
     popupRadius: CortetsuDesign.radiusSurface
 
-    Component.onCompleted: root.controller.strip = root
-    Component.onDestruction: if (root.controller.strip === root) root.controller.strip = null
+    // One row: up and down move one window (SwitcherController, "row").
+    readonly property int rowLength: 1
+
+    Component.onCompleted: root.controller.view = root
+    Component.onDestruction: if (root.controller.view === root) root.controller.view = null
 
     // Centres of the cards in view, in window coordinates (`switcher inspect`).
     function cardCentres(): var {
@@ -158,23 +161,8 @@ CortetsuPopupSurface {
         }
     }
 
-    // The wheel moves the selection a card per notch; a touchpad's small
-    // deltas add up to one. Above the cards, with no buttons of its own, so it
-    // sees the wheel and leaves clicks to the cards.
-    MouseArea {
-        id: wheel
-
-        property real carried: 0
-
+    SwitcherWheel {
         anchors.fill: parent
-        acceptedButtons: Qt.NoButton
-        onWheel: event => {
-            wheel.carried += event.angleDelta.y !== 0 ? event.angleDelta.y : event.angleDelta.x;
-            while (Math.abs(wheel.carried) >= 120) {
-                root.controller.advance(wheel.carried > 0 ? -1 : 1);
-                wheel.carried -= wheel.carried > 0 ? 120 : -120;
-            }
-            event.accepted = true;
-        }
+        controller: root.controller
     }
 }

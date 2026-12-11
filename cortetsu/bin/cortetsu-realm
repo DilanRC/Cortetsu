@@ -316,6 +316,57 @@ qa_quick_settings() {  # qa_quick_settings NAME DIR TAG ; the shortcut path, a t
     sleep 0.5
 }
 
+# Every visual variant (SurfaceRegistry.js, components) on screen: each
+# mini OSD variant with a level and a state, each Alt+Tab variant over two
+# windows. Each one is checked by the shell's own layout audit; the round
+# ends on the defaults and with the windows closed.
+switcher_open() { [[ "$(ipc "$1" switcher isOpen)" == "$2" ]]; }
+realm_clients() { in_realm_bounded "$1" /usr/bin/hyprctl -j clients | jq -r '.[] | select(.title == "cortetsu-qa") | .address'; }
+osd_hidden() { [[ "$(ipc "$1" miniOsd isShown)" == false ]]; }
+clients_are() { [[ "$(realm_clients "$1" | grep -c .)" == "$2" ]]; }
+qa_variants() {  # qa_variants NAME DIR TAG
+    local name="$1" dir="$2" tag="$3" variant kind address list osd switcher
+    # An empty listing would check nothing and look clean: it is a FAIL.
+    list="$(ipc "$name" variants list 2>/dev/null)" || list=""
+    osd="$(jq -r '.miniOsd.variants[]' <<< "$list" 2>/dev/null)" || osd=""
+    switcher="$(jq -r '.switcher.variants[]' <<< "$list" 2>/dev/null)" || switcher=""
+    check "$tag variantes listadas" true "$([[ -n "$osd" && -n "$switcher" ]] && echo true || echo false)"
+    for variant in $osd; do
+        check "$tag mini OSD $variant elegido" ok "$(ipc "$name" variants set miniOsd "$variant")"
+        sleep 0.3
+        for kind in volume profile; do
+            check "$tag mini OSD $variant $kind visible" shown "$(ipc "$name" miniOsd preview "$kind")"
+            layout "$name" "$dir/$tag-osd-$variant-$kind.layout.json" "$tag mini OSD $variant $kind"
+            shot "$name" "$dir/$tag-osd-$variant-$kind.png"
+            wait_for 20 osd_hidden "$name" || true  # gone before the next one
+        done
+    done
+    check "$tag mini OSD vuelve a su valor" ok "$(ipc "$name" variants set miniOsd "$(jq -r '.miniOsd.fallback' <<< "$list")")"
+
+    for _ in 1 2; do
+        "$AR" run --detach --compositor-child "$name" -- kitty --title cortetsu-qa >/dev/null 2>&1 || true
+    done
+    wait_for 40 clients_are "$name" 2 || true
+    for variant in $switcher; do
+        check "$tag Alt+Tab $variant elegido" ok "$(ipc "$name" variants set switcher "$variant")"
+        ipc "$name" switcher next >/dev/null || true  # the check below says if it opened
+        wait_for 20 switcher_open "$name" true || true
+        check "$tag Alt+Tab $variant abre" true "$(ipc "$name" switcher isOpen)"
+        sleep 0.6  # past the show delay and the fade-in
+        layout "$name" "$dir/$tag-alttab-$variant.layout.json" "$tag Alt+Tab $variant"
+        shot "$name" "$dir/$tag-alttab-$variant.png"
+        ipc "$name" switcher cancel >/dev/null || true
+        wait_for 20 switcher_open "$name" false || true
+        check "$tag Alt+Tab $variant cierra" false "$(ipc "$name" switcher isOpen)"
+    done
+    check "$tag Alt+Tab vuelve a su valor" ok "$(ipc "$name" variants set switcher "$(jq -r '.switcher.fallback' <<< "$list")")"
+    for address in $(realm_clients "$name"); do
+        in_realm_bounded "$name" /usr/bin/hyprctl dispatch "hl.dsp.window.close({ window = \"address:$address\" })" >/dev/null || true
+    done
+    wait_for 40 clients_are "$name" 0 || true
+    check "$tag ventanas de prueba cerradas" 0 "$(realm_clients "$name" | grep -c .)"
+}
+
 notifications_are() { [[ "$(ipc "$1" cortetsu-notifications count)" == "$2" ]]; }
 
 # A real notification over the realm's session bus: the card appears, the
@@ -393,6 +444,7 @@ qa_round() {  # qa_round NAME WORKTREE DIR BACKGROUND TRANSPARENCY REDUCED_MOTIO
     qa_drawer "$name" "$dir" "$tag" settings
     qa_drawer "$name" "$dir" "$tag" wallpaperManager
     qa_notifications "$name" "$dir" "$tag"
+    qa_variants "$name" "$dir" "$tag"
     # Authentication dialog: the build's PolkitDialog on the Overlay layer.
     "$AR" run --detach --compositor-child "$name" -- /usr/bin/qs --path "/workspace/$QA_TOOLS/polkit-preview/shell.qml" >/dev/null 2>&1 || true
     wait_for 40 polkit_visible "$name" || true

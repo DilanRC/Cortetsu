@@ -12,7 +12,7 @@ import "switcher/SwitcherLogic.js" as Logic
 // Alt+Tab window switcher (docs/SWITCHER.md). Hyprland binds Alt+Tab and
 // Shift+Alt+Tab to the `switcher` and `switcherPrev` globals; the surface maps
 // at once and takes the keyboard, so the release of Alt reaches it (a bind on
-// the Alt key itself does not fire after Alt+Tab). The strip appears after
+// the Alt key itself does not fire after Alt+Tab). The view appears after
 // `showDelayMs`: a quick tap focuses the previous window without drawing
 // anything. Like the file chooser it is not one of the per-screen flags of
 // SurfaceRegistry.js: one instance for the seat, on the focused screen, with no
@@ -30,15 +30,18 @@ Scope {
     property bool open: false
     property bool shown: false
     property var screen: null
-    // The drawn strip while it exists (set by SwitcherStrip), for `inspect`.
-    property var strip: null
+    // The drawn view while it exists (SwitcherStrip or SwitcherIcons sets it):
+    // `rowLength` (windows per row, for up and down) and `cardCentres()` (for
+    // `inspect`).
+    property var view: null
     property string focusedMonitor: ""
     property var entries: []
     property int index: -1
     // For the last opening, -1 until measured: milliseconds from the global to
-    // the first frame of the (still empty) surface, and from the strip being
+    // the first frame of the (still empty) surface, and from the view being
     // asked for to its first frame (to within one frame: a frame already under
-    // way when the strip is requested can be the one counted).
+    // way when the view is requested can be the one counted; `strip` in the
+    // name and in `inspect` predates the second view and means either).
     property real surfaceFrameMs: -1
     property real stripFrameMs: -1
     property double openedAt: 0
@@ -205,6 +208,9 @@ Scope {
         case "step":
             root.advance(action.delta);
             break;
+        case "row":
+            root.advance(action.delta * (root.view?.rowLength ?? 1));
+            break;
         case "sameApp":
             root.shown = true;
             root.index = Logic.sameApp(root.entries, root.index, action.delta);
@@ -245,7 +251,7 @@ Scope {
             screen: root.screen?.name ?? "",
             focusedMonitor: root.focusedMonitor,
             surfaceFrameMs: root.surfaceFrameMs,
-            cards: root.strip?.cardCentres() ?? [],
+            cards: root.view?.cardCentres() ?? [],
             stripFrameMs: root.stripFrameMs,
             entries: root.entries.map(entry => ({
                 address: entry.address,
@@ -270,7 +276,7 @@ Scope {
         onTriggered: if (root.open) root.shown = true
     }
 
-    // A lock that engages with the strip up wins the keyboard; drop it.
+    // A lock that engages with the view up wins the keyboard; drop it.
     Connections {
         target: root.lockController
         function onLockReadyChanged(): void {
@@ -279,8 +285,8 @@ Scope {
         }
     }
 
-    // The surface lives only while open: no window at rest, and the strip and
-    // its captures only while shown.
+    // The surface lives only while open: no window at rest, and the chosen
+    // view (and the strip's captures) only while shown.
     LazyLoader {
         active: root.open
 

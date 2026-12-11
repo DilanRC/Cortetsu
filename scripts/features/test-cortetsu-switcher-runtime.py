@@ -11,12 +11,13 @@ Alt reaches the switcher's own surface. Each step reads `switcher inspect`
 (state, selection, badges) and `hyprctl activewindow`; typing afterwards proves
 the keyboard went back to the focused client and nothing invisible holds it.
 
-    python3 scripts/features/test-cortetsu-switcher-runtime.py
+    python3 scripts/features/test-cortetsu-switcher-runtime.py [--variant icons]
     python3 scripts/integration/ws2_run.py --workspace 3 --timeout 600 LOG -- \\
         python3 scripts/features/test-cortetsu-switcher-runtime.py
 """
 from __future__ import annotations
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -104,6 +105,11 @@ class Switcher:
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser()
+    # The view drawn (SurfaceRegistry.js, components: switcher); the keyboard
+    # and pointer flow is the same for every one.
+    parser.add_argument("--variant", default="strip", choices=("strip", "icons"))
+    variant = parser.parse_args().variant
     if not os.environ.get("WAYLAND_DISPLAY"):
         print("SKIP: requiere una sesión Wayland para anidar Hyprland")
         return 0
@@ -116,6 +122,8 @@ def main() -> int:
         t = Switcher(session)
         try:
             session.start(outputs=3)
+            t.check(session.ipc("variants", "set", "switcher", variant).stdout.strip() == "ok", f"variante {variant}")
+            t.check(session.ipc("variants", "get", "switcher").stdout.strip() == variant, f"variante {variant} activa")
             home, other = session.headless()
             session.focus_monitor(other)
             # Echo sits alone on the second monitor and is the least recently used.
@@ -402,7 +410,7 @@ def main() -> int:
             raise
         finally:
             session.stop()
-    print(f"PASS: switcher Alt+Tab: toque rápido sin tira, 3ª reciente, Shift+Tab, monitor cruzado, Esc, letra, Alt+`, "
+    print(f"PASS: switcher Alt+Tab ({variant}): toque rápido sin tira, 3ª reciente, Shift+Tab, monitor cruzado, Esc, letra, Alt+`, "
           f"puntero (hover, rueda, clic, fuera), Alt+suelta perdida, Alt+número, Alt+Q y bloqueo "
           f"({t.checks} comprobaciones, 5 clientes en 5 workspaces y 2 monitores)")
     return 0

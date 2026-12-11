@@ -110,8 +110,17 @@ const components = Object.freeze([
     // reading (osd/MiniReading.qml).
     //   capsule   wide pill at the top or bottom centre (osd.position)
     //   floating  narrow upright slab at the right edge, centred
-    { name: "miniOsd", fallback: "capsule", variants: Object.freeze(["capsule", "floating"]) }
+    { name: "miniOsd", fallback: "capsule", variants: Object.freeze(["capsule", "floating"]) },
+    // Alt+Tab (SwitcherController.qml).
+    //   strip  «Tejido»: a card per window with a capture of it
+    //   icons  «Clásico»: app icons in rows and the selected title, no capture
+    { name: "switcher", fallback: "strip", variants: Object.freeze(["strip", "icons"]) }
 ].map(entry => Object.freeze(entry)));
+
+// The components that have variants (a `const` is not visible to QML).
+function variantComponentNames() {
+    return components.map(entry => entry.name);
+}
 
 function component(name) {
     return components.find(entry => entry.name === name) ?? null;

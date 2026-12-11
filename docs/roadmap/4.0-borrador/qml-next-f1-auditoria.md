@@ -150,13 +150,16 @@ Sin medir en esta fase: la latencia de apertura y la fluidez a 144 Hz. Abrir sup
   - un esquema más nuevo se conserva tal cual hasta que se elige otra variante.
 
   `platform-rs` emite el valor por defecto y `parity.py` lo comprueba.
-- **Vista previa reversible.** Ajustes › Indicadores › «Estilo del indicador» muestra cada variante real a media escala sobre una pantalla en miniatura. Se maneja con flechas, Espacio o clic, tiene Restablecer y un botón «Probar» que muestra el OSD real en la pantalla activa. Por IPC: `miniOsd variant|variants|setVariant|preview|isShown`.
-- **Añadir una variante.** El registro valida los nombres; no construye nada. Una tercera variante añade su entrada en el registro, su `Component` y su colocación en `Panels.qml`, y su baldosa en `OsdVariantPicker.qml`. La losa crece con la escala de texto y se aparta a la izquierda del centro de notificaciones y de las tarjetas cuando la taparían.
+- **Vista previa reversible.** Ajustes › Indicadores › «Estilo del indicador» muestra cada variante real a media escala sobre una pantalla en miniatura. Se maneja con flechas, Espacio o clic, tiene Restablecer y un botón «Probar» que muestra el OSD real en la pantalla activa.
+- **Añadir una variante.** El registro valida los nombres; no construye nada. Una variante nueva añade su entrada en el registro, su `Component` y su colocación en el anfitrión (`Panels.qml`, `SwitcherSurface.qml`), y su opción en el selector de Ajustes. La losa crece con la escala de texto y se aparta a la izquierda del centro de notificaciones y de las tarjetas cuando la taparían.
+- **Selector común.** `settings/controls/VariantPicker.qml` dibuja cualquier componente: una `CortetsuChoiceCard` por variante con la variante real a escala sobre una pantalla en miniatura, grupo de radio con flechas, Restablecer y, si la variante puede mostrarse sin más, «Probar». Si «Probar» no puede mostrar nada (pantalla completa, centro de control abierto, sin pantalla con foco), lo dice debajo. `CortetsuChoiceCard` gana una ranura de vista previa; sin ella conserva su altura de tarjeta de esquema.
+- **IPC.** `variants list|get|set` para cualquier componente; `miniOsd preview|isShown`.
 - **Reversión.** Una generación anterior ignora `variants` y muestra la cápsula. Al guardar, la escribe sin esa clave, así que al volver a esta generación también se ve la cápsula.
 
 `LayoutAudit` mide ahora los elementos escalados por su tamaño dibujado; antes, la vista previa a media escala daba un falso desbordamiento. `test-cortetsu-osd-focus.sh` no podía fallar: `! grep` no detiene un script con `set -e`.
 
-Pendiente:
-- añadir las dos variantes a las capturas de `cortetsu realm qa`;
-- que «Probar» avise cuando el OSD no puede mostrarse (pantalla completa, centro de control abierto);
-- una ranura de vista previa en `CortetsuChoiceCard` para que el selector deje de repetir su rol y sus teclas.
+**Segunda variante hecha (2026-12-10): Alt+Tab «Clásico».** Es el segundo componente del registro (`switcher`: `strip` «Tejido», `icons` «Clásico»). Clásico dibuja los iconos en filas y el título de la elegida, sin capturar ninguna ventana; lee y mueve la misma selección que la tira. Está en Ajustes › Overview › Alt+Tab y descrito en [SWITCHER.md](../../SWITCHER.md). `test-cortetsu-switcher-runtime.py --variant icons` recorre con él todo el flujo real de teclado y puntero en un Hyprland anidado, y `test-cortetsu-switcher-variants-runtime.py` la vista de una a cuarenta ventanas.
+
+`cortetsu realm qa` captura y audita en cada ronda cada variante del mini OSD (con un nivel y con un estado) y cada variante de Alt+Tab sobre dos ventanas de prueba, y termina en los valores por defecto.
+
+Quedan del plan, como candidatas: OSD «minimalista», Barra, Hub, Notificaciones, Launcher y Bloqueo. Cada una entra solo si se diferencia de verdad.

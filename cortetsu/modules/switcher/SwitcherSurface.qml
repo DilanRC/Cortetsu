@@ -3,12 +3,13 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import ".."
 import "../../components/containers"
 
 // The switcher's window: the whole screen, transparent, Overlay layer, with
 // the keyboard held Exclusive so the release of Alt reaches `keys`. It is
-// mapped while the switcher is open, drawn or not; the strip inside is loaded
-// only once the controller says `shown`.
+// mapped while the switcher is open, drawn or not; the chosen view inside is
+// loaded only once the controller says `shown`.
 StyledWindow {
     id: window
 
@@ -25,18 +26,33 @@ StyledWindow {
     anchors.left: true
     anchors.right: true
 
-    // A click outside the strip dismisses it without changing focus.
+    // A click outside the view dismisses it without changing focus.
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons
         onClicked: window.controller.cancel()
     }
 
-    // Sized by the strip's own implicit size, centred on the screen.
+    // The chosen variant (SurfaceRegistry.js, components: switcher), sized by
+    // its own implicit size and centred on the screen. Only it is built, and
+    // only once the controller says `shown`.
     Loader {
         anchors.centerIn: parent
         active: window.controller.shown
-        sourceComponent: SwitcherStrip {
+        sourceComponent: ({ strip, icons })[CortetsuConfig.variantFor("switcher")] ?? strip
+    }
+
+    Component {
+        id: strip
+        SwitcherStrip {
+            controller: window.controller
+            maxWidth: window.width
+        }
+    }
+
+    Component {
+        id: icons
+        SwitcherIcons {
             controller: window.controller
             maxWidth: window.width
         }

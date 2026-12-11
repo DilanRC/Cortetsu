@@ -12,7 +12,8 @@ los workspaces y monitores por uso reciente y confirma al soltar Alt.
   No hay ningún bind sobre la tecla Alt: uno se come sus eventos, y un bind
   `release` sobre `ALT + ALT_L` no se dispara tras Alt+Tab.
 - Quickshell: `cortetsu/modules/SwitcherController.qml` (atajos, IPC, estado),
-  `modules/switcher/` (`SwitcherSurface`, `SwitcherStrip`, `SwitcherCard`) y la
+  `modules/switcher/` (`SwitcherSurface`, las dos vistas `SwitcherStrip` con
+  `SwitcherCard` e `SwitcherIcons`, la rueda compartida `SwitcherWheel`) y la
   lógica pura en `modules/switcher/SwitcherLogic.js`.
 - IPC `switcher`: `next()`, `prev()`, `commit()`, `cancel()`, `isOpen(): bool`,
   `inspect(): string` (JSON: `open`, `visible`, `index`, `focusedMonitor`,
@@ -88,6 +89,22 @@ headless a 60 Hz, 12 aperturas) el primer fotograma de la superficie tarda 6–1
 ventana retenida salió igual. RSS del shell con 6 ventanas: 584 MiB cerrado,
 596 MiB abierto, 582 MiB tras cerrar. Con movimiento reducido todo es instantáneo.
 
+### Dos estilos
+
+Ajustes › Overview › Alt+Tab elige la vista (`SurfaceRegistry.js`, componente
+`switcher`; IPC `variants set switcher strip|icons`). Las dos leen la misma
+selección del controlador y responden a las mismas teclas, puntero y rueda; solo
+cambia el dibujo, y solo se construye la elegida, al mostrarse.
+
+- **Tejido** (`strip`, por defecto): la tira de tarjetas descrita arriba, con
+  captura de cada ventana.
+- **Clásico** (`icons`): el icono de la app de cada ventana en filas de hasta
+  diez, tres filas a la vista (el resto se desplaza para mantener la selección),
+  y debajo el título de la elegida con su app, escritorio, monitor si es otro,
+  urgencia y sonido. No captura ninguna ventana: abre sin copia de pantalla y no
+  enseña su contenido. Cada icono lleva su escritorio y un punto rojo de
+  urgencia o del acento si suena.
+
 ## Límites conocidos
 
 - La lista es una instantánea al abrir: una ventana que se cierra por su cuenta con
@@ -107,7 +124,11 @@ ventana retenida salió igual. RSS del shell con 6 ventanas: 584 MiB cerrado,
   (y `.../hypr` para urgencia y recencia).
 - Anidada (Hyprland aislado, teclado virtual, cuatro clientes en cuatro workspaces):
   `python3 scripts/integration/ws2_run.py --workspace 3 --timeout 600 LOG -- python3 scripts/features/test-cortetsu-switcher-runtime.py`.
-  También forma parte de `scripts/verification/nested-regressions.py`.
+  Con `--variant icons` recorre el mismo flujo con la vista Clásico; las dos
+  forman parte de `scripts/verification/nested-regressions.py`.
+- Vista Clásico y su tarjeta de Ajustes, en Quickshell con fuentes reales (de una a
+  cuarenta ventanas, auditoría de layout, clic, guardado):
+  `python3 scripts/features/test-cortetsu-switcher-variants-runtime.py`.
 - No se inyectan teclas en la sesión real. En vivo, `qs ipc call switcher inspect`
   es de solo lectura.
 

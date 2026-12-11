@@ -199,6 +199,9 @@ TestCase {
         compare(Logic.keyAction(Qt.Key_Right, alt, "", 114).delta, 1);
         compare(Logic.keyAction(Qt.Key_Left, alt, "", 113).delta, -1);
         compare(Logic.keyAction(Qt.Key_Tab, alt, "", 23).type, "step");
+        compare(Logic.keyAction(Qt.Key_Down, alt, "", 116).type, "row");
+        compare(Logic.keyAction(Qt.Key_Down, alt, "", 116).delta, 1);
+        compare(Logic.keyAction(Qt.Key_Up, alt, "", 111).delta, -1);
     }
 
     function test_grave_is_the_same_app_key_by_symbol_or_by_scan_code() {

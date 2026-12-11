@@ -210,6 +210,15 @@ ShellRoot {
             grab(window.contentItem, "floating-chosen");
             return CortetsuConfig.saveState === "saved";
         },
+        () => {
+            // No focused screen here: «Probar» says why nothing shows.
+            const failed = find(picker, "osdVariantTryFailed");
+            verify(!failed.visible, "no complaint before trying");
+            find(picker, "osdVariantTry").clicked();
+            verify(failed.visible && failed.text.length > 0, "«Probar» says why it cannot show");
+            verify(failed.Accessible.role === Accessible.AlertMessage, "and a screen reader hears it");
+            return true;
+        },
         () => grabbing === 0
     ]
 

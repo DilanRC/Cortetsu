@@ -25,3 +25,6 @@ qt\.qpa\.wayland\.textinput.*disableSurface
 # portal's first client (the first round, or a fresh login on the laptop), never
 # on a relaunch; Cortetsu makes no portal call itself.
 qt\.qpa\.services.*Connection already associated with an application ID
+# The realm's Hyprland does not copy toplevels: Alt+Tab «Tejido» asks for a
+# capture of each window and gets the icon instead (docs/SWITCHER.md, límites).
+quickshell\.wayland\.screencopy\.hyprland: Ending recording due to screencopy failure

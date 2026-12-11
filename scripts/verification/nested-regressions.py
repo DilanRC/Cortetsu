@@ -30,6 +30,8 @@ CHECKS = (
     "test-gamemode-runtime.py",
     "test-keybind-editor-runtime.py",
     "test-cortetsu-switcher-runtime.py",
+    # The same keyboard flow with Alt+Tab «Clásico» (SwitcherIcons.qml).
+    "test-cortetsu-switcher-runtime.py --variant icons",
     "test-orbital-nested-playback.py",
     "test-cortetsu-hub-fullscreen-nested.py",
     "bench-osd-lock-latency.py",
@@ -62,9 +64,11 @@ def main() -> int:
     logs.mkdir(parents=True, exist_ok=True)
     failed = []
     for check in CHECKS:
-        log = logs / f"{check}.log"
+        script, *arguments = check.split()
+        log = logs / f"{check.replace(' ', '_')}.log"
         code = subprocess.run([sys.executable, str(ROOT / "scripts/integration/ws2_run.py"), "--workspace", str(workspace),
-                               "--timeout", "900", str(log), "--", sys.executable, str(ROOT / "scripts/features" / check)]).returncode
+                               "--timeout", "900", str(log), "--", sys.executable, str(ROOT / "scripts/features" / script),
+                               *arguments]).returncode
         last = (log.read_text(errors="replace").strip().splitlines() or [""])[-1]
         print(f"{'PASS' if code == 0 else 'FAIL'} {check}: {last[:200]}")
         if code != 0:
