@@ -39,6 +39,8 @@ ColumnLayout {
             onToggled: value => { CortetsuConfig.launcher.showOnHover = value; CortetsuConfig.save(); }
         }
 
+        LauncherVariantPicker {}
+
         SettingActionRow {
             title: qsTr("Probar el lanzador")
             detail: qsTr("Cierra Ajustes y abre el buscador en esta pantalla")

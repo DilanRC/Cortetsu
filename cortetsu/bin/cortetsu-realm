@@ -318,7 +318,8 @@ qa_quick_settings() {  # qa_quick_settings NAME DIR TAG ; the shortcut path, a t
 
 # Every visual variant (SurfaceRegistry.js, components) on screen: each
 # mini OSD variant with a level and a state, each Alt+Tab variant over two
-# windows, each notification density with one popup, each Hub density.
+# windows, each notification density with one popup, each Hub density and
+# shape, each launcher layout.
 # Each one is checked by the shell's own layout audit; the round
 # ends on the defaults and with the windows closed.
 switcher_open() { [[ "$(ipc "$1" switcher isOpen)" == "$2" ]]; }
@@ -326,7 +327,7 @@ realm_clients() { in_realm_bounded "$1" /usr/bin/hyprctl -j clients | jq -r '.[]
 osd_hidden() { [[ "$(ipc "$1" miniOsd isShown)" == false ]]; }
 clients_are() { [[ "$(realm_clients "$1" | grep -c .)" == "$2" ]]; }
 qa_variants() {  # qa_variants NAME DIR TAG
-    local name="$1" dir="$2" tag="$3" variant kind address list osd switcher notices bars shapes thick standard=""
+    local name="$1" dir="$2" tag="$3" variant kind address list osd switcher notices bars shapes thick standard="" launchers
     # An empty listing would check nothing and look clean: it is a FAIL.
     list="$(ipc "$name" variants list 2>/dev/null)" || list=""
     osd="$(jq -r '.miniOsd.variants[]' <<< "$list" 2>/dev/null)" || osd=""
@@ -334,7 +335,8 @@ qa_variants() {  # qa_variants NAME DIR TAG
     notices="$(jq -r '.notifications.variants[]' <<< "$list" 2>/dev/null)" || notices=""
     bars="$(jq -r '.bar.variants[]' <<< "$list" 2>/dev/null)" || bars=""
     shapes="$(jq -r '.hub.variants[]' <<< "$list" 2>/dev/null)" || shapes=""
-    check "$tag variantes listadas" true "$([[ -n "$osd" && -n "$switcher" && -n "$notices" && -n "$bars" && -n "$shapes" ]] && echo true || echo false)"
+    launchers="$(jq -r '.launcher.variants[]' <<< "$list" 2>/dev/null)" || launchers=""
+    check "$tag variantes listadas" true "$([[ -n "$osd" && -n "$switcher" && -n "$notices" && -n "$bars" && -n "$shapes" && -n "$launchers" ]] && echo true || echo false)"
     for variant in $osd; do
         check "$tag mini OSD $variant elegido" ok "$(ipc "$name" variants set miniOsd "$variant")"
         sleep 0.3
@@ -408,6 +410,12 @@ qa_variants() {  # qa_variants NAME DIR TAG
         shot "$name" "$dir/$tag-hubshape-$variant.png"
     done
     check "$tag forma del Hub vuelve a su valor" ok "$(ipc "$name" variants set hub "$(jq -r '.hub.fallback' <<< "$list")")"
+
+    for variant in $launchers; do
+        check "$tag lanzador $variant elegido" ok "$(ipc "$name" variants set launcher "$variant")"
+        qa_drawer "$name" "$dir" "$tag-$variant" launcher
+    done
+    check "$tag lanzador vuelve a su valor" ok "$(ipc "$name" variants set launcher "$(jq -r '.launcher.fallback' <<< "$list")")"
 }
 
 notifications_are() { [[ "$(ipc "$1" cortetsu-notifications count)" == "$2" ]]; }

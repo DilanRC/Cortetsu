@@ -21,18 +21,22 @@ Item {
     property string pendingWallpaperPath: ""
     // Browse mode: the empty search shows a category of apps.
     property string category: "home"
+    // «Clásico» (SurfaceRegistry.js, components: launcher): one narrow column
+    // with the search and a list. No categories or side columns while
+    // browsing, so none of them is built; the palette keeps its categories.
+    readonly property bool classic: CortetsuConfig.variantFor("launcher") === "classic"
     readonly property bool browsing: search.text.length === 0
     readonly property string palettePrefix: `${CortetsuConfig.actionPrefix}paleta `
     readonly property bool paletteMode: search.text.startsWith(palettePrefix)
     readonly property var paletteQuery: paletteMode ? Actions.parsePaletteQuery(search.text.slice(palettePrefix.length)) : null
-    readonly property bool showCategories: paletteMode || (browsing && Apps.categories.length > 2)
+    readonly property bool showCategories: paletteMode || (!classic && browsing && Apps.categories.length > 2)
     readonly property var visibleCategories: paletteMode ? Actions.paletteCategories : Apps.categories
     readonly property string currentCategory: paletteMode ? paletteQuery.category : category
     // The side column (commands, recent apps) while browsing, and only where
     // the grid and the column fit side by side. Its rows are shortcuts with
     // keyboard equivalents: the prefix for commands, and the recent apps
     // lead the browse grid, so Tab keeps moving through the results.
-    readonly property bool showSide: browsing && !list.showWallpapers && (QsWindow.window?.width ?? 0) >= 1360
+    readonly property bool showSide: !classic && browsing && !list.showWallpapers && (QsWindow.window?.width ?? 0) >= 1360
     readonly property int sideWidth: 280
     // Expanded launcher (03-launcher): a navigation column on the left and,
     // on the home view, the favourites as a row of their own above the grid.
@@ -272,55 +276,60 @@ Item {
         }
     }
 
-    LauncherNav {
-        id: nav
-        objectName: "launcherNav"
+    Loader {
+        active: !root.classic
         visible: root.showSide
         width: root.navWidth
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.left: parent.left
         anchors.margins: root.padding
-        view: root.category
-        onViewRequested: view => {
-            root.category = view;
-            search.forceActiveFocus();
-        }
-        onSettingsRequested: {
-            SurfacePolicy.closeOn(root.screenState, "launcher");
-            SurfacePolicy.open(CortetsuShellState.allStates(), root.screenState, "settings");
+        sourceComponent: LauncherNav {
+            objectName: "launcherNav"
+            view: root.category
+            onViewRequested: view => {
+                root.category = view;
+                search.forceActiveFocus();
+            }
+            onSettingsRequested: {
+                SurfacePolicy.closeOn(root.screenState, "launcher");
+                SurfacePolicy.open(CortetsuShellState.allStates(), root.screenState, "settings");
+            }
         }
     }
 
-    LauncherFavourites {
+    Loader {
         id: favourites
-        objectName: "launcherFavourites"
+        active: !root.classic
         visible: root.showFavourites
-        apps: root.favouriteApps
         anchors.top: root.showCategories ? categoryRow.bottom : search.bottom
         anchors.topMargin: CortetsuDesign.spacingStandard
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.leftMargin: root.padding + root.navInset
         anchors.rightMargin: root.padding + (root.showSide ? root.sideWidth + CortetsuDesign.spacingStandard : 0)
-        onLaunched: entry => {
-            Apps.launch(entry);
-            SurfacePolicy.closeOn(root.screenState, "launcher");
-        }
-        onContextRequested: (entry, item, x, y) => {
-            const grid = list.currentList;
-            if (grid && !list.showWallpapers) {
-                const point = item.mapToItem(grid, x, y);
-                grid.openAppMenu(entry, point.x, point.y);
+        sourceComponent: LauncherFavourites {
+            objectName: "launcherFavourites"
+            apps: root.favouriteApps
+            onLaunched: entry => {
+                Apps.launch(entry);
+                SurfacePolicy.closeOn(root.screenState, "launcher");
             }
+            onContextRequested: (entry, item, x, y) => {
+                const grid = list.currentList;
+                if (grid && !list.showWallpapers) {
+                    const point = item.mapToItem(grid, x, y);
+                    grid.openAppMenu(entry, point.x, point.y);
+                }
+            }
+            onManageRequested: root.category = "favourites"
         }
-        onManageRequested: root.category = "favourites"
     }
 
     // «Aplicaciones · N», then how they are ordered and shown (03-launcher).
-    RowLayout {
+    Loader {
         id: listHeader
-        objectName: "launcherListHeader"
+        active: !root.classic
         visible: root.showSide
         anchors.top: root.showFavourites ? favourites.bottom : root.showCategories ? categoryRow.bottom : search.bottom
         anchors.topMargin: root.showFavourites ? CortetsuDesign.spacingStandard
@@ -329,49 +338,52 @@ Item {
         anchors.right: parent.right
         anchors.leftMargin: root.padding + root.navInset
         anchors.rightMargin: root.padding + (root.showSide ? root.sideWidth + CortetsuDesign.spacingStandard : 0)
-        spacing: CortetsuDesign.spacingCompact
-        CortetsuIcon {
-            text: "apps"
-            iconSize: CortetsuTypography.iconSmallPx
-            color: CortetsuDesign.colorPrimary
-        }
-        CortetsuText {
-            Layout.fillWidth: true
-            text: qsTr("Aplicaciones · %1").arg(list.currentList?.count ?? 0)
-            textSize: CortetsuTypography.bodyPx
-            font.weight: Font.DemiBold
-            elide: Text.ElideRight
-        }
-        CortetsuButton {
-            objectName: "launcherSort"
-            compact: true
-            pill: true
-            activeFocusOnTab: false
-            icon: "swap_vert"
-            label: CortetsuConfig.launcherSort === "recent" ? qsTr("Recientes primero")
-                : CortetsuConfig.launcherSort === "name-desc" ? qsTr("Nombre (Z‑A)") : qsTr("Nombre (A‑Z)")
-            tooltipText: qsTr("Ordenar: A‑Z, Z‑A o recientes primero")
-            onClicked: CortetsuConfig.launcherSort = ({ "name": "name-desc", "name-desc": "recent", "recent": "name" })[CortetsuConfig.launcherSort] ?? "name"
-        }
-        CortetsuButton {
-            objectName: "launcherGridView"
-            compact: true
-            activeFocusOnTab: false
-            active: !CortetsuConfig.launcherListView
-            icon: "grid_view"
-            label: ""
-            tooltipText: qsTr("Ver en cuadrícula")
-            onClicked: CortetsuConfig.launcherListView = false
-        }
-        CortetsuButton {
-            objectName: "launcherListView"
-            compact: true
-            activeFocusOnTab: false
-            active: CortetsuConfig.launcherListView
-            icon: "view_list"
-            label: ""
-            tooltipText: qsTr("Ver en lista")
-            onClicked: CortetsuConfig.launcherListView = true
+        sourceComponent: RowLayout {
+            objectName: "launcherListHeader"
+            spacing: CortetsuDesign.spacingCompact
+            CortetsuIcon {
+                text: "apps"
+                iconSize: CortetsuTypography.iconSmallPx
+                color: CortetsuDesign.colorPrimary
+            }
+            CortetsuText {
+                Layout.fillWidth: true
+                text: qsTr("Aplicaciones · %1").arg(list.currentList?.count ?? 0)
+                textSize: CortetsuTypography.bodyPx
+                font.weight: Font.DemiBold
+                elide: Text.ElideRight
+            }
+            CortetsuButton {
+                objectName: "launcherSort"
+                compact: true
+                pill: true
+                activeFocusOnTab: false
+                icon: "swap_vert"
+                label: CortetsuConfig.launcherSort === "recent" ? qsTr("Recientes primero")
+                    : CortetsuConfig.launcherSort === "name-desc" ? qsTr("Nombre (Z‑A)") : qsTr("Nombre (A‑Z)")
+                tooltipText: qsTr("Ordenar: A‑Z, Z‑A o recientes primero")
+                onClicked: CortetsuConfig.launcherSort = ({ "name": "name-desc", "name-desc": "recent", "recent": "name" })[CortetsuConfig.launcherSort] ?? "name"
+            }
+            CortetsuButton {
+                objectName: "launcherGridView"
+                compact: true
+                activeFocusOnTab: false
+                active: !CortetsuConfig.launcherListView
+                icon: "grid_view"
+                label: ""
+                tooltipText: qsTr("Ver en cuadrícula")
+                onClicked: CortetsuConfig.launcherListView = false
+            }
+            CortetsuButton {
+                objectName: "launcherListView"
+                compact: true
+                activeFocusOnTab: false
+                active: CortetsuConfig.launcherListView
+                icon: "view_list"
+                label: ""
+                tooltipText: qsTr("Ver en lista")
+                onClicked: CortetsuConfig.launcherListView = true
+            }
         }
     }
 
@@ -406,23 +418,26 @@ Item {
         }
     }
 
-    LauncherSide {
+    Loader {
         id: side
-        objectName: "launcherSide"
+        active: !root.classic
         visible: root.showSide
         width: root.sideWidth
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         anchors.right: parent.right
         anchors.margins: root.padding
-        screenState: root.screenState
-        onQuery: text => {
-            search.text = text;
-            root.focusSearch();
-        }
-        onOpenSurface: name => {
-            SurfacePolicy.closeOn(root.screenState, "launcher");
-            SurfacePolicy.open(CortetsuShellState.allStates(), root.screenState, name);
+        sourceComponent: LauncherSide {
+            objectName: "launcherSide"
+            screenState: root.screenState
+            onQuery: text => {
+                search.text = text;
+                root.focusSearch();
+            }
+            onOpenSurface: name => {
+                SurfacePolicy.closeOn(root.screenState, "launcher");
+                SurfacePolicy.open(CortetsuShellState.allStates(), root.screenState, name);
+            }
         }
     }
 }

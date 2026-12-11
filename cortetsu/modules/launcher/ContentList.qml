@@ -24,6 +24,8 @@ Item {
     required property int padding
     required property int rounding
     property string category: "home"
+    readonly property bool classic: content.classic
+    readonly property int listWidth: classic ? 520 : 760
 
     readonly property bool showWallpapers: search.text.startsWith(`${CortetsuConfig.actionPrefix}wallpaper `)
     readonly property bool listLoading: showWallpapers && wallpaperList.status === Loader.Loading
@@ -41,7 +43,7 @@ Item {
             name: "apps"
 
             PropertyChanges {
-                root.implicitWidth: 760
+                root.implicitWidth: root.listWidth
                 root.implicitHeight: Math.min(root.maxHeight, appList.implicitHeight > 0 ? appList.implicitHeight : empty.implicitHeight)
                 appList.active: true
             }
@@ -93,6 +95,7 @@ Item {
             objectName: "launcherAppList"
 
             category: root.category
+            classic: root.classic
             search: root.search
             screenState: root.screenState
         }

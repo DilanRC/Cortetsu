@@ -130,7 +130,11 @@ const components = Object.freeze([
     // The Hub's shape (CortetsuBottomHubView, CortetsuIsland).
     //   islands  each group on its own floating island
     //   band     one continuous band along the edge, the groups inside it
-    { name: "hub", fallback: "islands", variants: Object.freeze(["islands", "band"]) }
+    { name: "hub", fallback: "islands", variants: Object.freeze(["islands", "band"]) },
+    // The launcher (launcher/Content.qml, one view in two layouts).
+    //   standard  grid, categories and, on wide screens, both side columns
+    //   classic   one narrow column: the search and a list, favourites first
+    { name: "launcher", fallback: "standard", variants: Object.freeze(["standard", "classic"]) }
 ].map(entry => Object.freeze(entry)));
 
 // The components that have variants (a `const` is not visible to QML).

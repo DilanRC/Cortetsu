@@ -25,6 +25,8 @@ GridView {
     // Browse mode narrows the empty search to one category ("home" is
     // favourites, recent, then everything).
     property string category: "home"
+    // «Clásico»: rows in one column, favourites first.
+    property bool classic: false
 
     /*
      * IMPORTANT:
@@ -43,7 +45,7 @@ GridView {
         case "actions":
         case "palette":
         case "files":
-            return 2;
+            return root.classic ? 1 : 2;
         case "calc":
             return 1;
         case "emoji":
@@ -52,14 +54,22 @@ GridView {
         case "variant":
             return 3;
         default:
-            return root.listView ? 2 : width >= 700 ? 6 : width >= 570 ? 5 : 4;
+            return root.classic ? 1 : root.listView ? 2 : width >= 700 ? 6 : width >= 570 ? 5 : 4;
         }
     }
 
     // List view (03-launcher's «Ver»): two columns of rows, icon beside name.
-    readonly property bool listView: CortetsuConfig.launcherListView && state !== "actions" && state !== "palette" && state !== "files"
+    readonly property bool listView: (classic || CortetsuConfig.launcherListView) && state !== "actions" && state !== "palette" && state !== "files"
         && state !== "calc" && state !== "emoji" && state !== "scheme" && state !== "variant"
-    readonly property int visibleRows: state === "calc" ? 1 : root.listView ? 8 : 4
+    // The rows that are an icon and two lines: actions, palette and files.
+    readonly property bool commandRows: state === "actions" || state === "palette" || state === "files"
+    readonly property int visibleRows: {
+        if (state === "calc")
+            return 1;
+        if (root.listView)
+            return root.classic ? 10 : 8;
+        return root.classic && commandRows ? 5 : 4;
+    }
 
     function stateForText(text: string): string {
         const prefix = CortetsuConfig.actionPrefix;
@@ -98,13 +108,17 @@ GridView {
         default:
             if (text.length > 0)
                 return Apps.search(text);
-            // «Ordenar»: by name, or what was opened recently first.
-            const browsed = Apps.browse(root.category);
-            if (CortetsuConfig.launcherSort === "recent")
-                return Apps.recentFirst(browsed);
-            const byName = browsed.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" }) || String(a.id).localeCompare(String(b.id)));
-            return CortetsuConfig.launcherSort === "name-desc" ? byName.reverse() : byName;
+            // Clásico has no favourites row: they lead the list itself.
+            return root.classic ? Apps.favourites().concat(sorted(Apps.browse("homeRest"))) : sorted(Apps.browse(root.category));
         }
+    }
+
+    // «Ordenar»: by name, or what was opened recently first.
+    function sorted(apps: var): var {
+        if (CortetsuConfig.launcherSort === "recent")
+            return Apps.recentFirst(apps);
+        const byName = apps.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" }) || String(a.id).localeCompare(String(b.id)));
+        return CortetsuConfig.launcherSort === "name-desc" ? byName.reverse() : byName;
     }
 
     function clampIndex(index: int): int {
@@ -223,7 +237,7 @@ GridView {
         case "actions":
         case "palette":
         case "files":
-            return 88;
+            return root.classic ? 56 : 88;
         case "calc":
             return 118;
         case "emoji":
@@ -234,7 +248,7 @@ GridView {
             return 116;
         default:
             // The icon and two lines of name; a row in the list view.
-            return root.listView ? 56 : 116;
+            return root.classic ? 44 : root.listView ? 56 : 116;
         }
     }
 
@@ -444,7 +458,9 @@ GridView {
                 anchors.fill: parent
                 anchors.margins: CortetsuDesign.spacingUnit
                 radiusValue: CortetsuDesign.radiusLarge
-                baseColor: Qt.alpha(CortetsuDesign.colorSurfaceGlassStrong, 0.74)
+                // Clásico is a plain list: only the selected row has a ground.
+                baseColor: root.classic ? "transparent" : Qt.alpha(CortetsuDesign.colorSurfaceGlassStrong, 0.74)
+                outlined: !root.classic || app.selected
                 active: app.selected
                 activeColor: CortetsuDesign.colorSecondaryContainer
                 focused: app.activeFocus
@@ -467,7 +483,7 @@ GridView {
 
             IconImage {
                 id: appIcon
-                width: root.listView ? 34 : 52
+                width: root.classic ? 26 : root.listView ? 34 : 52
                 height: width
                 x: root.listView ? 16 : (parent.width - width) / 2
                 y: root.listView ? (parent.height - height) / 2 : 13
@@ -483,7 +499,7 @@ GridView {
                 visible: app.favourite
                 anchors.top: parent.top
                 anchors.right: parent.right
-                anchors.topMargin: CortetsuDesign.spacingStandard
+                anchors.topMargin: root.classic ? (parent.height - height) / 2 : CortetsuDesign.spacingStandard
                 anchors.rightMargin: CortetsuDesign.spacingStandard
                 text: "keep"
                 iconSize: CortetsuTypography.labelMediumPx
@@ -493,7 +509,7 @@ GridView {
 
             CortetsuText {
                 x: root.listView ? appIcon.x + appIcon.width + 12 : 9
-                y: root.listView ? (parent.height - height) / 2 : parent.height - height - 6
+                y: root.listView ? 0 : parent.height - height - 6
                 width: parent.width - x - (root.listView ? 36 : 9)
 
                 objectName: "appName"
@@ -504,7 +520,7 @@ GridView {
                 // row keeps it on one.
                 horizontalAlignment: root.listView ? Text.AlignLeft : Text.AlignHCenter
                 verticalAlignment: root.listView ? Text.AlignVCenter : Text.AlignTop
-                height: root.listView ? implicitHeight : Math.ceil(font.pixelSize * 2.6)
+                height: root.listView ? parent.height : Math.ceil(font.pixelSize * 2.6)
                 wrapMode: root.listView ? Text.NoWrap : Text.WordWrap
                 elide: Text.ElideRight
                 maximumLineCount: root.listView ? 1 : 2

@@ -77,9 +77,9 @@ QtObject {
               settings: [qsTr("Dashboard"), qsTr("Abrir al acercar el puntero"), qsTr("Multimedia"), qsTr("Clima"), qsTr("Métricas"), qsTr("Panel de avisos"), qsTr("Panel de utilidades")] }
         ] },
         { id: "interface", title: qsTr("Interfaz"), icon: "dashboard_customize", keywords: qsTr("interfaz"), pages: [
-            { id: "launcher", title: qsTr("Lanzador"), icon: "apps", summary: "launcher", detail: qsTr("Búsqueda, acciones y apertura"),
-              keywords: qsTr("launcher lanzador búsqueda aproximada prefijo acciones"),
-              settings: [qsTr("Lanzador"), qsTr("Prefijo de acciones"), qsTr("Búsqueda aproximada"), qsTr("Probar el lanzador")] },
+            { id: "launcher", title: qsTr("Lanzador"), icon: "apps", summary: "launcher", detail: qsTr("Estilo, búsqueda, acciones y apertura"),
+              keywords: qsTr("launcher lanzador búsqueda aproximada prefijo acciones estilo clásico completo lista variante"),
+              settings: [qsTr("Lanzador"), qsTr("Estilo del lanzador"), qsTr("Prefijo de acciones"), qsTr("Búsqueda aproximada"), qsTr("Probar el lanzador")] },
             { id: "notifications", title: qsTr("Notificaciones"), icon: "notifications", summary: "notifications", detail: qsTr("No molestar, duración, estilo de los avisos e historial"),
               keywords: qsTr("notificaciones avisos no molestar historial pantalla completa silenciar aplicación app estilo compactos completos variante"),
               settings: [qsTr("No molestar"), qsTr("Aplicaciones silenciadas"), qsTr("Ocultar en pantalla completa"), qsTr("Cerrar después de"), qsTr("Avisar del modo de juego"), qsTr("Avisar de Bloq Mayús"), qsTr("Estilo de los avisos"), qsTr("Abrir avisos expandidos"), qsTr("Vaciar historial")] },
