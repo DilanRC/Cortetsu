@@ -37,6 +37,7 @@ test-cortetsu-osd-variants-runtime.py
 test-cortetsu-switcher-variants-runtime.py
 test-cortetsu-notification-variants-runtime.py
 test-cortetsu-bar-variants-runtime.py
+test-cortetsu-hub-shape-runtime.py
 test-cortetsu-panel-edge-runtime.py
 test-cortetsu-quick-settings-runtime.py
 test-cortetsu-service-popouts-runtime.py

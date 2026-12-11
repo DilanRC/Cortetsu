@@ -158,6 +158,11 @@ Item {
     // What the Hub takes from its edge.
     // Settings → Hub → density (SurfaceRegistry: bar); HubMetrics.js sizes.
     property bool compact: false
+    // Settings → Hub → shape (SurfaceRegistry: hub): one band along the edge
+    // instead of four islands. The islands keep their place and sizes and only
+    // stop drawing their own ground (CortetsuIsland).
+    property bool banded: false
+    readonly property Item band: bandItem
     readonly property var metrics: HubMetrics.of(compact, CortetsuDesign.rowHeight)
     readonly property real thickness: metrics.hub
     // The popouts the status island opens.
@@ -275,6 +280,29 @@ Item {
         }
     }
 
+    Item {
+        id: bandItem
+        // The thickest island and the 2 px an engaged island leans inward
+        // (HubLean), so nothing it draws crosses the band's edge.
+        readonly property real depth: root.metrics.tray + 4
+        // From the first visible group to the last: spread across the edge it
+        // is the whole edge, packed in a corner it wraps the groups only, as
+        // HubAnchor.footprint does, and with no group there is no band.
+        readonly property var span: {
+            const parts = [[root.modeAt, root.modeLength], [root.appsAt, root.appsLength],
+                [root.trayAt, root.trayLength], [root.statusAt, root.statusLength]].filter(part => part[1] > 0);
+            return parts.length ? [Math.min(...parts.map(part => part[0])), Math.max(...parts.map(part => part[0] + part[1]))] : null;
+        }
+        visible: root.banded && span !== null
+        z: -1
+        x: root.vertical ? Math.round((root.width - depth) / 2) : span?.[0] ?? 0
+        y: root.vertical ? span?.[0] ?? 0 : Math.round((root.height - depth) / 2)
+        width: root.vertical ? depth : span ? span[1] - span[0] : 0
+        height: root.vertical ? (span ? span[1] - span[0] : 0) : depth
+
+        CortetsuIsland {}
+    }
+
     // An engaged island leans 2 px towards its popout; islands that grow
     // or appear glide to their new place (layoutAnchor keeps an edge change
     // instant). Durations are motion tokens, so reduced motion is instant.
@@ -291,6 +319,7 @@ Item {
         visible: root.modeVisible
         vertical: root.vertical
         compact: root.compact
+        banded: root.banded
         tooltipPlacement: root.tooltipPlacement
         x: root.vertical ? root.across(leftSegment) : root.modeAt
         y: root.vertical ? root.modeAt : root.across(leftSegment)
@@ -320,6 +349,7 @@ Item {
         visible: root.appsVisible && root.dockItems.length > 0
         vertical: root.vertical
         compact: root.compact
+        banded: root.banded
         tooltipPlacement: root.tooltipPlacement
         x: root.vertical ? root.across(appSegment) : root.appsAt
         y: root.vertical ? root.appsAt : root.across(appSegment)
@@ -352,6 +382,7 @@ Item {
         visible: root.trayVisible && root.trayItems.length > 0
         vertical: root.vertical
         compact: root.compact
+        banded: root.banded
         tooltipPlacement: root.tooltipPlacement
         x: root.vertical ? root.across(traySegment) : root.trayAt
         y: root.vertical ? root.trayAt : root.across(traySegment)
@@ -380,6 +411,7 @@ Item {
         visible: root.statusVisible
         vertical: root.vertical
         compact: root.compact
+        banded: root.banded
         tooltipPlacement: root.tooltipPlacement
         x: root.vertical ? root.across(statusSegment) : root.statusAt
         y: root.vertical ? root.statusAt : root.across(statusSegment)

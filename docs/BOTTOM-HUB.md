@@ -147,6 +147,13 @@ Ajustes → Hub → «Disposición» (`bottomHub.spacing`, `bottomHub.order`):
   objetivo de clic mínimo) y el reloj queda en una línea, sin la fecha. Los
   paneles que se apartan del Hub se acercan lo mismo que adelgaza. Prueba:
   `scripts/features/test-cortetsu-bar-variants-runtime.py`.
+- **Forma** (variante QML Next `hub`, Ajustes → Hub → Disposición →
+  «Forma del Hub», o `qs ipc call variants set hub band`): Islas o Clásica.
+  Clásica dibuja una banda continua del primer grupo al último (todo el borde
+  si están repartidos), detrás de las
+  islas; cada isla conserva sitio, tamaño y sus estados, pero deja de pintar
+  su fondo. La banda recibe el puntero entre grupos. Prueba:
+  `scripts/features/test-cortetsu-hub-shape-runtime.py`.
 - Prueba: `scripts/features/test-cortetsu-hub-islands-runtime.py` recorre las
   6 órdenes en repartido, ambas esquinas y ambos laterales.
 

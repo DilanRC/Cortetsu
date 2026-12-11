@@ -326,14 +326,15 @@ realm_clients() { in_realm_bounded "$1" /usr/bin/hyprctl -j clients | jq -r '.[]
 osd_hidden() { [[ "$(ipc "$1" miniOsd isShown)" == false ]]; }
 clients_are() { [[ "$(realm_clients "$1" | grep -c .)" == "$2" ]]; }
 qa_variants() {  # qa_variants NAME DIR TAG
-    local name="$1" dir="$2" tag="$3" variant kind address list osd switcher notices bars thick standard=""
+    local name="$1" dir="$2" tag="$3" variant kind address list osd switcher notices bars shapes thick standard=""
     # An empty listing would check nothing and look clean: it is a FAIL.
     list="$(ipc "$name" variants list 2>/dev/null)" || list=""
     osd="$(jq -r '.miniOsd.variants[]' <<< "$list" 2>/dev/null)" || osd=""
     switcher="$(jq -r '.switcher.variants[]' <<< "$list" 2>/dev/null)" || switcher=""
     notices="$(jq -r '.notifications.variants[]' <<< "$list" 2>/dev/null)" || notices=""
     bars="$(jq -r '.bar.variants[]' <<< "$list" 2>/dev/null)" || bars=""
-    check "$tag variantes listadas" true "$([[ -n "$osd" && -n "$switcher" && -n "$notices" && -n "$bars" ]] && echo true || echo false)"
+    shapes="$(jq -r '.hub.variants[]' <<< "$list" 2>/dev/null)" || shapes=""
+    check "$tag variantes listadas" true "$([[ -n "$osd" && -n "$switcher" && -n "$notices" && -n "$bars" && -n "$shapes" ]] && echo true || echo false)"
     for variant in $osd; do
         check "$tag mini OSD $variant elegido" ok "$(ipc "$name" variants set miniOsd "$variant")"
         sleep 0.3
@@ -397,6 +398,16 @@ qa_variants() {  # qa_variants NAME DIR TAG
         shot "$name" "$dir/$tag-hub-$variant.png"
     done
     check "$tag Hub vuelve a su valor" ok "$(ipc "$name" variants set bar "$(jq -r '.bar.fallback' <<< "$list")")"
+
+    # The Hub's shape: islands or one band, each audited; the band reports itself.
+    for variant in $shapes; do
+        check "$tag forma del Hub $variant elegida" ok "$(ipc "$name" variants set hub "$variant")"
+        sleep 0.4
+        check "$tag forma del Hub $variant aplicada" "$([[ "$variant" == band ]] && echo true || echo false)" "$(hub "$name" banded)"
+        layout "$name" "$dir/$tag-hubshape-$variant.layout.json" "$tag forma del Hub $variant"
+        shot "$name" "$dir/$tag-hubshape-$variant.png"
+    done
+    check "$tag forma del Hub vuelve a su valor" ok "$(ipc "$name" variants set hub "$(jq -r '.hub.fallback' <<< "$list")")"
 }
 
 notifications_are() { [[ "$(ipc "$1" cortetsu-notifications count)" == "$2" ]]; }

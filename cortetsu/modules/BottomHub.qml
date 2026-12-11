@@ -315,6 +315,7 @@ Scope {
                     hubAnchor: CortetsuConfig.bottomHub.anchorFor(screen.name),
                     // What the Hub takes from its edge (the density, Settings → Hub).
                     thickness: state?.cortetsuState?.bottomHub?.hubView?.thickness ?? 0,
+                    banded: state?.cortetsuState?.bottomHub?.hubView?.banded ?? false,
                     popupRect: popupWindow ? [popupWindow.x + (panels?.x ?? 0), popupWindow.y + (panels?.y ?? 0),
                         popupWindow.width, popupWindow.height] : [],
                     tray: { itemKey: trayLoader?.modelData?.key ?? null,
@@ -999,6 +1000,8 @@ Scope {
                 Region { item: hubRoot.shown && bottomHubView.islands[1].visible ? bottomHubView.islands[1] : null }
                 Region { item: hubRoot.shown && bottomHubView.islands[2].visible ? bottomHubView.islands[2] : null }
                 Region { item: hubRoot.shown && bottomHubView.islands[3].visible ? bottomHubView.islands[3] : null }
+                // The band is one surface: a click between two groups lands on it, not on the window below.
+                Region { item: hubRoot.shown && bottomHubView.band.visible ? bottomHubView.band : null }
                 Region {
                     readonly property int strip: win.revealStripVisible ? 3 : 0
                     x: win.hubPlace.edge === "right" ? win.width - strip : 0
@@ -1103,6 +1106,7 @@ Scope {
                 statusVisible: CortetsuConfig.bottomHub.segments.status
                 spacing: CortetsuConfig.forScreen(win.modelData, "bottomHub.spacing")
                 compact: CortetsuConfig.compactHub
+                banded: CortetsuConfig.bandedHub
                 order: CortetsuConfig.bottomHub.order
 
                 volumeIcon: win.volumeIcon

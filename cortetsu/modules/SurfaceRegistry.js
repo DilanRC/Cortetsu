@@ -126,7 +126,11 @@ const components = Object.freeze([
     // segments, one set of islands in two sizes).
     //   standard  controls of 42-44 px, a two-line clock
     //   compact   36 px controls, a one-line clock: 14 px less of the edge
-    { name: "bar", fallback: "standard", variants: Object.freeze(["standard", "compact"]) }
+    { name: "bar", fallback: "standard", variants: Object.freeze(["standard", "compact"]) },
+    // The Hub's shape (CortetsuBottomHubView, CortetsuIsland).
+    //   islands  each group on its own floating island
+    //   band     one continuous band along the edge, the groups inside it
+    { name: "hub", fallback: "islands", variants: Object.freeze(["islands", "band"]) }
 ].map(entry => Object.freeze(entry)));
 
 // The components that have variants (a `const` is not visible to QML).

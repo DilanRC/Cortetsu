@@ -13,6 +13,10 @@ import "../theme/CortetsuDesignDefaults.js" as CortetsuDefaults
 //   engaged    a popout or panel opened from this island is showing: indigo
 //              edge and wash (the segment's `engaged`; the Hub view leans
 //              the whole segment towards the popout)
+//   banded     the segment sits in the Hub's band (its `banded`): no ground
+//              of its own, only the states above
+// The segment may leave out `engaged` and `banded` (both read as false): the
+// band itself is a CortetsuIsland in a plain Item.
 // Nothing here runs at rest: each change is one short Behavior, and reduced
 // motion makes every one of them instant (the motion tokens are 0).
 Rectangle {
@@ -20,6 +24,9 @@ Rectangle {
 
     readonly property Item segment: parent
     readonly property bool engaged: segment?.engaged ?? false
+    // An island inside the Hub's band keeps only its hover, focus and
+    // engaged states: the band under it is the ground.
+    readonly property bool banded: segment?.banded ?? false
     readonly property bool hovered: hover.hovered
     readonly property bool focused: {
         let item = root.Window.activeFocusItem;
@@ -34,6 +41,7 @@ Rectangle {
         return false;
     }
 
+    objectName: "islandGround"
     anchors.fill: parent
     anchors.margins: 3
     z: -1
@@ -47,10 +55,11 @@ Rectangle {
     readonly property real hairlineScale: CortetsuDesign.materialHairlineAlpha / CortetsuDefaults.materialHairlineAlpha
     radius: Math.min(height / 2, CortetsuDesign.radiusSurface)
     // The theme's material, exactly: a theme change repaints it at once.
-    color: Qt.alpha(CortetsuDesign.colorSumi, materialAlpha)
+    color: banded ? "transparent" : Qt.alpha(CortetsuDesign.colorSumi, materialAlpha)
     border.width: CortetsuConfig.borderThickness
     border.color: engaged ? Qt.alpha(CortetsuDesign.colorIndigo, 0.62)
         : focused ? Qt.alpha(CortetsuDesign.colorWashi, 0.42)
+        : banded ? "transparent"
         : Qt.alpha(CortetsuDesign.colorWashi, (hovered ? 0.16 : 0.08) * hairlineScale)
 
     Behavior on border.color { ColorAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: CortetsuDesign.easeOut } }
@@ -65,7 +74,7 @@ Rectangle {
     // Elevation as the theme states it (Washi casts a soft shadow; Ink and
     // Kurogane do not). Two offsets read softer than one.
     Rectangle {
-        visible: CortetsuDesign.materialShadowAlpha > 0
+        visible: CortetsuDesign.materialShadowAlpha > 0 && !root.banded
         anchors.fill: parent
         anchors.topMargin: 2
         anchors.bottomMargin: -2
@@ -74,7 +83,7 @@ Rectangle {
         color: Qt.alpha(CortetsuDesign.colorOnSurface, CortetsuDesign.materialShadowAlpha * 0.5)
     }
     Rectangle {
-        visible: CortetsuDesign.materialShadowAlpha > 0
+        visible: CortetsuDesign.materialShadowAlpha > 0 && !root.banded
         anchors.fill: parent
         anchors.margins: -1
         anchors.topMargin: 3
@@ -86,6 +95,7 @@ Rectangle {
 
     // Light along the top edge, inside the hairline.
     Rectangle {
+        visible: !root.banded
         anchors.fill: parent
         anchors.margins: root.border.width
         radius: Math.max(0, parent.radius - root.border.width)

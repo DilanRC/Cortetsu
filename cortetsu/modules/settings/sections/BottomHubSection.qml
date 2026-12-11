@@ -94,6 +94,7 @@ SettingsColumns {
         detail: qsTr("Densidad, separación y orden de las islas a lo largo del borde")
 
         BarVariantPicker {}
+        HubShapePicker {}
 
         SettingChoiceChips {
             objectName: "hubSpacing"

@@ -266,6 +266,8 @@ QtObject {
     // The Hub is drawn thin (SurfaceRegistry: bar; HubMetrics.js). The one
     // place the density is read: the Hub and what stands clear of it.
     readonly property bool compactHub: variantFor("bar") === "compact"
+    // The Hub is one band instead of islands (SurfaceRegistry: hub).
+    readonly property bool bandedHub: variantFor("hub") === "band"
     function variantFor(name: string): string {
         return SurfaceRegistry.variantFor(variants, name);
     }

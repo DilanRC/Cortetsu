@@ -26,6 +26,8 @@ Item {
     property string openPopoutName: ""
     // Settings → Hub → density (SurfaceRegistry: bar); HubMetrics.js sizes.
     property bool compact: false
+    // In the Hub's band (SurfaceRegistry: hub); read by CortetsuIsland.
+    property bool banded: false
     readonly property var metrics: HubMetrics.of(compact, CortetsuDesign.rowHeight)
     readonly property real thickness: metrics.tray
 
