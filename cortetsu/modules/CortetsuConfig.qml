@@ -263,6 +263,9 @@ QtObject {
     // is chosen here.
     property var variants: ({})
     property var variantsForeign: null
+    // The Hub is drawn thin (SurfaceRegistry: bar; HubMetrics.js). The one
+    // place the density is read: the Hub and what stands clear of it.
+    readonly property bool compactHub: variantFor("bar") === "compact"
     function variantFor(name: string): string {
         return SurfaceRegistry.variantFor(variants, name);
     }

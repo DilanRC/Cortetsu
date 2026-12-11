@@ -6,6 +6,7 @@ import "../components"
 import "../theme"
 import "CortetsuTypography.js" as CortetsuTypography
 import "BottomHubTray.js" as BottomHubTray
+import "HubMetrics.js" as HubMetrics
 
 Item {
     id: root
@@ -23,7 +24,10 @@ Item {
     // The popout open on this screen, so an icon's tooltip steps aside for
     // its own menu instead of covering a row of it.
     property string openPopoutName: ""
-    readonly property real thickness: Math.max(48, CortetsuDesign.rowHeight)
+    // Settings → Hub → density (SurfaceRegistry: bar); HubMetrics.js sizes.
+    property bool compact: false
+    readonly property var metrics: HubMetrics.of(compact, CortetsuDesign.rowHeight)
+    readonly property real thickness: metrics.tray
 
     signal hoverRequested(string itemKey, real centerX)
     signal hoverEnded(string itemKey)
@@ -60,8 +64,8 @@ Item {
                 property bool pointerFocus: false
                 onActiveFocusChanged: if (!activeFocus) pointerFocus = false
 
-                implicitWidth: 34
-                implicitHeight: 40
+                implicitWidth: root.metrics.trayItem
+                implicitHeight: root.metrics.trayItemLong
                 width: implicitWidth
                 height: implicitHeight
                 // Qt will not drop the flag from the item that holds the focus.

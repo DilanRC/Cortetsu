@@ -22,8 +22,8 @@ ColumnLayout {
     // The registry's name for the component (`miniOsd`, `switcher`).
     required property string component
     required property string title
-    // [{ value, label, detail, placement }], placement: "top", "right", "topRight" or
-    // "centre" on the small screen. Only the variants the registry knows show.
+    // [{ value, label, detail, placement }], placement: "top", "bottom", "right",
+    // "topRight" or "centre" on the small screen. Only the variants the registry knows show.
     required property var options
     // value → Component drawing that variant with sample data.
     required property var previews
@@ -158,7 +158,9 @@ ColumnLayout {
                             : (parent.width - width * fit) / 2
                         y: placement === "top" || placement === "topRight"
                             ? CortetsuDesign.spacingCompact
-                            : (parent.height - height * fit) / 2
+                            : placement === "bottom"
+                                ? parent.height - height * fit - CortetsuDesign.spacingCompact
+                                : (parent.height - height * fit) / 2
                     }
                 }
             }

@@ -121,7 +121,12 @@ const components = Object.freeze([
     //   standard  title, sender, message, picture and actions
     //   compact   two lines; the rest when opened, hovered or focused (a
     //             critical one is always the full card)
-    { name: "notifications", fallback: "standard", variants: Object.freeze(["standard", "compact"]) }
+    { name: "notifications", fallback: "standard", variants: Object.freeze(["standard", "compact"]) },
+    // The Hub's density (HubMetrics.js; CortetsuBottomHubView and its
+    // segments, one set of islands in two sizes).
+    //   standard  controls of 42-44 px, a two-line clock
+    //   compact   36 px controls, a one-line clock: 14 px less of the edge
+    { name: "bar", fallback: "standard", variants: Object.freeze(["standard", "compact"]) }
 ].map(entry => Object.freeze(entry)));
 
 // The components that have variants (a `const` is not visible to QML).

@@ -317,7 +317,9 @@ TestCase {
         compare(Surfaces.variantFor({ miniOsd: "sideways" }, "miniOsd"), "capsule", "a gone variant");
         compare(Surfaces.variantFor(null, "miniOsd"), "capsule");
         compare(Surfaces.variantFor({}, "nothing"), "", "an unknown component has no variant");
-        compare(Surfaces.variantComponentNames().join(","), "miniOsd,switcher,notifications");
+        compare(Surfaces.variantComponentNames().join(","), "miniOsd,switcher,notifications,bar");
+        compare(Surfaces.variantsOf("bar").join(","), "standard,compact");
+        compare(Surfaces.variantFor({ bar: "thin" }, "bar"), "standard", "a gone density");
         compare(Surfaces.variantsOf("notifications").join(","), "standard,compact");
         compare(Surfaces.variantFor({}, "notifications"), "standard");
         compare(Surfaces.variantsOf("switcher").join(","), "strip,icons");

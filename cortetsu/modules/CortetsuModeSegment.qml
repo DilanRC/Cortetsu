@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import "../theme"
+import "HubMetrics.js" as HubMetrics
 
 Item {
     id: root
@@ -21,7 +22,10 @@ Item {
     property bool vertical: false
     property string tooltipPlacement: "above"
     // What the island takes across the Hub, whichever way it runs.
-    readonly property real thickness: Math.max(46, CortetsuDesign.rowHeight - 2)
+    // Settings → Hub → density (SurfaceRegistry: bar); HubMetrics.js sizes.
+    property bool compact: false
+    readonly property var metrics: HubMetrics.of(compact, CortetsuDesign.rowHeight)
+    readonly property real thickness: metrics.island
 
     signal launcherRequested()
     signal workspaceRequested(int workspaceId)
@@ -42,7 +46,8 @@ Item {
 
         HubButton {
             id: launcherButton
-            buttonSize: 44
+            buttonSize: root.metrics.button
+            iconSize: root.metrics.launcherIcon
             evolvingMarkPhase: root.launcherActive || launcherButton.pressed
                 ? "Monster"
                 : launcherButton.hovered || launcherButton.activeFocus
@@ -55,8 +60,8 @@ Item {
         }
 
         Rectangle {
-            width: root.vertical ? 22 : 1
-            height: root.vertical ? 1 : 22
+            width: root.vertical ? root.metrics.hairline : 1
+            height: root.vertical ? 1 : root.metrics.hairline
             color: Qt.alpha(CortetsuDesign.colorMuted, 0.14)
         }
 

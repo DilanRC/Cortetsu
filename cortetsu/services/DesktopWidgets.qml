@@ -5,6 +5,7 @@ import Quickshell
 import "../modules"
 import "../theme"
 import "../modules/HubAnchor.js" as HubAnchor
+import "../modules/HubMetrics.js" as HubMetrics
 import "../modules/desktop/DesktopLayout.js" as DesktopLayout
 
 // The one owner of desktop widgets. The list lives in the preferences
@@ -81,7 +82,7 @@ QtObject {
 
     // What the Hub takes from this monitor's edges, plus a gap.
     function reservedFor(screenName: string): var {
-        return HubAnchor.reserved(CortetsuConfig.bottomHub.anchorFor(screenName), CortetsuDesign.bottomHubHeight + 8);
+        return HubAnchor.reserved(CortetsuConfig.bottomHub.anchorFor(screenName), HubMetrics.reserve(CortetsuConfig.compactHub, CortetsuDesign.rowHeight, CortetsuDesign.bottomHubHeight) + 8);
     }
 
     function rectOf(item, screen): var {

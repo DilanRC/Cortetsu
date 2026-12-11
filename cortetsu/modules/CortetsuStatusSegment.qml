@@ -3,6 +3,7 @@ import "../components"
 import "../services"
 import "../theme"
 import "CortetsuTypography.js" as CortetsuTypography
+import "HubMetrics.js" as HubMetrics
 
 Item {
     id: root
@@ -69,7 +70,10 @@ Item {
     readonly property string batteryValue: CortetsuPower.hasBattery ? `${CortetsuPower.percent}%` : ""
 
     property string tooltipPlacement: "above"
-    readonly property real thickness: Math.max(46, CortetsuDesign.rowHeight - 2)
+    // Settings → Hub → density (SurfaceRegistry: bar); HubMetrics.js sizes.
+    property bool compact: false
+    readonly property var metrics: HubMetrics.of(compact, CortetsuDesign.rowHeight)
+    readonly property real thickness: metrics.island
 
     // The centre of a system control along the Hub, in segment coordinates.
     function centerFor(item): real {
@@ -84,8 +88,8 @@ Item {
     height: implicitHeight
 
     component Hairline: Rectangle {
-        width: root.vertical ? 22 : 1
-        height: root.vertical ? 1 : 22
+        width: root.vertical ? root.metrics.hairline : 1
+        height: root.vertical ? 1 : root.metrics.hairline
         color: Qt.alpha(CortetsuDesign.colorMuted, 0.14)
     }
 
@@ -128,8 +132,8 @@ Item {
             HubButton {
                 id: volumeButton
                 visible: root.audioVisible
-                buttonSize: 42
-                iconSize: CortetsuTypography.iconLargePx - 2
+                buttonSize: root.metrics.statusButton
+                iconSize: root.metrics.icon
                 icon: root.volumeIcon
                 iconColor: root.volumeMuted
                     ? Qt.alpha(CortetsuDesign.colorMuted, 0.68)
@@ -149,8 +153,8 @@ Item {
             HubButton {
                 id: networkButton
                 visible: root.networkVisible
-                buttonSize: 42
-                iconSize: CortetsuTypography.iconLargePx - 2
+                buttonSize: root.metrics.statusButton
+                iconSize: root.metrics.icon
                 icon: root.networkIcon
                 iconTrack: root.networkTrack
                 indicator: root.networkActive
@@ -170,7 +174,7 @@ Item {
             CortetsuText {
                 objectName: "hubNetworkValue"
                 visible: root.showValues && root.networkValue.length > 0 && networkButton.visible
-                height: 40
+                height: root.metrics.reading
                 verticalAlignment: Text.AlignVCenter
                 rightPadding: 6
                 text: root.networkValue
@@ -188,8 +192,8 @@ Item {
             HubButton {
                 id: bluetoothButton
                 visible: root.bluetoothVisible
-                buttonSize: 42
-                iconSize: CortetsuTypography.iconLargePx - 2
+                buttonSize: root.metrics.statusButton
+                iconSize: root.metrics.icon
                 icon: root.bluetoothIcon
                 indicator: root.bluetoothActive
                 tooltip: qsTr("Bluetooth")
@@ -206,8 +210,8 @@ Item {
             HubButton {
                 id: batteryButton
                 visible: root.batteryVisible
-                buttonSize: 42
-                iconSize: CortetsuTypography.iconLargePx - 2
+                buttonSize: root.metrics.statusButton
+                iconSize: root.metrics.icon
                 icon: root.batteryLevel < 0 ? root.batteryIcon : ""
                 iconColor: root.batteryCritical
                     ? CortetsuDesign.colorVermillion
@@ -277,7 +281,7 @@ Item {
             CortetsuText {
                 objectName: "hubBatteryValue"
                 visible: root.showValues && root.batteryValue.length > 0 && batteryButton.visible
-                height: 40
+                height: root.metrics.reading
                 verticalAlignment: Text.AlignVCenter
                 rightPadding: 6
                 text: root.batteryValue
@@ -297,15 +301,15 @@ Item {
 
         Item {
             id: bellButton
-            implicitWidth: 44
-            implicitHeight: 44
+            implicitWidth: root.metrics.button
+            implicitHeight: root.metrics.button
             width: implicitWidth
             height: implicitHeight
 
             HubButton {
                 anchors.fill: parent
-                buttonSize: 44
-                iconSize: CortetsuTypography.iconLargePx - 2
+                buttonSize: root.metrics.button
+                iconSize: root.metrics.icon
                 icon: "notifications"
                 active: root.sidebarActive
                 tooltip: qsTr("Notificaciones")
@@ -340,6 +344,7 @@ Item {
 
         StatusPill {
             vertical: root.vertical
+            metrics: root.metrics
             tooltipPlacement: root.tooltipPlacement
             recordingActive: root.recordingActive
             microphoneActive: root.microphoneActive
@@ -357,8 +362,8 @@ Item {
 
         Item {
             objectName: "hubClock"
-            implicitWidth: root.vertical ? 44 : 72
-            implicitHeight: 44
+            implicitWidth: root.vertical ? root.metrics.button : root.metrics.clockWidth
+            implicitHeight: root.metrics.button
             width: implicitWidth
             height: implicitHeight
             activeFocusOnTab: true
@@ -395,7 +400,8 @@ Item {
 
                 CortetsuText {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    visible: !root.vertical
+                    // Compact: one line; the date is in the calendar it opens.
+                    visible: !root.vertical && root.metrics.clockDate
                     text: CortetsuRegional.formatDate(root.now, "weekdayDay", false)
                     color: CortetsuDesign.colorMuted
                     textSize: CortetsuTypography.labelSmallPx
@@ -417,8 +423,8 @@ Item {
         }
 
         HubButton {
-            buttonSize: 44
-            iconSize: CortetsuTypography.iconLargePx - 2
+            buttonSize: root.metrics.button
+            iconSize: root.metrics.icon
             icon: "power_settings_new"
             active: root.sessionActive
             tooltip: qsTr("Sesión")

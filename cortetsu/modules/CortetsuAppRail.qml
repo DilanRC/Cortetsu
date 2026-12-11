@@ -4,6 +4,7 @@ import QtQuick
 import "../components"
 import "../theme"
 import "CortetsuTypography.js" as CortetsuTypography
+import "HubMetrics.js" as HubMetrics
 
 Item {
     id: root
@@ -17,7 +18,10 @@ Item {
     property var delegateModel: items
     property bool vertical: false
     property string tooltipPlacement: "above"
-    readonly property real thickness: Math.max(46, CortetsuDesign.rowHeight - 2)
+    // Settings → Hub → density (SurfaceRegistry: bar); HubMetrics.js sizes.
+    property bool compact: false
+    readonly property var metrics: HubMetrics.of(compact, CortetsuDesign.rowHeight)
+    readonly property real thickness: metrics.island
 
     signal activateRequested(string key)
     signal togglePinnedRequested(string key)
@@ -79,8 +83,8 @@ Item {
                     objectName: `dock-${modelData.key}`
                     enabled: modelData.enabled ?? true
 
-                    implicitWidth: 46
-                    implicitHeight: 50
+                    implicitWidth: root.metrics.appItem
+                    implicitHeight: root.metrics.appItemLong
 
                     // Along the Hub, in rail coordinates: the flickable's
                     // margin, minus what has scrolled away.
@@ -117,9 +121,9 @@ Item {
                     Image {
                         anchors.horizontalCenter: parent.horizontalCenter
                         anchors.top: parent.top
-                        anchors.topMargin: appItem.modelData.running ? 6 : 8
-                        width: 31
-                        height: 31
+                        anchors.topMargin: appItem.modelData.running ? root.metrics.appIconTop : root.metrics.appIconTopIdle
+                        width: root.metrics.appIcon
+                        height: root.metrics.appIcon
                         source: appItem.modelData.iconSource
                         sourceSize.width: 64
                         sourceSize.height: 64

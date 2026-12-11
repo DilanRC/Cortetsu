@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "../theme"
 import "HubAnchor.js" as HubAnchor
+import "HubMetrics.js" as HubMetrics
 import "WindowPreview.js" as WindowPreview
 
 // The Hub's islands on one edge of a monitor. `anchor` (HubAnchor.js) says
@@ -155,7 +156,10 @@ Item {
     readonly property Item launcherButton: leftSegment.launcherButtonItem
 
     // What the Hub takes from its edge.
-    readonly property real thickness: Math.max(56, CortetsuDesign.rowHeight + 8)
+    // Settings → Hub → density (SurfaceRegistry: bar); HubMetrics.js sizes.
+    property bool compact: false
+    readonly property var metrics: HubMetrics.of(compact, CortetsuDesign.rowHeight)
+    readonly property real thickness: metrics.hub
     // The popouts the status island opens.
     readonly property var statusModes: ["audio", "network", "bluetooth", "battery", "kblayout", "lockstatus", "activewindow"]
     readonly property real edgeGap: 8
@@ -286,6 +290,7 @@ Item {
 
         visible: root.modeVisible
         vertical: root.vertical
+        compact: root.compact
         tooltipPlacement: root.tooltipPlacement
         x: root.vertical ? root.across(leftSegment) : root.modeAt
         y: root.vertical ? root.modeAt : root.across(leftSegment)
@@ -314,6 +319,7 @@ Item {
 
         visible: root.appsVisible && root.dockItems.length > 0
         vertical: root.vertical
+        compact: root.compact
         tooltipPlacement: root.tooltipPlacement
         x: root.vertical ? root.across(appSegment) : root.appsAt
         y: root.vertical ? root.appsAt : root.across(appSegment)
@@ -345,6 +351,7 @@ Item {
 
         visible: root.trayVisible && root.trayItems.length > 0
         vertical: root.vertical
+        compact: root.compact
         tooltipPlacement: root.tooltipPlacement
         x: root.vertical ? root.across(traySegment) : root.trayAt
         y: root.vertical ? root.trayAt : root.across(traySegment)
@@ -372,6 +379,7 @@ Item {
 
         visible: root.statusVisible
         vertical: root.vertical
+        compact: root.compact
         tooltipPlacement: root.tooltipPlacement
         x: root.vertical ? root.across(statusSegment) : root.statusAt
         y: root.vertical ? root.statusAt : root.across(statusSegment)

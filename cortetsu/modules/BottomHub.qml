@@ -313,6 +313,8 @@ Scope {
                     preview: { app: WindowPreview.appKeyOf(popup?.currentName ?? ""),
                         cards: popup?.current?.cardCount ?? 0, selected: popup?.current?.selected ?? -1 },
                     hubAnchor: CortetsuConfig.bottomHub.anchorFor(screen.name),
+                    // What the Hub takes from its edge (the density, Settings → Hub).
+                    thickness: state?.cortetsuState?.bottomHub?.hubView?.thickness ?? 0,
                     popupRect: popupWindow ? [popupWindow.x + (panels?.x ?? 0), popupWindow.y + (panels?.y ?? 0),
                         popupWindow.width, popupWindow.height] : [],
                     tray: { itemKey: trayLoader?.modelData?.key ?? null,
@@ -1100,6 +1102,7 @@ Scope {
                 trayVisible: CortetsuConfig.bottomHub.segments.tray
                 statusVisible: CortetsuConfig.bottomHub.segments.status
                 spacing: CortetsuConfig.forScreen(win.modelData, "bottomHub.spacing")
+                compact: CortetsuConfig.compactHub
                 order: CortetsuConfig.bottomHub.order
 
                 volumeIcon: win.volumeIcon

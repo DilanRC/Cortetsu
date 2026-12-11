@@ -13,6 +13,7 @@ import "../utilities" as Utilities
 import "../bar/popouts" as BarPopouts
 import "../../theme"
 import "../HubAnchor.js" as HubAnchor
+import "../HubMetrics.js" as HubMetrics
 
 Item {
     id: root
@@ -35,8 +36,10 @@ Item {
 
     // What the Hub takes from each edge of this screen. The panels that
     // share an edge with it stand clear by this much.
+    // The compact Hub (SurfaceRegistry: bar) takes less of its edge.
+    readonly property real hubHeight: HubMetrics.reserve(CortetsuConfig.compactHub, CortetsuDesign.rowHeight, CortetsuDesign.bottomHubHeight)
     readonly property var hubReserved: HubAnchor.reserved(
-        CortetsuConfig.bottomHub.anchorFor(root.screen?.name ?? ""), CortetsuDesign.bottomHubHeight)
+        CortetsuConfig.bottomHub.anchorFor(root.screen?.name ?? ""), root.hubHeight)
 
     anchors.fill: parent
     anchors.margins: borderThickness
@@ -259,14 +262,14 @@ Item {
         readonly property real along: (root.screenState?.sidebarAlong ?? -1) < 0 ? -1
             : root.screenState.sidebarAlong - (HubAnchor.describe(hubAnchorId).vertical ? root.y : root.x)
         readonly property var spot: HubAnchor.popoutPosition(hubAnchorId, along, width, height,
-            root.width, root.height, CortetsuDesign.bottomHubHeight, 8, 8)
+            root.width, root.height, root.hubHeight, 8, 8)
         screenState: root.screenState
         hubReserved: root.hubReserved
         travel: HubAnchor.popoutTravel(hubAnchorId)
         readonly property real miniGap: root.miniClearance(x, width)
         availableHeight: root.height - 16 - root.hubReserved.top - root.hubReserved.bottom - miniGap
         x: HubAnchor.popoutPosition(hubAnchorId, along, width, 0,
-            root.width, root.height, CortetsuDesign.bottomHubHeight, 8, 8).x
+            root.width, root.height, root.hubHeight, 8, 8).x
         y: miniGap > 0 ? Math.max(spot.y, root.hubReserved.top + miniGap) : spot.y
     }
 }

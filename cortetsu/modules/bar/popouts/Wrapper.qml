@@ -5,6 +5,7 @@ import Quickshell
 import ".."
 import "../.."
 import "../../../theme"
+import "../../HubMetrics.js" as HubMetrics
 
 Item {
     id: root
@@ -34,9 +35,11 @@ Item {
     property bool keyboardHeld
     readonly property bool holdsKeyboard: hasCurrent && (keyboardHeld || currentName === "wirelesspassword")
     property bool closing
-    // BottomHub is 60 px tall. Keep an intentional 12 px handoff gap above
-    // it so the popup window never overlaps the trigger and steals hover.
-    property real bottomOffset: 60 + CortetsuDesign.spacingStandard
+    // The Hub's thickness in its density (HubMetrics.js). Keep an intentional
+    // 12 px handoff gap above it so the popup window never overlaps the
+    // trigger and steals hover.
+    property real bottomOffset: HubMetrics.of(CortetsuConfig.compactHub, CortetsuDesign.rowHeight).hub
+        + CortetsuDesign.spacingStandard
     property real bottomRightMargin: 4
     property real bottomAnchorCenter: -1
     // Where this screen's Hub sits (HubAnchor.js); set by the Hub on open.

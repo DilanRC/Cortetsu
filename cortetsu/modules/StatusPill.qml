@@ -4,6 +4,7 @@ import QtQuick
 import "../components"
 import "../theme"
 import "CortetsuTypography.js" as CortetsuTypography
+import "HubMetrics.js" as HubMetrics
 
 Item {
     id: root
@@ -23,6 +24,8 @@ Item {
     // tooltip still names each one.
     property bool vertical: false
     property string tooltipPlacement: "above"
+    // The Hub density's sizes (HubMetrics.js), from the status island.
+    property var metrics: HubMetrics.of(false, CortetsuDesign.rowHeight)
     // The pill opens along the Hub: its length is animated, never its girth.
     property real along: hasStatus ? (vertical ? pill.implicitHeight : pill.implicitWidth) : 0
 
@@ -30,8 +33,8 @@ Item {
     signal toggleDndRequested()
     signal toggleIdleInhibitorRequested()
 
-    width: vertical ? 44 : along
-    height: vertical ? along : 44
+    width: vertical ? metrics.button : along
+    height: vertical ? along : metrics.button
     implicitWidth: width
     implicitHeight: height
     visible: hasStatus || along > 0

@@ -140,6 +140,13 @@ Ajustes → Hub → «Disposición» (`bottomHub.spacing`, `bottomHub.order`):
   posición de otra isla: cambiar orden, anclaje o pack no forma bucles.
 - `bottomHub.mirrored` (de una versión previa) se lee como Sistema · Apps ·
   Núcleo y se sigue escribiendo para versiones anteriores.
+- **Densidad** (variante QML Next `bar`, Ajustes → Hub → Disposición →
+  «Densidad del Hub», o `qs ipc call variants set bar compact`): Normal o
+  Compacta. Las mismas islas en dos tamaños, leídos de `modules/HubMetrics.js`:
+  Compacta toma 46 px del borde en lugar de 60, sus controles miden 36 px (el
+  objetivo de clic mínimo) y el reloj queda en una línea, sin la fecha. Los
+  paneles que se apartan del Hub se acercan lo mismo que adelgaza. Prueba:
+  `scripts/features/test-cortetsu-bar-variants-runtime.py`.
 - Prueba: `scripts/features/test-cortetsu-hub-islands-runtime.py` recorre las
   6 órdenes en repartido, ambas esquinas y ambos laterales.
 

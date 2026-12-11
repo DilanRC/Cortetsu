@@ -91,7 +91,9 @@ SettingsColumns {
     SettingsGroup {
         title: qsTr("Disposición")
         icon: "space_dashboard"
-        detail: qsTr("Separación y orden de las islas a lo largo del borde")
+        detail: qsTr("Densidad, separación y orden de las islas a lo largo del borde")
+
+        BarVariantPicker {}
 
         SettingChoiceChips {
             objectName: "hubSpacing"
