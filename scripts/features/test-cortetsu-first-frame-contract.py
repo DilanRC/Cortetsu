@@ -68,7 +68,7 @@ assert "sourceComponent: sources[variant]" in mini and "capsule: capsuleMini" in
 assert "anchors." not in mini, "the mini OSD is placed by x and y, not by anchors"
 
 assert "shown" not in mini.split("active:")[1].split("\n")[0], "the loader must not follow `shown`"
-for item in ("Osd.MiniSlider {", "Osd.MiniFloating {"):
+for item in ("Osd.MiniSlider {", "Osd.MiniFloating {", "Osd.MiniMinimal {"):
     assert panels.count(item) == 1, item
 assert "visible: opacity > 0" in panels and "opacity: shown ? 1 : 0" in panels
 print("PASS: the lock builds its mark, clock and field first and the rest after the first frame; the OSD stays pre-built in the drawer window")

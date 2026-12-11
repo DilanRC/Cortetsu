@@ -310,7 +310,7 @@ TestCase {
     // Visual variants (phase 3): only the chosen one is built, and any stored
     // form reads as a valid choice.
     function test_variants_fall_back_to_a_known_variant() {
-        compare(Surfaces.variantsOf("miniOsd").join(","), "capsule,floating");
+        compare(Surfaces.variantsOf("miniOsd").join(","), "capsule,floating,minimal");
         compare(Surfaces.fallbackOf("miniOsd"), "capsule");
         compare(Surfaces.variantFor({}, "miniOsd"), "capsule");
         compare(Surfaces.variantFor({ miniOsd: "floating" }, "miniOsd"), "floating");

@@ -43,7 +43,7 @@ Item {
     anchors.leftMargin: bar.implicitWidth
 
     function miniClearance(left: real, panelWidth: real): real {
-        // ponytail: only the top capsule pushes panels down; at the bottom
+        // ponytail: only the top capsule or pill pushes panels down; at the bottom
         // it sits centred above the Hub, where no panel docks, and the
         // floating slab keeps to the middle of the right edge.
         // Revisit if a bottom-centred panel appears.
@@ -90,11 +90,11 @@ Item {
     }
 
     // The mini OSD, in the variant chosen in Settings (SurfaceRegistry.js,
-    // components): the capsule at the top centre of this monitor (bottom
-    // centre when this screen says so), or the floating slab at the right
-    // edge, each clear of the Hub on its edge. It takes no pointer and no
-    // focus (no region in the input mask), and is independent of where the
-    // control center opens. Only the chosen variant exists, and it is built
+    // components): the capsule or the minimal pill at the top centre of this
+    // monitor (bottom centre when this screen says so), or the floating slab
+    // at the right edge, each clear of the Hub on its edge. It takes no
+    // pointer and no focus (no region in the input mask), and is independent
+    // of where the control center opens. Only the chosen variant exists, and it is built
     // with the drawer window, not when it shows: its first frame is one
     // vsync. Choosing another variant rebuilds it once.
     Loader {
@@ -110,9 +110,9 @@ Item {
         asynchronous: false
         // ponytail: one component per variant, chosen by name; placement and
         // the room other panels leave (miniClearance, besideRightPanels) are
-        // per variant. A third variant adds its entry here, its Component
-        // below, its placement, and its tile in OsdVariantPicker.qml.
-        readonly property var sources: ({ capsule: capsuleMini, floating: floatingMini })
+        // per variant. Another variant adds its entry here, its Component
+        // below, its placement, and its option in OsdVariantPicker.qml.
+        readonly property var sources: ({ capsule: capsuleMini, floating: floatingMini, minimal: minimalMini })
         sourceComponent: sources[variant] ?? capsuleMini
         // Placed by position, not by anchors that change with the variant:
         // the top and centre anchors held together for one update fix the
@@ -140,6 +140,20 @@ Item {
     Component {
         id: capsuleMini
         Osd.MiniSlider {
+            kind: osd.compactKind
+            value: osd.miniValue
+            maximum: osd.miniMaximum
+            available: osd.miniAvailable
+            muted: osd.miniMuted
+            name: osd.miniName
+            detail: osd.miniDetail
+            art: osd.miniArt
+        }
+    }
+
+    Component {
+        id: minimalMini
+        Osd.MiniMinimal {
             kind: osd.compactKind
             value: osd.miniValue
             maximum: osd.miniMaximum

@@ -4,9 +4,10 @@
 Checks, in Quickshell with the real fonts and CortetsuConfig:
 
 - every reading (volume, brightness, microphone, profile, media; muted and
-  unavailable) fits both variants at its normal size, with no layout finding
+  unavailable) fits every variant at its normal size, with no layout finding
   (components/LayoutAudit.js);
 - the floating slab draws a level bottom to top and a state as one word;
+- the minimal pill fills with a level, not with a state, and stays inside;
 - the Settings picker saves the choice, the reset mark and the keyboard
   undo it, and its previews are the real variants;
 - preferences.json: the choice is written as `variants: {schema: 1, choices}`,
@@ -60,7 +61,7 @@ ShellRoot {
         verify(findings.length === 0, `${what}: no layout finding (${JSON.stringify(findings)})`);
     }
 
-    // Every reading both variants must hold: kind, value, maximum, muted, available.
+    // Every reading each variant must hold: kind, value, maximum, muted, available.
     readonly property var readings: [
         ["volume", 0.62, 1, false, true], ["volume", 1.5, 1.5, false, true], ["volume", 0.3, 1, true, true],
         ["volume", 0, 1, false, false], ["brightness", 1, 1, false, true],
@@ -88,18 +89,23 @@ ShellRoot {
         verify(amount.fontInfo.pixelSize === amount.font.pixelSize, `${what} keeps its size (${amount.fontInfo.pixelSize})`);
         audit(item, what);
     }
-    // Steps through every reading on both variants; true when done.
+    // Steps through every reading on every variant; true when done.
     function walkReadings() {
         if (root.reading >= root.readings.length)
             return true;
         if (!root.readingSet) {
             setReading(capsule, root.reading);
             setReading(slab, root.reading);
+            setReading(pill, root.reading);
             root.readingSet = true;
             return false;
         }
         checkReading(capsule, "capsule");
         checkReading(slab, "floating");
+        checkReading(pill, "minimal");
+        // The pill is the meter: no fill for a state, one width per kind.
+        const fill = find(pill, "osdTrack");
+        verify(pill.level || !fill.visible, `minimal ${pill.kind}: a state does not fill the pill`);
         if (root.out && root.reading % 3 === 0)
             grab(window.contentItem, `reading-${root.reading}`);
         root.readingSet = false;
@@ -120,6 +126,11 @@ ShellRoot {
         Osd.MiniFloating {
             id: slab
             x: 20; y: 120
+            kind: "volume"; value: 0.62; maximum: 1; available: true; muted: false
+        }
+        Osd.MiniMinimal {
+            id: pill
+            x: 380; y: 20
             kind: "volume"; value: 0.62; maximum: 1; available: true; muted: false
         }
         // Hosted as drawers/Panels.qml hosts it, sized by the variant.
@@ -310,7 +321,7 @@ def main():
         # Choosing here replaces it with what this build knows.
         _, saved = scenario(folder, "choose-after-foreign", {"schema": 1, "variants": newer})
         assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "floating"}}, saved.get("variants")
-    print("PASS: both mini OSD variants hold every reading at its size, also at 1.4× text, with no layout finding; the picker saves, "
+    print("PASS: the three mini OSD variants hold every reading at its size, also at 1.4× text, with no layout finding; the picker saves, "
           "shows and undoes the choice; preferences migrate schema 0, drop a gone variant and keep a newer schema")
 
 

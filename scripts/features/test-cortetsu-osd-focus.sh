@@ -14,7 +14,7 @@ grep -Fq 'root.showMini("volume")' "$wrapper"
 grep -Fq 'root.showMini("brightness")' "$wrapper"
 grep -Fq 'if (!screenState || screenState.osd' "$wrapper"
 # Every variant of the mini OSD, and what they share, takes no pointer or keys.
-for mini in "$osd/MiniReading.qml" "$osd/MiniGlyph.qml" "$osd/MiniSlider.qml" "$osd/MiniFloating.qml"; do
+for mini in "$osd/MiniReading.qml" "$osd/MiniGlyph.qml" "$osd/MiniSlider.qml" "$osd/MiniFloating.qml" "$osd/MiniMinimal.qml"; do
     # `! grep` would not stop the script under set -e: bash exempts it.
     if grep -Eq 'Keys\.|forceActiveFocus|activeFocusOnTab|MouseArea|TapHandler' "$mini"; then
         printf 'FAIL: %s takes pointer or keys\n' "${mini##*/}" >&2

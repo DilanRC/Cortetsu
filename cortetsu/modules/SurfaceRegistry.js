@@ -110,7 +110,7 @@ const components = Object.freeze([
     // reading (osd/MiniReading.qml).
     //   capsule   wide pill at the top or bottom centre (osd.position)
     //   floating  narrow upright slab at the right edge, centred
-    { name: "miniOsd", fallback: "capsule", variants: Object.freeze(["capsule", "floating"]) },
+    { name: "miniOsd", fallback: "capsule", variants: Object.freeze(["capsule", "floating", "minimal"]) },
     // Alt+Tab (SwitcherController.qml).
     //   strip  «Tejido»: a card per window with a capture of it
     //   icons  «Clásico»: app icons in rows and the selected title, no capture

@@ -138,17 +138,25 @@ ColumnLayout {
 
                     Loader {
                         readonly property string placement: card.modelData.placement ?? "centre"
+                        // The chosen scale, smaller when the screen is too
+                        // small for it (more cards in the row, a tall slab);
+                        // never 0 or below, which would hide or mirror it.
+                        readonly property real fit: width > 0 && height > 0
+                            ? Math.max(0.05, Math.min(root.previewScale,
+                                (parent.width - 2 * CortetsuDesign.spacingCompact) / width,
+                                (parent.height - 2 * CortetsuDesign.spacingCompact) / height))
+                            : root.previewScale
                         sourceComponent: root.previews[card.modelData.value] ?? null
-                        scale: root.previewScale
+                        scale: fit
                         // Scaled about its own top-left corner; x and y place
                         // what is drawn.
                         transformOrigin: Item.TopLeft
                         x: placement === "right"
-                            ? parent.width - width * root.previewScale - CortetsuDesign.spacingCompact
-                            : (parent.width - width * root.previewScale) / 2
+                            ? parent.width - width * fit - CortetsuDesign.spacingCompact
+                            : (parent.width - width * fit) / 2
                         y: placement === "top"
                             ? CortetsuDesign.spacingCompact
-                            : (parent.height - height * root.previewScale) / 2
+                            : (parent.height - height * fit) / 2
                     }
                 }
             }
