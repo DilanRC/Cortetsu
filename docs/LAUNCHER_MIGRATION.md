@@ -107,3 +107,20 @@ and `scripts/features/test-launcher-process-scope.py` (updated to assert
 against the first-party files instead of the retired patches), both in the
 static CI list. The original `test-cortetsu-config.py` tested the retired
 Python config helper and was deleted with it.
+
+## Layout variants (QML Next)
+
+«Estilo del lanzador» in Settings › Lanzador (`SurfaceRegistry.js`, component
+`launcher`; IPC `variants set launcher`):
+
+- `standard` «Completo»: grid, categories, favourites and, from 1360 px of
+  window width, the navigation and side columns.
+- `classic` «Clásico»: one 520 px list under the search, 44 px rows, favourites
+  first (by name) and the rest in the «Ordenar» order. No categories while browsing; the
+  navigation, favourites, header and side column are not built. The «Ordenar»
+  and grid/list buttons live in that header: the sort set there still applies,
+  grid/list does not.
+
+Both are `Content.qml` and `AppList.qml`; search, commands, the application menu
+and the wallpaper picker are shared. `test-cortetsu-launcher-variants-runtime.py`
+covers it.

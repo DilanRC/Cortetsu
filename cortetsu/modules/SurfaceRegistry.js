@@ -121,7 +121,11 @@ const components = Object.freeze([
     //   standard  title, sender, message, picture and actions
     //   compact   two lines; the rest when opened, hovered or focused (a
     //             critical one is always the full card)
-    { name: "notifications", fallback: "standard", variants: Object.freeze(["standard", "compact"]) }
+    { name: "notifications", fallback: "standard", variants: Object.freeze(["standard", "compact"]) },
+    // The launcher (launcher/Content.qml, one view in two layouts).
+    //   standard  grid, categories and, on wide screens, both side columns
+    //   classic   one narrow column: the search and a list, favourites first
+    { name: "launcher", fallback: "standard", variants: Object.freeze(["standard", "classic"]) }
 ].map(entry => Object.freeze(entry)));
 
 // The components that have variants (a `const` is not visible to QML).

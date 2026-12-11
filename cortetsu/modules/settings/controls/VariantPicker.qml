@@ -10,7 +10,8 @@ import "../../CortetsuTypography.js" as CortetsuTypography
 import "../../SurfaceRegistry.js" as SurfaceRegistry
 
 // How a component with visual variants is drawn (SurfaceRegistry.js,
-// components). Each option is a card with the real variant on a small screen,
+// components). Each option is a card with the variant on a small screen (the
+// real one, or a drawing where building it would take the keyboard),
 // at the place it appears: choosing one saves it, and another choice or the
 // reset mark undoes it. The cards are a radio group: the arrows move and
 // choose, and only the chosen card is a Tab stop. «Probar», when `tryIt` is
