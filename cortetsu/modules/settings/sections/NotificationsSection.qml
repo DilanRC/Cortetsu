@@ -61,6 +61,8 @@ ColumnLayout {
         title: qsTr("Avisos")
         icon: "notifications_active"
 
+        NotificationVariantPicker {}
+
         SettingToggleRow {
             title: qsTr("Avisar del modo de juego")
             detail: qsTr("Un aviso breve al entrar o salir del modo de juego")

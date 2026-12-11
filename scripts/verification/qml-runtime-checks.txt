@@ -35,6 +35,7 @@ test-cortetsu-lock-card-runtime.py
 test-cortetsu-notice-cards-runtime.py
 test-cortetsu-osd-variants-runtime.py
 test-cortetsu-switcher-variants-runtime.py
+test-cortetsu-notification-variants-runtime.py
 test-cortetsu-panel-edge-runtime.py
 test-cortetsu-quick-settings-runtime.py
 test-cortetsu-service-popouts-runtime.py

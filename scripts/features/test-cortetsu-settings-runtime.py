@@ -2700,7 +2700,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
 
     # navigation 58 -> 59: the GitHub toggle in Notificaciones (INT-DEV-01).
     # navigation 59 -> 60: the Vercel toggle in Notificaciones (INT-DEV-02).
-    assert (reactivity, navigation, states, unwritable, pages) == (49, 60, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
+    # navigation 60 -> 61: «Estilo de los avisos» in Notificaciones (QML Next).
+    assert (reactivity, navigation, states, unwritable, pages) == (49, 61, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

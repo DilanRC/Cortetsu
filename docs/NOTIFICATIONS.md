@@ -66,6 +66,29 @@ fullscreen), or never expires when `notificationExpire` is off.
 `CortetsuNotificationModel.popupTimeout` holds the rule;
 before it, `-1` popups never expired. An expired popup stays in the history.
 
+## Popup density
+
+Ajustes › Notificaciones › «Estilo de los avisos» chooses how the popups are
+drawn (`SurfaceRegistry.js`, component `notifications`; IPC
+`variants set notifications standard|compact`). Both are the same card,
+`notifications/Notification.qml`, with the same hover island, lock, actions,
+media controls and progress; only its density changes:
+
+- **Completos** (`standard`, default): title on up to two lines, sender,
+  message, picture and the sender's actions.
+- **Compactos** (`compact`): the title on one line and the sender with the
+  message on the next, about 54 px a card instead of ~140. The picture and the
+  actions wait until the card is hovered or the keyboard is on it or on one of
+  its buttons; opening it (click, Enter, Space) shows the full card. A progress
+  bar or a player's controls keep their row. A critical notification is always
+  the full card, so its actions show. «Abrir avisos expandidos» opens every
+  popup, so with it on the density has no visible effect.
+
+The notification centre's history always lists the full card. Checks:
+`test-cortetsu-notice-cards-runtime.py` (the card in both densities) and
+`test-cortetsu-notification-variants-runtime.py` (the picker and the saved
+choice); `cortetsu realm qa` captures a popup in each density every round.
+
 ## What is explicitly out of scope, and why
 
 Fully eliminating the patch (deleting

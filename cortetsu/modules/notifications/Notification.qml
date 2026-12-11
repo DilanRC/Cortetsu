@@ -16,6 +16,35 @@ CortetsuSurface {
     required property bool expanded
     required property var screenState
     property bool hovered: false
+    // The compact popup (SurfaceRegistry.js, components: notifications): one
+    // line for the title and one for the sender and the message, the picture
+    // and the actions left for when it is opened, hovered or focused. Opening
+    // it shows the full card. The history always lists the full card.
+    property bool compact: false
+    // A critical notification is always the full card: its actions show.
+    readonly property bool dense: compact && !expanded && !urgent
+    // The keyboard is on the card or on one of its buttons: the action row
+    // stays while Tab walks it, and the popup does not expire under it.
+    // ponytail: walks up from the focused item, so it assumes the buttons stay
+    // children of the card; Tab onto an action is covered in
+    // test-cortetsu-notice-cards-runtime.py.
+    readonly property bool focusInside: {
+        for (let item = Window.activeFocusItem; item; item = item.parent)
+            if (item === root)
+                return true;
+        return false;
+    }
+    // What the density changes, in one place; the children read these.
+    readonly property real padding: dense ? CortetsuDesign.spacingStandard : CortetsuDesign.spacingComfortable
+    readonly property real headerSpacing: dense ? CortetsuDesign.spacingCompact : CortetsuDesign.spacingStandard
+    // The badge as tall as the two compact lines; the full card's own size.
+    readonly property int badgeSide: dense ? 32 : 40
+    readonly property int badgeIconPx: dense ? CortetsuTypography.iconSmallPx : CortetsuTypography.iconMediumPx
+    readonly property int summaryPx: dense ? CortetsuTypography.bodyPx : CortetsuTypography.bodyLargePx
+    readonly property int summaryLines: dense ? 1 : 2
+    readonly property int senderPx: dense ? CortetsuTypography.bodySmallPx : CortetsuTypography.labelSmallPx
+    // The urgency mark's shortest length, a little under the card's text.
+    readonly property int accentMin: dense ? 20 : 28
     readonly property bool hasModelData: modelData !== null && modelData !== undefined
     readonly property bool closed: !hasModelData || modelData.closed
     readonly property int urgency: hasModelData ? modelData.urgency : 0
@@ -41,14 +70,14 @@ CortetsuSurface {
     readonly property bool hidden: CortetsuConfig.notificationPrivate
     readonly property string shownSummary: hidden ? qsTr("Contenido oculto") : summary
     readonly property bool showPicture: !hidden && imagePath.length > 0
-    readonly property real nonAnimHeight: contentLayout.implicitHeight + CortetsuDesign.spacingComfortable * 2
+    readonly property real nonAnimHeight: contentLayout.implicitHeight + root.padding * 2
 
     property var lockedData: null
     property bool readyToLock: false
 
     function syncInteraction(): void {
         if (root.lockedData)
-            root.lockedData.interactionActive = root.hovered || root.activeFocus;
+            root.lockedData.interactionActive = root.hovered || root.focusInside;
     }
 
     function lockFor(next: var): void {
@@ -100,7 +129,7 @@ CortetsuSurface {
     }
 
     onHoveredChanged: root.syncInteraction()
-    onActiveFocusChanged: root.syncInteraction()
+    onFocusInsideChanged: root.syncInteraction()
 
     onModelDataChanged: if (root.readyToLock) root.lockFor(root.modelData ?? null)
     Component.onCompleted: {
@@ -126,7 +155,7 @@ CortetsuSurface {
         anchors.verticalCenter: parent.verticalCenter
         visible: root.urgent
         width: 2
-        height: Math.max(28, parent.height - CortetsuDesign.spacingComfortable * 2)
+        height: Math.max(root.accentMin, parent.height - root.padding * 2)
         color: CortetsuDesign.colorVermillion
         opacity: 0.88
     }
@@ -150,19 +179,21 @@ CortetsuSurface {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        anchors.margins: CortetsuDesign.spacingComfortable
+        anchors.margins: root.padding
         spacing: CortetsuDesign.spacingCompact
 
         RowLayout {
             Layout.fillWidth: true
-            spacing: CortetsuDesign.spacingStandard
+            spacing: root.headerSpacing
 
             // Same badge as the hub popouts; colorIndicator keeps 3:1 (H-37).
             CortetsuIconBadge {
-                Layout.preferredWidth: implicitWidth
-                Layout.preferredHeight: implicitHeight
+                objectName: "notificationBadge"
+                Layout.preferredWidth: root.badgeSide
+                Layout.preferredHeight: root.badgeSide
+                Layout.alignment: root.dense ? Qt.AlignVCenter : Qt.AlignTop
                 icon: root.hidden ? "notifications" : NotificationKind.icon(root.kind, root.modelData)
-                iconSize: CortetsuTypography.iconMediumPx
+                iconSize: root.badgeIconPx
                 tone: root.urgent ? CortetsuDesign.colorVermillion : CortetsuDesign.colorIndicator
             }
 
@@ -171,21 +202,26 @@ CortetsuSurface {
                 spacing: 1
 
                 CortetsuText {
+                    objectName: "notificationSummary"
                     Layout.fillWidth: true
                     text: root.shownSummary
-                    textSize: CortetsuTypography.bodyLargePx
+                    textSize: root.summaryPx
                     wrapMode: Text.Wrap
-                    maximumLineCount: 2
+                    maximumLineCount: root.summaryLines
                     elide: Text.ElideRight
                     font.weight: Font.DemiBold
                     color: CortetsuDesign.colorOnSurface
                 }
 
                 CortetsuText {
+                    objectName: "notificationSender"
+                    readonly property string sender: root.appName || qsTr("Notificación del sistema")
                     Layout.fillWidth: true
                     visible: text.length > 0
-                    text: root.appName || qsTr("Notificación del sistema")
-                    textSize: CortetsuTypography.labelSmallPx
+                    // Compact: the message follows the sender on this line.
+                    text: root.dense && !root.hidden && root.bodyText.length > 0
+                        ? `${sender} · ${root.bodyText.replace(/\s+/g, " ")}` : sender
+                    textSize: root.senderPx
                     color: CortetsuDesign.colorOnSurfaceVariant
                     elide: Text.ElideRight
                 }
@@ -202,7 +238,7 @@ CortetsuSurface {
         RowLayout {
             objectName: "notificationBody"
             Layout.fillWidth: true
-            visible: !root.hidden && (root.showPicture || root.bodyText.length > 0)
+            visible: !root.dense && !root.hidden && (root.showPicture || root.bodyText.length > 0)
             spacing: CortetsuDesign.spacingStandard
 
             // A message's picture is its sender: a round avatar. A capture
@@ -295,7 +331,9 @@ CortetsuSurface {
 
         RowLayout {
             Layout.fillWidth: true
-            visible: root.notificationActions.length > 0 || root.hovered || root.expanded || root.activeFocus
+            objectName: "notificationActions"
+            visible: root.hovered || root.expanded || root.focusInside
+                || (!root.dense && root.notificationActions.length > 0)
             spacing: CortetsuDesign.spacingCompact
 
             Repeater {

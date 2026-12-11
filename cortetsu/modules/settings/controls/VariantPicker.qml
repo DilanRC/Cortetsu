@@ -22,7 +22,7 @@ ColumnLayout {
     // The registry's name for the component (`miniOsd`, `switcher`).
     required property string component
     required property string title
-    // [{ value, label, detail, placement }], placement: "top", "right" or
+    // [{ value, label, detail, placement }], placement: "top", "right", "topRight" or
     // "centre" on the small screen. Only the variants the registry knows show.
     required property var options
     // value → Component drawing that variant with sample data.
@@ -147,14 +147,16 @@ ColumnLayout {
                                 (parent.height - 2 * CortetsuDesign.spacingCompact) / height))
                             : root.previewScale
                         sourceComponent: root.previews[card.modelData.value] ?? null
+                        // A sample, not a control: a click goes to the card.
+                        enabled: false
                         scale: fit
                         // Scaled about its own top-left corner; x and y place
                         // what is drawn.
                         transformOrigin: Item.TopLeft
-                        x: placement === "right"
+                        x: placement === "right" || placement === "topRight"
                             ? parent.width - width * fit - CortetsuDesign.spacingCompact
                             : (parent.width - width * fit) / 2
-                        y: placement === "top"
+                        y: placement === "top" || placement === "topRight"
                             ? CortetsuDesign.spacingCompact
                             : (parent.height - height * fit) / 2
                     }

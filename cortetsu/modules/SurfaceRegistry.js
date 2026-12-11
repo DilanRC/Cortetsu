@@ -110,11 +110,18 @@ const components = Object.freeze([
     // reading (osd/MiniReading.qml).
     //   capsule   wide pill at the top or bottom centre (osd.position)
     //   floating  narrow upright slab at the right edge, centred
+    //   minimal   small pill, icon and amount, filled by the level
     { name: "miniOsd", fallback: "capsule", variants: Object.freeze(["capsule", "floating", "minimal"]) },
     // Alt+Tab (SwitcherController.qml).
     //   strip  «Tejido»: a card per window with a capture of it
     //   icons  «Clásico»: app icons in rows and the selected title, no capture
-    { name: "switcher", fallback: "strip", variants: Object.freeze(["strip", "icons"]) }
+    { name: "switcher", fallback: "strip", variants: Object.freeze(["strip", "icons"]) },
+    // The notification popups (notifications/Notification.qml, one card in
+    // two densities; the history keeps the full card).
+    //   standard  title, sender, message, picture and actions
+    //   compact   two lines; the rest when opened, hovered or focused (a
+    //             critical one is always the full card)
+    { name: "notifications", fallback: "standard", variants: Object.freeze(["standard", "compact"]) }
 ].map(entry => Object.freeze(entry)));
 
 // The components that have variants (a `const` is not visible to QML).

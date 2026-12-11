@@ -318,19 +318,20 @@ qa_quick_settings() {  # qa_quick_settings NAME DIR TAG ; the shortcut path, a t
 
 # Every visual variant (SurfaceRegistry.js, components) on screen: each
 # mini OSD variant with a level and a state, each Alt+Tab variant over two
-# windows. Each one is checked by the shell's own layout audit; the round
+# windows, each notification density with one popup. Each one is checked by the shell's own layout audit; the round
 # ends on the defaults and with the windows closed.
 switcher_open() { [[ "$(ipc "$1" switcher isOpen)" == "$2" ]]; }
 realm_clients() { in_realm_bounded "$1" /usr/bin/hyprctl -j clients | jq -r '.[] | select(.title == "cortetsu-qa") | .address'; }
 osd_hidden() { [[ "$(ipc "$1" miniOsd isShown)" == false ]]; }
 clients_are() { [[ "$(realm_clients "$1" | grep -c .)" == "$2" ]]; }
 qa_variants() {  # qa_variants NAME DIR TAG
-    local name="$1" dir="$2" tag="$3" variant kind address list osd switcher
+    local name="$1" dir="$2" tag="$3" variant kind address list osd switcher notices
     # An empty listing would check nothing and look clean: it is a FAIL.
     list="$(ipc "$name" variants list 2>/dev/null)" || list=""
     osd="$(jq -r '.miniOsd.variants[]' <<< "$list" 2>/dev/null)" || osd=""
     switcher="$(jq -r '.switcher.variants[]' <<< "$list" 2>/dev/null)" || switcher=""
-    check "$tag variantes listadas" true "$([[ -n "$osd" && -n "$switcher" ]] && echo true || echo false)"
+    notices="$(jq -r '.notifications.variants[]' <<< "$list" 2>/dev/null)" || notices=""
+    check "$tag variantes listadas" true "$([[ -n "$osd" && -n "$switcher" && -n "$notices" ]] && echo true || echo false)"
     for variant in $osd; do
         check "$tag mini OSD $variant elegido" ok "$(ipc "$name" variants set miniOsd "$variant")"
         sleep 0.3
@@ -365,6 +366,20 @@ qa_variants() {  # qa_variants NAME DIR TAG
     done
     wait_for 40 clients_are "$name" 0 || true
     check "$tag ventanas de prueba cerradas" 0 "$(realm_clients "$name" | grep -c .)"
+
+    for variant in $notices; do
+        check "$tag avisos $variant elegido" ok "$(ipc "$name" variants set notifications "$variant")"
+        in_realm_bounded "$name" /usr/bin/notify-send -a "Cortetsu QA" "Ana" \
+            "¿Nos vemos a las cinco en la biblioteca? Llevo los apuntes del martes." >/dev/null || true
+        wait_for 20 notifications_are "$name" 1 || true
+        check "$tag avisos $variant recibido" 1 "$(ipc "$name" cortetsu-notifications count)"
+        sleep 0.9  # past the card's fade-in
+        layout "$name" "$dir/$tag-notification-$variant.layout.json" "$tag aviso $variant"
+        shot "$name" "$dir/$tag-notification-$variant.png"
+        ipc "$name" cortetsu-notifications clear >/dev/null || true
+        wait_for 20 notifications_are "$name" 0 || true
+    done
+    check "$tag avisos vuelven a su valor" ok "$(ipc "$name" variants set notifications "$(jq -r '.notifications.fallback' <<< "$list")")"
 }
 
 notifications_are() { [[ "$(ipc "$1" cortetsu-notifications count)" == "$2" ]]; }

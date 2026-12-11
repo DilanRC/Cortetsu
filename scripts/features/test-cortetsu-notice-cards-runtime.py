@@ -89,6 +89,21 @@ ShellRoot {
             T.ToastItem { id: toast; toast: ({ type: 0, icon: "", title: "%LONG%", message: "%LONG%" }) }
             T.ToastItem { id: urgentToast; toast: ({ type: 2, icon: "warning", title: "Disco al 93 %", message: "" }) }
         }
+        // The compact popup density (components: notifications).
+        Column {
+            x: 790; y: 16; spacing: 16; width: 360
+            N.Notification { id: compactNormal; width: 360; modelData: root.fake(1); props: ({}); expanded: false; compact: true; screenState: null }
+            N.Notification { id: compactUrgent; width: 360; modelData: root.fake(2); props: ({}); expanded: false; compact: true; screenState: null }
+            N.Notification {
+                id: compactMessage; width: 360; expanded: false; compact: true; props: ({}); screenState: null
+                modelData: {
+                    const note = root.fake(1, {category: "im.received"}, Qt.resolvedUrl("assets/texture/brushed.png"), "Mensaje compacto");
+                    note.body = "Una línea\ncon un salto";
+                    note.actions = [{text: "Responder", invoke: () => {}}];
+                    return note;
+                }
+            }
+        }
         Column {
             x: 405; y: 16; spacing: 16; width: 360
             N.Notification {
@@ -139,6 +154,50 @@ ShellRoot {
             grab(normal, "normal"); grab(urgent, "urgent"); grab(toast, "toast"); grab(urgentToast, "toast-urgent");
             normal.modelData.close();
             return true; },
+        () => {
+            // Compact: two lines, nothing else until opened, hovered or focused.
+            const named = (card, name) => find(card, item => item.objectName === name);
+            verify(compactNormal.dense && compactNormal.height < normal.height,
+                `compact is shorter (${compactNormal.height} < ${normal.height})`);
+            verify(named(compactNormal, "notificationSummary").lineCount === 1, "compact title is one line");
+            verify(!named(compactMessage, "notificationBody").visible, "compact hides the body row and its picture");
+            const sender = named(compactMessage, "notificationSender");
+            verify(sender.text === "Emisor de prueba · Una línea con un salto", `the message follows the sender on one line («${sender.text}»)`);
+            verify(sender.lineCount === 1 && sender.mapToItem(compactMessage, sender.width, 0).x <= compactMessage.width, "the sender line stays inside");
+            verify(!named(compactMessage, "notificationActions").visible, "compact keeps the actions until hovered");
+            compactMessage.hovered = true;
+            return true;
+        },
+        () => {
+            const named = (card, name) => find(card, item => item.objectName === name);
+            verify(named(compactMessage, "notificationActions").visible, "hovering shows the actions");
+            verify(!compactUrgent.dense, "a critical notification is always the full card");
+            compactMessage.hovered = false;
+            compactMessage.forceActiveFocus();
+            return true;
+        },
+        () => {
+            const named = (card, name) => find(card, item => item.objectName === name);
+            verify(named(compactMessage, "notificationActions").visible, "focusing the card shows the actions");
+            find(compactMessage, node => node.label === "Responder").forceActiveFocus();
+            return true;
+        },
+        () => {
+            const named = (card, name) => find(card, item => item.objectName === name);
+            verify(named(compactMessage, "notificationActions").visible && compactMessage.focusInside,
+                "Tab onto an action keeps the row");
+            verify(compactMessage.modelData.interactionActive, "and the popup does not expire under the keyboard");
+            compactMessage.expanded = true;
+            return true;
+        },
+        () => {
+            const named = (card, name) => find(card, item => item.objectName === name);
+            verify(!compactMessage.dense && named(compactMessage, "notificationBody").visible
+                && named(compactMessage, "notificationPicture").visible, "opening a compact card shows the full card");
+            verify(named(compactMessage, "notificationSender").text === "Emisor de prueba", "the open card has its sender line back");
+            grab(surface.contentItem, "compact");
+            return true;
+        },
         () => normal.opacity === 0,
         () => {
             verify(normal.opacity === 0, "a closed notification fades out");
@@ -201,8 +260,8 @@ Singleton {
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "NOTICE_RUNTIME_PASS 22" in output, output
+    assert "NOTICE_RUNTIME_PASS 35" in output  # 22 card checks + 13 for the compact density, output
     for marker in ("NOTICE_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 
-print("PASS: notification and toast variants, sender actions, privacy, long text and dismissal")
+print("PASS: notification and toast variants, the compact popup density, sender actions, privacy, long text and dismissal")

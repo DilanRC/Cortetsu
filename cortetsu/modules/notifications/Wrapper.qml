@@ -55,6 +55,7 @@ Item {
                 modelData: Notifs.popups()[index]
                 props: ({})
                 expanded: CortetsuConfig.notificationOpenExpanded
+                compact: CortetsuConfig.variantFor("notifications") === "compact"
                 screenState: root.screenState
             }
         }
