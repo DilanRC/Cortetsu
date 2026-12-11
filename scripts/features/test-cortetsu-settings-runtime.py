@@ -51,6 +51,7 @@ ShellRoot {
     id: root
     property int checks: 0
     property int step: 0
+    property var cycleMs: []
     property var kept: []
     property var memo: ({})
     property int writes: 0
@@ -466,20 +467,29 @@ ShellRoot {
         }],
         [() => !!content && !!content.page, () => {
             verify(content.pageId === "themes" && Schemes.currentScheme === "aura default", "reopening shows the same page and the real scheme");
-            // Open, visit every page and close, over and over: the tree goes
-            // back to the same size each time.
-            const started = Date.now();
-            for (let cycle = 0; cycle < 20; ++cycle) {
-                screenDouble.settings = true;
-                for (const id of root.destinations)
-                    select(id);
-                screenDouble.settings = false;
-            }
-            console.log("SETTINGS_CYCLES_MS", Date.now() - started);
-            select("appearance");
+            root.cycleMs = [];
         }],
+        // Open, visit every page and close, over and over: the tree goes back
+        // to the same size each time. One cycle per step, because the event
+        // loop runs between two real openings: destroyed pages are freed and
+        // the probes a closing page stops are reaped there. Twenty cycles in
+        // one call kept all of that alive, and each cycle cost more than the
+        // last (0.8 s → 12 s, the run grew past its 120 s limit).
+        ...Array.from({ length: 20 }, () => [null, () => {
+            const started = Date.now();
+            screenDouble.settings = true;
+            for (const id of root.destinations)
+                select(id);
+            screenDouble.settings = false;
+            root.cycleMs.push(Date.now() - started);
+        }]),
         [() => content === null && waitedMs >= 300, () => {
+            console.log("SETTINGS_CYCLES_MS", root.cycleMs.reduce((total, ms) => total + ms, 0));
+            const first = root.cycleMs[2];
+            const last = Math.max(...root.cycleMs.slice(-3));
+            verify(last <= first * 2 + 200, `the last cycles cost what the third did (${root.cycleMs.join(" ")} ms)`);
             verify(items().length === memo.empty, `twenty open, browse and close cycles leave nothing behind (${items().length} items)`);
+            select("appearance");
         }]
     ]
 
@@ -2698,10 +2708,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     host = run_host(folder)
     assert not host or "SETTINGS_HOST_PASS 1" in host, host
 
+    # reactivity 49 -> 50: the twenty Settings cycles cost the same at the end.
     # navigation 58 -> 59: the GitHub toggle in Notificaciones (INT-DEV-01).
     # navigation 59 -> 60: the Vercel toggle in Notificaciones (INT-DEV-02).
     # navigation 60 -> 61: «Estilo de los avisos» in Notificaciones (QML Next).
-    assert (reactivity, navigation, states, unwritable, pages) == (49, 61, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 61, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")
