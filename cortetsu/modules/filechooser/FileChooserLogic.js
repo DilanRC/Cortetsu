@@ -85,17 +85,40 @@ function isImage(name) {
 
 // --- filters ---------------------------------------------------------------
 
+// Index of the "]" closing the class opened at text[open], or -1 (then "[" is a
+// literal). A "]" right after "[" or "[!" belongs to the class, as in fnmatch.
+function classEnd(text, open) {
+    let from = open + 1;
+    if (text[from] === "!" || text[from] === "^")
+        from++;
+    return text.indexOf("]", from + 1);
+}
+
 function globToRegExp(glob) {
+    // Portals send fnmatch globs: "*", "?" and "[...]" classes ("*.[zZ][iI][pP]"). An unclosed "[" is a literal, as in fnmatch.
+    const text = String(glob);
     let out = "";
-    for (const c of String(glob)) {
-        if (c === "*")
+    for (let i = 0; i < text.length; i++) {
+        const c = text[i];
+        if (c === "*") {
             out += ".*";
-        else if (c === "?")
+        } else if (c === "?") {
             out += ".";
-        else
+        } else if (c === "[" && classEnd(text, i) > 0) {
+            const close = classEnd(text, i);
+            const negate = text[i + 1] === "!" || text[i + 1] === "^";
+            const body = text.slice(negate ? i + 2 : i + 1, close);
+            out += `[${negate ? "^" : ""}${body.replace(/[\\\]^]/g, "\\$&")}]`;
+            i = close;
+        } else {
             out += c.replace(/[\\^$.*+?()[\]{}|]/g, "\\$&");
+        }
     }
-    return new RegExp(`^${out}$`, "i");
+    try {
+        return new RegExp(`^${out}$`, "i");
+    } catch (e) {
+        return /(?!)/; // a class JS rejects ("[z-a]") matches nothing, as in fnmatch
+    }
 }
 
 // shared-mime-info's globs2: "weight:type:glob[:flags]" -> { type: [glob] }.

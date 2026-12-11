@@ -358,9 +358,9 @@ CortetsuPopupSurface {
 
                         IconImage {
                             id: menuIcon
-                            visible: (modelData?.icon ?? "") !== ""
+                            visible: (entryItem.modelData?.icon ?? "") !== ""
                             implicitSize: 16
-                            source: modelData?.icon ?? ""
+                            source: entryItem.modelData?.icon ?? ""
                             anchors.verticalCenter: parent.verticalCenter
                         }
 
@@ -370,8 +370,8 @@ CortetsuPopupSurface {
                                 - (toggleIcon.visible ? toggleIcon.width + row.spacing : 0)
                                 - (menuIcon.visible ? menuIcon.width + row.spacing : 0)
                                 - (submenuIcon.visible ? submenuIcon.width + row.spacing : 0))
-                            text: modelData?.text ?? ""
-                            color: (modelData?.enabled ?? false)
+                            text: entryItem.modelData?.text ?? ""
+                            color: (entryItem.modelData?.enabled ?? false)
                                 ? CortetsuDesign.colorOnSurface
                                 : CortetsuDesign.colorOutline
                             elide: Text.ElideRight
@@ -380,7 +380,7 @@ CortetsuPopupSurface {
 
                         CortetsuIcon {
                             id: submenuIcon
-                            visible: modelData?.hasChildren ?? false
+                            visible: entryItem.modelData?.hasChildren ?? false
                             text: "chevron_right"
                             color: entryItem.keyboardRow
                                 ? CortetsuDesign.colorWashi
@@ -391,7 +391,7 @@ CortetsuPopupSurface {
 
                     TextMetrics {
                         id: labelMetrics
-                        text: modelData?.text ?? ""
+                        text: entryItem.modelData?.text ?? ""
                         font: label.font
                     }
 
@@ -405,7 +405,7 @@ CortetsuPopupSurface {
                             if (containsMouse)
                                 menu.focusEntry(index);
                         }
-                        onClicked: root.activateEntry(modelData)
+                        onClicked: root.activateEntry(entryItem.modelData)
                     }
 
                     Keys.onPressed: event => {

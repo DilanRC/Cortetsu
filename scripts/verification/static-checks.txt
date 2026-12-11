@@ -131,6 +131,7 @@ test-wallpaper-service.py
 
 # Promoted on 2026-12-04 from local suites (cortetsu test, build-regressions.sh).
 cortetsu/tests/test-context-model.node.js
+cortetsu/tests/test-file-chooser-glob.node.js
 cortetsu/tests/test-overview-keys.node.js
 cortetsu/tests/test-sddm-greeter-compositor.sh
 cortetsu/tests/test-wallpaper-search.node.js

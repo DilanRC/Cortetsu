@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Regression contract for live tray-menu entries and popup sizing."""
 
+import re
 from pathlib import Path
 
 
@@ -49,13 +50,20 @@ assert "menuMaxWidth: 220" in source
 assert "TextMetrics" in source and "Text.ElideRight" in source
 assert "property real naturalWidth" in source
 assert "implicitSize: 16" in source
-assert "modelData?.icon ?? \"\"" in source
-assert "modelData?.text ?? \"\"" in source
-assert "modelData?.hasChildren ?? false" in source
+assert "entryItem.modelData?.icon ?? \"\"" in source
+assert "entryItem.modelData?.text ?? \"\"" in source
+assert "entryItem.modelData?.hasChildren ?? false" in source
 assert "new WeakMap()" not in identity and "function entries(items)" in identity
 assert "TrayIdentity.instanceKey(item)" in bottom_hub
 assert "TrayIdentity.popupName(itemKey)" in hub_tray
 assert "TrayIdentity.popupName(modelData.key)" in popouts
 assert "function popupName(key)" in identity
 
+
+# Children of a delegate read its data through the delegate's id: unqualified
+# `modelData` in a child threw ReferenceError on every menu teardown.
+_delegate = source[source.index("id: entryItem"):]
+_base = _delegate.index("baseColor:")
+_children = _delegate[_delegate.index("\n", _base):]
+assert not re.search(r"(?<![.\w])modelData\b", _children), "children of entryItem must read entryItem.modelData"
 print("PASS: tray menu keeps the live ObjectModel and sizes from rendered content")
