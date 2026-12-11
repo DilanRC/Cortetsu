@@ -121,7 +121,12 @@ const components = Object.freeze([
     //   standard  title, sender, message, picture and actions
     //   compact   two lines; the rest when opened, hovered or focused (a
     //             critical one is always the full card)
-    { name: "notifications", fallback: "standard", variants: Object.freeze(["standard", "compact"]) }
+    { name: "notifications", fallback: "standard", variants: Object.freeze(["standard", "compact"]) },
+    // The lock screen (lock/LockCard.qml, one card; PAM and the release are
+    // the surface's and do not change with it).
+    //   standard  «Escena»: sky, mark, clock, music, notices and usage cards
+    //   classic   «Clásico»: a large clock, the user and the password
+    { name: "lock", fallback: "standard", variants: Object.freeze(["standard", "classic"]) }
 ].map(entry => Object.freeze(entry)));
 
 // The components that have variants (a `const` is not visible to QML).

@@ -156,6 +156,14 @@ ColumnLayout {
     }
 
     SettingsGroup {
+        title: qsTr("Pantalla de bloqueo")
+        icon: "lock"
+        detail: qsTr("Cómo se ve; la contraseña se comprueba igual")
+
+        LockVariantPicker {}
+    }
+
+    SettingsGroup {
         title: qsTr("Excepciones al reposo")
         icon: "do_not_disturb_on"
         detail: qsTr("Cuándo no se apaga la pantalla ni se suspende; el bloqueo sigue")

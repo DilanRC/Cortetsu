@@ -48,7 +48,7 @@ Item {
                 to: 360
                 duration: ring.modelData[2] / (root.playing ? 3 : 1)
                 loops: Animation.Infinite
-                running: root.visible && !CortetsuDesign.reducedMotion
+                running: root.visible && root.enabled && !CortetsuDesign.reducedMotion
             }
             Repeater {
                 model: ring.modelData[1]
