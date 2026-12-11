@@ -23,12 +23,14 @@ decor = card.index('objectName: "lockDecor"')
 loader = card[card.rindex("Loader {", 0, decor):]
 assert re.search(r"active: root\.decorated\s+asynchronous: true", loader), "lockDecor must be async and gated"
 sky = card[card.rindex("Loader {", 0, card.index('objectName: "lockSkyLoader"')):]
-assert re.search(r"active: root\.decorated\s+asynchronous: true", sky.split("sourceComponent")[0]), "the sky must be async and gated"
+assert re.search(r"active: root\.decorated && !root\.classic\s+asynchronous: true", sky.split("sourceComponent")[0]), "the sky must be async and gated"
 
 # What a locked screen must show at once stays outside the Loader.
 for name in ("lockBrand", "lockCenter", "lockMark", "lockClock", "lockPasswordField"):
     at = card.index(f'objectName: "{name}"')
     assert at < decor, f"{name} must be built before the deferred scene"
+mark_loader = card[card.rindex("Loader {", 0, card.index('objectName: "lockMark"')):card.index('objectName: "lockMark"')]
+assert "asynchronous" not in mark_loader, "the mark is part of the first frame"
 # What waits for the first frame is inside it.
 for name in ("lockBubbles", "lockMedia", "lockMissed", "lockStatusBar", "lockSessionControls"):
     assert card.index(f'objectName: "{name}"') > decor, f"{name} belongs to the deferred scene"

@@ -31,6 +31,12 @@ Item {
     // the first one's whole scene. A card without a surface to wait for
     // (the offscreen render checks) builds everything at once.
     property bool decorated: true
+    // The «Clásico» variant (SurfaceRegistry.js, `lock`): a large clock, who
+    // is locked and the password, with no sky, mark or widgets. The field,
+    // its states and PAM's are the same ones; what it leaves out is not built.
+    property bool classic: false
+    // False in a disabled preview (Settings): nothing animates or times out.
+    readonly property bool live: enabled
     // The mark follows the authentication, never the other way round
     // (ADR-008): Ascended while locked, even while typing; Monster after PAM
     // rejects an attempt, until another is allowed; Cosmic once PAM accepts.
@@ -98,7 +104,8 @@ Item {
     Timer {
         id: ambientTimer
         interval: 15000
-        running: true
+        // A preview could not be woken.
+        running: root.live
         onTriggered: root.ambient = root.pam.buffer.length === 0 && root.pam.state === 0 && !root.checking
     }
     Connections {
@@ -112,7 +119,7 @@ Item {
         objectName: "lockSkyLoader"
         anchors.fill: parent
         z: -1
-        active: root.decorated
+        active: root.decorated && !root.classic
         asynchronous: true
         sourceComponent: LockSky {
             centerY: center.y + 110 * root.unit
@@ -126,6 +133,7 @@ Item {
         y: 32 * root.unit
         spacing: CortetsuDesign.spacingStandard
         opacity: root.secondaryOpacity
+        visible: !root.classic
         CortetsuText {
             text: "Cortetsu"
             textSize: CortetsuTypography.titleSmallPx
@@ -162,51 +170,56 @@ Item {
     }
     readonly property string moonGlyph: ["🌑", "🌒", "🌓", "🌔", "🌕", "🌖", "🌗", "🌘"][Math.round(moonAge / 29.530588853 * 8) % 8]
 
-    // --- Centre: the mark, large, and the time ----------------------------
+    // --- Centre: the mark, large, and the time (Clásico: the time alone) ---
     ColumnLayout {
         id: center
         objectName: "lockCenter"
         x: (root.width - width) / 2
-        y: root.height * 0.40 - height / 2
+        y: root.height * (root.classic ? 0.36 : 0.40) - height / 2
         spacing: 0
 
-        Item {
+        Loader {
+            active: !root.classic
+            visible: active
             Layout.alignment: Qt.AlignHCenter
             Layout.preferredWidth: 220 * root.unit
             Layout.preferredHeight: 220 * root.unit
-
-            LockBlackHole {
-                anchors.centerIn: parent
-                width: parent.width * 0.7
-                height: width
-                playing: !!Players.active?.isPlaying
-                tone: root.accepted ? CortetsuDesign.colorSuccess : root.rejected ? CortetsuDesign.colorVermillion : CortetsuDesign.colorPrimary
-            }
-
-            // Acceptance lights a halo around the mark before the release.
-            Rectangle {
-                objectName: "lockAcceptedHalo"
-                anchors.centerIn: parent
-                width: parent.width
-                height: width
-                scale: root.accepted ? 1.25 : 1.1
-                radius: width / 2
-                color: Qt.alpha(root.accepted ? CortetsuDesign.colorSuccess : root.rejected ? CortetsuDesign.colorVermillion : CortetsuDesign.colorPrimary,
-                    root.accepted ? 0.22 : root.rejected ? 0.2 : 0.10)
-                border.width: root.accepted ? 3 : 0
-                border.color: Qt.alpha(CortetsuDesign.colorSuccess, 0.6)
-                Behavior on scale { enabled: !CortetsuDesign.reducedMotion; NumberAnimation { duration: CortetsuDesign.motionPanelMs; easing.type: Easing.OutCubic } }
-                Behavior on color { ColorAnimation { duration: CortetsuDesign.motionPopoverMs } }
-            }
-            CortetsuEvolvingMark {
-                id: mark
-                objectName: "lockMark"
+            sourceComponent: Item {
                 anchors.fill: parent
-                phase: root.markPhase
-                animated: !CortetsuDesign.reducedMotion
-                monochrome: true
-                monochromeColor: root.rejected ? CortetsuDesign.colorVermillion
-                    : root.accepted ? CortetsuDesign.colorSuccess : root.sceneInk
+
+                LockBlackHole {
+                    anchors.centerIn: parent
+                    width: parent.width * 0.7
+                    height: width
+                    playing: !!Players.active?.isPlaying
+                    tone: root.accepted ? CortetsuDesign.colorSuccess : root.rejected ? CortetsuDesign.colorVermillion : CortetsuDesign.colorPrimary
+                }
+
+                // Acceptance lights a halo around the mark before the release.
+                Rectangle {
+                    objectName: "lockAcceptedHalo"
+                    anchors.centerIn: parent
+                    width: parent.width
+                    height: width
+                    scale: root.accepted ? 1.25 : 1.1
+                    radius: width / 2
+                    color: Qt.alpha(root.accepted ? CortetsuDesign.colorSuccess : root.rejected ? CortetsuDesign.colorVermillion : CortetsuDesign.colorPrimary,
+                        root.accepted ? 0.22 : root.rejected ? 0.2 : 0.10)
+                    border.width: root.accepted ? 3 : 0
+                    border.color: Qt.alpha(CortetsuDesign.colorSuccess, 0.6)
+                    Behavior on scale { enabled: !CortetsuDesign.reducedMotion; NumberAnimation { duration: CortetsuDesign.motionPanelMs; easing.type: Easing.OutCubic } }
+                    Behavior on color { ColorAnimation { duration: CortetsuDesign.motionPopoverMs } }
+                }
+                CortetsuEvolvingMark {
+                    id: mark
+                    objectName: "lockMark"
+                    anchors.fill: parent
+                    phase: root.markPhase
+                            animated: !CortetsuDesign.reducedMotion && root.live
+                    monochrome: true
+                    monochromeColor: root.rejected ? CortetsuDesign.colorVermillion
+                        : root.accepted ? CortetsuDesign.colorSuccess : root.sceneInk
+                }
             }
         }
         CortetsuText {
@@ -214,7 +227,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             Layout.topMargin: 8 * root.unit
             text: Time.timeStr
-            textSize: Math.round(84 * root.unit)
+            textSize: Math.round((root.classic ? 168 : 84) * root.unit)
             font.weight: Font.DemiBold
             font.features: ({ "tnum": 1 })
             color: root.sceneInk
@@ -226,6 +239,18 @@ Item {
             text: CortetsuRegional.formatDate(Time.date, "longDay", true)
             textSize: CortetsuTypography.titleSmallPx
             color: Qt.alpha(root.sceneInk, 0.85)
+        }
+        CortetsuText {
+            objectName: "lockUser"
+            visible: root.classic
+            Layout.alignment: Qt.AlignHCenter
+            Layout.maximumWidth: Math.min(480, root.width - CortetsuDesign.spacingSection * 2)
+            Layout.topMargin: 20 * root.unit
+            text: root.userLabel
+            textSize: CortetsuTypography.bodyLargePx
+            font.weight: Font.DemiBold
+            elide: Text.ElideRight
+            color: root.sceneInk
         }
     }
 
@@ -388,137 +413,155 @@ Item {
         sourceComponent: Item {
             anchors.fill: parent
 
-            Row {
-                objectName: "lockBubbles"
-                x: (root.width - width) / 2
-                y: center.y - height - 24 * root.unit
-                // On a very short screen there is no room above the mark.
-                visible: y >= 8
-                spacing: 22 * root.unit
-                opacity: root.secondaryOpacity
-                LockBubble {
-                    visible: !!Weather.cc
-                    glyph: Weather.icon
-                    text: Weather.temp
-                }
-                LockBubble {
-                    glyph: root.moonGlyph
-                    text: qsTr("Luna")
-                }
-                LockBubble {
-                    visible: CortetsuPower.hasBattery
-                    ring: CortetsuPower.value
-                }
-            }
-
-            LockMusicCard {
-                objectName: "lockMedia"
-                visible: root.wings && !!player
-                opacity: root.secondaryOpacity
-                width: Math.round(300 * root.unit)
-                // Left of the clock and clear of the field, which is wider than the mark.
-                x: Math.min(center.x - 70 * root.unit, entry.x - 24 * root.unit) - width
-                y: center.y + center.height / 2 - height / 2
-                onHandBackFocus: root.focusRequested()
-            }
-
-            LockMissed {
-                objectName: "lockMissed"
-                visible: root.wings && !CortetsuConfig.lockHideNotifs && apps.length > 0
-                opacity: root.secondaryOpacity
-                width: Math.round(320 * root.unit)
-                x: Math.max(center.x + center.width + 70 * root.unit, entry.x + entry.width + 24 * root.unit)
-                y: center.y + center.height / 2 - height / 2
-            }
-
-            // The machine under the password (Nebula's usage cards): two rows of
-            // three real readings with a minute of history; probes run only while
-            // the lock is on screen.
-            Desktop.ServiceUse { target: Cpu; active: root.visible }
-            Desktop.ServiceUse { target: Gpu; active: root.visible }
-            Desktop.ServiceUse { target: Memory; active: root.visible }
-            Desktop.ServiceUse { target: Storage; active: root.visible }
-            Desktop.ServiceUse { target: NetworkUsage; active: root.visible }
-
-            Grid {
-                objectName: "lockStatusBar"
-                visible: root.usageRows > 0
-                columns: 3
-                spacing: 14 * root.unit
-                x: (root.width - width) / 2
-                y: root.usageTop
-                opacity: root.secondaryOpacity
-
-                LockUsageCard { label: qsTr("CPU"); icon: "memory"; fraction: Cpu.percentage; text: `${Math.round(Cpu.percentage * 100)} %`
-                    subText: Cpu.temperature > 0 ? qsTr("%1 °C").arg(Math.round(Cpu.temperature)) : "" }
-                LockUsageCard {
-                    label: qsTr("GPU"); icon: "developer_board"
-                    fraction: Gpu.type !== Gpu.noneType ? Gpu.percentage : -1
-                    text: Gpu.type !== Gpu.noneType ? `${Math.round(Gpu.percentage * 100)} %` : qsTr("En reposo")
-                }
-                LockUsageCard { label: qsTr("Memoria"); icon: "memory_alt"; fill: CortetsuDesign.colorIndicator
-                    fraction: Memory.total > 0 ? Memory.percentage : -1; text: Memory.total > 0 ? `${Math.round(Memory.percentage * 100)} %` : "—"
-                    subText: Memory.total > 0 ? qsTr("%1 GB en uso").arg((Memory.used / 1048576).toFixed(1)) : "" }
-                LockUsageCard {
-                    visible: root.usageRows > 1
-                    label: CortetsuPower.hasBattery ? qsTr("Batería") : qsTr("Energía"); icon: CortetsuPower.hasBattery ? Icons.getBatteryIcon(CortetsuPower.value, root.batteryCharging) : "power"
-                    fraction: CortetsuPower.hasBattery ? CortetsuPower.value : -1
-                    text: CortetsuPower.hasBattery ? root.batteryLabel.replace(qsTr("Batería "), "") : qsTr("Enchufado")
-                    subText: CortetsuPower.hasBattery && root.batteryCharging ? qsTr("Cargando") : ""
-                }
-                LockUsageCard {
-                    visible: root.usageRows > 1
-                    label: qsTr("Disco"); icon: "hard_drive"; fill: CortetsuDesign.colorSecondary
-                    fraction: Storage.primaryDisk ? Storage.percentage : -1
-                    text: Storage.primaryDisk ? `${Math.round(Storage.percentage * 100)} %` : "—"
-                    subText: Storage.primaryDisk ? (Storage.primaryDisk.mount ?? "") : ""
-                }
-                LockUsageCard {
-                    visible: false
-                    label: qsTr("Temperatura"); icon: "thermostat"
-                    fraction: Cpu.temperature > 0 ? Math.min(1, Cpu.temperature / 100) : -1
-                    text: Cpu.temperature > 0 ? qsTr("%1 °C").arg(Math.round(Cpu.temperature)) : "—"
-                }
-                LockUsageCard {
-                    id: netCard
-                    visible: root.usageRows > 1
-                    function speed(bytes: real): string {
-                        return bytes >= 1048576 ? qsTr("%1 MB/s").arg((bytes / 1048576).toFixed(1)) : qsTr("%1 KB/s").arg(Math.round(bytes / 1024));
+            Loader {
+                anchors.fill: parent
+                active: !root.classic
+                sourceComponent: Item {
+                    Row {
+                        objectName: "lockBubbles"
+                        x: (root.width - width) / 2
+                        y: center.y - height - 24 * root.unit
+                        // On a very short screen there is no room above the mark.
+                        visible: y >= 8
+                        spacing: 22 * root.unit
+                        opacity: root.secondaryOpacity
+                        LockBubble {
+                            visible: !!Weather.cc
+                            glyph: Weather.icon
+                            text: Weather.temp
+                        }
+                        LockBubble {
+                            glyph: root.moonGlyph
+                            text: qsTr("Luna")
+                        }
+                        LockBubble {
+                            visible: CortetsuPower.hasBattery
+                            ring: CortetsuPower.value
+                        }
                     }
-                    label: root.networkLabel; icon: CortetsuNetwork.activeEthernet ? "cable" : (CortetsuNetwork.active ? "wifi" : "wifi_off")
-                    fill: CortetsuDesign.colorIndicator
-                    fraction: -1
-                    text: ""
-                    // Nebula's speed pills: down and up, each with its arrow.
-                    Column {
-                        x: 12
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: CortetsuDesign.spacingStandard
-                        spacing: CortetsuDesign.spacingCompact
-                        Repeater {
-                            model: [["arrow_downward", NetworkUsage.downloadSpeed], ["arrow_upward", NetworkUsage.uploadSpeed]]
-                            delegate: Rectangle {
-                                required property var modelData
-                                width: 150
-                                height: 26
-                                radius: height / 2
-                                color: Qt.alpha(CortetsuDesign.colorSurfaceGlassStrong, 0.7)
-                                Rectangle {
-                                    x: 3; anchors.verticalCenter: parent.verticalCenter
-                                    width: 20; height: 20; radius: height / 2
-                                    color: Qt.alpha(CortetsuDesign.colorIndicator, 0.22)
-                                    CortetsuIcon { anchors.centerIn: parent; text: parent.parent.modelData[0]; iconSize: 13; color: CortetsuDesign.colorIndicator }
-                                }
-                                CortetsuText {
-                                    x: 30; anchors.verticalCenter: parent.verticalCenter
-                                    text: netCard.speed(parent.modelData[1])
-                                    textSize: CortetsuTypography.labelSmallPx
-                                    font.features: ({ "tnum": 1 })
+
+                    LockMusicCard {
+                        objectName: "lockMedia"
+                        visible: root.wings && !!player
+                        opacity: root.secondaryOpacity
+                        width: Math.round(300 * root.unit)
+                        // Left of the clock and clear of the field, which is wider than the mark.
+                        x: Math.min(center.x - 70 * root.unit, entry.x - 24 * root.unit) - width
+                        y: center.y + center.height / 2 - height / 2
+                        onHandBackFocus: root.focusRequested()
+                    }
+
+                    LockMissed {
+                        objectName: "lockMissed"
+                        visible: root.wings && !CortetsuConfig.lockHideNotifs && apps.length > 0
+                        opacity: root.secondaryOpacity
+                        width: Math.round(320 * root.unit)
+                        x: Math.max(center.x + center.width + 70 * root.unit, entry.x + entry.width + 24 * root.unit)
+                        y: center.y + center.height / 2 - height / 2
+                    }
+
+                    // The machine under the password (Nebula's usage cards): two rows of
+                    // three real readings with a minute of history; probes run only while
+                    // the lock is on screen.
+                    Desktop.ServiceUse { target: Cpu; active: root.visible }
+                    Desktop.ServiceUse { target: Gpu; active: root.visible }
+                    Desktop.ServiceUse { target: Memory; active: root.visible }
+                    Desktop.ServiceUse { target: Storage; active: root.visible }
+                    Desktop.ServiceUse { target: NetworkUsage; active: root.visible }
+
+                    Grid {
+                        objectName: "lockStatusBar"
+                        visible: root.usageRows > 0
+                        columns: 3
+                        spacing: 14 * root.unit
+                        x: (root.width - width) / 2
+                        y: root.usageTop
+                        opacity: root.secondaryOpacity
+
+                        LockUsageCard { label: qsTr("CPU"); icon: "memory"; fraction: Cpu.percentage; text: `${Math.round(Cpu.percentage * 100)} %`
+                            subText: Cpu.temperature > 0 ? qsTr("%1 °C").arg(Math.round(Cpu.temperature)) : "" }
+                        LockUsageCard {
+                            label: qsTr("GPU"); icon: "developer_board"
+                            fraction: Gpu.type !== Gpu.noneType ? Gpu.percentage : -1
+                            text: Gpu.type !== Gpu.noneType ? `${Math.round(Gpu.percentage * 100)} %` : qsTr("En reposo")
+                        }
+                        LockUsageCard { label: qsTr("Memoria"); icon: "memory_alt"; fill: CortetsuDesign.colorIndicator
+                            fraction: Memory.total > 0 ? Memory.percentage : -1; text: Memory.total > 0 ? `${Math.round(Memory.percentage * 100)} %` : "—"
+                            subText: Memory.total > 0 ? qsTr("%1 GB en uso").arg((Memory.used / 1048576).toFixed(1)) : "" }
+                        LockUsageCard {
+                            visible: root.usageRows > 1
+                            label: CortetsuPower.hasBattery ? qsTr("Batería") : qsTr("Energía"); icon: CortetsuPower.hasBattery ? Icons.getBatteryIcon(CortetsuPower.value, root.batteryCharging) : "power"
+                            fraction: CortetsuPower.hasBattery ? CortetsuPower.value : -1
+                            text: CortetsuPower.hasBattery ? root.batteryLabel.replace(qsTr("Batería "), "") : qsTr("Enchufado")
+                            subText: CortetsuPower.hasBattery && root.batteryCharging ? qsTr("Cargando") : ""
+                        }
+                        LockUsageCard {
+                            visible: root.usageRows > 1
+                            label: qsTr("Disco"); icon: "hard_drive"; fill: CortetsuDesign.colorSecondary
+                            fraction: Storage.primaryDisk ? Storage.percentage : -1
+                            text: Storage.primaryDisk ? `${Math.round(Storage.percentage * 100)} %` : "—"
+                            subText: Storage.primaryDisk ? (Storage.primaryDisk.mount ?? "") : ""
+                        }
+                        LockUsageCard {
+                            visible: false
+                            label: qsTr("Temperatura"); icon: "thermostat"
+                            fraction: Cpu.temperature > 0 ? Math.min(1, Cpu.temperature / 100) : -1
+                            text: Cpu.temperature > 0 ? qsTr("%1 °C").arg(Math.round(Cpu.temperature)) : "—"
+                        }
+                        LockUsageCard {
+                            id: netCard
+                            visible: root.usageRows > 1
+                            function speed(bytes: real): string {
+                                return bytes >= 1048576 ? qsTr("%1 MB/s").arg((bytes / 1048576).toFixed(1)) : qsTr("%1 KB/s").arg(Math.round(bytes / 1024));
+                            }
+                            label: root.networkLabel; icon: CortetsuNetwork.activeEthernet ? "cable" : (CortetsuNetwork.active ? "wifi" : "wifi_off")
+                            fill: CortetsuDesign.colorIndicator
+                            fraction: -1
+                            text: ""
+                            // Nebula's speed pills: down and up, each with its arrow.
+                            Column {
+                                x: 12
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: CortetsuDesign.spacingStandard
+                                spacing: CortetsuDesign.spacingCompact
+                                Repeater {
+                                    model: [["arrow_downward", NetworkUsage.downloadSpeed], ["arrow_upward", NetworkUsage.uploadSpeed]]
+                                    delegate: Rectangle {
+                                        required property var modelData
+                                        width: 150
+                                        height: 26
+                                        radius: height / 2
+                                        color: Qt.alpha(CortetsuDesign.colorSurfaceGlassStrong, 0.7)
+                                        Rectangle {
+                                            x: 3; anchors.verticalCenter: parent.verticalCenter
+                                            width: 20; height: 20; radius: height / 2
+                                            color: Qt.alpha(CortetsuDesign.colorIndicator, 0.22)
+                                            CortetsuIcon { anchors.centerIn: parent; text: parent.parent.modelData[0]; iconSize: 13; color: CortetsuDesign.colorIndicator }
+                                        }
+                                        CortetsuText {
+                                            x: 30; anchors.verticalCenter: parent.verticalCenter
+                                            text: netCard.speed(parent.modelData[1])
+                                            textSize: CortetsuTypography.labelSmallPx
+                                            font.features: ({ "tnum": 1 })
+                                        }
+                                    }
                                 }
                             }
                         }
                     }
                 }
+            }
+
+            // Clásico keeps one reading: how much battery is left.
+            CortetsuText {
+                objectName: "lockBattery"
+                visible: root.classic && CortetsuPower.hasBattery
+                x: root.width - width - 40 * root.unit
+                y: root.height - height - 40 * root.unit
+                opacity: root.secondaryOpacity
+                text: root.batteryCharging ? qsTr("%1 · cargando").arg(root.batteryLabel) : root.batteryLabel
+                textSize: CortetsuTypography.bodySmallPx
+                color: root.sceneInk
             }
 
             // Power and the greeter, at the bottom left (Nebula keeps them there).

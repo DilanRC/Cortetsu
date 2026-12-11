@@ -114,6 +114,7 @@ WlSessionLockSurface {
         pam: root.pam
         accepted: root.authenticationAccepted
         decorated: root.firstFrameDone
+        classic: CortetsuConfig.variantFor("lock") === "classic"
         userLabel: root.userLabel
         keyboardLayout: root.keyboardLayout
         capsLock: root.keyboard.capsLock

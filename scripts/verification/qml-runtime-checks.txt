@@ -32,6 +32,7 @@ test-cortetsu-hub-islands-runtime.py
 test-cortetsu-launcher-apps-runtime.py
 test-cortetsu-launcher-mode-actions-runtime.py
 test-cortetsu-lock-card-runtime.py
+test-cortetsu-lock-variants-runtime.py
 test-cortetsu-notice-cards-runtime.py
 test-cortetsu-osd-variants-runtime.py
 test-cortetsu-switcher-variants-runtime.py

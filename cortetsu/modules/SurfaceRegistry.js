@@ -134,7 +134,12 @@ const components = Object.freeze([
     // The launcher (launcher/Content.qml, one view in two layouts).
     //   standard  grid, categories and, on wide screens, both side columns
     //   classic   one narrow column: the search and a list, favourites first
-    { name: "launcher", fallback: "standard", variants: Object.freeze(["standard", "classic"]) }
+    { name: "launcher", fallback: "standard", variants: Object.freeze(["standard", "classic"]) },
+    // The lock screen (lock/LockCard.qml, one card; PAM and the release are
+    // the surface's and do not change with it).
+    //   standard  «Escena»: sky, mark, clock, music, notices and usage cards
+    //   classic   «Clásico»: a large clock, the user and the password
+    { name: "lock", fallback: "standard", variants: Object.freeze(["standard", "classic"]) }
 ].map(entry => Object.freeze(entry)));
 
 // The components that have variants (a `const` is not visible to QML).

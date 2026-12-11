@@ -31,6 +31,7 @@ FAILURES = ("TypeError", "ReferenceError", "Binding loop", "Unable to assign", "
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--shots", type=Path)
+    parser.add_argument("--variant", choices=("standard", "classic"), default="standard")
     args = parser.parse_args()
     if not os.environ.get("WAYLAND_DISPLAY"):
         print("SKIP: requiere una sesión Wayland para anidar Hyprland")
@@ -43,6 +44,7 @@ def main() -> int:
         try:
             session.start(outputs=2)
             name = session.headless()[0]
+            assert session.ipc("variants", "set", "lock", args.variant).stdout.strip() == "ok"
             assert session.ipc("lock", "isLocked").stdout.strip() == "false"
             session.ipc("lock", "lock")
             H.wait_for(lambda: session.ipc("lock", "isLocked").stdout.strip() == "true", "sesión anidada bloqueada")
@@ -55,7 +57,7 @@ def main() -> int:
             time.sleep(0.6)
             if args.shots and shutil.which("grim"):
                 args.shots.mkdir(parents=True, exist_ok=True)
-                subprocess.run(["grim", "-o", name, str(args.shots / "lock-nested.png")],
+                subprocess.run(["grim", "-o", name, str(args.shots / f"lock-nested-{args.variant}.png")],
                                env=session.env(), check=False, timeout=20)
             assert session.ipc("lock", "isLocked").stdout.strip() == "true", "escribir no libera el bloqueo"
             log = (session.logs / "qs.log").read_text(errors="replace")
@@ -63,7 +65,7 @@ def main() -> int:
             assert not bad, "\n".join(bad[:12])
         finally:
             session.stop()
-    print("PASS: la superficie de bloqueo real carga, bloquea las dos salidas y sigue bloqueada al escribir")
+    print(f"PASS ({args.variant}): la superficie de bloqueo real carga, bloquea las dos salidas y sigue bloqueada al escribir")
     return 0
 
 

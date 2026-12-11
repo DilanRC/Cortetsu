@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+"""The lock screen variants (QML Next phase 3), on the offscreen platform.
+
+PAM is a plain QML double: no password is typed, no helper runs and faillock
+is never touched. Checks:
+
+- «Clásico» builds neither the sky, the mark nor any widget, keeps the same
+  password field and its rejected and accepted states, shows the user, and a
+  larger clock, with nothing covering the field at several sizes;
+- «Escena» still builds them, and switching back and forth rebuilds;
+- the Settings picker draws both cards with no layout finding, never starting
+  the scene's widgets, chooses by arrow and saves the choice;
+- LockSurface takes the variant from the preferences and nothing else changes:
+  Pam.qml and Lock.qml never read it.
+
+    test-cortetsu-lock-variants-runtime.py   (set CORTETSU_RENDER_DIR for PNGs)
+"""
+import json
+import tempfile
+from pathlib import Path
+
+from settings_harness import ROOT, build_tree, run
+
+SHELL = r"""import QtQuick
+import QtTest
+import Quickshell
+import "modules"
+import "modules/lock" as Lock
+import "modules/settings/sections" as Sections
+import "components/LayoutAudit.js" as LayoutAudit
+import "theme"
+
+ShellRoot {
+    id: root
+    readonly property string out: Quickshell.env("CORTETSU_RENDER_DIR")
+    property int step: 0
+    property int checks: 0
+    property int waited: 0
+    property int grabbing: 0
+    property bool busy: false
+    property int fullClock: 0
+
+    TestEvent { id: events }
+
+    function verify(value, reason) { if (!value) console.log("SETTINGS_FAIL", reason); else checks++; }
+    function find(item, name) {
+        if (!item) return null;
+        if (item.objectName === name) return item;
+        for (const kid of item.children ?? []) { const hit = find(kid, name); if (hit) return hit; }
+        return null;
+    }
+    function shown(item, name) { const hit = find(item, name); return !!hit && hit.visible; }
+    function clear(a, b) {
+        const p = a.mapToItem(card, 0, 0), q = b.mapToItem(card, 0, 0);
+        return !(p.x < q.x + b.width && q.x < p.x + a.width && p.y < q.y + b.height && q.y < p.y + a.height);
+    }
+    function grab(item, name) {
+        if (!out) return;
+        grabbing++;
+        item.grabToImage(r => { r.saveToFile(`${out}/lock-variant-${name}.png`); root.grabbing--; });
+    }
+    readonly property var widgets: ["lockBubbles", "lockMedia", "lockMissed", "lockStatusBar", "lockMark"]
+
+    QtObject {
+        id: pam
+        property int state: 0
+        property string buffer: ""
+        property bool checking: false
+        signal flashMsg()
+    }
+
+    Window {
+        id: window
+        width: 1280; height: 800; visible: true; color: CortetsuDesign.colorSumi
+        Lock.LockCard {
+            id: card
+            anchors.fill: parent
+            pam: pam
+            userLabel: "dilan"
+            batteryLabel: "Batería 86 %"
+            networkLabel: "Casa"
+        }
+    }
+    Window {
+        id: settings
+        width: 800; height: 420; visible: false; color: CortetsuDesign.colorSumi
+        Sections.LockVariantPicker { id: picker; x: 20; y: 20; width: 760 }
+    }
+
+    function sizeSteps() {
+        const out = [];
+        for (const size of [[1280, 720], [1920, 1080], [853, 480], [640, 720]]) {
+            out.push(() => { window.width = size[0]; window.height = size[1]; root.waited = 0; return true; });
+            out.push(() => root.waited > 4 && card.height === size[1]);
+            out.push(() => {
+                const field = card.passwordField, name = size.join("x");
+                for (const id of ["lockCenter", "lockSessionControls"]) {
+                    const item = find(card, id);
+                    verify(clear(field, item), `Clásico ${name}: ${id} does not cover the field`);
+                    const p = item.mapToItem(card, 0, 0);
+                    verify(p.x >= 0 && p.y >= 0 && p.x + item.width <= size[0] && p.y + item.height <= size[1], `Clásico ${name}: ${id} stays on screen`);
+                }
+                const battery = find(card, "lockBattery");
+                if (battery.visible) verify(clear(field, battery) && clear(find(card, "lockSessionControls"), battery), `Clásico ${name}: the battery covers nothing`);
+                const bottom = field.mapToItem(card, 0, field.height).y;
+                verify(bottom <= size[1], `Clásico ${name}: the field stays on screen`);
+                return true;
+            });
+        }
+        return out;
+    }
+
+    readonly property var steps: [
+        () => !!find(card, "lockStatusBar"),
+        () => { verify(widgets.every(id => !!find(card, id)), "Escena builds its scene");
+                root.fullClock = find(card, "lockClock").font.pixelSize;
+                verify(!shown(card, "lockUser"), "Escena names the user top left, not under the clock");
+                grab(window.contentItem, "standard"); return true; },
+        () => grabbing === 0,
+        () => { card.classic = true; return true; },
+        () => !find(card, "lockStatusBar") && !!find(card, "lockSessionControls"),
+        () => {
+            for (const id of widgets) verify(!find(card, id), `Clásico does not build ${id}`);
+            verify(find(card, "lockSkyLoader").item === null, "nor the sky");
+            verify(find(card, "lockClock").font.pixelSize >= root.fullClock * 1.8, "its clock is much larger");
+            verify(shown(card, "lockUser") && find(card, "lockUser").text === "dilan", "it says who is locked");
+            verify(!shown(card, "lockBrand"), "without the brand row");
+            pam.buffer = "abc"; return true;
+        },
+        () => { verify(shown(card, "lockTypedDots"), "typed characters show as dots");
+                grab(window.contentItem, "classic"); return true; },
+        () => grabbing === 0,
+        () => { pam.buffer = ""; pam.state = 3; pam.flashMsg(); return true; },
+        () => { verify(shown(card, "lockMessage") && find(card, "lockMessage").opacity === 1, "a rejection is said");
+                verify(Qt.colorEqual(card.passwordField.border.color, CortetsuDesign.colorVermillion), "and the edge turns vermillion");
+                pam.state = 0; card.accepted = true; return true; },
+        () => { verify(Qt.colorEqual(card.passwordField.border.color, CortetsuDesign.colorSuccess), "acceptance shows in the field");
+                card.accepted = false; return true; }
+    ].concat(root.sizeSteps()).concat([
+        () => { card.classic = false; window.width = 1280; window.height = 800; return true; },
+        () => !!find(card, "lockStatusBar") && !!find(card, "lockMark"),
+        () => { verify(true, "back to Escena rebuilds the scene"); window.visible = false; settings.visible = true; return true; },
+        () => settings.active && find(picker, "lockVariant-classic")?.width > 0,
+        () => {
+            const findings = LayoutAudit.auditItem(picker);
+            verify(findings.length === 0, `the picker: no layout finding (${JSON.stringify(findings)})`);
+            verify(find(picker, "lockVariant-standard").selected, "Escena is the default");
+            for (const id of ["lockStatusBar", "lockSessionControls", "lockMedia"])
+                verify(!find(picker, id), `a preview never starts ${id}`);
+            grab(settings.contentItem, "picker");
+            find(picker, "lockVariant-standard").forceActiveFocus();
+            events.keyClick(Qt.Key_Right, Qt.NoModifier, -1);
+            return true;
+        },
+        () => CortetsuConfig.variantFor("lock") === "classic" && CortetsuConfig.saveState === "saved",
+        () => grabbing === 0
+    ])
+
+    Timer {
+        interval: 50; repeat: true; running: true
+        onTriggered: {
+            if (root.busy) return;
+            if (root.step >= root.steps.length) { console.log(`SETTINGS_RUNTIME_PASS ${root.checks}`); Qt.quit(); return; }
+            root.busy = true;
+            try {
+                if (root.steps[root.step]()) { root.step++; root.waited = 0; }
+                else if (++root.waited > 200) { console.log("SETTINGS_FAIL", `step ${root.step} never became ready`); Qt.quit(); }
+            } catch (error) { console.log("SETTINGS_FAIL", `step ${root.step} threw: ${error}`); Qt.quit(); }
+            root.busy = false;
+        }
+    }
+}
+"""
+
+
+def static_contract() -> None:
+    lock = ROOT / "modules/lock"
+    surface = (lock / "LockSurface.qml").read_text(encoding="utf-8")
+    assert 'classic: CortetsuConfig.variantFor("lock") === "classic"' in surface, "the surface follows the choice"
+    # Authentication, the session lock and the release do not know about variants.
+    for name in ("Pam.qml", "Lock.qml"):
+        source = (lock / name).read_text(encoding="utf-8")
+        assert "variantFor" not in source and "classic" not in source, name
+
+
+def main():
+    static_contract()
+    with tempfile.TemporaryDirectory(prefix="cortetsu-lock-variants-") as temporary:
+        folder = Path(temporary)
+        build_tree(folder)
+        (folder / "variants.qml").write_text(SHELL, encoding="utf-8")
+        preferences = {"schema": 1, "variants": {"schema": 1, "choices": {"miniOsd": "floating"}}}
+        output, home = run(folder, "variants.qml", "render", preferences=preferences, label="lock-variants")
+        failures = [line for line in output.splitlines() if "SETTINGS_FAIL" in line]
+        assert not failures and "SETTINGS_RUNTIME_PASS" in output, failures or output[-3000:]
+        for marker in ("TypeError", "ReferenceError", "Binding loop", "is not a type"):
+            assert marker not in output, output[-3000:]
+        saved = json.loads((home / ".config/cortetsu/preferences.json").read_text(encoding="utf-8"))
+        assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "floating", "lock": "classic"}}, saved.get("variants")
+    print("PASS: Clásico builds no sky, mark or widgets and keeps the same field and states, clear at four sizes; "
+          "the picker draws both without starting the scene's probes and saves the choice; PAM and the lock never read it")
+
+
+if __name__ == "__main__":
+    main()
