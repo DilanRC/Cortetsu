@@ -30,7 +30,7 @@ Item {
     Accessible.focusable: !root.disabled
     Accessible.focused: root.activeFocus
     Accessible.onPressAction: if (!root.disabled) root.activated()
-    implicitHeight: 40
+    implicitHeight: CortetsuDesign.tabHeight
     // Compact tabs trade side padding for room: a strip with many pages.
     property bool compact: false
     implicitWidth: content.implicitWidth + (root.compact ? CortetsuDesign.spacingCompact : CortetsuDesign.spacingStandard) * 2

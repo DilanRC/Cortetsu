@@ -705,7 +705,7 @@ CortetsuPopupSurface {
                     required property int index
                     readonly property bool here: modelData.kind === "recent" ? root.recent : !root.recent && root.folder === modelData.path
                     width: ListView.view.width
-                    height: 40
+                    height: CortetsuDesign.tabHeight
                     Accessible.role: Accessible.ListItem
                     Accessible.name: modelData.label
                     Accessible.selected: here

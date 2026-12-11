@@ -217,7 +217,7 @@ FocusScope {
             Flickable {
                 id: tabs
                 width: parent.width
-                height: 40
+                height: CortetsuDesign.tabHeight
                 contentWidth: tabRow.implicitWidth
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds

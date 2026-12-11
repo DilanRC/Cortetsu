@@ -46,6 +46,10 @@ section = 32
 control_height = 36
 row_height = 52
 control_height_primary = 40
+# One-line tabs and navigation rows, and rows with a title and a detail line.
+# Themes keep both 4 px over control_height and row_height (theme-profiles.json).
+tab_height = 40
+two_line_row_height = 56
 outline_width = 1
 overlay_opacity = 0.94
 scrim_opacity = 0.22

@@ -763,7 +763,7 @@ ShellRoot {
             memo.net.showingProfiles = true;
         }],
         [() => page("savedProfile").visible, () => {
-            verify(!page("networkHero").visible && memo.list.count === 1 && memo.list.height === 56, "saved profiles reuse the list at its own height");
+            verify(!page("networkHero").visible && memo.list.count === 1 && memo.list.height === CortetsuDesign.twoLineRowHeight, "saved profiles reuse the list at its own height");
             const forget = page("forgetProfile");
             find(forget, "action").clicked();
             verify(forget.armed && wifi.forgotten.length === 1, "a saved profile is not deleted by one click");

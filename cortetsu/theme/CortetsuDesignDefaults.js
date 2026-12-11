@@ -77,6 +77,8 @@ var outlineWidth = 1
 var controlHeight = 36
 var rowHeight = 52
 var controlHeightPrimary = 40
+var tabHeight = 40
+var twoLineRowHeight = 56
 
 // Typography aliases keep QML surfaces on the single generated design contract.
 var labelSmallPx = 11

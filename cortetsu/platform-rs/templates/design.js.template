@@ -77,6 +77,8 @@ var outlineWidth = {{density.outline_width}}
 var controlHeight = {{density.control_height}}
 var rowHeight = {{density.row_height}}
 var controlHeightPrimary = {{density.control_height_primary}}
+var tabHeight = {{density.tab_height}}
+var twoLineRowHeight = {{density.two_line_row_height}}
 
 // Typography aliases keep QML surfaces on the single generated design contract.
 var labelSmallPx = 11

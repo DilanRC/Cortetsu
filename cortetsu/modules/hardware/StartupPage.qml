@@ -279,7 +279,7 @@ Item {
                     readonly property string iconSource: entryRow.modelData.icon ? Quickshell.iconPath(entryRow.modelData.icon, true) : ""
 
                     width: list.width
-                    height: 56
+                    height: CortetsuDesign.twoLineRowHeight
                     activeFocusOnTab: true
                     focus: entryRow.current
 

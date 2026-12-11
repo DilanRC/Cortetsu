@@ -250,7 +250,7 @@ Item {
         Row {
             id: context
             width: parent.width
-            height: 56
+            height: CortetsuDesign.twoLineRowHeight
             spacing: CortetsuDesign.spacingStandard
             opacity: main.opacity
 

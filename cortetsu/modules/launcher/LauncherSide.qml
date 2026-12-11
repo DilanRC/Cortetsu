@@ -106,7 +106,7 @@ ColumnLayout {
                 id: row
                 required property var modelData
                 Layout.fillWidth: true
-                implicitHeight: 40
+                implicitHeight: CortetsuDesign.tabHeight
                 Accessible.role: Accessible.Button
                 Accessible.name: qsTr("Abrir %1").arg(row.modelData?.name ?? "")
                 Accessible.onPressAction: row.launch()

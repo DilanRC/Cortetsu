@@ -375,7 +375,7 @@ FocusScope {
 
                     Row {
                         id: tabRow
-                        height: 40
+                        height: CortetsuDesign.tabHeight
                         spacing: CortetsuDesign.spacingUnit
 
                         Repeater {

@@ -40,10 +40,15 @@ TestCase {
         compare(CortetsuDesign.radiusSurface, 24);
         compare(CortetsuDesign.materialStyle, 1);
         compare(CortetsuDesign.fontHeading, "Noto Serif");
+        compare(CortetsuDesign.tabHeight, 42);
+        compare(CortetsuDesign.twoLineRowHeight, 62);
         verify(CortetsuDesign.materialShadowAlpha > 0);
         CortetsuDesign.themeTokens = Profiles.tokens("kurogane");
         verify(CortetsuDesign.luminance(CortetsuDesign.colorSurface) < 0.1);
         compare(CortetsuDesign.rowHeight, 44);
+        // Tabs and two-line rows follow the theme, 4 px over control and row.
+        compare(CortetsuDesign.tabHeight, 34);
+        compare(CortetsuDesign.twoLineRowHeight, 48);
         compare(CortetsuDesign.materialStyle, 2);
         compare(CortetsuDesign.labelCaps, 1);
         verify(CortetsuDesign.radiusSurface < Defaults.radiusSurface / 2, "steel is angular");

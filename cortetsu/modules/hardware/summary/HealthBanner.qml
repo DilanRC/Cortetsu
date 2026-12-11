@@ -168,7 +168,7 @@ Item {
                     readonly property var issue: root.issues[row.index] ?? ({})
 
                     width: issueFlow.width / issueFlow.columns
-                    height: 40
+                    height: CortetsuDesign.tabHeight
                     framed: false
                     compact: true
                     padding: CortetsuDesign.spacingComfortable

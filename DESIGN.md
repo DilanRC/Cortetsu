@@ -152,7 +152,10 @@ peso y del espacio, no de tamaños grandes.
 ## Layout
 
 Rejilla de 4 px. Espaciados 8/12/16/24/32. Filas de 52 px, controles de 36 px
-(40 px primarios), objetivo de clic mínimo 36 px. El BottomHub reserva 66 px
+(40 px primarios), pestañas y filas de navegación de 40 px (`tabHeight`) y
+filas de dos líneas de 56 px (`twoLineRowHeight`). Las dos últimas miden siempre
+4 px más que el control y la fila de su tema: kurogane, control 30, fila 44,
+pestaña 34 y dos líneas 48; washi, 38, 58, 42 y 62. Objetivo de clic mínimo 36 px. El BottomHub reserva 66 px
 inferiores para que las tarjetas transitorias no lo tapen. Cada superficie se
 prueba a escala 1.0, 1.5 y 2.0 y en dos monitores.
 

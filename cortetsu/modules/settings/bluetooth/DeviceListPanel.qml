@@ -148,7 +148,7 @@ Item {
                 Item {
                     objectName: "bluetoothDevice-" + (entry.modelData.name ?? "")
                     width: parent.width
-                    height: 56
+                    height: CortetsuDesign.twoLineRowHeight
                     Accessible.role: Accessible.ListItem
                     Accessible.name: `${Devices.displayName(entry.modelData)}, ${root.page.stateText(entry.modelData)}`
 

@@ -131,7 +131,7 @@ Item {
                             readonly property var entry: root.disks[device.index] ?? ({})
 
                             width: devices.width
-                            height: 40
+                            height: CortetsuDesign.tabHeight
 
                             CortetsuText {
                                 id: deviceName

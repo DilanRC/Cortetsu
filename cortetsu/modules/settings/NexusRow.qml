@@ -21,7 +21,7 @@ Item {
     readonly property bool alerting: alertText.length > 0
     signal activated()
 
-    implicitHeight: 40
+    implicitHeight: CortetsuDesign.tabHeight
     // Only the open category is a Tab stop; the arrows reach the rest. A row
     // that holds the focus stays one until it lets go: Qt refuses to drop the
     // flag from the focused item, and would leave it set for good.

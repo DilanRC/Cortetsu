@@ -49,7 +49,9 @@ var profiles = {
     "radiusSmall": 2,
     "radiusSurface": 8,
     "rowHeight": 44,
-    "spacingSection": 24
+    "spacingSection": 24,
+    "tabHeight": 34,
+    "twoLineRowHeight": 48
   },
   "washi": {
     "colorIndicator": "#334E68",
@@ -98,7 +100,9 @@ var profiles = {
     "radiusSmall": 10,
     "radiusSurface": 24,
     "rowHeight": 58,
-    "spacingSection": 40
+    "spacingSection": 40,
+    "tabHeight": 42,
+    "twoLineRowHeight": 62
   }
 };
 var limits = {"materialGrain":[0,0.3],"materialGroundAlpha":[0.5,1],"materialHairlineAlpha":[0,0.3],"radiusMedium":[0,32],"radiusSmall":[0,24],"radiusSurface":[0,40],"rowHeight":[36,72],"spacingSection":[16,48]};

@@ -15,7 +15,7 @@ ColumnLayout {
     id: root
 
     required property var page
-    readonly property int rowHeight: 56
+    readonly property int rowHeight: CortetsuDesign.twoLineRowHeight
     readonly property int maxRows: 7
 
     Layout.fillWidth: true

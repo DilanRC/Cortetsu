@@ -22,7 +22,7 @@ Item {
     // take its implicit width from them (the Row and the layout would resize
     // each other forever); a fixed share per tab stands in.
     implicitWidth: root.fill ? root.model.length * 112 + root.inset * (root.model.length + 1) : track.implicitWidth
-    implicitHeight: 40 + inset * 2
+    implicitHeight: CortetsuDesign.tabHeight + inset * 2
     readonly property real inset: 3
 
     Accessible.role: Accessible.PageTabList

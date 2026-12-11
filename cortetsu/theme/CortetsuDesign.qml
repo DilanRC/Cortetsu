@@ -139,6 +139,8 @@ QtObject {
     readonly property real controlHeight: token("controlHeight", Defaults.controlHeight)
     readonly property real rowHeight: token("rowHeight", Defaults.rowHeight)
     readonly property real controlHeightPrimary: token("controlHeightPrimary", Defaults.controlHeightPrimary)
+    readonly property real tabHeight: token("tabHeight", Defaults.tabHeight)
+    readonly property real twoLineRowHeight: token("twoLineRowHeight", Defaults.twoLineRowHeight)
     readonly property real labelSmallPx: token("labelSmallPx", Defaults.labelSmallPx)
     readonly property real labelMediumPx: token("labelMediumPx", Defaults.labelMediumPx)
     readonly property real labelLargePx: token("labelLargePx", Defaults.labelLargePx)
