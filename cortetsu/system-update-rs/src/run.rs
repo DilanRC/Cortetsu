@@ -406,6 +406,11 @@ pub fn run(mode: Mode) -> u8 {
         return 3;
     }
     let _ = fs::create_dir_all(status_dir());
+    // A log from an older helper was created readable by everyone.
+    let _ = fs::set_permissions(
+        log_path(),
+        std::os::unix::fs::PermissionsExt::from_mode(0o640),
+    );
     let all = matches!(mode, Mode::All { .. });
     let pending = |on: bool| json!(if on { "pending" } else { "skipped" });
     let status = Arc::new(Mutex::new(Status {
