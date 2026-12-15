@@ -178,6 +178,13 @@ QtObject {
                        workingDirectory: entry.workingDirectory, runInTerminal: entry.runInTerminal } : entry);
     }
 
+    function newWindowAction(entry): var {
+        return { label: qsTr("Nueva ventana"), run: list => {
+            list.screenState.launcher = false;
+            root.launchNewWindow(entry);
+        } };
+    }
+
     function search(text: string): var {
         const prefix = CortetsuConfig.specialPrefix;
         let query = text;

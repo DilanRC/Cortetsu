@@ -95,10 +95,7 @@ Searcher {
             .map(app => entry(`app:${app.id}`, app.name, "apps", qsTr("Aplicación"), list => {
                 list.screenState.launcher = false;
                 Apps.launch(app);
-            }, { label: qsTr("Nueva ventana"), run: list => {
-                list.screenState.launcher = false;
-                Apps.launchNewWindow(app);
-            } }));
+            }, Apps.newWindowAction(app)));
         const favorites = (category && category !== "fondos") || !on("wallpapers") ? [] : root.favoriteLabels
             .filter(item => contains(item.name, qsTr("Fondo favorito"))).slice(0, 80)
             .map(item => entry(`wallpaper:${item.location}`, item.name, "wallpaper", qsTr("Fondo favorito"), list => {

@@ -178,6 +178,18 @@ ShellRoot {
             probes.waitForJob();
             return true;
         },
+        // Leaving the mode abandons the expression too.
+        () => type("calc 1+1"),
+        () => ran("qalc 1+1"),
+        () => type("files "),
+        () => ran("qalc-answered 1+1"),
+        () => pause(500),
+        () => {
+            verify(Calc.expression === "" && Calc.result === "", `an answer arrived after leaving the calculator (${Calc.result})`);
+            probes.setText("");
+            probes.waitForJob();
+            return true;
+        },
         () => type("calc 1+1"),
         () => ran("qalc 1+1"),
         () => type("calc 2+3"),
@@ -267,6 +279,7 @@ ShellRoot {
             () => {
                 verify((grid()?.count ?? 0) === 0, `«${text}» gives no result (${grid()?.count})`);
                 verify(!find(launcher, "launcherWallpaperList"), `«${text}» builds no wallpaper list`);
+                verify(grid()?.state === "off", `«${text}» says its provider is off (${grid()?.state})`);
                 return true;
             }
         ];

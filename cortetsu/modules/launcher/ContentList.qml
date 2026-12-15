@@ -29,7 +29,7 @@ Item {
     readonly property int listWidth: classic ? 520 : 760
 
     readonly property string provider: Providers.modeFor(search.text, CortetsuConfig.actionPrefix)
-    readonly property bool providerOff: provider !== "" && !Providers.on(CortetsuConfig.launcherProvidersOff, provider)
+    readonly property bool providerOff: Providers.blocked(search.text, CortetsuConfig.actionPrefix, CortetsuConfig.launcherProvidersOff)
     readonly property bool showWallpapers: provider === "wallpapers" && !providerOff
     readonly property bool listLoading: showWallpapers && wallpaperList.status === Loader.Loading
     function resetApps(): void {

@@ -82,8 +82,7 @@ GridView {
 
     function stateForText(text: string): string {
         const prefix = CortetsuConfig.actionPrefix;
-        const provider = Providers.modeFor(text, prefix);
-        if (provider && !Providers.on(CortetsuConfig.launcherProvidersOff, provider))
+        if (Providers.blocked(text, prefix, CortetsuConfig.launcherProvidersOff))
             return "off";
 
         if (text.startsWith(prefix)) {
@@ -104,7 +103,7 @@ GridView {
         case "off":
             return [];
         case "actions":
-            return Providers.on(CortetsuConfig.launcherProvidersOff, "actions") ? Actions.query(text) : [];
+            return Actions.query(text);
         case "palette":
             return Actions.palette(text.slice(CortetsuConfig.actionPrefix.length + "paleta ".length));
         case "calc":
@@ -215,13 +214,14 @@ GridView {
     // on ">files texto".
     Connections {
         target: root.search
-        function onTextChanged(): void { root.updateFiles(); }
+        function onTextChanged(): void { root.updateProbes(); }
     }
-    // Off, the file provider hears an empty query: no plocate run starts.
-    readonly property bool filesOn: Providers.on(CortetsuConfig.launcherProvidersOff, "files")
-    onFilesOnChanged: updateFiles()
-    function updateFiles(): void {
-        Files.update(filesOn ? search.text : "");
+    // A switched-off provider hears an empty query: its program never starts.
+    readonly property var providersOff: CortetsuConfig.launcherProvidersOff
+    onProvidersOffChanged: updateProbes()
+    function updateProbes(): void {
+        Files.update(Providers.on(providersOff, "files") ? search.text : "");
+        Calc.update(Providers.on(providersOff, "calc") ? search.text : "");
     }
 
     // The one secondary action of a result (Mayús+Intro): { label, run },
@@ -236,20 +236,13 @@ GridView {
         } });
         switch (state) {
         case "apps":
-            return { label: qsTr("Nueva ventana"), run: () => {
-                Apps.launchNewWindow(item);
-                root.screenState.launcher = false;
-            } };
+            return { label: Apps.newWindowAction(item).label, run: () => Apps.newWindowAction(item).run(root) };
         case "calc":
             return Calc.expression ? { label: qsTr("Abrir en qalc"), run: () => currentItem.openTerminal() } : null;
-        case "emoji":
-            return copy(qsTr("Copiar nombre"), item.name);
         case "scheme":
             return copy(qsTr("Copiar nombre"), `${item.name} ${item.flavour}`);
         case "variant":
             return copy(qsTr("Copiar identificador"), item.variant);
-        case "actions":
-            return copy(qsTr("Copiar nombre"), item.name);
         default:
             return item.secondary ? { label: item.secondary.label, run: () => item.secondary.run(root) }
                 : copy(qsTr("Copiar nombre"), item.name);
@@ -707,10 +700,7 @@ GridView {
             width: root.cellWidth
             height: root.cellHeight
 
-            readonly property string math:
-                root.search.text.slice(
-                    `${CortetsuConfig.actionPrefix}calc `.length
-                )
+            readonly property string math: Calc.expression
 
             function openTerminal(): void {
                 CortetsuProcessLauncher.launchPersistent([
@@ -734,9 +724,6 @@ GridView {
 
                 root.screenState.launcher = false;
             }
-
-            onMathChanged: Calc.update(math)
-            Component.onCompleted: Calc.update(math)
 
             CortetsuStateLayer {
                 anchors.fill: parent

@@ -53,3 +53,12 @@ function modeFor(text, prefix) {
     var match = /^(\w+) /.exec(text.slice(prefix.length));
     return match && modes.hasOwnProperty(match[1]) ? modes[match[1]] : "";
 }
+
+// Whether the provider that would answer `text` is switched off. After the
+// prefix, what is not a mode nor the palette is the list of actions.
+function blocked(text, prefix, off) {
+    var mode = modeFor(text, prefix);
+    if (mode)
+        return !on(off, mode);
+    return text.startsWith(prefix) && !text.startsWith(prefix + "paleta ") && !on(off, "actions");
+}

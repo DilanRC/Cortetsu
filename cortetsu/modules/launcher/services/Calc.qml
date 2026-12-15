@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../.."
 
 // Calculator of the launcher (">calc expresión"): one `qalc` run per settled
 // expression. Same contract as Files.qml: an answer for an expression the
@@ -14,8 +15,11 @@ QtObject {
     property string result: ""
     property bool failed: false
 
+    // Called by the launcher on every edit of the search text; outside the
+    // mode there is no expression.
     function update(text: string): void {
-        const next = text.trim();
+        const prefix = `${CortetsuConfig.actionPrefix}calc `;
+        const next = text.startsWith(prefix) ? text.slice(prefix.length).trim() : "";
         if (next === root.expression)
             return;
         root.expression = next;
