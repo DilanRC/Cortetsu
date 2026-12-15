@@ -16,6 +16,7 @@ is never touched. Checks:
     test-cortetsu-lock-variants-runtime.py   (set CORTETSU_RENDER_DIR for PNGs)
 """
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -28,6 +29,7 @@ import "modules"
 import "modules/lock" as Lock
 import "modules/settings/sections" as Sections
 import "components/LayoutAudit.js" as LayoutAudit
+import "services"
 import "theme"
 
 ShellRoot {
@@ -60,6 +62,17 @@ ShellRoot {
         item.grabToImage(r => { r.saveToFile(`${out}/lock-variant-${name}.png`); root.grabbing--; });
     }
     readonly property var widgets: ["lockBubbles", "lockMedia", "lockMissed", "lockStatusBar", "lockMark"]
+    // The sampling services Escena's usage cards hold while the lock is shown.
+    readonly property var probes: ({ Cpu: Cpu, Gpu: Gpu, Memory: Memory, Storage: Storage, NetworkUsage: NetworkUsage })
+    function probesHeld() { return Object.keys(probes).filter(name => probes[name].consumers > 0).map(name => `${name}=${probes[name].consumers}`); }
+    // The scene is incubated asynchronously and a ServiceUse counts on
+    // completion, after its siblings exist: wait (5 s at most) for the count.
+    function settled(ready, reason) {
+        if (ready()) { checks++; return true; }
+        if (root.waited < 100) return false;
+        verify(false, reason);
+        return true;
+    }
 
     QtObject {
         id: pam
@@ -112,6 +125,7 @@ ShellRoot {
 
     readonly property var steps: [
         () => !!find(card, "lockStatusBar"),
+        () => settled(() => probesHeld().length === 5, `Escena samples the machine (${probesHeld()})`),
         () => { verify(widgets.every(id => !!find(card, id)), "Escena builds its scene");
                 root.fullClock = find(card, "lockClock").font.pixelSize;
                 verify(!shown(card, "lockUser"), "Escena names the user top left, not under the clock");
@@ -119,27 +133,39 @@ ShellRoot {
         () => grabbing === 0,
         () => { card.classic = true; return true; },
         () => !find(card, "lockStatusBar") && !!find(card, "lockSessionControls"),
+        () => settled(() => probesHeld().length === 0, `Clásico holds no CPU, GPU, memory, disk or network probe (${probesHeld()})`),
         () => {
             for (const id of widgets) verify(!find(card, id), `Clásico does not build ${id}`);
             verify(find(card, "lockSkyLoader").item === null, "nor the sky");
             verify(find(card, "lockClock").font.pixelSize >= root.fullClock * 1.8, "its clock is much larger");
             verify(shown(card, "lockUser") && find(card, "lockUser").text === "dilan", "it says who is locked");
             verify(!shown(card, "lockBrand"), "without the brand row");
+            verify(find(card, "lockBattery").visible === CortetsuPower.hasBattery, "the battery shows when there is one");
             pam.buffer = "abc"; return true;
         },
         () => { verify(shown(card, "lockTypedDots"), "typed characters show as dots");
                 grab(window.contentItem, "classic"); return true; },
         () => grabbing === 0,
+        // Pam.PamState: 0 ready, 1 Error (unavailable), 2 MaxTries, 3 Failed.
         () => { pam.buffer = ""; pam.state = 3; pam.flashMsg(); return true; },
         () => { verify(shown(card, "lockMessage") && find(card, "lockMessage").opacity === 1, "a rejection is said");
+                verify(find(card, "lockMessage").text.includes("incorrecta"), "as a wrong password");
                 verify(Qt.colorEqual(card.passwordField.border.color, CortetsuDesign.colorVermillion), "and the edge turns vermillion");
-                pam.state = 0; card.accepted = true; return true; },
+                pam.state = 2; return true; },
+        () => { verify(find(card, "lockMessage").text.includes("Demasiados intentos"), "too many attempts is its own message");
+                verify(card.rejected && !shown(card, "lockReady"), "and is a rejection, not a ready field");
+                pam.state = 1; return true; },
+        () => { verify(find(card, "lockMessage").text.includes("no está disponible"), "PAM unavailable is said");
+                pam.state = 0; card.capsLock = true; return true; },
+        () => { verify(shown(card, "lockCapsLock"), "Caps Lock shows in the field");
+                verify(find(card, "lockMessage").opacity === 0, "a ready field says nothing wrong");
+                card.capsLock = false; card.accepted = true; return true; },
         () => { verify(Qt.colorEqual(card.passwordField.border.color, CortetsuDesign.colorSuccess), "acceptance shows in the field");
                 card.accepted = false; return true; }
     ].concat(root.sizeSteps()).concat([
         () => { card.classic = false; window.width = 1280; window.height = 800; return true; },
         () => !!find(card, "lockStatusBar") && !!find(card, "lockMark"),
-        () => { verify(true, "back to Escena rebuilds the scene"); window.visible = false; settings.visible = true; return true; },
+        () => { window.visible = false; settings.visible = true; return true; },
         () => settings.active && find(picker, "lockVariant-classic")?.width > 0,
         () => {
             const findings = LayoutAudit.auditItem(picker);
@@ -178,9 +204,22 @@ def static_contract() -> None:
     surface = (lock / "LockSurface.qml").read_text(encoding="utf-8")
     assert 'classic: CortetsuConfig.variantFor("lock") === "classic"' in surface, "the surface follows the choice"
     # Authentication, the session lock and the release do not know about variants.
-    for name in ("Pam.qml", "Lock.qml"):
+    for name in ("Pam.qml", "Lock.qml", "LockSessionControls.qml"):
         source = (lock / name).read_text(encoding="utf-8")
         assert "variantFor" not in source and "classic" not in source, name
+    # The surface reads the choice once, only to pass it to the card.
+    assert surface.count("variantFor") == 1, "LockSurface reads the variant only for LockCard"
+    # The card only draws: it can neither release the lock nor answer PAM.
+    card = (lock / "LockCard.qml").read_text(encoding="utf-8")
+    # Code only: a comment or a «Desbloqueando…» string is not a call.
+    card = re.sub(r"/\*.*?\*/|//[^\n]*", "", card, flags=re.S)
+    card = re.sub(r'"(?:[^"\\\n]|\\.)*"', '""', card)
+    # What it reads of PAM, and nothing else.
+    used = set(re.findall(r"\bpam\s*\.\s*(\w+)", card))
+    assert used <= {"state", "buffer", "checking"}, f"LockCard reads only PAM's state: {sorted(used)}"
+    for pattern in (r"releaseAfterSuccess", r"successPending", r"\blocked\s*=(?!=)", r"\bunlock",
+                    r"\bpam\s*\.\s*(accept|handleKey|abort|start|reset)\b", r"authenticationSucceeded"):
+        assert not re.search(pattern, card), f"LockCard must not reach the release or PAM: {pattern}"
 
 
 def main():
