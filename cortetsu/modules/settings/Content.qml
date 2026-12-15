@@ -112,11 +112,10 @@ FocusScope {
             return;
         // The target, or a row inside a folded group: every folded group
         // on the way up opens, or the row would be found but not shown.
+        let opened = false;
         for (let item = target; item && item !== pageLoader.item; item = item.parent)
-            if (item.collapsible === true)
-                item.expanded = true;
-        scroller.contentY = Math.max(0, Math.min(scroller.contentHeight - scroller.height,
-            target.mapToItem(scroller.contentItem, 0, 0).y - scroller.height / 3));
+            if (item.collapsible === true && !item.expanded)
+                opened = item.expanded = true;
         // A group or a grid is not a stop itself: its first control is. A
         // disabled control takes no focus; its group's first live control
         // does instead (usually the switch that enables it), so the keyboard
@@ -132,11 +131,33 @@ FocusScope {
             if (first && root.within(first, group))
                 first.forceActiveFocus(Qt.OtherFocusReason);
         }
+        // A group that has just opened is laid out on the next frames: the
+        // place to scroll to and to mark is known only then.
+        settle.target = target;
+        if (opened)
+            settle.restart();
+        else
+            root.mark(target);
+    }
+
+    function mark(target): void {
+        if (!target)
+            return;
+        scroller.contentY = Math.max(0, Math.min(scroller.contentHeight - scroller.height,
+            target.mapToItem(scroller.contentItem, 0, 0).y - scroller.height / 3));
         highlight.show(target);
     }
 
+    Timer {
+        id: settle
+        property Item target: null
+        interval: 80
+        onTriggered: root.mark(target)
+    }
+
     onFocusItemChanged: {
-        if (root.within(root.focusItem, pageLoader.item) || root.focusItem?.objectName === "entry")
+        const item = root.focusItem;
+        if (item && (root.within(item, main) || (root.within(item, nexus) && !item.objectName.startsWith("nexus-"))))
             nexus.rowFocused = false;
         root.revealFocus();
     }

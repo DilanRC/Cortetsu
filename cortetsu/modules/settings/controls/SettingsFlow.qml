@@ -15,6 +15,11 @@ Item {
     readonly property bool split: width >= 1000
     property bool complete: false
     readonly property var watched: []
+    // How many groups the left column holds, and for which groups and width
+    // that was decided. A group that grows (one unfolded) keeps its column.
+    property int first: 0
+    property var placed: []
+    property real placedWidth: -1
 
     Layout.fillWidth: true
 
@@ -43,8 +48,10 @@ Item {
             item.width = column;
             item.height = Qt.binding(() => item.implicitHeight);
         }
-        let first = items.length;
-        if (two) {
+        const same = root.placedWidth === root.width && items.length === root.placed.length
+            && items.every((item, index) => item === root.placed[index]);
+        let first = same ? root.first : items.length;
+        if (two && !same) {
             const total = items.reduce((sum, item) => sum + item.implicitHeight + root.spacing, 0);
             let left = 0, best = Infinity;
             for (let i = 0; i < items.length - 1; ++i) {
@@ -56,6 +63,9 @@ Item {
                 }
             }
         }
+        root.first = first;
+        root.placed = items;
+        root.placedWidth = root.width;
         let y = 0, tallest = 0;
         items.forEach((item, index) => {
             if (index === first)

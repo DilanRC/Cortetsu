@@ -593,6 +593,11 @@ ShellRoot {
         }],
         [() => content.pageId === "notifications" && !!content.page && waitedMs >= 200, () => {
             verify(Math.abs(get("pageScroller").contentY - 60) <= 1, `going back lands where the page was left (${get("pageScroller").contentY})`);
+            get("nexus").focusSelected();
+            get("nexusCollapse").forceActiveFocus();
+            select("themes");
+            verify(focusName() === "nexusCollapse", `a selection made elsewhere leaves the focus alone once it has left the rows (${focusName()})`);
+            SettingsController.back();
             verify(get("breadcrumbCategory").text === "Escritorio" && !get("breadcrumbCategory").activeFocusOnTab, "the path names the category without being a stop");
             verify(get("nexus-interface").expanded && get("nexus-page-launcher").visible && !get("nexus-page-themes").visible, "the sidebar lists the pages of the open category, and only those");
             get("nexus-page-launcher").activated();
@@ -2719,9 +2724,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # navigation 60 -> 61: «Estilo de los avisos» in Notificaciones (QML Next).
     # navigation 61 -> 63: the sidebar lists the open category's pages; Down
     # walks to the next page, and the collapsed rail keeps the page marked.
+    # navigation 63 -> 64: the sidebar does not take back a focus that left it.
     # pages 229 -> 257: no category landing pages, and every destination also
     # passes LayoutAudit and shows its page names whole in the sidebar.
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 63, 74, 3, 257), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 64, 74, 3, 257), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")
