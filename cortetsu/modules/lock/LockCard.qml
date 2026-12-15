@@ -539,7 +539,7 @@ Item {
                                             CortetsuIcon { anchors.centerIn: parent; text: parent.parent.modelData[0]; iconSize: 13; color: CortetsuDesign.colorIndicator }
                                         }
                                         CortetsuText {
-                                            x: CortetsuDesign.spacingSection; anchors.verticalCenter: parent.verticalCenter
+                                            x: CortetsuDesign.spacingUnit * 8; anchors.verticalCenter: parent.verticalCenter
                                             text: netCard.speed(parent.modelData[1])
                                             textSize: CortetsuTypography.labelSmallPx
                                             font.features: ({ "tnum": 1 })

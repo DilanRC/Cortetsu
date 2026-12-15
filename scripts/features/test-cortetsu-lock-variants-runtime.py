@@ -14,7 +14,8 @@ is never touched. Checks:
   Pam.qml and Lock.qml never read it;
 - LayoutAudit has no finding in either variant, at six resolutions, with the
   longest state (lockout and Caps Lock), on two monitors of different sizes at
-  once, with notices and the music card filled, and again at scale 1.5;
+  once, and again at scale 1.5; LockMissed (with notices) and LockMusicCard
+  (without a player) are audited on their own, outside the card;
 - modules/lock holds no geometry literal (qml-geometry-debt.py).
 
     test-cortetsu-lock-variants-runtime.py   (set CORTETSU_RENDER_DIR for PNGs)
