@@ -8,11 +8,13 @@ Checks, in Quickshell with the real fonts and CortetsuConfig:
   (components/LayoutAudit.js);
 - the floating slab draws a level bottom to top and a state as one word;
 - the minimal pill fills with a level, not with a state, and stays inside;
-- the Settings picker saves the choice, the reset mark and the keyboard
-  undo it, and its previews are the real variants;
+- the Settings picker marks the default (OSD 2.0: the floating slab, not the
+  capsule at the top centre), saves the choice, the reset mark and the
+  keyboard undo it, and its previews are the real variants;
 - preferences.json: the choice is written as `variants: {schema: 1, choices}`,
   the flat map of schema 0 is migrated, an unknown variant falls back to the
-  capsule, and a newer schema is kept as it was until a variant is chosen.
+  floating slab, a stored choice equal to the default is kept as it was, and a
+  newer schema is kept as it was until a variant is chosen.
 
     test-cortetsu-osd-variants-runtime.py   (set CORTETSU_RENDER_DIR for PNGs)
 """
@@ -141,8 +143,8 @@ ShellRoot {
                 id: hosted
                 property bool floating: false
                 active: true
-                // Built as the capsule first, as at start-up before the
-                // preferences load, then swapped.
+                // Built as the capsule first, then swapped, as when the
+                // variant changes.
                 sourceComponent: floating ? hostedFloating : hostedCapsule
                 // By position, as Panels.qml does: anchors that change with
                 // the variant gave the slab the whole height (760 px).
@@ -168,7 +170,7 @@ ShellRoot {
     readonly property var renderSteps: [
         () => CortetsuConfig.loaded && window.visible && slab.height > 0 && picker.height > 0,
         () => {
-            verify(CortetsuConfig.variantFor("miniOsd") === "capsule", "the capsule is the default");
+            verify(CortetsuConfig.variantFor("miniOsd") === "floating", "the floating slab is the default (OSD 2.0)");
             grab(window.contentItem, "default");
             return true;
         },
@@ -194,31 +196,35 @@ ShellRoot {
             audit(picker, "the settings picker");
             const capsuleTile = find(picker, "osdVariant-capsule");
             const floatingTile = find(picker, "osdVariant-floating");
-            verify(capsuleTile.Accessible.checked && !floatingTile.Accessible.checked, "the picker shows the capsule chosen");
-            verify(capsuleTile.Accessible.role === Accessible.RadioButton, "each option is a radio button");
-            capsuleTile.forceActiveFocus();
+            verify(floatingTile.Accessible.checked && !capsuleTile.Accessible.checked, "the picker shows the floating slab chosen");
+            verify(floatingTile.subtitle.startsWith("Predeterminado") && !capsuleTile.subtitle.startsWith("Predeterminado")
+                && !find(picker, "osdVariant-minimal").subtitle.startsWith("Predeterminado"), "the picker marks the floating slab as the default");
+            verify(floatingTile.x < capsuleTile.x, "the default comes first");
+            verify(floatingTile.Accessible.role === Accessible.RadioButton, "each option is a radio button");
+            floatingTile.forceActiveFocus();
             events.keyClick(Qt.Key_Right, Qt.NoModifier, -1);
-            verify(floatingTile.activeFocus, "the right arrow moves to the next option");
+            verify(capsuleTile.activeFocus, "the right arrow moves to the next option");
             return true;
         },
-        () => CortetsuConfig.variantFor("miniOsd") === "floating",
+        () => CortetsuConfig.variantFor("miniOsd") === "capsule",
         () => {
             // A radio group: the arrow chose it, and Tab now stops on it alone.
-            verify(find(picker, "osdVariant-floating").activeFocusOnTab
-                && !find(picker, "osdVariant-capsule").activeFocusOnTab, "the Tab stop follows the choice");
+            verify(find(picker, "osdVariant-capsule").activeFocusOnTab
+                && !find(picker, "osdVariant-floating").activeFocusOnTab, "the Tab stop follows the choice");
             events.keyClick(Qt.Key_Space, Qt.NoModifier, -1);
-            verify(CortetsuConfig.variantFor("miniOsd") === "floating", "Space on the chosen tile keeps it");
-            // The reset mark goes back to the capsule; choosing again saves it.
-            CortetsuConfig.setVariant("miniOsd", "capsule");
-            verify(find(picker, "osdVariant-capsule").Accessible.checked, "back to the capsule");
-            events.mouseClick(find(picker, "osdVariant-floating"), 20, 20, Qt.LeftButton, Qt.NoModifier, -1);
+            verify(CortetsuConfig.variantFor("miniOsd") === "capsule", "Space on the chosen tile keeps it");
+            // The reset mark goes back to the default; choosing again saves it.
+            CortetsuConfig.setVariant("miniOsd", "floating");
+            verify(find(picker, "osdVariant-floating").Accessible.checked, "back to the floating slab");
+            verify(CortetsuConfig.variants.miniOsd === undefined, "the default is not stored when chosen here");
+            events.mouseClick(find(picker, "osdVariant-capsule"), 20, 20, Qt.LeftButton, Qt.NoModifier, -1);
             return true;
         },
-        () => CortetsuConfig.variantFor("miniOsd") === "floating",
+        () => CortetsuConfig.variantFor("miniOsd") === "capsule",
         () => {
-            const floatingTile = find(picker, "osdVariant-floating");
-            verify(floatingTile.Accessible.checked, "the choice shows at once");
-            grab(window.contentItem, "floating-chosen");
+            const capsuleTile = find(picker, "osdVariant-capsule");
+            verify(capsuleTile.Accessible.checked, "the choice shows at once");
+            grab(window.contentItem, "capsule-chosen");
             return CortetsuConfig.saveState === "saved";
         },
         () => {
@@ -249,9 +255,9 @@ ShellRoot {
     readonly property var chooseAfterForeignSteps: [
         () => CortetsuConfig.loaded,
         () => {
-            verify(CortetsuConfig.variantFor("miniOsd") === "capsule", "a newer schema falls back to the capsule");
+            verify(CortetsuConfig.variantFor("miniOsd") === "floating", "a newer schema falls back to the floating slab");
             verify(!CortetsuConfig.setVariant("miniOsd", "sideways"), "an unknown variant is refused");
-            verify(CortetsuConfig.setVariant("miniOsd", "floating"), "a known variant is chosen");
+            verify(CortetsuConfig.setVariant("miniOsd", "minimal"), "a known variant is chosen");
             return true;
         },
         () => CortetsuConfig.saveState === "saved"
@@ -300,7 +306,7 @@ def main():
         (folder / "variants.qml").write_text(SHELL, encoding="utf-8")
 
         _, saved = scenario(folder, "render", {"schema": 1})
-        assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "floating"}}, saved.get("variants")
+        assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "capsule"}}, saved.get("variants")
 
         scale = {"secondary": 1.4, "body": 1.4, "title": 1.4, "display": 1.4}
         scenario(folder, "scaled", {"schema": 1, "textScale": scale, "variants": {"schema": 1, "choices": {"miniOsd": "floating"}}})
@@ -309,20 +315,29 @@ def main():
         _, saved = scenario(folder, "migrate:flat", {"schema": 1, "variants": {"miniOsd": "floating"}}, "floating")
         assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "floating"}}, saved.get("variants")
 
-        # A variant that no longer exists: the capsule, and nothing stale is written back.
-        _, saved = scenario(folder, "migrate:gone", {"schema": 1, "variants": {"schema": 1, "choices": {"miniOsd": "sideways"}}}, "capsule")
+        # A stored choice that is now the default stays written (OSD 2.0 moved the
+        # default to it): an older build, or a later default, still finds it.
+        _, saved = scenario(folder, "migrate:explicit", {"schema": 1, "variants": {"schema": 1, "choices": {"miniOsd": "floating"}}}, "floating")
+        assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "floating"}}, saved.get("variants")
+        # The capsule someone chose stays the capsule.
+        _, saved = scenario(folder, "migrate:capsule", {"schema": 1, "variants": {"schema": 1, "choices": {"miniOsd": "capsule"}}}, "capsule")
+        assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "capsule"}}, saved.get("variants")
+
+        # A variant that no longer exists: the default, and nothing stale is written back.
+        _, saved = scenario(folder, "migrate:gone", {"schema": 1, "variants": {"schema": 1, "choices": {"miniOsd": "sideways"}}}, "floating")
         assert saved["variants"] == {"schema": 1, "choices": {}}, saved.get("variants")
 
-        # A newer schema: the capsule here, the stored value kept for the newer build.
+        # A newer schema: the default here, the stored value kept for the newer build.
         newer = {"schema": 2, "choices": {"miniOsd": "orbit"}, "perScreen": {"DP-1": "orbit"}}
-        _, saved = scenario(folder, "migrate:newer", {"schema": 1, "variants": newer}, "capsule")
+        _, saved = scenario(folder, "migrate:newer", {"schema": 1, "variants": newer}, "floating")
         assert saved["variants"] == newer and saved["osdTimeoutMs"] == 2100, saved.get("variants")
 
         # Choosing here replaces it with what this build knows.
         _, saved = scenario(folder, "choose-after-foreign", {"schema": 1, "variants": newer})
-        assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "floating"}}, saved.get("variants")
-    print("PASS: the three mini OSD variants hold every reading at its size, also at 1.4× text, with no layout finding; the picker saves, "
-          "shows and undoes the choice; preferences migrate schema 0, drop a gone variant and keep a newer schema")
+        assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "minimal"}}, saved.get("variants")
+    print("PASS: the three mini OSD variants hold every reading at its size, also at 1.4× text, with no layout finding; the picker marks "
+          "the floating slab as the default, saves, shows and undoes the choice; preferences migrate schema 0, keep an explicit "
+          "choice equal to the default, drop a gone variant and keep a newer schema")
 
 
 if __name__ == "__main__":

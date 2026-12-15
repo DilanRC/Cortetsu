@@ -99,19 +99,25 @@ function anyOpen(state, flags) {
 //
 // preferences.json keeps the choices as
 //     variants: { schema: VARIANT_SCHEMA, choices: { <component>: <variant> } }
-// with only the choices that differ from the fallback. sanitiseVariants reads
-// any stored form: the current one, the flat map of schema 0, or a newer
-// schema it does not know, which falls back to every default and is handed
-// back untouched (`foreign`) so a downgrade does not erase it.
+// Choosing the fallback in Settings removes the entry, so the component
+// follows the default; a stored entry that names a known variant is kept as
+// it is, even when it equals the fallback, so changing a fallback never
+// rewrites an explicit choice (and an older build still reads it).
+// sanitiseVariants reads any stored form: the current one, the flat map of
+// schema 0, or a newer schema it does not know, which falls back to every
+// default and is handed back untouched (`foreign`) so a downgrade does not erase it.
 const VARIANT_SCHEMA = 1;
 
 const components = Object.freeze([
     // The transient volume, brightness, microphone, profile and media
-    // reading (osd/MiniReading.qml).
+    // reading (osd/MiniReading.qml; placed by osd/MiniPlacement.js).
     //   capsule   wide pill at the top or bottom centre (osd.position)
     //   floating  narrow upright slab at the right edge, centred
-    //   minimal   small pill, icon and amount, filled by the level
-    { name: "miniOsd", fallback: "capsule", variants: Object.freeze(["capsule", "floating", "minimal"]) },
+    //   minimal   small pill, icon and amount, filled by the level; at the
+    //             centre of an edge or in a corner (osd.position)
+    // OSD 2.0 (2026-12-14, Dilan's choice): the floating slab is the default,
+    // so the reading no longer sits at the top centre.
+    { name: "miniOsd", fallback: "floating", variants: Object.freeze(["capsule", "floating", "minimal"]) },
     // Alt+Tab (SwitcherController.qml).
     //   strip  «Tejido»: a card per window with a capture of it
     //   icons  «Clásico»: app icons in rows and the selected title, no capture
@@ -176,7 +182,7 @@ function cleanChoices(raw) {
         return out;
     for (const { name } of components) {
         const value = raw[name];
-        if (isVariant(name, value) && value !== fallbackOf(name))
+        if (isVariant(name, value))
             out[name] = value;
     }
     return out;

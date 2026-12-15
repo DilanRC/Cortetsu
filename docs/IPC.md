@@ -216,6 +216,8 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 - `cortetsu/modules/MiniOsdController.qml`
   - `preview(kind: string): string`
   - `isShown(): bool`
+  - `placement(): string`
+  - `setPosition(position: string): string`
 
 ## `mpris`
 
