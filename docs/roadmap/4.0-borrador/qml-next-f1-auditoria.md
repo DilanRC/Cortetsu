@@ -185,3 +185,130 @@ Sin medir en esta fase: la latencia de apertura y la fluidez a 144 Hz. Abrir sup
 Con esta quedan hechas las cuatro variantes de la fase 3 que faltaban: Barra, Hub, Launcher y Bloqueo.
 
 **Verificación de Bloqueo «Clásico» (2026-12-14).** Al verificarla apareció una fuga anterior a la variante: un `ServiceUse` creado dentro de un `Loader` asíncrono cuenta si `active` cambia antes de completarse, y si la incubación se corta (desbloquear, o cambiar a Clásico, a los pocos ms de bloquear) Qt lo destruye sin `Component.onDestruction`, así que las sondas de CPU, GPU, memoria, disco y red seguían tras desbloquear (3 de 200 ensayos). `ServiceUse` ya no cuenta hasta completarse (`tst_ServiceUse.qml`, que falla con el código anterior). La prueba de variantes del bloqueo cubre además las sondas, Bloq Mayús y los estados de PAM en Clásico.
+
+## Fase 4: Next Generation UI
+
+Reconciliación del 2026-12-14 sobre `main` en `db8c1a3c`, solo diagnóstico. Fuentes: el plan de Drive (fase 4), [Hub 2.0](../hub-2.0/ESPECIFICACION.md), [Settings 2.0](../settings-2.0/MATRIZ_COMPARATIVA.md), [Orbital 2.0](../orbital-2.0/ESTADO.md), las [referencias 3.0](../cortetsu-3.0/REFERENCIAS_END4_CAELESTIA_NEBULA.md), [qml-surface-inventory.md](../../architecture/qml-surface-inventory.md) y la matriz Noctalia r1 (`estado-fases.py --check` en verde). El índice de Codebase Memory es del 2026-12-04 y no ve las variantes de la fase 3, así que todas las citas salen de leer la fuente directamente.
+
+**Lectura de la escala.** El estado mide la superficie que existe hoy; «Cubierto» y «Falta» miden el objetivo de la fase 4. Una superficie puede estar VERIFIED y aun así quedarle parte del objetivo. No se repiten los inventarios cerrados de F0, de la fase 1 ni de la tabla de superficies.
+
+**Reconciliación de nombres.** «Bar Next» y «Hub 2.0» son la misma superficie: la barra de Cortetsu es el Hub (fase 3, quinta variante), y «Hub 2.0» ya es una generación cerrada (`DONE`, 2026-12-04). Las dos filas se trabajan juntas como **Hub Next**. «Settings 2.0» también está cerrado; lo que queda del objetivo pasa a **Settings Next**. El resto de nombres no choca con nada.
+
+**Deuda de geometría hoy** (`qml-geometry-debt.py`): 400 literales en 129 archivos, el 29 % frente al 43 % de la fase 1. Por módulo: settings 64, lock 33, bar 20, launcher 18, osd 17, notifications 3, desktop 2. `qml-design-lint.py --strict` da 0 hallazgos en 446 archivos.
+
+### Barra/islas y Hub → Hub Next
+
+| | |
+|---|---|
+| Estado | **VERIFIED**. BottomHub VERIFIED en el inventario de superficies; Hub 2.0 `DONE`; variantes Compacta y Clásica (banda) verificadas el 2026-12-14. |
+| Cubierto | Píldoras de radio completo (`74c9ec45`). Geometría por densidad en `modules/HubMetrics.js`. Ocho anclajes, punto libre y modo de edición (movible). Orden, separación y posición por pantalla (`ScreenPrefs.js:16-30`). Segmentos opcionales (`BottomHubSection.qml:131-153`). Forma islas o banda (`SurfaceRegistry.js:133`). |
+| Falta | **Redimensionable:** solo hay dos densidades fijas (46 y 60 px). **Distribución adaptable:** la densidad y la forma son globales (`SurfaceRegistry`), no por pantalla, así que el portátil y el monitor externo no pueden tener densidades distintas. **Modular:** los segmentos se encienden y apagan, pero no se reordenan dentro de un grupo ni se añaden módulos. |
+| Deuda | `BottomHub.qml` tiene 1230 líneas: controlador, IPC, máscara de entrada y anfitrión de los toasts (`BottomHub.qml:18`, `:992-1013`). El invariante del hueco entre píldoras (2 + 2 × 3) sigue sin nombre (pendiente de la fase 2). 20 literales de geometría en `modules/bar`. |
+| Trabajo | (1) Densidad y forma por pantalla: rutas `hub.density` y `hub.shape` en `ScreenPrefs.SCOPED` y en `SCREEN_PATHS` (`desktop-runtime-rs/src/theme_profile.rs:38`), leídas por `CortetsuConfig.forScreen` y con la elección global como reserva. (2) El invariante del hueco con nombre en `HubMetrics.js`. (3) Toasts e IPC fuera de `BottomHub.qml`, sin cambiar el comportamiento. |
+| Pruebas y criterio | Hecho cuando `test-cortetsu-hub-islands-runtime.py`, `test-cortetsu-hub-shape-runtime.py`, `test-hub-anchors.py`, `test-hub-autohide-edge.py` y `test-cortetsu-screen-prefs.py` pasan con dos salidas anidadas con densidades distintas, y `realm qa` no da ningún hallazgo de `LayoutAudit`. El reparto de (3) no cambia ninguna captura ni el contrato IPC. |
+| Riesgo | **HIGH**: es la superficie P0. La máscara de entrada y `exclusiveZone` afectan a cada monitor, y una regresión deja la sesión sin barra. |
+| Archivos compartidos | `BottomHub.qml` (toasts, con Notificaciones), `CortetsuConfig.qml`, `ScreenPrefs.js` y `theme_profile.rs` (con Settings Next), `HubMetrics.reserve` (lo leen `drawers/Panels.qml` y los widgets de escritorio), `SurfaceRegistry.js`. |
+
+### Ajustes → Settings Next
+
+| | |
+|---|---|
+| Estado | **VERIFIED**. Settings 2.0 `DONE` con QA física en los tres temas. |
+| Cubierto | Temas Ink, Washi y Kurogane, con su material y su geometría. Doce rutas por pantalla. Integraciones (`IntegrationsSection.qml`, `UpdatesIntegrations.qml`). Selector de variantes común (`controls/VariantPicker.qml`). Búsqueda, restablecimiento por control y perfiles. |
+| Falta | **Material 3 Expressive:** las formas expresivas animadas en reposo de end-4 y Nebula se descartaron en 3.0 por ENERGY 1, MOTION 1 y ADR-008 (`REFERENCIAS_END4_CAELESTIA_NEBULA.md:68`). Lo que queda compatible es la expresividad en la interacción: la forma de los controles al pulsarlos, los estados y las transiciones entre páginas, nunca en reposo. **Perfil por monitor:** las variantes del registro no admiten excepción por pantalla (ver Hub Next). |
+| Deuda | El módulo con más literales de geometría (64). `test-cortetsu-settings-runtime.py` agota sus 120 s también en `84f950c3`, sin diagnosticar y fuera del gate (nota de la sesión del Hub del 2026-12-14). `MATRIZ_COMPARATIVA.md` dice que Cortetsu no ajusta los widgets a una rejilla, y ya lo hace (`desktop/Editor.qml:78`, `:220`). |
+| Trabajo | (1) Diagnosticar el agotamiento de `test-cortetsu-settings-runtime.py` y devolverla al gate. (2) Expresividad solo en la interacción, con los tokens de movimiento y respetando `reducedMotion`, en `components/` (botones, interruptores, pestañas). (3) Un tramo de geometría en `modules/settings`. (4) La interfaz de las excepciones por pantalla que añada Hub Next, en `ScreensSection.qml`. (5) Corregir la fila de widgets de la matriz comparativa. |
+| Pruebas y criterio | `test-cortetsu-settings-runtime.py` termina en menos de 60 s tres veces seguidas y vuelve a una lista de CI. El reposo no cambia (`idle-baseline.py` dentro de los umbrales de F0 y ningún temporizador nuevo en reposo). El contraste lo valida el gate actual. |
+| Riesgo | **NORMAL**. Lo de `components/` cambia el aspecto de todas las superficies. |
+| Archivos compartidos | `components/` (todas), `settings/sections/*VariantPicker.qml` y `*Section.qml` (cada superficie toca la suya), `ScreensSection.qml`, `CortetsuConfig.qml`. |
+
+### Notificaciones → Notifications 2.0
+
+| | |
+|---|---|
+| Estado | **VERIFIED**. La variante Compactos está verificada; el cierre por la app y las acciones no residentes están `DONE`. |
+| Cubierto | Agrupación por app de los avisos vivos en el centro, plegable y con recuento (`sidebar/Content.qml:57-98`). Historial persistido (`services/Notifs.qml`, `cortetsu-notifications`). Filtros, búsqueda, acciones, no molestar y modo privado. Densidad compacta. |
+| Falta | El historial guardado no se agrupa: la lista es plana bajo los vivos (`sidebar/Content.qml:14-17`, `:39`). Los avisos emergentes tampoco se agrupan, así que una app que manda cinco avisos ocupa las cinco plazas de la pila. |
+| Deuda | `docs/NOTIFICATIONS.md` describe un parche de Caelestia que ya no existe: «What this covers», «What is explicitly out of scope» y «Status». |
+| Trabajo | (1) Agrupar los avisos emergentes de una misma app en una tarjeta con recuento, que se abra para ver el resto, en `notifications/Wrapper.qml` y `CortetsuNotificationModel.js`. Un aviso crítico nunca se agrupa. (2) Historial agrupado por app y por día en `sidebar/Content.qml`. (3) Reescribir esas secciones de `NOTIFICATIONS.md`. |
+| Pruebas y criterio | Prueba QML nueva de la regla de agrupación (orden de llegada, crítico aparte, caducidad por aviso), más `test-cortetsu-notice-cards-runtime.py`, `test-notification-history-runtime.py`, `test-notification-input-region-runtime.py` y `test-cortetsu-notification-variants-runtime.py`. Hecho cuando cinco avisos de una app ocupan una plaza en las dos densidades y la máscara de entrada sigue la pila real. |
+| Riesgo | **NORMAL**. La máscara de entrada y la caducidad compartida con el modelo ya dieron regresiones antes. |
+| Archivos compartidos | `drawers/Panels.qml` (anfitrión de los avisos, `:185-195`, y del OSD), `NotificationsSection.qml`. |
+
+### OSD → OSD 2.0
+
+| | |
+|---|---|
+| Estado | **VERIFIED**. Tres variantes (`SurfaceRegistry.js:114`); la latencia es de un vsync. |
+| Cubierto | Mini OSD flotante (losa vertical en el borde derecho) y compacto («Mínima»). Volumen, brillo, micrófono, perfil y multimedia con portada (`osd/MiniReading.qml`). Borde por pantalla (`osd.position`). |
+| Falta | **«No arriba al centro»:** la reserva sigue siendo la cápsula y su posición por defecto es arriba (`CortetsuConfig.qml:321`); la Mínima va donde la cápsula. El inventario de superficies deja pendiente comprobar la rueda de brillo, que depende del dispositivo. |
+| Deuda | 17 literales de geometría en `modules/osd`. |
+| Trabajo | (1) **Decisión de Dilan:** la reserva pasa a ser la losa flotante, o la cápsula pasa a estar abajo por defecto. La reserva no se guarda en `preferences.json`, así que cambiarla cambia el aspecto a quien nunca eligió, y una generación anterior vuelve a mostrar la cápsula. (2) Esquinas como posición de la Mínima (`osd.position` con valores nuevos, que valida `ScreenPrefs.js:70`), colocada desde `drawers/Panels.qml:109`. (3) El tramo de geometría. |
+| Pruebas y criterio | `test-cortetsu-osd-variants-runtime.py`, `test-cortetsu-first-frame-contract.py`, `test-cortetsu-osd-focus.sh`, `test-osd-host.py` y `tst_MiniMinimal.qml`. Hecho cuando el OSD por defecto no aparece arriba en el centro, ninguna posición tapa las tarjetas de avisos (la losa ya se aparta, `Panels.qml:58-62`) y `realm qa` recorre las posiciones nuevas. |
+| Riesgo | **NORMAL**. |
+| Archivos compartidos | `drawers/Panels.qml` (con Notificaciones), `SurfaceRegistry.js`, `ScreenPrefs.js` y `theme_profile.rs` si cambian los valores de `osd.position`, `CortetsuPopupSurface` (lo usan las tres variantes). |
+
+### Launcher → Launcher 2.0
+
+| | |
+|---|---|
+| Estado | **VERIFIED**. Dos variantes; «Clásico» verificado el 2026-12-14. |
+| Cubierto | Búsqueda aproximada por proveedor (`LauncherSection.qml:75-115`). Prefijo de acciones, calculadora, archivos sobre `plocate` (`ContentList.qml:137`), emojis, esquemas y fondos. Menú de aplicación (`LauncherAppDialog.qml`). Estados de ayuda, carga y error (TR-01) y descarte de respuestas obsoletas (TR-03), integrados en el lote 1. |
+| Falta | **Proveedores opcionales:** cada proveedor solo tiene el interruptor de búsqueda aproximada; ninguno se puede apagar ni reordenar. **Acciones rápidas:** sobre un resultado solo existe el menú de aplicación, sin acción secundaria con el teclado (abrir carpeta, copiar ruta, nueva ventana). TR-04 sigue sin integrar. La biblioteca de juegos (GL-01 a GL-03) es candidata con owner `hardware-runtime-rs`. |
+| Deuda | 18 literales de geometría. La matriz cita `modules/launcher` en 77 filas: 36 son candidatas con owner y 13 exigen autorizar una API externa (`apis-externas.md`). |
+| Trabajo | (1) Registro de proveedores con activado y orden persistidos, sin duplicar los servicios de `launcher/services/`. (2) Una acción secundaria por tipo de resultado, con Mayús+Intro o el menú, en `AppList.qml` y `ContentList.qml`. (3) TR-04. La biblioteca de juegos se deja como incremento aparte. |
+| Pruebas y criterio | `test-cortetsu-launcher-variants-runtime.py`, `test-cortetsu-launcher-apps-runtime.py`, `test-cortetsu-launcher-mode-actions-runtime.py`, `test-launcher-focus-runtime-contract.py` y una prueba de proveedor apagado (no aparece, no consulta y su prefijo no hace nada). Hecho cuando apagar un proveedor también apaga su sonda: ningún `Process` suyo arranca. |
+| Riesgo | **NORMAL**. |
+| Archivos compartidos | `LauncherSide.qml` usa `desktop/ServiceUse.qml` (con Widgets y Bloqueo), `LauncherSection.qml`. |
+
+### Tray → Tray 2.0
+
+| | |
+|---|---|
+| Estado | **VERIFIED**. Bandeja y submenús VERIFIED en el inventario de superficies; prueba con un AppIndicator real (`0b61673a`). |
+| Cubierto | Menús multinivel con `StackView`, flechas, Escape y volver (`bar/popouts/CortetsuTrayMenu.qml:58`, `:146`, `:239-244`). Iconos SNI sin recolor. Una app que se cierra con su submenú abierto no rompe el menú. |
+| Falta | **«Sin textura»:** el menú se dibuja sobre `CortetsuPopupSurface` (`CortetsuTrayMenu.qml:11`), que pone grano en todos los popouts (`CortetsuPopupSurface.qml:26`): 0,05 en Ink (`CortetsuDesignDefaults.js:58`), 0,08 en Washi y 0 en Kurogane (`ThemeProfiles.js:39`, `:90`). |
+| Deuda | Ninguna más con evidencia. La legibilidad de iconos monocromos en Washi y Kurogane solo se vio en anidado, sin iconos SNI reales (Hub 2.0, criterio 7). |
+| Trabajo | Una propiedad `grain` en `CortetsuPopupSurface` (por defecto, el token actual) y 0 en `CortetsuTrayMenu`. Ningún otro popout cambia. |
+| Pruebas y criterio | `tst_TrayNavigation.qml`, `tst_TrayStackOwnership.qml`, `test-cortetsu-tray-menu.py` y una comprobación de que el menú tiene grano 0 en los tres temas y los demás popouts conservan el suyo. Hecho cuando `realm qa` captura el menú sin grano en Ink y Washi. |
+| Riesgo | **LOW**. |
+| Archivos compartidos | `components/CortetsuPopupSurface.qml`, con 20 usuarios; el cambio solo añade una propiedad. |
+
+### Bloqueo → Lockscreen 2.0
+
+| | |
+|---|---|
+| Estado | **VERIFIED**. Escena y Clásico verificados el 2026-12-14, con PAM falso, la superficie real en anidado y la fuga de `ServiceUse` corregida. |
+| Cubierto | Composición de Nebula como referencia, sin copiar (`a7d74b7b`). `WlSessionLock` (`lock/Lock.qml:18`). PAM con los estados Error, MaxTries y Failed, y factores opcionales de huella y cara (`lock/Pam.qml:12-38`). Bloq Mayús y Bloq Num. Primer fotograma en 83 ms. Clásico sin avisos a la vista ni sondas. |
+| Falta | Nada del objetivo con evidencia de un defecto. La escena animada de varios segundos de Nebula quedó descartada (`REFERENCIAS_END4_CAELESTIA_NEBULA.md`, fila Bloqueo): el desbloqueo depende de PAM, no de una escena. |
+| Deuda | 33 literales de geometría, el segundo módulo. Posiciones de 12 en `LockCard` que la métrica no cuenta (`x:`/`y:`). |
+| Trabajo | Solo pulido visual: el tramo de geometría en `lock/` y una pasada de `LayoutAudit` en las dos variantes y a 1280×720. `Pam.qml`, `Lock.qml` y la liberación no se tocan. |
+| Pruebas y criterio | `test-cortetsu-lock-variants-runtime.py`, `test-lock-surface-nested.py --variant classic --shots`, `test-cortetsu-lock-card-runtime.py`, `tst_ServiceUse.qml` y `bench-osd-lock-latency.py`. Hecho cuando el primer fotograma sigue por debajo de 100 ms y el diff no toca `Pam.qml` ni `Lock.qml`. |
+| Riesgo | **HIGH** por la superficie, aunque el trabajo sea visual: un bloqueo roto deja la sesión sin entrada. Va con QA física (memoria: el arnés falso de PAM y faillock). |
+| Archivos compartidos | `lock/LockMusicCard.qml` y `LockUsageCard.qml` (con Widgets), `desktop/ServiceUse.qml`. |
+
+### Widgets → Widget System 2.0
+
+| | |
+|---|---|
+| Estado | **POLISHED**. 17 tipos (`desktop/DesktopLayout.js:17`), editor por monitor con ajuste a bordes y rejilla y deshacer y rehacer (`desktop/Editor.qml:16`, `:78-80`, `:220`). `test-cortetsu-desktop-widgets-expansion-runtime.py` lo cubre, pero no hay QA física registrada del sistema completo. |
+| Cubierto | Los servicios se comparten: los widgets reutilizan `Players`, las sondas de CPU y GPU y `ServiceUse` en lugar de abrir otras. |
+| Falta | **Componentes reutilizables:** la presentación se repite. Hay cuatro dibujos de MPRIS: `DesktopWidget.qml:658`, `dashboard/DashMediaPlayer.qml`, `lock/LockMusicCard.qml` y `osd/FullContent.qml`. También hay dos dibujos de métricas: `metricView` de los widgets y `dashboard/DashGauge.qml`. **Modularidad:** los 17 tipos son 15 `Component` en línea dentro de `DesktopWidget.qml` (730 líneas), con un mapa fijo (`:87-92`). |
+| Deuda | La del punto anterior. |
+| Trabajo | (1) Sacar a `components/` una tarjeta de multimedia y un medidor, y adoptarlos en los widgets y el dashboard. El bloqueo y el OSD se adoptan después, cada uno en su sesión. (2) Partir `DesktopWidget.qml` en un archivo por tipo bajo `desktop/widgets/`, con el mismo mapa. |
+| Pruebas y criterio | Pruebas QML nuevas de la tarjeta y del medidor, más `test-cortetsu-desktop-widgets-expansion-runtime.py` y `tst_ServiceUse.qml`. Hecho cuando las capturas de `realm qa` no cambian, el reposo no cambia y `qml-inventory.py --check` está al día (no lo comprueba `build-regressions`; nota de la verificación del launcher). |
+| Riesgo | **NORMAL**. |
+| Archivos compartidos | `dashboard/`, `lock/LockMusicCard.qml`, `osd/FullContent.qml` y `components/`. Por eso va después de Bloqueo y OSD. |
+
+### Orden y paralelismo
+
+Regla para todas las sesiones: cada una añade su entrada en `SurfaceRegistry.js` y edita solo su propia sección de Ajustes (`settings/sections/<Superficie>Section.qml` y su `*VariantPicker.qml`). Así el único choque esperable es una línea en el registro, que se resuelve al fusionar en serie. `docs/architecture/qml-inventory.md` se regenera (`qml-inventory.py`) después de cada fusión, no dentro de cada rama.
+
+| Ola | Superficies | En paralelo | Motivo |
+|---|---|---|---|
+| A | Tray 2.0, Launcher 2.0, Lockscreen 2.0, OSD 2.0 | Sí, las cuatro | No comparten archivos, salvo `CortetsuPopupSurface.qml`: Tray solo le añade una propiedad y el OSD no lo edita. Launcher y Bloqueo solo leen `ServiceUse.qml`. OSD 2.0 espera antes la decisión de Dilan sobre la reserva. |
+| B | Notifications 2.0, Hub Next | Sí, las dos | Notificaciones edita `drawers/Panels.qml`, así que va tras el OSD. Hub Next no toca `Panels.qml` ni los toasts por dentro: si saca los toasts de `BottomHub.qml`, los mueve sin cambiarlos. |
+| C | Widget System 2.0 | No | Extrae componentes que adoptan el dashboard, el bloqueo y el OSD: necesita las olas A y B fusionadas. |
+| D | Settings Next | No | Toca `components/` (todas las superficies), `ScreensSection.qml` y `CortetsuConfig.qml`, y la interfaz por pantalla depende de las rutas que añada Hub Next. |
+
+Dentro de la ola A, el orden de fusión es Tray, Launcher, OSD y Bloqueo: del menor riesgo al mayor, y Bloqueo el último por la QA física. Toda la fase 4 sigue la decisión vigente: Thermos en línea y una sola sesión de implementación a la vez por archivo. Paralelo significa ramas o worktrees distintos sin archivos en común, no varias sesiones en el mismo checkout.
