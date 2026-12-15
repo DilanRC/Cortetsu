@@ -42,6 +42,7 @@ test-cortetsu-hub-shape-runtime.py
 test-cortetsu-launcher-variants-runtime.py
 test-cortetsu-panel-edge-runtime.py
 test-cortetsu-quick-settings-runtime.py
+test-settings-updates-runtime.py
 test-cortetsu-service-popouts-runtime.py
 test-cortetsu-session-runtime.py
 test-cortetsu-sidebar-clear-runtime.py

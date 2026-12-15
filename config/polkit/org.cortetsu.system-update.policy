@@ -2,9 +2,14 @@
 <!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
-<!-- One action: start a full upgrade of the official repositories through
-     the root-owned helper. argv1 is pinned to "start", so this action can
-     never run the helper's other modes or name a package. -->
+<!-- Three actions on the root-owned helper, each pinned to one argv1, so
+     none can run the helper's other modes or name a package:
+     - start: full upgrade of the official repositories;
+     - start-all: the same, then the AUR built by yay as the caller (its root
+       requests go through the helper's own checks, never sudo) and the
+       system Flatpak installation; one authorization for all of it;
+     - cancel: ask a running upgrade to stop where that is safe. Stopping
+       cannot change the system, so the active session needs no password. -->
 <policyconfig>
   <vendor>Cortetsu</vendor>
   <action id="org.cortetsu.system-update.start">
@@ -19,5 +24,31 @@
     </defaults>
     <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/cortetsu/cortetsu-system-update</annotate>
     <annotate key="org.freedesktop.policykit.exec.argv1">start</annotate>
+  </action>
+  <action id="org.cortetsu.system-update.start-all">
+    <description>Update the system, AUR and Flatpak packages</description>
+    <description xml:lang="es">Actualizar el sistema, AUR y Flatpak</description>
+    <message>Authentication is required to update the system packages, AUR and Flatpak</message>
+    <message xml:lang="es">Se necesita autorización para actualizar los paquetes del sistema, AUR y Flatpak</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>auth_admin</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/cortetsu/cortetsu-system-update</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">start-all</annotate>
+  </action>
+  <action id="org.cortetsu.system-update.cancel">
+    <description>Cancel the system update</description>
+    <description xml:lang="es">Cancelar la actualización del sistema</description>
+    <message>Authentication is required to cancel the system update</message>
+    <message xml:lang="es">Se necesita autorización para cancelar la actualización del sistema</message>
+    <defaults>
+      <allow_any>no</allow_any>
+      <allow_inactive>no</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/local/libexec/cortetsu/cortetsu-system-update</annotate>
+    <annotate key="org.freedesktop.policykit.exec.argv1">cancel</annotate>
   </action>
 </policyconfig>

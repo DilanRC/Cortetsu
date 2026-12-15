@@ -39,6 +39,24 @@ TestCase {
         compare(Model.parse(status({ warnings: "x" })).warnings, []);
     }
 
+    function test_all_mode_steps_log_and_cancel() {
+        const s = Model.parse(status({ mode: "all", phase: "aur", cancellable: true, log: ["a", 2, "b"],
+            steps: { repo: "done", aur: "running", flatpak: "bogus" }, relogin: ["hyprland"] }));
+        compare(s.mode, "all");
+        compare(s.log, ["a", "b"], "only text lines");
+        verify(s.cancellable);
+        compare(Model.stepSummary(s), "Repositorios: hecho · AUR: en curso");
+        compare(s.relogin, ["hyprland"]);
+        const old = Model.parse(status({}));
+        compare(old.mode, "repo", "older helpers: repositories only");
+        compare(old.log, []);
+        verify(!old.cancellable, "older helpers cannot cancel");
+        compare(Model.stepSummary(old), "");
+        const over = Model.parse(status({ state: "cancelled", phase: "cancelled", cancellable: true }));
+        verify(over !== null && !over.cancellable, "a finished run is never cancellable");
+        compare(Model.parse(status({ state: "cancelled", phase: "cancelled", percent: 100 })).percent, 99);
+    }
+
     function test_a_silent_run_is_stale() {
         const s = Model.parse(status({}));
         verify(!Model.stale(s, 1000 + Model.STALE_MS));

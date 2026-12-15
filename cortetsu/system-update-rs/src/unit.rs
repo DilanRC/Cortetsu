@@ -1,9 +1,19 @@
 //! The transient system unit that runs the upgrade: starting it from pkexec,
 //! seeing whether it lives, and the shutdown inhibitor its run holds.
 
-use crate::{UNIT, alpmops, is_root, run};
+use crate::{UNIT, alpmops, aur, is_root, run};
 use serde_json::json;
 use std::{fs, process::Command, thread, time::Duration};
+
+/// Where install.rs puts the helper, owned by root. The unit always runs
+/// this file, never the one that called `start` (it may be the user's copy).
+pub const HELPER: &str = "/usr/local/libexec/cortetsu/cortetsu-system-update";
+
+/// The uid pkexec says asked for the upgrade: yay builds as this user.
+fn caller() -> Option<u32> {
+    let uid: u32 = std::env::var("PKEXEC_UID").ok()?.parse().ok()?;
+    aur::account(uid).ok().map(|a| a.uid)
+}
 
 /// Whether the unit exists in any live state: `is-active` says no while it
 /// is deactivating, which lasts as long as a commit that ignores the stop.
@@ -28,8 +38,9 @@ fn unit_active() -> bool {
 /// | `not-root`   | 3    | called without root (not through pkexec)           |
 /// | `locked`     | 4    | db.lck exists and a libalpm program holds it       |
 /// | `stale-lock` | 4    | db.lck exists and nothing that takes it is running |
+/// | `no-user`    | 5    | `all` without a valid PKEXEC_UID (not through pkexec) |
 /// | `failed`     | 1    | systemd-run failed or the unit died before its first state |
-pub fn start() -> u8 {
+pub fn start(all: bool) -> u8 {
     let answer = |state: &str, code: u8| {
         println!("{}", json!({"state": state}));
         code
@@ -53,9 +64,13 @@ pub fn start() -> u8 {
     // run if the unit dies before writing its first state.
     let status = run::status_file();
     let _ = fs::remove_file(&status);
-    let Ok(me) = std::env::current_exe() else {
-        return answer("failed", 1);
-    };
+    let mut run_args = vec!["run".to_string()];
+    if all {
+        let Some(uid) = caller() else {
+            return answer("no-user", 5);
+        };
+        run_args.extend(["all".to_string(), uid.to_string()]);
+    }
     let started = Command::new("systemd-run")
         .args([
             "--unit",
@@ -72,8 +87,8 @@ pub fn start() -> u8 {
             "--property=TimeoutStopSec=1h",
         ])
         .arg("--description=Cortetsu system upgrade")
-        .arg(me)
-        .arg("run")
+        .arg(HELPER)
+        .args(&run_args)
         .status();
     if !started.is_ok_and(|s| s.success()) {
         return answer("failed", 1);
@@ -94,6 +109,29 @@ pub fn start() -> u8 {
     } else {
         answer("failed", 1)
     }
+}
+
+/// `cancel` (root, through pkexec; polkit allows it to the active session
+/// without a password): asks the run to stop. It only sets the run's stop
+/// flag (SIGTERM to the main process); the run obeys where that is safe.
+pub fn cancel() -> u8 {
+    if !is_root() {
+        println!("{}", json!({"state": "not-root"}));
+        return 3;
+    }
+    if !unit_active() {
+        println!("{}", json!({"state": "idle"}));
+        return 0;
+    }
+    let sent = Command::new("systemctl")
+        .args(["kill", "--kill-whom=main", "--signal=SIGTERM", UNIT])
+        .status()
+        .is_ok_and(|s| s.success());
+    println!(
+        "{}",
+        json!({"state": if sent { "cancelling" } else { "failed" }})
+    );
+    u8::from(!sent)
 }
 
 /// Whether a program that takes libalpm's lock is running.

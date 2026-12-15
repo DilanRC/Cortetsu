@@ -13,8 +13,13 @@ pub enum Phase {
     Install,
     Hooks,
     Check,
+    /// The AUR packages, built by yay as the user (aur.rs).
+    Aur,
+    /// Flatpak applications of the system installation.
+    Flatpak,
     Done,
     Failed,
+    Cancelled,
 }
 
 impl Phase {
@@ -27,8 +32,11 @@ impl Phase {
             Phase::Install => "install",
             Phase::Hooks => "hooks",
             Phase::Check => "check",
+            Phase::Aur => "aur",
+            Phase::Flatpak => "flatpak",
             Phase::Done => "done",
             Phase::Failed => "failed",
+            Phase::Cancelled => "cancelled",
         }
     }
 }
@@ -148,8 +156,11 @@ pub fn percent(phase: Phase, step: (u32, u32), bytes: u64, total: u64) -> u32 {
         Phase::Install => (65.0, 25.0, share(step.0, step.1)),
         Phase::Hooks => (90.0, 7.0, share(step.0, step.1)),
         Phase::Check => (97.0, 2.0, 0.0),
+        // Neither yay nor flatpak says how far it is: a fixed share that the
+        // caller scales (run.rs) and Ajustes shows as indeterminate.
+        Phase::Aur | Phase::Flatpak => return 99,
         Phase::Done => return 100,
-        Phase::Failed => return 0,
+        Phase::Failed | Phase::Cancelled => return 0,
     };
     ((start + span * done).floor() as u32).min(99)
 }
@@ -172,6 +183,16 @@ pub fn needs_reboot(name: &str) -> bool {
         || name.starts_with("nvidia")
         || name.starts_with("systemd-")
         || name.ends_with("-dkms")
+}
+
+/// Packages a reboot does not need but the running session keeps in its
+/// old version until it ends: the compositor, the GL/Vulkan drivers every
+/// client loaded, and the shell Ajustes itself runs in.
+pub fn needs_relogin(name: &str) -> bool {
+    matches!(
+        name,
+        "hyprland" | "aquamarine" | "mesa" | "lib32-mesa" | "vulkan-radeon" | "vulkan-intel"
+    ) || name.starts_with("quickshell")
 }
 
 #[cfg(test)]
@@ -268,6 +289,16 @@ mod tests {
             Phase::Check,
         ] {
             assert!(percent(phase, (9, 9), u64::MAX, 1) < 100, "{phase:?}");
+        }
+    }
+
+    #[test]
+    fn relogin_packages() {
+        for name in ["hyprland", "mesa", "lib32-mesa", "quickshell-git"] {
+            assert!(needs_relogin(name) && !needs_reboot(name), "{name}");
+        }
+        for name in ["bash", "linux", "mesa-utils", "hyprland-qt-support"] {
+            assert!(!needs_relogin(name), "{name}");
         }
     }
 

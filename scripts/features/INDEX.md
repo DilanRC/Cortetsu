@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **245** se ejecutan en CI en cada push y pull request.
+- **246** se ejecutan en CI en cada push y pull request.
 - **22** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -241,6 +241,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-session-host.py` | CI: Cortetsu static validation; build-regressions.sh |
 | `test-settings-bluetooth-devices.mjs` | CI: Cortetsu static validation; cortetsu test |
 | `test-settings-display-layout.mjs` | CI: Cortetsu static validation; cortetsu test |
+| `test-settings-updates-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-shell-adopt-scope.py` | CI: Cortetsu QML and native installation |
 | `test-shell-lifecycle.py` | CI: Cortetsu QML and native installation; cortetsu test |
 | `test-shell-normalizer.py` | CI: Cortetsu static validation |
