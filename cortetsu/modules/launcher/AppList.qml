@@ -27,6 +27,14 @@ GridView {
     property string category: "home"
     // «Clásico»: rows in one column, favourites first.
     property bool classic: false
+    // The selection of one layout may be out of view in the other, so a
+    // switch starts at the top. One event-loop turn later: the results are
+    // recomputed for the new layout and would move the selection again.
+    onClassicChanged: resetAfterLayout.restart()
+    readonly property Timer resetAfterLayout: Timer {
+        interval: 0
+        onTriggered: root.resetView()
+    }
 
     /*
      * IMPORTANT:
@@ -119,6 +127,13 @@ GridView {
             return Apps.recentFirst(apps);
         const byName = apps.slice().sort((a, b) => String(a.name).localeCompare(String(b.name), undefined, { sensitivity: "base" }) || String(a.id).localeCompare(String(b.id)));
         return CortetsuConfig.launcherSort === "name-desc" ? byName.reverse() : byName;
+    }
+
+    // After closing (Content.qml) or a layout switch the list starts at the
+    // top with the first result selected, not where it was left.
+    function resetView(): void {
+        currentIndex = count > 0 ? 0 : -1;
+        positionViewAtBeginning();
     }
 
     function clampIndex(index: int): int {

@@ -218,6 +218,7 @@ Item {
                 else {
                     search.text = "";
                     root.category = "home";
+                    list.resetApps();
                 }
             }
 

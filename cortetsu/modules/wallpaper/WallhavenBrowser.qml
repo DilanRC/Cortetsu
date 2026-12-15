@@ -7,6 +7,7 @@ import ".."
 import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "../../services"
 
 // Orbital › Wallhaven (INT-PERS-01, opt-in): public SFW search on wallhaven.cc
 // through `cortetsu-orbital wallhaven`, no account and no API key. The first
@@ -294,7 +295,7 @@ FocusScope {
             width: parent.width
             icon: "open_in_new"
             label: qsTr("Abrir en wallhaven.cc")
-            onClicked: if (inspector.item) Quickshell.execDetached(["xdg-open", inspector.item.pageUrl])
+            onClicked: if (inspector.item) CortetsuProcessLauncher.openUri(inspector.item.pageUrl)
         }
         CortetsuText {
             width: parent.width
