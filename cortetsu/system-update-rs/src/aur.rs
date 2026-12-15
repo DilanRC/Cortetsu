@@ -145,15 +145,18 @@ fn yay_command(account: &Account) -> Command {
                 .arg(format!("--reuid={}", account.uid))
                 .arg(format!("--regid={}", account.gid))
                 .args(["--init-groups", "--no-new-privs", "--reset-env", "--"])
-                .args([
-                    "/usr/bin/env",
-                    &format!("LANG={}", lang()),
-                    "CORTETSU_PRIV_FD=3",
-                ])
+                // env changes directory as the user: root may not be allowed
+                // into a home on FUSE or NFS.
+                .arg("/usr/bin/env")
+                .arg(format!("--chdir={}", account.home.display()))
+                .args([&format!("LANG={}", lang()), "CORTETSU_PRIV_FD=3"])
                 .arg(YAY);
         }
     }
-    cmd.args(yay_args).current_dir(&account.home);
+    if test_yay().is_some() {
+        cmd.current_dir(&account.home);
+    }
+    cmd.args(yay_args);
     cmd
 }
 
@@ -275,6 +278,9 @@ fn supervise(
         .stderr(writer.try_clone().map_err(|e| e.to_string())?)
         .process_group(0);
     let mut child = cmd.spawn().map_err(|e| format!("{name}: {e}"))?;
+    // The command keeps its copies of the pipe and the socket: drop them so
+    // the pipe closes with the child's.
+    drop(cmd);
     let drained = read_lines(reader);
     let done = Arc::new(AtomicBool::new(false));
     // The server keeps a writer for pacman's output; without one, ours goes
@@ -289,7 +295,7 @@ fn supervise(
             None
         }
     };
-    let status = wait(&mut child, stop, busy);
+    let (status, signalled) = wait(&mut child, stop, busy);
     done.store(true, Ordering::Relaxed);
     // Joining the server is what guarantees no pacman runs past this point.
     if let Some(serving) = serving {
@@ -298,7 +304,9 @@ fn supervise(
     // A daemon a PKGBUILD started may keep the pipe open: wait a moment for
     // the last lines, never for the pipe to close.
     let _ = drained.recv_timeout(Duration::from_secs(2));
-    if stop.load(Ordering::Relaxed) {
+    // A stop that arrived too late to end anything is not a cancel: the step
+    // finished on its own.
+    if signalled || (stop.load(Ordering::Relaxed) && status != Some(0)) {
         return Err("cancelled".into());
     }
     match status {
@@ -309,13 +317,13 @@ fn supervise(
 }
 
 /// Waits for `child`; a stop ends its group (SIGTERM, then SIGKILL after
-/// 15 s), but never while `busy`.
-fn wait(child: &mut Child, stop: &AtomicBool, busy: &AtomicBool) -> Option<i32> {
+/// 15 s), but never while `busy`. Says whether it had to signal.
+fn wait(child: &mut Child, stop: &AtomicBool, busy: &AtomicBool) -> (Option<i32>, bool) {
     let group = child.id();
     let mut signalled: Option<std::time::Instant> = None;
     loop {
         if let Ok(Some(status)) = child.try_wait() {
-            return status.code();
+            return (status.code(), signalled.is_some());
         }
         if stop.load(Ordering::Relaxed) && !busy.load(Ordering::SeqCst) {
             match signalled {

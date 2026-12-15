@@ -290,7 +290,7 @@ sleep 1
 sed -i "s|^Server = .*|Server = file://$work/offline|" "$work/pacman.conf"
 if "$binary" run all "$uid"; then echo "FAIL: an offline run must fail"; exit 1; fi
 status=$(<"$work/status.json")
-check "$status" '.state == "failed" and .steps.repo == "failed" and .steps.aur == "pending"' "offline: failed before the AUR"
+check "$status" '.state == "failed" and .steps == {"repo": "failed", "aur": "skipped", "flatpak": "skipped"}' "offline: failed before the AUR, the rest never started"
 check "$status" '.error | contains("conexión")' "offline: the reason mentions the connection"
 
 echo "PASS: libalpm plan and upgrade on a test system: same list, files and database replaced, .pacnew kept, broken dependency reported, history names Ajustes, advisories matched, cancel after download, all mode with the AUR bridge (4 accepted, 3 refused), AUR failure, cancel during AUR, offline"

@@ -8,8 +8,10 @@
      - start-all: the same, then the AUR built by yay as the caller (its root
        requests go through the helper's own checks, never sudo) and the
        system Flatpak installation; one authorization for all of it;
-     - cancel: ask a running upgrade to stop where that is safe. Stopping
-       cannot change the system, so the active session needs no password. -->
+     - cancel: ask a running upgrade to stop where that is safe. A stop
+       installs or removes nothing, but after the repositories it leaves the
+       AUR and Flatpak not updated; the active session may ask it without a
+       password, as it may close the terminal of a yay. -->
 <policyconfig>
   <vendor>Cortetsu</vendor>
   <action id="org.cortetsu.system-update.start">

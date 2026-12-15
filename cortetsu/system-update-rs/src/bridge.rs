@@ -81,8 +81,10 @@ pub fn stat(path: &Path) -> Option<(u32, bool)> {
 /// forms yay 12–13 sends, with --noconfirm (pacman must never wait for an
 /// answer nobody can give). Returns the arguments for /usr/bin/pacman.
 ///
-/// `deps` holds what `-S` installed in this run: `-R` may remove only those
-/// (yay's --removemake), never a package that was there before.
+/// `deps` holds the names a successful `-S` of this run asked for: `-R` may
+/// remove only those (yay's --removemake). A name `-S` skipped with --needed
+/// is in it too; yay asks to remove only what it installed. A provider or
+/// group name never matches, so its removal is refused and left to the user.
 pub fn validate(
     args: &[String],
     uid: u32,

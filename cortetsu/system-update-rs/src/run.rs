@@ -14,6 +14,7 @@ use std::{
     collections::{BTreeMap, VecDeque},
     fs,
     io::Write,
+    os::unix::fs::OpenOptionsExt,
     path::PathBuf,
     sync::{
         Arc, Mutex,
@@ -73,9 +74,11 @@ impl Status {
 }
 
 pub(crate) fn log(line: &str) {
+    // The build output of the user's AUR packages: not for every local user.
     if let Ok(mut f) = fs::OpenOptions::new()
         .create(true)
         .append(true)
+        .mode(0o640)
         .open(log_path())
     {
         let _ = writeln!(f, "{} {line}", now_ms() / 1000);
@@ -257,6 +260,8 @@ fn upgrade(
         alpmops::release(&mut handle);
         return Err(error);
     }
+    // From here a stop is not obeyed: say so before the commit starts.
+    alpmops::lock(tracker).phase = Some(Phase::Verify);
     // So the history names Ajustes as the origin of this transaction; just
     // before it, so nothing else can take the name.
     let _ = handle.log_action(
@@ -459,6 +464,13 @@ pub fn run(mode: Mode) -> u8 {
     });
     let (aur_changed, step_errors) = match (mode, &result) {
         (Mode::All { uid }, Ok(_)) => after_repo(uid, &status, &tracker, &flags),
+        (Mode::All { .. }, Err(_)) => {
+            // Never started: not pending in a finished run.
+            let mut s = alpmops::lock(&status);
+            s.value["steps"]["aur"] = json!("skipped");
+            s.value["steps"]["flatpak"] = json!("skipped");
+            (Vec::new(), Vec::new())
+        }
         _ => (Vec::new(), Vec::new()),
     };
     beat_stop.store(true, Ordering::Relaxed);

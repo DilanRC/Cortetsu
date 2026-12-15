@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Opt-in (install-system-updater.sh --no-password): members of wheel in an
-// active local session start an upgrade without a password: the
-// repositories (start) or everything (start-all: repositories, AUR built as
-// the caller, Flatpak). The helper takes no package names, so these can do
-// nothing but a full upgrade; only the moment is the caller's choice.
+// active local session start the repository upgrade without a password.
+// It covers `start` only; the helper takes no package names, so it can do
+// nothing but a full `pacman -Syu` of the official repositories.
+// Never start-all: yay reads the user's own configuration and caches, which
+// any program of the session can change, and root installs what it builds;
+// without a password that would be root for any of them.
 polkit.addRule(function (action, subject) {
-    if ((action.id === "org.cortetsu.system-update.start"
-            || action.id === "org.cortetsu.system-update.start-all")
+    if (action.id === "org.cortetsu.system-update.start"
             && subject.local && subject.active && subject.isInGroup("wheel")) {
         return polkit.Result.YES;
     }

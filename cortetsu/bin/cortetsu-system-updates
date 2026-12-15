@@ -52,7 +52,7 @@ fi
 flatpak="[]"; flatpak_error=""; has_flatpak=false
 if command -v flatpak >/dev/null; then
     has_flatpak=true
-    text=$(LC_ALL=C timeout 120 flatpak remote-ls --updates --columns=application,version,branch 2>/dev/null); code=$?
+    text=$(LC_ALL=C timeout 120 flatpak remote-ls --system --updates --columns=application,version,branch 2>/dev/null); code=$?
     if [[ $code == 0 ]]; then
         flatpak=$(printf '%s\n' "$text" | awk -F'\t' 'function esc(s) { gsub(/[\\"]/, "\\\\&", s); gsub(/[[:cntrl:]]/, "", s); return s }
             BEGIN { printf "["; n = 0 }

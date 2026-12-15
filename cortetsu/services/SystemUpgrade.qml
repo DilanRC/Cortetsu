@@ -33,6 +33,9 @@ Singleton {
     readonly property bool cancelling: canceller.running || (running && status.cancelling)
     // "" | starting | running | locked | stale-lock | denied | failed
     property string startState: ""
+    // A start asked for while setup-state was still answering: "all",
+    // "repo" or "". It runs once the answer is in, never on a stale guess.
+    property string pendingStart: ""
 
     // The helper can be installed while the shell runs: re-checked when the
     // section is shown and after every start.
@@ -44,6 +47,11 @@ Singleton {
     function start(all: bool): void {
         if (running || starter.running)
             return;
+        if (setup.running) {
+            pendingStart = all ? "all" : "repo";
+            startState = "starting";
+            return;
+        }
         const command = ready ? ["pkexec", helper, all ? "start-all" : "start"]
             : selfPath !== "" ? ["pkexec", selfPath, "install", all ? "all" : "repo"]
             : [];
@@ -72,6 +80,12 @@ Singleton {
             root.ready = code === 0 && data?.ready === true;
             root.installed = code === 0 && data?.installed === true;
             root.selfPath = typeof data?.self === "string" && data.self.startsWith("/") ? data.self : "";
+            if (root.pendingStart !== "") {
+                const all = root.pendingStart === "all";
+                root.pendingStart = "";
+                root.startState = "";
+                root.start(all);
+            }
         }
     }
 
