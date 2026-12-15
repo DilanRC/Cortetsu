@@ -11,6 +11,10 @@ Checks, in Quickshell with CortetsuConfig:
   has one line;
 - a full-size Hub in each density fits its islands in its thickness with no
   layout finding;
+- what stands clear of the Hub follows its thickness: the Hub's popouts
+  (bar/popouts/Wrapper.qml) keep their 12 px gap above it, and the desktop
+  widgets and drawer panels (HubMetrics.reserve, DesktopWidgets.reservedFor)
+  reserve exactly what the compact Hub saves;
 - a click on a preview chooses it, the arrows choose too, and the choice is
   saved beside another component's;
 - BottomHub.qml passes the choice to its view.
@@ -18,6 +22,7 @@ Checks, in Quickshell with CortetsuConfig:
     test-cortetsu-bar-variants-runtime.py   (set CORTETSU_RENDER_DIR for PNGs)
 """
 import json
+import re
 import tempfile
 from pathlib import Path
 
@@ -31,6 +36,8 @@ import "modules/settings/sections" as Sections
 import "components"
 import "components/LayoutAudit.js" as LayoutAudit
 import "modules/HubMetrics.js" as HubMetrics
+import "modules/bar/popouts" as BarPopouts
+import "services"
 import "theme"
 
 ShellRoot {
@@ -41,6 +48,10 @@ ShellRoot {
     property int waited: 0
     property int grabbing: 0
     property bool busy: false
+    // What stands clear of the standard Hub: the popouts' offset and the
+    // desktop widgets' reserve on the Hub's edge (bottom-center by default).
+    property real standardOffset: -1
+    property real standardReserve: -1
 
     TestEvent { id: events }
 
@@ -89,6 +100,9 @@ ShellRoot {
         }
     }
 
+    // The Hub's popouts, as Panels.qml builds them, with nothing open.
+    BarPopouts.Wrapper { id: popouts; screen: Quickshell.screens[0]; offsetScale: 1; visible: false }
+
     Window {
         id: full
         width: 1400; height: 200; visible: true
@@ -117,6 +131,11 @@ ShellRoot {
             verify(small.length === 0, `every compact control is at least 36 px (${small.map(c => c.width + "x" + c.height)})`);
             verify(clockLines(standardHub) === 2 && clockLines(compactHub) === 1,
                 `clock lines ${clockLines(standardHub)} → ${clockLines(compactHub)}`);
+            standardOffset = popouts.bottomOffset;
+            standardReserve = DesktopWidgets.reservedFor(Quickshell.screens[0].name).bottom;
+            verify(standardReserve > 0, `the desktop widgets reserve the Hub's bottom edge (${standardReserve})`);
+            verify(standardOffset === standardHub.thickness + CortetsuDesign.spacingStandard,
+                `the popouts stand ${CortetsuDesign.spacingStandard} px above the standard Hub (${standardOffset})`);
             grab(window.contentItem, "picker");
             grab(full.contentItem, "full");
             const screen = find(find(picker, "barVariant-compact"), "barVariantScreen");
@@ -127,6 +146,14 @@ ShellRoot {
         () => CortetsuConfig.compactHub,
         () => {
             verify(find(picker, "barVariant-compact").selected, "the click on the preview chose Compacta");
+            verify(popouts.bottomOffset === compactHub.thickness + CortetsuDesign.spacingStandard,
+                `the popouts follow the compact Hub (${standardOffset} → ${popouts.bottomOffset})`);
+            const saved = standardHub.thickness - compactHub.thickness;
+            const reserve = DesktopWidgets.reservedFor(Quickshell.screens[0].name).bottom;
+            verify(standardReserve - reserve === saved,
+                `the desktop widgets and panels reserve what the compact Hub saves (${standardReserve} → ${reserve}, ${saved} px)`);
+            verify(HubMetrics.reserve(true, CortetsuDesign.rowHeight, CortetsuDesign.bottomHubHeight) === CortetsuDesign.bottomHubHeight - saved,
+                "the drawer panels' reserve (HubMetrics.reserve) is the standard one less what the compact Hub saves");
             find(picker, "barVariant-compact").forceActiveFocus();
             events.keyClick(Qt.Key_Left, Qt.NoModifier, -1);
             return true;
@@ -161,6 +188,14 @@ ShellRoot {
 def static_contract() -> None:
     hub = (ROOT / "modules/BottomHub.qml").read_text(encoding="utf-8")
     assert "compact: CortetsuConfig.compactHub" in hub, "the Hub follows the choice"
+    # Panels.qml needs the whole drawer window, so the runtime check covers the
+    # reserve it reads (HubMetrics.reserve) and this pins that it reads it.
+    panels = (ROOT / "modules/drawers/Panels.qml").read_text(encoding="utf-8")
+    assert re.search(r"hubHeight:\s*HubMetrics\.reserve\(CortetsuConfig\.compactHub,", panels), \
+        "the drawer panels reserve by the Hub's density"
+    # hubReserved and the notification center's two positions.
+    assert panels.count("CortetsuDesign.bottomHubHeight") == 1 and panels.count("root.hubHeight") == 3, \
+        "the drawer panels never reserve the standard Hub directly"
 
 
 def main():
@@ -176,7 +211,8 @@ def main():
         saved = json.loads((home / ".config/cortetsu/preferences.json").read_text(encoding="utf-8"))
         assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "floating", "bar": "compact"}}, saved.get("variants")
     print("PASS: the Hub density picker draws the real Hub in both densities with no layout finding; the compact Hub is "
-          "thinner and shorter with 36 px controls and a one-line clock; it is chosen by click or arrow and saved")
+          "thinner and shorter with 36 px controls and a one-line clock; its popouts, panels and desktop widgets stand "
+          "clear of either density; it is chosen by click or arrow and saved")
 
 
 if __name__ == "__main__":
