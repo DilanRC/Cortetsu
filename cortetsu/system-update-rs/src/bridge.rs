@@ -15,17 +15,29 @@
 //! other program, no pacman option that changes roots, databases, hooks or
 //! overwrite rules.
 
+use crate::{logsink, test_dir};
 use std::{
     collections::BTreeSet,
     fs,
+    io::PipeWriter,
     os::unix::{fs::MetadataExt, net::UnixDatagram},
-    path::{Component, Path},
+    path::{Component, Path, PathBuf},
+    process::{Command, Stdio},
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+    thread,
+    time::Duration,
 };
 
 /// yay's `--sudoflags`: the first word the helper receives from yay.
 pub const SUDO_WORD: &str = "priv";
-/// The descriptor yay inherits; the shell in aur.rs moves the socket there.
-pub const FD: &str = "3";
+/// The descriptor yay inherits; the shell in steps.rs moves the socket there.
+pub const FD: i32 = 3;
+/// Set to FD in yay's environment: `priv` reads the socket only then.
+pub const FD_ENV: &str = "CORTETSU_PRIV_FD";
+const PACMAN: &str = "/usr/bin/pacman";
 /// A request larger than this is refused (yay sends a few paths).
 pub const MAX_REQUEST: usize = 256 * 1024;
 
@@ -212,7 +224,7 @@ pub fn client(args: &[String]) -> u8 {
 #[allow(unsafe_code)]
 fn inherited_socket() -> Option<UnixDatagram> {
     use std::os::fd::FromRawFd;
-    if std::env::var("CORTETSU_PRIV_FD").ok().as_deref() != Some(FD) {
+    if std::env::var(FD_ENV).ok() != Some(FD.to_string()) {
         return None;
     }
     let target = fs::read_link(format!("/proc/self/fd/{FD}")).ok()?;
@@ -221,7 +233,91 @@ fn inherited_socket() -> Option<UnixDatagram> {
     }
     // SAFETY: fd 3 is open (its /proc link exists), is a socket, and nothing
     // else in this short-lived process owns or closes it.
-    Some(unsafe { UnixDatagram::from_raw_fd(3) })
+    Some(unsafe { UnixDatagram::from_raw_fd(FD) })
+}
+
+/// What the AUR step's pacman runs: /usr/bin/pacman (a fake in tests).
+fn pacman() -> PathBuf {
+    test_dir()
+        .and(std::env::var_os("CORTETSU_UPDATE_TEST_PACMAN").map(PathBuf::from))
+        .unwrap_or_else(|| PACMAN.into())
+}
+
+pub struct Server {
+    pub socket: UnixDatagram,
+    pub uid: u32,
+    pub stop: Arc<AtomicBool>,
+    pub busy: Arc<AtomicBool>,
+}
+
+impl Server {
+    /// Answers requests until `done`, one at a time. A request arriving
+    /// after a stop is refused; one already running is finished first.
+    pub fn serve(self, out: PipeWriter, done: &AtomicBool) {
+        let _ = self
+            .socket
+            .set_read_timeout(Some(Duration::from_millis(250)));
+        let mut deps: BTreeSet<String> = BTreeSet::new();
+        let mut buf = vec![0u8; MAX_REQUEST];
+        while !done.load(Ordering::Relaxed) {
+            let n = match self.socket.recv(&mut buf) {
+                Ok(n) if n > 0 => n,
+                // The read timeout: look at `done` again.
+                Err(e)
+                    if matches!(
+                        e.kind(),
+                        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
+                    ) =>
+                {
+                    continue;
+                }
+                // Nobody left to send, or an error that would repeat at once.
+                _ => {
+                    thread::sleep(Duration::from_millis(100));
+                    continue;
+                }
+            };
+            let answer = match decode(&buf[..n]) {
+                _ if self.stop.load(Ordering::Relaxed) => "denied: actualización cancelada".into(),
+                None => "denied: petición ilegible".into(),
+                Some(args) => match validate(&args, self.uid, &deps, &stat) {
+                    Err(why) => {
+                        logsink::log(&logsink::strip_ansi(&format!(
+                            "rechazado: {} ({why})",
+                            args.join(" ")
+                        )));
+                        format!("denied: {why}")
+                    }
+                    Ok(pacman_args) => {
+                        self.busy.store(true, Ordering::SeqCst);
+                        logsink::log(&format!("root: pacman {}", pacman_args.join(" ")));
+                        let code = run_pacman(&pacman_args, &out);
+                        self.busy.store(false, Ordering::SeqCst);
+                        if code == 0 {
+                            deps.extend(installed_names(&args));
+                        }
+                        format!("exit {code}")
+                    }
+                },
+            };
+            let _ = self.socket.send(answer.as_bytes());
+        }
+    }
+}
+
+fn run_pacman(args: &[String], out: &PipeWriter) -> i32 {
+    let (Ok(o), Ok(e)) = (out.try_clone(), out.try_clone()) else {
+        return 1;
+    };
+    Command::new(pacman())
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(o)
+        .stderr(e)
+        .status()
+        .ok()
+        .and_then(|s| s.code())
+        .unwrap_or(1)
 }
 
 #[cfg(test)]

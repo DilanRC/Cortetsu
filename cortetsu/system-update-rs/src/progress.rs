@@ -13,7 +13,7 @@ pub enum Phase {
     Install,
     Hooks,
     Check,
-    /// The AUR packages, built by yay as the user (aur.rs).
+    /// The AUR packages, built by yay as the user (steps.rs).
     Aur,
     /// Flatpak applications of the system installation.
     Flatpak,

@@ -16,6 +16,9 @@ It proves, in order:
   a cancelled state is shown as such; it is disabled while pacman installs;
 - with the helper current, it runs `pkexec <helper> start-all`;
 - a finished run names what needs a reboot and a new session;
+- the lists and the history reload once per finished run in which the
+  repositories changed (a cancel after them included), not on every
+  re-read of status.json, and not after a failure that changed nothing;
 - a refused authorization and an offline failure say so;
 - no terminal, sudo or yay was started by the shell at any point.
 """
@@ -48,6 +51,9 @@ ShellRoot {
         UpdatesSection { id: section; width: parent.width }
     }
     FileView { id: writer; printErrors: false }
+    property real markedAt: 0
+    property int marked: 0
+    FileView { id: historyLog; path: `${root.fixtures}/history.log`; printErrors: false; watchChanges: true; onFileChanged: reload() }
     FileView { id: pkexecLog; path: `${root.fixtures}/pkexec.log`; printErrors: false; watchChanges: true; onFileChanged: reload() }
 
     function verify(value, reason) { if (!value) { console.log("SETTINGS_FAIL", reason); Qt.quit(); return false; } checks++; return true; }
@@ -75,6 +81,7 @@ ShellRoot {
             steps: { repo: "running", aur: "pending", flatpak: "pending" }, updated_ms: Date.now() };
         write("status.json", JSON.stringify(Object.assign(base, fields)));
     }
+    function historyCalls() { historyLog.reload(); return historyLog.text().trim().split("\n").filter(Boolean).length; }
     function calls() { pkexecLog.reload(); return pkexecLog.text().trim().split("\n").filter(Boolean); }
 
     // [condition, action]: the action runs once the condition holds.
@@ -114,13 +121,22 @@ ShellRoot {
         }],
         [() => calls().length === 2, () => {
             verify(calls()[1] === "/fake/helper cancel", "cancel through the helper: " + calls()[1]);
-            publish({ state: "cancelled", phase: "cancelled", percent: 0, cancellable: false,
+            publish({ state: "cancelled", phase: "cancelled", percent: 0, cancellable: false, started_ms: 1,
                       steps: { repo: "done", aur: "cancelled", flatpak: "cancelled" },
                       error: "Cancelada: los repositorios quedaron actualizados; lo que faltaba de AUR o Flatpak no se instaló" });
         }],
         [() => SystemUpgrade.status?.state === "cancelled", () => {
             verify(get("upgradeProgress").title === "Actualización cancelada", "cancelled title");
             verify(!get("cancelUpgrade").visible, "no cancel once over");
+            verify(section.handledRun === "1:cancelled", "a cancel after the repositories refreshes: " + section.handledRun);
+            root.marked = historyCalls();
+            root.markedAt = Date.now();
+            // The unit re-publishes the same finished state: no new reload.
+            publish({ state: "cancelled", phase: "cancelled", percent: 0, cancellable: false, started_ms: 1, updated_ms: 42,
+                      steps: { repo: "done", aur: "cancelled", flatpak: "cancelled" }, error: "x" });
+        }],
+        [() => SystemUpgrade.status?.updated === 42 && Date.now() - root.markedAt > 1500, () => {
+            verify(historyCalls() === root.marked, `history reloaded on a re-read: ${historyCalls()} vs ${root.marked}`);
             write("setup.json", JSON.stringify({ ready: true, installed: true, self: "/fake/self" }));
         }],
         [() => true, () => SystemUpgrade.refresh()],
@@ -130,7 +146,7 @@ ShellRoot {
         }],
         [() => calls().length === 3, () => {
             verify(calls()[2] === "/fake/helper start-all", "start-all through the helper: " + calls()[2]);
-            publish({ state: "done", phase: "done", percent: 100, cancellable: false, reboot: ["linux"],
+            publish({ state: "done", phase: "done", percent: 100, cancellable: false, reboot: ["linux"], started_ms: 2,
                       relogin: ["hyprland"], steps: { repo: "done", aur: "done", flatpak: "done" } });
         }],
         [() => SystemUpgrade.status?.state === "done", () => {
@@ -148,6 +164,7 @@ ShellRoot {
         }],
         [() => SystemUpgrade.status?.state === "failed", () => {
             verify(get("upgradeProgress").title === "La actualización falló", "failed title");
+            verify(section.handledRun === "2:done", "a failure that changed nothing refreshes nothing: " + section.handledRun);
             console.log("UPDATES_RUNTIME_PASS", root.checks);
             Qt.quit();
         }]
@@ -176,7 +193,7 @@ case "$2" in cancel) echo '{"state":"cancelling"}' ;; *) echo '{"state":"started
 case "$1" in
 setup-state) cat "$SETTINGS_FIXTURES/setup.json" ;;
 plan) echo '{"packages":[],"download":0,"error":""}' ;;
-history) echo '{"transactions":[],"error":""}' ;;
+history) echo x >> "$SETTINGS_FIXTURES/history.log"; echo '{"transactions":[],"error":""}' ;;
 advisories) echo '{"advisories":[],"checked_ms":0,"stale":false,"error":""}' ;;
 *) echo "unexpected $*" >> "$SETTINGS_FIXTURES/forbidden.log"; exit 2 ;;
 esac

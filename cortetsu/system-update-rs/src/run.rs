@@ -1,20 +1,21 @@
 //! `run`: the upgrade itself, inside the transient unit `start` launched.
 //! It drives libalpm (alpmops), follows it through a Tracker and publishes
 //! the state Ajustes reads in STATUS_DIR/status.json. In the «all» mode
-//! (`start-all`) the AUR and Flatpak follow the repositories (aur.rs).
+//! (`start-all`) the AUR and Flatpak follow the repositories (steps.rs).
 
 use crate::{
-    UNIT, alpmops, aur, history, is_root, now_ms,
+    UNIT, alpmops, history, is_root,
+    logsink::{self, log},
+    now_ms,
     progress::{Phase, Tracker, needs_reboot, needs_relogin, percent},
+    steps::{self, StepError},
     test_dir,
 };
 use alpm::TransFlag;
 use serde_json::{Value, json};
 use std::{
-    collections::{BTreeMap, VecDeque},
+    collections::BTreeMap,
     fs,
-    io::Write,
-    os::unix::fs::OpenOptionsExt,
     path::PathBuf,
     sync::{
         Arc, Mutex,
@@ -25,10 +26,6 @@ use std::{
 };
 
 const STATUS_DIR: &str = "/run/cortetsu-update";
-const LOG_PATH: &str = "/var/log/cortetsu-update.log";
-/// The last lines Ajustes shows; the whole of it stays in LOG_PATH.
-const LOG_LINES: usize = 200;
-
 /// What `run` was started for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -38,20 +35,12 @@ pub enum Mode {
     All { uid: u32 },
 }
 
-static RING: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
-/// The last line yay or flatpak printed, shown as what happens now.
-static CURRENT: Mutex<String> = Mutex::new(String::new());
-
 fn status_dir() -> PathBuf {
     test_dir().unwrap_or_else(|| STATUS_DIR.into())
 }
 
 pub fn status_file() -> PathBuf {
     status_dir().join("status.json")
-}
-
-fn log_path() -> PathBuf {
-    test_dir().map_or_else(|| LOG_PATH.into(), |d| d.join("cortetsu-update.log"))
 }
 
 /// The state Ajustes reads, replaced atomically.
@@ -71,34 +60,6 @@ impl Status {
     fn set(&mut self, key: &str, value: Value) {
         self.value[key] = value;
     }
-}
-
-pub(crate) fn log(line: &str) {
-    // The build output of the user's AUR packages: not for every local user.
-    if let Ok(mut f) = fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .mode(0o640)
-        .open(log_path())
-    {
-        let _ = writeln!(f, "{} {line}", now_ms() / 1000);
-    }
-    remember(line);
-}
-
-/// Into the lines Ajustes shows only.
-fn remember(line: &str) {
-    let mut ring = alpmops::lock(&RING);
-    if ring.len() == LOG_LINES {
-        ring.pop_front();
-    }
-    ring.push_back(line.chars().take(400).collect());
-}
-
-/// A line of yay or flatpak: logged, and shown as the current activity.
-pub(crate) fn step_line(line: &str) {
-    log(line);
-    *alpmops::lock(&CURRENT) = line.chars().take(200).collect();
 }
 
 /// Copies what the transaction has said into the published state.
@@ -121,12 +82,12 @@ fn publish(status: &mut Status, tracker: &Tracker, speed: &mut (u64, Instant), r
     }
     let step_phase = matches!(phase, Phase::Aur | Phase::Flatpak);
     let current = if step_phase {
-        alpmops::lock(&CURRENT).clone()
+        logsink::current()
     } else {
         tracker.current.clone()
     };
     if !step_phase && !current.is_empty() && status.value["current"] != json!(current) {
-        remember(&current);
+        logsink::remember(&current);
     }
     let repo = percent(phase, tracker.step, bytes, total);
     // «all»: the repositories take the first 70 %, the AUR and Flatpak,
@@ -143,7 +104,7 @@ fn publish(status: &mut Status, tracker: &Tracker, speed: &mut (u64, Instant), r
     status.set("current", json!(current));
     status.set("percent", json!(shown));
     status.set("pacnew", json!(tracker.pacnew));
-    status.set("log", json!(*alpmops::lock(&RING)));
+    status.set("log", json!(logsink::lines()));
     let asked = run.stop.load(Ordering::Relaxed);
     status.set("cancelling", json!(asked));
     // A stop is obeyed before the install and between yay's requests;
@@ -173,19 +134,23 @@ struct Outcome {
     warnings: Vec<String>,
 }
 
-const CANCELLED: &str = "cancelled";
-
 /// A stop asked for before the install starts cancels cleanly: nothing
 /// changed yet. The download is a transaction of its own (DOWNLOAD_ONLY), so
 /// a stop during it takes effect when it ends, before anything is installed.
 /// ponytail: libalpm offers no safe way to cut a download midway from
 /// another thread (trans_interrupt needs the handle the commit holds);
 /// revisit if waiting for a long download turns out to matter.
-fn cancelled(stop: &AtomicBool) -> Result<(), String> {
+fn check_stop(stop: &AtomicBool) -> Result<(), StepError> {
     if stop.load(Ordering::Relaxed) {
-        return Err(CANCELLED.into());
+        return Err(StepError::Cancelled);
     }
     Ok(())
+}
+
+/// A transaction prepared with `flags`, or why it could not be.
+fn resolve(handle: &mut alpm::Alpm, flags: TransFlag) -> Result<Vec<Value>, String> {
+    alpmops::prepare(handle, flags)
+        .map_err(|e| format!("No se pudo resolver la actualización: {e}"))
 }
 
 /// A failed download, with the hint that matters most: no network.
@@ -210,16 +175,15 @@ fn upgrade(
     status: &Mutex<Status>,
     tracker: &alpmops::Shared,
     stop: &AtomicBool,
-) -> Result<Outcome, String> {
+) -> Result<Outcome, StepError> {
     let mut handle = alpmops::system()?;
     alpmops::watch(&handle, tracker, log);
     alpmops::sync(&mut handle).map_err(|e| {
         format!("No se pudieron sincronizar las bases de datos: {e}. ¿Hay conexión a internet?")
     })?;
-    cancelled(stop)?;
+    check_stop(stop)?;
     alpmops::lock(tracker).phase = Some(Phase::Resolve);
-    let packages = alpmops::prepare(&mut handle, TransFlag::NONE)
-        .map_err(|e| format!("No se pudo resolver la actualización: {e}"))?;
+    let packages = resolve(&mut handle, TransFlag::NONE)?;
     {
         let mut s = alpmops::lock(status);
         s.set(
@@ -243,9 +207,8 @@ fn upgrade(
     // Download everything first, as a transaction of its own: a stop
     // during it leaves the packages in the cache and the system untouched.
     alpmops::release(&mut handle);
-    cancelled(stop)?;
-    alpmops::prepare(&mut handle, TransFlag::DOWNLOAD_ONLY)
-        .map_err(|e| format!("No se pudo resolver la actualización: {e}"))?;
+    check_stop(stop)?;
+    resolve(&mut handle, TransFlag::DOWNLOAD_ONLY)?;
     alpmops::commit(&mut handle).map_err(|e| download_error(&e, tracker))?;
     // The test system stops here as a cancel during the download would.
     if test_dir().is_some()
@@ -253,14 +216,14 @@ fn upgrade(
     {
         stop.store(true, Ordering::Relaxed);
     }
-    cancelled(stop)?;
-    alpmops::prepare(&mut handle, TransFlag::NONE)
-        .map_err(|e| format!("No se pudo resolver la actualización: {e}"))?;
-    if let Err(error) = cancelled(stop) {
+    check_stop(stop)?;
+    resolve(&mut handle, TransFlag::NONE)?;
+    if let Err(error) = check_stop(stop) {
         alpmops::release(&mut handle);
         return Err(error);
     }
-    // From here a stop is not obeyed: say so before the commit starts.
+    // From here a stop is not obeyed: like pacman, the transaction finishes
+    // (run() registered the signals as a flag only). Say so before it starts.
     alpmops::lock(tracker).phase = Some(Phase::Verify);
     // So the history names Ajustes as the origin of this transaction; just
     // before it, so nothing else can take the name.
@@ -268,8 +231,6 @@ fn upgrade(
         history::CORTETSU_PREFIX,
         format!("{}\n", history::CORTETSU_RUNNING),
     );
-    // From here a stop is not obeyed: like pacman, the transaction finishes
-    // (run() registered SIGTERM/SIGINT/SIGHUP as a flag only).
     alpmops::commit(&mut handle).map_err(|e| {
         let detail = alpmops::lock(tracker).errors.last().cloned();
         match detail {
@@ -286,7 +247,8 @@ fn upgrade(
         return Err(format!(
             "Tras actualizar aún quedan paquetes pendientes: {}",
             left.join(", ")
-        ));
+        )
+        .into());
     }
     Ok(Outcome { packages, warnings })
 }
@@ -305,11 +267,11 @@ fn foreign() -> BTreeMap<String, String> {
 }
 
 /// How a step ended, as status.json's "steps" says it.
-fn step_result(result: &Result<(), String>) -> &'static str {
+fn step_result<T>(result: &Result<T, StepError>) -> &'static str {
     match result {
-        Ok(()) => "done",
-        Err(e) if e == CANCELLED => "cancelled",
-        Err(_) => "failed",
+        Ok(_) => "done",
+        Err(StepError::Cancelled) => "cancelled",
+        Err(StepError::Failed(_)) => "failed",
     }
 }
 
@@ -322,63 +284,56 @@ fn after_repo(
     run: &Flags,
 ) -> (Vec<String>, Vec<String>) {
     let mut errors = Vec::new();
-    let mut changed = Vec::new();
-    let set_step = |key: &str, value: &str| {
-        alpmops::lock(status).value["steps"][key] = json!(value);
-    };
-    let enter = |phase: Phase| {
-        alpmops::lock(&CURRENT).clear();
+    // A step whose tool is missing is skipped; one a stop came before is
+    // cancelled; otherwise it runs and says how it ended.
+    let mut step = |key: &str,
+                    label: &str,
+                    phase: Phase,
+                    present: bool,
+                    body: &mut dyn FnMut() -> Result<(), StepError>| {
+        let set = |value: &str| alpmops::lock(status).value["steps"][key] = json!(value);
+        if !present {
+            set("skipped");
+            return;
+        }
+        if run.stop.load(Ordering::Relaxed) {
+            set("cancelled");
+            return;
+        }
+        logsink::clear_current();
         alpmops::lock(tracker).phase = Some(phase);
+        set("running");
+        let result = body();
+        set(step_result(&result));
+        if let Err(StepError::Failed(e)) = result {
+            errors.push(format!("{label}: {e}"));
+        }
     };
-    if aur::has_yay() && !run.stop.load(Ordering::Relaxed) {
-        enter(Phase::Aur);
-        set_step("aur", "running");
+    let mut changed = Vec::new();
+    step("aur", "AUR", Phase::Aur, steps::has_yay(), &mut || {
         log("AUR: yay -Sua");
         let before = foreign();
-        let result = aur::account(uid).and_then(|account| aur::aur(&account, &run.stop, &run.busy));
+        let result = steps::account(uid)
+            .map_err(StepError::from)
+            .and_then(|account| steps::yay(&account, &run.stop, &run.busy));
         let after = foreign();
         changed = after
             .iter()
             .filter(|(name, version)| before.get(*name) != Some(*version))
             .map(|(name, _)| name.clone())
             .collect();
-        set_step("aur", step_result(&result));
-        if let Err(e) = result.as_ref().map_err(String::as_str)
-            && e != CANCELLED
-        {
-            errors.push(format!("AUR: {e}"));
-        }
-    } else {
-        set_step(
-            "aur",
-            if aur::has_yay() {
-                "cancelled"
-            } else {
-                "skipped"
-            },
-        );
-    }
-    if aur::has_flatpak() && !run.stop.load(Ordering::Relaxed) {
-        enter(Phase::Flatpak);
-        set_step("flatpak", "running");
-        log("Flatpak: flatpak update --system");
-        let result = aur::flatpak(&run.stop);
-        set_step("flatpak", step_result(&result));
-        if let Err(e) = result.as_ref().map_err(String::as_str)
-            && e != CANCELLED
-        {
-            errors.push(format!("Flatpak: {e}"));
-        }
-    } else {
-        set_step(
-            "flatpak",
-            if aur::has_flatpak() {
-                "cancelled"
-            } else {
-                "skipped"
-            },
-        );
-    }
+        result
+    });
+    step(
+        "flatpak",
+        "Flatpak",
+        Phase::Flatpak,
+        steps::has_flatpak(),
+        &mut || {
+            log("Flatpak: flatpak update --system");
+            steps::flatpak(&run.stop)
+        },
+    );
     (changed, errors)
 }
 
@@ -406,11 +361,7 @@ pub fn run(mode: Mode) -> u8 {
         return 3;
     }
     let _ = fs::create_dir_all(status_dir());
-    // A log from an older helper was created readable by everyone.
-    let _ = fs::set_permissions(
-        log_path(),
-        std::os::unix::fs::PermissionsExt::from_mode(0o640),
-    );
+    logsink::restrict();
     let all = matches!(mode, Mode::All { .. });
     let pending = |on: bool| json!(if on { "pending" } else { "skipped" });
     let status = Arc::new(Mutex::new(Status {
@@ -462,11 +413,7 @@ pub fn run(mode: Mode) -> u8 {
         })
     };
     let result = upgrade(&status, &tracker, &flags.stop);
-    alpmops::lock(&status).value["steps"]["repo"] = json!(match &result {
-        Ok(_) => "done",
-        Err(e) if e == CANCELLED => "cancelled",
-        Err(_) => "failed",
-    });
+    alpmops::lock(&status).value["steps"]["repo"] = json!(step_result(&result));
     let (aur_changed, step_errors) = match (mode, &result) {
         (Mode::All { uid }, Ok(_)) => after_repo(uid, &status, &tracker, &flags),
         (Mode::All { .. }, Err(_)) => {
@@ -517,7 +464,7 @@ pub fn run(mode: Mode) -> u8 {
             s.set("warnings", json!(warnings));
             let download = s.value["download"].clone();
             s.set("bytes", download);
-            let cancelled = stopped
+            let steps_cancelled = stopped
                 && ["aur", "flatpak"]
                     .iter()
                     .any(|k| s.value["steps"][k] == json!("cancelled"));
@@ -533,7 +480,7 @@ pub fn run(mode: Mode) -> u8 {
                     )),
                 );
                 s.set("percent", json!(0));
-            } else if cancelled {
+            } else if steps_cancelled {
                 log("cancelled after the repositories");
                 s.set("state", json!("cancelled"));
                 s.set("phase", json!(Phase::Cancelled.key()));
@@ -555,7 +502,7 @@ pub fn run(mode: Mode) -> u8 {
             s.write();
             u8::from(!step_errors.is_empty())
         }
-        Err(error) if error == CANCELLED => {
+        Err(StepError::Cancelled) => {
             log("cancelled before installing anything");
             s.set("state", json!("cancelled"));
             s.set("phase", json!(Phase::Cancelled.key()));
@@ -566,7 +513,7 @@ pub fn run(mode: Mode) -> u8 {
             s.write();
             0
         }
-        Err(error) => {
+        Err(StepError::Failed(error)) => {
             log(&format!("failed: {error}"));
             s.set("state", json!("failed"));
             s.set("phase", json!(Phase::Failed.key()));

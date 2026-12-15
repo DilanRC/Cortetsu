@@ -30,6 +30,8 @@ ColumnLayout {
     property string flatpakError: ""
     property bool hasYay: true
     property bool hasFlatpak: false
+    // The finished run the lists were last refreshed for (started_ms:state).
+    property string handledRun: ""
     property date checkedAt: new Date()
     readonly property int total: repo.length + aur.length + flatpak.length
     readonly property real repoDownload: UpgradeModel.total(repo)
@@ -136,9 +138,17 @@ ColumnLayout {
     // The upgrade finished: what is pending changed.
     Connections {
         target: SystemUpgrade
+        // status.json is re-read every second: act once per finished run,
+        // and whenever the repositories changed, even if AUR or Flatpak
+        // then failed or were cancelled.
         function onStatusChanged(): void {
-            if (SystemUpgrade.status?.state !== "done")
+            const s = SystemUpgrade.status;
+            const changed = s?.steps?.repo === "done";
+            const finished = s?.state === "done" || ((s?.state === "failed" || s?.state === "cancelled") && changed);
+            const key = finished ? `${s.started}:${s.state}` : "";
+            if (key === "" || key === root.handledRun)
                 return;
+            root.handledRun = key;
             history.load();
             advisories.load(false);
             if (root.checkState === "ready")

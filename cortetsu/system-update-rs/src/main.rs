@@ -31,12 +31,13 @@
 
 mod advisories;
 mod alpmops;
-mod aur;
 mod bridge;
 mod history;
 mod install;
+mod logsink;
 mod progress;
 mod run;
+mod steps;
 mod unit;
 
 use alpm::TransFlag;

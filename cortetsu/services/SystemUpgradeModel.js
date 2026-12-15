@@ -41,6 +41,8 @@ function parse(text) {
         warnings: Array.isArray(data.warnings) ? data.warnings.filter(w => typeof w === "string") : [],
         error: typeof data.error === "string" ? data.error : "",
         updated: Number(data.updated_ms) || 0,
+        // Which run this is: Ajustes acts once per finished run.
+        started: Number(data.started_ms) || 0,
         // «Actualizar todo»: the repositories, then the AUR and Flatpak.
         mode: data.mode === "all" ? "all" : "repo",
         steps: ["repo", "aur", "flatpak"].reduce((out, key) => {

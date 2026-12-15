@@ -1,7 +1,7 @@
 //! The transient system unit that runs the upgrade: starting it from pkexec,
 //! seeing whether it lives, and the shutdown inhibitor its run holds.
 
-use crate::{UNIT, alpmops, aur, is_root, run};
+use crate::{UNIT, alpmops, is_root, run, steps};
 use serde_json::json;
 use std::{fs, process::Command, thread, time::Duration};
 
@@ -10,9 +10,9 @@ use std::{fs, process::Command, thread, time::Duration};
 pub const HELPER: &str = "/usr/local/libexec/cortetsu/cortetsu-system-update";
 
 /// The uid pkexec says asked for the upgrade: yay builds as this user.
-fn caller() -> Option<u32> {
+fn validated_caller() -> Option<u32> {
     let uid: u32 = std::env::var("PKEXEC_UID").ok()?.parse().ok()?;
-    aur::account(uid).ok().map(|a| a.uid)
+    steps::account(uid).ok().map(|a| a.uid)
 }
 
 /// Whether the unit exists in any live state: `is-active` says no while it
@@ -66,7 +66,7 @@ pub fn start(all: bool) -> u8 {
     let _ = fs::remove_file(&status);
     let mut run_args = vec!["run".to_string()];
     if all {
-        let Some(uid) = caller() else {
+        let Some(uid) = validated_caller() else {
             return answer("no-user", 5);
         };
         run_args.extend(["all".to_string(), uid.to_string()]);
@@ -169,12 +169,12 @@ pub fn inhibit() -> Option<std::process::Child> {
         .stdin(std::process::Stdio::piped())
         .stdout(std::process::Stdio::null())
         .spawn()
-        .map_err(|e| crate::run::log(&format!("no inhibitor: {e}")))
+        .map_err(|e| crate::logsink::log(&format!("no inhibitor: {e}")))
         .ok()?;
     // Without logind it exits at once: the upgrade goes on, unguarded.
     thread::sleep(Duration::from_millis(200));
     if let Ok(Some(code)) = child.try_wait() {
-        crate::run::log(&format!("no inhibitor: systemd-inhibit exited ({code})"));
+        crate::logsink::log(&format!("no inhibitor: systemd-inhibit exited ({code})"));
         return None;
     }
     Some(child)

@@ -4,10 +4,13 @@
 //! polkit gave `start-all`. yay never gets root: its `--sudo` is this
 //! helper's `priv` mode, answered by bridge.rs.
 
-use crate::{bridge, test_dir, unit::HELPER};
+use crate::{
+    bridge::{self, Server},
+    logsink, test_dir,
+    unit::HELPER,
+};
 use std::{
-    collections::BTreeSet,
-    io::{PipeReader, PipeWriter, Read},
+    io::{PipeReader, Read},
     os::{fd::OwnedFd, unix::net::UnixDatagram, unix::process::CommandExt},
     path::PathBuf,
     process::{Child, Command, Stdio},
@@ -21,8 +24,21 @@ use std::{
 };
 
 const YAY: &str = "/usr/bin/yay";
-const PACMAN: &str = "/usr/bin/pacman";
 const FLATPAK: &str = "/usr/bin/flatpak";
+
+/// How a step that did not finish ended.
+#[derive(Debug, PartialEq, Eq)]
+pub enum StepError {
+    /// A stop was asked for and obeyed: nothing half-done was left.
+    Cancelled,
+    Failed(String),
+}
+
+impl From<String> for StepError {
+    fn from(e: String) -> Self {
+        StepError::Failed(e)
+    }
+}
 
 /// The user yay builds as.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -86,12 +102,6 @@ fn test_flatpak() -> Option<PathBuf> {
     test_dir().and(std::env::var_os("CORTETSU_UPDATE_TEST_FLATPAK").map(PathBuf::from))
 }
 
-fn pacman() -> PathBuf {
-    test_dir()
-        .and(std::env::var_os("CORTETSU_UPDATE_TEST_PACMAN").map(PathBuf::from))
-        .unwrap_or_else(|| PACMAN.into())
-}
-
 /// A locale value safe to pass on (LANG=es_MX.UTF-8).
 fn lang() -> String {
     std::env::var("LANG")
@@ -131,11 +141,13 @@ fn yay_command(account: &Account) -> Command {
     .map(str::to_owned);
     // The socket arrives as stdin; the shell moves it to fd 3 and gives yay
     // /dev/null instead (std marks every other descriptor close-on-exec).
+    let fd = bridge::FD;
+    let fd_env = format!("{}={fd}", bridge::FD_ENV);
     let mut cmd = Command::new("/bin/sh");
-    cmd.args(["-c", "exec 3<&0 </dev/null; exec \"$@\"", "sh"]);
+    cmd.args(["-c", &format!("exec {fd}<&0 </dev/null; exec \"$@\""), "sh"]);
     match test_yay() {
         Some(fake) => {
-            cmd.args(["/usr/bin/env", "CORTETSU_PRIV_FD=3"]).arg(fake);
+            cmd.args(["/usr/bin/env", &fd_env]).arg(fake);
         }
         None => {
             // setpriv: the user's own groups, no root capability left, and
@@ -149,7 +161,7 @@ fn yay_command(account: &Account) -> Command {
                 // into a home on FUSE or NFS.
                 .arg("/usr/bin/env")
                 .arg(format!("--chdir={}", account.home.display()))
-                .args([&format!("LANG={}", lang()), "CORTETSU_PRIV_FD=3"])
+                .args([&format!("LANG={}", lang()), &fd_env])
                 .arg(YAY);
         }
     }
@@ -161,11 +173,11 @@ fn yay_command(account: &Account) -> Command {
 }
 
 /// Runs yay for the AUR. `busy` is true while a pacman it asked for runs.
-pub fn aur(
+pub fn yay(
     account: &Account,
     stop: &Arc<AtomicBool>,
     busy: &Arc<AtomicBool>,
-) -> Result<(), String> {
+) -> Result<(), StepError> {
     let (ours, theirs) = UnixDatagram::pair().map_err(|e| e.to_string())?;
     let mut cmd = yay_command(account);
     cmd.stdin(Stdio::from(OwnedFd::from(theirs)));
@@ -179,88 +191,11 @@ pub fn aur(
 }
 
 /// `flatpak update` of the system installation, as root.
-pub fn flatpak(stop: &Arc<AtomicBool>) -> Result<(), String> {
+pub fn flatpak(stop: &Arc<AtomicBool>) -> Result<(), StepError> {
     let mut cmd = Command::new(test_flatpak().unwrap_or_else(|| FLATPAK.into()));
     cmd.args(["update", "--system", "-y", "--noninteractive"])
         .stdin(Stdio::null());
     supervise(cmd, stop, &Arc::default(), None, "flatpak")
-}
-
-struct Server {
-    socket: UnixDatagram,
-    uid: u32,
-    stop: Arc<AtomicBool>,
-    busy: Arc<AtomicBool>,
-}
-
-impl Server {
-    /// Answers requests until `done`, one at a time. A request arriving
-    /// after a stop is refused; one already running is finished first.
-    fn serve(self, out: PipeWriter, done: &AtomicBool) {
-        let _ = self
-            .socket
-            .set_read_timeout(Some(Duration::from_millis(250)));
-        let mut deps: BTreeSet<String> = BTreeSet::new();
-        let mut buf = vec![0u8; bridge::MAX_REQUEST];
-        while !done.load(Ordering::Relaxed) {
-            let n = match self.socket.recv(&mut buf) {
-                Ok(n) if n > 0 => n,
-                // The read timeout: look at `done` again.
-                Err(e)
-                    if matches!(
-                        e.kind(),
-                        std::io::ErrorKind::WouldBlock | std::io::ErrorKind::TimedOut
-                    ) =>
-                {
-                    continue;
-                }
-                // Nobody left to send, or an error that would repeat at once.
-                _ => {
-                    thread::sleep(Duration::from_millis(100));
-                    continue;
-                }
-            };
-            let answer = match bridge::decode(&buf[..n]) {
-                _ if self.stop.load(Ordering::Relaxed) => "denied: actualización cancelada".into(),
-                None => "denied: petición ilegible".into(),
-                Some(args) => match bridge::validate(&args, self.uid, &deps, &bridge::stat) {
-                    Err(why) => {
-                        crate::run::log(&strip_ansi(&format!(
-                            "rechazado: {} ({why})",
-                            args.join(" ")
-                        )));
-                        format!("denied: {why}")
-                    }
-                    Ok(pacman_args) => {
-                        self.busy.store(true, Ordering::SeqCst);
-                        crate::run::log(&format!("root: pacman {}", pacman_args.join(" ")));
-                        let code = run_pacman(&pacman_args, &out);
-                        self.busy.store(false, Ordering::SeqCst);
-                        if code == 0 {
-                            deps.extend(bridge::installed_names(&args));
-                        }
-                        format!("exit {code}")
-                    }
-                },
-            };
-            let _ = self.socket.send(answer.as_bytes());
-        }
-    }
-}
-
-fn run_pacman(args: &[String], out: &PipeWriter) -> i32 {
-    let (Ok(o), Ok(e)) = (out.try_clone(), out.try_clone()) else {
-        return 1;
-    };
-    Command::new(pacman())
-        .args(args)
-        .stdin(Stdio::null())
-        .stdout(o)
-        .stderr(e)
-        .status()
-        .ok()
-        .and_then(|s| s.code())
-        .unwrap_or(1)
 }
 
 /// Starts `cmd` in a process group of its own with its output in the log,
@@ -272,7 +207,7 @@ fn supervise(
     busy: &Arc<AtomicBool>,
     server: Option<Server>,
     name: &str,
-) -> Result<(), String> {
+) -> Result<(), StepError> {
     let (reader, writer) = std::io::pipe().map_err(|e| e.to_string())?;
     cmd.stdout(writer.try_clone().map_err(|e| e.to_string())?)
         .stderr(writer.try_clone().map_err(|e| e.to_string())?)
@@ -307,12 +242,12 @@ fn supervise(
     // A stop that arrived too late to end anything is not a cancel: the step
     // finished on its own.
     if signalled || (stop.load(Ordering::Relaxed) && status != Some(0)) {
-        return Err("cancelled".into());
+        return Err(StepError::Cancelled);
     }
     match status {
         Some(0) => Ok(()),
-        Some(code) => Err(format!("{name} terminó con el código {code}")),
-        None => Err(format!("{name} terminó por una señal")),
+        Some(code) => Err(format!("{name} terminó con el código {code}").into()),
+        None => Err(format!("{name} terminó por una señal").into()),
     }
 }
 
@@ -373,32 +308,11 @@ fn read_lines(mut reader: PipeReader) -> mpsc::Receiver<()> {
 }
 
 fn emit(bytes: &[u8]) {
-    let line = strip_ansi(&String::from_utf8_lossy(bytes));
+    let line = logsink::strip_ansi(&String::from_utf8_lossy(bytes));
     let line = line.trim();
     if !line.is_empty() {
-        crate::run::step_line(line);
+        logsink::step_line(line);
     }
-}
-
-/// Text without ANSI escape sequences (CSI … final byte) or other controls.
-pub fn strip_ansi(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    let mut chars = s.chars().peekable();
-    while let Some(c) = chars.next() {
-        if c == '\u{1b}' {
-            if chars.peek() == Some(&'[') {
-                chars.next();
-                for c in chars.by_ref() {
-                    if ('@'..='~').contains(&c) {
-                        break;
-                    }
-                }
-            }
-        } else if !c.is_control() || c == '\t' {
-            out.push(c);
-        }
-    }
-    out
 }
 
 #[cfg(test)]
@@ -424,14 +338,5 @@ mod tests {
         ] {
             assert!(parse_account(line, uid).is_err(), "{line}");
         }
-    }
-
-    #[test]
-    fn strips_colours_and_controls() {
-        assert_eq!(
-            strip_ansi("\u{1b}[1m\u{1b}[31m -> \u{1b}[0m\u{1b}[0merror\u{7}"),
-            " -> error"
-        );
-        assert_eq!(strip_ansi("a\tb"), "a\tb");
     }
 }
