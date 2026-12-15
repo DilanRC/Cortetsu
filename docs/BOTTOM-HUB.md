@@ -152,7 +152,8 @@ Ajustes → Hub → «Disposición» (`bottomHub.spacing`, `bottomHub.order`):
   Clásica dibuja una banda continua del primer grupo al último (todo el borde
   si están repartidos), detrás de las
   islas; cada isla conserva sitio, tamaño y sus estados, pero deja de pintar
-  su fondo. La banda recibe el puntero entre grupos. Prueba:
+  su fondo. La banda sigue a las islas donde se dibujan, también mientras
+  planean a su sitio nuevo, y recibe el puntero entre grupos. Prueba:
   `scripts/features/test-cortetsu-hub-shape-runtime.py`.
 - Prueba: `scripts/features/test-cortetsu-hub-islands-runtime.py` recorre las
   6 órdenes en repartido, ambas esquinas y ambos laterales.

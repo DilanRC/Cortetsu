@@ -287,11 +287,14 @@ Item {
         readonly property real depth: root.metrics.tray + 4
         // From the first visible group to the last: spread across the edge it
         // is the whole edge, packed in a corner it wraps the groups only, as
-        // HubAnchor.footprint does, and with no group there is no band.
+        // HubAnchor.footprint does, and with no group there is no band. It
+        // reads where the islands are drawn, not where they are going, so an
+        // island gliding to its new place never leaves the band.
         readonly property var span: {
-            const parts = [[root.modeAt, root.modeLength], [root.appsAt, root.appsLength],
-                [root.trayAt, root.trayLength], [root.statusAt, root.statusLength]].filter(part => part[1] > 0);
-            return parts.length ? [Math.min(...parts.map(part => part[0])), Math.max(...parts.map(part => part[0] + part[1]))] : null;
+            const shown = root.islands.filter(island => root.along(island) > 0);
+            const start = island => root.vertical ? island.y : island.x;
+            const end = island => start(island) + root.along(island);
+            return shown.length ? [Math.min(...shown.map(start)), Math.max(...shown.map(end))] : null;
         }
         visible: root.banded && span !== null
         z: -1
