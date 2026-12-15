@@ -269,7 +269,7 @@ Reconciliación del 2026-12-14 sobre `main` en `db8c1a3c`, solo diagnóstico. Fu
 | Cubierto | Menús multinivel con `StackView`, flechas, Escape y volver (`bar/popouts/CortetsuTrayMenu.qml:58`, `:146`, `:239-244`). Iconos SNI sin recolor. Una app que se cierra con su submenú abierto no rompe el menú. |
 | Falta | **«Sin textura»:** el menú se dibuja sobre `CortetsuPopupSurface` (`CortetsuTrayMenu.qml:11`), que pone grano en todos los popouts (`CortetsuPopupSurface.qml:26`): 0,05 en Ink (`CortetsuDesignDefaults.js:58`), 0,08 en Washi y 0 en Kurogane (`ThemeProfiles.js:39`, `:90`). |
 | Deuda | Ninguna más con evidencia. La legibilidad de iconos monocromos en Washi y Kurogane solo se vio en anidado, sin iconos SNI reales (Hub 2.0, criterio 7). |
-| Trabajo | Una propiedad `grain` en `CortetsuPopupSurface` (por defecto, el token actual) y 0 en `CortetsuTrayMenu`. Ningún otro popout cambia. |
+| Trabajo | Tray 2.0 hecho (2026-12-15): `CortetsuPopupSurface` tiene la propiedad `grain`, con el token del tema por defecto, y `CortetsuTrayMenu` la pone a 0. Ningún otro popout cambia. La regresión está en `test-cortetsu-service-popouts-runtime.py` (gate): mide el grano que dibuja el material del menú y el de un popout sin ajustar, con los valores de Ink, Washi y Kurogane. |
 | Pruebas y criterio | `tst_TrayNavigation.qml`, `tst_TrayStackOwnership.qml`, `test-cortetsu-tray-menu.py` y una comprobación de que el menú tiene grano 0 en los tres temas y los demás popouts conservan el suyo. Hecho cuando `realm qa` captura el menú sin grano en Ink y Washi. |
 | Riesgo | **LOW**. |
 | Archivos compartidos | `components/CortetsuPopupSurface.qml`, con 20 usuarios; el cambio solo añade una propiedad. |

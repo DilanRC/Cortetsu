@@ -5,6 +5,8 @@ Network: the radio switch acts through ConnectivityWifi and waits for it.
 Bluetooth: one header line with the adapter switch; a device shows its
 battery only when BlueZ reports one. Audio: the input (microphone) beside the
 output. Every popout leads to its Settings page and closes on the way.
+The tray menu has no paper grain in any theme; a plain popout keeps the
+theme's.
 
     test-cortetsu-service-popouts-runtime.py   (set CORTETSU_RENDER_DIR for PNGs)
 """
@@ -51,6 +53,11 @@ ShellRoot {
         })(item);
         return out;
     }
+    // The grain the ink material actually draws, not the surface's property.
+    function grainOf(surface) {
+        for (const kid of surface.children) if (kid.washAlpha !== undefined) return kid.grain;
+        return -1;
+    }
     function grab(name) {
         if (!out) return;
         grabbing = true;
@@ -59,6 +66,8 @@ ShellRoot {
 
     PopoutState { id: state; onCloseRequested: root.closes++ }
     TestEvent { id: events }
+    CortetsuTrayMenu { id: trayMenu; visible: false; popouts: state; trayItem: null }
+    CortetsuPopupSurface { id: plain; visible: false }
 
     Window {
         id: window
@@ -121,7 +130,15 @@ ShellRoot {
             grab("states");
             return true;
         },
-        () => !grabbing
+        () => !grabbing,
+        () => {
+            for (const [theme, grain] of [["Ink", 0.05], ["Washi", 0.08], ["Kurogane", 0]]) {
+                CortetsuDesign.themeTokens = ({ materialPopupGrain: grain });
+                verify(grainOf(trayMenu) === 0, `${theme}: the tray menu has no grain (${grainOf(trayMenu)})`);
+                verify(grainOf(plain) === grain, `${theme}: a popout keeps the theme's grain (${grainOf(plain)})`);
+            }
+            return true;
+        }
     ]
 
     Timer {
@@ -146,7 +163,7 @@ def main():
         output, _ = run(folder, "popouts.qml", "popouts", preferences={"schema": 1})
         failures = [line for line in output.splitlines()
                     if "SETTINGS_FAIL" in line or "TypeError" in line or "ReferenceError" in line or "is not a type" in line]
-        assert not failures and "SETTINGS_RUNTIME_PASS 15" in output, failures or output[-3000:]
+        assert not failures and "SETTINGS_RUNTIME_PASS 21" in output, failures or output[-3000:]
     print("PASS: the network, Bluetooth and audio popouts act at level 1 through their services, "
           "show only reported values and lead to their Settings page")
 

@@ -11,6 +11,7 @@ CortetsuSurface {
 
     property color popupColor: "transparent"
     property real popupRadius: CortetsuDesign.radiusLarge
+    property real grain: CortetsuDesign.materialPopupGrain
 
     radiusValue: root.popupRadius
     baseColor: root.popupColor
@@ -23,7 +24,7 @@ CortetsuSurface {
         radius: root.radius
         washX: 0.08
         washAlpha: CortetsuDesign.materialPopupWashAlpha
-        grain: CortetsuDesign.materialPopupGrain
+        grain: root.grain
         hairline: false
         // A popout is read, not glanced at: measured over a text window in
         // the real session, the shared 0.82 ground let the window's text

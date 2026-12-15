@@ -11,6 +11,7 @@ import "../../BottomHubTray.js" as BottomHubTray
 CortetsuPopupSurface {
     id: root
 
+    grain: 0
     required property PopoutState popouts
     required property QsMenuHandle trayItem
     readonly property real menuMinWidth: 152
