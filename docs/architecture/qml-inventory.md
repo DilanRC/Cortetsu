@@ -261,8 +261,8 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/lock/LockBubble.qml` | owned-first-party | modules/lock | 54 | 1 | - | - | - | 0 |
 | `modules/lock/LockCard.qml` | owned-first-party | modules/lock | 578 | 2 | CortetsuPower, Cpu, Gpu, Memory, NetworkUsage, Players, Storage, Time, Weather | ratón | deshabilitado, movimiento | 7 |
 | `modules/lock/LockMedia.qml` | dead | modules/lock | 132 | 0 | Players | ratón | deshabilitado | 0 |
-| `modules/lock/LockMissed.qml` | owned-first-party | modules/lock | 131 | 1 | Notifs | - | - | 0 |
-| `modules/lock/LockMusicCard.qml` | owned-first-party | modules/lock | 213 | 1 | Lyrics, Players | teclado, ratón | deshabilitado | 0 |
+| `modules/lock/LockMissed.qml` | owned-first-party | modules/lock | 131 | 1 | Notifs | - | - | 1 |
+| `modules/lock/LockMusicCard.qml` | owned-first-party | modules/lock | 213 | 1 | Lyrics, Players | teclado, ratón | deshabilitado | 1 |
 | `modules/lock/LockSessionControls.qml` | owned-first-party | modules/lock | 105 | 1 | - | teclado, ratón | - | 1 |
 | `modules/lock/LockSky.qml` | owned-first-party | modules/lock | 102 | 1 | - | - | movimiento | 0 |
 | `modules/lock/LockSurface.qml` | owned-first-party | modules/lock | 147 | 2 | CortetsuPower | teclado | deshabilitado | 7 |
@@ -442,7 +442,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/Memory.qml` | owned-first-party | services | 40 | 8 | - | - | - | 4 |
 | `services/NetworkUsage.qml` | owned-first-party | services | 80 | 6 | - | - | - | 3 |
 | `services/NotifData.qml` | owned-first-party | services | 117 | 3 | Notifs | - | - | 8 |
-| `services/Notifs.qml` | owned-first-party | services | 316 | 7 | CortetsuToaster | - | deshabilitado | 14 |
+| `services/Notifs.qml` | owned-first-party | services | 316 | 7 | CortetsuToaster | - | deshabilitado | 15 |
 | `services/Nvibrant.qml` | owned-first-party | services | 124 | 2 | - | - | - | 2 |
 | `services/Orbital.qml` | owned-first-party | services | 335 | 17 | CortetsuContexts, CortetsuPower, CortetsuToaster | - | - | 15 |
 | `services/Players.qml` | owned-first-party | services | 72 | 12 | CortetsuToaster | - | - | 8 |
@@ -527,7 +527,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/switcher/tst_SwitcherLogic.qml` | harness/test | tests | 239 | 0 | - | - | - | 0 |
 | `tests/qml/themes/tst_ThemeProfiles.qml` | harness/test | tests | 107 | 0 | - | - | - | 0 |
 | `tests/realm/polkit-preview.qml` | harness/test | tests | 52 | 0 | CortetsuThemes | - | - | 2 |
-| `theme/CortetsuDesign.qml` | generated | theme | 179 | 267 | - | - | movimiento | 74 |
+| `theme/CortetsuDesign.qml` | generated | theme | 179 | 268 | - | - | movimiento | 74 |
 | `utils/Icons.qml` | owned-first-party | utils | 134 | 8 | - | - | - | 6 |
 | `utils/Paths.qml` | owned-first-party | utils | 59 | 5 | - | - | - | 4 |
 | `utils/Searcher.qml` | owned-first-party | utils | 59 | 3 | - | - | - | 1 |
