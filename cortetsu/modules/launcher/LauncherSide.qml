@@ -11,6 +11,7 @@ import "../CortetsuTypography.js" as CortetsuTypography
 import "services"
 import "../desktop" as Desktop
 import "../../services" as Services
+import "services/LauncherProviders.js" as Providers
 
 // The launcher's side column while browsing: the commands the search box
 // understands, and what was launched lately. Both read real state; neither
@@ -76,12 +77,13 @@ ColumnLayout {
         title: qsTr("Comandos rápidos")
 
         Repeater {
-            model: [
-                { icon: "terminal", title: qsTr("Comandos"), subtitle: qsTr("Capturas, fondos, superficies…"), text: CortetsuConfig.actionPrefix },
-                { icon: "calculate", title: qsTr("Calculadora"), subtitle: qsTr("Ej. «%1calc 2^10»").arg(CortetsuConfig.actionPrefix), text: `${CortetsuConfig.actionPrefix}calc ` },
-                { icon: "folder_open", title: qsTr("Buscar archivos"), subtitle: qsTr("En tu carpeta personal"), text: `${CortetsuConfig.actionPrefix}files ` },
-                { icon: "settings", title: qsTr("Ajustes"), subtitle: qsTr("Cortetsu y el sistema"), opensSettings: true }
-            ]
+            model: Providers.sorted([
+                { provider: "actions", icon: "terminal", title: qsTr("Comandos"), subtitle: qsTr("Capturas, fondos, superficies…"), text: CortetsuConfig.actionPrefix },
+                { provider: "calc", icon: "calculate", title: qsTr("Calculadora"), subtitle: qsTr("Ej. «%1calc 2^10»").arg(CortetsuConfig.actionPrefix), text: `${CortetsuConfig.actionPrefix}calc ` },
+                { provider: "files", icon: "folder_open", title: qsTr("Buscar archivos"), subtitle: qsTr("En tu carpeta personal"), text: `${CortetsuConfig.actionPrefix}files ` },
+                { provider: "pages", icon: "settings", title: qsTr("Ajustes"), subtitle: qsTr("Cortetsu y el sistema"), opensSettings: true }
+            ], CortetsuConfig.launcherProviderOrder, row => row.provider)
+                .filter(row => Providers.on(CortetsuConfig.launcherProvidersOff, row.provider))
             delegate: CortetsuListRow {
                 required property var modelData
                 Layout.fillWidth: true

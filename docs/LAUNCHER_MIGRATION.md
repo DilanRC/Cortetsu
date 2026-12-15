@@ -126,3 +126,39 @@ and the wallpaper picker are shared. The view is kept between openings, so
 closing the launcher, or switching its layout, puts the list back at the top
 with the first row selected (the other layout may not show the old selection). `test-cortetsu-launcher-variants-runtime.py`
 covers it.
+
+## Search providers and secondary actions (Launcher 2.0)
+
+`services/LauncherProviders.js` is the registry: nine ids, their default order
+and which prefix mode each one owns. Two preferences hold the user's choice,
+`launcherProviderOrder` and `launcherProvidersOff`; both empty is the behaviour
+from before this change. Ajustes › Lanzador › Proveedores edits them.
+
+| Id | Switched off |
+|---|---|
+| `wallpapers` | `>wallpaper` does nothing; no favourites in the palette |
+| `actions` | no command rows after `>`; no actions in the palette |
+| `calc` | `>calc` does nothing and `qalc` never starts |
+| `files` | `>files` does nothing and `plocate` never starts; its action row goes |
+| `emoji` | `>emoji` does nothing and `cortetsu-emoji` never starts |
+| `schemes` | `>scheme` and `>variant` do nothing and `cortetsu-scheme` never starts |
+| `pages`, `windows` | that section leaves the palette |
+| `apps` | that section leaves the palette; a search without prefix always finds applications |
+
+The order is the order of the palette's sections (recently chosen rows still
+lead) and of the quick commands beside the grid. A prefix mode shows one
+provider at a time, so the order does not change it.
+
+Shift+Enter runs the selected result's one secondary action, named under the
+list: an application opens a new window (the entry's own new-window action if
+it declares one, else another launch), a file or wallpaper opens its folder, a
+calculation opens in `qalc -i`, and every other row copies its name (a variant,
+its id).
+
+The calculator is `services/Calc.qml`, one `qalc -t` per settled expression.
+Before this change the mode called `Qalculator`, a type of the Caelestia plugin
+that the launcher no longer imports, and never showed a result. `Calc` and
+`Files` share the TR-04 contract: an answer for a query the user already left
+is dropped.
+
+Regression: `scripts/features/test-cortetsu-launcher-providers-runtime.py`.

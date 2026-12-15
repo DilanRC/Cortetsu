@@ -16,6 +16,7 @@ import "../CortetsuStateLayer.qml"
 import "../../services"
 import "services"
 import "../../components" as Components
+import "services/LauncherProviders.js" as Providers
 
 GridView {
     id: root
@@ -81,6 +82,9 @@ GridView {
 
     function stateForText(text: string): string {
         const prefix = CortetsuConfig.actionPrefix;
+        const provider = Providers.modeFor(text, prefix);
+        if (provider && !Providers.on(CortetsuConfig.launcherProvidersOff, provider))
+            return "off";
 
         if (text.startsWith(prefix)) {
             if (text.startsWith(`${prefix}paleta `))
@@ -97,8 +101,10 @@ GridView {
 
     function resultsForText(text: string): var {
         switch (stateForText(text)) {
+        case "off":
+            return [];
         case "actions":
-            return Actions.query(text);
+            return Providers.on(CortetsuConfig.launcherProvidersOff, "actions") ? Actions.query(text) : [];
         case "palette":
             return Actions.palette(text.slice(CortetsuConfig.actionPrefix.length + "paleta ".length));
         case "calc":
@@ -209,7 +215,52 @@ GridView {
     // on ">files texto".
     Connections {
         target: root.search
-        function onTextChanged(): void { Files.update(root.search.text); }
+        function onTextChanged(): void { root.updateFiles(); }
+    }
+    // Off, the file provider hears an empty query: no plocate run starts.
+    readonly property bool filesOn: Providers.on(CortetsuConfig.launcherProvidersOff, "files")
+    onFilesOnChanged: updateFiles()
+    function updateFiles(): void {
+        Files.update(filesOn ? search.text : "");
+    }
+
+    // The one secondary action of a result (Mayús+Intro): { label, run },
+    // or null when the selection has none.
+    readonly property var secondary: {
+        const item = currentItem?.modelData;
+        if (item === undefined || item === null)
+            return null;
+        const copy = (label, text) => ({ label, run: () => {
+            Quickshell.clipboardText = text;
+            root.screenState.launcher = false;
+        } });
+        switch (state) {
+        case "apps":
+            return { label: qsTr("Nueva ventana"), run: () => {
+                Apps.launchNewWindow(item);
+                root.screenState.launcher = false;
+            } };
+        case "calc":
+            return Calc.expression ? { label: qsTr("Abrir en qalc"), run: () => currentItem.openTerminal() } : null;
+        case "emoji":
+            return copy(qsTr("Copiar nombre"), item.name);
+        case "scheme":
+            return copy(qsTr("Copiar nombre"), `${item.name} ${item.flavour}`);
+        case "variant":
+            return copy(qsTr("Copiar identificador"), item.variant);
+        case "actions":
+            return copy(qsTr("Copiar nombre"), item.name);
+        default:
+            return item.secondary ? { label: item.secondary.label, run: () => item.secondary.run(root) }
+                : copy(qsTr("Copiar nombre"), item.name);
+        }
+    }
+    function runSecondary(): bool {
+        const action = secondary;
+        if (!action)
+            return false;
+        action.run();
+        return true;
     }
 
     // Query the selection was last reset for.
@@ -661,20 +712,30 @@ GridView {
                     `${CortetsuConfig.actionPrefix}calc `.length
                 )
 
+            function openTerminal(): void {
+                CortetsuProcessLauncher.launchPersistent([
+                    ...CortetsuConfig.terminalCommand,
+                    "qalc",
+                    "-i",
+                    calc.math
+                ], "", "qalc");
+                root.screenState.launcher = false;
+            }
+
             function onClicked(): void {
+                if (calc.math.length > 0 && (!Calc.result || Calc.failed))
+                    return;
                 if (calc.math.length > 0)
                     Quickshell.execDetached([
                         "wl-copy",
-                        Qalculator.rawResult
+                        Calc.result
                     ]);
 
                 root.screenState.launcher = false;
             }
 
-            onMathChanged: {
-                if (math.length > 0)
-                    Qalculator.evalAsync(math);
-            }
+            onMathChanged: Calc.update(math)
+            Component.onCompleted: Calc.update(math)
 
             CortetsuStateLayer {
                 anchors.fill: parent
@@ -707,10 +768,10 @@ GridView {
                     width: parent.width
 
                     text: calc.math.length > 0
-                        ? (Qalculator.result || qsTr("Calculando…"))
+                        ? (Calc.result || qsTr("Calculando…"))
                         : qsTr("Escribe una expresión para calcular")
 
-                    color: text.includes("error: ") ||
+                    color: Calc.failed || text.includes("error: ") ||
                         text.includes("warning: ")
                         ? CortetsuDesign.colorVermillion
                         : calc.math
@@ -746,16 +807,7 @@ GridView {
                 CortetsuStateLayer {
                     radius: parent.radius
 
-                    onClicked: {
-                    CortetsuProcessLauncher.launchPersistent([
-                        ...CortetsuConfig.terminalCommand,
-                        "qalc",
-                        "-i",
-                        calc.math
-                    ], "", "qalc");
-
-                        root.screenState.launcher = false;
-                    }
+                    onClicked: calc.openTerminal()
                 }
 
                 CortetsuIcon {

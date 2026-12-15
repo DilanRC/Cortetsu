@@ -170,6 +170,14 @@ QtObject {
         remember(entry);
     }
 
+    // The entry's own "new window" action if it declares one, else another
+    // launch of the entry.
+    function launchNewWindow(entry): void {
+        const own = Array.from(entry?.actions ?? []).find(action => /new.?window|nueva.?ventana/i.test(`${action.id} ${action.name}`));
+        launch(own ? { id: entry.id, name: entry.name, command: own.command,
+                       workingDirectory: entry.workingDirectory, runInTerminal: entry.runInTerminal } : entry);
+    }
+
     function search(text: string): var {
         const prefix = CortetsuConfig.specialPrefix;
         let query = text;
