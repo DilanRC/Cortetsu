@@ -1,7 +1,7 @@
 # Cortetsu Settings
 
-Settings is organised like **Windows 11 Settings** (category › subpage ›
-controls), draws its controls with the density and vocabulary of **end-4
+Settings is a sidebar of categories with the open category's pages listed
+under it (category › page › controls), draws its controls with the density and vocabulary of **end-4
 Settings** (sections with an icon, segmented choices, compact switches,
 sliders with their value), and wears **Cortetsu's identity**: the same pages
 look like ink, paper or steel depending on the theme.
@@ -16,16 +16,17 @@ screen, so it can be moved, tiled and resized like any other.
 
 ## What it answers
 
-1. Where am I? The sidebar marks the category; the header writes the path,
-   "Personalización › Temas", and the category in it leads back.
+1. Where am I? The sidebar marks the page under its category; the header
+   writes the path, "Apariencia › Temas".
 2. Where is a setting? The search at the top of the sidebar lists each
    matching setting with its place; opening one goes to the page, scrolls to
-   the control, focuses it and marks it for a moment.
+   the control, focuses it and marks it for a moment. The words of a query
+   match in any order, across the setting and its page ("hub posición").
 3. What does this page control, and what is its value now? Each row.
 4. Did my change take effect? The control itself, the row status, the save
    indicator.
 5. What needs attention? A vermillion dot on the category, and the reason in
-   the page header and on the category page.
+   the page header and on the page's row in the sidebar.
 
 ## Flow
 
@@ -39,10 +40,10 @@ SUPER+I
     SettingsHeader     back, breadcrumb path, summary, save indicator
     PageRegistry       destination id -> page component
     Loader             the one page that is open
-      pages/*.qml          Home, category pages, About
+      pages/*.qml          Home, About
       controls/SettingsPage.qml   the shared page container (width contract)
         sections/*.qml     each reads and writes its own service
-        controls/*         SettingsGroup, SettingsColumns, SettingChoiceChips,
+        controls/*         SettingsGroup, SettingsFlow, SettingsColumns, SettingChoiceChips,
                            SettingToggleRow, SettingSliderRow, SettingNavRow,
                            SettingActionRow, SettingValueRow, ThemePreview
   SettingsController   category, subpage, history, search, legacy deep links
@@ -50,25 +51,29 @@ SUPER+I
                        ~/.local/state/cortetsu/scheme.json
 ```
 
-## Categories and subpages
+## Categories and pages
 
-| Category | Subpages |
+Grouped by what the user comes looking for.
+
+| Category | Pages |
 | --- | --- |
 | Inicio | Desktop overview, status tiles, frequent switches, usual pages |
-| Sistema | Pantalla, Sonido, Energía y batería, Atajos de teclado, Capturas y grabación |
-| Bluetooth y dispositivos | Bluetooth, Teclado y entrada |
-| Red e Internet | Wi-Fi (opens directly) |
-| Personalización | Temas, Colores, Ventanas, Fondo, Widgets, Hub, Paneles laterales |
-| Interfaz | Lanzador, Notificaciones, Indicadores y formatos |
-| Aplicaciones y servicios | Automatización, Clima |
-| Accesibilidad | Movimiento y contraste (opens directly) |
-| Avanzado | Sincronización e integraciones, Perfiles y recuperación, Diagnóstico |
-
-Avanzado › Sincronización e integraciones incluye la lista de solo lectura «Integraciones»: dice si cada integración opcional (`INT-*`) está activa y lleva a su interruptor. Google Tasks se activa desde Calendario y no tiene enlace. Al añadir una integración con interruptor, se añade su fila y se actualiza `expected` en `cortetsu/tests/test-integrations-list.sh`.
+| Sistema | Pantalla, Sonido, Energía y batería, Ajustes por pantalla |
+| Red e Internet | Wi-Fi |
+| Dispositivos | Bluetooth, Teclado y entrada, Atajos de teclado |
+| Apariencia | Temas, Colores, Fondo, Iconos, Ventanas |
+| Escritorio | Hub, Lanzador, Overview, Notificaciones, Indicadores y formatos, Paneles laterales, Widgets |
+| Apps y servicios | Capturas y grabación, Contextos, Automatización, Clima, Integraciones |
+| Accesibilidad | Movimiento y contraste |
+| Mantenimiento | Actualizar el sistema, Diagnóstico, Perfiles y recuperación, Componentes |
 | Acerca de Cortetsu | Identity, components and their state, credits, documentation |
 
-A category with one subpage opens straight on it; otherwise it shows its own
-page: one row per subpage with what it holds and how it stands. Every setting
+Apps y servicios › Integraciones incluye la lista de solo lectura «Integraciones»: dice si cada integración opcional (`INT-*`) está activa y lleva a su interruptor. Google Tasks se activa desde Calendario y no tiene enlace. Al añadir una integración con interruptor, se añade su fila y se actualiza `expected` en `cortetsu/tests/test-integrations-list.sh`.
+
+A category has no page of its own: it opens on its first page, and the
+sidebar lists the rest under it. A new page goes into the category where it
+would be looked for, in `SettingsController.qml`; a new category needs more
+than one page unless nothing else fits it. Every setting
 of the previous eight pages is still present (`test-cortetsu-settings.py`
 checks that every preference written has a reader and every section is shown
 by some page). Old ids (`quick`, `general`, `bar`, `services`, `audio`,
@@ -79,10 +84,12 @@ by some page). Old ids (`quick`, `general`, `bar`, `services`, `audio`,
 
 Every page sits in `controls/SettingsPage.qml`. A `form` page keeps a readable
 column of at most 780 px; a `wide` page (galleries, grids, two columns) at most
-1120 px. The column is centred in the main panel, so the free space is equal
+1120 px; a `flow` page takes 780 px, or up to 1280 px when there is room, and
+its `SettingsFlow` then sets the groups in two columns in their declared
+order. The column is centred in the main panel, so the free space is equal
 on both sides, and `SettingsColumns` puts groups side by side only from 900 px.
 The header uses the same column. The runtime test checks, for every
-destination and at 1368×900, 880×620 and 1100×720 at scale 1.25: the page fits,
+destination and at 1368×900, 880×620 and 1280×800: LayoutAudit finds nothing, the page fits,
 the margins differ by at most 2 px, no visible control leaves the column, and
 no category name in the expanded sidebar is cut.
 
@@ -185,8 +192,8 @@ to transient volume or brightness feedback.
 
 | Key | Effect |
 | --- | --- |
-| `Tab`, `Shift+Tab` | Sidebar (collapse, search, current category), the header (back, path, close), then the page top to bottom. Disabled and read-only rows are skipped |
-| `Up`, `Down` in the sidebar | Open the previous or next category; the focus moves with it |
+| `Tab`, `Shift+Tab` | Sidebar (collapse, search, current page's row), the header (back, close), then the page: top to bottom, and in two columns the left one first. Disabled and read-only rows are skipped |
+| `Up`, `Down` in the sidebar | Open the previous or next page, into and out of each category; the focus moves with it |
 | `Right` in the sidebar, `Left` in the page | Enter the page, return to the sidebar |
 | `Enter`, `Space` | Activate the focused control |
 | `Left`, `Right` on choices and the clock grid | Move between options (`Up`, `Down` too on the grid) |
@@ -198,7 +205,7 @@ to transient volume or brightness feedback.
 | `Ctrl+PgDown`, `Ctrl+PgUp` | Next or previous category |
 | `Escape` | Clear the search if it has text; otherwise close Settings |
 
-The focused control is scrolled into view. Below 1000 px of window content
+The focused control is scrolled into view. Below 860 px of window content
 the sidebar shows icons only, with the category and its state in a tooltip;
 its button forces either mode.
 
