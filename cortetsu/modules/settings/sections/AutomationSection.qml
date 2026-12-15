@@ -6,7 +6,7 @@ import "../../../theme"
 import "../controls"
 import "../.."
 
-ColumnLayout {
+SettingsFlow {
     id: root
     required property var context
     readonly property var bridge: context.policies
@@ -16,7 +16,6 @@ ColumnLayout {
         {id: "power", title: qsTr("Energía automática"), detail: qsTr("Ahorra energía con batería baja y restaura el perfil equilibrado al conectar la corriente")},
         {id: "display", title: qsTr("Reglas de pantalla"), detail: qsTr("Permite las reglas de pantalla que hayas configurado; no incluye reglas predeterminadas")}
     ]
-    spacing: CortetsuDesign.spacingSection
 
     SettingsGroup {
         title: qsTr("Muestreo de hardware")

@@ -11,10 +11,9 @@ import "../../WindowStyle.js" as WindowStyle
 // How Hyprland draws application windows. Each change is written to
 // preferences.json and HyprWindowStyle asks Hyprland to reread its config;
 // the status line says whether it did.
-ColumnLayout {
+SettingsFlow {
     id: root
     required property var context
-    spacing: CortetsuDesign.spacingSection
 
     readonly property var overrides: CortetsuConfig.windows
     function value(key: string): var {

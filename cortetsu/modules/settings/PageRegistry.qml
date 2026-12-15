@@ -42,11 +42,13 @@ QtObject {
     }
     readonly property Component sound: Component {
         SettingsPage {
+            kind: "flow"
             AudioSection { context: root.context }
         }
     }
     readonly property Component power: Component {
         SettingsPage {
+            kind: "flow"
             PowerSection { context: root.context }
         }
     }
@@ -57,9 +59,12 @@ QtObject {
     }
     readonly property Component capture: Component {
         SettingsPage {
-            RecorderSection {}
-            RecordingsSection {}
-            ScreenshotSection {}
+            kind: "flow"
+            SettingsFlow {
+                RecorderSection {}
+                ScreenshotSection {}
+                RecordingsSection {}
+            }
         }
     }
     readonly property Component bluetooth: Component {
@@ -102,6 +107,7 @@ QtObject {
     }
     readonly property Component screens: Component {
         SettingsPage {
+            kind: "flow"
             ScreensSection { context: root.context }
         }
     }
@@ -113,18 +119,23 @@ QtObject {
     }
     readonly property Component overview: Component {
         SettingsPage {
+            kind: "flow"
             OverviewSection { context: root.context }
         }
     }
     readonly property Component windows: Component {
         SettingsPage {
+            kind: "flow"
             WindowsSection { context: root.context }
         }
     }
     readonly property Component background: Component {
         SettingsPage {
-            WallpaperSection { context: root.context }
-            VisualiserSection {}
+            kind: "wide"
+            SettingsColumns {
+                WallpaperSection { context: root.context }
+                aside: VisualiserSection {}
+            }
         }
     }
     readonly property Component widgets: Component {
@@ -147,11 +158,13 @@ QtObject {
 
     readonly property Component launcher: Component {
         SettingsPage {
+            kind: "flow"
             LauncherSection { context: root.context }
         }
     }
     readonly property Component notifications: Component {
         SettingsPage {
+            kind: "flow"
             NotificationsSection { context: root.context }
         }
     }
@@ -164,6 +177,7 @@ QtObject {
 
     readonly property Component automation: Component {
         SettingsPage {
+            kind: "flow"
             AutomationSection { context: root.context }
         }
     }
@@ -174,20 +188,27 @@ QtObject {
     }
     readonly property Component motion: Component {
         SettingsPage {
+            kind: "flow"
             AccessibilitySection { context: root.context }
         }
     }
 
     readonly property Component sync: Component {
         SettingsPage {
-            IntegrationsSection {}
-            IntegrationsList {}
+            kind: "flow"
+            SettingsFlow {
+                IntegrationsSection {}
+                IntegrationsList {}
+            }
         }
     }
     readonly property Component profiles: Component {
         SettingsPage {
-            ThemeProfileSection {}
-            ThemeResetSection {}
+            kind: "flow"
+            SettingsFlow {
+                ThemeProfileSection {}
+                ThemeResetSection {}
+            }
         }
     }
     readonly property Component contexts: Component {

@@ -9,12 +9,11 @@ import "../../../theme"
 import "../.."
 import "../controls"
 
-ColumnLayout {
+SettingsFlow {
     id: root
 
     required property var context
 
-    spacing: CortetsuDesign.spacingSection
 
     // What the machine runs on comes first; the warning level belongs to
     // the battery and only exists with one.

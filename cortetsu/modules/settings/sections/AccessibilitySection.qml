@@ -9,10 +9,9 @@ import "../controls"
 import "../../WindowStyle.js" as WindowStyle
 import "../../CortetsuTypography.js" as Typography
 
-ColumnLayout {
+SettingsFlow {
     id: root
     required property var context
-    spacing: CortetsuDesign.spacingSection
 
     SettingsGroup {
         title: qsTr("Movimiento")

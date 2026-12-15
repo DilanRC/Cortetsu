@@ -11,10 +11,9 @@ import "../../OverviewStyle.js" as OverviewStyle
 // The Overview (SUPER+Tab). Every choice changes what the next opening
 // shows; the four marked "por pantalla" can differ on each monitor in
 // Sistema › Ajustes por pantalla.
-ColumnLayout {
+SettingsFlow {
     id: root
     required property var context
-    spacing: CortetsuDesign.spacingSection
 
     readonly property var overrides: CortetsuConfig.overview
     function value(key: string): var {

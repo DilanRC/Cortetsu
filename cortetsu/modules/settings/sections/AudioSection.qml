@@ -10,7 +10,7 @@ import "../.."
 import "../controls"
 import "../../desktop" as Desktop
 
-ColumnLayout {
+SettingsFlow {
     id: root
 
     required property var context
@@ -22,7 +22,6 @@ ColumnLayout {
         active: root.visible && root.spectrumRequested
     }
 
-    spacing: CortetsuDesign.spacingSection
 
     SettingsGroup {
         title: qsTr("Salida")

@@ -8,12 +8,11 @@ import "../../../theme"
 import "../.."
 import "../controls"
 
-ColumnLayout {
+SettingsFlow {
     id: root
 
     required property var context
 
-    spacing: CortetsuDesign.spacingSection
 
     SettingsGroup {
         title: qsTr("Interrupciones")
@@ -171,7 +170,7 @@ ColumnLayout {
 
     SettingsGroup {
         objectName: "githubNotifications"
-        title: qsTr("GitHub")
+        title: qsTr("Avisos de desarrollo")
         icon: "code"
 
         SettingToggleRow {
@@ -191,12 +190,6 @@ ColumnLayout {
                 : qsTr("Última consulta · %1").arg(Qt.formatTime(GitHubNotifications.checkedAt, "HH:mm"))
             attention: GitHubNotifications.state === "error"
         }
-    }
-
-    SettingsGroup {
-        objectName: "vercelDeployments"
-        title: qsTr("Vercel")
-        icon: "rocket_launch"
 
         SettingToggleRow {
             objectName: "vercelToggle"

@@ -12,10 +12,12 @@ import "../../../theme"
 Item {
     id: root
 
-    // "form": rows of label and control. "wide": galleries, grids and pages
-    // that split into two columns when there is room.
+    // "form": rows of label and control. "flow": a form of several groups,
+    // which takes two columns in a wide window (SettingsFlow). "wide":
+    // galleries, grids and pages with their own two columns.
     property string kind: "form"
-    readonly property real maxWidth: kind === "wide" ? 1120 : 780
+    readonly property real maxWidth: kind === "wide" ? 1120
+        : kind === "flow" && width >= 1100 ? 1280 : 780
     readonly property real columnWidth: Math.min(width, maxWidth)
     readonly property real columnX: Math.round((width - columnWidth) / 2)
     default property alias content: column.data
@@ -26,6 +28,6 @@ Item {
         id: column
         x: root.columnX
         width: root.columnWidth
-        spacing: CortetsuDesign.spacingSection
+        spacing: CortetsuDesign.spacingSpacious
     }
 }
