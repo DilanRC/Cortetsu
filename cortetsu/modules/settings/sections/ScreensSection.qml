@@ -8,6 +8,7 @@ import "../.."
 import "../controls"
 import "../../ScreenPrefs.js" as ScreenPrefs
 import "../../OverviewStyle.js" as OverviewStyle
+import "../../HubAnchor.js" as HubAnchor
 
 // Per-screen exceptions to the general settings. A setting without an
 // exception follows the general value, and changes when it changes. Screens
@@ -56,7 +57,8 @@ ColumnLayout {
         if (path === "bottomHub.position") return value < 0 ? qsTr("En la esquina") : qsTr("%1 % del borde").arg(Math.round(value * 100));
         if (path === "bottomHub.spacing" && value === "compact") return qsTr("Compacta");
         if (path === "bottomHub.spacing" && value === "standard") return qsTr("Normal");
-        if (path === "osd.position") return value === "bottom" ? qsTr("Abajo") : qsTr("Arriba");
+        if (path === "osd.position")
+            return ({ top: qsTr("Arriba"), bottom: qsTr("Abajo") })[value] ?? HubAnchor.labels[value] ?? String(value);
         if (path === "notifications.popups") return value ? qsTr("Se muestran") : qsTr("Solo en el historial");
         if (path === "transparencyEnabled") return value ? qsTr("Translúcidas") : qsTr("Opacas");
         return labels[value] ?? String(value);
@@ -186,7 +188,10 @@ ColumnLayout {
 
         Repeater {
             model: [
-                { path: "osd.position", title: qsTr("Indicador de volumen y brillo"), values: ["top", "bottom"] },
+                // The corners place the «Mínima» pill; the capsule keeps to
+                // the centre of that edge and the floating slab to the right.
+                { path: "osd.position", title: qsTr("Indicador de volumen y brillo"), values: ScreenPrefs.OSD_POSITIONS,
+                    note: qsTr("Las esquinas son para la «Mínima»; la «Flotante» va siempre a la derecha") },
                 { path: "notifications.popups", title: qsTr("Avisos emergentes"), values: [true, false] },
                 { path: "transparencyEnabled", title: qsTr("Superficies"), values: [false, true] }
             ]
@@ -194,7 +199,7 @@ ColumnLayout {
                 required property var modelData
                 objectName: "screen-" + modelData.path
                 title: modelData.title
-                detail: root.rowDetail(modelData.path)
+                detail: modelData.note ? `${root.rowDetail(modelData.path)}. ${modelData.note}` : root.rowDetail(modelData.path)
                 options: modelData.values.map(value => ({ value, label: root.describe(modelData.path, value), name: `screen-${modelData.path}-${value}` }))
                 current: root.shown(modelData.path)
                 overridden: root.own(modelData.path) !== undefined

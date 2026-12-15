@@ -311,11 +311,12 @@ TestCase {
     // form reads as a valid choice.
     function test_variants_fall_back_to_a_known_variant() {
         compare(Surfaces.variantsOf("miniOsd").join(","), "capsule,floating,minimal");
-        compare(Surfaces.fallbackOf("miniOsd"), "capsule");
-        compare(Surfaces.variantFor({}, "miniOsd"), "capsule");
-        compare(Surfaces.variantFor({ miniOsd: "floating" }, "miniOsd"), "floating");
-        compare(Surfaces.variantFor({ miniOsd: "sideways" }, "miniOsd"), "capsule", "a gone variant");
-        compare(Surfaces.variantFor(null, "miniOsd"), "capsule");
+        // OSD 2.0: the floating slab, not the capsule at the top centre.
+        compare(Surfaces.fallbackOf("miniOsd"), "floating");
+        compare(Surfaces.variantFor({}, "miniOsd"), "floating");
+        compare(Surfaces.variantFor({ miniOsd: "capsule" }, "miniOsd"), "capsule");
+        compare(Surfaces.variantFor({ miniOsd: "sideways" }, "miniOsd"), "floating", "a gone variant");
+        compare(Surfaces.variantFor(null, "miniOsd"), "floating");
         compare(Surfaces.variantFor({}, "nothing"), "", "an unknown component has no variant");
         compare(Surfaces.variantComponentNames().join(","), "miniOsd,switcher,notifications,bar,hub,launcher,lock");
         compare(Surfaces.variantsOf("bar").join(","), "standard,compact");
@@ -337,8 +338,14 @@ TestCase {
         compare(JSON.stringify(Surfaces.sanitiseVariants([1])), JSON.stringify({ choices: {}, foreign: null }));
         compare(JSON.stringify(Surfaces.sanitiseVariants({ miniOsd: "floating" }).choices), JSON.stringify({ miniOsd: "floating" }),
             "schema 0, a flat map, is migrated");
-        compare(JSON.stringify(Surfaces.sanitiseVariants({ schema: 1, choices: { miniOsd: "capsule", bar: "x" } }).choices), "{}",
-            "the fallback and unknown components are not stored");
+        compare(JSON.stringify(Surfaces.sanitiseVariants({ schema: 1, choices: { miniOsd: "sideways", bar: "x", nothing: "y" } }).choices), "{}",
+            "unknown variants and components are not kept");
+        // A stored choice that now equals the fallback stays as it was:
+        // moving a fallback never rewrites what someone chose.
+        compare(JSON.stringify(Surfaces.sanitiseVariants({ schema: 1, choices: { miniOsd: "floating" } }).choices),
+            JSON.stringify({ miniOsd: "floating" }), "an explicit choice equal to the fallback is kept");
+        compare(JSON.stringify(Surfaces.serialiseVariants({ miniOsd: "floating", bar: "standard" }, null)),
+            JSON.stringify({ schema: 1, choices: { miniOsd: "floating", bar: "standard" } }));
         const newer = { schema: 2, choices: { miniOsd: "orbit" } };
         const read = Surfaces.sanitiseVariants(newer);
         compare(JSON.stringify(read.choices), "{}");

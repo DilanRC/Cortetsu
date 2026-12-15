@@ -65,7 +65,12 @@ mini_start = panels.rindex("Loader {", 0, panels.index('objectName: "miniOsd"'))
 mini = block_at(panels, mini_start)
 mini = "\n".join(line for line in mini.splitlines() if not line.strip().startswith("//"))
 assert "Loader {" in mini and "active: true" in mini and "asynchronous: false" in mini, mini
-assert "sourceComponent: sources[variant]" in mini and "capsule: capsuleMini" in mini
+assert "sourceComponent: sources[variant] ?? floatingMini" in mini and "capsule: capsuleMini" in mini
+# OSD 2.0: the default is the floating slab, never the capsule at the top
+# centre, and a damaged choice builds the default, not the old capsule.
+registry = (ROOT / "SurfaceRegistry.js").read_text(encoding="utf-8")
+assert re.search(r'name: "miniOsd", fallback: "floating"', registry), "the mini OSD falls back to the floating slab"
+assert "MiniPlacement.place(" in mini, "the mini OSD is placed by osd/MiniPlacement.js"
 # Anchors that change with the variant fix the Loader's height for the next one.
 assert "anchors." not in mini, "the mini OSD is placed by x and y, not by anchors"
 

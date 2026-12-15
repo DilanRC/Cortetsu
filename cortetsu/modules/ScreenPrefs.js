@@ -30,7 +30,8 @@ var SCOPED = [
     "transparencyEnabled"
 ];
 
-var OSD_POSITIONS = ["top", "bottom"];
+// The mini OSD's edge, or a corner of it (osd/MiniPlacement.js).
+var OSD_POSITIONS = ["top", "bottom", "top-left", "top-right", "bottom-left", "bottom-right"];
 
 // Before ADR-010 the Hub kept its place per connector in three maps of its
 // own (bottomHub.anchors / offsets / positions). Each map entry becomes this

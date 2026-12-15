@@ -14,7 +14,7 @@ LockSurface.qml. No password is submitted (PAM is not touched, no faillock)
 and the desktop session is never locked.
 
 Scenarios (headless output, median of --runs triggers):
-  osd-mini   volume/brightness capsule (Panels.qml, always instantiated)
+  osd-mini   volume/brightness reading, the default variant (Panels.qml, always instantiated)
   osd-full   the control centre (`Wrapper.show()`)
   lock       WlSessionLock request -> locked -> first frame of the surface
 

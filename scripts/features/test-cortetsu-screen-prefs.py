@@ -86,6 +86,10 @@ def main() -> int:
     check(js(f'override(withOverride({{}}, {sankey}, "osd.position", "bottom"), "AAA", "osd.position")') == "bottom",
           "a screen can move its mini OSD to the bottom edge")
     check(js(f'withOverride({{}}, {sankey}, "osd.position", "left")') == {}, "an unknown OSD edge is refused")
+    for corner in ("top-left", "top-right", "bottom-left", "bottom-right"):
+        check(js(f'override(withOverride({{}}, {sankey}, "osd.position", "{corner}"), "AAA", "osd.position")') == corner,
+              f"the minimal pill can sit in the {corner} corner (OSD 2.0)")
+    check(js(f'withOverride({{}}, {sankey}, "osd.position", "middle-right")') == {}, "a Hub anchor is not an OSD corner")
     check(js(f'override(withOverride({{}}, {sankey}, "notifications.popups", false), "AAA", "notifications.popups")') is False,
           "a screen can turn notification popups off (no duplicate on that screen)")
     check(js(f'withOverride({{}}, {sankey}, "notifications.popups", "no")') == {}, "popups take only a boolean")

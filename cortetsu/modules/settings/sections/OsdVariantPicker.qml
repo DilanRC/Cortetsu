@@ -7,15 +7,22 @@ import "../controls"
 
 // How the volume and brightness indicator is drawn (SurfaceRegistry.js,
 // components: miniOsd). «Probar» shows the real one on the focused screen
-// without changing any level.
+// without changing any level. The default comes first and says so; where
+// the capsule and the pill sit is per screen (Pantallas, osd.position).
 VariantPicker {
+    id: picker
     component: "miniOsd"
     objectPrefix: "osdVariant"
     title: qsTr("Estilo del indicador")
+    // ponytail: marked here, not in VariantPicker, while only the OSD moved
+    // its default; move it there when another picker needs it.
+    function described(value: string, detail: string): string {
+        return value === picker.fallback ? qsTr("Predeterminado. %1").arg(detail) : detail;
+    }
     options: [
-        { value: "capsule", placement: "top", label: qsTr("Cápsula"), detail: qsTr("Arriba, en el centro, con el nombre de lo que cambia") },
-        { value: "floating", placement: "right", label: qsTr("Flotante"), detail: qsTr("Vertical, en el borde derecho, solo el nivel") },
-        { value: "minimal", placement: "top", label: qsTr("Mínima"), detail: qsTr("Arriba, pequeña: el icono y la cifra, la píldora se llena") }
+        { value: "floating", placement: "right", label: qsTr("Flotante"), detail: described("floating", qsTr("Vertical, en el borde derecho, solo el nivel")) },
+        { value: "capsule", placement: "top", label: qsTr("Cápsula"), detail: described("capsule", qsTr("En el centro del borde de arriba o de abajo, con el nombre de lo que cambia")) },
+        { value: "minimal", placement: "topRight", label: qsTr("Mínima"), detail: described("minimal", qsTr("Pequeña: el icono y la cifra, la píldora se llena. Puede ir en una esquina")) }
     ]
     previews: ({ capsule: capsulePreview, floating: floatingPreview, minimal: minimalPreview })
     tryIt: () => CortetsuShellState.previewMiniOsd("volume")

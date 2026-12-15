@@ -14,6 +14,7 @@ import "../bar/popouts" as BarPopouts
 import "../../theme"
 import "../HubAnchor.js" as HubAnchor
 import "../HubMetrics.js" as HubMetrics
+import "../osd/MiniPlacement.js" as MiniPlacement
 
 Item {
     id: root
@@ -45,28 +46,51 @@ Item {
     anchors.margins: borderThickness
     anchors.leftMargin: bar.implicitWidth
 
+    // The panels on the right a reading there keeps clear of: pushed down by
+    // a top-right one, stepped aside from by the others (MiniPlacement.pushesPanels).
+    readonly property var rightPanels: [sidebar, notifications, utilities]
+
+    function panelRects(panels: var): var {
+        return panels.filter(panel => panel.visible && panel.width > 0 && panel.height > 0)
+            .map(panel => ({ x: panel.x, y: panel.y, width: panel.width, height: panel.height }));
+    }
+
     function miniClearance(left: real, panelWidth: real): real {
-        // ponytail: only the top capsule or pill pushes panels down; at the bottom
-        // it sits centred above the Hub, where no panel docks, and the
-        // floating slab keeps to the middle of the right edge.
-        // Revisit if a bottom-centred panel appears.
-        if (miniOsd.atBottom || miniOsd.floating || miniOsd.opacity <= 0 || left >= miniOsd.x + miniOsd.width || left + panelWidth <= miniOsd.x)
+        // ponytail: only a reading on the top edge pushes panels down; on the
+        // bottom edge it sits above the Hub and steps left of the cards
+        // (besideRightPanels), and the floating slab keeps to the middle of
+        // the right edge. Revisit if a bottom-docked panel appears.
+        if (!MiniPlacement.pushesPanels(miniOsd.place.edge) || miniOsd.opacity <= 0 || left >= miniOsd.x + miniOsd.width || left + panelWidth <= miniOsd.x)
             return 0;
         return miniOsd.height + CortetsuDesign.spacingStandard * 2;
     }
 
-    // The floating slab steps left of the notification drawer and the cards
-    // where they cover its height, as the capsule pushes them down.
+    // A reading on the right edge or in the bottom-right corner steps left
+    // of the right panels where they cover its height.
     function besideRightPanels(edgeX: real, top: real, slabWidth: real, slabHeight: real): real {
         let x = edgeX;
-        for (const panel of [sidebar, notifications]) {
-            if (!panel.visible || panel.width <= 0 || panel.height <= 0
-                    || panel.y >= top + slabHeight || panel.y + panel.height <= top
+        for (const panel of panelRects(root.rightPanels)) {
+            if (panel.y >= top + slabHeight || panel.y + panel.height <= top
                     || panel.x >= x + slabWidth || panel.x + panel.width <= x)
                 continue;
             x = Math.min(x, panel.x - slabWidth - CortetsuDesign.spacingStandard);
         }
         return x;
+    }
+
+    // Where the mini OSD sits and what it keeps clear of, for `qs ipc call
+    // miniOsd placement` (realm qa). The cards count only where they show.
+    function miniPlacement(): var {
+        const area = { width: root.width, height: root.height };
+        const rect = { x: miniOsd.x, y: miniOsd.y, width: miniOsd.width, height: miniOsd.height };
+        return {
+            variant: miniOsd.variant, position: miniOsd.position, edge: miniOsd.place.edge, side: miniOsd.place.side,
+            shown: miniOsd.shown, rect: [rect.x, rect.y, rect.width, rect.height], area: [area.width, area.height],
+            hubAnchor: CortetsuConfig.bottomHub.anchorFor(root.screen?.name ?? ""), reserved: root.hubReserved,
+            clearOfHub: MiniPlacement.clearOfHub(rect, area, root.hubReserved),
+            overPanels: panelRects(root.rightPanels).some(panel => MiniPlacement.overlaps(rect, panel)),
+            topCentre: MiniPlacement.atTopCentre(rect, area)
+        };
     }
 
     Component.onCompleted: CortetsuShellState.registerComponents(root.screen, root)
@@ -93,20 +117,29 @@ Item {
     }
 
     // The mini OSD, in the variant chosen in Settings (SurfaceRegistry.js,
-    // components): the capsule or the minimal pill at the top centre of this
-    // monitor (bottom centre when this screen says so), or the floating slab
-    // at the right edge, each clear of the Hub on its edge. It takes no
-    // pointer and no focus (no region in the input mask), and is independent
-    // of where the control center opens. Only the chosen variant exists, and it is built
-    // with the drawer window, not when it shows: its first frame is one
-    // vsync. Choosing another variant rebuilds it once.
+    // components) and placed by osd/MiniPlacement.js: the floating slab (the
+    // default) in the middle of the right edge, the capsule at the centre of
+    // the top or bottom edge, or the minimal pill there or in a corner
+    // (osd.position, per screen), each clear of the Hub on every edge. It
+    // takes no pointer and no focus (no region in the input mask), and is
+    // independent of where the control center opens. Only the chosen variant
+    // exists, and it is built with the drawer window, not when it shows: its
+    // first frame is one vsync. Choosing another variant rebuilds it once.
     Loader {
         id: miniOsd
         objectName: "miniOsd"
         readonly property string variant: CortetsuConfig.variantFor("miniOsd")
-        readonly property bool floating: variant === "floating"
         readonly property bool shown: osd.miniShown
-        readonly property bool atBottom: !floating && CortetsuConfig.forScreen(root.screen, "osd.position") === "bottom"
+        readonly property string position: CortetsuConfig.forScreen(root.screen, "osd.position")
+        // { x, y, edge, side, hide } before the panels it steps aside for.
+        readonly property var place: MiniPlacement.place(variant, position,
+            { width: parent.width, height: parent.height }, { width, height },
+            root.hubReserved, CortetsuDesign.spacingStandard)
+        readonly property bool onRight: place.side === "right"
+        // One direction only (MiniPlacement.pushesPanels): a top-right
+        // reading pushes the right panels down and never steps aside, since
+        // their place depends on its own and the two would loop.
+        readonly property bool avoidsRightPanels: onRight && !MiniPlacement.pushesPanels(place.edge)
         // A hidden reading moves 12 px back towards its edge and fades.
         property real hiddenShift: shown ? 0 : 12
         active: true
@@ -116,18 +149,16 @@ Item {
         // per variant. Another variant adds its entry here, its Component
         // below, its placement, and its option in OsdVariantPicker.qml.
         readonly property var sources: ({ capsule: capsuleMini, floating: floatingMini, minimal: minimalMini })
-        sourceComponent: sources[variant] ?? capsuleMini
+        sourceComponent: sources[variant] ?? floatingMini
         // Placed by position, not by anchors that change with the variant:
         // the top and centre anchors held together for one update fix the
         // height, and the Loader then forces it on the next variant (at
-        // start-up the capsule loads before the preferences do).
-        x: floating
-            ? root.besideRightPanels(parent.width - width - root.hubReserved.right - CortetsuDesign.spacingStandard + hiddenShift
-                - session.width * (1 - session.offsetScale), y, width, height)
-            : (parent.width - width) / 2
-        y: floating ? (parent.height - height) / 2
-            : atBottom ? parent.height - height - root.hubReserved.bottom - CortetsuDesign.spacingStandard + hiddenShift
-            : root.hubReserved.top + CortetsuDesign.spacingStandard - hiddenShift
+        // start-up the default loads before the preferences do).
+        readonly property real sessionShift: onRight ? session.width * (1 - session.offsetScale) : 0
+        x: avoidsRightPanels
+            ? root.besideRightPanels(place.x + place.hide.x * hiddenShift - sessionShift, y, width, height)
+            : place.x + place.hide.x * hiddenShift - sessionShift
+        y: place.y + place.hide.y * hiddenShift
         visible: opacity > 0
         opacity: shown ? 1 : 0
         z: 50

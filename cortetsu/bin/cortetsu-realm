@@ -326,6 +326,68 @@ switcher_open() { [[ "$(ipc "$1" switcher isOpen)" == "$2" ]]; }
 realm_clients() { in_realm_bounded "$1" /usr/bin/hyprctl -j clients | jq -r '.[] | select(.title == "cortetsu-qa") | .address'; }
 osd_hidden() { [[ "$(ipc "$1" miniOsd isShown)" == false ]]; }
 clients_are() { [[ "$(realm_clients "$1" | grep -c .)" == "$2" ]]; }
+osd_place() { ipc "$1" miniOsd placement | jq -r "$2"; }
+osd_shown() { [[ "$(ipc "$1" miniOsd isShown)" == true ]]; }
+# OSD 2.0: the default reading is never at the top centre, and no reading
+# sits under the Hub (on each of its four edges) or over a notification card;
+# the minimal pill reaches each corner. Ends on the Hub's anchor and with the
+# screen following the general osd.position.
+qa_osd_placement() {  # qa_osd_placement NAME DIR TAG DEFAULT
+    local name="$1" dir="$2" tag="$3" fallback="$4" monitor anchor first corner
+    monitor="$(hub "$name" screen)" first="$(hub "$name" hubAnchor)"
+    in_realm_bounded "$name" /usr/bin/notify-send -a "Cortetsu QA" "Ana" "Una tarjeta para el indicador" >/dev/null || true
+    wait_for 20 notifications_are "$name" 1 || true
+    for anchor in bottom-center top-center middle-left middle-right; do
+        ipc "$name" bottomHub setAnchor "$monitor" "$anchor" >/dev/null || true
+        wait_for 20 hub_is "$name" hubAnchor "$anchor" || true
+        sleep 0.4  # the Hub's window takes its new edge from the compositor
+        check "$tag mini OSD $fallback con el Hub $anchor visible" shown "$(ipc "$name" miniOsd preview volume)"
+        wait_for 20 osd_shown "$name" || true
+        sleep 0.3  # past the fade-in and the 12 px slide
+        ipc "$name" miniOsd placement > "$dir/$tag-osd-place-$anchor.json" || true
+        check "$tag mini OSD $fallback con el Hub $anchor fuera de arriba al centro" false "$(osd_place "$name" .topCentre)"
+        check "$tag mini OSD $fallback con el Hub $anchor libre del Hub" true "$(osd_place "$name" .clearOfHub)"
+        check "$tag mini OSD $fallback con el Hub $anchor con un aviso" 1 "$(ipc "$name" cortetsu-notifications count)"
+        check "$tag mini OSD $fallback con el Hub $anchor libre de los avisos" false "$(osd_place "$name" .overPanels)"
+        shot "$name" "$dir/$tag-osd-place-$anchor.png"
+        wait_for 20 osd_hidden "$name" || true
+    done
+    ipc "$name" bottomHub setAnchor "$monitor" "$first" >/dev/null || true
+    check "$tag mini OSD mínima elegida" ok "$(ipc "$name" variants set miniOsd minimal)"
+    for corner in top-left top-right bottom-left bottom-right; do
+        check "$tag mini OSD esquina $corner guardada" ok "$(ipc "$name" miniOsd setPosition "$corner")"
+        sleep 0.3
+        check "$tag mini OSD esquina $corner visible" shown "$(ipc "$name" miniOsd preview volume)"
+        sleep 0.3
+        check "$tag mini OSD esquina $corner colocada" "${corner%%-*} ${corner##*-}" "$(osd_place "$name" '"\(.edge) \(.side)"')"
+        check "$tag mini OSD esquina $corner libre del Hub" true "$(osd_place "$name" .clearOfHub)"
+        check "$tag mini OSD esquina $corner con un aviso" 1 "$(ipc "$name" cortetsu-notifications count)"
+        check "$tag mini OSD esquina $corner libre de los avisos" false "$(osd_place "$name" .overPanels)"
+        layout "$name" "$dir/$tag-osd-corner-$corner.layout.json" "$tag mini OSD esquina $corner"
+        shot "$name" "$dir/$tag-osd-corner-$corner.png"
+        wait_for 20 osd_hidden "$name" || true
+        # On the right, the notification drawer open too: the pill pushes it
+        # (top) or steps aside (bottom), never both (a binding loop, which
+        # the log check at the end of the round reports).
+        if [[ "$corner" == *-right ]]; then
+            ipc "$name" drawers toggle sidebar >/dev/null || true
+            wait_for 20 drawer_is "$name" sidebar 1 || true
+            sleep 0.6
+            check "$tag mini OSD esquina $corner con el panel de avisos visible" shown "$(ipc "$name" miniOsd preview volume)"
+            sleep 0.3
+            check "$tag mini OSD esquina $corner libre del panel de avisos" false "$(osd_place "$name" .overPanels)"
+            shot "$name" "$dir/$tag-osd-corner-$corner-sidebar.png"
+            ipc "$name" drawers toggle sidebar >/dev/null || true
+            wait_for 20 drawer_is "$name" sidebar 0 || true
+            wait_for 20 osd_hidden "$name" || true
+        fi
+    done
+    check "$tag mini OSD sigue la posición general" ok "$(ipc "$name" miniOsd setPosition "")"
+    check "$tag mini OSD vuelve a la reserva" ok "$(ipc "$name" variants set miniOsd "$fallback")"
+    ipc "$name" cortetsu-notifications clear >/dev/null || true
+    wait_for 20 notifications_are "$name" 0 || true
+}
+
 qa_variants() {  # qa_variants NAME DIR TAG
     local name="$1" dir="$2" tag="$3" variant kind address list osd switcher notices bars shapes thick standard="" launchers
     # An empty listing would check nothing and look clean: it is a FAIL.
@@ -348,6 +410,7 @@ qa_variants() {  # qa_variants NAME DIR TAG
         done
     done
     check "$tag mini OSD vuelve a su valor" ok "$(ipc "$name" variants set miniOsd "$(jq -r '.miniOsd.fallback' <<< "$list")")"
+    qa_osd_placement "$name" "$dir" "$tag" "$(jq -r '.miniOsd.fallback' <<< "$list")"
 
     for _ in 1 2; do
         "$AR" run --detach --compositor-child "$name" -- kitty --title cortetsu-qa >/dev/null 2>&1 || true

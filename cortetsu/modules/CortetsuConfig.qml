@@ -257,8 +257,8 @@ QtObject {
         save();
     }
 
-    // Visual variants (SurfaceRegistry.js, components): the choices that
-    // differ from each component's fallback. `variantsForeign` holds a
+    // Visual variants (SurfaceRegistry.js, components): the stored choices
+    // (none for a component that follows its fallback). `variantsForeign` holds a
     // stored value of a newer schema, written back as it was until a variant
     // is chosen here.
     property var variants: ({})
@@ -316,7 +316,8 @@ QtObject {
             return -1;
         if (path === "workspacesShown")
             return workspacesShown;
-        // The mini OSD sits at the top and popups show on every screen
+        // The capsule and the minimal pill sit at the top (the floating
+        // slab, the default, ignores it) and popups show on every screen
         // unless a screen says otherwise; there is no general control.
         if (path === "osd.position")
             return "top";
