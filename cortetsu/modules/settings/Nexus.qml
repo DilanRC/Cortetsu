@@ -42,6 +42,13 @@ Item {
     // selection hides loses the focus before anyone can ask it.
     property bool rowFocused: false
 
+    // Rows claim the focus themselves; anything else that takes it releases
+    // them. Null or a bare scope is what a row leaves behind when it hides.
+    function noteFocus(item): void {
+        if (item && item.isNexusRow !== true && item.Accessible.role !== Accessible.NoRole)
+            root.rowFocused = false;
+    }
+
     // The row that stands for the open page: the subpage's, or the
     // category's own when it has no subpages to show.
     function selectedRow(): Item {

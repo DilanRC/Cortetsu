@@ -119,7 +119,7 @@ QML and the native projections:
    accents, toned until they keep 3:1 on that ground, with containers rebuilt
    from them. Washi stays paper and Kurogane steel with any scheme, and their
    mode is fixed (light and dark respectively).
-3. The user's per-theme tokens (Personalización › Temas › Material,
+3. The user's per-theme tokens (Apariencia › Temas › Material,
    tipografía y geometría) win over both.
 
 ## Resource model
@@ -289,7 +289,7 @@ cada widget en su mismo monitor, tamaño y posición.
 
 ## Settings 2.0 (diciembre de 2026)
 
-**Personalización › Ventanas.** Separación entre ventanas, margen al borde,
+**Apariencia › Ventanas.** Separación entre ventanas, margen al borde,
 separación al cambiar de escritorio, grosor del borde, radio de las esquinas,
 opacidad, desenfoque (intensidad y pasadas), sombra y animaciones de
 ventanas. Se guarda en `preferences.json` (`windows`, solo lo cambiado) y
@@ -343,14 +343,14 @@ manual y no toca los demás ajustes. Tokens del tema y Ventanas usan el valor
 del tema o `WindowStyle.DEFAULTS`; los estados de dispositivos (volumen,
 No molestar, modos de pantalla) no son preferencias y no lo llevan.
 
-**Interfaz › Overview.** Columnas como máximo (1–6), tamaño de tarjetas,
+**Escritorio › Overview.** Columnas como máximo (1–6), tamaño de tarjetas,
 separación, qué ventanas lista (todas, las de esa pantalla, las del escritorio
 activo), orden (escritorio, uso reciente por `focusHistoryID`, título), vista
 previa (captura al abrir, en vivo o solo icono, que no captura nada) y realce
 de la tarjeta seleccionada. `overview` en `preferences.json` guarda solo lo
 cambiado (`OverviewStyle.js`).
 
-**Personalización › Iconos.** Lista los temas instalados en las rutas XDG
+**Apariencia › Iconos.** Lista los temas instalados en las rutas XDG
 (`cortetsu-scheme icons list`) con seis iconos propios de cada uno, resueltos
 también por `Inherits`; omite temas de cursor y `hicolor`. Elegir uno escribe
 `org.gnome.desktop.interface icon-theme` y, con `qtengine`, su `iconTheme`.

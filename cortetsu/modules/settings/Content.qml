@@ -148,6 +148,8 @@ FocusScope {
         highlight.show(target);
     }
 
+    // ponytail: a fixed wait for the group's layout and SettingsFlow's
+    // relayout; revisit if unfolding a group is ever animated.
     Timer {
         id: settle
         property Item target: null
@@ -156,9 +158,7 @@ FocusScope {
     }
 
     onFocusItemChanged: {
-        const item = root.focusItem;
-        if (item && (root.within(item, main) || (root.within(item, nexus) && !item.objectName.startsWith("nexus-"))))
-            nexus.rowFocused = false;
+        nexus.noteFocus(root.focusItem);
         root.revealFocus();
     }
     Connections {

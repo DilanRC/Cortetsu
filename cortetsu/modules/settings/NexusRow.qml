@@ -20,6 +20,7 @@ Item {
     property bool collapsed: false
     // A subpage under its open category: indented and one step lower.
     property bool nested: false
+    readonly property bool isNexusRow: true
     // A category whose subpages are showing: the selection is drawn on the
     // subpage, which is also the Tab stop.
     property bool expanded: false
