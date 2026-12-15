@@ -9,6 +9,7 @@ import "../../settings" as Settings
 import "../../CortetsuOverlayPolicy.js" as OverlayPolicy
 import "../../../services"
 import "../../../utils"
+import "LauncherProviders.js" as Providers
 
 Searcher {
     id: root
@@ -61,23 +62,25 @@ Searcher {
         const category = parsed.category;
         const needle = parsed.query.toLocaleLowerCase();
         const contains = (...fields) => fields.some(value => String(value ?? "").toLocaleLowerCase().includes(needle));
-        const entry = (id, name, icon, desc, action) => ({
-            id, name, icon, desc,
+        const off = CortetsuConfig.launcherProvidersOff;
+        const on = provider => Providers.on(off, provider);
+        const entry = (id, name, icon, desc, action, secondary) => ({
+            id, name, icon, desc, secondary,
             onClicked(list) {
                 root.paletteHistory = [id].concat(root.paletteHistory.filter(item => item !== id)).slice(0, 20);
                 root.paletteHistoryStore.setText(JSON.stringify(root.paletteHistory));
                 action(list);
             }
         });
-        const actions = category && category !== "acciones" ? [] : root.list.filter(action => action.paletteAllowed && action.available && contains(action.name, action.desc))
+        const actions = (category && category !== "acciones") || !on("actions") ? [] : root.list.filter(action => action.paletteAllowed && action.available && contains(action.name, action.desc))
             .map(action => entry(`action:${action.name}`, action.name, action.icon, action.desc, list => action.onClicked(list)));
-        const pages = category && category !== "ajustes" ? [] : Object.values(Settings.SettingsController.pages).filter(page => contains(page.title, page.detail, page.keywords))
+        const pages = (category && category !== "ajustes") || !on("pages") ? [] : Object.values(Settings.SettingsController.pages).filter(page => contains(page.title, page.detail, page.keywords))
             .map(page => entry(`settings:${page.id}`, page.title, page.icon, qsTr("Ajustes · %1").arg(page.detail), list => {
                 list.screenState.launcher = false;
                 Settings.SettingsController.select(page.id);
                 OverlayPolicy.open(CortetsuShellState.allStates(), list.screenState, "settings");
             }));
-        const windows = category && category !== "ventanas" ? [] : CortetsuHypr.toplevels.values.filter(window => CortetsuHypr.isTaskbarToplevel(window)
+        const windows = (category && category !== "ventanas") || !on("windows") ? [] : CortetsuHypr.toplevels.values.filter(window => CortetsuHypr.isTaskbarToplevel(window)
                 && contains(window.lastIpcObject?.title, window.lastIpcObject?.class))
             .map(window => {
                 const address = window.address;
@@ -88,24 +91,27 @@ Searcher {
                     CortetsuHypr.focusWindow(address);
                 });
             });
-        const apps = category && category !== "app" ? [] : Apps.entries().filter(app => contains(app.name, app.comment, app.genericName))
+        const apps = (category && category !== "app") || !on("apps") ? [] : Apps.entries().filter(app => contains(app.name, app.comment, app.genericName))
             .map(app => entry(`app:${app.id}`, app.name, "apps", qsTr("Aplicación"), list => {
                 list.screenState.launcher = false;
                 Apps.launch(app);
-            }));
-        const favorites = category && category !== "fondos" ? [] : root.favoriteLabels
+            }, Apps.newWindowAction(app)));
+        const favorites = (category && category !== "fondos") || !on("wallpapers") ? [] : root.favoriteLabels
             .filter(item => contains(item.name, qsTr("Fondo favorito"))).slice(0, 80)
             .map(item => entry(`wallpaper:${item.location}`, item.name, "wallpaper", qsTr("Fondo favorito"), list => {
                 list.screenState.launcher = false;
                 Orbital.requestSteam("", true, item.location);
                 WallpaperController.openActive();
             }));
-        const results = [...favorites, ...actions, ...pages, ...windows, ...apps];
-        if (!needle) {
-            const ranks = new Map(root.paletteHistory.map((id, rank) => [id, rank]));
-            results.sort((a, b) => (ranks.get(a.id) ?? 20) - (ranks.get(b.id) ?? 20));
-        }
-        return results.slice(0, 80);
+        const sections = { wallpapers: favorites, actions, pages, windows, apps };
+        const results = Providers.order(CortetsuConfig.launcherProviderOrder).reduce((all, id) => all.concat(sections[id] ?? []), []);
+        if (needle)
+            return results.slice(0, 80);
+        // Recently chosen first; the rest keep the order of the providers
+        // (this engine's sort is not stable).
+        const ranks = new Map(root.paletteHistory.map((id, rank) => [id, rank]));
+        const recent = results.filter(row => ranks.has(row.id)).sort((a, b) => ranks.get(a.id) - ranks.get(b.id));
+        return recent.concat(results.filter(row => !ranks.has(row.id))).slice(0, 80);
     }
 
     readonly property var builtins: {
@@ -158,10 +164,13 @@ Searcher {
             const contexts = CortetsuContexts.contexts.map(c => CortetsuContexts.activeId === c.id
                 ? { name: qsTr("Salir de %1").arg(c.name), icon: c.icon, description: qsTr("Desactiva el contexto y restaura los ajustes anteriores"), command: ["context", c.id] }
                 : { name: qsTr("Contexto: %1").arg(c.name), icon: c.icon, description: c.summary || qsTr("Activa este contexto"), command: ["context", c.id] });
-            const internal = [...root.builtins, ...contexts].map(action => Object.assign({}, action, {
+            // A row that only opens a switched-off provider's mode goes with it.
+            const offered = action => action.command?.[0] !== "autocomplete"
+                || Providers.on(CortetsuConfig.launcherProvidersOff, Providers.modeFor(`${action.command[1]} `, ""));
+            const internal = [...root.builtins, ...contexts].filter(offered).map(action => Object.assign({}, action, {
                 paletteAllowed: !(action.command[0] === "autocomplete" && action.command[1] === "paleta")
             }));
-            return [...internal, ...user.map(action => Object.assign({}, action, { paletteAllowed: false }))];
+            return [...internal, ...user.filter(offered).map(action => Object.assign({}, action, { paletteAllowed: false }))];
         }
 
         Action {}

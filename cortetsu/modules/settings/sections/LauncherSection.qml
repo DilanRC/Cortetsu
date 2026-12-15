@@ -2,11 +2,13 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import "../../../components"
 import "../../../services"
 import "../../../theme"
 import "../.."
 import "../controls"
+import "../../launcher/services/LauncherProviders.js" as Providers
 
 ColumnLayout {
     id: root
@@ -67,6 +69,76 @@ ColumnLayout {
                 root.actionPrefixError = "";
                 CortetsuConfig.actionPrefix = prefix;
                 CortetsuConfig.save();
+            }
+        }
+    }
+
+    SettingsGroup {
+        id: providers
+        objectName: "launcherProviders"
+        title: qsTr("Proveedores")
+        icon: "tune"
+        detail: qsTr("Qué busca el lanzador. El orden es el de la paleta de comandos y el de los comandos rápidos")
+
+        readonly property var order: Providers.order(CortetsuConfig.launcherProviderOrder)
+        readonly property var labels: {
+            const p = CortetsuConfig.actionPrefix;
+            return {
+                wallpapers: [qsTr("Fondos"), qsTr("%1wallpaper y los favoritos en la paleta").arg(p)],
+                actions: [qsTr("Acciones"), qsTr("Los comandos tras %1 y en la paleta").arg(p)],
+                calc: [qsTr("Calculadora"), qsTr("%1calc expresión").arg(p)],
+                files: [qsTr("Archivos"), qsTr("%1files nombre").arg(p)],
+                emoji: [qsTr("Emojis"), qsTr("%1emoji nombre").arg(p)],
+                schemes: [qsTr("Esquemas de color"), qsTr("%1scheme y %1variant").arg(p)],
+                pages: [qsTr("Páginas de Ajustes"), qsTr("En la paleta")],
+                windows: [qsTr("Ventanas abiertas"), qsTr("En la paleta")],
+                apps: [qsTr("Aplicaciones en la paleta"), qsTr("Sin prefijo, el lanzador siempre busca aplicaciones")]
+            };
+        }
+
+        // Keyed by id: a move keeps every row, and with it the focused button.
+        Repeater {
+            model: ScriptModel { values: [...providers.order] }
+
+            RowLayout {
+                id: providerRow
+                required property string modelData
+                required property int index
+                Layout.fillWidth: true
+                spacing: CortetsuDesign.spacingUnit
+
+                SettingToggleRow {
+                    objectName: `launcherProvider-${providerRow.modelData}`
+                    Layout.fillWidth: true
+                    title: providers.labels[providerRow.modelData][0]
+                    detail: providers.labels[providerRow.modelData][1]
+                    checked: Providers.on(CortetsuConfig.launcherProvidersOff, providerRow.modelData)
+                    onToggled: value => {
+                        const rest = CortetsuConfig.launcherProvidersOff.filter(id => id !== providerRow.modelData);
+                        CortetsuConfig.launcherProvidersOff = value ? rest : rest.concat([providerRow.modelData]);
+                    }
+                }
+
+                CortetsuButton {
+                    objectName: `launcherProviderUp-${providerRow.modelData}`
+                    compact: true
+                    icon: "keyboard_arrow_up"
+                    label: ""
+                    tooltipText: qsTr("Subir")
+                    Accessible.name: qsTr("Subir %1").arg(providers.labels[providerRow.modelData][0])
+                    enabled: providerRow.index > 0
+                    onClicked: CortetsuConfig.launcherProviderOrder = Providers.moved(providers.order, providerRow.modelData, -1)
+                }
+                CortetsuButton {
+                    objectName: `launcherProviderDown-${providerRow.modelData}`
+                    compact: true
+                    icon: "keyboard_arrow_down"
+                    label: ""
+                    tooltipText: qsTr("Bajar")
+                    Accessible.name: qsTr("Bajar %1").arg(providers.labels[providerRow.modelData][0])
+                    enabled: providerRow.index < providers.order.length - 1
+                    onClicked: CortetsuConfig.launcherProviderOrder = Providers.moved(providers.order, providerRow.modelData, 1)
+                }
             }
         }
     }

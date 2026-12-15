@@ -77,6 +77,10 @@ QtObject {
             desc: root.shorten(hit.folder),
             icon: root.iconFor(hit.name),
             dangerous: false,
+            secondary: { label: qsTr("Abrir la carpeta"), run: list => {
+                list.screenState.launcher = false;
+                CortetsuProcessLauncher.openUri(hit.folder);
+            } },
             onClicked: list => {
                 list.screenState.launcher = false;
                 CortetsuProcessLauncher.openUri(hit.path);

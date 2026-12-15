@@ -845,6 +845,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:launcher-calc",
+    "name": "Launcher calculator",
+    "source": "modules/launcher/services/Calc.qml",
+    "qmlId": "calc",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al escribir una expresión en la calculadora del lanzador",
+    "command": [
+      "bwrap",
+      "qalc"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:launcher-file-search",
     "name": "Launcher file search",
     "source": "modules/launcher/services/Files.qml",

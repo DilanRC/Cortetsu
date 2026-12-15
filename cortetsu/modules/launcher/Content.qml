@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import ".."
 import "../../components"
+import "../../services"
 import "../../theme"
 import "../CortetsuOverlayPolicy.js" as SurfacePolicy
 import "../CortetsuTypography.js" as CortetsuTypography
@@ -44,6 +45,21 @@ Item {
     readonly property real navInset: showSide ? navWidth + CortetsuDesign.spacingStandard : 0
     readonly property var favouriteApps: Apps.favourites()
     readonly property bool showFavourites: showSide && category === "home" && favouriteApps.length > 0
+
+    // Mayús+Intro: the selected result's one secondary action.
+    readonly property var secondary: {
+        if (!list.showWallpapers)
+            return list.currentList?.secondary ?? null;
+        const path = String(list.currentList?.currentItem?.modelData?.path ?? "");
+        return path ? { label: qsTr("Abrir la carpeta"), run: () => {
+            root.screenState.launcher = false;
+            CortetsuProcessLauncher.openUri(path.slice(0, path.lastIndexOf("/")));
+        } } : null;
+    }
+    readonly property bool showSecondary: !browsing && secondary !== null
+    function runSecondary(): void {
+        root.secondary?.run();
+    }
 
     function selectCategory(id: string): void {
         if (root.paletteMode)
@@ -93,6 +109,7 @@ Item {
         (root.showFavourites ? favourites.implicitHeight + CortetsuDesign.spacingStandard : 0) +
         (root.showSide ? listHeader.implicitHeight + CortetsuDesign.spacingCompact : 0) +
         listWrapper.implicitHeight +
+        (root.showSecondary ? secondaryHint.implicitHeight + CortetsuDesign.spacingCompact : 0) +
         padding)
 
     CortetsuPopupSurface {
@@ -176,6 +193,11 @@ Item {
         Keys.onEscapePressed: root.screenState.launcher = false
 
         Keys.onPressed: event => {
+            if ((event.key === Qt.Key_Return || event.key === Qt.Key_Enter) && (event.modifiers & Qt.ShiftModifier)) {
+                root.runSecondary();
+                event.accepted = true;
+                return;
+            }
             if (!list.showWallpapers && (event.key === Qt.Key_Menu
                     || (event.key === Qt.Key_F10 && event.modifiers === Qt.ShiftModifier))) {
                 const grid = list.currentList;
@@ -411,12 +433,28 @@ Item {
                 root.padding * 3 -
                 (root.showCategories ? categoryRow.implicitHeight + CortetsuDesign.spacingCompact : 0) -
                 (root.showFavourites ? favourites.implicitHeight + CortetsuDesign.spacingStandard : 0) -
-                (root.showSide ? listHeader.implicitHeight + CortetsuDesign.spacingCompact : 0)
+                (root.showSide ? listHeader.implicitHeight + CortetsuDesign.spacingCompact : 0) -
+                (root.showSecondary ? secondaryHint.implicitHeight + CortetsuDesign.spacingCompact : 0)
             search: search
             category: root.showFavourites ? "homeRest" : root.category
             padding: root.padding
             rounding: root.rounding
         }
+    }
+
+    CortetsuText {
+        id: secondaryHint
+        objectName: "launcherSecondaryHint"
+        visible: root.showSecondary
+        anchors.top: listWrapper.bottom
+        anchors.topMargin: CortetsuDesign.spacingCompact
+        anchors.left: listWrapper.left
+        width: listWrapper.width
+        horizontalAlignment: Text.AlignRight
+        text: root.secondary ? qsTr("Mayús+Intro · %1").arg(root.secondary.label) : ""
+        textSize: CortetsuTypography.labelSmallPx
+        color: CortetsuDesign.colorOnSurfaceVariant
+        elide: Text.ElideRight
     }
 
     Loader {

@@ -12,6 +12,7 @@ import ".."
 import "../../components"
 import "../../utils"
 import "services"
+import "services/LauncherProviders.js" as Providers
 
 Item {
     id: root
@@ -27,7 +28,9 @@ Item {
     readonly property bool classic: content.classic
     readonly property int listWidth: classic ? 520 : 760
 
-    readonly property bool showWallpapers: search.text.startsWith(`${CortetsuConfig.actionPrefix}wallpaper `)
+    readonly property string provider: Providers.modeFor(search.text, CortetsuConfig.actionPrefix)
+    readonly property bool providerOff: Providers.blocked(search.text, CortetsuConfig.actionPrefix, CortetsuConfig.launcherProvidersOff)
+    readonly property bool showWallpapers: provider === "wallpapers" && !providerOff
     readonly property bool listLoading: showWallpapers && wallpaperList.status === Loader.Loading
     function resetApps(): void {
         appList.item?.resetView();
@@ -135,12 +138,14 @@ Item {
         width: 360
         icon: root.state === "wallpapers" ? "wallpaper_slideshow" : "manage_search"
         readonly property bool files: root.search.text.startsWith(Files.prefixFor())
-        title: root.state === "wallpapers" ? qsTr("No se encontraron fondos")
+        title: root.providerOff ? qsTr("Esta búsqueda está apagada")
+            : root.state === "wallpapers" ? qsTr("No se encontraron fondos")
             : files && Files.status === "unavailable" ? qsTr("El índice de archivos no está disponible")
             : files && Files.status === "searching" ? qsTr("Buscando archivos…")
             : files && Files.status === "idle" ? qsTr("Escribe al menos dos letras del nombre")
             : qsTr("Sin resultados")
-        detail: root.state === "wallpapers" && CortetsuWallpapers.list.length === 0
+        detail: root.providerOff ? qsTr("Vuelve a encenderla en Ajustes › Lanzador › Proveedores")
+            : root.state === "wallpapers" && CortetsuWallpapers.list.length === 0
             ? qsTr("Coloca algunos fondos en %1").arg(Paths.shortenHome(CortetsuWallpapers.wallsdir))
             : files && Files.status === "unavailable" ? qsTr("plocate no pudo leer su base; la crea el temporizador plocate-updatedb")
             : files ? qsTr("Busca por nombre en tu carpeta personal, sin carpetas ocultas; el índice se actualiza una vez al día")
