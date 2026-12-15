@@ -13,8 +13,8 @@ Item {
     property string text: ""
     property real ring: -1
 
-    implicitWidth: 84
-    implicitHeight: 84
+    implicitWidth: CortetsuDesign.spacingUnit * 21
+    implicitHeight: CortetsuDesign.spacingUnit * 21
 
     Rectangle {
         anchors.fill: parent

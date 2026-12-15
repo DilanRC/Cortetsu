@@ -17,7 +17,7 @@ Item {
     readonly property var player: Players.active
     signal handBackFocus()
 
-    implicitWidth: 300
+    implicitWidth: CortetsuDesign.spacingUnit * 75
     implicitHeight: column.implicitHeight + 36 + 92
 
     Rectangle {
@@ -38,8 +38,8 @@ Item {
 
         Item {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: 132
-            Layout.preferredHeight: 132
+            Layout.preferredWidth: CortetsuDesign.spacingUnit * 33
+            Layout.preferredHeight: CortetsuDesign.spacingUnit * 33
             Rectangle {
                 anchors.fill: parent
                 radius: width / 2
@@ -160,12 +160,12 @@ Item {
             Item {
                 id: seekBox
                 Layout.fillWidth: true
-                Layout.preferredHeight: 18
+                Layout.preferredHeight: CortetsuDesign.spacingUnit * 5
                 readonly property real shown: seek.pressed ? seek.preview : parent.progress
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     width: parent.width
-                    height: 4
+                    height: CortetsuDesign.spacingUnit
                     radius: height / 2
                     color: Qt.alpha(CortetsuDesign.colorOnPrimaryContainer, 0.3)
                     Rectangle {

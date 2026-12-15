@@ -29,8 +29,8 @@ Item {
         running: root.visible && root.fraction > 0.01 && root.fraction < 0.99 && !CortetsuDesign.reducedMotion
     }
 
-    implicitWidth: 176
-    implicitHeight: 118
+    implicitWidth: CortetsuDesign.spacingUnit * 44
+    implicitHeight: CortetsuDesign.spacingUnit * 30
 
     Rectangle {
         id: card
@@ -60,12 +60,12 @@ Item {
     readonly property color headInk: root.fraction >= 0 && root.level > 0.72 ? root.fillInk : CortetsuDesign.colorOnSurfaceVariant
 
     Row {
-        x: 14
-        y: 12
+        x: CortetsuDesign.spacingComfortable
+        y: CortetsuDesign.spacingStandard
         spacing: CortetsuDesign.spacingCompact
         Rectangle {
-            width: 24
-            height: 24
+            width: CortetsuDesign.spacingSpacious
+            height: width
             radius: height / 2
             color: Qt.alpha(root.fill, 0.28)
             CortetsuIcon {
@@ -84,12 +84,12 @@ Item {
             text: root.label
             textSize: CortetsuTypography.labelSmallPx
             color: root.headInk
-            width: Math.min(implicitWidth, root.width - 58)
+            width: Math.min(implicitWidth, root.width - CortetsuDesign.spacingComfortable * 2 - CortetsuDesign.spacingSpacious - CortetsuDesign.spacingCompact)
             elide: Text.ElideRight
         }
     }
     Column {
-        x: 14
+        x: CortetsuDesign.spacingComfortable
         anchors.bottom: parent.bottom
         anchors.bottomMargin: CortetsuDesign.spacingStandard
         CortetsuText {

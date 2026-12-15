@@ -50,7 +50,7 @@ Item {
     }
 
     visible: !CortetsuConfig.lockHideNotifs && apps.length > 0
-    implicitWidth: 320
+    implicitWidth: CortetsuDesign.spacingUnit * 80
     implicitHeight: column.implicitHeight
 
     // One pill per app (Nebula's notification wing): its initial in a disc,
@@ -66,7 +66,7 @@ Item {
                 id: pill
                 required property var modelData
                 width: column.width
-                height: 72
+                height: CortetsuDesign.spacingUnit * 18
 
                 Rectangle {
                     anchors.fill: parent
@@ -77,17 +77,17 @@ Item {
                 }
                 Rectangle {
                     id: disc
-                    x: 12
+                    x: CortetsuDesign.spacingStandard
                     anchors.verticalCenter: parent.verticalCenter
-                    width: 48
-                    height: 48
+                    width: CortetsuDesign.spacingUnit * 12
+                    height: width
                     radius: height / 2
                     color: Qt.alpha(CortetsuDesign.colorWashi, 0.9)
                     Image {
                         id: appIcon
                         anchors.centerIn: parent
-                        width: 32
-                        height: 32
+                        width: CortetsuDesign.spacingUnit * 8
+                        height: width
                         sourceSize.width: 64
                         sourceSize.height: 64
                         asynchronous: false // image://icon must stay on the GUI thread (KIconLoader)
@@ -107,7 +107,7 @@ Item {
                     anchors.left: disc.right
                     anchors.leftMargin: CortetsuDesign.spacingComfortable
                     anchors.right: parent.right
-                    anchors.rightMargin: 20
+                    anchors.rightMargin: CortetsuDesign.spacingUnit * 5
                     anchors.verticalCenter: parent.verticalCenter
                     CortetsuText {
                         width: parent.width

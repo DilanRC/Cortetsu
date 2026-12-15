@@ -81,8 +81,8 @@ Item {
             required property int index
             x: root.rand(index * 7 + 101) * root.width
             y: root.rand(index * 7 + 102) * root.height
-            width: 2
-            height: 2
+            width: CortetsuDesign.spacingUnit / 2
+            height: width
             radius: height / 2
             color: root.starlight
             opacity: 0
