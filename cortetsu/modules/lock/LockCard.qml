@@ -77,9 +77,9 @@ Item {
     // The usage cards sit below the field and never cover it or the clock.
     // Their height does not follow `unit`, so on a short screen (1280x720)
     // two rows no longer fit: show two rows when they fit, one when only that
-    // fits, none otherwise. 118 is LockUsageCard.implicitHeight; the runtime
+    // fits, none otherwise. This is LockUsageCard.implicitHeight; the runtime
     // test checks that the rects never meet.
-    readonly property real usageCardHeight: 118
+    readonly property real usageCardHeight: CortetsuDesign.spacingUnit * 30
     readonly property real usageTop: entry.y + entry.height + 26 * unit
     readonly property real usageRoom: height - 24 * unit - usageTop
     readonly property int usageRows: width < 600 ? 0
@@ -142,7 +142,7 @@ Item {
         }
         Rectangle {
             Layout.preferredWidth: 1
-            Layout.preferredHeight: 26
+            Layout.preferredHeight: CortetsuDesign.spacingSpacious
             color: Qt.alpha(root.sceneInk, 0.3)
         }
         CortetsuIcon {
@@ -152,7 +152,7 @@ Item {
         }
         CortetsuText {
             text: root.userLabel
-            Layout.maximumWidth: 320
+            Layout.maximumWidth: CortetsuDesign.spacingUnit * 80
             textSize: CortetsuTypography.bodySmallPx
             font.weight: Font.DemiBold
             elide: Text.ElideRight
@@ -265,7 +265,7 @@ Item {
             id: field
             objectName: "lockPasswordField"
             Layout.fillWidth: true
-            implicitHeight: 56
+            implicitHeight: CortetsuDesign.spacingUnit * 14
             radius: height / 2
             color: Qt.alpha(CortetsuDesign.colorSurfaceGlassStrong, 0.82)
             border.width: root.rejected ? 2 : root.accepted ? 2 : 1.5
@@ -276,7 +276,7 @@ Item {
             CortetsuIcon {
                 id: lockIcon
                 anchors.left: parent.left
-                anchors.leftMargin: CortetsuDesign.spacingStandard + 8
+                anchors.leftMargin: CortetsuDesign.spacingUnit * 5
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.accepted ? "lock_open" : root.rejected ? "lock_reset" : "lock"
                 iconSize: CortetsuTypography.iconMediumPx
@@ -314,8 +314,8 @@ Item {
                     model: Math.min(root.pam.buffer.length, 12)
                     delegate: Rectangle {
                         required property int index
-                        width: 14
-                        height: 14
+                        width: CortetsuDesign.spacingUnit * 3.5
+                        height: width
                         radius: [7, 4, 7][index % 3]
                         rotation: index % 3 === 1 ? 45 : 0
                         color: [CortetsuDesign.colorPrimary, CortetsuDesign.colorIndicator, CortetsuDesign.colorSecondary][index % 3]
@@ -331,7 +331,7 @@ Item {
                 id: capsBadge
                 objectName: "lockCapsLock"
                 anchors.right: parent.right
-                anchors.rightMargin: CortetsuDesign.spacingStandard + 8
+                anchors.rightMargin: CortetsuDesign.spacingUnit * 5
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.capsLock
                 text: qsTr("Bloq Mayús")
@@ -386,8 +386,8 @@ Item {
                 opacity: root.accepted ? 1 : root.secondaryOpacity
                 spacing: CortetsuDesign.spacingCompact
                 Rectangle {
-                    Layout.preferredWidth: 7
-                    Layout.preferredHeight: 7
+                    Layout.preferredWidth: CortetsuDesign.spacingCompact
+                    Layout.preferredHeight: CortetsuDesign.spacingCompact
                     radius: height / 2
                     color: root.checking ? CortetsuDesign.colorWarning : CortetsuDesign.colorSuccess
                 }
@@ -520,7 +520,7 @@ Item {
                             text: ""
                             // Nebula's speed pills: down and up, each with its arrow.
                             Column {
-                                x: 12
+                                x: CortetsuDesign.spacingComfortable
                                 anchors.bottom: parent.bottom
                                 anchors.bottomMargin: CortetsuDesign.spacingStandard
                                 spacing: CortetsuDesign.spacingCompact
@@ -528,18 +528,18 @@ Item {
                                     model: [["arrow_downward", NetworkUsage.downloadSpeed], ["arrow_upward", NetworkUsage.uploadSpeed]]
                                     delegate: Rectangle {
                                         required property var modelData
-                                        width: 150
-                                        height: 26
+                                        width: CortetsuDesign.spacingUnit * 38
+                                        height: CortetsuDesign.spacingUnit * 7
                                         radius: height / 2
                                         color: Qt.alpha(CortetsuDesign.colorSurfaceGlassStrong, 0.7)
                                         Rectangle {
-                                            x: 3; anchors.verticalCenter: parent.verticalCenter
-                                            width: 20; height: 20; radius: height / 2
+                                            x: CortetsuDesign.spacingUnit; anchors.verticalCenter: parent.verticalCenter
+                                            width: CortetsuDesign.spacingUnit * 5; height: width; radius: height / 2
                                             color: Qt.alpha(CortetsuDesign.colorIndicator, 0.22)
                                             CortetsuIcon { anchors.centerIn: parent; text: parent.parent.modelData[0]; iconSize: 13; color: CortetsuDesign.colorIndicator }
                                         }
                                         CortetsuText {
-                                            x: 30; anchors.verticalCenter: parent.verticalCenter
+                                            x: CortetsuDesign.spacingUnit * 8; anchors.verticalCenter: parent.verticalCenter
                                             text: netCard.speed(parent.modelData[1])
                                             textSize: CortetsuTypography.labelSmallPx
                                             font.features: ({ "tnum": 1 })

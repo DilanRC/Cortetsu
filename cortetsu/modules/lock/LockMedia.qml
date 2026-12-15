@@ -17,7 +17,7 @@ Item {
     signal handBackFocus()
 
     visible: !!player
-    implicitWidth: 300
+    implicitWidth: CortetsuDesign.spacingUnit * 75
     implicitHeight: column.implicitHeight + CortetsuDesign.spacingStandard * 2
 
     Rectangle {
@@ -39,8 +39,8 @@ Item {
             spacing: CortetsuDesign.spacingStandard
 
             Item {
-                Layout.preferredWidth: 64
-                Layout.preferredHeight: 64
+                Layout.preferredWidth: CortetsuDesign.spacingUnit * 16
+                Layout.preferredHeight: CortetsuDesign.spacingUnit * 16
                 Rectangle {
                     anchors.fill: parent
                     radius: CortetsuDesign.radiusMedium

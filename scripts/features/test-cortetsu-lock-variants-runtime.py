@@ -11,10 +11,17 @@ is never touched. Checks:
 - the Settings picker draws both cards with no layout finding, never starting
   the scene's widgets, chooses by arrow and saves the choice;
 - LockSurface takes the variant from the preferences and nothing else changes:
-  Pam.qml and Lock.qml never read it.
+  Pam.qml and Lock.qml never read it;
+- LayoutAudit has no finding in either variant, at six resolutions, with the
+  longest state (lockout and Caps Lock), on two monitors of different sizes at
+  once, and again at scale 1.5; LockMissed (with notices) and LockMusicCard
+  (without a player) are audited on their own, outside the card;
+- modules/lock holds none of the geometry literals qml-geometry-debt.py detects
+  (one binding per line, at its start).
 
     test-cortetsu-lock-variants-runtime.py   (set CORTETSU_RENDER_DIR for PNGs)
 """
+import importlib.util
 import json
 import re
 import tempfile
@@ -74,6 +81,7 @@ ShellRoot {
         return true;
     }
 
+    readonly property var pamDouble: pam
     QtObject {
         id: pam
         property int state: 0
@@ -94,6 +102,73 @@ ShellRoot {
             networkLabel: "Casa"
         }
     }
+    // The second monitor: its own card, up at the same time as the first.
+    Window {
+        id: second
+        width: 1366; height: 768; visible: false; color: CortetsuDesign.colorSumi
+        // Built only while it shows: a second scene would hold the probes.
+        Loader {
+            id: secondCard
+            anchors.fill: parent
+            active: second.visible
+            sourceComponent: Lock.LockCard {
+                pam: root.pamDouble
+                classic: card.classic
+                userLabel: "dilan"
+                batteryLabel: "Batería 86 %"
+                networkLabel: "Casa"
+            }
+        }
+    }
+    // The two wings of the scene, filled: in the card they need a player and notices.
+    Window {
+        id: wingsWindow
+        width: 800; height: 600; visible: false; color: CortetsuDesign.colorSumi
+        Lock.LockMusicCard { id: music; x: 20; y: 20 }
+        Lock.LockMissed { id: missed; x: 420; y: 20 }
+    }
+    function audited(item, name) {
+        const findings = LayoutAudit.auditItem(item);
+        verify(findings.length === 0, `${name}: no layout finding (${JSON.stringify(findings)})`);
+    }
+    function auditSteps() {
+        const out = [];
+        for (const classic of [false, true]) {
+            const variant = classic ? "Clásico" : "Escena";
+            for (const size of [[1280, 720], [1366, 768], [1280, 800], [1920, 1080], [2560, 1440], [3840, 2160]]) {
+                const name = `${variant} ${size.join("x")}`;
+                out.push(() => { card.classic = classic; window.width = size[0]; window.height = size[1]; return true; });
+                out.push(() => root.waited > 4 && card.height === size[1] && !!find(card, "lockSessionControls")
+                    && !!find(card, "lockStatusBar") === !classic);
+                out.push(() => { audited(card, name); pam.state = 2; card.capsLock = true; return true; });
+                out.push(() => root.waited > 6);
+                out.push(() => { audited(card, `${name}, lockout and Caps Lock`);
+                    pam.state = 0; card.capsLock = false; pam.buffer = "abcdefghijkl"; return true; });
+                out.push(() => root.waited > 2);
+                out.push(() => { audited(card, `${name}, twelve dots`); pam.buffer = ""; return true; });
+            }
+            out.push(() => { second.visible = true; window.width = 1920; window.height = 1080; return true; });
+            out.push(() => root.waited > 8 && secondCard.height === 768 && !!find(secondCard.item, "lockSessionControls"));
+            out.push(() => { audited(card, `${variant} monitor 1 of 2`); audited(secondCard.item, `${variant} monitor 2 of 2`);
+                second.visible = false; return true; });
+        }
+        out.push(() => {
+            Notifs.list = [{ appName: "Una aplicación con un nombre larguísimo que no cabe", closed: false },
+                           { appName: "Mensajes", closed: false }, { appName: "Mensajes", closed: false }];
+            Notifs.revision++;
+            wingsWindow.visible = true; return true;
+        });
+        out.push(() => root.waited > 8);
+        out.push(() => {
+            verify(missed.apps.length === 2 && missed.visible && missed.height > 0, "the notices are drawn");
+            audited(missed, "LockMissed"); audited(music, "LockMusicCard");
+            grab(wingsWindow.contentItem, "wings"); return true;
+        });
+        out.push(() => grabbing === 0);
+        out.push(() => { Notifs.list = []; Notifs.revision++; wingsWindow.visible = false; card.classic = false; return true; });
+        return out;
+    }
+
     Window {
         id: settings
         width: 800; height: 420; visible: false; color: CortetsuDesign.colorSumi
@@ -162,7 +237,7 @@ ShellRoot {
                 card.capsLock = false; card.accepted = true; return true; },
         () => { verify(Qt.colorEqual(card.passwordField.border.color, CortetsuDesign.colorSuccess), "acceptance shows in the field");
                 card.accepted = false; return true; }
-    ].concat(root.sizeSteps()).concat([
+    ].concat(root.sizeSteps()).concat(root.auditSteps()).concat([
         () => { card.classic = false; window.width = 1280; window.height = 800; return true; },
         () => !!find(card, "lockStatusBar") && !!find(card, "lockMark"),
         () => { window.visible = false; settings.visible = true; return true; },
@@ -222,6 +297,15 @@ def static_contract() -> None:
         assert not re.search(pattern, card), f"LockCard must not reach the release or PAM: {pattern}"
 
 
+def geometry_contract() -> None:
+    path = ROOT.parent / "scripts/verification/qml-geometry-debt.py"
+    spec = importlib.util.spec_from_file_location("qml_geometry_debt", path)
+    debt = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(debt)
+    literals = debt.scan(ROOT / "modules/lock")["literals"]
+    assert literals == 0, f"{literals} geometry literals in modules/lock: use CortetsuDesign tokens"
+
+
 def main():
     static_contract()
     with tempfile.TemporaryDirectory(prefix="cortetsu-lock-variants-") as temporary:
@@ -236,6 +320,12 @@ def main():
             assert marker not in output, output[-3000:]
         saved = json.loads((home / ".config/cortetsu/preferences.json").read_text(encoding="utf-8"))
         assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "floating", "lock": "classic"}}, saved.get("variants")
+        # The same scenario on a scaled output.
+        output, _ = run(folder, "variants.qml", "render", preferences=preferences, label="lock-variants-scaled",
+                        env={"QT_SCALE_FACTOR": "1.5", "CORTETSU_RENDER_DIR": ""})
+        failures = [line for line in output.splitlines() if "SETTINGS_FAIL" in line]
+        assert not failures and "SETTINGS_RUNTIME_PASS" in output, ("scale 1.5", failures or output[-3000:])
+    geometry_contract()
     print("PASS: Clásico builds no sky, mark or widgets and keeps the same field and states, clear at four sizes; "
           "the picker draws both without starting the scene's probes and saves the choice; PAM and the lock never read it")
 

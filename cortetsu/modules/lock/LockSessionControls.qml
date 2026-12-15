@@ -24,7 +24,7 @@ RowLayout {
     property var sessions: []
     property bool canSwitch: false
 
-    spacing: 10
+    spacing: CortetsuDesign.spacingStandard
 
     Timer {
         id: disarm
