@@ -29,6 +29,10 @@ Item {
 
     readonly property bool showWallpapers: search.text.startsWith(`${CortetsuConfig.actionPrefix}wallpaper `)
     readonly property bool listLoading: showWallpapers && wallpaperList.status === Loader.Loading
+    function resetApps(): void {
+        appList.item?.resetView();
+    }
+
     readonly property var currentList: showWallpapers ? wallpaperList.item : appList.item // Can be either ListView or PathView, so can't type properly
     property string animState: showWallpapers ? "wallpapers" : "apps"
 

@@ -12,7 +12,9 @@ Checks, in Quickshell with CortetsuConfig and a private set of applications:
   layout finding either;
 - in «Clásico» the palette keeps its categories and its rows fit, and emojis
   and schemes keep their grid;
-- switching back while open brings the full launcher.
+- switching back while open brings the full launcher;
+- closing the launcher, or switching its layout, leaves the list at the top
+  with the first row selected.
 
     test-cortetsu-launcher-variants-runtime.py   (set CORTETSU_RENDER_DIR for PNGs)
 """
@@ -195,6 +197,33 @@ ShellRoot {
             return true;
         },
         () => CortetsuConfig.variantFor("launcher") === "classic" && CortetsuConfig.saveState === "saved",
+        // A short launcher, so that the last row is out of view.
+        () => { launcher.maxHeight = 200; return true; },
+        () => grid().height > 0 && grid().height < grid().contentHeight,
+        () => {
+            grid().currentIndex = 3;
+            grid().positionViewAtIndex(3, GridView.Contain);
+            verify(grid().contentY > 0, `the last row scrolls the list (${grid().contentY})`);
+            state.launcher = false;
+            return true;
+        },
+        () => {
+            verify(grid().currentIndex === 0 && grid().contentY === 0,
+                `closing leaves the list at the top (${grid().currentIndex}, ${grid().contentY})`);
+            state.launcher = true;
+            grid().currentIndex = 3;
+            grid().positionViewAtIndex(3, GridView.Contain);
+            CortetsuConfig.setVariant("launcher", "standard");
+            return true;
+        },
+        () => !launcher.classic,
+        () => {
+            verify(grid().currentIndex === 0 && grid().contentY === 0,
+                `the other layout starts at the top (${grid().currentIndex}, ${grid().contentY})`);
+            CortetsuConfig.setVariant("launcher", "classic");
+            return true;
+        },
+        () => launcher.classic && CortetsuConfig.saveState === "saved",
         () => grabbing === 0
     ]
 
@@ -240,7 +269,7 @@ def main():
         assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "floating", "launcher": "classic"}}, saved.get("variants")
     print("PASS: the launcher picker has no layout finding and saves the choice; Clásico builds no side column, is one "
           "narrow list with favourites first by name and the rest by «Ordenar», the palette keeps its categories and emojis "
-          "and schemes their grid, and switching back brings the full launcher")
+          "and schemes their grid, switching back brings the full launcher, and closing or switching starts at the top")
 
 
 if __name__ == "__main__":

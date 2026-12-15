@@ -25,6 +25,14 @@ Item {
     // with the search and a list. No categories or side columns while
     // browsing, so none of them is built; the palette keeps its categories.
     readonly property bool classic: CortetsuConfig.variantFor("launcher") === "classic"
+    // The selection of one layout may be out of view in the other. After the
+    // list has its new results, or they would move the selection again.
+    onClassicChanged: layoutReset.restart()
+    Timer {
+        id: layoutReset
+        interval: 0
+        onTriggered: list.resetApps()
+    }
     readonly property bool browsing: search.text.length === 0
     readonly property string palettePrefix: `${CortetsuConfig.actionPrefix}paleta `
     readonly property bool paletteMode: search.text.startsWith(palettePrefix)
@@ -218,6 +226,7 @@ Item {
                 else {
                     search.text = "";
                     root.category = "home";
+                    list.resetApps();
                 }
             }
 

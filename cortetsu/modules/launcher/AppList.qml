@@ -121,6 +121,13 @@ GridView {
         return CortetsuConfig.launcherSort === "name-desc" ? byName.reverse() : byName;
     }
 
+    // A new launcher (opened again, or in the other layout) starts at the top
+    // with the first result selected, not where the last one was left.
+    function resetView(): void {
+        currentIndex = count > 0 ? 0 : -1;
+        positionViewAtBeginning();
+    }
+
     function clampIndex(index: int): int {
         if (count <= 0)
             return -1;

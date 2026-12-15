@@ -122,5 +122,7 @@ Python config helper and was deleted with it.
   grid/list does not.
 
 Both are `Content.qml` and `AppList.qml`; search, commands, the application menu
-and the wallpaper picker are shared. `test-cortetsu-launcher-variants-runtime.py`
+and the wallpaper picker are shared. The view is kept between openings, so
+closing the launcher, or switching its layout, puts the list back at the top
+with the first row selected (the other layout may not show the old selection). `test-cortetsu-launcher-variants-runtime.py`
 covers it.
