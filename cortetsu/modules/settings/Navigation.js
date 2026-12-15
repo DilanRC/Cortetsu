@@ -8,24 +8,39 @@ function normalise(text) {
     return String(text || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
 }
 
+// Whether every word of the query is somewhere in the text, in any order:
+// "posicion hub" finds "Posición" on the Hub page.
+function contains(text, needle) {
+    const hay = normalise(text);
+    return needle.split(/\s+/).every(word => hay.includes(word));
+}
+
+// Whether a setting answers the query: every word in its name, or in its
+// name plus its page's, with at least one word naming the setting itself.
+function settingMatch(page, setting, needle) {
+    const name = normalise(setting);
+    return contains(`${setting} ${page.title}`, needle)
+        && needle.split(/\s+/).some(word => name.includes(word));
+}
+
 // Whether a category matches: by its own name or keywords, or through one
 // of its subpages.
 function matchesCategory(category, needle) {
-    if (normalise(`${category.title} ${category.keywords || ""}`).includes(needle))
+    if (contains(`${category.title} ${category.keywords || ""}`, needle))
         return true;
     return (category.pages || []).some(page => pageMatch(page, needle).matches);
 }
 
 // For one subpage, whether it matches and which of its settings did.
 function pageMatch(page, needle) {
-    if (normalise(page.title).includes(needle))
+    if (contains(page.title, needle))
         return { matches: true, setting: "" };
     const settings = page.settings || [];
     for (let i = 0; i < settings.length; ++i) {
-        if (normalise(settings[i]).includes(needle))
+        if (settingMatch(page, settings[i], needle))
             return { matches: true, setting: settings[i] };
     }
-    if (normalise(`${page.keywords || ""} ${page.detail || ""}`).includes(needle))
+    if (contains(`${page.title} ${page.keywords || ""} ${page.detail || ""}`, needle))
         return { matches: true, setting: "" };
     return { matches: false, setting: "" };
 }
@@ -50,13 +65,13 @@ function results(categories, query) {
     for (const category of categories) {
         for (const page of category.pages || []) {
             for (const setting of page.settings || []) {
-                if (normalise(setting).includes(needle))
+                if (settingMatch(page, setting, needle))
                     settings.push({ page: page.id, setting, title: setting, icon: page.icon, path: `${category.title} › ${page.title}` });
             }
-            if (pageMatch(page, needle).matches && !(page.settings || []).some(s => normalise(s).includes(needle)))
+            if (pageMatch(page, needle).matches && !(page.settings || []).some(s => settingMatch(page, s, needle)))
                 pages.push({ page: page.id, setting: "", title: page.title, icon: page.icon, path: category.title });
         }
-        if (!(category.pages || []).length && normalise(`${category.title} ${category.keywords || ""}`).includes(needle))
+        if (!(category.pages || []).length && contains(`${category.title} ${category.keywords || ""}`, needle))
             others.push({ page: category.id, setting: "", title: category.title, icon: category.icon, path: "" });
     }
     return settings.concat(pages, others).slice(0, 40);
