@@ -24,7 +24,7 @@ FocusScope {
 
     // Automatic density follows the window until the user chooses a mode.
     property int railMode: 0 // 0 automatic, 1 expanded, -1 compact
-    readonly property bool collapsed: railMode === 0 ? width < 1000 : railMode < 0
+    readonly property bool collapsed: railMode === 0 ? width < 860 : railMode < 0
     readonly property var category: controller.selectedCategory
     readonly property var subpage: controller.selectedPage
     readonly property string pageId: controller.pageId
@@ -135,7 +135,11 @@ FocusScope {
         highlight.show(target);
     }
 
-    onFocusItemChanged: root.revealFocus()
+    onFocusItemChanged: {
+        if (root.within(root.focusItem, pageLoader.item) || root.focusItem?.objectName === "entry")
+            nexus.rowFocused = false;
+        root.revealFocus();
+    }
     Connections {
         target: root.controller
         function onRevealChanged(): void { Qt.callLater(root.revealSetting); }
@@ -162,12 +166,12 @@ FocusScope {
 
     Shortcut {
         sequences: ["Ctrl+PgDown", "Ctrl+Tab"]
-        onActivated: nexus.move(1)
+        onActivated: nexus.jump(1)
     }
 
     Shortcut {
         sequences: ["Ctrl+PgUp", "Ctrl+Shift+Tab"]
-        onActivated: nexus.move(-1)
+        onActivated: nexus.jump(-1)
     }
 
     SettingsContext {
@@ -198,7 +202,7 @@ FocusScope {
             // The names grow with the text size (Accesibilidad), so the
             // column grows with them instead of cutting "Ajustes" short.
             Layout.preferredWidth: root.collapsed ? 56
-                : Math.round(268 * Math.max(CortetsuConfig.textScale.body, CortetsuConfig.textScale.title))
+                : Math.round((root.width < 1100 ? 236 : 268) * Math.max(CortetsuConfig.textScale.body, CortetsuConfig.textScale.title))
             Layout.maximumWidth: Layout.preferredWidth
             controller: root.controller
             context: settingsContext
@@ -254,7 +258,6 @@ FocusScope {
                         alerting: root.alert.length > 0
                         canGoBack: root.controller.canGoBack
                         onBackRequested: root.goBack()
-                        onCategoryRequested: root.controller.select(root.category.id)
                     }
 
                     CortetsuButton {

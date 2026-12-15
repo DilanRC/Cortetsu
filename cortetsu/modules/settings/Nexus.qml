@@ -8,8 +8,8 @@ import ".."
 import "../CortetsuSearchBar.qml"
 import "../CortetsuTypography.js" as CortetsuTypography
 
-// The map of Settings, organised as in Windows 11: search on top, then every
-// category with its full name. While a search has text the list becomes the
+// The map of Settings: search on top, then every category with its full name,
+// and under the open one its pages, so any page is one press away. While a search has text the list becomes the
 // results, each naming the setting and where it lives; opening one goes
 // straight to it. Categories are filtered, not rebuilt, so rows keep their
 // identity and their focus.
@@ -26,7 +26,7 @@ Item {
     readonly property bool searchHoldsEscape: searchField.activeFocus && searchField.text.length > 0
     // Home stands alone and the maintenance pages close the list, as the
     // groups of the Windows 11 sidebar do.
-    readonly property var groupStarts: ["system", "advanced"]
+    readonly property var groupStarts: ["system", "personalization", "advanced"]
 
     function focusSearch(): void {
         if (root.collapsed)
@@ -38,42 +38,48 @@ Item {
     // True while move() changes the selection, so the follow-up below does
     // not focus the row before move() focuses it as a keyboard move.
     property bool moving: false
+    // Whether the last thing focused was one of the rows. A row that a
+    // selection hides loses the focus before anyone can ask it.
+    property bool rowFocused: false
+
+    // The row that stands for the open page: the subpage's, or the
+    // category's own when it has no subpages to show.
+    function selectedRow(): Item {
+        for (let i = 0; i < rows.count; ++i) {
+            const entry = rows.itemAt(i);
+            if (entry && entry.category.id === root.controller.selectedId)
+                return entry.current();
+        }
+        return null;
+    }
 
     // reason: Qt.TabFocusReason when the keyboard moved it, which shows the
     // row's tooltip; opening Settings or a deep link focuses it quietly.
     function focusSelected(reason): void {
-        for (let i = 0; i < rows.count; ++i) {
-            const entry = rows.itemAt(i);
-            if (entry && entry.category.id === root.controller.selectedId) {
-                entry.row.forceActiveFocus(reason ?? Qt.OtherFocusReason);
-                root.reveal(entry);
-                return;
-            }
-        }
+        const row = root.selectedRow();
+        if (!row)
+            return;
+        row.forceActiveFocus(reason ?? Qt.OtherFocusReason);
+        Qt.callLater(root.reveal, row);
     }
 
     // A selection made elsewhere (a deep link, a search result, a card on
-    // Inicio) moves the focus with it when the focus was on a category row;
-    // otherwise the old row would keep its focus ring and tooltip.
+    // Inicio) moves the focus with it when the focus was on a row; otherwise
+    // the old row would keep its focus ring and tooltip.
     Connections {
         target: root.controller
-        function onSelectedIdChanged(): void {
-            if (root.moving)
-                return;
-            for (let i = 0; i < rows.count; ++i) {
-                if (rows.itemAt(i)?.row.activeFocus) {
-                    root.focusSelected();
-                    return;
-                }
-            }
+        function onPageIdChanged(): void {
+            if (!root.moving && root.rowFocused)
+                root.focusSelected();
         }
     }
 
-    function reveal(entry): void {
-        if (!entry)
+    function reveal(row): void {
+        if (!row || !row.visible)
             return;
-        const top = entry.y;
-        const bottom = entry.y + entry.height;
+        column.forceLayout();
+        const top = row.mapToItem(column, 0, 0).y;
+        const bottom = top + row.height;
         if (top < list.contentY)
             list.contentY = top;
         else if (bottom > list.contentY + list.height)
@@ -81,6 +87,13 @@ Item {
     }
 
     function move(delta: int): void {
+        root.moving = true;
+        root.controller.selectAdjacentPage(delta);
+        root.moving = false;
+        root.focusSelected(Qt.TabFocusReason);
+    }
+
+    function jump(delta: int): void {
         root.moving = true;
         root.controller.selectNeighbour(delta);
         root.moving = false;
@@ -133,7 +146,9 @@ Item {
 
             CortetsuText {
                 Layout.fillWidth: true
+                // The narrow sidebar has no room for it, and a cut word says less.
                 visible: !root.collapsed
+                opacity: root.width >= 250 ? 1 : 0
                 text: qsTr("Ajustes")
                 textSize: CortetsuTypography.bodyLargePx
                 color: CortetsuDesign.colorOnSurfaceVariant
@@ -197,7 +212,6 @@ Item {
 
                         required property var modelData
                         readonly property var category: modelData
-                        readonly property alias row: row
 
                         width: column.width
                         visible: !root.searching
@@ -225,11 +239,46 @@ Item {
                             value: root.context.categorySummary(entry.category.id)
                             alertText: root.context.categoryAlert(entry.category.id)
                             selected: root.controller.selectedId === entry.category.id
+                            expanded: selected && entry.category.pages.length > 1
                             collapsed: root.collapsed
                             onActivated: root.controller.select(entry.category.id)
+                            onActiveFocusChanged: if (activeFocus) root.rowFocused = true
                             Keys.onUpPressed: root.move(-1)
                             Keys.onDownPressed: root.move(1)
                             Keys.onRightPressed: root.contentRequested()
+                        }
+
+                        Repeater {
+                            id: subrows
+                            model: entry.category.pages.length > 1 ? entry.category.pages : []
+
+                            delegate: NexusRow {
+                                required property var modelData
+                                objectName: `nexus-page-${modelData.id}`
+                                width: entry.width
+                                visible: row.expanded
+                                nested: true
+                                icon: modelData.icon
+                                title: modelData.title
+                                value: root.context.pageSummary(modelData.id)
+                                alertText: root.context.pageAlert(modelData.id)
+                                selected: root.controller.pageId === modelData.id
+                                collapsed: root.collapsed
+                                onActivated: root.controller.select(modelData.id)
+                                onActiveFocusChanged: if (activeFocus) root.rowFocused = true
+                                Keys.onUpPressed: root.move(-1)
+                                Keys.onDownPressed: root.move(1)
+                                Keys.onRightPressed: root.contentRequested()
+                            }
+                        }
+
+                        function current(): Item {
+                            for (let i = 0; i < subrows.count; ++i) {
+                                const sub = subrows.itemAt(i);
+                                if (sub && sub.modelData.id === root.controller.pageId)
+                                    return sub;
+                            }
+                            return row;
                         }
                     }
                 }

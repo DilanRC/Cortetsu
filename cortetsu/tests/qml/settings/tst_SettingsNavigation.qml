@@ -52,6 +52,13 @@ TestCase {
         compare(found[0].path, "Sistema");
     }
 
+    function test_the_sidebar_walks_pages_and_categories_without_pages() {
+        const tree = [{ id: "home", pages: [] },
+                      { id: "system", pages: [{ id: "display" }, { id: "sound" }] },
+                      { id: "about", pages: [] }];
+        compare(Navigation.pageIds(tree), ["home", "display", "sound", "about"]);
+    }
+
     function test_a_category_without_pages_is_its_own_result() {
         const found = Navigation.results(categories, "inicio");
         compare(found.length, 1);

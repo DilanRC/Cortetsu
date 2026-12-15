@@ -5,7 +5,7 @@ import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 
-// One category of the sidebar: its icon and its full name. How the domain
+// One row of the sidebar, a category or (nested) one of its subpages: its icon and its full name. How the domain
 // stands is not printed beside the name, where it would squeeze it; it is
 // the row's tooltip and accessible description, and a vermillion dot marks
 // a category that needs a look.
@@ -18,14 +18,20 @@ Item {
     property string alertText: ""
     property bool selected: false
     property bool collapsed: false
+    // A subpage under its open category: indented and one step lower.
+    property bool nested: false
+    // A category whose subpages are showing: the selection is drawn on the
+    // subpage, which is also the Tab stop.
+    property bool expanded: false
+    readonly property bool marked: selected && !expanded
     readonly property bool alerting: alertText.length > 0
     signal activated()
 
-    implicitHeight: CortetsuDesign.tabHeight
+    implicitHeight: nested ? CortetsuDesign.controlHeight : CortetsuDesign.tabHeight
     // Only the open category is a Tab stop; the arrows reach the rest. A row
     // that holds the focus stays one until it lets go: Qt refuses to drop the
     // flag from the focused item, and would leave it set for good.
-    activeFocusOnTab: selected || activeFocus
+    activeFocusOnTab: marked || activeFocus
 
     Accessible.role: Accessible.PageTab
     Accessible.name: root.alerting ? qsTr("%1, requiere atención: %2").arg(root.title).arg(root.alertText) : root.title
@@ -35,7 +41,7 @@ Item {
     CortetsuSurface {
         anchors.fill: parent
         radiusValue: CortetsuDesign.materialStyle === 2 ? CortetsuDesign.radiusSmall : CortetsuDesign.radiusMedium
-        active: root.selected
+        active: root.marked
         focused: root.activeFocus
         hovered: mouse.containsMouse
         pressed: mouse.pressed
@@ -45,7 +51,7 @@ Item {
         outlineColor: root.activeFocus
             ? Qt.alpha(CortetsuDesign.colorWashi, 0.82)
             : Qt.alpha(CortetsuDesign.colorPrimary, 0.4)
-        outlined: root.selected && CortetsuDesign.materialStyle === 2
+        outlined: root.marked && CortetsuDesign.materialStyle === 2
     }
 
     // The current category is marked by an accent bar on its left edge.
@@ -53,7 +59,7 @@ Item {
         anchors.left: parent.left
         anchors.leftMargin: 2
         anchors.verticalCenter: parent.verticalCenter
-        visible: root.selected
+        visible: root.marked
         width: 3
         height: 18
         radius: CortetsuDesign.materialStyle === 2 ? 0 : 1.5
@@ -63,10 +69,10 @@ Item {
     CortetsuIcon {
         id: glyph
         anchors.verticalCenter: parent.verticalCenter
-        x: root.collapsed ? (root.width - width) / 2 : CortetsuDesign.spacingStandard + 2
+        x: root.collapsed ? (root.width - width) / 2 : CortetsuDesign.spacingStandard + (root.nested ? CortetsuDesign.spacingComfortable : 2)
         text: root.icon
         iconSize: CortetsuTypography.iconSmallPx
-        color: root.selected ? CortetsuDesign.colorOnPrimaryContainer : CortetsuDesign.colorOnSurfaceVariant
+        color: root.marked ? CortetsuDesign.colorOnPrimaryContainer : CortetsuDesign.colorOnSurfaceVariant
     }
 
     CortetsuText {
@@ -79,9 +85,10 @@ Item {
         anchors.right: alertDot.visible ? alertDot.left : parent.right
         anchors.rightMargin: CortetsuDesign.spacingCompact
         text: root.title
-        textSize: CortetsuTypography.bodyLargePx
+        textSize: root.nested ? CortetsuTypography.bodyPx : CortetsuTypography.bodyLargePx
         font.weight: root.selected ? Font.DemiBold : Font.Normal
-        color: root.selected ? CortetsuDesign.colorOnPrimaryContainer : CortetsuDesign.colorOnSurface
+        color: root.marked ? CortetsuDesign.colorOnPrimaryContainer
+            : root.nested ? CortetsuDesign.colorOnSurfaceVariant : CortetsuDesign.colorOnSurface
         elide: Text.ElideRight
     }
 

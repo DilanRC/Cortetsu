@@ -28,11 +28,10 @@ QtObject {
             automation: automation, weather: weather, motion: motion,
             sync: sync, profiles: profiles, contexts: contexts, library: library, updates: updates, diagnostics: diagnostics
         };
-        return table[id] ?? (root.controller.categories.some(item => item.id === id) ? landing : null);
+        return table[id] ?? null;
     }
 
     readonly property Component home: Component { HomePage { context: root.context; controller: root.controller } }
-    readonly property Component landing: Component { CategoryPage { context: root.context; controller: root.controller } }
     readonly property Component about: Component { AboutPage { context: root.context } }
 
     readonly property Component display: Component {

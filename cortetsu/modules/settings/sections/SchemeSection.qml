@@ -135,7 +135,9 @@ ColumnLayout {
 
         CortetsuSearchBar {
             objectName: "schemeFilter"
-            Layout.preferredWidth: 260
+            Layout.fillWidth: true
+            Layout.minimumWidth: 120
+            Layout.maximumWidth: 260
             compact: true
             placeholderText: qsTr("Filtrar esquemas")
             Accessible.name: placeholderText

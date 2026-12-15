@@ -62,6 +62,20 @@ function results(categories, query) {
     return settings.concat(pages, others).slice(0, 40);
 }
 
+// Every destination in sidebar order: a category's subpages, or the
+// category itself when it has none.
+function pageIds(categories) {
+    const out = [];
+    for (const category of categories) {
+        if ((category.pages || []).length)
+            for (const page of category.pages)
+                out.push(page.id);
+        else
+            out.push(category.id);
+    }
+    return out;
+}
+
 // The id `delta` places away from `current` among `ids`, without wrapping:
 // holding an arrow stops at the end instead of jumping to the other one.
 function neighbour(ids, current, delta) {

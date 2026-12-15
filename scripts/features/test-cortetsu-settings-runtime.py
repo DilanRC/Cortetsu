@@ -41,6 +41,7 @@ import "modules/settings"
 import "modules/osd" as Osd
 import "modules/CortetsuNotificationModel.js" as NotificationModel
 import "modules/settings/Material.js" as SettingsMaterial
+import "components/LayoutAudit.js" as LayoutAudit
 import "modules/launcher/services"
 import "components"
 import "services"
@@ -502,7 +503,7 @@ ShellRoot {
             verify(focusName() === "nexus-home", `opening focuses the current destination (${focusName()})`);
             // A selection made from outside the navigation (a deep link) takes the focus along.
             select("bluetooth");
-            verify(focusName() === "nexus-devices", `the focus follows a selection made elsewhere (${focusName()})`);
+            verify(focusName() === "nexus-page-bluetooth", `the focus follows a selection made elsewhere (${focusName()})`);
             select("home");
             verify(focusName() === "nexus-home", `and comes back with it (${focusName()})`);
             SettingsController.search = "vim";
@@ -520,11 +521,14 @@ ShellRoot {
             verify(SettingsController.pageForSection("quick") === "themes" && SettingsController.pageForSection("audio") === "sound"
                 && SettingsController.pageForSection("services") === "wifi", "old destinations still lead to their settings");
             key(Qt.Key_PageDown, Qt.ControlModifier);
-            verify(SettingsController.selectedId === "system" && focusName() === "nexus-system", "Ctrl+PageDown opens and focuses the next category");
+            verify(SettingsController.pageId === "display" && focusName() === "nexus-page-display", "Ctrl+PageDown opens the next category on its first page and focuses that page's row");
             key(Qt.Key_PageUp, Qt.ControlModifier);
             verify(SettingsController.selectedId === "home" && focusName() === "nexus-home", "Ctrl+PageUp restores the previous category");
             key(Qt.Key_Down);
-            verify(SettingsController.selectedId === "system" && focusName() === "nexus-system", "Down opens the next category and moves focus with it");
+            verify(SettingsController.pageId === "display" && focusName() === "nexus-page-display", "Down walks into the next category and moves focus with it");
+            key(Qt.Key_Down);
+            verify(SettingsController.pageId === "sound" && focusName() === "nexus-page-sound", "Down again opens the category's next page");
+            key(Qt.Key_Up);
             key(Qt.Key_Up);
             key(Qt.Key_Up);
             verify(SettingsController.selectedId === "home", `Up walks back across categories (${SettingsController.selectedId})`);
@@ -558,7 +562,7 @@ ShellRoot {
             verify(text("dnd") === "Los avisos aparecen en pantalla al llegar", "the row describes the current state");
             dnd.forceActiveFocus();
             key(Qt.Key_Left);
-            verify(focusName() === "nexus-interface", "Left returns from a setting to the sidebar");
+            verify(focusName() === "nexus-page-notifications", "Left returns from a setting to its page's row in the sidebar");
             key(Qt.Key_Right);
             const stops = [];
             const stopItems = new Set();
@@ -589,12 +593,9 @@ ShellRoot {
         }],
         [() => content.pageId === "notifications" && !!content.page && waitedMs >= 200, () => {
             verify(Math.abs(get("pageScroller").contentY - 60) <= 1, `going back lands where the page was left (${get("pageScroller").contentY})`);
-            get("breadcrumbCategory").forceActiveFocus();
-            key(Qt.Key_Return);
-        }],
-        [() => content.pageId === "interface" && !!page("subpage-launcher"), () => {
-            verify(get("pageTitle").text === "Interfaz" && page("subpage-notifications").visible, "the breadcrumb leads to the category page and its subpages");
-            page("subpage-launcher").activated();
+            verify(get("breadcrumbCategory").text === "Escritorio" && !get("breadcrumbCategory").activeFocusOnTab, "the path names the category without being a stop");
+            verify(get("nexus-interface").expanded && get("nexus-page-launcher").visible && !get("nexus-page-themes").visible, "the sidebar lists the pages of the open category, and only those");
+            get("nexus-page-launcher").activated();
         }],
         [() => content.pageId === "launcher" && !!page("launcherEnabled"), () => {
             select("display");
@@ -605,7 +606,7 @@ ShellRoot {
         [() => SettingsController.results.length > 0 && get("nexusResult-0")?.visible, () => {
             verify(!get("nexus-system").visible && get("nexus-system") !== null, "categories step aside for the results without being rebuilt");
             memo.result = SettingsController.results[0];
-            verify(memo.result.title === "Número de barras" && memo.result.path === "Personalización › Fondo",
+            verify(memo.result.title === "Número de barras" && memo.result.path === "Apariencia › Fondo",
                 `results name the setting and its place (${memo.result.title}, ${memo.result.path})`);
             verify(SettingsController.results.every(result => result.title.toLowerCase().includes("barras") || result.page === "background"),
                 `only matching settings are offered (${SettingsController.results.map(result => result.title)})`);
@@ -666,7 +667,7 @@ ShellRoot {
         }],
         [() => get("nexus").collapsed && waitedMs >= 300, () => {
             verify(get("nexus").width < 80 && !get("nexusSearch").visible, "the sidebar folds to icons");
-            verify(get("nexus-personalization").selected && get("nexus-personalization").width > 0, "and still marks where you are");
+            verify(get("nexus-interface").selected && get("nexus-page-panels").selected && get("nexus-page-panels").visible && get("nexus-page-panels").width > 0, "and still marks where you are, with the pages of the category as icons");
             render("nexus-collapsed");
         }],
         [null, () => {
@@ -2135,10 +2136,10 @@ ShellRoot {
         }]
     ]
 
-    // Every destination once: each category page and each subpage. A
-    // category with a single subpage opens on it, so only the subpage counts.
+    // Every destination once: the categories without subpages and every
+    // subpage. A category with subpages opens on its first one.
     readonly property var destinations: SettingsController.categories
-        .filter(category => category.pages.length !== 1).map(category => category.id)
+        .filter(category => category.pages.length === 0).map(category => category.id)
         .concat(Object.keys(SettingsController.pages))
     function clipped(item, stop) {
         for (let current = item.parent; current && current !== stop; current = current.parent)
@@ -2197,7 +2198,11 @@ ShellRoot {
         if (!content.collapsed) {
             const cut = SettingsController.categories.filter(category => find(get(`nexus-${category.id}`), "label")?.truncated);
             verify(cut.length === 0, `no category name is cut: ${cut.map(category => category.id)}`);
+            const cutPages = (SettingsController.selectedCategory?.pages ?? []).filter(entry => find(get(`nexus-page-${entry.id}`), "label")?.truncated);
+            verify(cutPages.length === 0, `no page name is cut in the sidebar: ${cutPages.map(entry => entry.id)}`);
         }
+        const found = LayoutAudit.auditItem(content);
+        verify((found.findings ?? found).length === 0, `${id} passes the layout audit: ${JSON.stringify(found).slice(0, 900)}`);
     }
     // WCAG 2.2 on the effective tokens of this theme and scheme: text 4.5:1
     // (1.4.3), boundaries and state indicators 3:1 (1.4.11). Toggles, sliders
@@ -2712,7 +2717,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # navigation 58 -> 59: the GitHub toggle in Notificaciones (INT-DEV-01).
     # navigation 59 -> 60: the Vercel toggle in Notificaciones (INT-DEV-02).
     # navigation 60 -> 61: «Estilo de los avisos» in Notificaciones (QML Next).
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 61, 74, 3, 229), (reactivity, navigation, states, unwritable, pages)
+    # navigation 61 -> 63: the sidebar lists the open category's pages; Down
+    # walks to the next page, and the collapsed rail keeps the page marked.
+    # pages 229 -> 257: no category landing pages, and every destination also
+    # passes LayoutAudit and shows its page names whole in the sidebar.
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 63, 74, 3, 257), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")
