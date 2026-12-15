@@ -241,10 +241,10 @@ Reconciliación del 2026-12-14 sobre `main` en `db8c1a3c`, solo diagnóstico. Fu
 |---|---|
 | Estado | **VERIFIED**. Tres variantes (`SurfaceRegistry.js:114`); la latencia es de un vsync. |
 | Cubierto | Mini OSD flotante (losa vertical en el borde derecho) y compacto («Mínima»). Volumen, brillo, micrófono, perfil y multimedia con portada (`osd/MiniReading.qml`). Borde por pantalla (`osd.position`). |
-| Falta | **«No arriba al centro»:** la reserva sigue siendo la cápsula y su posición por defecto es arriba (`CortetsuConfig.qml:321`); la Mínima va donde la cápsula. El inventario de superficies deja pendiente comprobar la rueda de brillo, que depende del dispositivo. |
+| Falta | La rueda de brillo sigue pendiente de comprobar, porque depende del dispositivo. |
 | Deuda | 17 literales de geometría en `modules/osd`. |
-| Trabajo | (1) **Decisión de Dilan:** la reserva pasa a ser la losa flotante, o la cápsula pasa a estar abajo por defecto. La reserva no se guarda en `preferences.json`, así que cambiarla cambia el aspecto a quien nunca eligió, y una generación anterior vuelve a mostrar la cápsula. (2) Esquinas como posición de la Mínima (`osd.position` con valores nuevos, que valida `ScreenPrefs.js:70`), colocada desde `drawers/Panels.qml:109`. (3) El tramo de geometría. |
-| Pruebas y criterio | `test-cortetsu-osd-variants-runtime.py`, `test-cortetsu-first-frame-contract.py`, `test-cortetsu-osd-focus.sh`, `test-osd-host.py` y `tst_MiniMinimal.qml`. Hecho cuando el OSD por defecto no aparece arriba en el centro, ninguna posición tapa las tarjetas de avisos (la losa ya se aparta, `Panels.qml:58-62`) y `realm qa` recorre las posiciones nuevas. |
+| Trabajo | Hecho en OSD 2.0 (2026-12-15): (1) por decisión de Dilan, la reserva es la losa flotante; una elección guardada se conserva aunque iguale la reserva. Quien había elegido la cápsula cuando era la reserva no tenía nada guardado y pasa a la losa; una generación anterior muestra la cápsula si no hay elección guardada. (2) Cuatro esquinas para la «Mínima» (`osd.position`, por pantalla), con la geometría en `osd/MiniPlacement.js`. Queda (3), el tramo de geometría. |
+| Pruebas y criterio | `tst_MiniPlacement.qml`, `tst_SurfaceRegistry.qml`, `test-cortetsu-osd-variants-runtime.py` y `test-cortetsu-first-frame-contract.py`. `realm qa` recorre la reserva con el Hub en sus cuatro bordes y la «Mínima» en sus cuatro esquinas (`qa_osd_placement`, por `miniOsd placement`). |
 | Riesgo | **NORMAL**. |
 | Archivos compartidos | `drawers/Panels.qml` (con Notificaciones), `SurfaceRegistry.js`, `ScreenPrefs.js` y `theme_profile.rs` si cambian los valores de `osd.position`, `CortetsuPopupSurface` (lo usan las tres variantes). |
 
