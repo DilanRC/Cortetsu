@@ -8,7 +8,7 @@ CortetsuDesign token. 0, 1 and -1 are not counted (hairlines, resets).
 
 Only one binding per line, at its start: `Item { width: 24; height: 24 }`
 and expressions like `24 * 2` are not counted, so the figure is a floor.
-It is a progress metric, not a gate: some literals are right (an icon glyph
+It is a progress metric (a gate only for modules/lock, in the lock variants test): some literals are right (an icon glyph
 box, a one-pixel rule). Phase 2 tracks the share going down.
 
     qml-geometry-debt.py [--json]

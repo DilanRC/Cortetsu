@@ -16,7 +16,8 @@ is never touched. Checks:
   longest state (lockout and Caps Lock), on two monitors of different sizes at
   once, and again at scale 1.5; LockMissed (with notices) and LockMusicCard
   (without a player) are audited on their own, outside the card;
-- modules/lock holds no geometry literal (qml-geometry-debt.py).
+- modules/lock holds none of the geometry literals qml-geometry-debt.py detects
+  (one binding per line, at its start).
 
     test-cortetsu-lock-variants-runtime.py   (set CORTETSU_RENDER_DIR for PNGs)
 """
@@ -301,7 +302,7 @@ def geometry_contract() -> None:
     spec = importlib.util.spec_from_file_location("qml_geometry_debt", path)
     debt = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(debt)
-    literals = debt.scan(ROOT / "modules")["by_module"].get("lock", 0)
+    literals = debt.scan(ROOT / "modules/lock")["literals"]
     assert literals == 0, f"{literals} geometry literals in modules/lock: use CortetsuDesign tokens"
 
 

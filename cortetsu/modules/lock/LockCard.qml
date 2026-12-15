@@ -276,7 +276,7 @@ Item {
             CortetsuIcon {
                 id: lockIcon
                 anchors.left: parent.left
-                anchors.leftMargin: CortetsuDesign.spacingStandard + 8
+                anchors.leftMargin: CortetsuDesign.spacingUnit * 5
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.accepted ? "lock_open" : root.rejected ? "lock_reset" : "lock"
                 iconSize: CortetsuTypography.iconMediumPx
@@ -331,7 +331,7 @@ Item {
                 id: capsBadge
                 objectName: "lockCapsLock"
                 anchors.right: parent.right
-                anchors.rightMargin: CortetsuDesign.spacingStandard + 8
+                anchors.rightMargin: CortetsuDesign.spacingUnit * 5
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.capsLock
                 text: qsTr("Bloq Mayús")
