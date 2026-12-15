@@ -86,7 +86,8 @@ assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n
 # `cortetsu doctor --json` when Diagnóstico's button is pressed (35c5bdef),
 # and cortetsu-system-updates (checkupdates + yay -Qua, no root) when
 # «Buscar» is pressed in Actualizar el sistema. All die with the page and
-# change nothing; the update itself runs in a terminal the user confirms.
+# change nothing; the update itself runs in the system unit SystemUpgrade
+# starts through polkit, never in a terminal.
 # UpdatesIntegrations adds the opt-in read-only Arch news helper,
 # started by the same «Buscar» only while enabled (INT-DEV-04).
 with_process = sorted(path.name for path, text in sources.items() if re.search(r"\bProcess \{", text))
@@ -101,11 +102,18 @@ assert '"advisories", ...(refresh ? ["--refresh"] : [])' in sources[SETTINGS / "
 updates = (SHELL / "modules/settings/sections/UpdatesSection.qml").read_text(encoding="utf-8")
 assert 'command: ["cortetsu-system-updates", "--skip-repo"]' in updates
 assert 'command: ["cortetsu-system-update", "plan"]' in updates and "running: true" not in updates
-assert "CortetsuProcessLauncher.launchPersistent" in updates and '"yay -Syu"' in updates
-# The polkit policy may be installed after the shell started; a FileView on a
-# missing file never fires again, so opening or re-checking the page re-reads it.
+# «Actualizar todo» and «Solo repositorios» stay in Ajustes: no terminal, no
+# sudo, no yay run by the shell; one pkexec through the root helper.
+for word in ("launchPersistent", "terminalCommand", "sudo", '"yay', "-Syu\"", "runInTerminal"):
+    assert word not in updates, word
+assert "SystemUpgrade.start(true)" in updates and "SystemUpgrade.start(false)" in updates
+# The helper may be installed or replaced after the shell started: opening or
+# re-checking the page asks setup-state again.
 upgrade = (SHELL / "services/SystemUpgrade.qml").read_text(encoding="utf-8")
-assert re.search(r"function refresh\(\): void \{\s*policyFile\.reload\(\);", upgrade)
+assert re.search(r"function refresh\(\): void \{\s*if \(!setup\.running\)\s*setup\.running = true;", upgrade)
+assert 'command: ["cortetsu-system-update", "setup-state"]' in upgrade
+assert '["pkexec", helper, all ? "start-all" : "start"]' in upgrade and '["pkexec", root.helper, "cancel"]' in upgrade
+assert "sudo" not in upgrade and "terminal" not in upgrade.lower().replace("never a terminal", "")
 assert "Component.onCompleted: SystemUpgrade.refresh()" in updates
 # The summary head is always there, also before the first check (no hidden UI).
 hero = (SHELL / "modules/settings/sections/UpdatesHero.qml").read_text(encoding="utf-8")

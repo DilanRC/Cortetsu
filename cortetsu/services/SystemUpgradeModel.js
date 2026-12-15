@@ -5,7 +5,13 @@
 // "done", and a running state nobody has refreshed for STALE_MS is shown
 // as such (the unit may have been killed), never as progress.
 const STALE_MS = 30000;
-const PHASES = ["sync", "resolve", "download", "verify", "install", "hooks", "check", "done", "failed"];
+const PHASES = ["sync", "resolve", "download", "verify", "install", "hooks", "check", "aur", "flatpak",
+    "done", "failed", "cancelled"];
+const STEP_STATES = ["pending", "running", "done", "failed", "skipped", "cancelled"];
+
+function strings(value) {
+    return Array.isArray(value) ? value.filter(v => typeof v === "string") : [];
+}
 
 function parse(text) {
     let data;
@@ -15,7 +21,7 @@ function parse(text) {
         return null;
     }
     if (!data || typeof data !== "object" || PHASES.indexOf(data.phase) < 0
-            || ["running", "done", "failed"].indexOf(data.state) < 0
+            || ["running", "done", "failed", "cancelled"].indexOf(data.state) < 0
             || !Array.isArray(data.packages) || !Number.isFinite(data.percent))
         return null;
     return {
@@ -34,8 +40,34 @@ function parse(text) {
         // scriptlet such as mkinitcpio): the upgrade is done but not clean.
         warnings: Array.isArray(data.warnings) ? data.warnings.filter(w => typeof w === "string") : [],
         error: typeof data.error === "string" ? data.error : "",
-        updated: Number(data.updated_ms) || 0
+        updated: Number(data.updated_ms) || 0,
+        // Which run this is: Ajustes acts once per finished run.
+        started: Number(data.started_ms) || 0,
+        // «Actualizar todo»: the repositories, then the AUR and Flatpak.
+        mode: data.mode === "all" ? "all" : "repo",
+        steps: ["repo", "aur", "flatpak"].reduce((out, key) => {
+            const value = data.steps?.[key];
+            out[key] = STEP_STATES.indexOf(value) >= 0 ? value : "";
+            return out;
+        }, {}),
+        aur: strings(data.aur),
+        relogin: strings(data.relogin),
+        log: strings(data.log),
+        // A stop is obeyed only before installing and between AUR requests.
+        cancellable: data.state === "running" && data.cancellable === true,
+        cancelling: data.state === "running" && data.cancelling === true
     };
+}
+
+// "Repositorios: hecho · AUR: falló · Flatpak: omitido".
+function stepSummary(status) {
+    if (!status || status.mode !== "all")
+        return "";
+    const names = { repo: "Repositorios", aur: "AUR", flatpak: "Flatpak" };
+    const words = { pending: "pendiente", running: "en curso", done: "hecho", failed: "falló",
+        skipped: "no instalado", cancelled: "cancelado" };
+    return ["repo", "aur", "flatpak"].filter(k => status.steps[k] !== "")
+        .map(k => `${names[k]}: ${words[status.steps[k]]}`).join(" · ");
 }
 
 function stale(status, nowMs) {

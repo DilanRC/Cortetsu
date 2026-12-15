@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
-import Quickshell
 import Quickshell.Io
 import "../../../services"
 import "../../../theme"
@@ -12,10 +11,11 @@ import "../../../components"
 import "../../../services/SystemUpgradeModel.js" as UpgradeModel
 
 // System updates. `cortetsu-system-update` (libalpm) lists the official
-// repositories without root and, once scripts/install-system-updater.sh is
-// installed, upgrades them here through polkit and a system unit
-// (SystemUpgrade). AUR and Flatpak update in a terminal, as the user.
-// Advisories and history follow. Cortetsu never sees or stores a password.
+// repositories without root and upgrades them here through polkit and a
+// system unit (SystemUpgrade); «Actualizar todo» adds the AUR (yay, built as
+// the user) and Flatpak to the same run. One password, typed in Cortetsu's
+// polkit agent, never a terminal; the first time it also installs the root
+// part. Advisories and history follow. Cortetsu never sees a password.
 ColumnLayout {
     id: root
 
@@ -30,14 +30,24 @@ ColumnLayout {
     property string flatpakError: ""
     property bool hasYay: true
     property bool hasFlatpak: false
+    // The finished run the lists were last refreshed for (started_ms:state).
+    property string handledRun: ""
     property date checkedAt: new Date()
     readonly property int total: repo.length + aur.length + flatpak.length
     readonly property real repoDownload: UpgradeModel.total(repo)
     property int pending: 0
     // A source that failed is not "up to date" (SYSUP-03).
     readonly property bool partial: repoError !== "" || aurError !== "" || flatpakError !== ""
-    // The list under each group stays short; the terminal shows all of it.
+    // The list under each group stays short; the log of the run names all.
     readonly property int shown: 8
+    readonly property string startProblem: SystemUpgrade.startState === "locked" ? qsTr("pacman está ocupado (base de datos bloqueada); inténtalo cuando termine")
+        : SystemUpgrade.startState === "stale-lock" ? qsTr("La base de datos de pacman está bloqueada y ningún gestor conocido la usa; quizá se interrumpió una actualización. Comprueba que no haya pacman en marcha (pgrep -a pacman) antes de borrar /var/lib/pacman/db.lck")
+        : SystemUpgrade.startState === "denied" ? qsTr("Autorización rechazada; no se cambió nada")
+        : SystemUpgrade.startState === "failed" ? qsTr("No se pudo iniciar la actualización")
+        : ""
+    readonly property string setupNote: SystemUpgrade.ready ? ""
+        : SystemUpgrade.installed ? qsTr(" · Antes actualiza el actualizador de Cortetsu, con la misma contraseña")
+        : qsTr(" · La primera vez instala el actualizador de Cortetsu, con la misma contraseña")
 
     Component.onCompleted: SystemUpgrade.refresh()
 
@@ -99,20 +109,6 @@ ColumnLayout {
         }
     }
 
-    // The update runs in a terminal and waits for a key at the end, so the
-    // result stays readable; the window outlives a shell reload.
-    function runInTerminal(command: string, label: string): void {
-        const script = `${command}; status=$?; echo; `
-            + `if [ $status -eq 0 ]; then echo "${qsTr("Actualización terminada.")}"; `
-            + `else echo "${qsTr("La actualización terminó con el código")} $status."; fi; `
-            + `printf "${qsTr("Pulsa Intro para cerrar")} "; read -r _`;
-        CortetsuProcessLauncher.launchPersistent([
-            ...CortetsuConfig.terminalCommand,
-            `${Quickshell.shellDir}/assets/wrap_term_launch.sh`, "bash", "-c", script
-        ], "", label);
-        root.checkState = "idle";
-    }
-
     // startup inventory: cortetsu:settings-updates (on request only)
     Process {
         id: probe
@@ -142,9 +138,17 @@ ColumnLayout {
     // The upgrade finished: what is pending changed.
     Connections {
         target: SystemUpgrade
+        // status.json is re-read every second: act once per finished run,
+        // and whenever the repositories changed, even if AUR or Flatpak
+        // then failed or were cancelled.
         function onStatusChanged(): void {
-            if (SystemUpgrade.status?.state !== "done")
+            const s = SystemUpgrade.status;
+            const changed = s?.steps?.repo === "done";
+            const finished = s?.state === "done" || ((s?.state === "failed" || s?.state === "cancelled") && changed);
+            const key = finished ? `${s.started}:${s.state}` : "";
+            if (key === "" || key === root.handledRun)
                 return;
+            root.handledRun = key;
             history.load();
             advisories.load(false);
             if (root.checkState === "ready")
@@ -191,44 +195,27 @@ ColumnLayout {
         SettingActionRow {
             objectName: "updateAll"
             title: qsTr("Actualizar todo")
-            detail: root.hasYay
-                ? qsTr("yay -Syu en una terminal: paquetes de pacman y de AUR; pide la contraseña allí")
-                : qsTr("sudo pacman -Syu en una terminal (yay no está instalado, AUR no se actualiza)")
-            actionLabel: qsTr("Actualizar")
+            detail: SystemUpgrade.running ? qsTr("Actualización en curso; sigue aunque cierres Ajustes")
+                : root.startProblem !== "" ? root.startProblem
+                : (root.hasYay ? qsTr("Repositorios (pacman), AUR (yay) y Flatpak aquí mismo, con una sola contraseña")
+                    : qsTr("Repositorios (pacman) y Flatpak aquí mismo, con una sola contraseña; yay no está instalado"))
+                    + root.setupNote
+            status: SystemUpgrade.running || SystemUpgrade.startState === "starting" ? "busy"
+                : root.startProblem !== "" ? "error" : ""
+            actionLabel: SystemUpgrade.running ? qsTr("En curso") : qsTr("Actualizar")
             actionIcon: "system_update_alt"
-            actionDisabled: root.checkState === "running"
-            onActivated: root.runInTerminal(root.hasYay ? "yay -Syu" : "sudo pacman -Syu", qsTr("Actualizar el sistema"))
+            actionDisabled: root.checkState === "running" || SystemUpgrade.running || SystemUpgrade.startState === "starting"
+            onActivated: SystemUpgrade.start(true)
         }
 
         SettingActionRow {
             objectName: "updateRepo"
             title: qsTr("Solo repositorios oficiales")
-            detail: SystemUpgrade.installed
-                ? (SystemUpgrade.running ? qsTr("Actualización en curso; sigue aunque cierres Ajustes")
-                    : SystemUpgrade.startState === "locked" ? qsTr("pacman está ocupado (base de datos bloqueada); inténtalo cuando termine")
-                    : SystemUpgrade.startState === "stale-lock" ? qsTr("La base de datos de pacman está bloqueada y ningún gestor conocido la usa; quizá se interrumpió una actualización. Comprueba que no haya pacman en marcha (pgrep -a pacman) antes de borrar /var/lib/pacman/db.lck")
-                    : SystemUpgrade.startState === "denied" ? qsTr("Autorización rechazada; no se cambió nada")
-                    : SystemUpgrade.startState === "failed" ? qsTr("No se pudo iniciar la actualización")
-                    : qsTr("Actualización completa (pacman -Syu) aquí mismo, con progreso; nunca parcial"))
-                : qsTr("sudo pacman -Syu en una terminal. Para hacerlo aquí: sudo scripts/install-system-updater.sh")
-            status: SystemUpgrade.running || SystemUpgrade.startState === "starting" ? "busy"
-                : ["locked", "stale-lock", "denied", "failed"].includes(SystemUpgrade.startState) ? "error" : ""
-            actionLabel: SystemUpgrade.running ? qsTr("En curso") : qsTr("Actualizar")
+            detail: qsTr("Actualización completa (pacman -Syu) con progreso; nunca parcial") + root.setupNote
+            actionLabel: qsTr("Actualizar")
             actionIcon: "inventory_2"
             actionDisabled: root.checkState === "running" || SystemUpgrade.running || SystemUpgrade.startState === "starting"
-            onActivated: SystemUpgrade.installed ? SystemUpgrade.start()
-                : root.runInTerminal("sudo pacman -Syu", qsTr("Actualizar pacman"))
-        }
-
-        SettingActionRow {
-            objectName: "updateFlatpak"
-            visible: root.hasFlatpak
-            title: qsTr("Solo Flatpak")
-            detail: qsTr("flatpak update en una terminal; muestra la lista antes de confirmar")
-            actionLabel: qsTr("Actualizar")
-            actionIcon: "apps"
-            actionDisabled: root.checkState === "running"
-            onActivated: root.runInTerminal("flatpak update", qsTr("Actualizar Flatpak"))
+            onActivated: SystemUpgrade.start(false)
         }
     }
 
@@ -314,7 +301,7 @@ ColumnLayout {
             SettingValueRow {
                 visible: group.modelData.items.length > root.shown
                 title: qsTr("y %1 más").arg(group.modelData.items.length - root.shown)
-                detail: qsTr("La terminal muestra la lista completa antes de confirmar")
+                detail: qsTr("El registro de la actualización los nombra todos")
             }
         }
     }

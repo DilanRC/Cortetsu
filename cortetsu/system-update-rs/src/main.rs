@@ -13,20 +13,31 @@
 //!                   unit, so closing Ajustes or restarting the shell never
 //!                   interrupts pacman; refuses if one already runs or the
 //!                   pacman database is locked.
+//!   start-all (root, through pkexec)  the same, for `run all UID`: after
+//!                   the repositories, the AUR (yay as the caller, PKEXEC_UID)
+//!                   and Flatpak, under the same single authorization.
+//!   cancel  (root, through pkexec)  asks the running unit to stop where
+//!                   that is safe (before installing, between AUR requests).
 //!   run     (root, only inside that unit)  through libalpm: sync the
-//!                   databases, prepare the full upgrade, commit it with its
-//!                   hooks, publishing its state in STATUS_DIR/status.json.
+//!                   databases, download, then install the full upgrade with
+//!                   its hooks, publishing its state in STATUS_DIR/status.json.
+//!   priv    (user, yay's --sudo)  bridge.rs: a pacman request yay makes,
+//!                   sent to the unit, which checks and runs it.
+//!   setup-state (user), install repo|all (root)  install.rs.
 //!
-//! Only a full upgrade exists: there is no argument naming a package, so a
-//! partial upgrade cannot be asked for. AUR and Flatpak stay with the user.
-//! The percentage is 100 only after the hooks and a check that nothing is
-//! left to upgrade.
+//! Only a full upgrade exists: there is no argument naming a repository
+//! package, so a partial upgrade cannot be asked for. The percentage is 100
+//! only after the hooks and a check that nothing is left to upgrade.
 
 mod advisories;
 mod alpmops;
+mod bridge;
 mod history;
+mod install;
+mod logsink;
 mod progress;
 mod run;
+mod steps;
 mod unit;
 
 use alpm::TransFlag;
@@ -53,16 +64,28 @@ pub fn test_dir() -> Option<PathBuf> {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let words: Vec<&str> = args.iter().map(String::as_str).collect();
-    // Through pkexec only start and run exist: polkit allows the binary with
-    // any argument, and the reading commands have no business as root.
+    // As root only the commands that need it: the reading ones have no
+    // business there, and `priv` is the user's side of the bridge.
     if is_root() && !allowed_as_root(&words) {
-        eprintln!("as root only start and run are accepted");
+        eprintln!("as root only start, start-all, cancel, install and run are accepted");
         return ExitCode::from(3);
     }
     let code = match words.as_slice() {
         ["plan"] => plan(),
-        ["start"] => unit::start(),
-        ["run"] => run::run(),
+        ["start"] => unit::start(false),
+        ["start-all"] => unit::start(true),
+        ["cancel"] => unit::cancel(),
+        ["install", "repo"] => install::install(false),
+        ["install", "all"] => install::install(true),
+        ["setup-state"] => install::setup_state(),
+        ["run", rest @ ..] => match run::parse_mode(rest) {
+            Some(mode) => run::run(mode),
+            None => 2,
+        },
+        [word, rest @ ..] if *word == bridge::SUDO_WORD => {
+            let rest: Vec<String> = rest.iter().map(|s| s.to_string()).collect();
+            bridge::client(&rest)
+        }
         ["history"] => history(),
         ["advisories"] => advisories(false),
         ["advisories", "--refresh"] => advisories(true),
@@ -73,7 +96,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: cortetsu-system-update plan|history|advisories [--refresh]|cves CVE…|start|run"
+                "usage: cortetsu-system-update plan|history|advisories [--refresh]|cves CVE…|setup-state|start|start-all|cancel|install repo|all|run [all UID]"
             );
             2
         }
@@ -81,11 +104,13 @@ fn main() -> ExitCode {
     ExitCode::from(code)
 }
 
-/// Through pkexec only `start` and `run`, with no other argument: polkit
-/// allows the binary as such, and the reading commands have no business as
-/// root.
+/// What root may run, each with exactly its arguments.
 fn allowed_as_root(words: &[&str]) -> bool {
-    matches!(words, ["start"] | ["run"])
+    match words {
+        ["start"] | ["start-all"] | ["cancel"] | ["install", "repo" | "all"] => true,
+        ["run", rest @ ..] => run::parse_mode(rest).is_some(),
+        _ => false,
+    }
 }
 
 pub fn now_ms() -> u64 {
@@ -176,10 +201,30 @@ mod tests {
     use super::allowed_as_root;
 
     #[test]
-    fn root_accepts_only_start_and_run_alone() {
-        assert!(allowed_as_root(&["start"]));
-        assert!(allowed_as_root(&["run"]));
+    fn root_accepts_only_its_commands() {
         for words in [
+            &["start"][..],
+            &["start-all"],
+            &["cancel"],
+            &["install", "repo"],
+            &["install", "all"],
+            &["run"],
+            &["run", "all", "1000"],
+        ] {
+            assert!(allowed_as_root(words), "{words:?}");
+        }
+        for words in [
+            &["priv", "pacman", "-S", "--noconfirm", "--", "x"][..],
+            &["setup-state"],
+            &["install"],
+            &["install", "x"],
+            &["run", "all"],
+            &["run", "all", "0"],
+            &["run", "all", "-1"],
+            &["run", "all", "1000", "x"],
+            &["run", "all", "99999999999"],
+            &["cancel", "now"],
+            &["start-all", "x"],
             &[][..],
             &["plan"],
             &["history"],

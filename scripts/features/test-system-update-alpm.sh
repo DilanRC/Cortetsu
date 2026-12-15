@@ -189,4 +189,108 @@ check "$status" '.state == "failed" and .phase == "failed"' "a broken upgrade fa
 check "$status" '(.error | contains("cortetsu-missing")) and (.error | contains("necesita"))' "the reason names the missing package"
 [[ $(cat "$root/usr/share/cortetsu-probe/version") == 2.0 ]] || { echo "a failed upgrade changed files"; exit 1; }
 
-echo "PASS: libalpm plan and upgrade on a test system: same list, files and database replaced, .pacnew kept, broken dependency reported, history names Ajustes, advisories matched"
+
+# A stop during the download (the test hook stands for `cancel`): the
+# packages stay in the cache, nothing is installed, state cancelled.
+rm -f "$work/repo"/*.pkg.tar.* "$work/repo"/probe.*
+build 4.0
+repo-add -q "$work/repo/probe.db.tar.gz" "$work/repo"/cortetsu-probe-4.0-1-any.pkg.tar.* >/dev/null
+CORTETSU_UPDATE_TEST_STOP_AFTER_DOWNLOAD=1 "$binary" run
+status=$(<"$work/status.json")
+check "$status" '.state == "cancelled" and .phase == "cancelled" and .steps.repo == "cancelled"' "a stop after the download cancels"
+check "$status" '.error | contains("no cambió")' "the cancel says nothing changed"
+compgen -G "$root/cache/cortetsu-probe-4.0-1-*.pkg.tar.*" >/dev/null || { echo "FAIL: the download is not kept in the cache"; exit 1; }
+[[ $(<"$root/usr/share/cortetsu-probe/version") == 2.0 ]] || { echo "FAIL: a cancelled upgrade installed"; exit 1; }
+
+# «Actualizar todo»: the repositories, then yay (a fake, as this user) whose
+# root requests go through `priv` to the run, which checks them and runs a
+# fake pacman; then a fake flatpak. Every answer the bridge gave is recorded.
+uid=$(id -u)
+mkdir -p "$work/aur"
+aurpkg=$work/aur/cortetsu-aur-1-1-any.pkg.tar.zst
+printf 'x' >"$aurpkg"
+cat >"$work/fake-pacman" <<'EOF2'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >>"$CORTETSU_UPDATE_TEST_DIR/pacman-calls"
+echo "fake pacman $1"
+EOF2
+cat >"$work/fake-yay" <<'EOF2'
+#!/usr/bin/env bash
+# The helper's own bridge, as yay calls it: --sudo PROGRAM --sudoflags WORD.
+while [[ $# -gt 0 ]]; do
+    case $1 in --sudo) sudo=$2; shift ;; --sudoflags) flags=$2; shift ;; esac
+    shift
+done
+answers=$CORTETSU_UPDATE_TEST_DIR/bridge-answers
+[[ -S /proc/self/fd/3 || $(readlink /proc/self/fd/3) == socket:* ]] || { echo "no fd 3"; exit 9; }
+[[ $(readlink /proc/self/fd/0) == /dev/null ]] || { echo "stdin is not /dev/null"; exit 9; }
+ask() { "$sudo" "$flags" pacman "$@"; echo "$? $*" >>"$answers"; }
+case ${FAKE_YAY:-ok} in
+ok)
+    echo -e "\e[1m:: compilando cortetsu-aur\e[0m"
+    ask -S --noconfirm --config /etc/pacman.conf -- extra/cowsay
+    ask -D --asdeps -q --noconfirm --config /etc/pacman.conf -- cowsay
+    ask -U --noconfirm --config /etc/pacman.conf -- "$AURPKG"
+    ask -S --noconfirm --root /tmp/evil -- cowsay
+    ask -R -s -u --noconfirm --config /etc/pacman.conf -- linux
+    ask -R -s -u --noconfirm --config /etc/pacman.conf -- cowsay
+    "$sudo" "$flags" -v; echo "$? -v" >>"$answers"
+    exit 0 ;;
+fail) echo "error: no se pudo compilar cortetsu-aur"; exit 1 ;;
+hang) echo "compilando sin fin"; sleep 60; touch "$CORTETSU_UPDATE_TEST_DIR/hang-survived"; exit 0 ;;
+esac
+EOF2
+printf '#!/usr/bin/env bash\necho "Nothing to do."\n' >"$work/fake-flatpak"
+chmod +x "$work/fake-pacman" "$work/fake-yay" "$work/fake-flatpak"
+export CORTETSU_UPDATE_TEST_YAY=$work/fake-yay CORTETSU_UPDATE_TEST_PACMAN=$work/fake-pacman \
+    CORTETSU_UPDATE_TEST_FLATPAK=$work/fake-flatpak AURPKG=$aurpkg
+
+"$binary" run all "$uid"
+status=$(<"$work/status.json")
+check "$status" '.state == "done" and .mode == "all" and .percent == 100' "all: done at 100"
+check "$status" '.steps == {"repo": "done", "aur": "done", "flatpak": "done"}' "all: every step done"
+[[ $(<"$root/usr/share/cortetsu-probe/version") == 4.0 ]] || { echo "FAIL: all did not upgrade the repositories"; exit 1; }
+check "$status" '.log | index(":: compilando cortetsu-aur") != null' "yay's output, without colours, is in the log"
+check "$status" '.log | index("Nothing to do.") != null' "flatpak's output is in the log"
+expected=$(printf '%s\n' \
+    "0 -S --noconfirm --config /etc/pacman.conf -- extra/cowsay" \
+    "0 -D --asdeps -q --noconfirm --config /etc/pacman.conf -- cowsay" \
+    "0 -U --noconfirm --config /etc/pacman.conf -- $aurpkg" \
+    "1 -S --noconfirm --root /tmp/evil -- cowsay" \
+    "1 -R -s -u --noconfirm --config /etc/pacman.conf -- linux" \
+    "0 -R -s -u --noconfirm --config /etc/pacman.conf -- cowsay" \
+    "1 -v")
+[[ $(<"$work/bridge-answers") == "$expected" ]] || { printf 'FAIL: bridge answers\n%s\n' "$(<"$work/bridge-answers")"; exit 1; }
+[[ $(wc -l <"$work/pacman-calls") == 4 ]] || { printf 'FAIL: pacman ran for a refused request\n%s\n' "$(<"$work/pacman-calls")"; exit 1; }
+grep -q -- '--root' "$work/pacman-calls" && { echo "FAIL: --root reached pacman"; exit 1; }
+
+# yay fails: the repositories stay done, the run fails naming the AUR.
+rm -f "$work/bridge-answers"
+if FAKE_YAY=fail "$binary" run all "$uid"; then echo "FAIL: a failed AUR step must fail the run"; exit 1; fi
+status=$(<"$work/status.json")
+check "$status" '.state == "failed" and .steps.repo == "done" and .steps.aur == "failed" and .steps.flatpak == "done"' "AUR failure is reported, flatpak still runs"
+check "$status" '(.error | startswith("Repositorios actualizados")) and (.error | contains("AUR: yay terminó con el código 1"))' "the error says what was done and what failed"
+
+# Cancel while yay builds: its process group ends, the run says cancelled.
+FAKE_YAY=hang "$binary" run all "$uid" &
+run_pid=$!
+for _ in $(seq 100); do
+    jq -e '.phase == "aur" and .cancellable' "$work/status.json" >/dev/null 2>&1 && break
+    sleep 0.1
+done
+kill -TERM "$run_pid"
+wait "$run_pid" || :
+status=$(<"$work/status.json")
+check "$status" '.state == "cancelled" and .steps.aur == "cancelled" and .steps.flatpak == "cancelled"' "cancel during AUR"
+check "$status" '.error | contains("repositorios quedaron actualizados")' "the cancel says the repositories are done"
+sleep 1
+[[ -e $work/hang-survived ]] && { echo "FAIL: yay outlived the cancel"; exit 1; }
+
+# No network: the databases cannot sync; the reason says so, nothing changes.
+sed -i "s|^Server = .*|Server = file://$work/offline|" "$work/pacman.conf"
+if "$binary" run all "$uid"; then echo "FAIL: an offline run must fail"; exit 1; fi
+status=$(<"$work/status.json")
+check "$status" '.state == "failed" and .steps == {"repo": "failed", "aur": "skipped", "flatpak": "skipped"}' "offline: failed before the AUR, the rest never started"
+check "$status" '.error | contains("conexión")' "offline: the reason mentions the connection"
+
+echo "PASS: libalpm plan and upgrade on a test system: same list, files and database replaced, .pacnew kept, broken dependency reported, history names Ajustes, advisories matched, cancel after download, all mode with the AUR bridge (4 accepted, 3 refused), AUR failure, cancel during AUR, offline"
