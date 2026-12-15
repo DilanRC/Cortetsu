@@ -24,7 +24,7 @@ FocusScope {
 
     // Automatic density follows the window until the user chooses a mode.
     property int railMode: 0 // 0 automatic, 1 expanded, -1 compact
-    readonly property bool collapsed: railMode === 0 ? width < 1000 : railMode < 0
+    readonly property bool collapsed: railMode === 0 ? width < 860 : railMode < 0
     readonly property var category: controller.selectedCategory
     readonly property var subpage: controller.selectedPage
     readonly property string pageId: controller.pageId
@@ -112,11 +112,10 @@ FocusScope {
             return;
         // The target, or a row inside a folded group: every folded group
         // on the way up opens, or the row would be found but not shown.
+        let opened = false;
         for (let item = target; item && item !== pageLoader.item; item = item.parent)
-            if (item.collapsible === true)
-                item.expanded = true;
-        scroller.contentY = Math.max(0, Math.min(scroller.contentHeight - scroller.height,
-            target.mapToItem(scroller.contentItem, 0, 0).y - scroller.height / 3));
+            if (item.collapsible === true && !item.expanded)
+                opened = item.expanded = true;
         // A group or a grid is not a stop itself: its first control is. A
         // disabled control takes no focus; its group's first live control
         // does instead (usually the switch that enables it), so the keyboard
@@ -132,10 +131,36 @@ FocusScope {
             if (first && root.within(first, group))
                 first.forceActiveFocus(Qt.OtherFocusReason);
         }
+        // A group that has just opened is laid out on the next frames: the
+        // place to scroll to and to mark is known only then.
+        settle.target = target;
+        if (opened)
+            settle.restart();
+        else
+            root.mark(target);
+    }
+
+    function mark(target): void {
+        if (!target)
+            return;
+        scroller.contentY = Math.max(0, Math.min(scroller.contentHeight - scroller.height,
+            target.mapToItem(scroller.contentItem, 0, 0).y - scroller.height / 3));
         highlight.show(target);
     }
 
-    onFocusItemChanged: root.revealFocus()
+    // ponytail: a fixed wait for the group's layout and SettingsFlow's
+    // relayout; revisit if unfolding a group is ever animated.
+    Timer {
+        id: settle
+        property Item target: null
+        interval: 80
+        onTriggered: root.mark(target)
+    }
+
+    onFocusItemChanged: {
+        nexus.noteFocus(root.focusItem);
+        root.revealFocus();
+    }
     Connections {
         target: root.controller
         function onRevealChanged(): void { Qt.callLater(root.revealSetting); }
@@ -162,12 +187,12 @@ FocusScope {
 
     Shortcut {
         sequences: ["Ctrl+PgDown", "Ctrl+Tab"]
-        onActivated: nexus.move(1)
+        onActivated: nexus.jump(1)
     }
 
     Shortcut {
         sequences: ["Ctrl+PgUp", "Ctrl+Shift+Tab"]
-        onActivated: nexus.move(-1)
+        onActivated: nexus.jump(-1)
     }
 
     SettingsContext {
@@ -198,7 +223,7 @@ FocusScope {
             // The names grow with the text size (Accesibilidad), so the
             // column grows with them instead of cutting "Ajustes" short.
             Layout.preferredWidth: root.collapsed ? 56
-                : Math.round(268 * Math.max(CortetsuConfig.textScale.body, CortetsuConfig.textScale.title))
+                : Math.round((root.width < 1100 ? 236 : 268) * Math.max(CortetsuConfig.textScale.body, CortetsuConfig.textScale.title))
             Layout.maximumWidth: Layout.preferredWidth
             controller: root.controller
             context: settingsContext
@@ -254,7 +279,6 @@ FocusScope {
                         alerting: root.alert.length > 0
                         canGoBack: root.controller.canGoBack
                         onBackRequested: root.goBack()
-                        onCategoryRequested: root.controller.select(root.category.id)
                     }
 
                     CortetsuButton {

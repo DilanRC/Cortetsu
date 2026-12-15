@@ -30,7 +30,7 @@ assert not [key for key in retired_bar_preferences if f"CortetsuConfig.{key}" in
 # category with more than one, has a page in the registry; nothing is empty.
 categories = re.findall(r'(?m)^        \{ id: "([a-z]+)", title: qsTr\("([^"]+)"\)', controller)
 category_ids = [item[0] for item in categories]
-assert category_ids == ["home", "system", "devices", "network", "personalization", "interface", "apps",
+assert category_ids == ["home", "system", "network", "devices", "personalization", "interface", "apps",
                         "accessibility", "advanced", "about"], category_ids
 subpages = re.findall(r'(?m)^            \{ id: "([a-z]+)", title: qsTr\("([^"]+)"\)', controller)
 subpage_ids = [item[0] for item in subpages]

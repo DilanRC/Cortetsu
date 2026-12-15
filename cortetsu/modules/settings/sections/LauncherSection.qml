@@ -10,13 +10,12 @@ import "../.."
 import "../controls"
 import "../../launcher/services/LauncherProviders.js" as Providers
 
-ColumnLayout {
+SettingsFlow {
     id: root
 
     required property var context
 
     property string actionPrefixError: ""
-    spacing: CortetsuDesign.spacingSection
 
     SettingsGroup {
         title: qsTr("Lanzador")

@@ -52,6 +52,22 @@ TestCase {
         compare(found[0].path, "Sistema");
     }
 
+    function test_words_match_in_any_order_across_setting_and_page() {
+        const tree = [{ id: "interface", title: "Escritorio", pages: [
+            { id: "bottomhub", title: "Hub", icon: "dock", settings: ["Posición", "Bandeja"] }] }];
+        compare(Navigation.results(tree, "hub posicion").map(r => r.setting), ["Posición"]);
+        compare(Navigation.results(tree, "posicion   hub").map(r => r.setting), ["Posición"]);
+        compare(Navigation.results(tree, "hub").map(r => [r.page, r.setting]), [["bottomhub", ""]]);
+        compare(Navigation.results(tree, "posicion clima"), []);
+    }
+
+    function test_the_sidebar_walks_pages_and_categories_without_pages() {
+        const tree = [{ id: "home", pages: [] },
+                      { id: "system", pages: [{ id: "display" }, { id: "sound" }] },
+                      { id: "about", pages: [] }];
+        compare(Navigation.pageIds(tree), ["home", "display", "sound", "about"]);
+    }
+
     function test_a_category_without_pages_is_its_own_result() {
         const found = Navigation.results(categories, "inicio");
         compare(found.length, 1);

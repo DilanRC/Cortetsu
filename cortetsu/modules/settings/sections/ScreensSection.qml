@@ -14,11 +14,10 @@ import "../../HubAnchor.js" as HubAnchor
 // exception follows the general value, and changes when it changes. Screens
 // are recognised by model and serial number: plugged back in, on any port,
 // they find their exceptions again.
-ColumnLayout {
+SettingsFlow {
     id: root
     objectName: "screensSection"
     required property var context
-    spacing: CortetsuDesign.spacingSection
 
     // The screens plugged in now (a test may hand in its own).
     property var connected: CortetsuScreens.screens
@@ -111,7 +110,7 @@ ColumnLayout {
         title: qsTr("Overview en esta pantalla")
         icon: "grid_view"
         detail: root.exceptionCount === 0
-            ? qsTr("Sin excepciones: usa los valores generales de Interfaz › Overview y de Hub")
+            ? qsTr("Sin excepciones: usa los valores generales de Escritorio › Overview y de Hub")
             : qsTr("%n ajuste(s) propio(s); el botón de cada uno vuelve al valor general", "", root.exceptionCount)
 
         SettingSliderRow {

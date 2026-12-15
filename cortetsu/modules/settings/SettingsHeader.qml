@@ -8,9 +8,7 @@ import ".."
 import "../CortetsuTypography.js" as CortetsuTypography
 import "controls"
 
-// Where the page is, as Windows 11 writes it: the path is the title,
-// "Personalización › Temas", and the category in it leads back to the
-// category. Below, how the page's domain stands or what is wrong with it.
+// Where the page is: the path is the title, "Apariencia › Temas". Below, how the page's domain stands or what is wrong with it.
 ColumnLayout {
     id: root
 
@@ -20,7 +18,6 @@ ColumnLayout {
     property bool alerting: false
     property bool canGoBack: false
     signal backRequested()
-    signal categoryRequested()
 
     spacing: CortetsuDesign.spacingUnit
 
@@ -43,37 +40,14 @@ ColumnLayout {
             onClicked: root.backRequested()
         }
 
-        Item {
+        CortetsuText {
             objectName: "breadcrumbCategory"
             visible: root.subpage !== null
-            implicitWidth: crumb.implicitWidth
-            implicitHeight: crumb.implicitHeight
-            // Qt will not drop the flag from the item that holds the focus.
-            activeFocusOnTab: visible || activeFocus
-            Accessible.role: Accessible.Link
-            Accessible.name: qsTr("Volver a %1").arg(crumb.text)
-            Accessible.onPressAction: root.categoryRequested()
-            Keys.onReturnPressed: root.categoryRequested()
-            Keys.onEnterPressed: root.categoryRequested()
-            Keys.onSpacePressed: root.categoryRequested()
-
-            CortetsuText {
-                id: crumb
-                text: root.category?.title ?? ""
-                textSize: CortetsuTypography.displaySmallPx
-                font.family: CortetsuDesign.fontHeading
-                font.weight: CortetsuDesign.headingWeight
-                color: crumbMouse.containsMouse || parent.activeFocus ? CortetsuDesign.colorOnSurface : CortetsuDesign.colorOnSurfaceVariant
-                font.underline: parent.activeFocus
-            }
-
-            MouseArea {
-                id: crumbMouse
-                anchors.fill: parent
-                hoverEnabled: true
-                cursorShape: Qt.PointingHandCursor
-                onClicked: root.categoryRequested()
-            }
+            text: root.category?.title ?? ""
+            textSize: CortetsuTypography.displaySmallPx
+            font.family: CortetsuDesign.fontHeading
+            font.weight: CortetsuDesign.headingWeight
+            color: CortetsuDesign.colorOnSurfaceVariant
         }
 
         CortetsuIcon {

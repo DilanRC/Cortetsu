@@ -6,7 +6,7 @@ import "../.."
 import "../../../theme"
 import "../controls"
 
-// Two sibling groups: where the forecast is for, and how often it is asked.
+// One group: where the forecast is for, and how often it is asked.
 ColumnLayout {
     id: root
     property string locationError: ""
@@ -15,7 +15,7 @@ ColumnLayout {
     SettingsGroup {
         title: qsTr("Clima")
         icon: "partly_cloudy_day"
-        detail: qsTr("Ubicación utilizada para solicitar el pronóstico")
+        detail: qsTr("Para qué lugar se pide el pronóstico y con qué frecuencia")
         SettingTextRow {
             objectName: "weatherLocation"
             title: qsTr("Ciudad o coordenadas")
@@ -39,12 +39,7 @@ ColumnLayout {
                 CortetsuConfig.save();
             }
         }
-    }
 
-    SettingsGroup {
-        title: qsTr("Actualización del pronóstico")
-        icon: "update"
-        detail: qsTr("Frecuencia de consulta del servicio meteorológico")
         SettingSliderRow {
             objectName: "weatherRefreshInterval"
             title: qsTr("Actualizar cada")
