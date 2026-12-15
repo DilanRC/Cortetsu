@@ -1,6 +1,7 @@
 pragma Singleton
 
 import QtQuick
+import Quickshell
 import Quickshell.Io
 
 // Calculator of the launcher (">calc expresión"): one `qalc` run per settled
@@ -32,14 +33,18 @@ QtObject {
 
     function start(): void {
         root.startedFor = root.expression;
-        // qalc can read and write files and call programs from an expression;
-        // as-you-type evaluation never passes those on.
-        if (/\b(command|export|load|save|plot)\b/i.test(root.expression)) {
-            root.failed = true;
-            root.result = qsTr("Esa función no se evalúa aquí");
-            return;
-        }
-        calc.command = ["qalc", "-t", "-m", "3000", "--", root.expression];
+        // qalc has functions that run programs and write files, under
+        // localised names and behind implicit multiplication, so no filter on
+        // the text is enough: as-you-type evaluation runs without network,
+        // session sockets or the home folder, and writes nowhere. Without
+        // bwrap it does not run at all.
+        const home = Quickshell.env("HOME");
+        const own = [`${home}/.config/qalculate`, `${home}/.local/share/qalculate`];
+        calc.command = ["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc",
+            "--tmpfs", "/tmp", "--tmpfs", "/run", "--tmpfs", home,
+            "--ro-bind-try", own[0], own[0], "--ro-bind-try", own[1], own[1],
+            "--unshare-all", "--die-with-parent", "--",
+            "qalc", "-t", "-m", "3000", "--", root.expression];
         calc.running = true;
     }
 

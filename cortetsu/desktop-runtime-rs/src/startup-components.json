@@ -852,6 +852,7 @@
     "startupPhase": "on-demand",
     "condition": "Únicamente al escribir una expresión en la calculadora del lanzador",
     "command": [
+      "bwrap",
       "qalc"
     ],
     "manageable": false

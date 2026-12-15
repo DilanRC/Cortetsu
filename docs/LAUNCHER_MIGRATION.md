@@ -155,7 +155,9 @@ it declares one, else another launch), a file or wallpaper opens its folder, a
 calculation opens in `qalc -i`, and every other row copies its name (a variant,
 its id).
 
-The calculator is `services/Calc.qml`, one `qalc -t` per settled expression.
+The calculator is `services/Calc.qml`, one `qalc -t` per settled expression,
+inside `bwrap` (no network, no home, no `/run`, nothing writable): qalc has
+functions that run programs, and the expression is evaluated before Enter.
 Before this change the mode called `Qalculator`, a type of the Caelestia plugin
 that the launcher no longer imports, and never showed a result. `Calc` and
 `Files` share the TR-04 contract: an answer for a query the user already left

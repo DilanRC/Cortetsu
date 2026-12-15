@@ -6,6 +6,7 @@ import QtQuick.Layouts
 import Quickshell
 import ".."
 import "../../components"
+import "../../services"
 import "../../theme"
 import "../CortetsuOverlayPolicy.js" as SurfacePolicy
 import "../CortetsuTypography.js" as CortetsuTypography

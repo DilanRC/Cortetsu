@@ -15,10 +15,11 @@ so the test sees which probes start. Two runs, each in its own home:
   result, the palette is empty and the rows that lead to a mode are gone.
 """
 import json
+import shutil
 import tempfile
 from pathlib import Path
 
-from settings_harness import build_tree, run
+from settings_harness import ROOT, build_tree, run
 
 SHELL = r"""import QtQuick
 import QtTest
@@ -189,9 +190,18 @@ ShellRoot {
             return true;
         },
         () => ran("qalc -i 2+3"),
-        () => type("calc command(1)"),
-        () => Calc.failed,
-        () => { verify(!ran("qalc command(1)"), "qalc never sees command()"); return true; },
+        () => {
+            const argv = Calc.calc.command.join(" ");
+            for (const part of ["bwrap --ro-bind / /", "--tmpfs /run", `--tmpfs ${Quickshell.env("HOME")}`, "--unshare-all --die-with-parent -- qalc -t"])
+                verify(argv.includes(part), `qalc runs isolated: ${part} (${argv})`);
+            return true;
+        },
+        // A wallpaper opens its folder.
+        () => type("wallpaper "),
+        () => find(launcher, "launcherWallpaperList")?.currentItem?.modelData?.path,
+        () => hint().visible && hint().text === "Mayús+Intro · Abrir la carpeta",
+        () => { enter(Qt.ShiftModifier); return true; },
+        () => ran(`launch xdg-open ${Quickshell.env("CORTETSU_WALLPAPERS_DIR")}\n`),
         // Emoji: copies the name instead of the glyph.
         () => type("emoji cohete"),
         () => grid().state === "emoji" && grid().count === 1 && grid().currentItem,
@@ -301,6 +311,12 @@ ShellRoot {
 # Every double logs its run. The slow answers ignore SIGTERM: the launcher
 # stops an outdated run, and TR-04 is about the answer that still arrives.
 DOUBLES = {
+    # The sandbox itself is bubblewrap's; here only what runs inside it matters.
+    "bwrap": '''#!/bin/sh
+while [ "$1" != -- ]; do shift; done
+shift
+exec "$@"
+''',
     "plocate": '''#!/bin/sh
 trap '' TERM
 for q; do :; done
@@ -343,6 +359,7 @@ def scenario(folder: Path, name: str, preferences: dict) -> tuple[dict, str]:
     output, home = run(folder, "providers.qml", "render", preferences=preferences, label=f"providers-{name}",
                        env={"XDG_DATA_HOME": str(folder / "xdg"), "XDG_DATA_DIRS": str(folder / "none"),
                             "PROBE_LOG": str(log), "PROVIDERS_RUN": name,
+                            "CORTETSU_WALLPAPERS_DIR": str(folder / "walls"),
                             "PATH": f"{binaries}:/usr/bin:/bin"})
     failures = [line for line in output.splitlines() if "SETTINGS_FAIL" in line]
     assert not failures and "SETTINGS_RUNTIME_PASS" in output, failures or output[-3000:]
@@ -355,7 +372,11 @@ def main():
     with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-providers-") as temporary:
         folder = Path(temporary)
         build_tree(folder)
+        # The Settings double has no wallpaper list; this test opens one.
+        shutil.copy(ROOT / "modules/CortetsuWallpapers.qml", folder / "modules")
         (folder / "providers.qml").write_text(SHELL, encoding="utf-8")
+        (folder / "walls").mkdir()
+        (folder / "walls/uno.png").write_bytes(b"")
         applications = folder / "xdg/applications"
         applications.mkdir(parents=True)
         (applications / "alfa.desktop").write_text(

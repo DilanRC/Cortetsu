@@ -728,6 +728,7 @@ GridView {
                 if (calc.math.length > 0)
                     Quickshell.execDetached([
                         "wl-copy",
+                        "--",
                         Calc.result
                     ]);
 
