@@ -184,13 +184,16 @@ FocusScope {
     function copyEntry(entry): void {
         if (!entry)
             return;
+        // One copy at a time, so the last thing reported is what was copied.
+        if (imageCopy.running) {
+            statusText = qsTr("Copiando la imagen…");
+            return;
+        }
 
         const item = entry.item;
         const path = String(item.filePath ?? "");
 
         if (path.length > 0 && path !== "null") {
-            if (imageCopy.running)
-                return;
             imageCopy.command = [
                 "sh",
                 "-c",
@@ -206,6 +209,12 @@ FocusScope {
 
         Quickshell.clipboardText = String(item.value ?? "");
         copied();
+    }
+
+    // Closing the panel unloads it: a copy still running is finished detached.
+    Component.onDestruction: {
+        if (imageCopy.running)
+            Quickshell.execDetached(imageCopy.command);
     }
 
     function copied(): void {
