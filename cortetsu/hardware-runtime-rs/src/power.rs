@@ -310,15 +310,14 @@ fn events(limit: usize) -> Vec<Value> {
 /// What `is-active` or `is-enabled` answered. Both print the state on stdout
 /// whatever their exit code; nothing there means systemd was not reached,
 /// which is not the same as a stopped or disabled unit.
-fn unit_state(reply: Option<&Output>) -> String {
-    match reply.map(|r| r.stdout.trim()) {
-        Some(state) if !state.is_empty() => state.to_string(),
-        _ => "unknown".to_string(),
-    }
+fn unit_state(reply: Option<&Output>) -> Option<String> {
+    reply
+        .map(|r| r.stdout.trim().to_string())
+        .filter(|state| !state.is_empty())
 }
 fn service_json(active: Option<Output>, enabled: Option<Output>) -> Value {
     let active_state = unit_state(active.as_ref());
-    json!({"known":active_state!="unknown","active":active.as_ref().is_some_and(|r|r.code==0),"enabled":enabled.as_ref().is_some_and(|r|r.code==0),"active_state":active_state,"enable_state":unit_state(enabled.as_ref()),"name":SERVICE})
+    json!({"known":active_state.is_some(),"active":active.as_ref().is_some_and(|r|r.code==0),"enabled":enabled.as_ref().is_some_and(|r|r.code==0),"active_state":active_state.unwrap_or_else(||"unknown".into()),"enable_state":unit_state(enabled.as_ref()).unwrap_or_else(||"unknown".into()),"name":SERVICE})
 }
 fn status() -> Value {
     let active = systemctl(&["is-active", SERVICE]).ok();

@@ -16,6 +16,9 @@ FocusScope {
     required property ShellScreen screen
     required property var screenState
     required property bool clipboardVisible
+    // The Process that copies an image. The caller owns it: this panel is
+    // unloaded when it closes, and a copy must finish anyway.
+    required property var imageCopy
 
     property var history: []
     property string query: ""
@@ -211,12 +214,6 @@ FocusScope {
         copied();
     }
 
-    // Closing the panel unloads it: a copy still running is finished detached.
-    Component.onDestruction: {
-        if (imageCopy.running)
-            Quickshell.execDetached(imageCopy.command);
-    }
-
     function copied(): void {
         statusText = qsTr("Copiado");
         screenState.cortetsuState?.setRetained("clipboard", false);
@@ -224,9 +221,9 @@ FocusScope {
 
     // An image is only reported as copied once wl-copy has taken it: the
     // history keeps entries whose file may be gone.
-    Process {
-        id: imageCopy
-        onExited: code => {
+    Connections {
+        target: root.imageCopy
+        function onExited(code: int): void {
             if (code === 0)
                 root.copied();
             else

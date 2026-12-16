@@ -9,27 +9,37 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 SHELL = r'''import QtQuick
 import Quickshell
+import Quickshell.Io
 import "modules/clipboard"
 ShellRoot {
     id: shell
     property var closed: []
+    readonly property var content: loader.item
+    property int finished: -1
+    Process {
+        id: copier
+        onExited: code => shell.finished = code
+    }
     FloatingWindow {
         implicitWidth: 800; implicitHeight: 600
-        Content {
-            id: content
+        Loader {
+            id: loader
             anchors.fill: parent
-            screen: null
-            clipboardVisible: false
-            screenState: QtObject {
-                property var cortetsuState: QtObject {
-                    function setRetained(name, value) { shell.closed = shell.closed.concat(name); }
+            sourceComponent: Content {
+                screen: null
+                clipboardVisible: false
+                imageCopy: copier
+                screenState: QtObject {
+                    property var cortetsuState: QtObject {
+                        function setRetained(name, value) { shell.closed = shell.closed.concat(name); }
+                    }
                 }
             }
         }
     }
     function check(condition, message) {
         if (!condition) {
-            console.log("CLIPBOARD_FAIL", message, "| status:", content.statusText, "| closed:", shell.closed);
+            console.log("CLIPBOARD_FAIL", message, "| status:", content?.statusText, "| closed:", shell.closed);
             Qt.exit(1);
         }
         return condition;
@@ -52,6 +62,19 @@ ShellRoot {
             case 2:
                 if (!shell.check(content.statusText === "Copiado", "an image wl-copy took is reported")) return;
                 if (!shell.check(shell.closed.length === 1, "the panel closes after a copy")) return;
+                copier.environment = ({ "COPY_DELAY": "3" });
+                shell.finished = -1;
+                content.copyEntry({ item: { value: "", filePath: dir + "/here.png" } });
+                break;
+            case 3:
+                content.copyEntry({ item: { value: "texto", filePath: null } });
+                if (!shell.check(content.statusText === "Copiando la imagen…", "a second copy waits for the first")) return;
+                loader.active = false;
+                break;
+            case 4: case 5:
+                break;
+            case 6:
+                if (!shell.check(shell.finished === 0, "a copy finishes after its panel is unloaded")) return;
                 console.log("CLIPBOARD_PASS");
                 Qt.quit();
             }
@@ -73,7 +96,7 @@ with tempfile.TemporaryDirectory(prefix="ct-clip-") as temp:
     binaries.mkdir(parents=True)
     # Like the real one, it leaves a child behind to serve the selection.
     fake = binaries / "wl-copy"
-    fake.write_text("#!/bin/sh\ncat > /dev/null\n(sleep 5) &\nexit 0\n")
+    fake.write_text("#!/bin/sh\ncat > /dev/null\nsleep ${COPY_DELAY:-0}\n(sleep 5) &\nexit 0\n")
     fake.chmod(0o755)
     (tree / "here.png").write_bytes(b"\x89PNG\r\n\x1a\n")
     runtime = home / "runtime"
