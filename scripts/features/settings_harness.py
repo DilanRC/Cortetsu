@@ -420,6 +420,8 @@ BINDINGS = {"ok": True, "bindings": [
 # next call fail without restarting the shell.
 COMMANDS = {
     # Notifications go to the call log, never to the desktop running the test.
+    "pacman": '#!/bin/sh\ncat "$SETTINGS_FIXTURES/pacman-installed" 2>/dev/null\nexit 0\n',
+    "pkexec": '#!/bin/sh\nprintf "pkexec %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\nfor last; do :; done\nprintf "%s\\n" "$last" >> "$SETTINGS_FIXTURES/pacman-installed"\n',
     "notify-send": '#!/bin/sh\nprintf "notify-send %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n',
     "systemctl": '#!/bin/sh\nprintf "systemctl %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
                  'mode="$(cat "$SETTINGS_FIXTURES/systemctl-mode")"\n'

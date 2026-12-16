@@ -1648,7 +1648,21 @@ ShellRoot {
             CortetsuConfig.setIconTheme(memo.iconTarget);
         }],
         [() => IconThemes.state === "applied" && IconThemes.activeId === memo.iconTarget
-                && CortetsuConfig.saveState === "saved", () => {}]
+                && CortetsuConfig.saveState === "saved", () => {}],
+        [() => IconThemes.sources.length > 0 && !!page("iconSource-papirus-icon-theme"), () => {
+            const row = page("iconSource-papirus-icon-theme");
+            verify(row.detail.indexOf("GPL-3.0") >= 0, "each source states its license");
+            verify(IconThemes.sources.every(s => !s.installed) && IconThemes.canInstall, "nothing from the catalog is installed yet");
+            verify(!!page("iconSource-wiki") && !!page("iconProject-papirus-icon-theme"), "the project and wiki links are offered");
+            row.request();
+            verify(row.armed && IconThemes.installing === "", "the first press only arms the install");
+            row.request();
+            compare(IconThemes.installing, "papirus-icon-theme");
+        }],
+        [() => IconThemes.installing === "" && IconThemes.sources.some(s => s.package === "papirus-icon-theme" && s.installed), () => {
+            compare(IconThemes.installError, "");
+            compare(IconThemes.sources.filter(s => s.installed).length, 1);
+        }]
     ]
     readonly property var perSettingRestore: [
         [() => CortetsuConfig.loaded && IconThemes.loaded, () => {
@@ -2617,7 +2631,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
 
     output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
-    assert passed(output) == 35, output
+    assert passed(output) == 42, output
+    pkexec_calls = [line for line in (per_home / "fixtures/calls.log").read_text().splitlines() if line.startswith("pkexec ")]
+    assert pkexec_calls == ["pkexec /usr/bin/pacman -S --needed --noconfirm -- papirus-icon-theme"], pkexec_calls
     per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())
     assert per_saved["overview"] == {"scope": "monitor", "maxColumns": 3}, per_saved["overview"]
     screen_entries = list(per_saved["screens"].values())
