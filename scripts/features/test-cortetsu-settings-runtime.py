@@ -25,6 +25,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from settings_harness import REPO, ROOT, build_tree, run, run_host
 
 subprocess.run(["node", str(ROOT / "tests/test-battery-policy.node.js")], check=True)
@@ -2656,344 +2657,458 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
                                            "schedule": {"enabled": False, "from": "20:00", "to": "07:00"}}, saved["displayCalibration"]
     assert saved["favouriteApps"] == ["kitty"] and saved["launcher"]["maxShown"] == 11, saved
 
-    navigation = passed(run(folder, "shell.qml", "navigation")[0])
-
-    output, home = run(folder, "shell.qml", "states")
-    states = passed(output)
-    calls = (home / "fixtures/calls.log").read_text().splitlines()
-    assert calls.count("systemctl --user start hyprsunset.service") == 2, calls
-    assert "hyprctl hyprsunset temperature 6000" in calls and "hyprctl hyprsunset gamma 100" in calls, calls
-    # Shortcuts is its own page: Pantalla no longer reads the bindings. Only the
-    # page's failed attempt and its successful retry list them.
-    assert calls.count("cortetsu-keybinds list") == 2, calls
-
-    output, home = run(folder, "shell.qml", "unwritable", preferences={"schema": 1})
-    unwritable = passed(output)
-    blocked = home / ".config/cortetsu/preferences.json"
-    assert blocked.is_dir(), "a failed write must not replace the blocked destination"
-    assert sorted(path.name for path in blocked.iterdir()) == ["original.json"]
-    assert json.loads((blocked / "original.json").read_text()) == {"schema": 1}
-    policies = passed(run(folder, "shell.qml", "policies")[0])
-
-    output, weather_home = run(folder, "shell.qml", "weatherPreferences", preferences={"schema": 1})
-    assert passed(output) == 8, output
-    weather_saved = json.loads((weather_home / ".config/cortetsu/preferences.json").read_text())
-    assert weather_saved["weatherLocation"] == "lima", weather_saved
-    assert weather_saved["weatherRefreshInterval"] == 3900000, weather_saved
-    restored, _ = run(folder, "shell.qml", "weatherRestore", preferences=weather_saved)
-    assert passed(restored) == 2, restored
-
-    output, recording_path_home = run(folder, "shell.qml", "recordingPathPreferences",
-                                     preferences={"schema": 1})
-    assert passed(output) == 3, output
-    recording_path_saved = json.loads((recording_path_home / ".config/cortetsu/preferences.json").read_text())
-    assert recording_path_saved["screenRecordSavePath"] == "~/Vídeos/Grabaciones", recording_path_saved
-    restored, _ = run(folder, "shell.qml", "recordingPathRestore", preferences=recording_path_saved)
-    assert passed(restored) == 2, restored
-
-    output, screenshot_path_home = run(folder, "shell.qml", "screenshotPathPreferences",
-                                       preferences={"schema": 1})
-    assert passed(output) == 2, output
-    screenshot_path_saved = json.loads((screenshot_path_home / ".config/cortetsu/preferences.json").read_text())
-    assert screenshot_path_saved["screenSnipSavePath"] == "~/Imágenes/Recortes", screenshot_path_saved
-    restored, _ = run(folder, "shell.qml", "screenshotPathRestore", preferences=screenshot_path_saved)
-    assert passed(restored) == 1, restored
-
-    output, bar_auto_hide_home = run(folder, "shell.qml", "barAutoHidePreferences",
-                                     preferences={"schema": 1})
-    assert passed(output) == 2, output
-    bar_auto_hide_saved = json.loads((bar_auto_hide_home / ".config/cortetsu/preferences.json").read_text())
-    assert bar_auto_hide_saved["bar"]["showOnHover"] is True, bar_auto_hide_saved
-    restored, _ = run(folder, "shell.qml", "barAutoHideRestore", preferences=bar_auto_hide_saved)
-    assert passed(restored) == 1, restored
-
-    output, tray_monochrome_home = run(folder, "shell.qml", "trayMonochromePreferences",
-                                       preferences={"schema": 1})
-    assert passed(output) == 2, output
-    tray_monochrome_saved = json.loads((tray_monochrome_home / ".config/cortetsu/preferences.json").read_text())
-    assert tray_monochrome_saved["bar"]["tray"]["recolour"] is True, tray_monochrome_saved
-    restored, _ = run(folder, "shell.qml", "trayMonochromeRestore", preferences=tray_monochrome_saved)
-    assert passed(restored) == 1, restored
-
-    output, weather_visibility_home = run(folder, "shell.qml", "weatherVisibilityPreferences",
-                                          preferences={"schema": 1})
-    assert passed(output) == 1, output
-    weather_visibility_saved = json.loads((weather_visibility_home / ".config/cortetsu/preferences.json").read_text())
-    assert weather_visibility_saved["dashboard"]["showWeather"] is False, weather_visibility_saved
-    restored, _ = run(folder, "shell.qml", "weatherVisibilityRestore", preferences=weather_visibility_saved)
-    assert passed(restored) == 1, restored
-
-    output, regional_home = run(folder, "shell.qml", "regionalPreferences", preferences={"schema": 1})
-    assert passed(output) == 3, output
-    regional_saved = json.loads((regional_home / ".config/cortetsu/preferences.json").read_text())
-    assert regional_saved["useTwelveHourClock"] is True, regional_saved
-    assert regional_saved["useSecondPrecision"] is True, regional_saved
-    restored, _ = run(folder, "shell.qml", "regionalRestore", preferences=regional_saved)
-    assert passed(restored) == 1, restored
-
-    output, notification_count_home = run(folder, "shell.qml", "notificationCountPreferences",
-                                          preferences={"schema": 1})
-    assert passed(output) == 7, output
-    notification_count_saved = json.loads((notification_count_home / ".config/cortetsu/preferences.json").read_text())
-    assert notification_count_saved["bottomHub"]["statusCluster"]["showNotificationCount"] is False, notification_count_saved
-    assert notification_count_saved["bottomHub"]["anchor"] == "top-left", notification_count_saved["bottomHub"]
-    assert notification_count_saved["bottomHub"]["anchors"] == {}, notification_count_saved["bottomHub"]
-    restored, _ = run(folder, "shell.qml", "notificationCountRestore", preferences=notification_count_saved)
-    assert passed(restored) == 2, restored
-
-    output, battery_low_home = run(folder, "shell.qml", "batteryLowPreferences", preferences={"schema": 1})
-    assert passed(output) == 2, output
-    battery_low_saved = json.loads((battery_low_home / ".config/cortetsu/preferences.json").read_text())
-    assert battery_low_saved["batteryLowWarningPercent"] == 25, battery_low_saved
-    restored, _ = run(folder, "shell.qml", "batteryLowRestore", preferences=battery_low_saved)
-    assert passed(restored) == 1, restored
-    normalized, _ = run(folder, "shell.qml", "batteryLowNormalize",
-                        preferences={"schema": 1, "batteryLowWarningPercent": 23})
-    assert passed(normalized) == 1, normalized
-
-    output, workspace_count_home = run(folder, "shell.qml", "workspacesShownPreferences", preferences={"schema": 1})
-    assert passed(output) == 2, output
-    workspace_count_saved = json.loads((workspace_count_home / ".config/cortetsu/preferences.json").read_text())
-    assert workspace_count_saved["workspacesShown"] == 8, workspace_count_saved
-    restored, _ = run(folder, "shell.qml", "workspacesShownRestore", preferences=workspace_count_saved)
-    assert passed(restored) == 1, restored
-    output, workspace_numbers_home = run(folder, "shell.qml", "workspaceNumbersPreferences", preferences={"schema": 1})
-    assert passed(output) == 2, output
-    workspace_numbers_saved = json.loads((workspace_numbers_home / ".config/cortetsu/preferences.json").read_text())
-    assert workspace_numbers_saved["bar"]["workspaces"]["displayType"] == 1, workspace_numbers_saved
-    restored, _ = run(folder, "shell.qml", "workspaceNumbersRestore", preferences=workspace_numbers_saved)
-    assert passed(restored) == 1, restored
-    output, workspace_icons_home = run(folder, "shell.qml", "workspaceAppIconsPreferences", preferences={"schema": 1})
-    assert passed(output) == 2, output
-    workspace_icons_saved = json.loads((workspace_icons_home / ".config/cortetsu/preferences.json").read_text())
-    assert workspace_icons_saved["bar"]["workspaces"]["showAppIcons"] is True, workspace_icons_saved
-    restored, _ = run(folder, "shell.qml", "workspaceAppIconsRestore", preferences=workspace_icons_saved)
-    assert passed(restored) == 1, restored
-    output, workspace_monochrome_home = run(folder, "shell.qml", "workspaceMonochromePreferences",
-                                            preferences={"schema": 1})
-    assert passed(output) == 2, output
-    workspace_monochrome_saved = json.loads((workspace_monochrome_home / ".config/cortetsu/preferences.json").read_text())
-    assert workspace_monochrome_saved["bar"]["workspaces"]["monochromeIcons"] is True, workspace_monochrome_saved
-    restored, _ = run(folder, "shell.qml", "workspaceMonochromeRestore", preferences=workspace_monochrome_saved)
-    assert passed(restored) == 1, restored
-
-    output, hardware_sample_home = run(folder, "shell.qml", "hardwareSamplePreferences",
-                                       preferences={"schema": 1})
-    assert passed(output) == 3, output
-    hardware_sample_saved = json.loads((hardware_sample_home / ".config/cortetsu/preferences.json").read_text())
-    assert hardware_sample_saved["dashboardResourceUpdateInterval"] == 2750, hardware_sample_saved
-    restored, _ = run(folder, "shell.qml", "hardwareSampleRestore", preferences=hardware_sample_saved)
-    assert passed(restored) == 1, restored
-    normalized, _ = run(folder, "shell.qml", "hardwareSampleNormalize",
-                        preferences={"schema": 1, "dashboardResourceUpdateInterval": 5123})
-    assert passed(normalized) == 1, normalized
-    normalized, _ = run(folder, "shell.qml", "hardwareSampleNormalizeLow",
-                        preferences={"schema": 1, "dashboardResourceUpdateInterval": 500})
-    assert passed(normalized) == 1, normalized
-
-    output, prefix_home = run(folder, "shell.qml", "actionPrefixPreferences", preferences={"schema": 1})
-    assert passed(output) == 3, output
-    prefix_saved = json.loads((prefix_home / ".config/cortetsu/preferences.json").read_text())
-    assert prefix_saved["actionPrefix"] == "!", prefix_saved
-    restored, _ = run(folder, "shell.qml", "actionPrefixRestore", preferences=prefix_saved)
-    assert passed(restored) == 1, restored
-
-    output, launcher_hover_home = run(folder, "shell.qml", "launcherHoverPreferences", preferences={"schema": 1})
-    assert passed(output) == 2, output
-    launcher_hover_saved = json.loads((launcher_hover_home / ".config/cortetsu/preferences.json").read_text())
-    assert launcher_hover_saved["launcher"]["showOnHover"] is True, launcher_hover_saved
-    restored, _ = run(folder, "shell.qml", "launcherHoverRestore", preferences=launcher_hover_saved)
-    assert passed(restored) == 1, restored
-
-    output, notif_home = run(folder, "shell.qml", "notificationPreferences", preferences={"schema": 1})
-    assert passed(output) == 3, output
-    notif_saved = json.loads((notif_home / ".config/cortetsu/preferences.json").read_text())
-    assert notif_saved["notificationDefaultExpireTimeout"] == 6000, notif_saved
-    restored, _ = run(folder, "shell.qml", "notificationRestore", preferences=notif_saved)
-    assert passed(restored) == 1, restored
-
-    output, notif_long_home = run(folder, "shell.qml", "notificationLongPreferences",
-                                  preferences={"schema": 1, "notificationDefaultExpireTimeout": 90000})
-    assert passed(output) == 2, output
-    notif_long = json.loads((notif_long_home / ".config/cortetsu/preferences.json").read_text())
-    assert notif_long["notificationDefaultExpireTimeout"] == 91000, notif_long
-    restored, _ = run(folder, "shell.qml", "notificationLongRestore", preferences=notif_long)
-    assert passed(restored) == 1, restored
-
-    output, clock_home = run(folder, "shell.qml", "clockPreferences",
-                             preferences={"schema": 1, "desktopClockEnabled": True,
-                                          "desktopClockPosition": "middleCenter", "desktopClockShowDate": False})
-    assert passed(output) == 3, output
-    clock_saved = json.loads((clock_home / ".config/cortetsu/preferences.json").read_text())
-    assert [w["type"] for w in clock_saved["desktopWidgets"]] == ["clock"], clock_saved
-    restored, _ = run(folder, "shell.qml", "clockRestore", preferences=clock_saved)
-    assert passed(restored) == 1, restored
-
-    damaged = '{"schema": 1, "themeId": "washi", '
-    output, damaged_home = run(folder, "shell.qml", "damagedPreferences", preferences=damaged)
-    assert passed(output) == 2, output
-    config = damaged_home / ".config/cortetsu"
-    assert (config / "preferences.json.damaged").read_text(encoding="utf-8") == damaged, "the damaged text is kept as it was"
-    fresh = json.loads((config / "preferences.json").read_text(encoding="utf-8"))
-    assert fresh["reducedMotion"] is True and fresh["themeId"] == "ink", fresh
-    assert "notify-send" in (damaged_home / "fixtures/calls.log").read_text(), "the user is told"
-
-    output, _ = run(folder, "shell.qml", "fontRefusal")
-    assert passed(output) == 3, output
-
-    output, order_home = run(folder, "shell.qml", "hubOrderMigration",
-                             preferences={"schema": 1, "bottomHub": {"mirrored": True}})
-    assert passed(output) == 2, output
-    order_saved = json.loads((order_home / ".config/cortetsu/preferences.json").read_text())
-    assert order_saved["bottomHub"]["order"] == ["system", "apps", "core"], order_saved["bottomHub"]
-    assert order_saved["bottomHub"]["mirrored"] is True, order_saved["bottomHub"]
-
-    output, migrated_home = run(folder, "shell.qml", "migratedControls",
-        preferences={"schema": 1, "visualiserEnabled": False, "bottomHub": {"segments": {"apps": True}},
-                     "useFahrenheit": False, "useFuzzyApps": False})
-    assert passed(output) == 9, output
-    migrated_saved = json.loads((migrated_home / ".config/cortetsu/preferences.json").read_text())
-    assert migrated_saved["visualiserEnabled"] is True, migrated_saved
-    assert migrated_saved["bottomHub"]["segments"]["apps"] is False, migrated_saved
-    assert migrated_saved["useFahrenheit"] is True and migrated_saved["useFuzzyApps"] is True, migrated_saved
-    restored, _ = run(folder, "shell.qml", "migratedControlsRestore", preferences=migrated_saved)
-    assert passed(restored) == 1, restored
-
-    existing_saved = {
-        "schema": 1, "useFuzzyActions": True, "useFuzzySchemes": True,
-        "toastCapsLockChanged": True, "toastNumLockChanged": True,
-        "toastKbLayoutChanged": True, "toastDndChanged": True,
-        "toastNowPlaying": True, "notificationOpenExpanded": True,
-    }
-    output, existing_home = run(folder, "shell.qml", "existingPreferenceControls", preferences=existing_saved)
-    assert passed(output) == 18, output
-    existing_persisted = json.loads((existing_home / ".config/cortetsu/preferences.json").read_text())
-    for key in existing_saved.keys() - {"schema"}:
-        assert existing_persisted[key] is False, (key, existing_persisted)
-    restored, _ = run(folder, "shell.qml", "existingPreferenceControlsRestore", preferences=existing_persisted)
-    assert passed(restored) == 1, restored
-
-    output, window_home = run(folder, "shell.qml", "windowStyle", preferences={"schema": 1})
-    assert passed(output) == 11, output
-    window_saved = json.loads((window_home / ".config/cortetsu/preferences.json").read_text())
-    assert window_saved["windows"] == {"gapsOut": 0} and window_saved["motionScale"] == 1.5, window_saved
-    assert window_saved["textScale"] == {"secondary": 1, "body": 1, "title": 1.2, "display": 1}, window_saved
-    reloads = [line for line in (window_home / "fixtures/calls.log").read_text().splitlines()
-               if line == "hyprctl reload config-only"]
-    assert 2 <= len(reloads) <= 4, reloads
-    restored, restored_home = run(folder, "shell.qml", "windowStyleRestore", preferences=window_saved)
-    assert passed(restored) == 5, restored
-    restored_calls = restored_home / "fixtures/calls.log"
-    assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
-
-    output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
-    assert passed(output) == 43, output
-    pkexec_calls = [line for line in (per_home / "fixtures/calls.log").read_text().splitlines() if line.startswith("pkexec ")]
-    assert pkexec_calls == ["pkexec /usr/bin/pacman -S --needed --noconfirm -- papirus-icon-theme"], pkexec_calls
-    per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())
-    assert per_saved["overview"] == {"scope": "monitor", "maxColumns": 3}, per_saved["overview"]
-    screen_entries = list(per_saved["screens"].values())
-    assert len(screen_entries) == 1 and screen_entries[0]["overrides"] == {"bottomHub.spacing": "airy", "osd.position": "bottom", "notifications.popups": False}, per_saved["screens"]
-    assert per_saved["osdTimeoutMs"] == 1500 and per_saved["iconTheme"], per_saved
-    keyfile = (per_home / ".config/glib-2.0/settings/keyfile").read_text()
-    assert f"icon-theme='{per_saved['iconTheme']}'" in keyfile, keyfile
-    restored, _ = run(folder, "shell.qml", "perSettingRestore", preferences=per_saved, label="perSettingRestore")
-    assert passed(restored) == 4, restored
-
-    output, audio_home = run(folder, "shell.qml", "audioPreferences", preferences={"schema": 1})
-    assert passed(output) == 5, output
-    audio_saved = json.loads((audio_home / ".config/cortetsu/preferences.json").read_text())
-    assert abs(audio_saved["maxVolume"] - 1.05) < 0.001, audio_saved
-    assert abs(audio_saved["audioIncrement"] - 0.11) < 0.001, audio_saved
-
-    personalised, personal_home = run(folder, "shell.qml", "globalPersonalisation", preferences={"schema": 1})
-    assert passed(personalised) == 43, personalised
-    personal_preferences = json.loads((personal_home / ".config/cortetsu/preferences.json").read_text())
-    personal_scheme = json.loads((personal_home / "state/cortetsu/scheme.json").read_text())
-    personal_restore, _ = run(folder, "shell.qml", "globalPersonalisationRestore",
-                              preferences=personal_preferences, scheme=personal_scheme)
-    assert passed(personal_restore) == 17, personal_restore
-
-    recovered, recovered_home = run(folder, "shell.qml", "themeRecovery",
-        preferences={"schema": 1, "themeId": "ink"},
-        scheme={"name": "dynamic", "flavour": "default", "colours": {}, "themeId": "washi"})
-    assert passed(recovered) == 2, recovered
-    assert json.loads((recovered_home / ".config/cortetsu/preferences.json").read_text())["themeId"] == "washi"
-
-    failed, failed_home = run(folder, "shell.qml", "themeFailure")
-    assert passed(failed) == 3, failed
-    assert (failed_home / "state/cortetsu/scheme.json").read_text() == "{broken"
-
+    # Every scenario has its own home, so what follows runs in parallel. A
+    # chain is the unit: what must see what an earlier run saved stays inside
+    # one. `reactivity` ran alone above because it compares timings.
     fixture_colours = json.loads((ROOT / "desktop-runtime-rs/tests/fixtures/legacy-palettes.json").read_text())
-    slow_scheme = {"schema": 2, "themeId": "ink", "name": "dynamic", "flavour": "default",
-                   "variant": "tonal-spot", "mode": "dark", "origin": "manual",
-                   "colours": fixture_colours["cases"][0]["colours"]}
-    slow, slow_home = run(folder, "shell.qml", "themeSlowCommit", preferences={"schema": 1},
-                          scheme=slow_scheme, env={"CORTETSU_THEME_ACK_TIMEOUT_MS": "50"})
-    assert passed(slow) == 3, slow
-    slow_saved = json.loads((slow_home / "state/cortetsu/scheme.json").read_text())
-    assert slow_saved["themeId"] == "washi", slow_saved
-
-    incomplete_scheme = {"schema": 2, "themeId": "ink", "name": "dynamic", "flavour": "default",
-                         "variant": "tonal-spot", "mode": "dark", "origin": "manual",
-                         "colours": {"primary": "123456"}}
-    projection_failure, _ = run(folder, "shell.qml", "themeProjectionFailure", preferences={"schema": 1},
-                                scheme=incomplete_scheme)
-    assert passed(projection_failure) == 2, projection_failure
-
-    no_scheme, no_scheme_home = run(folder, "shell.qml", "themeWithoutScheme", preferences={"schema": 1})
-    assert passed(no_scheme) == 2, no_scheme
-    no_scheme_state = json.loads((no_scheme_home / "state/cortetsu/scheme.json").read_text())
-    assert no_scheme_state["themeId"] == "washi" and no_scheme_state["colours"] == {}, no_scheme_state
-    assert "background #f5efe4" in (no_scheme_home / "state/cortetsu/kitty-colors.conf").read_text()
-
-    theme_colours = fixture_colours["cases"][0]["colours"]
-    theme_scheme = {"schema": 2, "name": "dynamic", "flavour": "default", "variant": "tonal-spot",
-                    "mode": "dark", "origin": "manual", "colours": theme_colours}
-    for theme in ("washi", "kurogane"):
-        output, theme_home = run(folder, "shell.qml", "themeSelect", label=f"select-{theme}",
-                                 preferences={"schema": 1}, scheme=theme_scheme, env={"THEME_ID": theme})
-        assert passed(output) == 6, output
-        theme_saved = json.loads((theme_home / ".config/cortetsu/preferences.json").read_text())
-        assert theme_saved["themeId"] == theme, theme_saved
-        restored, _ = run(folder, "shell.qml", "themeRestore", label=f"restore-{theme}",
-                          preferences=theme_saved, env={"THEME_ID": theme})
-        assert passed(restored) == 4, restored
-
-    variant_seed = {"schema": 2, "name": "dynamic", "flavour": "default",
-                    "variant": "tonalspot", "mode": "dark", "origin": "wallpaper",
-                    "colours": fixture_colours["cases"][0]["colours"]}
-    variant_output, variant_home = run(folder, "shell.qml", "paletteVariant",
-                                       scheme=variant_seed)
-    assert passed(variant_output) == 7, variant_output
-    variant_saved = json.loads((variant_home / "state/cortetsu/scheme.json").read_text())
-    assert variant_saved["variant"] == "expressive" and variant_saved["origin"] == "manual", variant_saved
-    variant_restored, _ = run(folder, "shell.qml", "paletteVariantRestore",
-                              scheme=variant_saved, label="palette-variant-restore")
-    assert passed(variant_restored) == 1, variant_restored
-    variant_unavailable, _ = run(folder, "shell.qml", "paletteVariantUnavailable")
-    assert passed(variant_unavailable) == 3, variant_unavailable
-
-    # Every page at the default size, at the narrowest one, and on a scheme
-    # other than the ui.toml default.
     aura = {"name": "aura", "flavour": "default",
             "colours": json.loads(subprocess.check_output([str(ROOT / "bin/cortetsu-scheme"), "list"], text=True))["aura"]["default"]}
-    display = passed(run(folder, "shell.qml", "display")[0])
-    # 18 -> 21: the contextual apply bar (absent, pinned while scrolling, gone after discarding).
-    assert display == 23, display
-    fluent = passed(run(folder, "shell.qml", "fluent")[0])
-    assert fluent == 22, fluent
-    primitives = passed(run(folder, "shell.qml", "primitives")[0])
-    assert primitives == 18, primitives
-    pages = passed(run(folder, "shell.qml", "pages")[0])
-    passed(run(folder, "shell.qml", "pages", label="pages-narrow",
-               env={"SETTINGS_WIDTH": "880", "SETTINGS_HEIGHT": "620", "SETTINGS_RENDER_SUFFIX": "-880"})[0])
-    passed(run(folder, "shell.qml", "pages", label="pages-scheme", scheme=aura,
-               env={"SETTINGS_WIDTH": "1280", "SETTINGS_HEIGHT": "800", "SETTINGS_RENDER_SUFFIX": "-aura-1280"})[0])
+    counts: dict = {}
+    chains = []
 
-    # The window itself, mapped by a real compositor.
-    host = run_host(folder)
-    assert not host or "SETTINGS_HOST_PASS 1" in host, host
+    def chain(function):
+        chains.append(function)
+        return function
+
+    @chain
+    def _chain_00() -> None:
+        counts["navigation"] = passed(run(folder, "shell.qml", "navigation")[0])
+
+    @chain
+    def _chain_01() -> None:
+        output, home = run(folder, "shell.qml", "states")
+        counts["states"] = passed(output)
+        calls = (home / "fixtures/calls.log").read_text().splitlines()
+        assert calls.count("systemctl --user start hyprsunset.service") == 2, calls
+        assert "hyprctl hyprsunset temperature 6000" in calls and "hyprctl hyprsunset gamma 100" in calls, calls
+        # Shortcuts is its own page: Pantalla no longer reads the bindings. Only the
+        # page's failed attempt and its successful retry list them.
+        assert calls.count("cortetsu-keybinds list") == 2, calls
+
+    @chain
+    def _chain_02() -> None:
+        output, home = run(folder, "shell.qml", "unwritable", preferences={"schema": 1})
+        counts["unwritable"] = passed(output)
+        blocked = home / ".config/cortetsu/preferences.json"
+        assert blocked.is_dir(), "a failed write must not replace the blocked destination"
+        assert sorted(path.name for path in blocked.iterdir()) == ["original.json"]
+        assert json.loads((blocked / "original.json").read_text()) == {"schema": 1}
+
+    @chain
+    def _chain_03() -> None:
+        counts["policies"] = passed(run(folder, "shell.qml", "policies")[0])
+
+    @chain
+    def _chain_04() -> None:
+        output, weather_home = run(folder, "shell.qml", "weatherPreferences", preferences={"schema": 1})
+        assert passed(output) == 8, output
+        weather_saved = json.loads((weather_home / ".config/cortetsu/preferences.json").read_text())
+        assert weather_saved["weatherLocation"] == "lima", weather_saved
+        assert weather_saved["weatherRefreshInterval"] == 3900000, weather_saved
+        restored, _ = run(folder, "shell.qml", "weatherRestore", preferences=weather_saved)
+        assert passed(restored) == 2, restored
+
+    @chain
+    def _chain_05() -> None:
+        output, recording_path_home = run(folder, "shell.qml", "recordingPathPreferences",
+                                         preferences={"schema": 1})
+        assert passed(output) == 3, output
+        recording_path_saved = json.loads((recording_path_home / ".config/cortetsu/preferences.json").read_text())
+        assert recording_path_saved["screenRecordSavePath"] == "~/Vídeos/Grabaciones", recording_path_saved
+        restored, _ = run(folder, "shell.qml", "recordingPathRestore", preferences=recording_path_saved)
+        assert passed(restored) == 2, restored
+
+    @chain
+    def _chain_06() -> None:
+        output, screenshot_path_home = run(folder, "shell.qml", "screenshotPathPreferences",
+                                           preferences={"schema": 1})
+        assert passed(output) == 2, output
+        screenshot_path_saved = json.loads((screenshot_path_home / ".config/cortetsu/preferences.json").read_text())
+        assert screenshot_path_saved["screenSnipSavePath"] == "~/Imágenes/Recortes", screenshot_path_saved
+        restored, _ = run(folder, "shell.qml", "screenshotPathRestore", preferences=screenshot_path_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_07() -> None:
+        output, bar_auto_hide_home = run(folder, "shell.qml", "barAutoHidePreferences",
+                                         preferences={"schema": 1})
+        assert passed(output) == 2, output
+        bar_auto_hide_saved = json.loads((bar_auto_hide_home / ".config/cortetsu/preferences.json").read_text())
+        assert bar_auto_hide_saved["bar"]["showOnHover"] is True, bar_auto_hide_saved
+        restored, _ = run(folder, "shell.qml", "barAutoHideRestore", preferences=bar_auto_hide_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_08() -> None:
+        output, tray_monochrome_home = run(folder, "shell.qml", "trayMonochromePreferences",
+                                           preferences={"schema": 1})
+        assert passed(output) == 2, output
+        tray_monochrome_saved = json.loads((tray_monochrome_home / ".config/cortetsu/preferences.json").read_text())
+        assert tray_monochrome_saved["bar"]["tray"]["recolour"] is True, tray_monochrome_saved
+        restored, _ = run(folder, "shell.qml", "trayMonochromeRestore", preferences=tray_monochrome_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_09() -> None:
+        output, weather_visibility_home = run(folder, "shell.qml", "weatherVisibilityPreferences",
+                                              preferences={"schema": 1})
+        assert passed(output) == 1, output
+        weather_visibility_saved = json.loads((weather_visibility_home / ".config/cortetsu/preferences.json").read_text())
+        assert weather_visibility_saved["dashboard"]["showWeather"] is False, weather_visibility_saved
+        restored, _ = run(folder, "shell.qml", "weatherVisibilityRestore", preferences=weather_visibility_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_10() -> None:
+        output, regional_home = run(folder, "shell.qml", "regionalPreferences", preferences={"schema": 1})
+        assert passed(output) == 3, output
+        regional_saved = json.loads((regional_home / ".config/cortetsu/preferences.json").read_text())
+        assert regional_saved["useTwelveHourClock"] is True, regional_saved
+        assert regional_saved["useSecondPrecision"] is True, regional_saved
+        restored, _ = run(folder, "shell.qml", "regionalRestore", preferences=regional_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_11() -> None:
+        output, notification_count_home = run(folder, "shell.qml", "notificationCountPreferences",
+                                              preferences={"schema": 1})
+        assert passed(output) == 7, output
+        notification_count_saved = json.loads((notification_count_home / ".config/cortetsu/preferences.json").read_text())
+        assert notification_count_saved["bottomHub"]["statusCluster"]["showNotificationCount"] is False, notification_count_saved
+        assert notification_count_saved["bottomHub"]["anchor"] == "top-left", notification_count_saved["bottomHub"]
+        assert notification_count_saved["bottomHub"]["anchors"] == {}, notification_count_saved["bottomHub"]
+        restored, _ = run(folder, "shell.qml", "notificationCountRestore", preferences=notification_count_saved)
+        assert passed(restored) == 2, restored
+
+    @chain
+    def _chain_12() -> None:
+        output, battery_low_home = run(folder, "shell.qml", "batteryLowPreferences", preferences={"schema": 1})
+        assert passed(output) == 2, output
+        battery_low_saved = json.loads((battery_low_home / ".config/cortetsu/preferences.json").read_text())
+        assert battery_low_saved["batteryLowWarningPercent"] == 25, battery_low_saved
+        restored, _ = run(folder, "shell.qml", "batteryLowRestore", preferences=battery_low_saved)
+        assert passed(restored) == 1, restored
+        normalized, _ = run(folder, "shell.qml", "batteryLowNormalize",
+                            preferences={"schema": 1, "batteryLowWarningPercent": 23})
+        assert passed(normalized) == 1, normalized
+
+    @chain
+    def _chain_13() -> None:
+        output, workspace_count_home = run(folder, "shell.qml", "workspacesShownPreferences", preferences={"schema": 1})
+        assert passed(output) == 2, output
+        workspace_count_saved = json.loads((workspace_count_home / ".config/cortetsu/preferences.json").read_text())
+        assert workspace_count_saved["workspacesShown"] == 8, workspace_count_saved
+        restored, _ = run(folder, "shell.qml", "workspacesShownRestore", preferences=workspace_count_saved)
+        assert passed(restored) == 1, restored
+        output, workspace_numbers_home = run(folder, "shell.qml", "workspaceNumbersPreferences", preferences={"schema": 1})
+        assert passed(output) == 2, output
+        workspace_numbers_saved = json.loads((workspace_numbers_home / ".config/cortetsu/preferences.json").read_text())
+        assert workspace_numbers_saved["bar"]["workspaces"]["displayType"] == 1, workspace_numbers_saved
+        restored, _ = run(folder, "shell.qml", "workspaceNumbersRestore", preferences=workspace_numbers_saved)
+        assert passed(restored) == 1, restored
+        output, workspace_icons_home = run(folder, "shell.qml", "workspaceAppIconsPreferences", preferences={"schema": 1})
+        assert passed(output) == 2, output
+        workspace_icons_saved = json.loads((workspace_icons_home / ".config/cortetsu/preferences.json").read_text())
+        assert workspace_icons_saved["bar"]["workspaces"]["showAppIcons"] is True, workspace_icons_saved
+        restored, _ = run(folder, "shell.qml", "workspaceAppIconsRestore", preferences=workspace_icons_saved)
+        assert passed(restored) == 1, restored
+        output, workspace_monochrome_home = run(folder, "shell.qml", "workspaceMonochromePreferences",
+                                                preferences={"schema": 1})
+        assert passed(output) == 2, output
+        workspace_monochrome_saved = json.loads((workspace_monochrome_home / ".config/cortetsu/preferences.json").read_text())
+        assert workspace_monochrome_saved["bar"]["workspaces"]["monochromeIcons"] is True, workspace_monochrome_saved
+        restored, _ = run(folder, "shell.qml", "workspaceMonochromeRestore", preferences=workspace_monochrome_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_14() -> None:
+        output, hardware_sample_home = run(folder, "shell.qml", "hardwareSamplePreferences",
+                                           preferences={"schema": 1})
+        assert passed(output) == 3, output
+        hardware_sample_saved = json.loads((hardware_sample_home / ".config/cortetsu/preferences.json").read_text())
+        assert hardware_sample_saved["dashboardResourceUpdateInterval"] == 2750, hardware_sample_saved
+        restored, _ = run(folder, "shell.qml", "hardwareSampleRestore", preferences=hardware_sample_saved)
+        assert passed(restored) == 1, restored
+        normalized, _ = run(folder, "shell.qml", "hardwareSampleNormalize",
+                            preferences={"schema": 1, "dashboardResourceUpdateInterval": 5123})
+        assert passed(normalized) == 1, normalized
+        normalized, _ = run(folder, "shell.qml", "hardwareSampleNormalizeLow",
+                            preferences={"schema": 1, "dashboardResourceUpdateInterval": 500})
+        assert passed(normalized) == 1, normalized
+
+    @chain
+    def _chain_15() -> None:
+        output, prefix_home = run(folder, "shell.qml", "actionPrefixPreferences", preferences={"schema": 1})
+        assert passed(output) == 3, output
+        prefix_saved = json.loads((prefix_home / ".config/cortetsu/preferences.json").read_text())
+        assert prefix_saved["actionPrefix"] == "!", prefix_saved
+        restored, _ = run(folder, "shell.qml", "actionPrefixRestore", preferences=prefix_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_16() -> None:
+        output, launcher_hover_home = run(folder, "shell.qml", "launcherHoverPreferences", preferences={"schema": 1})
+        assert passed(output) == 2, output
+        launcher_hover_saved = json.loads((launcher_hover_home / ".config/cortetsu/preferences.json").read_text())
+        assert launcher_hover_saved["launcher"]["showOnHover"] is True, launcher_hover_saved
+        restored, _ = run(folder, "shell.qml", "launcherHoverRestore", preferences=launcher_hover_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_17() -> None:
+        output, notif_home = run(folder, "shell.qml", "notificationPreferences", preferences={"schema": 1})
+        assert passed(output) == 3, output
+        notif_saved = json.loads((notif_home / ".config/cortetsu/preferences.json").read_text())
+        assert notif_saved["notificationDefaultExpireTimeout"] == 6000, notif_saved
+        restored, _ = run(folder, "shell.qml", "notificationRestore", preferences=notif_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_18() -> None:
+        output, notif_long_home = run(folder, "shell.qml", "notificationLongPreferences",
+                                      preferences={"schema": 1, "notificationDefaultExpireTimeout": 90000})
+        assert passed(output) == 2, output
+        notif_long = json.loads((notif_long_home / ".config/cortetsu/preferences.json").read_text())
+        assert notif_long["notificationDefaultExpireTimeout"] == 91000, notif_long
+        restored, _ = run(folder, "shell.qml", "notificationLongRestore", preferences=notif_long)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_19() -> None:
+        output, clock_home = run(folder, "shell.qml", "clockPreferences",
+                                 preferences={"schema": 1, "desktopClockEnabled": True,
+                                              "desktopClockPosition": "middleCenter", "desktopClockShowDate": False})
+        assert passed(output) == 3, output
+        clock_saved = json.loads((clock_home / ".config/cortetsu/preferences.json").read_text())
+        assert [w["type"] for w in clock_saved["desktopWidgets"]] == ["clock"], clock_saved
+        restored, _ = run(folder, "shell.qml", "clockRestore", preferences=clock_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_20() -> None:
+        damaged = '{"schema": 1, "themeId": "washi", '
+        output, damaged_home = run(folder, "shell.qml", "damagedPreferences", preferences=damaged)
+        assert passed(output) == 2, output
+        config = damaged_home / ".config/cortetsu"
+        assert (config / "preferences.json.damaged").read_text(encoding="utf-8") == damaged, "the damaged text is kept as it was"
+        fresh = json.loads((config / "preferences.json").read_text(encoding="utf-8"))
+        assert fresh["reducedMotion"] is True and fresh["themeId"] == "ink", fresh
+        assert "notify-send" in (damaged_home / "fixtures/calls.log").read_text(), "the user is told"
+
+    @chain
+    def _chain_21() -> None:
+        output, _ = run(folder, "shell.qml", "fontRefusal")
+        assert passed(output) == 3, output
+
+    @chain
+    def _chain_22() -> None:
+        output, order_home = run(folder, "shell.qml", "hubOrderMigration",
+                                 preferences={"schema": 1, "bottomHub": {"mirrored": True}})
+        assert passed(output) == 2, output
+        order_saved = json.loads((order_home / ".config/cortetsu/preferences.json").read_text())
+        assert order_saved["bottomHub"]["order"] == ["system", "apps", "core"], order_saved["bottomHub"]
+        assert order_saved["bottomHub"]["mirrored"] is True, order_saved["bottomHub"]
+
+    @chain
+    def _chain_23() -> None:
+        output, migrated_home = run(folder, "shell.qml", "migratedControls",
+            preferences={"schema": 1, "visualiserEnabled": False, "bottomHub": {"segments": {"apps": True}},
+                         "useFahrenheit": False, "useFuzzyApps": False})
+        assert passed(output) == 9, output
+        migrated_saved = json.loads((migrated_home / ".config/cortetsu/preferences.json").read_text())
+        assert migrated_saved["visualiserEnabled"] is True, migrated_saved
+        assert migrated_saved["bottomHub"]["segments"]["apps"] is False, migrated_saved
+        assert migrated_saved["useFahrenheit"] is True and migrated_saved["useFuzzyApps"] is True, migrated_saved
+        restored, _ = run(folder, "shell.qml", "migratedControlsRestore", preferences=migrated_saved)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_24() -> None:
+        existing_saved = {
+            "schema": 1, "useFuzzyActions": True, "useFuzzySchemes": True,
+            "toastCapsLockChanged": True, "toastNumLockChanged": True,
+            "toastKbLayoutChanged": True, "toastDndChanged": True,
+            "toastNowPlaying": True, "notificationOpenExpanded": True,
+        }
+        output, existing_home = run(folder, "shell.qml", "existingPreferenceControls", preferences=existing_saved)
+        assert passed(output) == 18, output
+        existing_persisted = json.loads((existing_home / ".config/cortetsu/preferences.json").read_text())
+        for key in existing_saved.keys() - {"schema"}:
+            assert existing_persisted[key] is False, (key, existing_persisted)
+        restored, _ = run(folder, "shell.qml", "existingPreferenceControlsRestore", preferences=existing_persisted)
+        assert passed(restored) == 1, restored
+
+    @chain
+    def _chain_25() -> None:
+        output, window_home = run(folder, "shell.qml", "windowStyle", preferences={"schema": 1})
+        assert passed(output) == 11, output
+        window_saved = json.loads((window_home / ".config/cortetsu/preferences.json").read_text())
+        assert window_saved["windows"] == {"gapsOut": 0} and window_saved["motionScale"] == 1.5, window_saved
+        assert window_saved["textScale"] == {"secondary": 1, "body": 1, "title": 1.2, "display": 1}, window_saved
+        reloads = [line for line in (window_home / "fixtures/calls.log").read_text().splitlines()
+                   if line == "hyprctl reload config-only"]
+        assert 2 <= len(reloads) <= 4, reloads
+        restored, restored_home = run(folder, "shell.qml", "windowStyleRestore", preferences=window_saved)
+        assert passed(restored) == 5, restored
+        restored_calls = restored_home / "fixtures/calls.log"
+        assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
+
+    @chain
+    def _chain_26() -> None:
+        output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
+        assert passed(output) == 43, output
+        pkexec_calls = [line for line in (per_home / "fixtures/calls.log").read_text().splitlines() if line.startswith("pkexec ")]
+        assert pkexec_calls == ["pkexec /usr/bin/pacman -S --needed --noconfirm -- papirus-icon-theme"], pkexec_calls
+        per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())
+        assert per_saved["overview"] == {"scope": "monitor", "maxColumns": 3}, per_saved["overview"]
+        screen_entries = list(per_saved["screens"].values())
+        assert len(screen_entries) == 1 and screen_entries[0]["overrides"] == {"bottomHub.spacing": "airy", "osd.position": "bottom", "notifications.popups": False}, per_saved["screens"]
+        assert per_saved["osdTimeoutMs"] == 1500 and per_saved["iconTheme"], per_saved
+        keyfile = (per_home / ".config/glib-2.0/settings/keyfile").read_text()
+        assert f"icon-theme='{per_saved['iconTheme']}'" in keyfile, keyfile
+        restored, _ = run(folder, "shell.qml", "perSettingRestore", preferences=per_saved, label="perSettingRestore")
+        assert passed(restored) == 4, restored
+
+    @chain
+    def _chain_27() -> None:
+        output, audio_home = run(folder, "shell.qml", "audioPreferences", preferences={"schema": 1})
+        assert passed(output) == 5, output
+        audio_saved = json.loads((audio_home / ".config/cortetsu/preferences.json").read_text())
+        assert abs(audio_saved["maxVolume"] - 1.05) < 0.001, audio_saved
+        assert abs(audio_saved["audioIncrement"] - 0.11) < 0.001, audio_saved
+
+    @chain
+    def _chain_28() -> None:
+        personalised, personal_home = run(folder, "shell.qml", "globalPersonalisation", preferences={"schema": 1})
+        assert passed(personalised) == 43, personalised
+        personal_preferences = json.loads((personal_home / ".config/cortetsu/preferences.json").read_text())
+        personal_scheme = json.loads((personal_home / "state/cortetsu/scheme.json").read_text())
+        personal_restore, _ = run(folder, "shell.qml", "globalPersonalisationRestore",
+                                  preferences=personal_preferences, scheme=personal_scheme)
+        assert passed(personal_restore) == 17, personal_restore
+
+    @chain
+    def _chain_29() -> None:
+        recovered, recovered_home = run(folder, "shell.qml", "themeRecovery",
+            preferences={"schema": 1, "themeId": "ink"},
+            scheme={"name": "dynamic", "flavour": "default", "colours": {}, "themeId": "washi"})
+        assert passed(recovered) == 2, recovered
+        assert json.loads((recovered_home / ".config/cortetsu/preferences.json").read_text())["themeId"] == "washi"
+
+    @chain
+    def _chain_30() -> None:
+        failed, failed_home = run(folder, "shell.qml", "themeFailure")
+        assert passed(failed) == 3, failed
+        assert (failed_home / "state/cortetsu/scheme.json").read_text() == "{broken"
+
+    @chain
+    def _chain_31() -> None:
+        slow_scheme = {"schema": 2, "themeId": "ink", "name": "dynamic", "flavour": "default",
+                       "variant": "tonal-spot", "mode": "dark", "origin": "manual",
+                       "colours": fixture_colours["cases"][0]["colours"]}
+        slow, slow_home = run(folder, "shell.qml", "themeSlowCommit", preferences={"schema": 1},
+                              scheme=slow_scheme, env={"CORTETSU_THEME_ACK_TIMEOUT_MS": "50"})
+        assert passed(slow) == 3, slow
+        slow_saved = json.loads((slow_home / "state/cortetsu/scheme.json").read_text())
+        assert slow_saved["themeId"] == "washi", slow_saved
+
+    @chain
+    def _chain_32() -> None:
+        incomplete_scheme = {"schema": 2, "themeId": "ink", "name": "dynamic", "flavour": "default",
+                             "variant": "tonal-spot", "mode": "dark", "origin": "manual",
+                             "colours": {"primary": "123456"}}
+        projection_failure, _ = run(folder, "shell.qml", "themeProjectionFailure", preferences={"schema": 1},
+                                    scheme=incomplete_scheme)
+        assert passed(projection_failure) == 2, projection_failure
+
+    @chain
+    def _chain_33() -> None:
+        no_scheme, no_scheme_home = run(folder, "shell.qml", "themeWithoutScheme", preferences={"schema": 1})
+        assert passed(no_scheme) == 2, no_scheme
+        no_scheme_state = json.loads((no_scheme_home / "state/cortetsu/scheme.json").read_text())
+        assert no_scheme_state["themeId"] == "washi" and no_scheme_state["colours"] == {}, no_scheme_state
+        assert "background #f5efe4" in (no_scheme_home / "state/cortetsu/kitty-colors.conf").read_text()
+
+    @chain
+    def _chain_34() -> None:
+        theme_colours = fixture_colours["cases"][0]["colours"]
+        theme_scheme = {"schema": 2, "name": "dynamic", "flavour": "default", "variant": "tonal-spot",
+                        "mode": "dark", "origin": "manual", "colours": theme_colours}
+        for theme in ("washi", "kurogane"):
+            output, theme_home = run(folder, "shell.qml", "themeSelect", label=f"select-{theme}",
+                                     preferences={"schema": 1}, scheme=theme_scheme, env={"THEME_ID": theme})
+            assert passed(output) == 6, output
+            theme_saved = json.loads((theme_home / ".config/cortetsu/preferences.json").read_text())
+            assert theme_saved["themeId"] == theme, theme_saved
+            restored, _ = run(folder, "shell.qml", "themeRestore", label=f"restore-{theme}",
+                              preferences=theme_saved, env={"THEME_ID": theme})
+            assert passed(restored) == 4, restored
+
+    @chain
+    def _chain_35() -> None:
+        variant_seed = {"schema": 2, "name": "dynamic", "flavour": "default",
+                        "variant": "tonalspot", "mode": "dark", "origin": "wallpaper",
+                        "colours": fixture_colours["cases"][0]["colours"]}
+        variant_output, variant_home = run(folder, "shell.qml", "paletteVariant",
+                                           scheme=variant_seed)
+        assert passed(variant_output) == 7, variant_output
+        variant_saved = json.loads((variant_home / "state/cortetsu/scheme.json").read_text())
+        assert variant_saved["variant"] == "expressive" and variant_saved["origin"] == "manual", variant_saved
+        variant_restored, _ = run(folder, "shell.qml", "paletteVariantRestore",
+                                  scheme=variant_saved, label="palette-variant-restore")
+        assert passed(variant_restored) == 1, variant_restored
+        variant_unavailable, _ = run(folder, "shell.qml", "paletteVariantUnavailable")
+        assert passed(variant_unavailable) == 3, variant_unavailable
+
+    @chain
+    def _chain_36() -> None:
+        # Every page at the default size, at the narrowest one, and on a scheme
+        # other than the ui.toml default.
+        display = passed(run(folder, "shell.qml", "display")[0])
+        # 18 -> 21: the contextual apply bar (absent, pinned while scrolling, gone after discarding).
+        assert display == 23, display
+
+    @chain
+    def _chain_37() -> None:
+        fluent = passed(run(folder, "shell.qml", "fluent")[0])
+        assert fluent == 22, fluent
+
+    @chain
+    def _chain_38() -> None:
+        primitives = passed(run(folder, "shell.qml", "primitives")[0])
+        assert primitives == 18, primitives
+        counts["pages"] = passed(run(folder, "shell.qml", "pages")[0])
+
+    @chain
+    def _chain_39() -> None:
+        passed(run(folder, "shell.qml", "pages", label="pages-narrow",
+                   env={"SETTINGS_WIDTH": "880", "SETTINGS_HEIGHT": "620", "SETTINGS_RENDER_SUFFIX": "-880"})[0])
+
+    @chain
+    def _chain_40() -> None:
+        passed(run(folder, "shell.qml", "pages", label="pages-scheme", scheme=aura,
+                   env={"SETTINGS_WIDTH": "1280", "SETTINGS_HEIGHT": "800", "SETTINGS_RENDER_SUFFIX": "-aura-1280"})[0])
+
+    @chain
+    def _chain_41() -> None:
+        # The window itself, mapped by a real compositor.
+        counts["host"] = host = run_host(folder)
+        assert not host or "SETTINGS_HOST_PASS 1" in host, host
+
+    # The slowest first, so none of them is the last to start.
+    chains.sort(key=lambda function: not any(name in function.__code__.co_consts for name in ("pages", "host.qml"))
+                and "run_host" not in function.__code__.co_names)
+    workers = int(os.environ.get("CORTETSU_SETTINGS_JOBS") or max(1, min(8, (os.cpu_count() or 2) - 2)))
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(function) for function in chains]
+        try:
+            for future in as_completed(futures):
+                future.result()
+        except BaseException:
+            pool.shutdown(cancel_futures=True)
+            raise
+    navigation, states, unwritable, pages = (counts[key] for key in ("navigation", "states", "unwritable", "pages"))
+    policies, host = counts["policies"], counts["host"]
 
     # reactivity 49 -> 50: the twenty Settings cycles cost the same at the end.
     # navigation 58 -> 59: the GitHub toggle in Notificaciones (INT-DEV-01).
