@@ -44,12 +44,12 @@ TestCase {
     function test_toggle_knob_stretches_while_held() {
         const toggle = createTemporaryObject(toggleFixture, testCase);
         const knob = findChild(toggle, "toggleThumb");
-        compare(knob.width, 18);
+        compare(knob.stretch, 1);
         mousePress(toggle);
-        tryCompare(knob, "width", 22);
-        compare(knob.height, 18);
+        tryCompare(knob, "stretch", 22 / 18);
+        compare(knob.width, 18);
         mouseRelease(toggle);
-        tryCompare(knob, "width", 18);
+        tryCompare(knob, "stretch", 1);
     }
 
     function test_tab_settles_only_when_it_becomes_selected() {

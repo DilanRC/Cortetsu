@@ -63,10 +63,15 @@ Item {
         id: thumb
         objectName: "toggleThumb"
         // The knob stretches under the finger, towards where it will go.
-        width: mouse.pressed ? 22 : 18
-        height: 18
-        radius: height / 2
-        Behavior on width {
+        width: 18
+        height: width
+        radius: width / 2
+        property real stretch: mouse.pressed ? 22 / 18 : 1
+        transform: Scale {
+            origin.x: root.checked ? thumb.width : 0
+            xScale: thumb.stretch
+        }
+        Behavior on stretch {
             NumberAnimation {
                 duration: CortetsuDesign.motionFastMs
                 easing.type: Easing.BezierSpline
