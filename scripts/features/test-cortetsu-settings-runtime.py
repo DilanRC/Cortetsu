@@ -2207,6 +2207,17 @@ ShellRoot {
         }],
         [() => !memo.select.opened && waitedMs >= 150, () => {
             verify(page("displayScale").current === 1, "Space takes the highlighted value as well");
+            memo.chosen = 0;
+            memo.select.chosen.connect(() => memo.chosen++);
+            memo.select.current = 1.6;
+            key(Qt.Key_Return);
+        }],
+        [() => memo.select.opened && waitedMs >= 150, () => {
+            verify(memo.select.highlightedIndex === -1, "a value that is none of the options highlights nothing");
+            key(Qt.Key_Return);
+        }],
+        [() => !memo.select.opened && waitedMs >= 150, () => {
+            verify(memo.chosen === 0, "so opening and pressing Enter changes nothing");
             memo.select.disabled = true;
             memo.select.open();
             verify(!memo.select.opened, "a disabled dropdown does not open");
@@ -2219,12 +2230,14 @@ ShellRoot {
         }],
         [() => SettingsController.pageId === "sound" && waitedMs >= 300, () => {
             verify(indicator("nexus-page-sound").visible && !indicator("nexus-page-display").visible, "the indicator moves with the subpage");
-            get("nexus-system").activated();
+            get("nexus-page-sound").forceActiveFocus(Qt.TabFocusReason);
+            key(Qt.Key_Left);
         }],
         [() => !get("nexus-page-sound").visible, () => {
             verify(SettingsController.pageId === "sound", "folding the open category keeps the page");
             verify(indicator("nexus-system").visible && !get("nexus-system").expanded, "a folded category takes the indicator of its hidden subpage");
-            get("nexus-system").activated();
+            verify(focusName() === "nexus-system", `Left on a subpage folds it from the keyboard (${focusName()})`);
+            key(Qt.Key_Return);
         }],
         [() => get("nexus-page-sound").visible && waitedMs >= 300, () => {
             verify(indicator("nexus-page-sound").visible && !indicator("nexus-system").visible, "unfolding gives it back to the subpage");
@@ -2815,7 +2828,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     display = passed(run(folder, "shell.qml", "display")[0])
     assert display == 18, display
     fluent = passed(run(folder, "shell.qml", "fluent")[0])
-    assert fluent == 19, fluent
+    assert fluent == 22, fluent
     pages = passed(run(folder, "shell.qml", "pages")[0])
     passed(run(folder, "shell.qml", "pages", label="pages-narrow",
                env={"SETTINGS_WIDTH": "880", "SETTINGS_HEIGHT": "620", "SETTINGS_RENDER_SUFFIX": "-880"})[0])

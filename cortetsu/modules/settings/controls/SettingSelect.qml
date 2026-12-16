@@ -39,7 +39,9 @@ Item {
         if (root.disabled || root.busy || root.options.length === 0)
             return;
         root.listing = true;
-        list.currentIndex = Math.max(0, root.currentIndex);
+        // -1 when the real value is none of the options: nothing is
+        // highlighted, so Enter closes the list instead of changing it.
+        list.currentIndex = root.currentIndex;
         popup.open();
     }
 

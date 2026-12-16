@@ -59,6 +59,7 @@ SettingRow {
         text: root.valueText
         textSize: CortetsuTypography.labelMediumPx
         color: CortetsuDesign.colorOnSurfaceVariant
-        elide: Text.ElideRight
+        // Some callers put a sentence of state here: it wraps and the card grows.
+        wrapMode: Text.WordWrap
     }
 }

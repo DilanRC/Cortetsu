@@ -211,6 +211,7 @@ to transient volume or brightness feedback.
 | --- | --- |
 | `Tab`, `Shift+Tab` | Sidebar (collapse, search, current page's row), the header (back, close), then the page, top to bottom. Disabled and read-only rows are skipped |
 | `Up`, `Down` in the sidebar | Open the previous or next page, into and out of each category; the focus moves with it |
+| `Left` on a subpage row, `Enter` on its folded category | Fold the category's subpages, unfold them |
 | `Right` in the sidebar, `Left` in the page | Enter the page, return to the sidebar |
 | `Enter`, `Space` | Activate the focused control |
 | `Enter`, `Space`, `Up`, `Down` on a dropdown | Open its list on the current value |

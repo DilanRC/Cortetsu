@@ -30,6 +30,8 @@ Item {
     readonly property bool settingsCard: true
     // A row that keeps its own control usable while the rest of it is off.
     property bool dimmed: disabled
+    // A failure is always read whole, however long.
+    property int detailMaxLines: 2
 
     function findGroup(): void {
         let item = root.parent;
@@ -58,7 +60,8 @@ Item {
     default property alias trailing: trailingSlot.data
 
     Layout.fillWidth: true
-    implicitHeight: Math.max(64, labels.implicitHeight + CortetsuDesign.spacingStandard * 2)
+    implicitHeight: Math.max(64, labels.implicitHeight + CortetsuDesign.spacingStandard * 2,
+                             trailingSlot.implicitHeight + CortetsuDesign.spacingStandard)
 
     SettingsCard {
         anchors.fill: parent
@@ -139,7 +142,7 @@ Item {
                     ? CortetsuDesign.colorVermillion
                     : CortetsuDesign.colorOnSurfaceVariant
                 wrapMode: Text.WordWrap
-                maximumLineCount: 2
+                maximumLineCount: root.status === "error" ? 100 : root.detailMaxLines
                 elide: Text.ElideRight
             }
         }

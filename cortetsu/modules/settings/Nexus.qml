@@ -308,6 +308,15 @@ Item {
                                 Keys.onUpPressed: root.move(-1)
                                 Keys.onDownPressed: root.move(1)
                                 Keys.onRightPressed: root.contentRequested()
+                                // Out of the subpages: fold them and stand on their
+                                // category, where Enter unfolds them again.
+                                Keys.onLeftPressed: {
+                                    if (root.collapsed)
+                                        return;
+                                    entry.folded = true;
+                                    row.quiet = false;
+                                    row.forceActiveFocus(Qt.TabFocusReason);
+                                }
                             }
                         }
                         }

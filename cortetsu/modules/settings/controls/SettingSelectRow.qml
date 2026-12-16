@@ -13,6 +13,8 @@ SettingRow {
     property alias pending: select.pending
     signal chosen(var value)
 
+    // What an option means is part of choosing it: never cut.
+    detailMaxLines: 100
     defaultText: (root.options.find(option => option.value === root.defaultValue)?.label) ?? ""
     resetCurrent: root.current
     onResetRequested: value => root.chosen(value)
