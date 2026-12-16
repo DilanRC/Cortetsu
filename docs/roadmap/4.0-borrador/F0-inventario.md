@@ -131,6 +131,14 @@ Relectura de filas `CANDIDATA_OWNER` P0/P1 de `Notifs.qml`, `modules/clipboard`,
 - `SYSUNIT-02`: `cortetsu-power-auto-control status` convertía un `systemctl` sin respuesta en `inactive`, y la página de automatización mostraba «Servicio detenido». El estado es ahora `unknown` (`service.known = false`) y la página dice que no pudo comprobarlo.
 - `MS-02`: copiar una imagen del historial del portapapeles lanzaba `wl-copy` sin esperar, mostraba «Copiado» y cerraba el panel aunque el archivo ya no existiera. Ahora espera el código de salida; si falla, lo dice y el panel sigue abierto.
 
+## F3 lote 8: una consulta fallida no es una respuesta vacía (2026-12-16)
+
+Relectura de `calendar.rs`, `pomodoro.rs`, `Brightness.qml` y `Files.qml` con el principio de SYSUNIT-02 y ARCHAUD-02. Dos defectos; ninguna fila de la matriz describía el caso concreto, así que no se marca ninguna como integrada.
+
+- Calendario: si un calendario fallaba al sincronizar, la caché se reescribía sin sus eventos y valía 15 minutos. Ahora conserva los eventos que tenía ese calendario y una caché incompleta caduca a los 2 minutos.
+- Búsqueda de archivos: `plocate` sale con 1 tanto sin coincidencias como sin base de datos, así que el aviso «El índice de archivos no está disponible» no salía nunca. Se distinguen por stderr.
+- Sin brecha: `Brightness.qml` ya muestra el valor releído del dispositivo y `pomodoro.rs` ya escribe bajo lock y de forma atómica.
+
 ## Relectura de IdleMonitors y Connectivity (2026-12-07)
 
 No encontré ninguna brecha que implementar. Los principios de las filas ya se cumplen en los dos owners:
