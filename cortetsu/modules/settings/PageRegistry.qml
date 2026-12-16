@@ -65,6 +65,7 @@ QtObject {
     }
     readonly property Component bluetooth: Component {
         SettingsPage {
+            wide: true
             BluetoothPage { context: root.context; Layout.fillWidth: true }
         }
     }
@@ -75,6 +76,7 @@ QtObject {
     }
     readonly property Component wifi: Component {
         SettingsPage {
+            wide: true
             NetworkPage { context: root.context; Layout.fillWidth: true }
         }
     }

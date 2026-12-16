@@ -19,6 +19,8 @@ SettingsPage {
     required property var context
     required property var controller
 
+    wide: true
+
     readonly property var tiles: [
         { page: "wifi", icon: "wifi", title: qsTr("Red"), value: context.summary.network, alert: context.alert.network },
         { page: "bluetooth", icon: "bluetooth", title: qsTr("Bluetooth"), value: context.summary.bluetooth, alert: context.alert.bluetooth },
@@ -32,7 +34,7 @@ SettingsPage {
     CortetsuHero {
         objectName: "homeHero"
         Layout.fillWidth: true
-        padding: CortetsuDesign.spacingSpacious
+        padding: CortetsuDesign.spacingComfortable
 
         GridLayout {
             id: heroRow
@@ -42,8 +44,8 @@ SettingsPage {
             rowSpacing: CortetsuDesign.spacingStandard
 
             Item {
-                Layout.preferredWidth: 280
-                Layout.preferredHeight: 158
+                Layout.preferredWidth: 208
+                Layout.preferredHeight: 117
 
                 // Shown until the picture decodes, or when there is none.
                 Rectangle {
@@ -78,7 +80,7 @@ SettingsPage {
 
                 CortetsuText {
                     text: root.context.hostName || qsTr("Este equipo")
-                    textSize: CortetsuTypography.displaySmallPx
+                    textSize: CortetsuTypography.titleLargePx
                     font.family: CortetsuDesign.fontHeading
                     font.weight: CortetsuDesign.headingWeight
                 }
@@ -129,10 +131,14 @@ SettingsPage {
     }
 
     SettingsColumns {
+        objectName: "homeColumns"
+        split: true
+
         // How the main domains stand, as rows: what is normal stays quiet,
         // what needs a look is named in vermillion. Each row opens its page.
         SettingsGroup {
             objectName: "homeStatus"
+            layoutMode: "boxed"
             title: qsTr("Estado")
             icon: "monitor_heart"
 
@@ -146,14 +152,15 @@ SettingsPage {
                     icon: modelData.icon
                     value: modelData.value
                     alertText: modelData.alert
+                    propertyStyle: true
                     onActivated: root.controller.select(modelData.page)
                 }
             }
         }
 
         SettingsGroup {
+            layoutMode: "boxed"
             title: qsTr("Ajustes frecuentes")
-            icon: "bolt"
 
             SettingToggleRow {
                 objectName: "homeDnd"
@@ -181,8 +188,8 @@ SettingsPage {
         }
 
         aside: SettingsGroup {
+            layoutMode: "boxed"
             title: qsTr("Páginas habituales")
-            icon: "star"
 
             Repeater {
                 model: ["themes", "bottomhub", "display", "shortcuts"]

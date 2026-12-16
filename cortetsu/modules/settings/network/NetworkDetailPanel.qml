@@ -26,15 +26,16 @@ ColumnLayout {
     Layout.fillWidth: true
     spacing: CortetsuDesign.spacingSection
 
+    // What the link reports, to scan. What can be done about it is apart.
     SettingsGroup {
         objectName: "connectionState"
+        layoutMode: "boxed"
         visible: root.onNetwork && root.page.selectedIsActive
         title: qsTr("Estado de la conexión")
-        icon: "info"
 
         SettingValueRow {
             objectName: "networkAddress"
-            title: qsTr("Dirección IP")
+            title: qsTr("IPv4")
             value: root.page.detailsValue(root.page.activeDetails.address)
         }
 
@@ -49,11 +50,24 @@ ColumnLayout {
         }
 
         SettingValueRow {
+            objectName: "networkSignalFact"
+            title: qsTr("Señal")
+            value: root.page.signalText(root.page.networkSignal(root.page.selectedNetwork))
+        }
+
+        SettingValueRow {
             visible: CortetsuSettingsNetwork.detailsState === "error"
             title: qsTr("No se pudieron leer los detalles")
             detail: CortetsuSettingsNetwork.detailsError
             attention: true
         }
+    }
+
+    SettingsGroup {
+        objectName: "connectionActions"
+        layoutMode: "boxed"
+        visible: root.onNetwork && root.page.selectedIsActive
+        title: qsTr("Acciones")
 
         SettingToggleRow {
             objectName: "networkAutoconnect"
@@ -70,7 +84,6 @@ ColumnLayout {
             title: qsTr("Desconectar")
             detail: qsTr("Conserva el perfil guardado")
             actionLabel: qsTr("Desconectar")
-            actionIcon: "link_off"
             disabled: CortetsuSettingsNetwork.busy
             onActivated: root.page.disconnectSelected()
         }
@@ -83,7 +96,6 @@ ColumnLayout {
                 ? qsTr("Se borrará el perfil y su contraseña. Pulsa de nuevo para confirmar.")
                 : qsTr("Borra el perfil y su contraseña")
             actionLabel: qsTr("Olvidar")
-            actionIcon: "delete_outline"
             danger: true
             confirm: true
             disabled: CortetsuSettingsNetwork.busy
@@ -157,6 +169,7 @@ ColumnLayout {
 
     SettingsGroup {
         objectName: "savedProfile"
+        layoutMode: "boxed"
         visible: root.onProfile
         title: root.page.selectedProfile?.name ?? ""
         icon: "bookmark"
@@ -175,7 +188,6 @@ ColumnLayout {
             title: qsTr("Desconectar")
             detail: qsTr("Es la red en uso; el perfil se conserva")
             actionLabel: qsTr("Desconectar")
-            actionIcon: "link_off"
             disabled: CortetsuSettingsNetwork.busy
             onActivated: root.page.disconnectProfile()
         }
@@ -187,7 +199,6 @@ ColumnLayout {
                 ? qsTr("Se borrará el perfil y su contraseña. Pulsa de nuevo para confirmar.")
                 : qsTr("Borra el perfil y su contraseña")
             actionLabel: qsTr("Olvidar")
-            actionIcon: "delete_outline"
             danger: true
             confirm: true
             disabled: CortetsuSettingsNetwork.busy
@@ -223,8 +234,8 @@ ColumnLayout {
     // while this page shows.
     SettingsGroup {
         objectName: "networkUsage"
+        layoutMode: "boxed"
         title: qsTr("Uso de la red")
-        icon: "data_usage"
         detail: qsTr("Desde que se encendió el equipo, en todas las interfaces")
 
         Desktop.ServiceUse { target: NetworkUsage; active: root.visible }
@@ -271,25 +282,6 @@ ColumnLayout {
                     }
                 }
             }
-        }
-    }
-
-    // 01-settings: the theme, chosen here as in Ajustes → Personalización.
-    SettingsGroup {
-        objectName: "networkTheme"
-        title: qsTr("Tema y apariencia")
-        icon: "palette"
-        detail: qsTr("Se aplica al momento en todo Cortetsu")
-
-        SettingSelectRow {
-            title: qsTr("Tema")
-            options: [
-                { value: "ink", label: qsTr("Ink"), icon: "dark_mode" },
-                { value: "washi", label: qsTr("Washi"), icon: "light_mode" },
-                { value: "kurogane", label: qsTr("Kurogane"), icon: "hardware" }
-            ]
-            current: CortetsuConfig.themeId
-            onChosen: value => CortetsuConfig.selectTheme(value)
         }
     }
 }

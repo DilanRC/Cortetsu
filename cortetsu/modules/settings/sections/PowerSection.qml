@@ -15,34 +15,50 @@ SettingsFlow {
     required property var context
 
 
-    // What the machine runs on comes first; the warning level belongs to
-    // the battery and only exists with one.
+    // What the machine runs on comes first, as one surface: three facts to
+    // scan and, under a hairline, the warning level that belongs to the battery.
     SettingsGroup {
+        objectName: "batteryGroup"
+        layoutMode: "boxed"
         title: CortetsuPower.hasBattery ? qsTr("Batería") : qsTr("Alimentación")
         icon: CortetsuPower.hasBattery ? "battery_horiz_075" : "power"
 
-        SettingValueRow {
-            objectName: "batteryLevel"
+        RowLayout {
+            objectName: "batteryFacts"
+            Layout.fillWidth: true
+            Layout.leftMargin: 16
+            Layout.rightMargin: 16
+            Layout.topMargin: 10
+            Layout.bottomMargin: 10
+            spacing: CortetsuDesign.spacingStandard
+            uniformCellSizes: true
             visible: CortetsuPower.hasBattery
-            title: qsTr("Carga")
-            value: qsTr("%1 %").arg(CortetsuPower.percent)
-            attention: CortetsuPower.critical
+
+            SettingFact {
+                objectName: "batteryLevel"
+                label: qsTr("Carga")
+                value: qsTr("%1 %").arg(CortetsuPower.percent)
+                attention: CortetsuPower.critical
+            }
+            SettingFact {
+                label: qsTr("Fuente")
+                value: CortetsuPower.onBattery ? qsTr("Batería")
+                    : CortetsuPower.charging ? qsTr("Corriente, cargando") : qsTr("Corriente")
+            }
+            SettingFact {
+                label: CortetsuPower.charging ? qsTr("Carga completa en") : qsTr("Autonomía estimada")
+                value: root.context.formatDuration(CortetsuPower.charging ? CortetsuPower.timeToFull : CortetsuPower.timeToEmpty)
+            }
         }
 
         SettingValueRow {
             objectName: CortetsuPower.hasBattery ? "" : "noBattery"
+            visible: !CortetsuPower.hasBattery
             title: qsTr("Fuente")
-            detail: CortetsuPower.hasBattery ? ""
-                : CortetsuPower.laptopBattery ? qsTr("UPower no da una lectura de la batería")
+            detail: CortetsuPower.laptopBattery ? qsTr("UPower no da una lectura de la batería")
                 : qsTr("Este equipo no informa de una batería")
             value: CortetsuPower.onBattery ? qsTr("Batería")
                 : CortetsuPower.charging ? qsTr("Corriente, cargando") : qsTr("Corriente")
-        }
-
-        SettingValueRow {
-            visible: CortetsuPower.hasBattery
-            title: CortetsuPower.charging ? qsTr("Carga completa en") : qsTr("Autonomía estimada")
-            value: root.context.formatDuration(CortetsuPower.charging ? CortetsuPower.timeToFull : CortetsuPower.timeToEmpty)
         }
 
         SettingSliderRow {
@@ -67,16 +83,17 @@ SettingsFlow {
     // power-profiles-daemon. Limits and automation stay in Hardware.
     SettingsGroup {
         title: qsTr("Perfil de energía")
-        icon: "bolt"
 
         SettingSelectRow {
             objectName: "powerProfile"
+            leadingIcon: "bolt"
+            presentation: "segmented"
             title: qsTr("Modo de energía")
             options: [
-                { value: PowerProfile.PowerSaver, label: qsTr("Ahorro"), icon: "energy_savings_leaf", name: "profile-saver" },
-                { value: PowerProfile.Balanced, label: qsTr("Equilibrado"), icon: "balance", name: "profile-balanced" }
+                { value: PowerProfile.PowerSaver, label: qsTr("Ahorro"), name: "profile-saver" },
+                { value: PowerProfile.Balanced, label: qsTr("Equilibrado"), name: "profile-balanced" }
             ].concat(PowerProfiles.hasPerformanceProfile
-                ? [{ value: PowerProfile.Performance, label: qsTr("Rendimiento"), icon: "rocket_launch", name: "profile-performance" }]
+                ? [{ value: PowerProfile.Performance, label: qsTr("Rendimiento"), name: "profile-performance" }]
                 : [])
             current: PowerProfiles.profile
             status: PowerProfiles.degradationReason !== PerformanceDegradationReason.None ? "error" : ""
@@ -86,16 +103,17 @@ SettingsFlow {
         }
 
         SettingActionRow {
+            leadingIcon: "memory"
             title: qsTr("Límites y automatización")
             detail: qsTr("Límites de potencia y cambio de perfil automático, en Hardware → Energía")
             actionLabel: qsTr("Abrir Hardware")
-            actionIcon: "memory"
             onActivated: root.context.openSurface("hardware")
         }
     }
 
     SettingsGroup {
-        title: qsTr("Reposo")
+        layoutMode: "boxed"
+        title: qsTr("Reposo y pantalla")
         icon: "bedtime"
         detail: qsTr("Cuándo se mantiene despierta la sesión")
 

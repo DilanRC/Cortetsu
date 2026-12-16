@@ -6,7 +6,7 @@ import "../../../components"
 import "../.."
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
-import "../network"
+import "../controls"
 import "BluetoothDevices.js" as Devices
 
 // The inspector: what BlueZ knows about the selected device and the actions it
@@ -101,6 +101,27 @@ Item {
                     textSize: CortetsuTypography.labelSmallPx
                     color: root.device?.connected ? CortetsuDesign.colorSuccess : CortetsuDesign.colorOnSurfaceVariant
                     elide: Text.ElideRight
+                }
+
+                // Only when BlueZ reports a battery.
+                RowLayout {
+                    objectName: "bluetoothBattery"
+                    visible: root.battery >= 0
+                    spacing: CortetsuDesign.spacingCompact
+                    Accessible.role: Accessible.ProgressBar
+                    Accessible.name: qsTr("Batería %1 %").arg(root.battery)
+
+                    CortetsuProgressBar {
+                        Layout.preferredWidth: 72
+                        value: root.battery / 100
+                    }
+                    CortetsuText {
+                        objectName: "value"
+                        text: qsTr("%1 %").arg(root.battery)
+                        textSize: CortetsuTypography.labelSmallPx
+                        font.features: ({ "tnum": 1 })
+                        color: CortetsuDesign.colorOnSurfaceVariant
+                    }
                 }
             }
 
@@ -197,32 +218,26 @@ Item {
             }
         }
 
-        ColumnLayout {
-            Layout.fillWidth: true
-            spacing: CortetsuDesign.spacingCompact
+        SettingsGroup {
+            objectName: "bluetoothProperties"
+            layoutMode: "boxed"
 
-            DetailRow {
-                visible: Devices.kind(root.device).length > 0
-                label: qsTr("Tipo")
-                value: Devices.kind(root.device)
-            }
-            DetailRow {
-                label: qsTr("Dirección")
+            SettingValueRow {
+                title: qsTr("Dirección MAC")
                 value: root.device?.address ?? ""
             }
-            DetailRow {
-                label: qsTr("Emparejamiento")
+            SettingValueRow {
+                visible: Devices.kind(root.device).length > 0
+                title: qsTr("Perfil")
+                value: Devices.kind(root.device)
+            }
+            SettingValueRow {
+                title: qsTr("Estado")
                 value: root.device?.bonded ? qsTr("Emparejado y vinculado")
                     : root.device?.paired ? qsTr("Emparejado") : qsTr("Sin emparejar")
             }
-            DetailRow {
-                objectName: "bluetoothBattery"
-                visible: root.battery >= 0
-                label: qsTr("Batería")
-                value: qsTr("%1 %").arg(root.battery)
-            }
-            DetailRow {
-                label: qsTr("Adaptador")
+            SettingValueRow {
+                title: qsTr("Adaptador")
                 value: root.bluetooth.adapter?.name || root.bluetooth.adapter?.adapterId || ""
             }
         }
@@ -294,7 +309,6 @@ Item {
                 objectName: "bluetoothBlock"
                 property bool armed: false
                 compact: true
-                danger: !root.blocked
                 icon: armed ? "warning" : "block"
                 label: root.blocked ? qsTr("Desbloquear") : armed ? qsTr("Confirmar bloqueo") : qsTr("Bloquear")
                 disabled: root.bluetooth.busy

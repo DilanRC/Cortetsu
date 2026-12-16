@@ -88,6 +88,7 @@ ColumnLayout {
         icon: "edit"
 
         SettingActionRow {
+            leadingIcon: "keyboard"
             title: qsTr("Cambiar o añadir atajos")
             detail: qsTr("Teclados conectados, teclas libres y el editor de combinaciones")
             actionLabel: qsTr("Abrir Atajos y teclados")
@@ -97,6 +98,7 @@ ColumnLayout {
 
         SettingActionRow {
             objectName: "openCheatsheet"
+            leadingIcon: "menu_book"
             title: qsTr("Hoja de atajos")
             detail: qsTr("Todas las combinaciones en una vista con búsqueda; también con SUPER+F1")
             actionLabel: qsTr("Abrir")
@@ -145,6 +147,7 @@ ColumnLayout {
             required property var modelData
             readonly property int shown: modelData.bindings.filter(binding => root.matches(binding)).length
 
+            layoutMode: "boxed"
             visible: shown > 0
             title: root.groupTitles[modelData.name] ?? modelData.name
             detail: shown === modelData.bindings.length ? String(shown) : qsTr("%1 de %2").arg(shown).arg(modelData.bindings.length)
@@ -152,14 +155,14 @@ ColumnLayout {
             Repeater {
                 model: group.modelData.bindings
 
-                delegate: SettingValueRow {
+                delegate: SettingKeycapRow {
                     required property var modelData
                     visible: root.matches(modelData)
                     title: modelData.label
                     detail: (modelData.conflicts ?? []).length > 0
                         ? qsTr("También lo usa: %1").arg(modelData.conflicts.join(", "))
                         : modelData.description !== modelData.label ? (modelData.description ?? "") : ""
-                    value: modelData.chord
+                    chord: modelData.chord
                 }
             }
         }

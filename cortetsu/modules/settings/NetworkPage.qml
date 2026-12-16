@@ -234,6 +234,9 @@ ColumnLayout {
     }
 
     SettingsColumns {
+        objectName: "networkColumns"
+        split: true
+
         NetworkHero {
             page: root
         }

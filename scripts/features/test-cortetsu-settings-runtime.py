@@ -854,11 +854,11 @@ ShellRoot {
             verify(bluetooth.discovering && Object.keys(bluetooth.scanOwners).length === 1, "the open page owns one discovery");
             verify(page("bluetoothDeviceList").width >= 320 && page("bluetoothInspector").width >= 400, "explorer and inspector share the wide page");
             verify(page("bluetoothDeviceName").text === "Auriculares" && page("bluetoothBattery").visible
-                && page("bluetoothBattery").value === "82 %", "a connected device is selected first and shows its BlueZ battery");
+                && value("bluetoothBattery") === "82 %", "a connected device is selected first and shows its BlueZ battery");
             verify(page("bluetoothPrimary").label === "Desconectar" && !page("bluetoothPairingNotice").visible, "a connected device offers to disconnect");
             render("bluetooth-connected");
         }],
-        [null, () => { page("bluetoothFilter").chosen("new"); }],
+        [null, () => { page("bluetoothFilter").selected(2); }],
         [() => page("bluetoothDeviceList").count === 1, () => {
             verify(page("bluetoothDeviceName").text === "Mando inalámbrico" && page("bluetoothPrimary").label === "Emparejar", "the new filter shows devices that can be paired");
             verify(page("bluetoothPairingNotice").visible && !page("bluetoothForget").visible && !page("bluetoothBlock").visible
@@ -877,7 +877,7 @@ ShellRoot {
             page("bluetoothPrimary").clicked();
             page("bluetoothCancelPair").clicked();
             verify(!bluetooth.busy && bluetooth.operation.state === "cancelled", "cancelling stops the pairing");
-            page("bluetoothFilter").chosen("paired");
+            page("bluetoothFilter").selected(1);
         }],
         [() => page("bluetoothDeviceList").count === 2, () => {
             root.memo.btSelect = page("bluetoothDeviceList");
@@ -2173,7 +2173,8 @@ ShellRoot {
             verify(JSON.stringify(DisplayVibrance.calls) === JSON.stringify([["eDP-1", 40]])
                 && page("displaySaturation").valueText === "40", "saturation is set on the selected output only");
             verify(!page("displayVrr").visible, "VRR is not offered where the probe has no data");
-            verify(page("displayPreview").disabled, "nothing to preview before a change");
+            // Hybrid redesign: the apply card is gone; its bar exists only while there is something to apply.
+            verify(!page("displayApplyState").visible && !page("displayPreview").visible, "no apply bar, and nothing to preview, before a change");
             render("display-amd");
         }],
         [null, () => { choose("displaySelect", "displaySelect-HDMI-A-1"); }],
@@ -2188,7 +2189,7 @@ ShellRoot {
             choose("displayResolution", "resolution-1600x900");
         }],
         [() => !page("displayPreview").disabled, () => {
-            verify(page("displayApplyState").title === "Hay cambios sin aplicar", `a change is pending (${page("displayApplyState").title})`);
+            verify(page("displayApplyState").visible && page("displayApplyState").title === "Hay cambios sin aplicar", `a change is pending and the bar says so (${page("displayApplyState").title})`);
             verify(offers("displayRefresh", "refresh-60") && !offers("displayRefresh", "refresh-75"), "rates follow the chosen resolution");
             const left = page("displayCanvas-HDMI-A-1"), right = page("displayCanvas-eDP-1");
             verify(Math.abs(left.x + left.width + 3 - right.x) <= 2, `a smaller output keeps its neighbour touching (${left.x + left.width} → ${right.x})`);
@@ -2214,12 +2215,28 @@ ShellRoot {
         [() => page("displayRevert")?.visible, () => { page("displayRevert").clicked(); }],
         [() => !page("displayKeep").visible && page("displayApplyState").detail === "Se restauró la distribución anterior", () => {
             verify(!page("displaySave").visible, "a reverted preview cannot be saved");
+            verify(!page("displayApplyState").visible, "and the bar leaves with the proposal");
             // Moving without dragging (WCAG 2.5.7): Shift+Down on the selected output.
             page("displayArrangement").forceActiveFocus();
             key(Qt.Key_Down, Qt.ShiftModifier);
         }],
         [() => page("displayCanvas-HDMI-A-1").y > page("displayCanvas-eDP-1").y + 1, () => {
             verify(page("displayApplyState").title === "Hay cambios sin aplicar", "Shift+arrows move the selected output from the keyboard");
+            page("displayDiagnostics").expanded = true;
+        }],
+        [() => waitedMs >= 400, () => {
+            const scroller = get("pageScroller");
+            scroller.contentY = scroller.contentHeight - scroller.height;
+        }],
+        [() => waitedMs >= 400, () => {
+            const scroller = get("pageScroller");
+            const top = page("displayApplyState").mapToItem(scroller, 0, 0).y;
+            verify(scroller.contentY > 100 && top >= 0 && top <= 24, `the apply bar stays pinned to the top of a scrolled page (${Math.round(top)} at ${Math.round(scroller.contentY)})`);
+            page("displayReset").clicked();
+        }],
+        [() => waitedMs >= 300, () => {
+            const block = page("displayArrangementGroup");
+            verify(!page("displayApplyState").visible && block.mapToItem(content.page, 0, 0).y === 0, "discarding the proposal removes the bar and the room it took");
         }]
     ]
 
@@ -2421,6 +2438,14 @@ ShellRoot {
             verify(cut.length === 0, `no category name is cut: ${cut.map(category => category.id)}`);
             const cutPages = (SettingsController.selectedCategory?.pages ?? []).filter(entry => find(get(`nexus-page-${entry.id}`), "label")?.truncated);
             verify(cutPages.length === 0, `no page name is cut in the sidebar: ${cutPages.map(entry => entry.id)}`);
+        }
+        // Only Inicio, Wi-Fi and Bluetooth split, and only from 1008 px.
+        const split = ({ home: "homeColumns", wifi: "networkColumns", bluetooth: "bluetoothColumns" })[id];
+        if (split) {
+            const columns = root.page(split);
+            const expected = columns.width >= 1008 ? 2 : 1;
+            console.log("SETTINGS_COLUMNS", id, Math.round(columns.width), columns.columns);
+            verify(columns.split && columns.columns === expected, `${id} has ${expected} column(s) at ${Math.round(columns.width)} px (${columns.columns})`);
         }
         const found = LayoutAudit.auditItem(content);
         verify((found.findings ?? found).length === 0, `${id} passes the layout audit: ${JSON.stringify(found).slice(0, 900)}`);
@@ -2938,7 +2963,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     aura = {"name": "aura", "flavour": "default",
             "colours": json.loads(subprocess.check_output([str(ROOT / "bin/cortetsu-scheme"), "list"], text=True))["aura"]["default"]}
     display = passed(run(folder, "shell.qml", "display")[0])
-    assert display == 18, display
+    # 18 -> 21: the contextual apply bar (absent, pinned while scrolling, gone after discarding).
+    assert display == 21, display
     fluent = passed(run(folder, "shell.qml", "fluent")[0])
     assert fluent == 22, fluent
     primitives = passed(run(folder, "shell.qml", "primitives")[0])
@@ -2962,7 +2988,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # navigation 63 -> 64: the sidebar does not take back a focus that left it.
     # pages 229 -> 257: no category landing pages, and every destination also
     # passes LayoutAudit and shows its page names whole in the sidebar.
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 64, 74, 3, 257), (reactivity, navigation, states, unwritable, pages)
+    # pages 257 -> 260: Inicio, Wi-Fi and Bluetooth assert their column count.
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 64, 74, 3, 260), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")
