@@ -7,6 +7,7 @@ import "../../../theme"
 import "../.."
 import "../controls"
 import "../../ScreenPrefs.js" as ScreenPrefs
+import "../../SurfaceRegistry.js" as SurfaceRegistry
 import "../../OverviewStyle.js" as OverviewStyle
 import "../../HubAnchor.js" as HubAnchor
 
@@ -159,8 +160,9 @@ SettingsFlow {
 
         Repeater {
             model: [
-                { path: "hub.density", title: qsTr("Densidad propia del Hub"), values: ["standard", "compact"] },
-                { path: "hub.shape", title: qsTr("Forma propia del Hub"), values: ["islands", "band"] }
+                { path: "hub.density", title: qsTr("Densidad propia del Hub"), values: SurfaceRegistry.variantsOf(ScreenPrefs.HUB_VARIANTS["hub.density"]) },
+                { path: "hub.shape", title: qsTr("Forma propia del Hub"), values: SurfaceRegistry.variantsOf(ScreenPrefs.HUB_VARIANTS["hub.shape"]) },
+                { path: "bottomHub.spacing", title: qsTr("Separación entre islas"), values: ScreenPrefs.HUB_SPACING }
             ]
             SettingSelectRow {
                 required property var modelData
@@ -174,18 +176,6 @@ SettingsFlow {
                 resetAction: () => root.inherit(modelData.path)
                 onChosen: value => root.set(modelData.path, value)
             }
-        }
-
-        SettingSelectRow {
-            objectName: "screen-bottomHub.spacing"
-            title: qsTr("Separación entre islas")
-            detail: root.rowDetail("bottomHub.spacing")
-            options: ["compact", "standard", "airy"].map(value => ({ value, label: root.describe("bottomHub.spacing", value), name: `screen-hubSpacing-${value}` }))
-            current: root.shown("bottomHub.spacing")
-            overridden: root.own("bottomHub.spacing") !== undefined
-            resetHint: root.inheritHint("bottomHub.spacing")
-            resetAction: () => root.inherit("bottomHub.spacing")
-            onChosen: value => root.set("bottomHub.spacing", value)
         }
 
         SettingSliderRow {

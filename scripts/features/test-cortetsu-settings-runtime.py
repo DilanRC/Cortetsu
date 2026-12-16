@@ -2685,6 +2685,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
         chains.append(function)
         return function
 
+    def slow_chain(function):
+        # Started first, so none of them is the last to finish.
+        chains.insert(0, function)
+        return function
+
     @chain
     def _chain_00() -> None:
         counts["navigation"] = passed(run(folder, "shell.qml", "navigation")[0])
@@ -3088,31 +3093,28 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
         fluent = passed(run(folder, "shell.qml", "fluent")[0])
         assert fluent == 22, fluent
 
-    @chain
+    @slow_chain
     def _chain_38() -> None:
         primitives = passed(run(folder, "shell.qml", "primitives")[0])
         assert primitives == 18, primitives
         counts["pages"] = passed(run(folder, "shell.qml", "pages")[0])
 
-    @chain
+    @slow_chain
     def _chain_39() -> None:
         passed(run(folder, "shell.qml", "pages", label="pages-narrow",
                    env={"SETTINGS_WIDTH": "880", "SETTINGS_HEIGHT": "620", "SETTINGS_RENDER_SUFFIX": "-880"})[0])
 
-    @chain
+    @slow_chain
     def _chain_40() -> None:
         passed(run(folder, "shell.qml", "pages", label="pages-scheme", scheme=aura,
                    env={"SETTINGS_WIDTH": "1280", "SETTINGS_HEIGHT": "800", "SETTINGS_RENDER_SUFFIX": "-aura-1280"})[0])
 
-    @chain
+    @slow_chain
     def _chain_41() -> None:
         # The window itself, mapped by a real compositor.
         counts["host"] = host = run_host(folder)
         assert not host or "SETTINGS_HOST_PASS 1" in host, host
 
-    # The slowest first, so none of them is the last to start.
-    chains.sort(key=lambda function: not any(name in function.__code__.co_consts for name in ("pages", "host.qml"))
-                and "run_host" not in function.__code__.co_names)
     workers = int(os.environ.get("CORTETSU_SETTINGS_JOBS") or max(1, min(8, (os.cpu_count() or 2) - 2)))
     with ThreadPoolExecutor(max_workers=workers) as pool:
         futures = [pool.submit(function) for function in chains]
