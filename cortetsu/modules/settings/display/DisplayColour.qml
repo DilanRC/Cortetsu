@@ -46,6 +46,7 @@ import "../controls"
 
     SettingSliderRow {
         objectName: "brightness"
+        leadingIcon: "brightness_6"
         visible: root.context.brightnessValue >= 0
         title: root.context.screen?.name ? qsTr("Brillo · %1").arg(root.context.screen.name) : qsTr("Brillo")
         valueText: qsTr("%1 %").arg(Math.round(root.context.brightnessValue * 100))

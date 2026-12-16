@@ -15,7 +15,7 @@ SettingsGroup {
     title: qsTr("Opciones rápidas")
     icon: "tune"
 
-    SettingChoiceChips {
+    SettingSelectRow {
         objectName: "paletteMode"
         title: qsTr("Modo")
         detail: root.modeFree

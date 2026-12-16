@@ -281,23 +281,15 @@ ColumnLayout {
         icon: "palette"
         detail: qsTr("Se aplica al momento en todo Cortetsu")
 
-        RowLayout {
-            Layout.fillWidth: true
-            Layout.leftMargin: CortetsuDesign.spacingCompact
-            Layout.topMargin: 2
-            Layout.bottomMargin: 2
-            spacing: CortetsuDesign.spacingCompact
-            Repeater {
-                model: [["ink", qsTr("Ink"), "dark_mode"], ["washi", qsTr("Washi"), "light_mode"], ["kurogane", qsTr("Kurogane"), "hardware"]]
-                delegate: CortetsuButton {
-                    required property var modelData
-                    pill: true
-                    active: CortetsuConfig.themeId === modelData[0]
-                    icon: modelData[2]
-                    label: modelData[1]
-                    onClicked: CortetsuConfig.selectTheme(modelData[0])
-                }
-            }
+        SettingSelectRow {
+            title: qsTr("Tema")
+            options: [
+                { value: "ink", label: qsTr("Ink"), icon: "dark_mode" },
+                { value: "washi", label: qsTr("Washi"), icon: "light_mode" },
+                { value: "kurogane", label: qsTr("Kurogane"), icon: "hardware" }
+            ]
+            current: CortetsuConfig.themeId
+            onChosen: value => CortetsuConfig.selectTheme(value)
         }
     }
 }

@@ -41,9 +41,13 @@ section = (REPO / "cortetsu/modules/settings/sections/AccessibilitySection.qml")
 assert 'preference: "textScale." + modelData.role' in section
 # Physical QA 2026-12-04: at 125 % the fixed 268 px column cut "Ajustes".
 content = (REPO / "cortetsu/modules/settings/Content.qml").read_text()
-assert "268 * Math.max(CortetsuConfig.textScale.body, CortetsuConfig.textScale.title)" in content, "the Settings column grows with its text"
+assert "268) * Math.max(CortetsuConfig.textScale.body, CortetsuConfig.textScale.title)" in content, "the Settings column grows with its text"
 # The reset mark appearing must not grow a row and move controls under the pointer.
-for control in ("SettingChoiceChips", "SettingSliderRow"):
+# Both are cards with a 64 px floor, taller than the mark, which sits to the
+# left of a right-aligned control.
+row = (REPO / "cortetsu/modules/settings/controls/SettingRow.qml").read_text()
+assert "Math.max(64, labels.implicitHeight" in row, "a setting's card has room for the reset mark"
+for control in ("SettingSelectRow", "SettingSliderRow"):
     text = (REPO / f"cortetsu/modules/settings/controls/{control}.qml").read_text()
-    assert "Layout.minimumHeight: resetButton.implicitHeight" in text, control
+    assert "\nSettingRow {" in text, control
 print("PASS: text size by role: four roles, clamped factors, one applier, defaults and Settings agree")

@@ -119,7 +119,7 @@ Item {
                 onToggled: value => root.bluetooth.setEnabled(value)
             }
 
-            SettingChoiceChips {
+            SettingSelectRow {
                 objectName: "bluetoothAdapter"
                 visible: root.ready && (root.bluetooth.adapters ?? []).length > 1
                 title: qsTr("Adaptador")

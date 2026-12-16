@@ -36,19 +36,16 @@ QtObject {
 
     readonly property Component display: Component {
         SettingsPage {
-            kind: "wide"
             DisplayPage { context: root.context; Layout.fillWidth: true }
         }
     }
     readonly property Component sound: Component {
         SettingsPage {
-            kind: "flow"
             AudioSection { context: root.context }
         }
     }
     readonly property Component power: Component {
         SettingsPage {
-            kind: "flow"
             PowerSection { context: root.context }
         }
     }
@@ -59,7 +56,6 @@ QtObject {
     }
     readonly property Component capture: Component {
         SettingsPage {
-            kind: "flow"
             SettingsFlow {
                 RecorderSection {}
                 ScreenshotSection {}
@@ -69,7 +65,6 @@ QtObject {
     }
     readonly property Component bluetooth: Component {
         SettingsPage {
-            kind: "wide"
             BluetoothPage { context: root.context; Layout.fillWidth: true }
         }
     }
@@ -80,14 +75,12 @@ QtObject {
     }
     readonly property Component wifi: Component {
         SettingsPage {
-            kind: "wide"
             NetworkPage { context: root.context; Layout.fillWidth: true }
         }
     }
 
     readonly property Component themes: Component {
         SettingsPage {
-            kind: "wide"
             ThemeGallery {}
             SettingsColumns {
                 ThemeOptionsSection {}
@@ -101,38 +94,32 @@ QtObject {
     }
     readonly property Component colors: Component {
         SettingsPage {
-            kind: "wide"
             SchemeSection { context: root.context }
         }
     }
     readonly property Component screens: Component {
         SettingsPage {
-            kind: "flow"
             ScreensSection { context: root.context }
         }
     }
     readonly property Component icons: Component {
         SettingsPage {
-            kind: "wide"
             IconThemeSection {}
             IconSourcesSection {}
         }
     }
     readonly property Component overview: Component {
         SettingsPage {
-            kind: "flow"
             OverviewSection { context: root.context }
         }
     }
     readonly property Component windows: Component {
         SettingsPage {
-            kind: "flow"
             WindowsSection { context: root.context }
         }
     }
     readonly property Component background: Component {
         SettingsPage {
-            kind: "wide"
             SettingsColumns {
                 WallpaperSection { context: root.context }
                 aside: VisualiserSection {}
@@ -146,26 +133,22 @@ QtObject {
     }
     readonly property Component bottomhub: Component {
         SettingsPage {
-            kind: "wide"
             BottomHubSection { context: root.context }
         }
     }
     readonly property Component panels: Component {
         SettingsPage {
-            kind: "wide"
             DashboardSection { context: root.context }
         }
     }
 
     readonly property Component launcher: Component {
         SettingsPage {
-            kind: "flow"
             LauncherSection { context: root.context }
         }
     }
     readonly property Component notifications: Component {
         SettingsPage {
-            kind: "flow"
             NotificationsSection { context: root.context }
         }
     }
@@ -178,7 +161,6 @@ QtObject {
 
     readonly property Component automation: Component {
         SettingsPage {
-            kind: "flow"
             AutomationSection { context: root.context }
         }
     }
@@ -189,14 +171,12 @@ QtObject {
     }
     readonly property Component motion: Component {
         SettingsPage {
-            kind: "flow"
             AccessibilitySection { context: root.context }
         }
     }
 
     readonly property Component sync: Component {
         SettingsPage {
-            kind: "flow"
             SettingsFlow {
                 IntegrationsSection {}
                 IntegrationsList {}
@@ -205,7 +185,6 @@ QtObject {
     }
     readonly property Component profiles: Component {
         SettingsPage {
-            kind: "flow"
             SettingsFlow {
                 ThemeProfileSection {}
                 ThemeResetSection {}
@@ -219,7 +198,6 @@ QtObject {
     }
     readonly property Component library: Component {
         SettingsPage {
-            kind: "wide"
             ComponentGallerySection {}
         }
     }

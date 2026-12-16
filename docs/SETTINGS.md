@@ -43,8 +43,8 @@ SUPER+I
       pages/*.qml          Home, About
       controls/SettingsPage.qml   the shared page container (width contract)
         sections/*.qml     each reads and writes its own service
-        controls/*         SettingsGroup, SettingsFlow, SettingsColumns, SettingChoiceChips,
-                           SettingToggleRow, SettingSliderRow, SettingNavRow,
+        controls/*         SettingsGroup, SettingsFlow, SettingsColumns, SettingsCard,
+                           SettingSelect, SettingSelectRow, SettingToggleRow, SettingSliderRow, SettingNavRow,
                            SettingActionRow, SettingValueRow, ThemePreview
   SettingsController   category, subpage, history, search, legacy deep links
   persistence          ~/.config/cortetsu/preferences.json
@@ -80,18 +80,35 @@ by some page). Old ids (`quick`, `general`, `bar`, `services`, `audio`,
 `appearance`, `wallpaper`, ...) remain valid deep links through
 `SettingsController.legacy`.
 
-## Page width contract
+## Page anatomy and width contract
 
-Every page sits in `controls/SettingsPage.qml`. A `form` page keeps a readable
-column of at most 780 px; a `wide` page (galleries, grids, two columns) at most
-1120 px; a `flow` page takes 780 px, or up to 1280 px when there is room, and
-its `SettingsFlow` then sets the groups in two columns in their declared
-order. The column is centred in the main panel, so the free space is equal
-on both sides, and `SettingsColumns` puts groups side by side only from 900 px.
+Settings follows the anatomy of Windows 11 Settings (the plan and its
+references are in [SETTINGS_FLUENT.md](SETTINGS_FLUENT.md)):
+
+- Every page sits in `controls/SettingsPage.qml`: one column of at most 960 px,
+  centred in the main panel. `SettingsFlow` and `SettingsColumns` stack their
+  groups in that column; no page splits in two.
+- `SettingsGroup` draws its title as plain text over its cards. A collapsible
+  group's header is itself a card with a chevron.
+- One setting is one card: `SettingRow` and its subtypes draw it (at least
+  64 px, radius 6, 16 px icon, 14 px title, 12 px description, one control on
+  the right). A row without `leadingIcon` wears its group's icon. Content in
+  a group that is not a row (a drawing, a row of buttons) gets the same card
+  from the group; `panel: false` opts out, for galleries whose tiles carry
+  their own surface.
+- A choice among named values is a `SettingSelectRow`. `SettingSelect` is the
+  only dropdown; do not lay exclusive values out as buttons or pills.
+- The sidebar is a NavigationView: the open subpage has a subtle ground and a
+  3 x 16 px accent bar on its left edge, its category is marked without a
+  second bar, and a category folded over its open subpage takes the bar.
+  Pressing the open category folds or unfolds its subpages. The focus ring
+  shows only when the keyboard put the focus on a row.
+
 The header uses the same column. The runtime test checks, for every
 destination and at 1368×900, 880×620 and 1280×800: LayoutAudit finds nothing, the page fits,
 the margins differ by at most 2 px, no visible control leaves the column, and
-no category name in the expanded sidebar is cut.
+no category name in the expanded sidebar is cut. Its `fluent` scenario drives
+the dropdown from the keyboard and checks the sidebar's marks on a subpage.
 
 ## Theme identity and colour precedence
 
@@ -192,11 +209,14 @@ to transient volume or brightness feedback.
 
 | Key | Effect |
 | --- | --- |
-| `Tab`, `Shift+Tab` | Sidebar (collapse, search, current page's row), the header (back, close), then the page: top to bottom, and in two columns the left one first. Disabled and read-only rows are skipped |
+| `Tab`, `Shift+Tab` | Sidebar (collapse, search, current page's row), the header (back, close), then the page, top to bottom. Disabled and read-only rows are skipped |
 | `Up`, `Down` in the sidebar | Open the previous or next page, into and out of each category; the focus moves with it |
 | `Right` in the sidebar, `Left` in the page | Enter the page, return to the sidebar |
 | `Enter`, `Space` | Activate the focused control |
-| `Left`, `Right` on choices and the clock grid | Move between options (`Up`, `Down` too on the grid) |
+| `Enter`, `Space`, `Up`, `Down` on a dropdown | Open its list on the current value |
+| `Up`, `Down`, `Home`, `End` in an open dropdown | Move the highlight; nothing changes yet |
+| `Enter`, `Space` / `Escape` in an open dropdown | Take the highlighted value / close the list and keep the value (Settings stays open) |
+| `Left`, `Right` on the clock grid | Move between options (`Up`, `Down` too) |
 | `Left`, `Right`, `Home`, `End` on a slider | Change the value |
 | `Ctrl+F` | Focus the search |
 | `Down` in the search, then `Up`/`Down` | Move through the results |

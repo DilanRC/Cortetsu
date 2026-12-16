@@ -31,7 +31,6 @@ SettingsPage {
         { name: qsTr("Tema"), detail: qsTr("Paleta y sincronización"), value: context.summary.theme, ok: !context.alert.theme }
     ]
 
-    kind: "wide"
 
     // The mark and the name, set in the theme's own heading voice.
     CortetsuHero {

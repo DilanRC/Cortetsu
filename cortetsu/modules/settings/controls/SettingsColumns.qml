@@ -1,37 +1,27 @@
-pragma ComponentBehavior: Bound
-
-import QtQuick
 import QtQuick.Layouts
 import "../../../theme"
 
-// Two columns of groups side by side when the page is wide enough for two
-// readable columns, one above the other otherwise. Groups are placed by the
-// page, so related ones stay together whichever way it flows.
-GridLayout {
+// Groups of a page in one column: `content` first, then `aside`. The two
+// lists let a page say which groups lead and which follow them.
+ColumnLayout {
     id: root
 
-    default property alias content: leftColumn.data
-    property alias aside: rightColumn.data
-    readonly property bool split: width >= 900
+    default property alias content: leadColumn.data
+    property alias aside: followColumn.data
 
     Layout.fillWidth: true
-    columns: split ? 2 : 1
-    columnSpacing: CortetsuDesign.spacingSpacious
-    rowSpacing: CortetsuDesign.spacingSection
+    spacing: CortetsuDesign.spacingSpacious
 
     ColumnLayout {
-        id: leftColumn
+        id: leadColumn
         Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        Layout.alignment: Qt.AlignTop
-        spacing: CortetsuDesign.spacingSection
+        spacing: CortetsuDesign.spacingSpacious
     }
 
     ColumnLayout {
-        id: rightColumn
+        id: followColumn
+        visible: children.length > 0
         Layout.fillWidth: true
-        Layout.preferredWidth: 1
-        Layout.alignment: Qt.AlignTop
-        spacing: CortetsuDesign.spacingSection
+        spacing: CortetsuDesign.spacingSpacious
     }
 }

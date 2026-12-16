@@ -26,7 +26,7 @@ SettingsColumns {
         icon: "picture_in_picture"
         detail: qsTr("En qué borde de la pantalla se apoya el Hub. A los lados, sus islas se apilan.")
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "hubAnchorMonitor"
             visible: root.monitorNames.length > 1
             title: qsTr("Pantalla")
@@ -96,7 +96,7 @@ SettingsColumns {
         BarVariantPicker {}
         HubShapePicker {}
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "hubSpacing"
             Layout.fillWidth: true
             title: qsTr("Separación entre islas")
@@ -112,7 +112,7 @@ SettingsColumns {
 
         // Six orders of the three groups. The value is the order joined, so
         // a chip compares by string while the preference keeps the list.
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "hubOrder"
             Layout.fillWidth: true
             title: qsTr("Orden de las islas")

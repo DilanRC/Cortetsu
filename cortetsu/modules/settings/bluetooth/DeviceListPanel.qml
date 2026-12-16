@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import "../../../components"
 import "../.."
 import "../../../theme"
+import "../controls"
 import "../../CortetsuTypography.js" as CortetsuTypography
 import "BluetoothDevices.js" as Devices
 
@@ -38,23 +39,18 @@ Item {
         anchors.right: parent.right
         spacing: CortetsuDesign.spacingCompact
 
-        RowLayout {
+        SettingSelectRow {
+            objectName: "bluetoothFilter"
             Layout.fillWidth: true
-            spacing: CortetsuDesign.spacingCompact
-
-            Repeater {
-                model: root.filters
-
-                CortetsuButton {
-                    required property var modelData
-                    objectName: "bluetoothFilter-" + modelData.value
-                    Layout.fillWidth: true
-                    compact: true
-                    label: `${modelData.label} ${Devices.count(root.page.devices, modelData.value)}`
-                    active: root.page.filter === modelData.value
-                    onClicked: root.page.filter = modelData.value
-                }
-            }
+            leadingIcon: "filter_list"
+            title: qsTr("Mostrar")
+            options: root.filters.map(filter => ({
+                value: filter.value,
+                label: `${filter.label} ${Devices.count(root.page.devices, filter.value)}`,
+                name: "bluetoothFilter-" + filter.value
+            }))
+            current: root.page.filter
+            onChosen: value => root.page.filter = value
         }
 
         RowLayout {

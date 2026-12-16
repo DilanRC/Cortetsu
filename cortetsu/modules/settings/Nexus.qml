@@ -66,6 +66,7 @@ Item {
         const row = root.selectedRow();
         if (!row)
             return;
+        row.quiet = reason === undefined;
         row.forceActiveFocus(reason ?? Qt.OtherFocusReason);
         Qt.callLater(root.reveal, row);
     }
@@ -219,6 +220,14 @@ Item {
 
                         required property var modelData
                         readonly property var category: modelData
+                        readonly property bool expandable: category.pages.length > 1
+                        // Folded by hand; opening one of its pages unfolds it.
+                        property bool folded: false
+
+                        Connections {
+                            target: root.controller
+                            function onPageIdChanged(): void { entry.folded = false; }
+                        }
 
                         width: column.width
                         visible: !root.searching
@@ -246,18 +255,41 @@ Item {
                             value: root.context.categorySummary(entry.category.id)
                             alertText: root.context.categoryAlert(entry.category.id)
                             selected: root.controller.selectedId === entry.category.id
-                            expanded: selected && entry.category.pages.length > 1
+                            expandable: entry.expandable
+                            expanded: selected && expandable && (!entry.folded || root.collapsed)
                             collapsed: root.collapsed
-                            onActivated: root.controller.select(entry.category.id)
+                            onActivated: {
+                                if (selected && expandable && !root.collapsed)
+                                    entry.folded = !entry.folded;
+                                else
+                                    root.controller.select(entry.category.id);
+                            }
                             onActiveFocusChanged: if (activeFocus) root.rowFocused = true
                             Keys.onUpPressed: root.move(-1)
                             Keys.onDownPressed: root.move(1)
                             Keys.onRightPressed: root.contentRequested()
                         }
 
+                        // The subpages unfold under their category. The height
+                        // is animated; with reduced motion it simply changes.
+                        Item {
+                            width: parent.width
+                            visible: row.expanded || height > 0
+                            height: row.expanded ? pagesColumn.implicitHeight : 0
+                            clip: height < pagesColumn.implicitHeight
+                            // design-lint: allow motion-layout-property: the subpages unfolding under their category; only the rows below move
+                            Behavior on height {
+                                NumberAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: CortetsuDesign.easeOut }
+                            }
+
+                        Column {
+                            id: pagesColumn
+                            width: parent.width
+                            spacing: CortetsuDesign.spacingUnit
+
                         Repeater {
                             id: subrows
-                            model: entry.category.pages.length > 1 ? entry.category.pages : []
+                            model: entry.expandable ? entry.category.pages : []
 
                             delegate: NexusRow {
                                 required property var modelData
@@ -278,8 +310,12 @@ Item {
                                 Keys.onRightPressed: root.contentRequested()
                             }
                         }
+                        }
+                        }
 
                         function current(): Item {
+                            if (!row.expanded)
+                                return row;
                             for (let i = 0; i < subrows.count; ++i) {
                                 const sub = subrows.itemAt(i);
                                 if (sub && sub.modelData.id === root.controller.pageId)
