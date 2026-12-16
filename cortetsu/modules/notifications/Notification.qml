@@ -84,7 +84,7 @@ CortetsuSurface {
 
     function syncInteraction(): void {
         if (root.lockedData)
-            root.lockedData.interactionActive = root.hovered || root.focusInside || root.held;
+            root.lockedData.setInteracting(root, root.hovered || root.focusInside || root.held);
     }
 
     function lockFor(next: var): void {
@@ -93,7 +93,7 @@ CortetsuSurface {
         root.lockedData = next;
         if (next) next.lock(root);
         if (previous) {
-            previous.interactionActive = false;
+            previous.setInteracting(root, false);
             previous.unlock(root);
         }
         root.syncInteraction();

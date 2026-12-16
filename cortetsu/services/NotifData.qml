@@ -11,6 +11,10 @@ QtObject {
     property bool popup: false
     property bool closed: false
     property bool interactionActive: false
+    // The cards with the pointer or the keyboard on them. One card letting go
+    // (reused for another notification, or drawn on another screen) must not
+    // resume the expiry while another still holds it.
+    property var holders: new Set()
     property var locks: new Set()
     property bool dismissalRequested: false
     property date time: new Date()
@@ -52,6 +56,11 @@ QtObject {
         else if (minutes < 60) root.timeStr = qsTr("%1 min").arg(minutes);
         else if (minutes < 1440) root.timeStr = qsTr("%1 h").arg(Math.floor(minutes / 60));
         else root.timeStr = qsTr("%1 d").arg(Math.floor(minutes / 1440));
+    }
+    function setInteracting(owner: Item, active: bool): void {
+        if (active) holders.add(owner);
+        else holders.delete(owner);
+        interactionActive = holders.size > 0;
     }
     function lock(item: Item): void { locks.add(item); }
     function unlock(item: Item): void {

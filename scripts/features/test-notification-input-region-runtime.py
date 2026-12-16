@@ -48,7 +48,7 @@ ShellRoot {
     readonly property var screenRef: Quickshell.screens[0]
     readonly property ScreenState screenState: CortetsuShellState.forScreen(screenRef)
     readonly property var fake: ({ summary: "Prueba", body: "Cuerpo", appName: "App", actions: [], closed: false,
-        popup: true, image: "", timeStr: "ahora", urgency: 1, hints: ({}), interactionActive: false, close() {}, lock(o) {}, unlock(o) {} })
+        popup: true, image: "", timeStr: "ahora", urgency: 1, hints: ({}), interactionActive: false, setInteracting(o, a) {}, close() {}, lock(o) {}, unlock(o) {} })
 
     function cutout(region) {
         for (const child of region.regions ?? [])

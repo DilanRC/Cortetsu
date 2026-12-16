@@ -97,17 +97,20 @@ Item {
                 // once it is on one of its buttons or on another card.
                 readonly property bool engaged: slotHover.hovered || rest.focusInside
                     || (head.focusInside && !head.activeFocus)
-                // While the pointer or the keyboard is here the front card
-                // stays put: a newer notification must not slide under a
-                // click aimed at this one's actions.
-                property var pinned: null
-                readonly property var front: pinned && items.includes(pinned) ? pinned : items[0] ?? null
-                function pin(): void {
-                    pinned = engaged ? front : null;
+                // Newest first. While the pointer or the keyboard is here the
+                // order stays put and newcomers go last: a newer notification
+                // must not slide under a click aimed at another one's actions.
+                property var order: []
+                readonly property var front: order[0] ?? null
+                function sync(): void {
+                    order = engaged
+                        ? order.filter(item => items.includes(item)).concat(items.filter(item => !order.includes(item)))
+                        : [...items];
                 }
 
-                onEngagedChanged: pin()
-                onItemsChanged: if (engaged && !items.includes(pinned)) pin()
+                Component.onCompleted: sync()
+                onEngagedChanged: sync()
+                onItemsChanged: sync()
                 onFrontChanged: head.expanded = CortetsuConfig.notificationOpenExpanded
 
                 width: list.width
@@ -138,7 +141,7 @@ Item {
                                 return true;
                         return false;
                     }
-                    readonly property var others: slot.open ? slot.items.filter(item => item !== slot.front) : []
+                    readonly property var others: slot.open ? slot.order.slice(1) : []
                     visible: others.length > 0
                     x: CortetsuDesign.spacingStandard
                     width: slot.width - x

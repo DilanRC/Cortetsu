@@ -47,6 +47,7 @@ ShellRoot {
         property string body: "Se guardaron 24 fotos en Imágenes/Viaje."
         property var actions: []
         property bool interactionActive: false
+        function setInteracting(owner, active) {}
         function close() {}
         function lock(item) {}
         function unlock(item) {}

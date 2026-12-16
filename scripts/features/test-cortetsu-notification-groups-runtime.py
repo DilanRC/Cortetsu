@@ -97,6 +97,12 @@ ShellRoot {
             screenState: screenState
             sidebarPanel: null
         }
+        // Another screen's popups: they hold the same NotifData.
+        Loader {
+            id: otherScreen
+            active: false
+            sourceComponent: N.Wrapper { screenState: screenState; sidebarPanel: null; popupsHere: false; width: 320 }
+        }
         Item { id: elsewhere; x: 800; y: 1300; width: 10; height: 10 }
         Loader {
             id: centre
@@ -225,6 +231,44 @@ ShellRoot {
             () => cards().length === 1,
             () => { events.mouseMove(window.contentItem, 850, 1350, -1, Qt.NoButton, Qt.NoModifier); elsewhere.forceActiveFocus(); return !slots()[0].engaged; },
 
+            // The front card of a held group is dismissed: the next one takes
+            // its place still held, and a newcomer goes under the cards shown.
+            () => { click(toggles()[0]); return true; },
+            () => cards().length === 3,
+            () => { cards()[1].forceActiveFocus(); elsewhere.forceActiveFocus(); events.mouseMove(window.contentItem, 120, 50, -1, Qt.NoButton, Qt.NoModifier); return slots()[0].engaged; },
+            () => Notifs.list.every(item => item.interactionActive),
+            () => {
+                frontBefore = slots()[0].order.slice();
+                frontBefore[0].close();
+                return true;
+            },
+            () => wrapper.slots[0].items.length === 2 && cards().length === 2,
+            () => {
+                verify(slots()[0].engaged, "the pointer is still on the group");
+                verify(cards()[0].modelData === frontBefore[1] && cards()[1].modelData === frontBefore[2], "dismissing the front card moves the others up in order");
+                verify(Notifs.list.filter(item => !item.closed).every(item => item.interactionActive), "cards that changed notification under the pointer keep holding theirs");
+                add("Slack");
+                return true;
+            },
+            () => wrapper.slots[0].items.length === 3 && cards().length === 3,
+            () => {
+                verify(cards()[0].modelData === frontBefore[1] && cards()[1].modelData === frontBefore[2], "a newcomer does not take the place of a card shown in the open group");
+                verify(cards()[2].modelData === wrapper.slots[0].items[0], "it goes last");
+                verify(Notifs.list.filter(item => !item.closed).every(item => item.interactionActive), "and is held with the rest");
+                events.mouseMove(window.contentItem, 850, 1350, -1, Qt.NoButton, Qt.NoModifier);
+                return !slots()[0].engaged;
+            },
+            () => Notifs.list.every(item => !item.interactionActive),
+            () => {
+                verify(cards()[0].modelData === wrapper.slots[0].items[0], "left alone, the group is newest first again");
+                click(toggles()[0]);
+                return true;
+            },
+            () => cards().length === 1,
+            () => { events.mouseMove(window.contentItem, 850, 1350, -1, Qt.NoButton, Qt.NoModifier); elsewhere.forceActiveFocus(); return !slots()[0].engaged; },
+            () => { otherScreen.active = true; return true; },
+            () => otherScreen.item?.slots.length === 1,
+
             // Pointer on the slot: the front card stays.
             () => {
                 frontBefore = slots()[0].front;
@@ -232,9 +276,11 @@ ShellRoot {
                 return slots()[0].engaged;
             },
             () => { add("Slack"); return true; },
-            () => wrapper.slots[0].items.length === 4,
+            () => wrapper.slots[0].items.length === 4 && otherScreen.item.slots[0].items.length === 4,
             () => {
                 verify(slots()[0].front === frontBefore, "with the pointer on it a newer notification does not take the card");
+                verify(frontBefore.interactionActive, "another screen moving on to the newer one does not let the held one expire");
+                otherScreen.active = false;
                 events.mouseMove(window.contentItem, 850, 1350, -1, Qt.NoButton, Qt.NoModifier);
                 return !slots()[0].engaged;
             },
@@ -316,7 +362,21 @@ ShellRoot {
             centre.item.query = "tres";
             return JSON.stringify(named(centre.item, "notificationsHistoryGroup").map(text => text.text)) === JSON.stringify(["Vercel"]);
         },
-        () => { verify(true, "history: search keeps the heading and counts what matches"); return true; }
+        () => {
+            verify(true, "history: search keeps the heading and counts what matches");
+            const many = [];
+            for (let i = 0; i < 110; ++i)
+                many.push({ id: `a${i}`, appName: "A", time: day(1, 12).getTime() - (i === 0 ? 0 : 3600000 + i) });
+            many.splice(1, 0, { id: "b", appName: "B", time: day(1, 12).getTime() - 60000 });
+            centre.item.query = "";
+            CortetsuNotifications.history = many;
+            return true;
+        },
+        () => centre.item.shownHistory.length === 100,
+        () => {
+            verify(centre.item.shownHistory.some(entry => entry.id === "b"), "history: the newest 100 are picked before grouping, so a busy app does not hide a newer one");
+            return true;
+        }
     ]
 
     readonly property var steps: [...popupSteps("standard"), ...popupSteps("compact"), ...centreSteps]

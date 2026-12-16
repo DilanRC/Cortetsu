@@ -58,7 +58,7 @@ Item {
     }
     readonly property var filteredHistory: root.history.filter(entry => root.matchesSearch(entry))
     // A long history shows its newest 100; search reaches the rest.
-    readonly property var shownHistory: NotificationModel.groupByDayApp(root.filteredHistory).slice(0, 100)
+    readonly property var shownHistory: NotificationModel.groupByDayApp(root.filteredHistory.slice(0, 100))
     // How many notifications each group holds, for its heading.
     function countGroups(items: var): var {
         const counts = Object.create(null);

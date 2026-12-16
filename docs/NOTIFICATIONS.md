@@ -35,9 +35,11 @@ and neither does one without an app name.
 - Expiry is per notification. A card behind the front one leaves the stack at
   its own deadline and `+N` goes down; it stays in the history.
 - While the pointer is on a slot, or the keyboard is on one of its buttons or
-  on another of its cards, a newer notification does not take the front card,
-  so a click cannot land on another notification's action. The cards of an
-  open group do not expire during that time.
+  on another of its cards, the order of the cards shown does not change and a
+  newer notification goes last, so a click cannot land on another
+  notification's action. The cards of an open group do not expire during that
+  time. Each card holds its notification separately (`NotifData.setInteracting`),
+  so a card on another screen cannot resume that expiry.
 - The input region is the stack as drawn: it grows when a group opens.
 
 **History.** The center orders its live notifications and the ones saved by

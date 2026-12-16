@@ -43,7 +43,7 @@ assert "onHoveredChanged: root.hovered = hovered" in notification
 assert "onEntered: root.hovered = true" not in notification
 assert "onExited: root.hovered = false" not in notification
 assert "function syncInteraction(): void" in notification
-assert "interactionActive = root.hovered || root.focusInside || root.held" in notification
+assert "setInteracting(root, root.hovered || root.focusInside || root.held)" in notification
 assert "property bool interactionActive: false" in notif_data
 assert "!root.interactionActive" in notif_data
 assert "Qt.alpha(CortetsuDesign.colorTertiary, 0.12)" not in notification
