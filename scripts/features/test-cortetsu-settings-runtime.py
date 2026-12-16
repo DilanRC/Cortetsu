@@ -25,7 +25,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from settings_harness import ROOT, build_tree, run, run_host
+from settings_harness import REPO, ROOT, build_tree, run, run_host
 
 subprocess.run(["node", str(ROOT / "tests/test-battery-policy.node.js")], check=True)
 
@@ -2359,6 +2359,19 @@ def passed(output: str) -> int:
             return int(line.rsplit(" ", 1)[1])
     raise AssertionError(output)
 
+
+def check_native() -> None:
+    """dist/native is built by hand: an old one fails minutes later as a step that never becomes ready."""
+    native_root = os.environ.get("CORTETSU_SETTINGS_NATIVE_ROOT")
+    command = ([str(Path(native_root) / "cortetsu-desktop-runtime"), "cortetsu-scheme"] if native_root
+               else [str(ROOT / "bin/cortetsu-scheme")])
+    probe = subprocess.run([*command, "icons", "catalog"], capture_output=True, text=True, timeout=30,
+                           env={**os.environ, "CORTETSU_REPO_ROOT": str(REPO), "CORTETSU_RESOURCE_ROOT": str(ROOT)})
+    if probe.returncode != 0:
+        sys.exit("cortetsu-scheme is missing or older than this checkout; run scripts/build-native.sh\n" + probe.stderr)
+
+
+check_native()
 
 with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     folder = Path(temporary)
