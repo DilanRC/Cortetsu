@@ -77,7 +77,7 @@ FocusScope {
         // A page may pin a bar over the top of the viewport.
         let pinned = null;
         for (let current = item; current && !pinned; current = current.parent)
-            if (current.objectName === "displayApplyState")
+            if (current.pinnedToViewport === true)
                 pinned = current;
         if (!pinned)
             above += pageLoader.item?.pinnedInset ?? 0;

@@ -72,6 +72,13 @@ Item {
         message = text;
     }
 
+    function dismiss(): void {
+        if (phase === "failed") {
+            phase = "idle";
+            message = "";
+        }
+    }
+
     // Editing after Conservar means the saved candidate would differ from
     // what was tested: it has to be previewed again.
     onCurrentCandidateJsonChanged: if (phase === "confirmed" && confirmedCandidateJson !== currentCandidateJson) phase = "idle"

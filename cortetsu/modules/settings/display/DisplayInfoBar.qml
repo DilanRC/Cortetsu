@@ -27,6 +27,7 @@ SettingRow {
     readonly property bool rejected: model.planState === "blocked" || model.planState === "error"
 
     objectName: "displayApplyState"
+    readonly property bool pinnedToViewport: true
     visible: root.shown
     z: 10
     transform: Translate { y: Math.max(0, root.scroller?.contentY ?? 0) }
@@ -101,8 +102,7 @@ SettingRow {
         label: root.model.changed ? qsTr("Revertir") : qsTr("Cerrar")
         disabled: root.transaction.working
         onClicked: {
-            if (root.failed)
-                root.transaction.phase = "idle";
+            root.transaction.dismiss();
             root.model.reset();
         }
     }
