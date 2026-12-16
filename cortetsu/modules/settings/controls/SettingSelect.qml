@@ -7,6 +7,7 @@ import Quickshell
 import "../../../components"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
+import "../Material.js" as Material
 
 // The one dropdown of Settings: the current choice and a chevron, and a list
 // that opens over the page. Enter, Space or an arrow opens it, the arrows walk
@@ -78,7 +79,7 @@ Item {
 
     CortetsuSurface {
         anchors.fill: parent
-        radiusValue: 6
+        radiusValue: Material.cardRadius
         focused: root.activeFocus
         hovered: mouse.containsMouse && !root.disabled
         pressed: mouse.pressed

@@ -26,6 +26,9 @@ ColumnLayout {
 
     // Settings rows draw their own card. Anything else a page puts in a
     // group (an arrangement, a row of buttons) gets the same card behind it.
+    // ponytail: looks three levels deep, and a wrapper that mixes a row with
+    // loose buttons gets no card for the buttons. If a page needs either,
+    // give the wrapper an explicit opt-out instead of looking deeper.
     function carriesCards(item, depth): bool {
         if (item.settingsCard === true)
             return true;
@@ -74,8 +77,7 @@ ColumnLayout {
 
         Rectangle {
             anchors.fill: parent
-            // design-lint: allow token-literal-radius: the Fluent card radius, the same in every theme
-            radius: 6
+            radius: Material.cardRadius
             visible: header.activeFocus
             color: "transparent"
             border.width: 2

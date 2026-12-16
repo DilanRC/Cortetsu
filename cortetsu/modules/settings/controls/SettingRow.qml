@@ -6,6 +6,7 @@ import "../.."
 import "../../../components"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
+import "../Material.js" as Material
 import "PreferenceDefault.js" as PreferenceDefault
 
 // The shared anatomy of a setting: one card with its icon, what it is and what
@@ -80,8 +81,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        // design-lint: allow token-literal-radius: the Fluent card radius, the same in every theme
-        radius: 6
+        radius: Material.cardRadius
         color: CortetsuDesign.colorOnSurface
         opacity: root.hovered ? 0.05 : 0
         Behavior on opacity {
@@ -92,8 +92,7 @@ Item {
     Rectangle {
         objectName: "focusRing"
         anchors.fill: parent
-        // design-lint: allow token-literal-radius: the Fluent card radius, the same in every theme
-        radius: 6
+        radius: Material.cardRadius
         visible: root.activeFocus
         color: "transparent"
         border.width: 2

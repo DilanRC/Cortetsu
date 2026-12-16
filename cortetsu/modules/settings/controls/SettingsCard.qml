@@ -6,7 +6,7 @@ import "../Material.js" as Material
 // the page and a hairline that is nearly invisible. Washi parts its sheets
 // with tone, Kurogane with a firmer line.
 CortetsuSurface {
-    radiusValue: 6
+    radiusValue: Material.cardRadius
     baseColor: Qt.alpha(CortetsuDesign.colorSurfaceGlass, Material.groupAlpha(CortetsuDesign.materialStyle))
     outlined: true
     outlineColor: Qt.alpha(CortetsuDesign.colorOutlineVariant,

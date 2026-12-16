@@ -10,3 +10,7 @@ function panelAlpha(materialStyle) {
 function groupAlpha(materialStyle) {
     return materialStyle === 1 ? 0.6 : 0.72;
 }
+
+// The Fluent card radius, the same in every theme. Hover grounds and focus
+// rings drawn over a card take it from here too.
+var cardRadius = 6

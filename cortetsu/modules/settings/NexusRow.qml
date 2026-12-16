@@ -4,6 +4,7 @@ import QtQuick
 import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "Material.js" as Material
 
 // One row of the sidebar, a category or (nested) one of its subpages: its icon and its full name. How the domain
 // stands is not printed beside the name, where it would squeeze it; it is
@@ -51,7 +52,7 @@ Item {
     CortetsuSurface {
         anchors.fill: parent
         objectName: "selectionGround"
-        radiusValue: CortetsuDesign.materialStyle === 2 ? CortetsuDesign.radiusSmall : 6
+        radiusValue: CortetsuDesign.materialStyle === 2 ? CortetsuDesign.radiusSmall : Material.cardRadius
         active: root.marked
         focused: root.ringed
         hovered: mouse.containsMouse
