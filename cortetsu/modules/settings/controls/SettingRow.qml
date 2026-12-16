@@ -111,9 +111,9 @@ Item {
 
     RowLayout {
         anchors.fill: parent
-        anchors.leftMargin: 16
-        anchors.rightMargin: 16
-        spacing: 16
+        anchors.leftMargin: CortetsuDesign.spacingComfortable
+        anchors.rightMargin: CortetsuDesign.spacingComfortable
+        spacing: CortetsuDesign.spacingComfortable
         opacity: root.dimmed ? 0.52 : 1
 
         CortetsuIcon {

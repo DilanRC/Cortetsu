@@ -127,8 +127,8 @@ SettingsGroup {
                     required property var modelData
                     width: packages.width
                     texts: [modelData.name, modelData.from || "—", modelData.to || "—", UpgradeModel.changeSummary([modelData]).replace(/^1 /, "")]
-                    topPadding: 2
-                    bottomPadding: 2
+                    topPadding: CortetsuDesign.spacingUnit / 2
+                    bottomPadding: CortetsuDesign.spacingUnit / 2
                 }
             }
         }

@@ -7,6 +7,7 @@ import "../../../theme"
 import "../.."
 import "../controls"
 import "../../ScreenPrefs.js" as ScreenPrefs
+import "../../SurfaceRegistry.js" as SurfaceRegistry
 import "../../OverviewStyle.js" as OverviewStyle
 import "../../HubAnchor.js" as HubAnchor
 
@@ -157,16 +158,24 @@ SettingsFlow {
         title: qsTr("Hub en esta pantalla")
         icon: "dock_to_bottom"
 
-        SettingSelectRow {
-            objectName: "screen-bottomHub.spacing"
-            title: qsTr("Separación entre islas")
-            detail: root.rowDetail("bottomHub.spacing")
-            options: ["compact", "standard", "airy"].map(value => ({ value, label: root.describe("bottomHub.spacing", value), name: `screen-hubSpacing-${value}` }))
-            current: root.shown("bottomHub.spacing")
-            overridden: root.own("bottomHub.spacing") !== undefined
-            resetHint: root.inheritHint("bottomHub.spacing")
-            resetAction: () => root.inherit("bottomHub.spacing")
-            onChosen: value => root.set("bottomHub.spacing", value)
+        Repeater {
+            model: [
+                { path: "hub.density", title: qsTr("Densidad propia del Hub"), values: SurfaceRegistry.variantsOf(ScreenPrefs.HUB_VARIANTS["hub.density"]) },
+                { path: "hub.shape", title: qsTr("Forma propia del Hub"), values: SurfaceRegistry.variantsOf(ScreenPrefs.HUB_VARIANTS["hub.shape"]) },
+                { path: "bottomHub.spacing", title: qsTr("Separación entre islas"), values: ScreenPrefs.HUB_SPACING }
+            ]
+            SettingSelectRow {
+                required property var modelData
+                objectName: "screen-" + modelData.path
+                title: modelData.title
+                detail: root.rowDetail(modelData.path)
+                options: modelData.values.map(value => ({ value, label: root.describe(modelData.path, value), name: `screen-${modelData.path}-${value}` }))
+                current: root.shown(modelData.path)
+                overridden: root.own(modelData.path) !== undefined
+                resetHint: root.inheritHint(modelData.path)
+                resetAction: () => root.inherit(modelData.path)
+                onChosen: value => root.set(modelData.path, value)
+            }
         }
 
         SettingSliderRow {

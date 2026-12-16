@@ -46,8 +46,26 @@ Item {
         }
     }
 
+    // The pill of the tab that has just been chosen settles into place. A tab
+    // that is built already selected does not move.
+    property real settleScale: 1
+    property bool completed: false
+    Component.onCompleted: completed = true
+    onSelectedChanged: if (completed && selected) settle.restart()
+    NumberAnimation {
+        id: settle
+        target: root
+        property: "settleScale"
+        from: 0.9
+        to: 1
+        duration: CortetsuDesign.motionFastMs
+        easing.type: Easing.BezierSpline
+        easing.bezierCurve: CortetsuDesign.easeOut
+    }
+
     CortetsuSurface {
-        scale: root.visualScale
+        objectName: "tabSurface"
+        scale: root.visualScale * root.settleScale
         anchors.fill: parent
         // A pill in every theme and state: half its height, Kurogane included.
         radiusValue: CortetsuDesign.radiusPill

@@ -214,6 +214,7 @@ Reconciliación del 2026-12-14 sobre `main` en `db8c1a3c`, solo diagnóstico. Fu
 
 | | |
 |---|---|
+| Settings Next (2026-12-16) | Implementado: (1) `test-cortetsu-settings-runtime.py` de 161 s a 49 s, con los mismos 79 escenarios en paralelo; no había cuelgue y ya estaba en el gate y en CI; (2) al pulsar, el botón se cuadra y el pulgar del interruptor se estira, y la pestaña elegida se asienta (`tst_InteractionShapes.qml`); (3) 18 literales de espaciado de `modules/settings` pasados a tokens; (4) densidad y forma del Hub por pantalla en `ScreensSection.qml`; (5) fila de widgets de la matriz corregida. Las filas «Falta», «Deuda» y «Trabajo» describen el estado anterior. |
 | Estado | **VERIFIED**. Settings 2.0 `DONE` con QA física en los tres temas. |
 | Cubierto | Temas Ink, Washi y Kurogane, con su material y su geometría. Doce rutas por pantalla. Integraciones (`IntegrationsSection.qml`, `UpdatesIntegrations.qml`). Selector de variantes común (`controls/VariantPicker.qml`). Búsqueda, restablecimiento por control y perfiles. |
 | Falta | **Material 3 Expressive:** las formas expresivas animadas en reposo de end-4 y Nebula se descartaron en 3.0 por ENERGY 1, MOTION 1 y ADR-008 (`REFERENCIAS_END4_CAELESTIA_NEBULA.md:68`). Lo que queda compatible es la expresividad en la interacción: la forma de los controles al pulsarlos, los estados y las transiciones entre páginas, nunca en reposo. **Perfil por monitor:** las variantes del registro no admiten excepción por pantalla (ver Hub Next). |

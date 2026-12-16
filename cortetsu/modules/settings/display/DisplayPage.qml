@@ -111,7 +111,7 @@ ColumnLayout {
     // foot, what only matters with more than one.
     ColumnLayout {
         Layout.fillWidth: true
-        spacing: 4
+        spacing: CortetsuDesign.spacingUnit
 
         SettingsGroup {
             objectName: "displayArrangementGroup"

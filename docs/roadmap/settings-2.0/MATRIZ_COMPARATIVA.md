@@ -31,7 +31,7 @@ queda por debajo, la fila dice cuál.
 | Capacidad | end-4 | Caelestia | Nebula | Cortetsu | Veredicto |
 | --- | --- | --- | --- | --- | --- |
 | Islas y barra (orden, segmentos, anclaje) | Barra: posición, utilidades, espacios | Barra: entradas, popouts, espacios | Presets por lado | 8 anclajes, orden e inversión, segmentos, clúster de estado, separación | Superado: más profundidad e integración; misma persistencia |
-| Widgets de escritorio | Reloj, clima | — | Widgets con rejilla | 5 tipos, editor por monitor, ocultar sin perder posición | Superado en profundidad; Nebula ajusta a rejilla y Cortetsu no |
+| Widgets de escritorio | Reloj, clima | — | Widgets con rejilla | 17 tipos, editor por monitor con ajuste a bordes y a rejilla, deshacer y rehacer, ocultar sin perder posición | Superado en profundidad |
 | Configuración por monitor | Lista de pantallas de barra y avisos | `forScreen` sobre casi toda la config, sin UI, por nombre de conector | Disposición de monitores | **Nuevo**: capa con herencia y UI, clave por modelo y serie, desconectadas recordadas, en perfiles; 6 ajustes por pantalla más Hub, widgets y espacios | Parcial: mejor uso, persistencia y recuperación que Caelestia; menos alcance (6 rutas frente a casi todo) |
 | Material del shell | Transparencia global | Escala de transparencia | Opacidad de barra | Por tema: opacidad, grano, contorno, radios, alturas | Superado |
 | Ventanas de Hyprland | — | Borde y redondeo del shell, no de ventanas | `hl.config` en vivo, se pierde al recargar | Página Ventanas con límites compartidos JS/Lua, persistente en recargas y rollback (ADR-009) | Superado frente a Nebula en persistencia e integración; end-4 y Caelestia no lo tienen |

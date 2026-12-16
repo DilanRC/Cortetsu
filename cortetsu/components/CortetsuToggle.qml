@@ -61,10 +61,26 @@ Item {
 
     Rectangle {
         id: thumb
+        objectName: "toggleThumb"
+        // The knob stretches under the finger, towards where it will go.
         width: 18
         height: width
         radius: width / 2
-        x: root.checked ? parent.width - width - 4 : 4
+        property real stretch: mouse.pressed ? 22 / 18 : 1
+        transform: Scale {
+            // Follows the knob's travel, so the flip on release does not jump.
+            origin.x: thumb.width * (thumb.x - thumb.inset) / (root.width - thumb.width - 2 * thumb.inset)
+            xScale: thumb.stretch
+        }
+        Behavior on stretch {
+            NumberAnimation {
+                duration: CortetsuDesign.motionFastMs
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: CortetsuDesign.easeOut
+            }
+        }
+        readonly property real inset: 4
+        x: root.checked ? parent.width - width - inset : inset
         anchors.verticalCenter: parent.verticalCenter
         // The knob sits on the primary track when on: it takes the colour
         // made for that fill, which is not the light washi in every theme.
