@@ -48,7 +48,7 @@ SettingsFlow {
             onMoved: next => root.set("maxColumns", Math.round(next))
         }
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "overview-cardSize"
             title: qsTr("Tamaño de las tarjetas")
             detail: root.scopedDetail("cardSize", qsTr("El ancho máximo de cada ventana; con muchas ventanas manda el espacio"))
@@ -79,7 +79,7 @@ SettingsFlow {
         title: qsTr("Qué muestra")
         icon: "filter_list"
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "overview-scope"
             title: qsTr("Ventanas")
             detail: root.scopedDetail("scope", qsTr("En cada pantalla, el Overview lista estas ventanas"))
@@ -93,7 +93,7 @@ SettingsFlow {
             onChosen: value => root.set("scope", value)
         }
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "overview-sort"
             title: qsTr("Orden")
             options: [
@@ -111,7 +111,7 @@ SettingsFlow {
         title: qsTr("Vistas previas y movimiento")
         icon: "preview"
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "overview-previews"
             title: qsTr("Vista previa de cada ventana")
             detail: root.scopedDetail("previews", root.value("previews") === "live"

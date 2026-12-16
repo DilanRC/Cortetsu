@@ -206,7 +206,7 @@ SettingsFlow {
             onToggled: value => CortetsuEqualizer.setEnabled(value)
         }
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "equalizerPreset"
             visible: CortetsuEqualizer.available
             title: qsTr("Curva")

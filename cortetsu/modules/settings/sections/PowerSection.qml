@@ -69,8 +69,9 @@ SettingsFlow {
         title: qsTr("Perfil de energía")
         icon: "bolt"
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "powerProfile"
+            title: qsTr("Modo de energía")
             options: [
                 { value: PowerProfile.PowerSaver, label: qsTr("Ahorro"), icon: "energy_savings_leaf", name: "profile-saver" },
                 { value: PowerProfile.Balanced, label: qsTr("Equilibrado"), icon: "balance", name: "profile-balanced" }

@@ -87,8 +87,9 @@ SettingsFlow {
         icon: "monitor"
         detail: qsTr("Se reconoce por modelo y número de serie: al reconectarla, en cualquier puerto, recupera sus excepciones")
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "screenPicker"
+            title: qsTr("Pantalla que se configura")
             options: root.connected.map((screen, i) => ({
                 value: root.connectedKeys[i],
                 label: screen.model ? `${screen.name} · ${screen.model}` : (screen.name || qsTr("Pantalla %1").arg(i + 1)),
@@ -133,7 +134,7 @@ SettingsFlow {
                 { path: "overview.scope", title: qsTr("Ventanas que lista"), values: OverviewStyle.CHOICES.scope },
                 { path: "overview.previews", title: qsTr("Vista previa"), values: OverviewStyle.CHOICES.previews }
             ]
-            SettingChoiceChips {
+            SettingSelectRow {
                 required property var modelData
                 objectName: "screen-" + modelData.path
                 title: modelData.title
@@ -153,7 +154,7 @@ SettingsFlow {
         title: qsTr("Hub en esta pantalla")
         icon: "dock_to_bottom"
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "screen-bottomHub.spacing"
             title: qsTr("Separación entre islas")
             detail: root.rowDetail("bottomHub.spacing")
@@ -194,7 +195,7 @@ SettingsFlow {
                 { path: "notifications.popups", title: qsTr("Avisos emergentes"), values: [true, false] },
                 { path: "transparencyEnabled", title: qsTr("Superficies"), values: [false, true] }
             ]
-            SettingChoiceChips {
+            SettingSelectRow {
                 required property var modelData
                 objectName: "screen-" + modelData.path
                 title: modelData.title

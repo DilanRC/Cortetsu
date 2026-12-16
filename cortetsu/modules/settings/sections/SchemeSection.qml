@@ -98,7 +98,9 @@ ColumnLayout {
                 ? qsTr("En %1 la variante tiñe los acentos; el fondo es el del tema").arg(CortetsuConfig.themeId === "washi" ? "Washi" : "Kurogane")
                 : qsTr("Cómo el color del fondo genera los tonos Material")
 
-            SettingChoiceChips {
+            SettingSelectRow {
+                objectName: "paletteVariantSelect"
+                title: qsTr("Variante")
                 options: M3Variants.list.map(item => ({ value: item.variant, label: item.name, name: `variant-${item.variant}` }))
                 current: M3Variants.list.find(item => Schemes.variantIsCurrent(item.variant))?.variant
                 pending: Schemes.pendingVariant

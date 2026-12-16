@@ -33,22 +33,13 @@ ColumnLayout {
         title: qsTr("Fondo actual")
         icon: "wallpaper"
 
-        Flow {
-            Layout.fillWidth: true
-            Layout.leftMargin: CortetsuDesign.spacingStandard
-            Layout.rightMargin: CortetsuDesign.spacingStandard
-            spacing: CortetsuDesign.spacingCompact
-            Repeater {
-                model: Quickshell.screens
-                delegate: CortetsuButton {
-                    required property var modelData
-                    compact: true
-                    icon: "monitor"
-                    label: modelData.name
-                    active: root.monitor === modelData.name
-                    onClicked: root.requestedMonitor = modelData.name
-                }
-            }
+        SettingSelectRow {
+            objectName: "wallpaperMonitor"
+            leadingIcon: "monitor"
+            title: qsTr("Pantalla")
+            options: Quickshell.screens.map(screen => ({ value: screen.name, label: screen.name }))
+            current: root.monitor
+            onChosen: value => root.requestedMonitor = value
         }
 
         // The picture itself, at the screen's proportions, beside what it is

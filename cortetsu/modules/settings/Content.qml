@@ -36,7 +36,7 @@ FocusScope {
     property var positions: ({})
     property bool returning: false
     // The page column, shared by the header so both line up.
-    readonly property real columnWidth: Math.min(scroller.width - root.gutter * 2, page?.maxWidth ?? 780)
+    readonly property real columnWidth: Math.min(scroller.width - root.gutter * 2, page?.maxWidth ?? 960)
     readonly property real gutter: CortetsuDesign.spacingSpacious
 
     function close(): void {
@@ -148,8 +148,7 @@ FocusScope {
         highlight.show(target);
     }
 
-    // ponytail: a fixed wait for the group's layout and SettingsFlow's
-    // relayout; revisit if unfolding a group is ever animated.
+    // ponytail: a fixed wait for the group's layout; revisit if unfolding a group is ever animated.
     Timer {
         id: settle
         property Item target: null

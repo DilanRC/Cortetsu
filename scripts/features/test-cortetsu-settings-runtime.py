@@ -692,8 +692,8 @@ ShellRoot {
         [() => !!content && ["wifi", "bluetooth", "automation", "capture", "weather"].includes(content.pageId) && !!page("wifiPower"), () => {
             window.requestActivate();
             memo.wifi = page("wifiPower");
-            verify(memo.wifi.width >= 500 && Math.abs(memo.wifi.width - content.page.width) <= 1,
-                "the Wi-Fi workbench fills the Settings viewport before its first group is drawn");
+            verify(memo.wifi.width >= 500 && Math.abs(memo.wifi.width - content.page.columnWidth) <= 1,
+                `the Wi-Fi workbench fills the Settings viewport before its first group is drawn (${memo.wifi.width} in ${content.page.width}, ${content.page.columnWidth})`);
             verify(find(memo.wifi, "switch").checked && get("nexus-network").value.includes("Casa"), "the page and navigation show the live connection");
             memo.wifi.forceActiveFocus();
             key(Qt.Key_Space);
@@ -736,14 +736,13 @@ ShellRoot {
             verify(page("networkHero").visible && find(page("networkHero"), "networkHeroName").text === "Casa", "the hero names the network in use");
             verify(page("connectionState").visible && !page("connectionJoin").visible && value("networkAddress") === "192.168.0.2",
                 "a connected network shows its link, not a way in");
-            // Measured on the CI fixture (1080p, Arch snapshot 2026/11/22): the radio
-            // group (62) plus the detail column (680) and the gap make 774 px.
-            // The bound leaves room for one more row and still catches a page
-            // stretched to fill the window.
+            // One column of 64 px cards: the radio card, the hero, the list and
+            // the detail groups one under the other measure 1222 px. The bound
+            // leaves room for one more card and still catches a stretched page.
             const blocks = (item, depth) => Array.from(item.children).filter(child => child.visible && child.height > 0)
                 .map(child => `${child.objectName || child.toString().split("(")[0]}=${Math.round(child.height)}`
                     + (depth > 0 ? `[${blocks(child, depth - 1)}]` : ""));
-            verify(content.page.implicitHeight < 800, `the page is as tall as its content (${content.page.implicitHeight}: ${blocks(content.page, 4).join(", ")})`);
+            verify(content.page.implicitHeight < 1300, `the page is as tall as its content (${content.page.implicitHeight}: ${blocks(content.page, 4).join(", ")})`);
             memo.forget = page("forgetNetwork");
             find(memo.forget, "action").forceActiveFocus();
             key(Qt.Key_Return);
@@ -797,7 +796,7 @@ ShellRoot {
             verify(page("bluetoothPrimary").label === "Desconectar" && !page("bluetoothPairingNotice").visible, "a connected device offers to disconnect");
             render("bluetooth-connected");
         }],
-        [null, () => { page("bluetoothFilter-new").clicked(); }],
+        [null, () => { page("bluetoothFilter").chosen("new"); }],
         [() => page("bluetoothDeviceList").count === 1, () => {
             verify(page("bluetoothDeviceName").text === "Mando inalámbrico" && page("bluetoothPrimary").label === "Emparejar", "the new filter shows devices that can be paired");
             verify(page("bluetoothPairingNotice").visible && !page("bluetoothForget").visible && !page("bluetoothBlock").visible
@@ -816,7 +815,7 @@ ShellRoot {
             page("bluetoothPrimary").clicked();
             page("bluetoothCancelPair").clicked();
             verify(!bluetooth.busy && bluetooth.operation.state === "cancelled", "cancelling stops the pairing");
-            page("bluetoothFilter-paired").clicked();
+            page("bluetoothFilter").chosen("paired");
         }],
         [() => page("bluetoothDeviceList").count === 2, () => {
             root.memo.btSelect = page("bluetoothDeviceList");
@@ -1629,7 +1628,7 @@ ShellRoot {
             compare(CortetsuConfig.forScreen({ name: "HDMI-A-1", model: "Other", serialNumber: "1" }, "bottomHub.spacing"), "standard");
             page("screensSection").connected = [];
             verify(page("screen-DELL U2720Q 7XQ") === null, "picker chips are named by connector");
-            verify(!!find(page("screenPicker"), "screen-absent-DELL U2720Q 7XQ"), "an unplugged screen is still listed with its exceptions");
+            verify(page("screenPicker").options.some(option => option.name === "screen-absent-DELL U2720Q 7XQ"), "an unplugged screen is still listed with its exceptions");
             select("icons");
         }],
         [() => IconThemes.loaded && IconThemes.themes.length > 0 && !!page("iconTheme-" + IconThemes.themes[0].id), () => {
@@ -1715,7 +1714,7 @@ ShellRoot {
             verify(page("themeToken-radiusSurface").disabled, "preview geometry cannot change the saved theme");
             page("themePreviewCancel").request();
             compare(CortetsuDesign.radiusSurface, 28);
-            page("paletteLightMode").request();
+            choose("paletteMode", "paletteLightMode");
         }],
         [() => CortetsuColours.currentLight && !CortetsuThemes.busy, () => {
             verify(CortetsuConfig.themeId === "ink", "light mode preserves theme identity");
@@ -1892,20 +1891,26 @@ ShellRoot {
         [() => CortetsuConfig.loaded && Schemes.catalogCount > 0, () => {
             select("colors"); screenDouble.settings = true;
         }],
-        [() => !!content && !!page("variant-expressive"), () => {
-            const row = page("variant-expressive");
+        [() => !!content && !!page("paletteVariantSelect"), () => {
             memo.palettePrimary = CortetsuColours.currentColours.primary;
-            verify(!row.selected, "the current variant is not marked active");
+            verify(page("paletteVariantSelect").current !== "expressive", "the current variant is not marked active");
             Schemes.applyVariant("not-a-material-variant");
             verify(Schemes.variantStatus === "idle" && Schemes.pendingVariant === "",
                 "an unknown variant is rejected before launching the native owner");
-            row.forceActiveFocus(); key(Qt.Key_Return);
+            memo.select = find(page("paletteVariantSelect"), "select");
+            memo.select.forceActiveFocus(Qt.TabFocusReason); key(Qt.Key_Return);
+        }],
+        [() => memo.select.opened && waitedMs >= 150, () => {
+            const target = memo.select.options.findIndex(option => option.value === "expressive");
+            for (let i = 0; i < memo.select.options.length && memo.select.highlightedIndex !== target; ++i)
+                key(memo.select.highlightedIndex < target ? Qt.Key_Down : Qt.Key_Up);
+            key(Qt.Key_Return);
             verify(["applying", "applied"].includes(Schemes.variantStatus) && Schemes.pendingVariant === "expressive",
                 "the Settings action starts a native variant change");
         }],
         [() => Schemes.variantStatus === "applied" && CortetsuColours.variant === "expressive", () => {
             verify(Schemes.variantIsCurrent("expressive"), "the live palette state confirms the selected variant");
-            verify(page("variant-expressive").selected, "the selected variant is reflected by Settings");
+            verify(page("paletteVariantSelect").current === "expressive", "the selected variant is reflected by Settings");
             verify(Schemes.variantError === "", "a successful native update clears prior errors");
             verify(CortetsuColours.currentColours.primary !== memo.palettePrimary,
                 "the selected variant regenerates palette tokens instead of changing metadata only");
@@ -1916,8 +1921,8 @@ ShellRoot {
         [() => CortetsuConfig.loaded && CortetsuColours.variant === "expressive", () => {
             select("colors"); screenDouble.settings = true;
         }],
-        [() => !!content && !!page("variant-expressive"), () => {
-            verify(page("variant-expressive").selected,
+        [() => !!content && !!page("paletteVariantSelect"), () => {
+            verify(page("paletteVariantSelect").current === "expressive",
                 "a fresh Settings process restores the persisted variant selection");
         }]
     ]
@@ -1926,8 +1931,8 @@ ShellRoot {
         [() => CortetsuConfig.loaded && Schemes.catalogCount > 0, () => {
             select("colors"); screenDouble.settings = true;
         }],
-        [() => !!content && !!page("variant-expressive"), () => {
-            verify(!Schemes.variantAvailable && page("variant-expressive").disabled,
+        [() => !!content && !!page("paletteVariantSelect"), () => {
+            verify(!Schemes.variantAvailable && page("paletteVariantSelect").disabled,
                 "variant actions stay disabled until a colour palette exists");
             const variantStatus = Schemes.variantStatus;
             M3Variants.list[0].onClicked(null);
@@ -2093,7 +2098,8 @@ ShellRoot {
 
     // Sistema → Pantalla: arrangement, per-GPU saturation and the safe apply
     // flow against display tool doubles with a real preview deadline.
-    function chip(group, name) { return find(page(group), name); }
+    function offers(group, name) { return page(group).options.some(option => option.name === name); }
+    function choose(group, name) { const row = page(group); row.chosen(row.options.find(option => option.name === name).value); }
     readonly property var display: [
         [() => CortetsuConfig.loaded, () => { select("display"); screenDouble.settings = true; }],
         [() => !!page("displaySelect") && page("displaySelect").visible && waitedMs >= 300, () => {
@@ -2108,20 +2114,20 @@ ShellRoot {
             verify(page("displayPreview").disabled, "nothing to preview before a change");
             render("display-amd");
         }],
-        [null, () => { chip("displaySelect", "displaySelect-HDMI-A-1").clicked(); }],
+        [null, () => { choose("displaySelect", "displaySelect-HDMI-A-1"); }],
         [() => page("displayVibrance")?.visible && waitedMs >= 300, () => {
             verify(page("displaySaturation").valueText === "24", "each output keeps its own saturation");
             verify(page("displayVibrance").valueText === "256 guardado · sin confirmar en este arranque",
                 `a saved vibrance is not shown as confirmed (${page("displayVibrance").valueText})`);
             verify(page("displayVrr").visible, "VRR is offered where the output reports it");
-            verify(!!chip("displayResolution", "resolution-1600x900") && !chip("displayResolution", "resolution-1680x1050"),
+            verify(offers("displayResolution", "resolution-1600x900") && !offers("displayResolution", "resolution-1680x1050"),
                 "resolutions are the selected output's own modes");
             render("display-nvidia");
-            chip("displayResolution", "resolution-1600x900").clicked();
+            choose("displayResolution", "resolution-1600x900");
         }],
         [() => !page("displayPreview").disabled, () => {
             verify(page("displayApplyState").title === "Hay cambios sin aplicar", `a change is pending (${page("displayApplyState").title})`);
-            verify(!!chip("displayRefresh", "refresh-60") && !chip("displayRefresh", "refresh-75"), "rates follow the chosen resolution");
+            verify(offers("displayRefresh", "refresh-60") && !offers("displayRefresh", "refresh-75"), "rates follow the chosen resolution");
             const left = page("displayCanvas-HDMI-A-1"), right = page("displayCanvas-eDP-1");
             verify(Math.abs(left.x + left.width + 3 - right.x) <= 2, `a smaller output keeps its neighbour touching (${left.x + left.width} → ${right.x})`);
             page("displayPreview").clicked();
@@ -2138,7 +2144,7 @@ ShellRoot {
         }],
         [() => page("displayApplyState").detail.startsWith("Guardado"), () => {
             render("display-saved");
-            chip("displayScale", "scale-1.25").clicked();
+            choose("displayScale", "scale-1.25");
         }],
         [() => !page("displayPreview").disabled && !page("displaySave").visible, () => {
             page("displayPreview").clicked();
@@ -2152,6 +2158,90 @@ ShellRoot {
         }],
         [() => page("displayCanvas-HDMI-A-1").y > page("displayCanvas-eDP-1").y + 1, () => {
             verify(page("displayApplyState").title === "Hay cambios sin aplicar", "Shift+arrows move the selected output from the keyboard");
+        }]
+    ]
+
+    // The shared dropdown, driven only by keys, and the NavigationView marks.
+    function indicator(name) { return find(get(name), "selectionIndicator"); }
+    readonly property var fluent: [
+        [() => CortetsuConfig.loaded, () => { select("display"); screenDouble.settings = true; }],
+        [() => !!page("displayScale") && page("displayScale").visible && waitedMs >= 300, () => {
+            window.requestActivate();
+            const row = page("displayScale");
+            content.scrollTo(row, 160);
+            verify(row.height >= 64 && content.page.columnWidth <= 960, "a setting is a 64 px card in a column of 960 px at most");
+            memo.select = find(row, "select");
+            verify(memo.select.displayText === "100 %" && !memo.select.opened, `the closed dropdown shows the current value (${memo.select.displayText})`);
+            memo.select.forceActiveFocus(Qt.TabFocusReason);
+            verify(memo.select.activeFocus, "the dropdown is a focus stop");
+            key(Qt.Key_Return);
+        }],
+        [() => memo.select.opened && waitedMs >= 150, () => {
+            verify(memo.select.highlightedIndex === 0, "Enter opens the list on the current value");
+            render("fluent-select-open");
+        }],
+        [() => waitedMs >= 100, () => {
+            key(Qt.Key_Down);
+            verify(memo.select.highlightedIndex === 1 && page("displayScale").current === 1, "an arrow moves the highlight and changes nothing yet");
+            key(Qt.Key_Return);
+        }],
+        [() => !memo.select.opened && waitedMs >= 150, () => {
+            verify(page("displayScale").current === 1.25 && memo.select.displayText === "125 %", `Enter takes the highlighted value (${page("displayScale").current})`);
+            verify(memo.select.activeFocus, "and the focus is back on the dropdown");
+            key(Qt.Key_Space);
+        }],
+        [() => memo.select.opened && waitedMs >= 150, () => {
+            verify(memo.select.highlightedIndex === 1, "Space opens it too, on the new value");
+            key(Qt.Key_Down);
+            key(Qt.Key_Escape);
+        }],
+        [() => !memo.select.opened && waitedMs >= 250, () => {
+            verify(page("displayScale").current === 1.25, "Escape leaves the value as it was");
+            verify(screenDouble.settings && !!content, "and closes the list, not Settings");
+            verify(memo.select.activeFocus, "with the focus still on the dropdown");
+            key(Qt.Key_Space);
+        }],
+        [() => memo.select.opened && waitedMs >= 150, () => {
+            key(Qt.Key_Up);
+            key(Qt.Key_Space);
+        }],
+        [() => !memo.select.opened && waitedMs >= 150, () => {
+            verify(page("displayScale").current === 1, "Space takes the highlighted value as well");
+            memo.chosen = 0;
+            memo.select.chosen.connect(() => memo.chosen++);
+            memo.select.current = 1.6;
+            key(Qt.Key_Return);
+        }],
+        [() => memo.select.opened && waitedMs >= 150, () => {
+            verify(memo.select.highlightedIndex === -1, "a value that is none of the options highlights nothing");
+            key(Qt.Key_Return);
+        }],
+        [() => !memo.select.opened && waitedMs >= 150, () => {
+            verify(memo.chosen === 0, "so opening and pressing Enter changes nothing");
+            memo.select.disabled = true;
+            memo.select.open();
+            verify(!memo.select.opened, "a disabled dropdown does not open");
+        }],
+        [null, () => {
+            const mark = indicator("nexus-page-display");
+            verify(mark.visible && mark.width === 3 && mark.height === 16 && mark.x === 0, "the open subpage carries the 3 x 16 indicator on its left edge");
+            verify(!indicator("nexus-system").visible && get("nexus-system").holdsSelection, "its category is marked as the one that holds it, without a second indicator");
+            select("sound");
+        }],
+        [() => SettingsController.pageId === "sound" && waitedMs >= 300, () => {
+            verify(indicator("nexus-page-sound").visible && !indicator("nexus-page-display").visible, "the indicator moves with the subpage");
+            get("nexus-page-sound").forceActiveFocus(Qt.TabFocusReason);
+            key(Qt.Key_Left);
+        }],
+        [() => !get("nexus-page-sound").visible, () => {
+            verify(SettingsController.pageId === "sound", "folding the open category keeps the page");
+            verify(indicator("nexus-system").visible && !get("nexus-system").expanded, "a folded category takes the indicator of its hidden subpage");
+            verify(focusName() === "nexus-system", `Left on a subpage folds it from the keyboard (${focusName()})`);
+            key(Qt.Key_Return);
+        }],
+        [() => get("nexus-page-sound").visible && waitedMs >= 300, () => {
+            verify(indicator("nexus-page-sound").visible && !indicator("nexus-system").visible, "unfolding gives it back to the subpage");
+            render("fluent-sidebar");
         }]
     ]
 
@@ -2737,6 +2827,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
             "colours": json.loads(subprocess.check_output([str(ROOT / "bin/cortetsu-scheme"), "list"], text=True))["aura"]["default"]}
     display = passed(run(folder, "shell.qml", "display")[0])
     assert display == 18, display
+    fluent = passed(run(folder, "shell.qml", "fluent")[0])
+    assert fluent == 22, fluent
     pages = passed(run(folder, "shell.qml", "pages")[0])
     passed(run(folder, "shell.qml", "pages", label="pages-narrow",
                env={"SETTINGS_WIDTH": "880", "SETTINGS_HEIGHT": "620", "SETTINGS_RENDER_SUFFIX": "-880"})[0])

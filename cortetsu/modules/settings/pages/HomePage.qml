@@ -26,7 +26,6 @@ SettingsPage {
         { page: "power", icon: "battery_horiz_075", title: qsTr("Energía"), value: context.summary.power, alert: context.alert.power }
     ]
 
-    kind: "wide"
 
     // The desktop as it is: wallpaper, theme and palette, with the way to
     // change each one. The page's one protagonist block.

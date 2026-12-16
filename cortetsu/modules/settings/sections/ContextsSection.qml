@@ -76,7 +76,7 @@ ColumnLayout {
             onActivated: CortetsuContexts.deactivate()
         }
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "contextChoice"
             Layout.fillWidth: true
             title: qsTr("Contextos")
@@ -135,7 +135,7 @@ ColumnLayout {
 
         Repeater {
             model: root.wallpaperMonitors
-            delegate: SettingChoiceChips {
+            delegate: SettingSelectRow {
                 id: wallpaperRow
                 required property string modelData
                 Layout.fillWidth: true
@@ -195,7 +195,7 @@ ColumnLayout {
                 spacing: 0
                 visible: root.editable || setting !== undefined
 
-                SettingChoiceChips {
+                SettingSelectRow {
                     Layout.fillWidth: true
                     visible: root.editable
                     title: CortetsuContexts.describe(settingRow.modelData)

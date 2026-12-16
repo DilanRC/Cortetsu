@@ -91,9 +91,10 @@ ColumnLayout {
             model: model
         }
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "displaySelect"
             visible: model.candidateOutputs.length > 1
+            leadingIcon: "monitor"
             title: qsTr("Pantalla que se edita")
             options: model.candidateOutputs.map((output, index) => ({
                 value: index,
@@ -104,9 +105,10 @@ ColumnLayout {
             onChosen: value => model.selectedIndex = value
         }
 
-        SettingChoiceChips {
+        SettingSelectRow {
             objectName: "displayPreset"
             visible: model.candidateOutputs.length > 1
+            leadingIcon: "splitscreen_left"
             title: qsTr("Distribución rápida")
             options: [
                 { value: "extend", label: qsTr("Extender"), icon: "splitscreen_left" },
@@ -137,6 +139,7 @@ ColumnLayout {
             SettingToggleRow {
                 objectName: "displayEnabled"
                 visible: model.candidateOutputs.length > 1
+                leadingIcon: "power_settings_new"
                 title: qsTr("Usar esta pantalla")
                 detail: !(root.selected?.enabled ?? true) ? qsTr("Apagada: no muestra escritorio")
                     : model.enabledCount <= 1 ? qsTr("Es la única activa: no se puede apagar")
@@ -146,8 +149,9 @@ ColumnLayout {
                 onToggled: value => model.setEnabled(value)
             }
 
-            SettingChoiceChips {
+            SettingSelectRow {
                 objectName: "displayResolution"
+                leadingIcon: "aspect_ratio"
                 title: qsTr("Resolución")
                 options: Arrange.resolutions(root.modes).map(size => ({
                     value: size, label: size.replace("x", " × "), name: "resolution-" + size
@@ -157,8 +161,9 @@ ColumnLayout {
                 onChosen: value => model.setResolution(value)
             }
 
-            SettingChoiceChips {
+            SettingSelectRow {
                 objectName: "displayRefresh"
+                leadingIcon: "speed"
                 title: qsTr("Frecuencia de actualización")
                 options: Arrange.rates(root.modes, `${root.mode.width}x${root.mode.height}`).map(rate => ({
                     value: rate, label: qsTr("%1 Hz").arg(Math.round(rate * 100) / 100), name: "refresh-" + rate
@@ -168,8 +173,9 @@ ColumnLayout {
                 onChosen: value => model.setRefresh(value)
             }
 
-            SettingChoiceChips {
+            SettingSelectRow {
                 objectName: "displayScale"
+                leadingIcon: "zoom_in"
                 title: qsTr("Escala")
                 options: [1, 1.25, 1.5, 1.75, 2].map(scale => ({ value: scale, label: `${scale * 100} %`, name: "scale-" + scale }))
                 current: Number(root.selected?.scale ?? 1)
@@ -177,8 +183,9 @@ ColumnLayout {
                 onChosen: value => model.update("scale", value)
             }
 
-            SettingChoiceChips {
+            SettingSelectRow {
                 objectName: "displayRotation"
+                leadingIcon: "screen_rotation"
                 title: qsTr("Orientación")
                 options: [
                     { value: 0, label: qsTr("Horizontal") },
@@ -195,17 +202,12 @@ ColumnLayout {
             SettingToggleRow {
                 objectName: "displayVrr"
                 visible: root.live?.vrr_capable === true
+                leadingIcon: "sync"
                 title: qsTr("Frecuencia variable (VRR)")
                 detail: qsTr("Ajusta la frecuencia a los fotogramas en pantalla completa")
                 checked: Number(root.selected?.vrr ?? (root.live?.vrr ? 1 : 0)) > 0
                 onToggled: value => model.update("vrr", value ? 1 : 0)
             }
-        }
-
-        DisplayColour {
-            context: root.context
-            selected: root.selected
-            live: root.live
         }
 
         aside: [
@@ -286,6 +288,12 @@ ColumnLayout {
                         onClicked: model.reset()
                     }
                 }
+            },
+
+            DisplayColour {
+                context: root.context
+                selected: root.selected
+                live: root.live
             },
 
             SettingsGroup {
