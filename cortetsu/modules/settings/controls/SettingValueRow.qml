@@ -12,6 +12,7 @@ SettingRow {
 
     property string value: ""
     property bool attention: false
+    propertyStyle: grouped
 
     CortetsuText {
         objectName: "value"
@@ -19,6 +20,8 @@ SettingRow {
         text: root.value
         textSize: CortetsuTypography.bodyPx
         font.weight: Font.DemiBold
+        font.family: root.propertyStyle ? "monospace" : CortetsuDesign.fontUi
+        font.features: root.propertyStyle ? ({ "tnum": 1 }) : ({})
         color: root.attention ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface
         elide: Text.ElideMiddle
         horizontalAlignment: Text.AlignRight

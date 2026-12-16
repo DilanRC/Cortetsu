@@ -88,14 +88,18 @@ FocusScope {
 
     // The item a search result named: the first visible one whose title is
     // the setting. Rows, groups and choices all expose `title`.
-    function findTitled(item, title) {
-        if (!item || item.visible === false)
+    function findTitled(item, title, folded = false) {
+        if (!item)
+            return null;
+        // Everything under a folded group reports itself invisible.
+        folded = folded || item.foldedBody === true;
+        if (item.visible === false && !folded)
             return null;
         if (item !== pageLoader.item && item.title === title)
             return item;
         const children = item.children ?? [];
         for (let i = 0; i < children.length; ++i) {
-            const found = root.findTitled(children[i], title);
+            const found = root.findTitled(children[i], title, folded);
             if (found)
                 return found;
         }

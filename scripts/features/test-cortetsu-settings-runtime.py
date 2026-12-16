@@ -30,6 +30,7 @@ from settings_harness import REPO, ROOT, build_tree, run, run_host
 subprocess.run(["node", str(ROOT / "tests/test-battery-policy.node.js")], check=True)
 
 SHELL = r"""import QtQuick
+import QtQuick.Layouts
 import QtQuick.Window
 import QtTest
 import Quickshell
@@ -38,6 +39,7 @@ import "modules"
 import "modules/background"
 import "modules/hardware"
 import "modules/settings"
+import "modules/settings/controls" as Controls
 import "modules/osd" as Osd
 import "modules/CortetsuNotificationModel.js" as NotificationModel
 import "modules/settings/Material.js" as SettingsMaterial
@@ -243,6 +245,66 @@ ShellRoot {
     function key(code, modifiers) { events.keyClick(code, modifiers ?? Qt.NoModifier, -1); }
     function select(id) { SettingsController.select(id); }
     function mode(file, value) { modeFile.path = `${fixtures}/${file}`; modeFile.setText(value); }
+
+    Loader {
+        id: primitivesProbe
+        parent: frame
+        active: root.scenario === "primitives"
+        sourceComponent: ColumnLayout {
+            width: 720
+            Controls.SettingsGroup {
+                objectName: "pCards"; title: "Tarjetas"; icon: "bolt"
+                Controls.SettingToggleRow { objectName: "pCardRow"; title: "Sin icono propio" }
+                Controls.SettingToggleRow { objectName: "pCardIcon"; title: "Con icono propio"; leadingIcon: "wifi" }
+            }
+            Controls.SettingsGroup {
+                objectName: "pBoxed"; title: "Lista"; icon: "bedtime"; layoutMode: "boxed"
+                Controls.SettingToggleRow { objectName: "pBoxedRow"; title: "Uno" }
+                Controls.SettingValueRow { objectName: "pFact"; title: "IPv4"; value: "192.168.1.20" }
+                Controls.SettingToggleRow { objectName: "pHidden"; title: "Oculta"; visible: false }
+                Controls.SettingToggleRow { title: "Tres" }
+            }
+            Controls.SettingsGroup {
+                objectName: "pExpander"; title: "Desenfoque"; icon: "blur_on"; layoutMode: "expander"
+                headerControls: Item { objectName: "pMaster"; implicitWidth: 46; implicitHeight: 26 }
+                Controls.SettingToggleRow { objectName: "pSub"; title: "Intensidad"; leadingIcon: "speed" }
+            }
+            Controls.SettingSelectRow {
+                objectName: "pThree"; title: "Tres cortas"
+                options: [{ value: 0, label: "Ahorro" }, { value: 1, label: "Equilibrado" }, { value: 2, label: "Rendimiento" }]
+                current: 1
+            }
+            Controls.SettingSelectRow {
+                objectName: "pFour"; title: "Cuatro"
+                options: [{ value: 0, label: "a" }, { value: 1, label: "b" }, { value: 2, label: "c" }, { value: 3, label: "d" }]
+                current: 0
+            }
+            Controls.SettingSelectRow {
+                objectName: "pLong"; title: "Nombres largos"
+                options: [{ value: 0, label: "Externa a la izquierda" }, { value: 1, label: "Externa a la derecha" }]
+                current: 0
+            }
+            Controls.SettingSelectRow {
+                objectName: "pDynamic"; title: "Monitor"; presentation: "dropdown"
+                options: [{ value: 0, label: "eDP-1" }, { value: 1, label: "DP-2" }]
+                current: 0
+            }
+            Controls.SettingsColumns {
+                objectName: "pColumns"; split: true
+                Layout.fillWidth: false
+                Layout.preferredWidth: 1008
+                Rectangle { implicitWidth: 100; implicitHeight: 40 }
+                aside: Rectangle { implicitWidth: 100; implicitHeight: 40 }
+            }
+            Controls.SettingsColumns {
+                objectName: "pSingle"
+                Layout.fillWidth: false
+                Layout.preferredWidth: 1200
+                Rectangle { implicitWidth: 100; implicitHeight: 40 }
+                aside: Rectangle { implicitWidth: 100; implicitHeight: 40 }
+            }
+        }
+    }
 
     TestEvent { id: events }
 
@@ -2161,6 +2223,56 @@ ShellRoot {
         }]
     ]
 
+    // The hybrid primitives: the three containers of a group, the two
+    // presentations of a choice, and the compact and property rows.
+    function proto(name) { return find(primitivesProbe.item, name); }
+    readonly property var primitives: [
+        [() => CortetsuConfig.loaded, () => {
+            window.requestActivate();
+        }],
+        [() => waitedMs >= 300, () => {
+            verify(!find(proto("pCardRow"), "rowIcon").visible, "a row does not wear its group's icon");
+            verify(find(proto("pCardIcon"), "rowIcon").visible, "a row wears its own icon");
+            verify(proto("pCards").mode === "cards" && proto("pCardRow").height >= 64 && !proto("pCardRow").compact, "layoutMode cards: 64 px rows");
+            verify(proto("pBoxed").boxed && proto("pBoxedRow").compact && proto("pBoxedRow").height >= 44 && proto("pBoxedRow").height < 64, `layoutMode boxed: compact 44 px rows (${proto("pBoxedRow").height})`);
+            const lines = [];
+            const walk = item => {
+                if (item.objectName === "rowDivider" && item.visible) lines.push(item);
+                for (let i = 0; i < (item.children ?? []).length; ++i) walk(item.children[i]);
+            };
+            walk(proto("pBoxed"));
+            verify(lines.length === 2 && lines.every(line => line.height === 1), `one hairline between visible rows, none for a hidden one (${lines.length})`);
+            verify(proto("pFact").propertyStyle && find(proto("pFact"), "value").font.features.tnum === 1, "propertyStyle: a fact in a boxed group has tabular figures");
+            verify(!proto("pBoxedRow").propertyStyle, "a control in a boxed group is not a property");
+            const expander = proto("pExpander");
+            verify(expander.mode === "expander" && !expander.expanded && !proto("pSub").visible, "layoutMode expander: folded by default");
+            verify(proto("pMaster").visible, "the header keeps its own control while folded");
+            expander.toggle();
+        }],
+        [() => waitedMs >= 300, () => {
+            verify(proto("pSub").visible && proto("pSub").compact, "an open expander shows compact rows");
+            verify(!find(proto("pSub"), "rowIcon").visible, "what an expander holds wears no icons");
+            verify(proto("pSub").mapToItem(proto("pExpander"), 0, 0).x === 24, "sub-rows are indented to 40 px of text");
+            verify(proto("pThree").segmented && !proto("pFour").segmented && !proto("pLong").segmented && !proto("pDynamic").segmented,
+                "presentation auto: segmented for 2-3 short options, dropdown for 4+, long names and dynamic lists");
+            memo.chosen = [];
+            proto("pThree").chosen.connect(value => memo.chosen.push(value));
+            find(proto("pThree"), "select").forceActiveFocus(Qt.TabFocusReason);
+            key(Qt.Key_Right);
+            key(Qt.Key_Left);
+            verify(JSON.stringify(memo.chosen) === "[2,0]", `the arrows ask for the neighbouring segment and the mark waits for the real value (${JSON.stringify(memo.chosen)})`);
+            proto("pThree").disabled = true;
+            key(Qt.Key_Right);
+            verify(memo.chosen.length === 2, "a disabled segmented control asks for nothing");
+            verify(proto("pColumns").twoColumns && proto("pColumns").columns === 2, "a split page has two columns at 1008 px");
+            verify(proto("pSingle").columns === 1, "a page that does not split stays in one column");
+            proto("pColumns").Layout.preferredWidth = 1007;
+        }],
+        [() => waitedMs >= 200, () => {
+            verify(proto("pColumns").columns === 1, "and collapses to one column below 1008 px");
+        }]
+    ]
+
     // The shared dropdown, driven only by keys, and the NavigationView marks.
     function indicator(name) { return find(get(name), "selectionIndicator"); }
     readonly property var fluent: [
@@ -2829,6 +2941,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     assert display == 18, display
     fluent = passed(run(folder, "shell.qml", "fluent")[0])
     assert fluent == 22, fluent
+    primitives = passed(run(folder, "shell.qml", "primitives")[0])
+    assert primitives == 18, primitives
     pages = passed(run(folder, "shell.qml", "pages")[0])
     passed(run(folder, "shell.qml", "pages", label="pages-narrow",
                env={"SETTINGS_WIDTH": "880", "SETTINGS_HEIGHT": "620", "SETTINGS_RENDER_SUFFIX": "-880"})[0])

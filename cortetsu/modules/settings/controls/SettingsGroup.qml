@@ -7,17 +7,26 @@ import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
 import "../Material.js" as Material
 
-// One subject, as on a Windows 11 settings page: its name as plain text over
-// its cards, one card per setting. A collapsible group's header is itself a
-// card, and keeps rarely used rows out of the way until asked.
+// One subject of a settings page, in one of three containers:
+// "cards" is its name over one 64 px card per setting; "boxed" is one card
+// holding 44 px rows parted by hairlines, for dense lists and facts;
+// "expander" is a 64 px header card that keeps secondary rows folded away.
 ColumnLayout {
     id: root
 
     property string title: ""
     property string detail: ""
     property string icon: ""
-    property bool collapsible: false
+    // "cards" | "boxed" | "expander"
+    property string layoutMode: "cards"
+    property bool collapsible: layoutMode === "expander"
     property bool expanded: !collapsible
+    readonly property string mode: root.collapsible ? "expander" : root.layoutMode
+    readonly property bool boxed: root.mode !== "cards"
+    // What an expander holds belongs to its header, icon included.
+    readonly property bool hidesRowIcons: root.mode === "expander"
+    // Controls on the header itself: the master switch of an expander.
+    property alias headerControls: headerSlot.data
     // Without a panel the rows sit straight on the page: for chips, cards
     // and previews that carry their own surface.
     property bool panel: true
@@ -61,18 +70,18 @@ ColumnLayout {
         Keys.onReturnPressed: toggleOrIgnore()
         Keys.onEnterPressed: toggleOrIgnore()
 
-        TapHandler {
-            enabled: root.collapsible
-            onTapped: root.toggle()
-        }
-        HoverHandler {
-            enabled: root.collapsible
-            cursorShape: Qt.PointingHandCursor
+        Loader {
+            anchors.fill: parent
+            active: root.collapsible
+            sourceComponent: SettingsCard {}
         }
 
-        SettingsCard {
+        // Under the header's own controls: a press on the switch is not a fold.
+        MouseArea {
             anchors.fill: parent
-            visible: root.collapsible
+            enabled: root.collapsible
+            cursorShape: root.collapsible ? Qt.PointingHandCursor : Qt.ArrowCursor
+            onClicked: root.toggle()
         }
 
         Rectangle {
@@ -89,7 +98,7 @@ ColumnLayout {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.leftMargin: root.collapsible ? 16 : 2
-            anchors.rightMargin: root.collapsible ? 16 : 2
+            anchors.rightMargin: root.collapsible ? 16 + 28 + headerSlot.width + (headerSlot.width > 0 ? 12 : 0) : 2
             anchors.verticalCenter: parent.verticalCenter
             spacing: CortetsuDesign.spacingUnit
 
@@ -98,7 +107,7 @@ ColumnLayout {
                 spacing: 16
 
                 CortetsuIcon {
-                    visible: root.collapsible && root.icon.length > 0
+                    visible: root.boxed && root.icon.length > 0
                     text: root.icon
                     iconSize: 16
                     color: CortetsuDesign.colorOnSurface
@@ -114,27 +123,39 @@ ColumnLayout {
                     font.letterSpacing: CortetsuDesign.labelTracking
                     elide: Text.ElideRight
                 }
-
-                CortetsuIcon {
-                    visible: root.collapsible
-                    text: "expand_more"
-                    iconSize: CortetsuTypography.iconSmallPx
-                    color: CortetsuDesign.colorOnSurfaceVariant
-                    rotation: root.expanded ? 180 : 0
-                    Behavior on rotation {
-                        NumberAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: CortetsuDesign.easeOut }
-                    }
-                }
             }
 
             CortetsuText {
                 Layout.fillWidth: true
-                Layout.leftMargin: root.collapsible && root.icon.length > 0 ? 32 : 0
+                Layout.leftMargin: root.boxed && root.icon.length > 0 ? 32 : 0
                 visible: text.length > 0
                 text: root.detail
                 textSize: CortetsuTypography.bodySmallPx
                 color: CortetsuDesign.colorOnSurfaceVariant
                 wrapMode: Text.WordWrap
+            }
+        }
+
+        RowLayout {
+            id: headerSlot
+            anchors.right: chevron.left
+            anchors.rightMargin: 12
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: CortetsuDesign.spacingCompact
+        }
+
+        CortetsuIcon {
+            id: chevron
+            anchors.right: parent.right
+            anchors.rightMargin: 16
+            anchors.verticalCenter: parent.verticalCenter
+            visible: root.collapsible
+            text: "expand_more"
+            iconSize: CortetsuTypography.iconSmallPx
+            color: CortetsuDesign.colorOnSurfaceVariant
+            rotation: root.expanded ? 180 : 0
+            Behavior on rotation {
+                NumberAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.BezierSpline; easing.bezierCurve: CortetsuDesign.easeOut }
             }
         }
     }
@@ -144,13 +165,47 @@ ColumnLayout {
     }
 
     Item {
+        // Search looks inside a folded body: the row it names opens the group.
+        readonly property bool foldedBody: root.collapsible && !root.expanded
         Layout.fillWidth: true
         Layout.topMargin: root.title.length > 0 ? (root.collapsible ? 4 : 8) - root.spacing : 0
         visible: root.expanded
         implicitHeight: body.implicitHeight
 
+        Loader {
+            anchors.fill: parent
+            active: root.boxed && root.panel && body.height > 0
+            sourceComponent: SettingsCard {}
+        }
+
         Repeater {
-            model: root.panel ? body.children.length : 0
+            model: root.boxed && root.panel ? body.children.length : 0
+
+            Rectangle {
+                required property int index
+                readonly property Item child: body.children[index] ?? null
+                function shows(item): bool {
+                    return !!item && item.visible && item.height > 0 && item.width > 0;
+                }
+                objectName: "rowDivider"
+                visible: {
+                    if (!shows(child))
+                        return false;
+                    for (let i = 0; i < index; ++i)
+                        if (shows(body.children[i]))
+                            return true;
+                    return false;
+                }
+                x: body.x
+                y: child ? child.y - child.Layout.topMargin : 0
+                width: body.width
+                height: 1
+                color: Qt.alpha(CortetsuDesign.colorOnSurface, 0.08)
+            }
+        }
+
+        Repeater {
+            model: root.panel && !root.boxed ? body.children.length : 0
 
             SettingsCard {
                 required property int index
@@ -169,7 +224,8 @@ ColumnLayout {
             id: body
             anchors.left: parent.left
             anchors.right: parent.right
-            spacing: root.panel ? 4 : CortetsuDesign.spacingStandard
+            anchors.leftMargin: root.mode === "expander" && root.panel ? 24 : 0
+            spacing: root.boxed && root.panel ? 0 : root.panel ? 4 : CortetsuDesign.spacingStandard
         }
     }
 }
