@@ -34,7 +34,7 @@ QtObject {
               settings: [qsTr("Nivel de aviso"), qsTr("Mantener despierto"), qsTr("Bloquear tras inactividad"), qsTr("Apagar la pantalla tras inactividad"), qsTr("Suspender tras inactividad"), qsTr("Suspender por inactividad solo con batería"), qsTr("Evitar reposo en pantalla completa"), qsTr("Evitar reposo durante el audio"), qsTr("Evitar reposo mientras carga"), qsTr("Bloquear antes de suspender"), qsTr("Estilo del bloqueo"), qsTr("Perfil, límites y automatización")] },
             { id: "screens", title: qsTr("Ajustes por pantalla"), icon: "monitor", summary: "", detail: qsTr("Excepciones de Overview y Hub para cada monitor"),
               keywords: qsTr("pantalla monitor por pantalla excepción heredar general externo hdmi portátil columnas espacios"),
-              settings: [qsTr("Densidad del Hub en esta pantalla"), qsTr("Forma del Hub en esta pantalla"), qsTr("Pantalla"), qsTr("Overview en esta pantalla"), qsTr("Hub en esta pantalla"), qsTr("Quitar todas las excepciones de esta pantalla")] },
+              settings: [qsTr("Densidad propia del Hub"), qsTr("Forma propia del Hub"), qsTr("Pantalla"), qsTr("Overview en esta pantalla"), qsTr("Hub en esta pantalla"), qsTr("Quitar todas las excepciones de esta pantalla")] },
             { id: "clock", title: qsTr("Reloj y unidades"), icon: "schedule", summary: "", detail: qsTr("Formato de la hora y unidades de temperatura"),
               keywords: qsTr("reloj hora segundos 12 horas fahrenheit celsius unidades formatos"),
               settings: [qsTr("Reloj de 12 horas"), qsTr("Mostrar segundos"), qsTr("Temperatura en Fahrenheit")] }
