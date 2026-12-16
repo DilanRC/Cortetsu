@@ -22,7 +22,7 @@ Everything is first-party Cortetsu code:
   `modules/` (the Hub badge, DND, history, IPC `cortetsu-notifications`). It
   reads `notifs.json` and `notification-status.json` and mutates them only
   through `cortetsu/bin/cortetsu-notifications`, a native CLI
-  (`cortetsu/notification-helper`, tested in its `tests/owner.rs`).
+  (`cortetsu/notification-helper`, tested in `cortetsu/notification-helper/tests/owner.rs`).
 
 ## Grouping
 
