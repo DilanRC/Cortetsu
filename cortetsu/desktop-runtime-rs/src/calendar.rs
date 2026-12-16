@@ -541,7 +541,6 @@ fn events(
             failures.push(json!({"calendarId":calendar["calendarId"],"error":e.code}));
         }
     }
-    sort_events(&mut items);
     (items, failures)
 }
 fn sort_events(items: &mut [Value]) {
@@ -550,18 +549,23 @@ fn sort_events(items: &mut [Value]) {
     }
     items.sort_by(|a, b| key(a).cmp(&key(b)));
 }
-/// A calendar that could not be read keeps the events it had: whatever pages
-/// of it did arrive are dropped and its cached events, those still inside the
-/// window, take their place. `start` and `end` are RFC 3339.
-fn keep_failed_calendars(
+/// A source that could not be read keeps the events it had: whatever pages of
+/// a failed calendar did arrive are dropped, and its cached events, those still
+/// inside the window, take their place. `start` and `end` are RFC 3339.
+fn keep_failed_sources(
     items: &mut Vec<Value>,
     cached: &Value,
     failures: &[Value],
+    tasks_failed: bool,
     start: &str,
     end: &str,
 ) {
     let failed = |e: &Value| {
-        e["kind"] != "task" && failures.iter().any(|f| f["calendarId"] == e["calendarId"])
+        if e["kind"] == "task" {
+            tasks_failed
+        } else {
+            failures.iter().any(|f| f["calendarId"] == e["calendarId"])
+        }
     };
     let (first, last) = (start.get(..10).unwrap_or(""), end.get(..10).unwrap_or(""));
     items.retain(|e| !failed(e));
@@ -572,13 +576,16 @@ fn keep_failed_calendars(
             .flatten()
             .filter(|e| {
                 let begins = text(&e["start"]).get(..10).unwrap_or("");
-                let ends = text(&e["end"]).get(..10).unwrap_or(begins);
+                // A task's end is the exclusive next day: only its date counts.
+                let ends = if e["kind"] == "task" {
+                    begins
+                } else {
+                    text(&e["end"]).get(..10).unwrap_or(begins)
+                };
                 failed(e) && begins <= last && ends >= first
             })
             .cloned(),
     );
-    // The views show the cache in the order it is written.
-    sort_events(items);
 }
 
 /// How long a cache answers for. One that is missing a calendar is retried
@@ -706,24 +713,10 @@ fn sync(force: bool, with_tasks: bool) -> Result<i32> {
             end,
             tz,
         }) => {
-            keep_failed_calendars(&mut items, &cached, &failures, &start, &end);
-            // A transient Tasks failure keeps the tasks already shown.
-            if with_tasks && tasks_status != "ok" {
-                items.extend(
-                    cached["events"]
-                        .as_array()
-                        .into_iter()
-                        .flatten()
-                        // Only those still inside the new window ("YYYY-MM-DD" vs RFC 3339).
-                        .filter(|e| {
-                            let day = text(&e["start"]);
-                            e["kind"] == "task"
-                                && day >= start.get(..10).unwrap_or("")
-                                && day <= end.get(..10).unwrap_or("")
-                        })
-                        .cloned(),
-                );
-            }
+            let tasks_failed = with_tasks && tasks_status != "ok";
+            keep_failed_sources(&mut items, &cached, &failures, tasks_failed, &start, &end);
+            // The views show the cache in the order it is written.
+            sort_events(&mut items);
             json_save(
                 &cache_path,
                 &json!({"schema":1,"fetchedAt":now(),"timezone":tz,"range":{"start":start,"end":end},"calendars":calendars,"events":items,"failures":failures,"tasksStatus":tasks_status}),
@@ -855,13 +848,15 @@ mod tests {
             event("home", "current", "2026-12-22"),
         ];
         let failures = [json!({"calendarId":"work","error":"URLError"})];
-        keep_failed_calendars(
+        keep_failed_sources(
             &mut items,
             &cached,
             &failures,
+            false,
             "2026-10-15T00:00:00-06:00",
             "2027-12-21T00:00:00-06:00",
         );
+        sort_events(&mut items);
         let ids: Vec<&str> = items.iter().map(|e| text(&e["eventId"])).collect();
         assert_eq!(ids, ["kept", "current"]);
     }
@@ -870,8 +865,21 @@ mod tests {
     fn without_failures_the_cache_adds_nothing() {
         let cached = json!({"events":[event("work", "deleted-upstream", "2026-12-20")]});
         let mut items = vec![];
-        keep_failed_calendars(&mut items, &cached, &[], "2026-10-15", "2027-12-21");
+        keep_failed_sources(&mut items, &cached, &[], false, "2026-10-15", "2027-12-21");
         assert!(items.is_empty());
+    }
+
+    #[test]
+    fn failed_tasks_keep_only_the_tasks_still_in_the_window() {
+        let task = |start: &str, end: &str| json!({"kind":"task","start":start,"end":end});
+        let cached = json!({"events":[
+            task("2026-10-14", "2026-10-15"),
+            task("2026-10-15", "2026-10-16"),
+            event("work", "deleted-upstream", "2026-12-20"),
+        ]});
+        let mut items = vec![];
+        keep_failed_sources(&mut items, &cached, &[], true, "2026-10-15", "2027-12-21");
+        assert_eq!(items, [task("2026-10-15", "2026-10-16")]);
     }
 
     #[test]
