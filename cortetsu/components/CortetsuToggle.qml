@@ -68,7 +68,8 @@ Item {
         radius: width / 2
         property real stretch: mouse.pressed ? 22 / 18 : 1
         transform: Scale {
-            origin.x: root.checked ? thumb.width : 0
+            // Follows the knob's travel, so the flip on release does not jump.
+            origin.x: thumb.width * (thumb.x - 4) / (root.width - thumb.width - 8)
             xScale: thumb.stretch
         }
         Behavior on stretch {

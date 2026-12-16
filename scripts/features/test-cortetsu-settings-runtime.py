@@ -1674,6 +1674,9 @@ ShellRoot {
             compare(CortetsuConfig.forScreen(screen, "bottomHub.spacing"), "airy");
             // Density and shape of the Hub are this screen's alone.
             const other = { name: "eDP-1", model: "", serialNumber: "" };
+            // A search result finds its row by exact title.
+            compare(page("screen-hub.density").title, "Densidad propia del Hub");
+            compare(page("screen-hub.shape").title, "Forma propia del Hub");
             page("screen-hub.density").chosen("compact");
             verify(CortetsuConfig.hubCompactOn(screen), "the screen takes its own Hub density");
             verify(!CortetsuConfig.hubCompactOn(other), "another screen keeps the general density");
@@ -2968,7 +2971,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     @chain
     def _chain_26() -> None:
         output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
-        assert passed(output) == 49, output
+        assert passed(output) == 51, output
         pkexec_calls = [line for line in (per_home / "fixtures/calls.log").read_text().splitlines() if line.startswith("pkexec ")]
         assert pkexec_calls == ["pkexec /usr/bin/pacman -S --needed --noconfirm -- papirus-icon-theme"], pkexec_calls
         per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())

@@ -159,8 +159,8 @@ SettingsFlow {
 
         Repeater {
             model: [
-                { path: "hub.density", title: qsTr("Densidad"), values: ["standard", "compact"] },
-                { path: "hub.shape", title: qsTr("Forma"), values: ["islands", "band"] }
+                { path: "hub.density", title: qsTr("Densidad propia del Hub"), values: ["standard", "compact"] },
+                { path: "hub.shape", title: qsTr("Forma propia del Hub"), values: ["islands", "band"] }
             ]
             SettingSelectRow {
                 required property var modelData
