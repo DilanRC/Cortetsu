@@ -11,6 +11,9 @@ python3 "$REPO/scripts/features/test-cortetsu-ink-material.py"
 for suite in hardware hypr surfaces switcher calendar pomodoro policy polkit prompt services; do
     QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input "$REPO/cortetsu/tests/qml/$suite"
 done
+for test in CortetsuMeter CortetsuMediaCard; do
+    QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input "$REPO/cortetsu/tests/qml/components/tst_$test.qml"
+done
 python3 "$REPO/scripts/features/test-native-bottom-hub.py" --runtime "$STAGING/modules/BottomHub.qml"
 python3 "$REPO/scripts/features/test-cortetsu-hub-controls-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-notice-cards-runtime.py"

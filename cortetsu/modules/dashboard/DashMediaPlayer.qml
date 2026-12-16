@@ -75,29 +75,15 @@ Item {
         visible: !!player.active && player.compact
         spacing: CortetsuDesign.spacingCompact
 
-        RowLayout {
+        CortetsuMediaCard {
             Layout.fillWidth: true
-            spacing: CortetsuDesign.spacingStandard
-            DashCover { size: 56; art: player.art }
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
-                DashInk {
-                    Layout.fillWidth: true
-                    text: player.active?.trackTitle || qsTr("Pista sin título")
-                    textSize: CortetsuTypography.inkLinePx
-                    font.weight: Font.Normal
-                    elide: Text.ElideRight
-                }
-                CortetsuText {
-                    Layout.fillWidth: true
-                    text: player.active?.trackArtist ?? ""
-                    color: CortetsuDesign.colorOnSurfaceVariant
-                    textSize: CortetsuTypography.bodySmallPx
-                    elide: Text.ElideRight
-                }
-            }
-            CortetsuButton { compact: true; active: true; icon: player.active?.isPlaying ? "pause" : "play_arrow"; label: ""; tooltipText: player.active?.isPlaying ? qsTr("Pausar") : qsTr("Reproducir"); onClicked: player.active?.togglePlaying() }
+            player: player.active
+            cover: DashCover { size: 56; art: player.art }
+            title: player.active?.trackTitle || qsTr("Pista sin título")
+            titleFamily: CortetsuDesign.fontInk
+            titleWeight: Font.Normal
+            titleSize: CortetsuTypography.inkLinePx
+            controls: CortetsuMediaPlayButton { player: player.active; active: true }
         }
     }
 
@@ -154,7 +140,7 @@ Item {
             }
             RowLayout {
                 Layout.fillWidth: true
-                DashTransport { active: player.active }
+                CortetsuMediaTransport { player: player.active; emphasised: true }
                 Item { Layout.fillWidth: true }
                 // Other players, by name; the one in control is in ink.
                 Repeater {

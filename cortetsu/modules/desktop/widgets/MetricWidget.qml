@@ -26,7 +26,7 @@ ColumnLayout {
     ServiceUse { target: Memory; active: widget.live && metric.memory }
     ServiceUse { target: Gpu; active: widget.live && !metric.cpu && !metric.memory }
 
-    CortetsuRingGauge {
+    CortetsuMeter {
         Layout.alignment: Qt.AlignHCenter
         Layout.preferredWidth: widget.px(70)
         Layout.preferredHeight: widget.px(70)

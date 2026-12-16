@@ -52,7 +52,7 @@ ColumnLayout {
                 readonly property var modelData: system.metric(Gpu.type !== Gpu.noneType || Gpu.dgpuAsleep ? [0, 2, 1][index] : index)
                 Layout.fillWidth: true
                 spacing: widget.px(2)
-                CortetsuRingGauge {
+                CortetsuMeter {
                     Layout.alignment: Qt.AlignHCenter
                     Layout.preferredWidth: widget.px(72)
                     Layout.preferredHeight: widget.px(72)
