@@ -35,7 +35,9 @@ assert not re.search(r"textSize:\s*[\w.]*size\s*\*", zones), "a text size scaled
 # Gauges are one size with one figure size; a zone cannot pass its own.
 gauge = (ROOT / "cortetsu/modules/dashboard/DashGauge.qml").read_text(encoding="utf-8")
 assert "readonly property real size:" in gauge
-assert "textSize: CortetsuTypography.inkTitlePx" in gauge
+meter = (ROOT / "cortetsu/components/CortetsuMeter.qml").read_text(encoding="utf-8")
+assert 'look: "ink"' in gauge and "textSize:" not in gauge.split("CortetsuMeter {")[1].split("DashNote {")[0]
+assert "textSize: CortetsuTypography.inkTitlePx" in meter
 
 # The notes beside the hour share the line size for their figure.
 assert "textSize: CortetsuTypography.inkLinePx" in focus

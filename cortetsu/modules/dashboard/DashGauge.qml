@@ -28,33 +28,21 @@ Item {
     Accessible.name: gauge.label
     Accessible.description: gauge.available ? `${Math.round(gauge.value * 100)} % · ${gauge.detail}` : gauge.detail
 
-    CortetsuEnso {
-        id: enso
+    CortetsuMeter {
+        id: meter
+        look: "ink"
         anchors.horizontalCenter: parent.horizontalCenter
         width: gauge.size
         height: gauge.size
-        value: gauge.available ? gauge.value : 0
-        opacity: gauge.available ? 1 : 0.4
-        ink: gauge.value > 0.85 ? CortetsuDesign.colorVermillion : CortetsuDesign.colorIndicator
-    }
-    CortetsuText {
-        anchors.centerIn: enso
-        visible: !gauge.available
-        text: qsTr("Sin lectura")
-        color: CortetsuDesign.colorOnSurfaceVariant
-        textSize: CortetsuTypography.bodySmallPx
-    }
-    Row {
-        anchors.centerIn: enso
-        visible: gauge.available
-        DashInk { id: figure; text: Math.round(enso.shown * 100); textSize: CortetsuTypography.inkTitlePx }
-        CortetsuText { anchors.baseline: figure.baseline; text: "%"; color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.bodySmallPx }
+        value: gauge.available ? gauge.value : -1
+        // The gauge as a whole is the indicator a screen reader meets.
+        Accessible.ignored: true
     }
     DashNote {
         id: caption
-        anchors.top: enso.bottom
+        anchors.top: meter.bottom
         anchors.topMargin: CortetsuDesign.spacingCompact
-        anchors.horizontalCenter: enso.horizontalCenter
+        anchors.horizontalCenter: meter.horizontalCenter
         mark: gauge.mark
         label: gauge.label
         CortetsuText {
