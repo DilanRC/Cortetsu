@@ -117,6 +117,7 @@ QtObject {
     // startup inventory: cortetsu:launcher-file-search (on query only)
     property Process search: Process {
         stdout: StdioCollector { id: output }
+        stderr: StdioCollector { id: errors }
         onExited: code => {
             if (root.restart) {
                 root.restart = false;
@@ -124,12 +125,13 @@ QtObject {
                     root.start();
                 return;
             }
-            // 1 is "no match"; any other failure is an index that cannot
-            // be read (no database, no permission).
+            // plocate exits with 1 both for "no match" and for an index it
+            // cannot read (no database, no permission); only the second
+            // says why on stderr.
             // An answer for a query the user has already left is dropped.
             if (root.startedFor !== root.query || root.query.length < 2)
                 return;
-            if (code === 0 || code === 1) {
+            if (code === 0 || (code === 1 && !errors.text.trim())) {
                 root.receive(output.text);
             } else {
                 root.results = [];

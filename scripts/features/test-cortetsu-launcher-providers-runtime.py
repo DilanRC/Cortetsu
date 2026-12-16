@@ -166,6 +166,18 @@ ShellRoot {
         () => Files.status === "ready" && grid().count === 1 && grid().currentItem,
         () => { enter(Qt.NoModifier); return true; },
         () => ran(`launch xdg-open ${Quickshell.env("HOME")}/fast.txt`),
+        // plocate exits with 1 for both: no match, and no database to read.
+        () => { state.launcher = true; return type("files nothing"); },
+        () => ran("plocate-answered nothing") && Files.status !== "searching",
+        () => {
+            verify(Files.status === "ready" && Files.results.length === 0, `no match is an empty result (${Files.status})`);
+            return type("files nodb");
+        },
+        () => ran("plocate-answered nodb") && Files.status !== "searching",
+        () => {
+            verify(Files.status === "unavailable", `an unreadable index is not an empty result (${Files.status})`);
+            return true;
+        },
         // TR-04, calculator.
         () => { root.watchCalc = true; return type("calc 1+1"); },
         () => ran("qalc 1+1"),
@@ -335,6 +347,8 @@ trap '' TERM
 for q; do :; done
 echo "plocate $q" >> "$PROBE_LOG"
 [ "$q" = slow ] && sleep 1.5
+if [ "$q" = nothing ]; then echo "plocate-answered $q" >> "$PROBE_LOG"; exit 1; fi
+if [ "$q" = nodb ]; then echo "plocate.db: No such file or directory" >&2; echo "plocate-answered $q" >> "$PROBE_LOG"; exit 1; fi
 echo "$HOME/$q.txt"
 echo "plocate-answered $q" >> "$PROBE_LOG"
 ''',

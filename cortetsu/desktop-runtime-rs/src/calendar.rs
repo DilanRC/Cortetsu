@@ -555,6 +555,44 @@ fn events(
     });
     (items, failures)
 }
+/// A calendar that could not be read keeps the events it had: whatever pages
+/// of it did arrive are dropped and its cached events, those still inside the
+/// window, take their place. `start` and `end` are RFC 3339.
+fn keep_failed_calendars(
+    items: &mut Vec<Value>,
+    cached: &Value,
+    failures: &[Value],
+    start: &str,
+    end: &str,
+) {
+    let failed = |e: &Value| {
+        e["kind"] != "task" && failures.iter().any(|f| f["calendarId"] == e["calendarId"])
+    };
+    let (first, last) = (start.get(..10).unwrap_or(""), end.get(..10).unwrap_or(""));
+    items.retain(|e| !failed(e));
+    items.extend(
+        cached["events"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|e| {
+                let begins = text(&e["start"]).get(..10).unwrap_or("");
+                let ends = text(&e["end"]).get(..10).unwrap_or(begins);
+                failed(e) && begins <= last && ends >= first
+            })
+            .cloned(),
+    );
+}
+
+/// How long a cache answers for. One that is missing a calendar is retried
+/// after two minutes.
+fn fresh_for(cached: &Value) -> f64 {
+    match cached["failures"].as_array() {
+        Some(failures) if !failures.is_empty() => 120.0,
+        _ => 900.0,
+    }
+}
+
 struct FetchSnapshot {
     tasks_status: &'static str,
     calendars: Vec<Value>,
@@ -647,7 +685,10 @@ fn sync(force: bool, with_tasks: bool) -> Result<i32> {
     } else {
         cached_tasks == "disabled"
     };
-    if !force && same_tasks && fetched.is_some_and(|t| (0.0..900.0).contains(&(now() - t))) {
+    if !force
+        && same_tasks
+        && fetched.is_some_and(|t| (0.0..fresh_for(&cached)).contains(&(now() - t)))
+    {
         emit(
             &json!({"status":"cached","cache":cache_path,"eventCount":cached["events"].as_array().map_or(0,Vec::len),"fetchedAt":cached["fetchedAt"]}),
         )?;
@@ -668,6 +709,7 @@ fn sync(force: bool, with_tasks: bool) -> Result<i32> {
             end,
             tz,
         }) => {
+            keep_failed_calendars(&mut items, &cached, &failures, &start, &end);
             // A transient Tasks failure keeps the tasks already shown.
             if with_tasks && tasks_status != "ok" {
                 items.extend(
@@ -799,6 +841,49 @@ pub fn main(args: &[String]) -> Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn event(calendar: &str, id: &str, day: &str) -> Value {
+        json!({"calendarId":calendar,"eventId":id,"start":day,"end":day})
+    }
+
+    #[test]
+    fn a_calendar_that_fails_keeps_its_cached_events() {
+        let cached = json!({"events":[
+            event("work", "kept", "2026-12-20"),
+            event("work", "too-old", "2026-01-02"),
+            event("home", "deleted-upstream", "2026-12-21"),
+            {"calendarId":"work","kind":"task","start":"2026-12-20"},
+        ]});
+        let mut items = vec![
+            event("work", "first-page-only", "2026-12-19"),
+            event("home", "current", "2026-12-22"),
+        ];
+        let failures = [json!({"calendarId":"work","error":"URLError"})];
+        keep_failed_calendars(
+            &mut items,
+            &cached,
+            &failures,
+            "2026-10-15T00:00:00-06:00",
+            "2027-12-21T00:00:00-06:00",
+        );
+        let ids: Vec<&str> = items.iter().map(|e| text(&e["eventId"])).collect();
+        assert_eq!(ids, ["current", "kept"]);
+    }
+
+    #[test]
+    fn without_failures_the_cache_adds_nothing() {
+        let cached = json!({"events":[event("work", "deleted-upstream", "2026-12-20")]});
+        let mut items = vec![];
+        keep_failed_calendars(&mut items, &cached, &[], "2026-10-15", "2027-12-21");
+        assert!(items.is_empty());
+    }
+
+    #[test]
+    fn an_incomplete_cache_is_retried_sooner() {
+        assert_eq!(fresh_for(&json!({"failures":[]})), 900.0);
+        assert_eq!(fresh_for(&json!({})), 900.0);
+        assert_eq!(fresh_for(&json!({"failures":[{"calendarId":"work"}]})), 120.0);
+    }
+
     #[test]
     fn oauth_stray_request_does_not_match() {
         assert_eq!(
