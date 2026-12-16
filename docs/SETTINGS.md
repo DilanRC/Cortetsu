@@ -17,7 +17,7 @@ screen, so it can be moved, tiled and resized like any other.
 ## What it answers
 
 1. Where am I? The sidebar marks the page under its category; the header
-   writes the path, "Apariencia › Temas".
+   writes the path, "Apariencia › Temas y colores".
 2. Where is a setting? The search at the top of the sidebar lists each
    matching setting with its place; opening one goes to the page, scrolls to
    the control, focuses it and marks it for a moment. The words of a query
@@ -58,11 +58,11 @@ Grouped by what the user comes looking for.
 | Category | Pages |
 | --- | --- |
 | Inicio | Desktop overview, status tiles, frequent switches, usual pages |
-| Sistema | Pantalla, Sonido, Energía y batería, Ajustes por pantalla |
+| Sistema | Pantalla, Sonido, Energía y batería, Ajustes por pantalla, Reloj y unidades |
 | Red e Internet | Wi-Fi |
 | Dispositivos | Bluetooth, Teclado y entrada, Atajos de teclado |
-| Apariencia | Temas, Colores, Fondo, Iconos, Ventanas |
-| Escritorio | Hub, Lanzador, Overview, Notificaciones, Indicadores y formatos, Paneles laterales, Widgets |
+| Apariencia | Temas y colores, Fondo y widgets, Iconos, Ventanas |
+| Escritorio | Hub y paneles, Lanzador y Overview, Notificaciones e indicadores |
 | Apps y servicios | Capturas y grabación, Contextos, Automatización, Clima, Integraciones |
 | Accesibilidad | Movimiento y contraste |
 | Mantenimiento | Actualizar el sistema, Diagnóstico, Perfiles y recuperación, Componentes |
@@ -82,33 +82,64 @@ by some page). Old ids (`quick`, `general`, `bar`, `services`, `audio`,
 
 ## Page anatomy and width contract
 
-Settings follows the anatomy of Windows 11 Settings (the plan and its
-references are in [SETTINGS_FLUENT.md](SETTINGS_FLUENT.md)):
+Settings combines the structure of Windows 11 Settings (WinUI 3 / Fluent 2)
+with the density of GNOME Settings (libadwaita). The earlier Fluent-only plan
+is in [SETTINGS_FLUENT.md](SETTINGS_FLUENT.md).
 
 - Every page sits in `controls/SettingsPage.qml`: one column of at most 960 px,
-  centred in the main panel. `SettingsFlow` and `SettingsColumns` stack their
-  groups in that column; no page splits in two.
-- `SettingsGroup` draws its title as plain text over its cards. A collapsible
-  group's header is itself a card with a chevron.
-- One setting is one card: `SettingRow` and its subtypes draw it (at least
-  64 px, radius 6, 16 px icon, 14 px title, 12 px description, one control on
-  the right). A row without `leadingIcon` wears its group's icon. Content in
-  a group that is not a row (a drawing, a row of buttons) gets the same card
-  from the group; `panel: false` opts out, for galleries whose tiles carry
-  their own surface.
-- A choice among named values is a `SettingSelectRow`. `SettingSelect` is the
-  only dropdown; do not lay exclusive values out as buttons or pills.
+  centred in the main panel. Only Inicio, Wi-Fi and Bluetooth set `wide` and
+  use `SettingsColumns { split: true }`: two columns from 1008 px of content,
+  one below.
+- `SettingsGroup.layoutMode` picks the container:
+  - `"cards"` (default): each row is its own 64 px card, 4 px apart. Primary,
+    independent controls.
+  - `"boxed"`: one card around compact 44 px rows with 1 px dividers. Dense
+    lists, read-only data, related switches.
+  - `"expander"`: a 64 px header with title, detail, optional control
+    (`headerControls`) and a chevron; rows are folded by default, compact and
+    without icons. Search opens it when the result is inside.
+- A row shows only its own `leadingIcon`; it never inherits the group's icon.
+- `SettingRow.propertyStyle` is for read-only data: muted label, prominent
+  value in tabular monospace. `SettingFact` is one column of a property strip
+  and `SettingKeycapRow` draws a chord as keycaps.
+- A choice among named values is a `SettingSelectRow`. Its `presentation` is
+  `auto` by default: joined segmented buttons for two or three short options,
+  a dropdown otherwise. `dropdown` forces the list for dynamic values
+  (resolutions, monitors, profiles).
 - The sidebar is a NavigationView: the open subpage has a subtle ground and a
   3 x 16 px accent bar on its left edge, its category is marked without a
   second bar, and a category folded over its open subpage takes the bar.
-  Pressing the open category folds or unfolds its subpages. The focus ring
-  shows only when the keyboard put the focus on a row.
+  A long subpage name wraps to a second line. Pressing the open category folds
+  or unfolds its subpages. The focus ring shows only when the keyboard put the
+  focus on a row.
 
-The header uses the same column. The runtime test checks, for every
-destination and at 1368×900, 880×620 and 1280×800: LayoutAudit finds nothing, the page fits,
-the margins differ by at most 2 px, no visible control leaves the column, and
-no category name in the expanded sidebar is cut. Its `fluent` scenario drives
-the dropdown from the keyboard and checks the sidebar's marks on a subpage.
+The runtime test checks, for every destination and at 1368×900, 880×620 and
+1280×800: LayoutAudit finds nothing, the page fits, the margins differ by at
+most 2 px, no visible control leaves the column, no name in the expanded
+sidebar is cut, and the three split pages have the column count their width
+calls for. The `primitives` scenario covers `layoutMode`, `presentation`,
+`compact` and `propertyStyle`; `fluent` drives the dropdown from the keyboard.
+
+## Rules for new pages
+
+Pick one archetype before writing QML:
+
+1. **Standard** (actions and configuration): 960 px column, `cards` for the
+   main controls, `expander` for secondary options.
+2. **Reference, telemetry or dense list**: `boxed` with `propertyStyle` rows.
+3. **Master-detail** (networks, Bluetooth, devices): two columns from 1008 px,
+   segmented tabs and the list on the left, properties and actions on the right.
+4. **Visual gallery** (themes, wallpapers, icons): previews on top, text
+   settings below in `boxed` or `expander`.
+5. **Dashboard** (Inicio): hero and two balanced columns from 1008 px.
+
+Never:
+
+- inherit a group's icon into its rows, or repeat one icon in consecutive rows;
+- use a dropdown for fewer than three options (segmented or a toggle);
+- show static read-only data in a 64 px card (use a property row in `boxed`);
+- nest an expander inside another;
+- put more than one destructive action in a view, or leave one unconfirmed.
 
 ## Theme identity and colour precedence
 
@@ -136,7 +167,7 @@ QML and the native projections:
    accents, toned until they keep 3:1 on that ground, with containers rebuilt
    from them. Washi stays paper and Kurogane steel with any scheme, and their
    mode is fixed (light and dark respectively).
-3. The user's per-theme tokens (Apariencia › Temas › Material,
+3. The user's per-theme tokens (Apariencia › Temas y colores › Material,
    tipografía y geometría) win over both.
 
 ## Resource model
@@ -364,7 +395,7 @@ manual y no toca los demás ajustes. Tokens del tema y Ventanas usan el valor
 del tema o `WindowStyle.DEFAULTS`; los estados de dispositivos (volumen,
 No molestar, modos de pantalla) no son preferencias y no lo llevan.
 
-**Escritorio › Overview.** Columnas como máximo (1–6), tamaño de tarjetas,
+**Escritorio › Lanzador y Overview.** Columnas como máximo (1–6), tamaño de tarjetas,
 separación, qué ventanas lista (todas, las de esa pantalla, las del escritorio
 activo), orden (escritorio, uso reciente por `focusHistoryID`, título), vista
 previa (captura al abrir, en vivo o solo icono, que no captura nada) y realce

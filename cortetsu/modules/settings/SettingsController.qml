@@ -4,7 +4,7 @@ import QtQml
 import "Navigation.js" as Navigation
 
 // Where Settings is and how it got there. Categories hold subpages, grouped
-// by what the user comes looking for: Apariencia › Temas. A category has no
+// by what the user comes looking for: Apariencia › Temas y colores. A category has no
 // page of its own; it opens on its first subpage. Every control stays owned by its
 // service; this object only routes, remembers the way back and searches.
 QtObject {
