@@ -84,6 +84,18 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-desktop-widgets-") as temporar
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         shutil.copytree(ROOT / name, folder / name)
     (folder / "shell.qml").write_text(SHELL)
+    # The weather widget is drawn here; the real service would look the
+    # machine's location up on the internet.
+    (folder / "services/Weather.qml").write_text("""pragma Singleton
+import QtQuick
+QtObject {
+    property var cc: null
+    property string icon: ""
+    property string temp: ""
+    property string description: ""
+    property string city: ""
+}
+""")
     home = folder / "home"
     config = home / ".config/cortetsu"
     config.mkdir(parents=True)

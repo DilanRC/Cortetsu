@@ -49,6 +49,13 @@ TestCase {
         compare(meter.Accessible.description, data.reading ? `${Math.round(data.value * 100)} %` : data.says);
     }
 
+    function test_unnamed_meter_stays_out_of_the_accessibility_tree() {
+        const meter = createTemporaryObject(fixture, testCase, { label: "" });
+        verify(meter.Accessible.ignored);
+        meter.label = "GPU";
+        verify(!meter.Accessible.ignored);
+    }
+
     function test_pending_is_the_callers() {
         const meter = createTemporaryObject(fixture, testCase, { pending: "—" });
         tryVerify(() => shownTexts(meter).includes("—"));

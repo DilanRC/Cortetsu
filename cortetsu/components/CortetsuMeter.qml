@@ -20,6 +20,8 @@ Item {
 
     Accessible.role: Accessible.Indicator
     Accessible.name: root.label
+    // Without a label the card around it names the reading.
+    Accessible.ignored: root.label.length === 0
     Accessible.description: root.hasReading ? `${Math.round(root.value * 100)} %` : root.pending
 
     Loader {
