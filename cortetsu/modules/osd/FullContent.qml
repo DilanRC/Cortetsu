@@ -580,13 +580,15 @@ Item {
             title: qsTr("Medios")
             detail: root.player ? Players.getIdentity(root.player) : ""
 
-            RowLayout {
+            CortetsuMediaCard {
                 Layout.fillWidth: true
-                spacing: CortetsuDesign.spacingStandard
-
-                Item {
-                    Layout.preferredWidth: 56
-                    Layout.preferredHeight: 56
+                player: root.player
+                title: root.player?.trackTitle || qsTr("Sin título")
+                titleSize: CortetsuTypography.bodyPx
+                subtitleSize: CortetsuTypography.labelSmallPx
+                lineSpacing: 1
+                hideEmptySubtitle: true
+                cover: Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: CortetsuDesign.radiusSmall
@@ -607,47 +609,10 @@ Item {
                         visible: status === Image.Ready
                     }
                 }
-
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 1
-                    CortetsuText {
-                        Layout.fillWidth: true
-                        text: root.player?.trackTitle || qsTr("Sin título")
-                        textSize: CortetsuTypography.bodyPx
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                    }
-                    CortetsuText {
-                        Layout.fillWidth: true
-                        text: root.player?.trackArtist ?? ""
-                        visible: text.length > 0
-                        textSize: CortetsuTypography.labelSmallPx
-                        color: CortetsuDesign.colorOnSurfaceVariant
-                        elide: Text.ElideRight
-                    }
-                }
-
-                CortetsuButton {
-                    compact: true; icon: "skip_previous"; label: ""
-                    tooltipText: qsTr("Anterior")
-                    disabled: !root.player?.canGoPrevious
-                    onClicked: root.player?.previous()
-                }
-                CortetsuButton {
-                    compact: true
-                    active: true
-                    icon: root.player?.isPlaying ? "pause" : "play_arrow"
-                    label: ""
-                    tooltipText: root.player?.isPlaying ? qsTr("Pausar") : qsTr("Reproducir")
-                    disabled: !root.player?.canTogglePlaying
-                    onClicked: root.player?.togglePlaying()
-                }
-                CortetsuButton {
-                    compact: true; icon: "skip_next"; label: ""
-                    tooltipText: qsTr("Siguiente")
-                    disabled: !root.player?.canGoNext
-                    onClicked: root.player?.next()
+                controls: CortetsuMediaTransport {
+                    spacing: CortetsuDesign.spacingStandard
+                    player: root.player
+                    emphasised: true
                 }
             }
 

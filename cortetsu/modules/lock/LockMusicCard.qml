@@ -79,30 +79,15 @@ Item {
             color: Qt.alpha(CortetsuDesign.colorOnPrimaryContainer, 0.75)
             elide: Text.ElideRight
         }
-        RowLayout {
+        CortetsuMediaTransport {
             Layout.alignment: Qt.AlignHCenter
             spacing: CortetsuDesign.spacingStandard
-            Repeater {
-                model: [
-                    { icon: "skip_previous", tip: qsTr("Anterior"), can: root.player?.canGoPrevious, act: () => root.player?.previous() },
-                    { icon: root.player?.isPlaying ? "pause" : "play_arrow", tip: qsTr("Reproducir o pausar"), can: root.player?.canTogglePlaying, act: () => root.player?.togglePlaying(), main: true },
-                    { icon: "skip_next", tip: qsTr("Siguiente"), can: root.player?.canGoNext, act: () => root.player?.next() }
-                ]
-                delegate: CortetsuButton {
-                    required property var modelData
-                    pill: true
-                    active: !!modelData.main
-                    activeFocusOnTab: false
-                    icon: modelData.icon
-                    label: ""
-                    tooltipText: modelData.tip
-                    disabled: !modelData.can
-                    onClicked: {
-                        modelData.act();
-                        root.handBackFocus();
-                    }
-                }
-            }
+            player: root.player
+            compact: false
+            pill: true
+            tabFocus: false
+            emphasised: true
+            onOperated: root.handBackFocus()
         }
     }
 

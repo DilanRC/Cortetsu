@@ -111,6 +111,37 @@ TestCase {
             verify(findChild(card, name).disabled, name);
     }
 
+    function test_each_button_reports_that_it_was_used() {
+        const player = createTemporaryObject(playerFixture, testCase, { canGoNext: true });
+        const card = make({ player: player });
+        const transport = findChild(card, "mediaPlay").parent;
+        let seen = [];
+        transport.operated.connect(() => seen.push(player.calls.join(",")));
+        findChild(card, "mediaPrevious").clicked();
+        findChild(card, "mediaPlay").clicked();
+        findChild(card, "mediaNext").clicked();
+        compare(seen, ["previous", "previous,toggle", "previous,toggle,next"]);
+    }
+
+    function test_transport_can_leave_the_tab_order() {
+        const player = createTemporaryObject(playerFixture, testCase);
+        const card = make({ player: player });
+        const transport = findChild(card, "mediaPlay").parent;
+        transport.tabFocus = false;
+        for (const name of ["mediaPrevious", "mediaPlay", "mediaNext"])
+            verify(!findChild(card, name).activeFocusOnTab, name);
+    }
+
+    function test_empty_artist_can_give_up_its_line() {
+        const player = createTemporaryObject(playerFixture, testCase, { trackArtist: "" });
+        const card = make({ player: player });
+        verify(findChild(card, "mediaSubtitle").visible);
+        card.hideEmptySubtitle = true;
+        verify(!findChild(card, "mediaSubtitle").visible);
+        player.trackArtist = "Artista";
+        verify(findChild(card, "mediaSubtitle").visible);
+    }
+
     function test_play_button_names_what_it_does() {
         const player = createTemporaryObject(playerFixture, testCase);
         const button = createTemporaryObject(playFixture, testCase, { player: player });

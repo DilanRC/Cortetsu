@@ -23,6 +23,8 @@ RowLayout {
     property int titleSize: CortetsuTypography.bodyLargePx
     property int subtitleSize: CortetsuTypography.bodySmallPx
     property real lineSpacing: 0
+    // Without an artist the title takes the middle of the card.
+    property bool hideEmptySubtitle: false
 
     spacing: CortetsuDesign.spacingStandard
 
@@ -50,6 +52,7 @@ RowLayout {
             objectName: "mediaSubtitle"
             Layout.fillWidth: true
             text: root.subtitle
+            visible: !root.hideEmptySubtitle || text.length > 0
             color: CortetsuDesign.colorOnSurfaceVariant
             textSize: root.subtitleSize
             elide: Text.ElideRight

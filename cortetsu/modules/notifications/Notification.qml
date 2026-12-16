@@ -322,33 +322,12 @@ CortetsuSurface {
 
         // A player's notification: its controls, through MPRIS, only for
         // what the player says it can do.
-        RowLayout {
+        CortetsuMediaTransport {
             objectName: "notificationMediaControls"
             Layout.fillWidth: true
             visible: !root.hidden && !!root.player
-            spacing: CortetsuDesign.spacingCompact
-            CortetsuButton {
-                compact: true
-                icon: "skip_previous"
-                tooltipText: qsTr("Anterior")
-                disabled: !root.player?.canGoPrevious
-                onClicked: root.player?.previous()
-            }
-            CortetsuButton {
-                compact: true
-                active: true
-                icon: root.player?.isPlaying ? "pause" : "play_arrow"
-                tooltipText: root.player?.isPlaying ? qsTr("Pausar") : qsTr("Reproducir")
-                disabled: !root.player?.canTogglePlaying
-                onClicked: root.player?.togglePlaying()
-            }
-            CortetsuButton {
-                compact: true
-                icon: "skip_next"
-                tooltipText: qsTr("Siguiente")
-                disabled: !root.player?.canGoNext
-                onClicked: root.player?.next()
-            }
+            player: root.player
+            emphasised: true
         }
 
         RowLayout {
