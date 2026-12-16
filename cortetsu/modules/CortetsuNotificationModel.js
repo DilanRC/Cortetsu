@@ -95,3 +95,69 @@ function popupTimeout(requested, defaultMs, expire, fullscreenMs) {
         return fullscreenMs;
     return Number.isInteger(defaultMs) && defaultMs >= 0 ? defaultMs : 5000;
 }
+
+// Popups as the slots of the stack. `items` come newest first, as Notifs keeps
+// them. The popups of one app share a slot, placed where its newest one is and
+// ordered newest first. A critical notification never groups, nor does one
+// that names no app: each is its own slot.
+function popupSlots(items) {
+    const slots = [];
+    const apps = new Map();
+    for (const item of items ?? []) {
+        if (!item)
+            continue;
+        const app = item.appName ?? "";
+        if (!app || item.urgency >= 2) {
+            slots.push({key: `id:${item.key}`, items: [item]});
+            continue;
+        }
+        let slot = apps.get(app);
+        if (!slot) {
+            slot = {key: `app:${app}`, items: []};
+            apps.set(app, slot);
+            slots.push(slot);
+        }
+        slot.items.push(item);
+    }
+    return slots;
+}
+
+// The local calendar day of a Date or of epoch milliseconds, "" without one.
+function dayKey(time) {
+    if (time === null || time === undefined || time === "")
+        return "";
+    const date = new Date(typeof time === "object" ? time.getTime() : Number(time));
+    if (isNaN(date.getTime()))
+        return "";
+    const two = n => (n < 10 ? "0" : "") + n;
+    return `${date.getFullYear()}-${two(date.getMonth() + 1)}-${two(date.getDate())}`;
+}
+
+// History order: newest day first (undated last), inside a day one app after
+// another in order of first appearance, inside an app the incoming order.
+function groupByDayApp(items) {
+    const days = new Map();
+    for (const item of items ?? []) {
+        const day = dayKey(item?.time);
+        const app = item?.appName ?? "";
+        if (!days.has(day))
+            days.set(day, new Map());
+        const apps = days.get(day);
+        if (!apps.has(app))
+            apps.set(app, []);
+        apps.get(app).push(item);
+    }
+    const result = [];
+    for (const day of Array.from(days.keys()).sort().reverse())
+        for (const group of days.get(day).values())
+            result.push(...group);
+    return result;
+}
+
+// "today", "yesterday" or "other", against the caller's clock.
+function dayRelation(key, now) {
+    if (key === dayKey(now))
+        return "today";
+    const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+    return key === dayKey(before) ? "yesterday" : "other";
+}

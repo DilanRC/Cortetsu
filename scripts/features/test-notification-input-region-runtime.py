@@ -28,6 +28,22 @@ ShellRoot {
     id: shell
     property int failures: 0
     property int step: -1
+    property int phase: 0
+    property real closedHeight: 0
+    function note(key) { return Object.assign({}, fake, { key }); }
+    // Five popups of one app are one slot; the cutout follows the stack as
+    // the group opens and closes.
+    function stack(name, ok) {
+        const card = panels.notifications;
+        const cut = cutout(regions);
+        const c = card.mapToItem(null, 0, 0);
+        const covered = cut && cut.x <= c.x + 0.5 && cut.y <= c.y + 0.5
+            && cut.x + cut.width >= c.x + card.width - 0.5 && cut.y + cut.height >= c.y + card.height - 0.5
+            && cut.height <= card.height + 24;
+        const good = covered && ok;
+        console.log(`REGION ${name} height=${Math.round(card.height)} cut=${cut ? Math.round(cut.height) : "none"} ${good ? "OK" : "FAIL"}`);
+        if (!good) failures++;
+    }
     readonly property var anchors: %ANCHORS%
     readonly property var screenRef: Quickshell.screens[0]
     readonly property ScreenState screenState: CortetsuShellState.forScreen(screenRef)
@@ -58,6 +74,23 @@ ShellRoot {
     Timer {
         interval: 700; repeat: true; running: true
         onTriggered: {
+            if (shell.phase > 0) {
+                const card = panels.notifications;
+                if (shell.phase === 1) {
+                    shell.closedHeight = card.height;
+                    shell.stack("five-grouped", card.slots.length === 1 && card.height > 0);
+                    card.toggle("app:App");
+                } else if (shell.phase === 2) {
+                    shell.stack("five-open", card.height > shell.closedHeight * 3);
+                    card.toggle("app:App");
+                } else {
+                    shell.stack("five-closed-again", Math.abs(card.height - shell.closedHeight) < 2);
+                    console.log(shell.failures === 0 ? "REGION_PASS" : "REGION_FAIL");
+                    Qt.quit();
+                }
+                shell.phase++;
+                return;
+            }
             if (shell.step === -1) {
                 CortetsuConfig.notificationOpenExpanded = true;
                 Notifs.list = [shell.fake];
@@ -78,8 +111,10 @@ ShellRoot {
             }
             shell.step++;
             if (shell.step >= shell.anchors.length) {
-                console.log(shell.failures === 0 ? "REGION_PASS" : "REGION_FAIL");
-                Qt.quit();
+                CortetsuConfig.notificationOpenExpanded = false;
+                Notifs.list = ["a", "b", "c", "d", "e"].map(key => shell.note(key));
+                Notifs.refreshCollections();
+                shell.phase = 1;
                 return;
             }
             CortetsuConfig.bottomHub.anchor = shell.anchors[shell.step];

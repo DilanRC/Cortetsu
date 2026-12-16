@@ -16,6 +16,13 @@ CortetsuSurface {
     required property bool expanded
     required property var screenState
     property bool hovered: false
+    // Kept open from outside: a card of an open group does not expire while
+    // the pointer or the keyboard is on another card of the group.
+    property bool held: false
+    // The front card of a group shows how many are behind it and opens them.
+    property int groupCount: 1
+    property bool groupOpen: false
+    signal groupToggled()
     // The compact popup (SurfaceRegistry.js, components: notifications): one
     // line for the title and one for the sender and the message, the picture
     // and the actions left for when it is opened, hovered or focused. Opening
@@ -77,7 +84,7 @@ CortetsuSurface {
 
     function syncInteraction(): void {
         if (root.lockedData)
-            root.lockedData.interactionActive = root.hovered || root.focusInside;
+            root.lockedData.interactionActive = root.hovered || root.focusInside || root.held;
     }
 
     function lockFor(next: var): void {
@@ -130,6 +137,7 @@ CortetsuSurface {
 
     onHoveredChanged: root.syncInteraction()
     onFocusInsideChanged: root.syncInteraction()
+    onHeldChanged: root.syncInteraction()
 
     onModelDataChanged: if (root.readyToLock) root.lockFor(root.modelData ?? null)
     Component.onCompleted: {
@@ -225,6 +233,20 @@ CortetsuSurface {
                     color: CortetsuDesign.colorOnSurfaceVariant
                     elide: Text.ElideRight
                 }
+            }
+
+            CortetsuButton {
+                objectName: "notificationGroupToggle"
+                visible: root.groupCount > 1
+                Layout.alignment: root.dense ? Qt.AlignVCenter : Qt.AlignTop
+                compact: true
+                pill: true
+                icon: root.groupOpen ? "expand_less" : "expand_more"
+                label: `+${root.groupCount - 1}`
+                tooltipText: root.groupOpen ? qsTr("Plegar los avisos de %1").arg(root.appName)
+                    : root.groupCount === 2 ? qsTr("Ver 1 aviso más de %1").arg(root.appName)
+                    : qsTr("Ver %1 avisos más de %2").arg(root.groupCount - 1).arg(root.appName)
+                onClicked: root.groupToggled()
             }
 
             CortetsuText {
