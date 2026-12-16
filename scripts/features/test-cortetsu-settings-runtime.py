@@ -1672,6 +1672,17 @@ ShellRoot {
             page("screen-bottomHub.spacing").chosen("airy");
             compare(CortetsuConfig.forScreen(screen, "overview.maxColumns"), 5);
             compare(CortetsuConfig.forScreen(screen, "bottomHub.spacing"), "airy");
+            // Density and shape of the Hub are this screen's alone.
+            const other = { name: "eDP-1", model: "", serialNumber: "" };
+            page("screen-hub.density").chosen("compact");
+            verify(CortetsuConfig.hubCompactOn(screen), "the screen takes its own Hub density");
+            verify(!CortetsuConfig.hubCompactOn(other), "another screen keeps the general density");
+            page("screen-hub.shape").chosen("band");
+            verify(CortetsuConfig.hubBandedOn(screen), "the screen takes its own Hub shape");
+            verify(!CortetsuConfig.hubBandedOn(other), "another screen keeps the general shape");
+            find(page("screen-hub.shape"), "resetToDefault").clicked();
+            verify(!CortetsuConfig.hubBandedOn(screen), "the shape goes back to the general one");
+            verify(CortetsuConfig.hubCompactOn(screen), "resetting the shape leaves the density");
             // OSD edge, popups and transparency are chips of their own.
             page("screen-osd.position").chosen("bottom");
             page("screen-notifications.popups").chosen(false);
@@ -1739,6 +1750,7 @@ ShellRoot {
             const screen = ({ name: "DP-1", model: "DELL U2720Q", serialNumber: "7XQ" });
             compare(CortetsuConfig.overview.maxColumns, 3);
             compare(CortetsuConfig.forScreen(screen, "bottomHub.spacing"), "airy");
+            verify(CortetsuConfig.hubCompactOn(screen), "the Hub density of the screen survives a restart");
             compare(CortetsuConfig.forScreen(screen, "overview.maxColumns"), 3);
             verify(CortetsuConfig.iconTheme.length > 0, "the icon theme choice is kept");
         }]
@@ -2956,18 +2968,18 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     @chain
     def _chain_26() -> None:
         output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
-        assert passed(output) == 43, output
+        assert passed(output) == 49, output
         pkexec_calls = [line for line in (per_home / "fixtures/calls.log").read_text().splitlines() if line.startswith("pkexec ")]
         assert pkexec_calls == ["pkexec /usr/bin/pacman -S --needed --noconfirm -- papirus-icon-theme"], pkexec_calls
         per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())
         assert per_saved["overview"] == {"scope": "monitor", "maxColumns": 3}, per_saved["overview"]
         screen_entries = list(per_saved["screens"].values())
-        assert len(screen_entries) == 1 and screen_entries[0]["overrides"] == {"bottomHub.spacing": "airy", "osd.position": "bottom", "notifications.popups": False}, per_saved["screens"]
+        assert len(screen_entries) == 1 and screen_entries[0]["overrides"] == {"hub.density": "compact", "bottomHub.spacing": "airy", "osd.position": "bottom", "notifications.popups": False}, per_saved["screens"]
         assert per_saved["osdTimeoutMs"] == 1500 and per_saved["iconTheme"], per_saved
         keyfile = (per_home / ".config/glib-2.0/settings/keyfile").read_text()
         assert f"icon-theme='{per_saved['iconTheme']}'" in keyfile, keyfile
         restored, _ = run(folder, "shell.qml", "perSettingRestore", preferences=per_saved, label="perSettingRestore")
-        assert passed(restored) == 4, restored
+        assert passed(restored) == 5, restored
 
     @chain
     def _chain_27() -> None:

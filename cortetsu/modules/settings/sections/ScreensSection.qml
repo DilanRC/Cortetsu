@@ -157,6 +157,25 @@ SettingsFlow {
         title: qsTr("Hub en esta pantalla")
         icon: "dock_to_bottom"
 
+        Repeater {
+            model: [
+                { path: "hub.density", title: qsTr("Densidad"), values: ["standard", "compact"] },
+                { path: "hub.shape", title: qsTr("Forma"), values: ["islands", "band"] }
+            ]
+            SettingSelectRow {
+                required property var modelData
+                objectName: "screen-" + modelData.path
+                title: modelData.title
+                detail: root.rowDetail(modelData.path)
+                options: modelData.values.map(value => ({ value, label: root.describe(modelData.path, value), name: `screen-${modelData.path}-${value}` }))
+                current: root.shown(modelData.path)
+                overridden: root.own(modelData.path) !== undefined
+                resetHint: root.inheritHint(modelData.path)
+                resetAction: () => root.inherit(modelData.path)
+                onChosen: value => root.set(modelData.path, value)
+            }
+        }
+
         SettingSelectRow {
             objectName: "screen-bottomHub.spacing"
             title: qsTr("Separación entre islas")
