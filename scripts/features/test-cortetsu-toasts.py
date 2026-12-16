@@ -59,7 +59,8 @@ assert "edge: win.hubPlace.edge" in bottom_hub.split("HubToasts {", 1)[1].split(
 # Toasts stack on the Hub's inner side for every Hub edge (Hub 2.0 anchors).
 for edge in ('edge === "left"', 'edge === "right"', 'edge === "top"', 'edge === "bottom"'):
     assert edge in hub_toasts.split("x:", 1)[1].split("z: 100", 1)[0], edge
-assert "implicitHeight" in hub_toasts and "spacing" in hub_toasts
+assert "room: 6 + spacing +" in hub_toasts, "the gap is part of the room the Hub window keeps"
+assert "implicitHeight" in hub_toasts
 assert "toasts.room" in bottom_hub
 assert "x: toasts.x" in bottom_hub
 assert "WlrLayershell.keyboardFocus" in bottom_hub

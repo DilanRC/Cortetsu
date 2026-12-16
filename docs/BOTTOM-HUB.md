@@ -168,6 +168,9 @@ Ajustes → Hub → «Disposición» (`bottomHub.spacing`, `bottomHub.order`):
   `scripts/integration/test-hub-per-screen.py` con dos salidas anidadas;
   `CORTETSU_TEST_HUB_MIXED=1` corre cualquier prueba anidada del Hub con dos
   densidades a la vez.
+  Rollback: una generación anterior no conoce estas dos rutas. Las descarta al
+  leer, su primer guardado las borra del disco, y su importador de perfiles
+  visuales rechaza entero un perfil que las traiga.
 - **Ritmo entre píldoras**: `HubMetrics.pillGap` = `pillSpacing` + 2 ×
   `pillInset` = 2 + 2 × 3 = 8 px. No son tokens de espaciado sueltos.
 - Prueba: `scripts/features/test-cortetsu-hub-islands-runtime.py` recorre las
