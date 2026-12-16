@@ -9,12 +9,13 @@ import "../notifications" as NotificationComponents
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "../CortetsuOverlayPolicy.js" as OverlayPolicy
+import "../CortetsuNotificationModel.js" as NotificationModel
 import "../settings" as SettingsModule
 
 // The notification center (Premium sobria, 05-notifications). It is as tall
 // as what it holds: a header, capsule filters when there is something to
-// filter, the notifications on screen grouped by app, then the saved
-// history. Nothing to show is one short empty state, not a tall panel.
+// filter, the notifications grouped by day and app, then the saved
+// history, grouped the same way. Nothing to show is one short empty state, not a tall panel.
 //
 // Where the screen is wide enough it adds a side column with do not
 // disturb, private mode and the way to Ajustes; on a narrow screen the same
@@ -42,7 +43,9 @@ Item {
     // "all" | "active" (still shown as a toast) | "earlier" (left the screen);
     // the saved list of another session shows under "all" only.
     property string filter: "all"
-    // Groups the user folded, by app name.
+    // The clock the day headings are read against, refreshed with the list.
+    property date now: new Date()
+    // Groups the user folded, by day and app.
     property var folded: Object.create(null)
     readonly property string needle: query.trim().toLocaleLowerCase()
     function matchesSearch(entry: var): bool {
@@ -54,14 +57,40 @@ Item {
         return fields.some(value => typeof value === "string" && value.toLocaleLowerCase().includes(root.needle));
     }
     readonly property var filteredHistory: root.history.filter(entry => root.matchesSearch(entry))
-    // How many live notifications each app has, for its group heading.
-    readonly property var groupCounts: {
+    // A long history shows its newest 100; search reaches the rest.
+    readonly property var shownHistory: NotificationModel.groupByDayApp(root.filteredHistory.slice(0, 100))
+    // How many notifications each group holds, for its heading.
+    function countGroups(items: var): var {
         const counts = Object.create(null);
-        for (const item of root.shownNotifications) {
-            const key = item?.appName ?? "";
+        for (const item of items) {
+            const key = root.groupKey(item);
             counts[key] = (counts[key] ?? 0) + 1;
         }
         return counts;
+    }
+    readonly property var groupCounts: countGroups(root.shownNotifications)
+    readonly property var historyCounts: countGroups(root.filteredHistory)
+    function groupKey(item: var): string {
+        return `${NotificationModel.dayKey(item?.time)}\n${item?.appName ?? ""}`;
+    }
+    function startsDay(items: var, index: int): bool {
+        return index === 0 || NotificationModel.dayKey(items[index - 1]?.time) !== NotificationModel.dayKey(items[index]?.time);
+    }
+    function startsGroup(items: var, index: int): bool {
+        return index === 0 || root.groupKey(items[index - 1]) !== root.groupKey(items[index]);
+    }
+    function dayLabel(item: var): string {
+        const key = NotificationModel.dayKey(item?.time);
+        if (!key) return qsTr("Sin fecha");
+        const relation = NotificationModel.dayRelation(key, root.now);
+        if (relation === "today") return qsTr("Hoy");
+        if (relation === "yesterday") return qsTr("Ayer");
+        const parts = key.split("-").map(Number);
+        return CortetsuRegional.formatDate(new Date(parts[0], parts[1] - 1, parts[2]), "longDay", true);
+    }
+    // A list that is all from today needs no day heading.
+    function namesDays(items: var): bool {
+        return items.some(item => NotificationModel.dayKey(item?.time) !== NotificationModel.dayKey(root.now));
     }
     readonly property bool hasActive: root.activeNotifications.length > 0
     readonly property bool hasHistory: root.history.length > 0
@@ -75,29 +104,14 @@ Item {
     readonly property bool empty: !root.hasActive && !root.hasHistory
     readonly property int sideWidth: 268
 
-    // Keeps arrival order between groups (a group sits where its first
-    // notification arrived) and inside each group.
-    function groupByApp(items: var): var {
-        const order = [];
-        const groups = Object.create(null);
-        for (const item of items) {
-            const key = item?.appName ?? "";
-            if (!(key in groups)) {
-                groups[key] = [];
-                order.push(key);
-            }
-            groups[key].push(item);
-        }
-        return order.reduce((all, key) => all.concat(groups[key]), []);
-    }
-
     function refreshActiveNotifications(): void {
-        activeNotifications = groupByApp(Notifs.notClosed());
+        now = new Date();
+        activeNotifications = NotificationModel.groupByDayApp(Notifs.notClosed());
     }
 
-    function toggleGroup(app: string): void {
+    function toggleGroup(key: string): void {
         const next = Object.assign(Object.create(null), root.folded);
-        next[app] = !next[app];
+        next[key] = !next[key];
         root.folded = next;
     }
 
@@ -275,17 +289,26 @@ Item {
                             required property int index
                             readonly property var item: root.shownNotifications[index]
                             readonly property string app: item?.appName ?? ""
-                            readonly property bool firstOfGroup: index === 0
-                                || (root.shownNotifications[index - 1]?.appName ?? "") !== app
-                            readonly property bool groupFolded: !!root.folded[app]
+                            readonly property string group: root.groupKey(item)
+                            readonly property bool firstOfGroup: root.startsGroup(root.shownNotifications, index)
+                            readonly property bool groupFolded: !!root.folded[group]
                             width: listColumn.width
                             spacing: CortetsuDesign.spacingUnit
 
-                            // The app once per group, with its count; the cards
+                            CortetsuSectionHeader {
+                                objectName: "notificationsDay"
+                                visible: root.startsDay(root.shownNotifications, entry.index)
+                                    && root.namesDays(root.shownNotifications)
+                                width: parent.width
+                                title: root.dayLabel(entry.item)
+                            }
+
+                            // The app once per day, with its count; the cards
                             // under it do not repeat it. A group folds, and an
                             // app can be muted from it (Ajustes lists them).
                             RowLayout {
                                 readonly property bool muted: CortetsuConfig.mutedNotificationApps.includes(entry.app)
+                                objectName: "notificationsGroup"
                                 visible: entry.firstOfGroup
                                 width: parent.width
                                 spacing: CortetsuDesign.spacingCompact
@@ -295,10 +318,10 @@ Item {
                                     pill: true
                                     icon: entry.groupFolded ? "expand_more" : "expand_less"
                                     label: (entry.app.length > 0 ? entry.app : qsTr("Sistema"))
-                                        + ((root.groupCounts[entry.app] ?? 0) > 1 ? ` · ${root.groupCounts[entry.app]}` : "")
+                                        + ((root.groupCounts[entry.group] ?? 0) > 1 ? ` · ${root.groupCounts[entry.group]}` : "")
                                         + (parent.muted ? qsTr(" · silenciada") : "")
                                     tooltipText: entry.groupFolded ? qsTr("Mostrar el grupo") : qsTr("Plegar el grupo")
-                                    onClicked: root.toggleGroup(entry.app)
+                                    onClicked: root.toggleGroup(entry.group)
                                 }
 
                                 Item { Layout.fillWidth: true }
@@ -338,64 +361,92 @@ Item {
 
                     Repeater {
                         objectName: "notificationsHistory"
-                        // A long history shows its newest 100; search reaches the rest.
-                        model: root.showHistory ? root.filteredHistory.slice(0, 100) : []
-                        delegate: Item {
-                            id: row
+                        model: root.showHistory ? root.shownHistory : []
+                        delegate: Column {
+                            id: saved
                             required property var modelData
                             required property int index
-                            readonly property bool urgent: (modelData.urgency ?? 0) >= 2
+                            readonly property bool firstOfGroup: root.startsGroup(root.shownHistory, index)
                             width: listColumn.width
-                            implicitHeight: Math.max(CortetsuDesign.rowHeight, texts.implicitHeight + CortetsuDesign.spacingCompact * 2)
-                            height: implicitHeight
 
-                            CortetsuDivider {
-                                visible: row.index > 0
-                                anchors.top: parent.top
-                                anchors.left: parent.left
-                                anchors.right: parent.right
+                            CortetsuSectionHeader {
+                                objectName: "notificationsHistoryDay"
+                                visible: root.startsDay(root.shownHistory, saved.index)
+                                    && root.namesDays(root.shownHistory)
+                                width: parent.width
+                                title: root.dayLabel(saved.modelData)
                             }
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: CortetsuDesign.spacingUnit
-                                spacing: CortetsuDesign.spacingStandard
+                            CortetsuText {
+                                objectName: "notificationsHistoryGroup"
+                                visible: saved.firstOfGroup
+                                width: parent.width
+                                topPadding: CortetsuDesign.spacingCompact
+                                leftPadding: CortetsuDesign.spacingUnit
+                                text: {
+                                    const count = root.historyCounts[root.groupKey(saved.modelData)] ?? 0;
+                                    return (saved.modelData.appName || qsTr("Sistema")) + (count > 1 ? ` · ${count}` : "");
+                                }
+                                textSize: CortetsuTypography.labelSmallPx
+                                font.weight: Font.DemiBold
+                                color: CortetsuDesign.colorOnSurfaceVariant
+                                elide: Text.ElideRight
+                            }
 
-                                CortetsuIcon {
-                                    text: row.urgent ? "priority_high" : "history"
-                                    iconSize: CortetsuTypography.iconSmallPx
-                                    color: row.urgent ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+                            Item {
+                                id: row
+                                readonly property bool urgent: (saved.modelData.urgency ?? 0) >= 2
+                                width: parent.width
+                                implicitHeight: Math.max(CortetsuDesign.rowHeight, texts.implicitHeight + CortetsuDesign.spacingCompact * 2)
+                                height: implicitHeight
+
+                                CortetsuDivider {
+                                    visible: !saved.firstOfGroup
+                                    anchors.top: parent.top
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
                                 }
 
-                                ColumnLayout {
-                                    id: texts
-                                    Layout.fillWidth: true
-                                    spacing: 0
-                                    CortetsuText {
-                                        Layout.fillWidth: true
-                                        text: CortetsuConfig.notificationPrivate ? qsTr("Contenido oculto")
-                                            : (row.modelData.summary || qsTr("Notificación"))
-                                        textSize: CortetsuTypography.bodySmallPx
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
-                                    }
-                                    CortetsuText {
-                                        Layout.fillWidth: true
-                                        text: [row.modelData.appName, row.modelData.timeStr]
-                                            .filter(value => value && value.length > 0)
-                                            .join(" · ") || qsTr("Notificación guardada")
-                                        textSize: CortetsuTypography.labelSmallPx
-                                        color: CortetsuDesign.colorOnSurfaceVariant
-                                        elide: Text.ElideRight
-                                    }
-                                }
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: CortetsuDesign.spacingUnit
+                                    spacing: CortetsuDesign.spacingStandard
 
-                                CortetsuButton {
-                                    compact: true
-                                    icon: "close"
-                                    label: ""
-                                    tooltipText: qsTr("Quitar del historial")
-                                    onClicked: CortetsuNotifications.dismiss(row.modelData.id)
+                                    CortetsuIcon {
+                                        text: row.urgent ? "priority_high" : "history"
+                                        iconSize: CortetsuTypography.iconSmallPx
+                                        color: row.urgent ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+                                    }
+
+                                    ColumnLayout {
+                                        id: texts
+                                        Layout.fillWidth: true
+                                        spacing: 0
+                                        CortetsuText {
+                                            Layout.fillWidth: true
+                                            text: CortetsuConfig.notificationPrivate ? qsTr("Contenido oculto")
+                                                : (saved.modelData.summary || qsTr("Notificación"))
+                                            textSize: CortetsuTypography.bodySmallPx
+                                            font.weight: Font.DemiBold
+                                            elide: Text.ElideRight
+                                        }
+                                        CortetsuText {
+                                            Layout.fillWidth: true
+                                            text: saved.modelData.time ? Qt.locale().toString(new Date(Number(saved.modelData.time)), CortetsuRegional.clockPattern)
+                                                : qsTr("Notificación guardada")
+                                            textSize: CortetsuTypography.labelSmallPx
+                                            color: CortetsuDesign.colorOnSurfaceVariant
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    CortetsuButton {
+                                        compact: true
+                                        icon: "close"
+                                        label: ""
+                                        tooltipText: qsTr("Quitar del historial")
+                                        onClicked: CortetsuNotifications.dismiss(saved.modelData.id)
+                                    }
                                 }
                             }
                         }

@@ -1,4 +1,4 @@
-# Notifications (Zero-Caelestia Task 9)
+# Notifications
 
 The Hub opens the compact notification center. On a screen with enough room,
 the expand button opens the list and its controls side by side. The search,
@@ -7,56 +7,86 @@ from the Hub starts compact.
 
 ## What this covers
 
-`caelestia/patches/services__NotificationConfig.qml.patch` touches four upstream
-files: `services/Notifs.qml`, `services/NotifData.qml`, `services/GameMode.qml`,
-`modules/notifications/Notification.qml`. It already replaces every
-`GlobalConfig.*` read with a `CortetsuConfig.*` equivalent (see
-`cortetsu/modules/CortetsuConfig.qml`: `notificationExpire`,
-`suppressNotificationsInFullscreen`, `notificationDefaultExpireTimeout`,
-`notificationFullscreenExpireTimeout`, `notificationActionOnClick`,
-`toastDndChanged`, `toastGameModeChanged`) and persists DND to
-`$XDG_STATE_HOME/cortetsu/notification-status.json` via a `FileView` instead of
-upstream's `PersistentProperties`/`reloadableId`. That migration predates this
-task (commit `a491e64`); `grep -n 'GlobalConfig\|Caelestia\.Config'` against the
-patch only matches diff `-` lines (text being removed), never a surviving `+`
-line — i.e. the merged result has zero live GlobalConfig/Caelestia.Config
-reads.
+Everything is first-party Cortetsu code:
 
-This task adds the first-party facade Cortetsu code (bottom hub, future
-notification-center UI, CLI) should use instead of reaching into the patched
-upstream singleton directly:
+- `cortetsu/services/Notifs.qml` owns `org.freedesktop.Notifications` through
+  Quickshell's `NotificationServer` and keeps the live list;
+  `services/NotifData.qml` is one notification: its popup flag, its expiry
+  timer, its actions and its close.
+- `cortetsu/modules/notifications/Wrapper.qml` draws the popups and
+  `Notification.qml` the card, shared with the notification center,
+  `cortetsu/modules/sidebar/Content.qml`.
+- `cortetsu/modules/CortetsuNotificationModel.js` holds the rules that need no
+  UI: history reconciliation, popup timeout, popup grouping and history order.
+- `cortetsu/modules/CortetsuNotifications.qml` is the facade for code under
+  `modules/` (the Hub badge, DND, history, IPC `cortetsu-notifications`). It
+  reads `notifs.json` and `notification-status.json` and mutates them only
+  through `cortetsu/bin/cortetsu-notifications`, a native CLI
+  (`cortetsu/notification-helper`, tested in its `tests/owner.rs`).
 
-- `cortetsu/modules/CortetsuNotifications.qml` — reactive singleton exposing
-  `count`, `history` (full persisted notification array), `dnd`, and the
-  actions `dismiss(id)`, `clear()`, `toggleDnd()`. It watches
-  `cortetsu/notifs.json` and `cortetsu/notification-status.json` via
-  `FileView` and never edits JSON inline — every mutation shells out to:
-- `cortetsu/bin/cortetsu-notifications` — deterministic native CLI (`cortetsu/notification-helper`, Rust)
-  (`count | history | dismiss ID | clear | dnd status|on|off|toggle`) that
-  owns those two files. Unit-tested in `cortetsu/notification-helper/tests/owner.rs`
-  with no QML runtime required.
-- `IpcHandler { target: "cortetsu-notifications" }` in the singleton exposes
-  `clear`, `dismiss`, `toggleDnd`, `isDndEnabled`, `count` for
-  `qs ipc call cortetsu-notifications <fn>` from outside the QML tree
-  (shortcuts, scripts), mirroring the `WallpaperController`/`CortetsuRecorder`
-  pattern already used for wallpaper and screen recording.
+## Grouping
 
-## Toast surface contract
+**Popups.** The popups of one app share one slot of the stack
+(`popupSlots`). The newest is the front card and shows `+N`; that button opens
+the group, up to five cards, and says how many more wait in the center. A slot
+sits where its newest notification is. A critical notification never groups,
+and neither does one without an app name.
 
-Visible toasts are rendered by `cortetsu/modules/BottomHub.qml` inside each
-monitor's top-layer `PanelWindow`, immediately above the BottomHub bar. The
-window grows to fit the toast stack and uses a click mask so the toast region
-and bar remain interactive without intercepting the rest of the screen.
+- Expiry is per notification. A card behind the front one leaves the stack at
+  its own deadline and `+N` goes down; it stays in the history.
+- While the pointer is on a slot, or the keyboard is on one of its buttons or
+  on another of its cards, the order of the cards shown does not change and a
+  newer notification goes last, so a click cannot land on another
+  notification's action. The cards of an open group do not expire during that
+  time. Each card holds its notification separately (`NotifData.setInteracting`),
+  so a card on another screen cannot resume that expiry.
+- The input region is the stack as drawn: it grows when a group opens.
 
-Mouse click, Escape, and the per-item action keys dismiss the newest visible
-toast. Toasts take exclusive keyboard focus only while the stack is visible,
-then release it when the stack becomes empty. The current implementation caps
-the visible stack at five items and expires each item after five seconds. The
-notification card keeps one hover island across its body and actions, while
-toast hitboxes remain fixed and their timeout pauses during hover or keyboard
-focus. The live notification model receives the same interaction state, so its
-backend expiry timer pauses too and cannot remove the popup under an active
-action row.
+**History.** The center orders its live notifications and the ones saved by
+another session by day, newest first, and inside a day by app
+(`groupByDayApp`). Day headings («Hoy», «Ayer», the date) are left out when
+everything is from today. A live group folds by day and app; muting is still
+per app.
+
+Checks: `cortetsu/tests/qml/policy/tst_NotificationGroups.qml` (the rules),
+`scripts/features/test-cortetsu-notification-groups-runtime.py` (popups in both
+densities and the center) and
+`scripts/features/test-notification-input-region-runtime.py` (the region).
+
+## State and history file
+
+`cortetsu/modules` may never `import qs.services` (enforced by
+`scripts/features/test-zero-caelestia-gate.py` and
+`scripts/features/test-cortetsu-notifications.py`), so
+`CortetsuNotifications.qml` cannot read the live `Notifs` list. `notifs.json`
+under `$XDG_STATE_HOME/cortetsu` is the bridge:
+
+- `services/Notifs.qml` sends every open notification to
+  `cortetsu-notifications merge` (300 ms debounce) and restores them on start,
+  without invocable actions.
+- When the file changes, Notifs closes each notification that its last
+  confirmed save listed and the edit removed. A notification that arrived after
+  that save is never closed by a stale snapshot. «Clear all» is a separate
+  revision in `notifs-clear.json`; an empty array alone is not a clear. An
+  unreadable file is ignored.
+- Snapshot ids are `<arrival ms>-<server id>`, because the server restarts its
+  ids at 1 and would collide with restored entries.
+
+`scripts/features/test-notification-history-runtime.py` checks this end to
+end in a nested Hyprland with a private session bus.
+
+## Popup contract
+
+Popups are drawn by `notifications/Wrapper.qml` inside each monitor's drawers
+window (`drawers/Panels.qml`), and `drawers/Regions.qml` cuts their rectangle
+into the window's input mask. Toasts from the shell itself are a different
+surface, drawn by `BottomHub.qml`.
+
+A click opens a card, Escape on a focused card dismisses it, and the card keeps
+one hover island across its body and actions. The timeout of a card pauses
+while the pointer or the keyboard is on it: the same `interactionActive` flag
+drives the model's expiry timer, so a popup cannot leave under an active action
+row.
 
 The backend popup timeout follows the freedesktop `expire_timeout`: a positive
 value is used as sent, `0` keeps the popup until it is dismissed, and `-1` (what
@@ -89,43 +119,12 @@ The notification centre's history always lists the full card. Checks:
 `test-cortetsu-notification-variants-runtime.py` (the picker and the saved
 choice); `cortetsu realm qa` captures a popup in each density every round.
 
-## What is explicitly out of scope, and why
+## What is out of scope
 
-Fully eliminating the patch (deleting
-`services__NotificationConfig.qml.patch` and its `MANIFEST.tsv` line) would
-require reimplementing `services/Notifs.qml`'s `NotificationServer` — the
-actual freedesktop `org.freedesktop.Notifications` DBus server, urgency/action
-dispatch, hint parsing, and per-notification image caching in
-`services/NotifData.qml` — as first-party Cortetsu code with zero patch. That
-is a full notification-daemon rewrite (comparable in scope to `mako` or
-`dunst`), not a config-coupling removal, and every other still-patched service
-in `MANIFEST.tsv` (`services/Hypr.qml`, `services/Time.qml`,
-`services/Audio.qml`, `services/Players.qml`, etc.) is in the same
-intermediate state: GlobalConfig removed from the patch, upstream service
-itself not yet replaced. Notifications follow the same increment as those.
-The patch is **not** deleted this round — only a part of what it enables
-(GlobalConfig removal) is done, plus a new first-party layer on top of its
-output.
-
-`cortetsu/modules` may never `import qs.services` (enforced by
-`scripts/features/test-zero-caelestia-gate.py` and
-`scripts/features/test-cortetsu-notifications.py`), so
-`CortetsuNotifications.qml` cannot call into the live `Notifs` singleton's
-in-memory list directly. `cortetsu/notifs.json` is the bridge instead:
-
-- `services/Notifs.qml` writes every open notification to it (300 ms
-  debounce) and restores them on start, without invocable actions.
-- When the file changes, Notifs closes each notification that its last save
-  listed and the edit removed. A notification that arrived after that save is
-  never closed by a stale snapshot. An empty file is a clear and closes
-  everything. An unreadable file is ignored, and the CLI writes atomically
-  and refuses to edit one. Before each save it rereads the file, so a
-  pending save cannot bring back what the CLI just dismissed.
-- Snapshot ids are `<arrival ms>-<server id>`, because the server restarts its
-  ids at 1 and would collide with restored entries.
-
-`scripts/features/test-notification-history-runtime.py` checks this end to
-end in a nested Hyprland with a private session bus.
+- Grouping by conversation or thread. The freedesktop protocol has no thread
+  id; the app name is the only key every sender provides.
+- Actions on a restored notification. The D-Bus object does not survive the
+  shell, so a restored entry can only be read and dismissed.
 
 ## DBus notification ownership (runtime verification)
 
@@ -203,13 +202,5 @@ announcing a change.
 
 ## Status
 
-- GlobalConfig/Caelestia.Config in the patch: 0 (already migrated before this
-  task; verified by inspection, not just the audit bucket).
-- First-party facade added this task: `CortetsuNotifications.qml` (history,
-  dismiss, clear, DND toggle, IPC handler) + `cortetsu-notifications` CLI +
-  tests.
-- Patch **not** deleted: the DBus notification server itself
-  (`NotificationServer`, image caching, action/urgency dispatch in
-  `NotifData.qml`) is still upstream-owned, same as every other still-patched
-  service in `MANIFEST.tsv`. Deleting the patch would require a full
-  first-party notification-daemon rewrite, out of scope for this increment.
+Notifications 2.0 (QML Next phase 4, 2026-12-15): popup grouping by app and
+history grouping by day and app, on top of the two popup densities of phase 3.

@@ -76,7 +76,7 @@ assert "onClicked: {}" not in sidebar, "interactive-looking no-op remains"
 history_start = sidebar.index('objectName: "notificationsHistory"')
 history_end = sidebar.index('objectName: "notificationsNoMatches"', history_start)
 history = sidebar[history_start:history_end]
-assert "onClicked: CortetsuNotifications.dismiss(row.modelData.id)" in history, "history row lacks its remove action"
+assert "onClicked: CortetsuNotifications.dismiss(saved.modelData.id)" in history, "history row lacks its remove action"
 assert all(handler not in history for handler in ("MouseArea", "TapHandler")), "history row has a pointer target without an action"
 
 for consumer in (hub, status, surface):

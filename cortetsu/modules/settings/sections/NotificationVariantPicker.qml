@@ -32,6 +32,7 @@ VariantPicker {
         property string body: ""
         property var actions: []
         property bool interactionActive: false
+        function setInteracting(owner, active) {}
         function lock(item) {}
         function unlock(item) {}
         function close() {}

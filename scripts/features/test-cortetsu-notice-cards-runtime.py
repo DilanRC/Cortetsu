@@ -65,6 +65,7 @@ ShellRoot {
                 property var actions: []
                 property bool interactionActive: false
                 property int locks: 0
+                function setInteracting(owner, active) { interactionActive = active; }
                 function lock(item) { locks++ }
                 function unlock(item) { locks-- }
                 function close() { closed = true; }

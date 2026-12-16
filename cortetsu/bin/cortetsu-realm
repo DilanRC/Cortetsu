@@ -446,6 +446,18 @@ qa_variants() {  # qa_variants NAME DIR TAG
         shot "$name" "$dir/$tag-notification-$variant.png"
         ipc "$name" cortetsu-notifications clear >/dev/null || true
         wait_for 20 notifications_are "$name" 0 || true
+        # Five from one app: one slot with its count, audited and captured.
+        local burst
+        for burst in 1 2 3 4 5; do
+            in_realm_bounded "$name" /usr/bin/notify-send -a "Cortetsu QA" "Ana" "Mensaje $burst de 5" >/dev/null || true
+        done
+        wait_for 20 notifications_are "$name" 5 || true
+        check "$tag avisos $variant ráfaga recibida" 5 "$(ipc "$name" cortetsu-notifications count)"
+        sleep 0.9
+        layout "$name" "$dir/$tag-notification-group-$variant.layout.json" "$tag avisos agrupados $variant"
+        shot "$name" "$dir/$tag-notification-group-$variant.png"
+        ipc "$name" cortetsu-notifications clear >/dev/null || true
+        wait_for 20 notifications_are "$name" 0 || true
     done
     check "$tag avisos vuelven a su valor" ok "$(ipc "$name" variants set notifications "$(jq -r '.notifications.fallback' <<< "$list")")"
 
