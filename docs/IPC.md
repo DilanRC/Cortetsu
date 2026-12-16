@@ -12,7 +12,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 
 ## `bottomHub`
 
-- `cortetsu/modules/BottomHub.qml`
+- `cortetsu/modules/HubIpc.qml`
   - `toggle(): void`
   - `show(): void`
   - `hide(): void`
@@ -121,7 +121,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 
 ## `customDock`
 
-- `cortetsu/modules/BottomHub.qml`
+- `cortetsu/modules/HubIpc.qml`
   - `toggle(): void`
   - `show(): void`
   - `hide(): void`

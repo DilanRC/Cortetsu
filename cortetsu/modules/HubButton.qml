@@ -2,6 +2,7 @@ import QtQuick
 import "../components"
 import "../theme"
 import "CortetsuTypography.js" as CortetsuTypography
+import "HubMetrics.js" as HubMetrics
 
 Item {
     id: root
@@ -78,7 +79,7 @@ Item {
 
     CortetsuSurface {
         anchors.fill: parent
-        anchors.margins: 3
+        anchors.margins: HubMetrics.pillInset
         radiusValue: height / 2
         baseColor: "transparent"
         hoverColor: root.hoverColor

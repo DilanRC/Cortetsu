@@ -44,7 +44,7 @@ Item {
         id: content
         anchors.centerIn: parent
         vertical: root.vertical
-        spacing: 2
+        spacing: HubMetrics.pillSpacing
 
         HubButton {
             id: launcherButton

@@ -44,7 +44,7 @@ assert "property int openDelay: 120" in hover
 assert "property int closeDelay: 240" in hover
 assert "CortetsuShellState.attachedPopupHoverOwner !== null" in hover
 assert "onPopupHoveredChanged" in hover
-assert "property real bottomOffset: 60 + CortetsuDesign.spacingStandard" in popup
+assert "property real bottomOffset: HubMetrics.of(CortetsuConfig.hubCompactOn(root.screen), CortetsuDesign.rowHeight).hub" in popup
 assert "popupHover.hovered && bottomAttached && hasCurrent && !closing" in popup
 clip_wrapper = (ROOT / "cortetsu/modules/bar/popouts/ClipWrapper.qml").read_text(encoding="utf-8")
 assert "width: implicitWidth" in clip_wrapper

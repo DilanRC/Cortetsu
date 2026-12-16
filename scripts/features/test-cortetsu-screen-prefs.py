@@ -22,9 +22,12 @@ def js(expression: str):
     screens = (MODULES / "ScreenPrefs.js").read_text().replace(".pragma library", "")
     screens = screens.replace('.import "OverviewStyle.js" as OverviewStyle', "")
     screens = screens.replace('.import "HubAnchor.js" as HubAnchor', "")
+    screens = screens.replace('.import "SurfaceRegistry.js" as SurfaceRegistry', "")
+    registry = (MODULES / "SurfaceRegistry.js").read_text().replace(".pragma library", "")
     anchor = (MODULES / "HubAnchor.js").read_text().replace(".pragma library", "")
     script = (f"const OverviewStyle = (() => {{ {overview}; return {{ DEFAULTS, LIMITS, CHOICES, clean, sanitise, value }}; }})();\n"
               f"const HubAnchor = (() => {{ {anchor}; return {{ valid, normalize }}; }})();\n"
+              f"const SurfaceRegistry = (() => {{ {registry}; return {{ isVariant }}; }})();\n"
               f"{screens}\nconsole.log(JSON.stringify({expression}));")
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
     return json.loads(out)
@@ -96,6 +99,16 @@ def main() -> int:
     check(js(f'override(withOverride({{}}, {sankey}, "transparencyEnabled", true), "AAA", "transparencyEnabled")') is True,
           "a screen can have its own transparency")
     check(js(f'withOverride({{}}, {sankey}, "transparencyEnabled", 1)') == {}, "transparency takes only a boolean")
+
+    # Hub Next: each screen's own density and shape, from the variant registry.
+    for path, value in (("hub.density", "compact"), ("hub.density", "standard"), ("hub.shape", "band"), ("hub.shape", "islands")):
+        check(js(f'override(withOverride({{}}, {sankey}, "{path}", "{value}"), "AAA", "{path}")') == value,
+              f"a screen can have {path} = {value}")
+    for path, value in (("hub.density", '"thin"'), ("hub.density", '"band"'), ("hub.shape", '"compact"'), ("hub.shape", "true")):
+        check(js(f'withOverride({{}}, {sankey}, "{path}", {value})') == {}, f"{path} refuses {value}")
+    two = f'withOverride(withOverride({{}}, {dell}, "hub.density", "compact"), {sankey}, "hub.density", "standard")'
+    check(js(f'[override({two}, keyFor({moved}), "hub.density"), override({two}, "AAA", "hub.density")]') == ["compact", "standard"],
+          "two monitors keep different densities, each through a change of port")
 
     scoped = js("SCOPED")
     rust = (REPO / "cortetsu/desktop-runtime-rs/src/theme_profile.rs").read_text()

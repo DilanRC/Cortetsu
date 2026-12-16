@@ -1,7 +1,7 @@
 .pragma library
 
-// The Hub's sizes in its two densities (SurfaceRegistry.js, components: bar,
-// read once as CortetsuConfig.compactHub). Every segment reads its sizes
+// The Hub's sizes in its two densities (SurfaceRegistry.js, components: bar;
+// which one a screen uses is CortetsuConfig.hubCompactOn). Every segment reads its sizes
 // here, so the two densities cannot drift apart island by island. Sizes the
 // densities share (a 36 px workspace dot or state chip) stay where they are
 // drawn.
@@ -9,6 +9,15 @@
 //   standard  the islands as they always were, tied to the row height
 //   compact   a thinner Hub: 36 px controls (the smallest click target the
 //             design allows), a one-line clock and smaller glyphs
+
+// The air between two neighbouring pills of an island. A pill is drawn
+// `pillInset` inside its control and the controls stand `pillSpacing` apart,
+// so what the eye reads is pillGap = 2 + 2 × 3 = 8, the island's rhythm.
+// Change one and the other two move with it; neither literal is a spacing
+// token. `var`: QML does not see a library's `const`.
+var pillSpacing = 2;
+var pillInset = 3;
+var pillGap = pillSpacing + 2 * pillInset;
 
 const compactSizes = Object.freeze({
     hub: 46,            // what the Hub takes from its edge

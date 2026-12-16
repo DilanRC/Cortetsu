@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 popouts = ROOT / "cortetsu/modules/bar/popouts"
 content = (ROOT / "cortetsu/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")
-hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
+hub = "".join((ROOT / "cortetsu/modules" / name).read_text(encoding="utf-8") for name in ("BottomHub.qml", "HubIpc.qml"))
 wrapper = (ROOT / "cortetsu/modules/bar/popouts/Wrapper.qml").read_text(encoding="utf-8")
 detached = (popouts / "CortetsuDetachedPopup.qml").read_text(encoding="utf-8")
 content_window = (ROOT / "cortetsu/modules/drawers/ContentWindow.qml").read_text(encoding="utf-8")
@@ -141,7 +141,7 @@ assert "visible: (panel?.visible ?? false) && (panel?.width ?? 0) > 0 && (panel?
 for token in ('function control(mode: string): bool', 'function detachedControl(mode: string): bool', 'componentsFor(screen)?.popouts', '"activewindow"', '"kblayout"', '"lockstatus"', '"winfo"'):
     assert token in hub, token
 assert 'if (mode === "winfo")' in hub
-assert "hubRoot.toggleDetachedControlFor(screen, mode);" in hub
+assert "hub.toggleDetachedControlFor(screen, mode);" in hub
 for name in ("CortetsuBatteryPopup.qml", "CortetsuActiveWindowPopup.qml", "CortetsuKeyboardPopup.qml", "CortetsuLockStatusPopup.qml", "CortetsuTrayMenu.qml"):
     owned = (popouts / name).read_text(encoding="utf-8")
     # Built from the shared components, not from base/ Caelestia pieces.

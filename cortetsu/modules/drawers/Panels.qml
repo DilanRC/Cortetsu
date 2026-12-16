@@ -38,7 +38,7 @@ Item {
     // What the Hub takes from each edge of this screen. The panels that
     // share an edge with it stand clear by this much.
     // The compact Hub (SurfaceRegistry: bar) takes less of its edge.
-    readonly property real hubHeight: HubMetrics.reserve(CortetsuConfig.compactHub, CortetsuDesign.rowHeight, CortetsuDesign.bottomHubHeight)
+    readonly property real hubHeight: HubMetrics.reserve(CortetsuConfig.hubCompactOn(root.screen), CortetsuDesign.rowHeight, CortetsuDesign.bottomHubHeight)
     readonly property var hubReserved: HubAnchor.reserved(
         CortetsuConfig.bottomHub.anchorFor(root.screen?.name ?? ""), root.hubHeight)
 

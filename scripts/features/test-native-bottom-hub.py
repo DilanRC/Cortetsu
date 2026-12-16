@@ -69,6 +69,7 @@ def read(path: Path) -> str:
 
 
 def assert_controller(text: str) -> None:
+    ipc = read(modules / "HubIpc.qml")
     assert text.count("CortetsuBottomHubView {") == 1
     assert "CortetsuWorkspaceDots {" not in text
     assert "CortetsuAppRail {" not in text
@@ -109,7 +110,9 @@ def assert_controller(text: str) -> None:
         "hubRoot.toggleLauncherFor(win.modelData)",
         "hubRoot.toggleSidebarFor(win.modelData)",
     ):
-        assert fingerprint in text, f"BottomHub controller lost behavior: {fingerprint}"
+        assert fingerprint in text + ipc, f"BottomHub controller lost behavior: {fingerprint}"
+    assert "IpcHandler" not in text, "the Hub's IPC lives in HubIpc.qml"
+    assert "HubIpc {" in text and "HubToasts {" in text
 
     focus = text[text.index("function focusWindowNow(client): void"):text.index("function closeWindow(client): void")]
     assert "CortetsuHypr.toplevels.values.some(" in focus, (

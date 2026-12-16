@@ -263,11 +263,17 @@ QtObject {
     // is chosen here.
     property var variants: ({})
     property var variantsForeign: null
-    // The Hub is drawn thin (SurfaceRegistry: bar; HubMetrics.js). The one
-    // place the density is read: the Hub and what stands clear of it.
-    readonly property bool compactHub: variantFor("bar") === "compact"
-    // The Hub is one band instead of islands (SurfaceRegistry: hub).
-    readonly property bool bandedHub: variantFor("hub") === "band"
+    // The Hub on `screen`: drawn thin (SurfaceRegistry: bar; HubMetrics.js),
+    // and as one band instead of islands (SurfaceRegistry: hub). A screen's
+    // own choice (ScreenPrefs.js) wins over the variant chosen for all. Both
+    // take the screen, so the Hub and what stands clear of it cannot read
+    // the general choice by accident.
+    function hubCompactOn(screen: var): bool {
+        return forScreen(screen, "hub.density") === "compact";
+    }
+    function hubBandedOn(screen: var): bool {
+        return forScreen(screen, "hub.shape") === "band";
+    }
     function variantFor(name: string): string {
         return SurfaceRegistry.variantFor(variants, name);
     }
@@ -314,6 +320,10 @@ QtObject {
             return 0;
         if (path === "bottomHub.position")
             return -1;
+        if (path === "hub.density")
+            return variantFor("bar");
+        if (path === "hub.shape")
+            return variantFor("hub");
         if (path === "workspacesShown")
             return workspacesShown;
         // The capsule and the minimal pill sit at the top (the floating

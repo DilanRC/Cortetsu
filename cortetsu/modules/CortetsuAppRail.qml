@@ -73,7 +73,7 @@ Item {
             vertical: root.vertical
             x: root.vertical ? Math.round((appRail.width - width) / 2) : 0
             y: root.vertical ? 0 : Math.round((appRail.height - height) / 2)
-            spacing: 2
+            spacing: HubMetrics.pillSpacing
 
             Repeater {
                 id: appRepeater
@@ -105,7 +105,7 @@ Item {
 
                     CortetsuSurface {
                         anchors.fill: parent
-                        anchors.margins: 3
+                        anchors.margins: HubMetrics.pillInset
                         radiusValue: height / 2
                         baseColor: appItem.modelData.active
                             ? Qt.alpha(CortetsuDesign.colorPrimaryContainer, 0.62)
