@@ -45,7 +45,7 @@ ShellRoot {
             if (!loader?.item || loader.item.widget !== widget)
                 missing.push(widget.type);
         }
-        return widgets.count === 17 ? missing.join(",") : `count ${widgets.count}`;
+        return widgets.count > 0 && widgets.count === DesktopLayout.types.length ? missing.join(",") : `count ${widgets.count}`;
     }
     Timer {
         interval: 100; running: true; repeat: true
@@ -113,4 +113,4 @@ QtObject {
             assert forbidden not in output, output
         assert "WIDGETS_UNDRAWN" not in output, output
 
-print("PASS: the 17 desktop widget types draw their view, and a hidden widget stays in its monitor's editor across restart")
+print("PASS: every desktop widget type draws its view, and a hidden widget stays in its monitor's editor across restart")
