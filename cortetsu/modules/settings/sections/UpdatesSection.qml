@@ -261,8 +261,8 @@ ColumnLayout {
                 required property var modelData
                 width: repoPackages.width
                 texts: [modelData.name, modelData.from || "—", modelData.to, UpgradeModel.size(modelData.size)]
-                topPadding: 2
-                bottomPadding: 2
+                topPadding: CortetsuDesign.spacingUnit / 2
+                bottomPadding: CortetsuDesign.spacingUnit / 2
             }
         }
     }

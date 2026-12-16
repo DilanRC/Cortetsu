@@ -61,9 +61,18 @@ Item {
 
     Rectangle {
         id: thumb
-        width: 18
-        height: width
-        radius: width / 2
+        objectName: "toggleThumb"
+        // The knob stretches under the finger, towards where it will go.
+        width: mouse.pressed ? 22 : 18
+        height: 18
+        radius: height / 2
+        Behavior on width {
+            NumberAnimation {
+                duration: CortetsuDesign.motionFastMs
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: CortetsuDesign.easeOut
+            }
+        }
         x: root.checked ? parent.width - width - 4 : 4
         anchors.verticalCenter: parent.verticalCenter
         // The knob sits on the primary track when on: it takes the colour

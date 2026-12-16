@@ -62,7 +62,7 @@ VariantPicker {
                 Repeater {
                     model: 7
                     Row {
-                        spacing: 8
+                        spacing: CortetsuDesign.spacingCompact
                         Bar { width: 24; height: 24 }
                         Bar { y: 7; width: 150; height: 10 }
                     }

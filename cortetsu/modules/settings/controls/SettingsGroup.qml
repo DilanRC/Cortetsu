@@ -104,7 +104,7 @@ ColumnLayout {
 
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 16
+                spacing: CortetsuDesign.spacingComfortable
 
                 CortetsuIcon {
                     visible: root.boxed && root.icon.length > 0
@@ -139,7 +139,7 @@ ColumnLayout {
         RowLayout {
             id: headerSlot
             anchors.right: chevron.left
-            anchors.rightMargin: 12
+            anchors.rightMargin: CortetsuDesign.spacingStandard
             anchors.verticalCenter: parent.verticalCenter
             spacing: CortetsuDesign.spacingCompact
         }
@@ -147,7 +147,7 @@ ColumnLayout {
         CortetsuIcon {
             id: chevron
             anchors.right: parent.right
-            anchors.rightMargin: 16
+            anchors.rightMargin: CortetsuDesign.spacingComfortable
             anchors.verticalCenter: parent.verticalCenter
             visible: root.collapsible
             text: "expand_more"

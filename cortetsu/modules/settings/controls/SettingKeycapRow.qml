@@ -25,7 +25,7 @@ SettingRow {
                     total += children[i].width + (total > 0 ? spacing : 0);
             return Math.ceil(total);
         }
-        spacing: 4
+        spacing: CortetsuDesign.spacingUnit
         Accessible.role: Accessible.StaticText
         Accessible.name: root.chord
 

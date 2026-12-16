@@ -90,8 +90,8 @@ Item {
     RowLayout {
         id: row
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 8
+        anchors.leftMargin: CortetsuDesign.spacingStandard
+        anchors.rightMargin: CortetsuDesign.spacingCompact
         spacing: CortetsuDesign.spacingCompact
 
         CortetsuIcon {
@@ -137,8 +137,8 @@ Item {
         y: root.height + 4
         width: Math.max(root.width, Math.min(340, list.widest))
         height: Math.min(328, list.contentHeight + topPadding + bottomPadding)
-        margins: 8
-        padding: 4
+        margins: CortetsuDesign.spacingCompact
+        padding: CortetsuDesign.spacingUnit
         // Modal without a veil: a press outside only closes the list, and the
         // window's own Escape does not close Settings while it is open.
         modal: true
@@ -228,7 +228,7 @@ Item {
                     id: line
                     anchors.fill: parent
                     anchors.leftMargin: 14
-                    anchors.rightMargin: 12
+                    anchors.rightMargin: CortetsuDesign.spacingStandard
                     spacing: CortetsuDesign.spacingCompact
 
                     CortetsuIcon {

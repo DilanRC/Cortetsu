@@ -51,10 +51,25 @@ Item {
         }
     }
 
+    // Held down, the pill squares up to a small corner and springs back on
+    // release. At rest nothing moves; reduced motion makes the change instant.
+    readonly property real restRadius: CortetsuDesign.materialStyle === 2 && !root.pill
+        ? CortetsuDesign.radiusSmall : Math.min(CortetsuDesign.radiusPill, height / 2)
+    property real shapeRadius: mouse.pressed ? Math.min(restRadius, CortetsuDesign.radiusSmall) : restRadius
+    Behavior on shapeRadius {
+        enabled: mouse.pressed || mouse.containsMouse
+        NumberAnimation {
+            duration: CortetsuDesign.motionFastMs
+            easing.type: Easing.BezierSpline
+            easing.bezierCurve: CortetsuDesign.easeOut
+        }
+    }
+
     CortetsuSurface {
+        objectName: "buttonSurface"
         anchors.fill: parent
         // Kurogane's buttons are machined, not rounded.
-        radiusValue: CortetsuDesign.materialStyle === 2 && !root.pill ? CortetsuDesign.radiusSmall : CortetsuDesign.radiusPill
+        radiusValue: root.shapeRadius
         active: root.active
         danger: root.danger
         disabled: root.disabled
