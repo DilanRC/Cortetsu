@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "ServiceState.js" as ServiceState
 import ".."
 import "../../components"
 import "../../theme"
@@ -55,6 +56,15 @@ Item {
         return timestamp ? Format.clock(new Date(Number(timestamp) * 1000), CortetsuConfig.useTwelveHourClock) : "";
     }
 
+    function summary(status): string {
+        switch (ServiceState.of(status)) {
+        case "running": return qsTr("Servicio de automatización activo");
+        case "stopped": return qsTr("La automatización está activa, pero el servicio no lo está");
+        case "off": return qsTr("Automatización desactivada · sin monitor en segundo plano");
+        default: return qsTr("No se pudo comprobar el servicio de automatización");
+        }
+    }
+
     function refresh(): void {
         if (!statusProbe.running && !root.actionBusy)
             statusProbe.running = true;
@@ -89,12 +99,8 @@ Item {
 
         if (parsed?.ok === false)
             root.statusText = parsed?.error ? String(parsed.error) : qsTr("La acción falló");
-        else if (parsed?.service?.active)
-            root.statusText = qsTr("Servicio de automatización activo");
-        else if (parsed?.config?.enabled)
-            root.statusText = qsTr("La automatización está activa, pero el servicio no lo está");
         else
-            root.statusText = qsTr("Automatización desactivada · sin monitor en segundo plano");
+            root.statusText = root.summary(parsed);
     }
 
     Component.onCompleted: { if (root.visible) refresh(); }
@@ -117,11 +123,7 @@ Item {
                 try {
                     const parsed = JSON.parse(text.trim());
                     root.automation = parsed;
-                    root.statusText = parsed?.service?.active
-                        ? qsTr("Servicio de automatización activo")
-                        : (parsed?.config?.enabled
-                            ? qsTr("La automatización está activa, pero el servicio no lo está")
-                            : qsTr("Automatización desactivada · sin monitor en segundo plano"));
+                    root.statusText = root.summary(parsed);
                 } catch (error) {
                     root.statusText = qsTr("Estado de automatización no disponible");
                 }
@@ -314,7 +316,13 @@ Item {
                 id: stateLabel
                 icon: "history"
                 text: qsTr("Estado")
-                detail: root.service?.active ? qsTr("Servicio en ejecución") : qsTr("Servicio detenido")
+                detail: {
+                    switch (ServiceState.of(root.automation)) {
+                    case "running": return qsTr("Servicio en ejecución");
+                    case "unknown": return qsTr("Estado del servicio desconocido");
+                    default: return qsTr("Servicio detenido");
+                    }
+                }
                 anchors.rightMargin: actions.width + CortetsuDesign.spacingStandard
             }
 

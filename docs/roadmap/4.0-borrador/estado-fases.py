@@ -129,6 +129,8 @@ F3 = {
  'EXH32-procmon-02': 'INTEGRADO lote5: --signal PID:START:SEÑAL del probe relee start_ticks en /proc justo antes de kill(2) y responde sent/denied/gone/replaced; SIGKILL sigue con confirmación armada; signal_tests y tst_ProcessSignal',
  'CONT-process-monitor-02': 'INTEGRADO lote5: --signal PID:START:SEÑAL del probe relee start_ticks en /proc justo antes de kill(2) y responde sent/denied/gone/replaced; SIGKILL sigue con confirmación armada; signal_tests y tst_ProcessSignal',
  'EXH0043-lyrics-carousel-06': 'INTEGRADO lote6: caché de letras acotada (12) en LyricsCache.js; un fallo de búsqueda se reintenta tras 5 min en vez de quedar como «sin letra»; una canción que llega con otra búsqueda en curso se busca al terminar; tst_LyricsCache',
+ 'SYSUNIT-02': 'INTEGRADO lote7: power.rs distingue una consulta a systemctl sin respuesta (unknown) de un servicio detenido, y la página de automatización lo dice; service_state_tests y tst_ServiceState',
+ 'MS-02': 'INTEGRADO lote7: el historial del portapapeles solo anuncia «Copiado» para una imagen cuando wl-copy la aceptó; con el archivo ausente lo dice y el panel sigue abierto; test-cortetsu-clipboard-copy-runtime.py',
  'OCR-02': 'SIN_BRECHA: utilities.rs solo notifica tras confirmar wl-copy; un fallo de copia no se anuncia como copiado',
  'EXH0043-umbriel-settings-02': 'SIN_BRECHA: DisplayArrangement.qml dibuja las salidas a escala y permite arrastrarlas antes de aplicar',
  'EXH38-umbriel-monitor-control-03': 'SIN_BRECHA: DisplayTransaction aplica con vista previa, temporizador de confirmación y reversión automática'
