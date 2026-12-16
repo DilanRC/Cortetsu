@@ -220,19 +220,4 @@ ColumnLayout {
             }
         }
     }
-
-    SettingsGroup {
-        title: qsTr("Sobre el fondo")
-        icon: "widgets"
-
-        SettingNavRow {
-            objectName: "desktopWidgetsLink"
-            title: qsTr("Widgets del escritorio")
-            detail: qsTr("Reloj, calendario, clima, sistema, notas y más, por monitor")
-            icon: "widgets"
-            value: DesktopWidgets.items.length === 0 ? qsTr("Ninguno")
-                : DesktopWidgets.items.length === 1 ? qsTr("1 widget") : qsTr("%1 widgets").arg(DesktopWidgets.items.length)
-            onActivated: SettingsController.select("widgets")
-        }
-    }
 }

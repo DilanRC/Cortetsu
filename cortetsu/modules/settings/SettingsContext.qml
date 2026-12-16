@@ -117,6 +117,7 @@ QtObject {
                 : CortetsuNotifications.count > 1 ? qsTr("%1 guardadas").arg(CortetsuNotifications.count) : ""
         readonly property string input: root.keyboardLayout
         readonly property string appearance: Schemes.currentScheme
+        readonly property string look: [theme, appearance].filter(Boolean).join(" · ")
         readonly property string theme: ({ ink: "Ink", washi: "Washi", kurogane: "Kurogane" })[CortetsuConfig.themeId] ?? CortetsuConfig.themeId
         readonly property string wallpaper: root.wallpaperName
         readonly property string desktop: CortetsuConfig.dashboard.enabled ? "" : qsTr("Sin Dashboard")
@@ -145,6 +146,7 @@ QtObject {
         readonly property string input: ""
         readonly property string appearance: Schemes.applyStatus === "failed" ? Schemes.applyError : ""
         readonly property string theme: CortetsuThemes.error
+        readonly property string look: appearance || theme
         readonly property string wallpaper: CortetsuWallpapers.applyStatus === "failed"
             ? (CortetsuWallpapers.applyError || qsTr("No se pudo aplicar el fondo"))
             : ""

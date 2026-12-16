@@ -24,7 +24,6 @@ Item {
     // Discovery runs while this page is on screen and stops when it leaves.
     readonly property string scanOwner: "settings-bluetooth-" + String(root)
     readonly property bool powerBusy: bluetooth.busy && operation.kind === "power"
-    readonly property bool compactLayout: width < 760
     // As tall as what it holds: the adapter rows, then the taller of the
     // explorer and the inspector (or both, stacked, in a narrow window).
     implicitHeight: page.implicitHeight
@@ -91,6 +90,8 @@ Item {
 
         SettingsGroup {
             id: header
+            objectName: "bluetoothSwitches"
+            layoutMode: "boxed"
 
             CortetsuStateMessage {
                 objectName: "noAdapter"
@@ -121,6 +122,7 @@ Item {
 
             SettingSelectRow {
                 objectName: "bluetoothAdapter"
+                presentation: "dropdown"
                 visible: root.ready && (root.bluetooth.adapters ?? []).length > 1
                 title: qsTr("Adaptador")
                 detail: qsTr("Las acciones y la búsqueda usan el adaptador elegido")
@@ -151,25 +153,19 @@ Item {
             }
         }
 
-        Flow {
-            id: workbench
-            Layout.fillWidth: true
-            Layout.preferredHeight: root.compactLayout
-                ? listPanel.implicitHeight + detailPanel.implicitHeight + spacing
-                : Math.max(listPanel.implicitHeight, detailPanel.implicitHeight)
+        SettingsColumns {
+            objectName: "bluetoothColumns"
+            split: true
             visible: root.ready
-            spacing: CortetsuDesign.spacingSection
 
             DeviceListPanel {
-                id: listPanel
                 page: root
-                width: root.compactLayout ? workbench.width : Math.min(390, Math.max(340, workbench.width * 0.34))
+                Layout.fillWidth: true
             }
 
-            DeviceDetailPanel {
-                id: detailPanel
+            aside: DeviceDetailPanel {
                 page: root
-                width: root.compactLayout ? workbench.width : Math.max(0, workbench.width - listPanel.width - workbench.spacing)
+                Layout.fillWidth: true
             }
         }
 

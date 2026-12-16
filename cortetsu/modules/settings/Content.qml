@@ -73,8 +73,16 @@ FocusScope {
     function scrollTo(item, margin): void {
         const top = item.mapToItem(scroller.contentItem, 0, 0).y;
         const bottom = top + item.height;
-        if (top - margin < scroller.contentY)
-            scroller.contentY = Math.max(0, top - margin);
+        let above = margin;
+        // A page may pin a bar over the top of the viewport.
+        let pinned = null;
+        for (let current = item; current && !pinned; current = current.parent)
+            if (current.pinnedToViewport === true)
+                pinned = current;
+        if (!pinned)
+            above += pageLoader.item?.pinnedInset ?? 0;
+        if (top - above < scroller.contentY)
+            scroller.contentY = Math.max(0, top - above);
         else if (bottom + margin > scroller.contentY + scroller.height)
             scroller.contentY = Math.min(Math.max(0, scroller.contentHeight - scroller.height), bottom + margin - scroller.height);
     }
@@ -88,14 +96,18 @@ FocusScope {
 
     // The item a search result named: the first visible one whose title is
     // the setting. Rows, groups and choices all expose `title`.
-    function findTitled(item, title) {
-        if (!item || item.visible === false)
+    function findTitled(item, title, folded = false) {
+        if (!item)
+            return null;
+        // Everything under a folded group reports itself invisible.
+        folded = folded || item.foldedBody === true;
+        if (item.visible === false && !folded)
             return null;
         if (item !== pageLoader.item && item.title === title)
             return item;
         const children = item.children ?? [];
         for (let i = 0; i < children.length; ++i) {
-            const found = root.findTitled(children[i], title);
+            const found = root.findTitled(children[i], title, folded);
             if (found)
                 return found;
         }
@@ -141,6 +153,9 @@ FocusScope {
     }
 
     function mark(target): void {
+        // A row its own condition still hides is named by the group that opened.
+        while (target && !target.visible && target !== pageLoader.item)
+            target = target.parent;
         if (!target)
             return;
         scroller.contentY = Math.max(0, Math.min(scroller.contentHeight - scroller.height,

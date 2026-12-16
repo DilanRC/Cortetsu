@@ -22,9 +22,9 @@ QtObject {
             home: home, about: about,
             display: display, sound: sound, power: power, shortcuts: shortcuts, capture: capture,
             bluetooth: bluetooth, input: input, wifi: wifi,
-            screens: screens, icons: icons, overview: overview,
-            themes: themes, colors: colors, windows: windows, background: background, widgets: widgets, bottomhub: bottomhub, panels: panels,
-            launcher: launcher, notifications: notifications, indicators: indicators,
+            screens: screens, clock: clock, icons: icons,
+            themes: themes, windows: windows, background: background, bottomhub: bottomhub,
+            launcher: launcher, notifications: notifications,
             automation: automation, weather: weather, motion: motion,
             sync: sync, profiles: profiles, contexts: contexts, library: library, updates: updates, diagnostics: diagnostics
         };
@@ -36,7 +36,8 @@ QtObject {
 
     readonly property Component display: Component {
         SettingsPage {
-            DisplayPage { context: root.context; Layout.fillWidth: true }
+            pinnedInset: displayPage.pinnedInset
+            DisplayPage { id: displayPage; context: root.context; Layout.fillWidth: true }
         }
     }
     readonly property Component sound: Component {
@@ -65,6 +66,7 @@ QtObject {
     }
     readonly property Component bluetooth: Component {
         SettingsPage {
+            wide: true
             BluetoothPage { context: root.context; Layout.fillWidth: true }
         }
     }
@@ -75,6 +77,7 @@ QtObject {
     }
     readonly property Component wifi: Component {
         SettingsPage {
+            wide: true
             NetworkPage { context: root.context; Layout.fillWidth: true }
         }
     }
@@ -82,19 +85,15 @@ QtObject {
     readonly property Component themes: Component {
         SettingsPage {
             ThemeGallery {}
-            SettingsColumns {
+            SettingsFlow {
                 ThemeOptionsSection {}
                 ThemeGeometrySection { collapsible: true }
-                aside: RelatedSection {
-                    controller: root.controller
-                    pages: ["colors", "background", "sync", "profiles"]
-                }
             }
-        }
-    }
-    readonly property Component colors: Component {
-        SettingsPage {
             SchemeSection { context: root.context }
+            RelatedSection {
+                controller: root.controller
+                pages: ["background", "sync", "profiles"]
+            }
         }
     }
     readonly property Component screens: Component {
@@ -102,15 +101,15 @@ QtObject {
             ScreensSection { context: root.context }
         }
     }
+    readonly property Component clock: Component {
+        SettingsPage {
+            ClockUnitsSection {}
+        }
+    }
     readonly property Component icons: Component {
         SettingsPage {
             IconThemeSection {}
             IconSourcesSection {}
-        }
-    }
-    readonly property Component overview: Component {
-        SettingsPage {
-            OverviewSection { context: root.context }
         }
     }
     readonly property Component windows: Component {
@@ -120,24 +119,14 @@ QtObject {
     }
     readonly property Component background: Component {
         SettingsPage {
-            SettingsColumns {
-                WallpaperSection { context: root.context }
-                aside: VisualiserSection {}
-            }
-        }
-    }
-    readonly property Component widgets: Component {
-        SettingsPage {
+            WallpaperSection { context: root.context }
+            VisualiserSection {}
             WidgetsSection { context: root.context }
         }
     }
     readonly property Component bottomhub: Component {
         SettingsPage {
             BottomHubSection { context: root.context }
-        }
-    }
-    readonly property Component panels: Component {
-        SettingsPage {
             DashboardSection { context: root.context }
         }
     }
@@ -145,17 +134,13 @@ QtObject {
     readonly property Component launcher: Component {
         SettingsPage {
             LauncherSection { context: root.context }
+            OverviewSection { context: root.context }
         }
     }
     readonly property Component notifications: Component {
         SettingsPage {
             NotificationsSection { context: root.context }
-        }
-    }
-    readonly property Component indicators: Component {
-        SettingsPage {
             OsdSection {}
-            ClockUnitsSection {}
         }
     }
 

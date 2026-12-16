@@ -75,6 +75,7 @@ SettingsFlow {
     SettingsGroup {
         id: providers
         objectName: "launcherProviders"
+        layoutMode: "boxed"
         title: qsTr("Proveedores")
         icon: "tune"
         detail: qsTr("Qué busca el lanzador. El orden es el de la paleta de comandos y el de los comandos rápidos")
@@ -104,6 +105,7 @@ SettingsFlow {
                 required property string modelData
                 required property int index
                 Layout.fillWidth: true
+                Layout.rightMargin: CortetsuDesign.spacingCompact
                 spacing: CortetsuDesign.spacingUnit
 
                 SettingToggleRow {

@@ -1,6 +1,8 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import QtQuick.Layouts
+import "../../../components"
 import "../../../services"
 import "../.."
 import "../controls"
@@ -8,9 +10,11 @@ import "../controls"
 // Brightness, saturation and the colour filter of Settings → Pantalla. They
 // apply at once, without the preview flow. Saturation works on any output
 // through the screen shader; NVIDIA outputs also offer Digital Vibrance.
-    SettingsGroup {
+ColumnLayout {
     id: root
     objectName: "displayColour"
+    Layout.fillWidth: true
+    spacing: 4
     required property var context
     // The output selected in the arrangement and what the probe knows of it.
     required property var selected
@@ -40,8 +44,8 @@ import "../controls"
             DisplayCalibration.setScheduleTimes(CortetsuConfig.nightLightFrom, clock);
     }
 
+    SettingsGroup {
     title: qsTr("Brillo y color")
-    icon: "brightness_6"
     detail: qsTr("Se aplican al momento, sin vista previa")
 
     SettingSliderRow {
@@ -56,6 +60,7 @@ import "../controls"
 
     SettingValueRow {
         objectName: "brightnessUnavailable"
+        leadingIcon: "brightness_6"
         visible: root.context.brightnessValue < 0
         title: root.context.screen?.name ? qsTr("Brillo · %1").arg(root.context.screen.name) : qsTr("Brillo")
         detail: qsTr("Esta pantalla no ofrece control de brillo al sistema")
@@ -64,6 +69,7 @@ import "../controls"
 
     SettingSliderRow {
         objectName: "displaySaturation"
+        leadingIcon: "palette"
         visible: root.saturation
         title: qsTr("Saturación · %1").arg(root.selected?.name ?? "")
         valueText: DisplayVibrance.busy ? qsTr("Aplicando %1").arg(root.saturationValue) : String(root.saturationValue)
@@ -89,6 +95,7 @@ import "../controls"
     // shader saturation above.
     SettingSliderRow {
         objectName: "displayVibrance"
+        leadingIcon: "colorize"
         visible: root.vibrance
         title: qsTr("Digital Vibrance (NVIDIA) · %1").arg(Nvibrant.connector)
         valueText: Nvibrant.busy ? qsTr("Aplicando %1").arg(Nvibrant.requested)
@@ -102,6 +109,24 @@ import "../controls"
         status: Nvibrant.error.length > 0 ? "error" : ""
         statusText: Nvibrant.error
         onMoved: next => Nvibrant.setValue(next)
+    }
+
+    }
+
+    SettingsGroup {
+    objectName: "nightLightGroup"
+    layoutMode: "expander"
+    title: qsTr("Luz nocturna")
+    icon: "bedtime"
+    detail: CortetsuConfig.colorCalibrationEnabled
+        ? qsTr("Filtro de color activo: %1 K").arg(CortetsuConfig.colorTemperature)
+        : qsTr("Filtro de color, temperatura, gamma y horario")
+    headerControls: CortetsuToggle {
+        objectName: "nightLightSwitch"
+        accessibleName: qsTr("Filtro de color")
+        checked: CortetsuConfig.colorCalibrationEnabled
+        disabled: root.calibrating
+        onToggled: value => DisplayCalibration.setEnabled(value)
     }
 
     SettingToggleRow {
@@ -171,5 +196,6 @@ import "../controls"
         value: CortetsuConfig.nightLightTo
         placeholderText: "07:00"
         onCommitted: value => root.commitTime("to", value)
+    }
     }
 }

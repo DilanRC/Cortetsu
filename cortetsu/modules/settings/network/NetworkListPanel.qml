@@ -7,6 +7,8 @@ import "../../../components"
 import "../../../services"
 import "../.."
 import "../../../theme"
+import "../controls"
+import "../Material.js" as Material
 import "../../CortetsuTypography.js" as CortetsuTypography
 
 // Nearby networks or saved profiles. The list is as tall as its rows up to
@@ -82,6 +84,13 @@ ColumnLayout {
         id: networkList
         objectName: "networkList"
         Layout.fillWidth: true
+
+        SettingsCard {
+            parent: networkList
+            anchors.fill: parent
+            z: -1
+        }
+
         Layout.preferredHeight: count > 0
             ? Math.min(count, root.maxRows) * root.rowHeight
             : emptyState.implicitHeight + CortetsuDesign.spacingSpacious * 2
@@ -125,7 +134,7 @@ ColumnLayout {
                 anchors.fill: parent
                 anchors.topMargin: 1
                 anchors.bottomMargin: 1
-                radius: CortetsuDesign.radiusMedium
+                radius: Material.cardRadius
                 color: networkDelegate.selected
                     ? Qt.alpha(CortetsuDesign.colorPrimaryContainer, 0.86)
                     : Qt.alpha(CortetsuDesign.colorOnSurface, delegateMouse.containsMouse ? 0.06 : 0)

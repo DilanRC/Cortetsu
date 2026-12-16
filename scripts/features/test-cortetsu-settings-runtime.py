@@ -30,6 +30,7 @@ from settings_harness import REPO, ROOT, build_tree, run, run_host
 subprocess.run(["node", str(ROOT / "tests/test-battery-policy.node.js")], check=True)
 
 SHELL = r"""import QtQuick
+import QtQuick.Layouts
 import QtQuick.Window
 import QtTest
 import Quickshell
@@ -38,6 +39,7 @@ import "modules"
 import "modules/background"
 import "modules/hardware"
 import "modules/settings"
+import "modules/settings/controls" as Controls
 import "modules/osd" as Osd
 import "modules/CortetsuNotificationModel.js" as NotificationModel
 import "modules/settings/Material.js" as SettingsMaterial
@@ -244,6 +246,66 @@ ShellRoot {
     function select(id) { SettingsController.select(id); }
     function mode(file, value) { modeFile.path = `${fixtures}/${file}`; modeFile.setText(value); }
 
+    Loader {
+        id: primitivesProbe
+        parent: frame
+        active: root.scenario === "primitives"
+        sourceComponent: ColumnLayout {
+            width: 720
+            Controls.SettingsGroup {
+                objectName: "pCards"; title: "Tarjetas"; icon: "bolt"
+                Controls.SettingToggleRow { objectName: "pCardRow"; title: "Sin icono propio" }
+                Controls.SettingToggleRow { objectName: "pCardIcon"; title: "Con icono propio"; leadingIcon: "wifi" }
+            }
+            Controls.SettingsGroup {
+                objectName: "pBoxed"; title: "Lista"; icon: "bedtime"; layoutMode: "boxed"
+                Controls.SettingToggleRow { objectName: "pBoxedRow"; title: "Uno" }
+                Controls.SettingValueRow { objectName: "pFact"; title: "IPv4"; value: "192.168.1.20" }
+                Controls.SettingToggleRow { objectName: "pHidden"; title: "Oculta"; visible: false }
+                Controls.SettingToggleRow { title: "Tres" }
+            }
+            Controls.SettingsGroup {
+                objectName: "pExpander"; title: "Desenfoque"; icon: "blur_on"; layoutMode: "expander"
+                headerControls: Item { objectName: "pMaster"; implicitWidth: 46; implicitHeight: 26 }
+                Controls.SettingToggleRow { objectName: "pSub"; title: "Intensidad"; leadingIcon: "speed" }
+            }
+            Controls.SettingSelectRow {
+                objectName: "pThree"; title: "Tres cortas"
+                options: [{ value: 0, label: "Ahorro" }, { value: 1, label: "Equilibrado" }, { value: 2, label: "Rendimiento" }]
+                current: 1
+            }
+            Controls.SettingSelectRow {
+                objectName: "pFour"; title: "Cuatro"
+                options: [{ value: 0, label: "a" }, { value: 1, label: "b" }, { value: 2, label: "c" }, { value: 3, label: "d" }]
+                current: 0
+            }
+            Controls.SettingSelectRow {
+                objectName: "pLong"; title: "Nombres largos"
+                options: [{ value: 0, label: "Externa a la izquierda" }, { value: 1, label: "Externa a la derecha" }]
+                current: 0
+            }
+            Controls.SettingSelectRow {
+                objectName: "pDynamic"; title: "Monitor"; presentation: "dropdown"
+                options: [{ value: 0, label: "eDP-1" }, { value: 1, label: "DP-2" }]
+                current: 0
+            }
+            Controls.SettingsColumns {
+                objectName: "pColumns"; split: true
+                Layout.fillWidth: false
+                Layout.preferredWidth: 1008
+                Rectangle { implicitWidth: 100; implicitHeight: 40 }
+                aside: Rectangle { implicitWidth: 100; implicitHeight: 40 }
+            }
+            Controls.SettingsColumns {
+                objectName: "pSingle"
+                Layout.fillWidth: false
+                Layout.preferredWidth: 1200
+                Rectangle { implicitWidth: 100; implicitHeight: 40 }
+                aside: Rectangle { implicitWidth: 100; implicitHeight: 40 }
+            }
+        }
+    }
+
     TestEvent { id: events }
 
     FileView { id: modeFile; blockWrites: true; printErrors: false }
@@ -328,10 +390,10 @@ ShellRoot {
             verify(content.pageId === "home", "Settings opens on Inicio");
             verify(!!page("homeHero") && !get("outputVolume") && !get("wifiPower"), "only the open page exists");
             verify(get("pageTitle").text === "Inicio", "the header names the page");
-            select("colors");
+            select("themes");
         }],
-        [() => content.pageId === "colors" && !!page("scheme-nebula-default") && waitedMs >= 300, () => {
-            verify(get("pageTitle").text === "Colores" && get("breadcrumbCategory").visible, "a subpage is titled with its path");
+        [() => content.pageId === "themes" && !!page("scheme-nebula-default") && waitedMs >= 300, () => {
+            verify(get("pageTitle").text === "Temas y colores" && get("breadcrumbCategory").visible, "a subpage is titled with its path");
             verify(same(CortetsuDesign.colorSurface, "#171B21"), "without a scheme the ui.toml default applies");
             memo.card = get("scheme-nebula-default");
             memo.nexus = get("nexus");
@@ -537,7 +599,7 @@ ShellRoot {
         }],
         [() => content.pageId === "notifications" && !!page("dnd"), () => {
             verify(!get("homeHero"), "the previous page is gone");
-            verify(get("nexus-interface").selected && get("pageTitle").text === "Notificaciones", "the sidebar marks the category of the subpage");
+            verify(get("nexus-interface").selected && get("pageTitle").text === "Notificaciones e indicadores", "the sidebar marks the category of the subpage");
             for (let i = 0; i < 6 && !content.within(window.activeFocusItem, content.page); ++i)
                 key(Qt.Key_Tab);
             verify(content.within(window.activeFocusItem, page("dnd")), `Tab leaves the sidebar for the page's first control (${focusName()})`);
@@ -611,7 +673,7 @@ ShellRoot {
         [() => SettingsController.results.length > 0 && get("nexusResult-0")?.visible, () => {
             verify(!get("nexus-system").visible && get("nexus-system") !== null, "categories step aside for the results without being rebuilt");
             memo.result = SettingsController.results[0];
-            verify(memo.result.title === "Número de barras" && memo.result.path === "Apariencia › Fondo",
+            verify(memo.result.title === "Número de barras" && memo.result.path === "Apariencia › Fondo y widgets",
                 `results name the setting and its place (${memo.result.title}, ${memo.result.path})`);
             verify(SettingsController.results.every(result => result.title.toLowerCase().includes("barras") || result.page === "background"),
                 `only matching settings are offered (${SettingsController.results.map(result => result.title)})`);
@@ -655,7 +717,7 @@ ShellRoot {
             // A long page keeps the focused control in view.
             select("desktop");
         }],
-        [() => content.pageId === "panels" && !!page("dashboardMetrics"), () => {
+        [() => content.pageId === "bottomhub" && !!page("dashboardMetrics"), () => {
             get("nexus").focusSelected();
             key(Qt.Key_Right);
             for (let i = 0; i < 12; ++i)
@@ -672,7 +734,7 @@ ShellRoot {
         }],
         [() => get("nexus").collapsed && waitedMs >= 300, () => {
             verify(get("nexus").width < 80 && !get("nexusSearch").visible, "the sidebar folds to icons");
-            verify(get("nexus-interface").selected && get("nexus-page-panels").selected && get("nexus-page-panels").visible && get("nexus-page-panels").width > 0, "and still marks where you are, with the pages of the category as icons");
+            verify(get("nexus-interface").selected && get("nexus-page-bottomhub").selected && get("nexus-page-bottomhub").visible && get("nexus-page-bottomhub").width > 0, "and still marks where you are, with the pages of the category as icons");
             render("nexus-collapsed");
         }],
         [null, () => {
@@ -792,11 +854,11 @@ ShellRoot {
             verify(bluetooth.discovering && Object.keys(bluetooth.scanOwners).length === 1, "the open page owns one discovery");
             verify(page("bluetoothDeviceList").width >= 320 && page("bluetoothInspector").width >= 400, "explorer and inspector share the wide page");
             verify(page("bluetoothDeviceName").text === "Auriculares" && page("bluetoothBattery").visible
-                && page("bluetoothBattery").value === "82 %", "a connected device is selected first and shows its BlueZ battery");
+                && value("bluetoothBattery") === "82 %", "a connected device is selected first and shows its BlueZ battery");
             verify(page("bluetoothPrimary").label === "Desconectar" && !page("bluetoothPairingNotice").visible, "a connected device offers to disconnect");
             render("bluetooth-connected");
         }],
-        [null, () => { page("bluetoothFilter").chosen("new"); }],
+        [null, () => { page("bluetoothFilter").selected(2); }],
         [() => page("bluetoothDeviceList").count === 1, () => {
             verify(page("bluetoothDeviceName").text === "Mando inalámbrico" && page("bluetoothPrimary").label === "Emparejar", "the new filter shows devices that can be paired");
             verify(page("bluetoothPairingNotice").visible && !page("bluetoothForget").visible && !page("bluetoothBlock").visible
@@ -815,7 +877,7 @@ ShellRoot {
             page("bluetoothPrimary").clicked();
             page("bluetoothCancelPair").clicked();
             verify(!bluetooth.busy && bluetooth.operation.state === "cancelled", "cancelling stops the pairing");
-            page("bluetoothFilter").chosen("paired");
+            page("bluetoothFilter").selected(1);
         }],
         [() => page("bluetoothDeviceList").count === 2, () => {
             root.memo.btSelect = page("bluetoothDeviceList");
@@ -986,7 +1048,7 @@ ShellRoot {
             blockConfig.running = true;
             select("launcher"); screenDouble.settings = true;
         }],
-        [() => blockConfig.ready && !!content && ["panels", "launcher", "notifications", "indicators", "background"].includes(content.pageId) && !!page("launcherEnabled"), () => {
+        [() => blockConfig.ready && !!content && ["bottomhub", "launcher", "notifications", "background"].includes(content.pageId) && !!page("launcherEnabled"), () => {
             window.requestActivate();
             page("launcherEnabled").forceActiveFocus();
             key(Qt.Key_Space);
@@ -1126,7 +1188,7 @@ ShellRoot {
         }]
     ]
     readonly property var weatherVisibilityPreferences: [
-        [() => CortetsuConfig.loaded, () => { select("panels"); screenDouble.settings = true; }],
+        [() => CortetsuConfig.loaded, () => { select("bottomhub"); screenDouble.settings = true; }],
         [() => !!content && !!page("dashboardWeather"), () => { window.requestActivate(); }],
         [() => window.active, () => {
             const toggle = page("dashboardWeather");
@@ -1144,7 +1206,8 @@ ShellRoot {
     ]
 
     readonly property var regionalPreferences: [
-        [() => CortetsuConfig.loaded, () => { select("indicators"); screenDouble.settings = true; }],
+        // Hybrid redesign: clock and units moved from the OSD page to Sistema.
+        [() => CortetsuConfig.loaded, () => { select("clock"); screenDouble.settings = true; }],
         [() => !!content && !!page("clockFormat") && !!page("clockSeconds"), () => { window.requestActivate(); }],
         [() => window.active, () => {
             verify(!CortetsuConfig.useSecondPrecision && CortetsuRegional.clockPattern === "h:mm"
@@ -1556,7 +1619,7 @@ ShellRoot {
     // Settings 2.0 final: back to default per setting, the Overview page,
     // per-screen exceptions and the icon theme, end to end.
     readonly property var perSetting: [
-        [() => CortetsuConfig.loaded, () => { select("indicators"); screenDouble.settings = true; }],
+        [() => CortetsuConfig.loaded, () => { select("notifications"); screenDouble.settings = true; }],
         [() => !!content && !!page("osdTimeout"), () => {
             const reset = find(page("osdTimeout"), "resetToDefault");
             verify(reset && !reset.visible, "no reset mark on an untouched setting");
@@ -1568,6 +1631,10 @@ ShellRoot {
             compare(CortetsuConfig.osdTimeoutMs, 1500);
             verify(CortetsuConfig.useTwelveHourClock, "resetting one setting leaves the others");
             verify(!reset.visible, "the mark goes once the default is back");
+            select("clock");
+        }],
+        // The clock lives in Sistema since the hybrid redesign.
+        [() => !!page("clockFormat") && waitedMs >= 400, () => {
             // A real click on a switch row's reset flips it once: the row's
             // own tap does not answer the same click.
             const clock = page("clockFormat");
@@ -1578,7 +1645,7 @@ ShellRoot {
             events.mouseClick(clockReset, clockReset.width / 2, clockReset.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
             verify(!CortetsuConfig.useTwelveHourClock && memo.clockFlips === 1,
                 `a click on reset restores the default once (${memo.clockFlips})`);
-            select("overview");
+            select("launcher");
         }],
         [() => !!page("overview-scope"), () => {
             page("overview-scope").chosen("monitor");
@@ -1653,6 +1720,9 @@ ShellRoot {
             verify(row.detail.indexOf("GPL-3.0") >= 0, "each source states its license");
             verify(IconThemes.sources.every(s => !s.installed) && IconThemes.canInstall, "nothing from the catalog is installed yet");
             verify(!!page("iconSource-wiki") && !!page("iconProject-papirus-icon-theme"), "the project and wiki links are offered");
+            // The sources live in a folded expander: open it as the user would.
+            verify(!row.visible, "icon sources start folded");
+            page("iconSources").expanded = true;
             row.request();
             verify(row.armed && IconThemes.installing === "", "the first press only arms the install");
             row.request();
@@ -1762,7 +1832,7 @@ ShellRoot {
             verify(CortetsuConfig.audioProtectionEnabled, "audio protection is a real preference");
             compare(CortetsuConfig.audioMaxIncrease, 0.25);
         }],
-        [() => CortetsuConfig.saveState === "saved", () => { select("indicators"); }],
+        [() => CortetsuConfig.saveState === "saved", () => { select("notifications"); }],
         [() => !!page("osdTimeout") && !!osdProbe.item, () => {
             page("osdTimeout").moved(2200);
             compare(CortetsuConfig.osdTimeoutMs, 2200);
@@ -1889,7 +1959,7 @@ ShellRoot {
 
     readonly property var paletteVariant: [
         [() => CortetsuConfig.loaded && Schemes.catalogCount > 0, () => {
-            select("colors"); screenDouble.settings = true;
+            select("themes"); screenDouble.settings = true;
         }],
         [() => !!content && !!page("paletteVariantSelect"), () => {
             memo.palettePrimary = CortetsuColours.currentColours.primary;
@@ -1919,7 +1989,7 @@ ShellRoot {
 
     readonly property var paletteVariantRestore: [
         [() => CortetsuConfig.loaded && CortetsuColours.variant === "expressive", () => {
-            select("colors"); screenDouble.settings = true;
+            select("themes"); screenDouble.settings = true;
         }],
         [() => !!content && !!page("paletteVariantSelect"), () => {
             verify(page("paletteVariantSelect").current === "expressive",
@@ -1929,7 +1999,7 @@ ShellRoot {
 
     readonly property var paletteVariantUnavailable: [
         [() => CortetsuConfig.loaded && Schemes.catalogCount > 0, () => {
-            select("colors"); screenDouble.settings = true;
+            select("themes"); screenDouble.settings = true;
         }],
         [() => !!content && !!page("paletteVariantSelect"), () => {
             verify(!Schemes.variantAvailable && page("paletteVariantSelect").disabled,
@@ -1960,7 +2030,7 @@ ShellRoot {
             verify(CortetsuConfig.bottomHub.segments.apps && toggle.checked, "the applications segment starts enabled");
             toggle.forceActiveFocus(); key(Qt.Key_Space);
             verify(!CortetsuConfig.bottomHub.segments.apps && !toggle.checked, "the segment control updates Bottom Hub state");
-            select("indicators");
+            select("clock");
         }],
         [() => !!page("useFahrenheit"), () => {
             const toggle = page("useFahrenheit");
@@ -2111,7 +2181,8 @@ ShellRoot {
             verify(JSON.stringify(DisplayVibrance.calls) === JSON.stringify([["eDP-1", 40]])
                 && page("displaySaturation").valueText === "40", "saturation is set on the selected output only");
             verify(!page("displayVrr").visible, "VRR is not offered where the probe has no data");
-            verify(page("displayPreview").disabled, "nothing to preview before a change");
+            // Hybrid redesign: the apply card is gone; its bar exists only while there is something to apply.
+            verify(!page("displayApplyState").visible && !page("displayPreview").visible, "no apply bar, and nothing to preview, before a change");
             render("display-amd");
         }],
         [null, () => { choose("displaySelect", "displaySelect-HDMI-A-1"); }],
@@ -2126,7 +2197,7 @@ ShellRoot {
             choose("displayResolution", "resolution-1600x900");
         }],
         [() => !page("displayPreview").disabled, () => {
-            verify(page("displayApplyState").title === "Hay cambios sin aplicar", `a change is pending (${page("displayApplyState").title})`);
+            verify(page("displayApplyState").visible && page("displayApplyState").title === "Hay cambios sin aplicar", `a change is pending and the bar says so (${page("displayApplyState").title})`);
             verify(offers("displayRefresh", "refresh-60") && !offers("displayRefresh", "refresh-75"), "rates follow the chosen resolution");
             const left = page("displayCanvas-HDMI-A-1"), right = page("displayCanvas-eDP-1");
             verify(Math.abs(left.x + left.width + 3 - right.x) <= 2, `a smaller output keeps its neighbour touching (${left.x + left.width} → ${right.x})`);
@@ -2150,14 +2221,88 @@ ShellRoot {
             page("displayPreview").clicked();
         }],
         [() => page("displayRevert")?.visible, () => { page("displayRevert").clicked(); }],
-        [() => !page("displayKeep").visible && page("displayApplyState").detail === "Se restauró la distribución anterior", () => {
+        // The bar leaves once the model has re-read the outputs, a beat after the message.
+        [() => !page("displayKeep").visible && page("displayApplyState").detail === "Se restauró la distribución anterior" && !page("displayApplyState").visible, () => {
             verify(!page("displaySave").visible, "a reverted preview cannot be saved");
+            verify(!page("displayApplyState").visible, "and the bar leaves with the proposal");
             // Moving without dragging (WCAG 2.5.7): Shift+Down on the selected output.
             page("displayArrangement").forceActiveFocus();
             key(Qt.Key_Down, Qt.ShiftModifier);
         }],
         [() => page("displayCanvas-HDMI-A-1").y > page("displayCanvas-eDP-1").y + 1, () => {
             verify(page("displayApplyState").title === "Hay cambios sin aplicar", "Shift+arrows move the selected output from the keyboard");
+            page("displayDiagnostics").expanded = true;
+        }],
+        [() => waitedMs >= 400, () => {
+            const scroller = get("pageScroller");
+            scroller.contentY = scroller.contentHeight - scroller.height;
+        }],
+        [() => waitedMs >= 400, () => {
+            const scroller = get("pageScroller");
+            const top = page("displayApplyState").mapToItem(scroller, 0, 0).y;
+            verify(scroller.contentY > 100 && top >= 0 && top <= 24, `the apply bar stays pinned to the top of a scrolled page (${Math.round(top)} at ${Math.round(scroller.contentY)})`);
+            page("displayReset").clicked();
+        }],
+        [() => waitedMs >= 300, () => {
+            const block = page("displayArrangementGroup");
+            verify(!page("displayApplyState").visible && block.mapToItem(content.page, 0, 0).y === 0, "discarding the proposal removes the bar and the room it took");
+            page("displayApplyState").transaction.fail("disco lleno");
+        }],
+        [() => waitedMs >= 200, () => {
+            const bar = page("displayApplyState");
+            verify(bar.visible && bar.detail === "disco lleno" && page("displayReset").visible, "a failed save keeps the bar and its reason on screen");
+            page("displayReset").clicked();
+            verify(!bar.visible, "and closing it clears the failure");
+        }]
+    ]
+
+    // The hybrid primitives: the three containers of a group, the two
+    // presentations of a choice, and the compact and property rows.
+    function proto(name) { return find(primitivesProbe.item, name); }
+    readonly property var primitives: [
+        [() => CortetsuConfig.loaded, () => {
+            window.requestActivate();
+        }],
+        [() => waitedMs >= 300, () => {
+            verify(!find(proto("pCardRow"), "rowIcon").visible, "a row does not wear its group's icon");
+            verify(find(proto("pCardIcon"), "rowIcon").visible, "a row wears its own icon");
+            verify(proto("pCards").mode === "cards" && proto("pCardRow").height >= 64 && !proto("pCardRow").compact, "layoutMode cards: 64 px rows");
+            verify(proto("pBoxed").boxed && proto("pBoxedRow").compact && proto("pBoxedRow").height >= 44 && proto("pBoxedRow").height < 64, `layoutMode boxed: compact 44 px rows (${proto("pBoxedRow").height})`);
+            const lines = [];
+            const walk = item => {
+                if (item.objectName === "rowDivider" && item.visible) lines.push(item);
+                for (let i = 0; i < (item.children ?? []).length; ++i) walk(item.children[i]);
+            };
+            walk(proto("pBoxed"));
+            verify(lines.length === 2 && lines.every(line => line.height === 1), `one hairline between visible rows, none for a hidden one (${lines.length})`);
+            verify(proto("pFact").propertyStyle && find(proto("pFact"), "value").font.features.tnum === 1, "propertyStyle: a fact in a boxed group has tabular figures");
+            verify(!proto("pBoxedRow").propertyStyle, "a control in a boxed group is not a property");
+            const expander = proto("pExpander");
+            verify(expander.mode === "expander" && !expander.expanded && !proto("pSub").visible, "layoutMode expander: folded by default");
+            verify(proto("pMaster").visible, "the header keeps its own control while folded");
+            expander.toggle();
+        }],
+        [() => waitedMs >= 300, () => {
+            verify(proto("pSub").visible && proto("pSub").compact, "an open expander shows compact rows");
+            verify(!find(proto("pSub"), "rowIcon").visible, "what an expander holds wears no icons");
+            verify(proto("pSub").mapToItem(proto("pExpander"), 0, 0).x === 24, "sub-rows are indented to 40 px of text");
+            verify(proto("pThree").segmented && !proto("pFour").segmented && !proto("pLong").segmented && !proto("pDynamic").segmented,
+                "presentation auto: segmented for 2-3 short options, dropdown for 4+, long names and dynamic lists");
+            memo.chosen = [];
+            proto("pThree").chosen.connect(value => memo.chosen.push(value));
+            find(proto("pThree"), "select").forceActiveFocus(Qt.TabFocusReason);
+            key(Qt.Key_Right);
+            key(Qt.Key_Left);
+            verify(JSON.stringify(memo.chosen) === "[2,0]", `the arrows ask for the neighbouring segment and the mark waits for the real value (${JSON.stringify(memo.chosen)})`);
+            proto("pThree").disabled = true;
+            key(Qt.Key_Right);
+            verify(memo.chosen.length === 2, "a disabled segmented control asks for nothing");
+            verify(proto("pColumns").twoColumns && proto("pColumns").columns === 2, "a split page has two columns at 1008 px");
+            verify(proto("pSingle").columns === 1, "a page that does not split stays in one column");
+            proto("pColumns").Layout.preferredWidth = 1007;
+        }],
+        [() => waitedMs >= 200, () => {
+            verify(proto("pColumns").columns === 1, "and collapses to one column below 1008 px");
         }]
     ]
 
@@ -2309,6 +2454,14 @@ ShellRoot {
             verify(cut.length === 0, `no category name is cut: ${cut.map(category => category.id)}`);
             const cutPages = (SettingsController.selectedCategory?.pages ?? []).filter(entry => find(get(`nexus-page-${entry.id}`), "label")?.truncated);
             verify(cutPages.length === 0, `no page name is cut in the sidebar: ${cutPages.map(entry => entry.id)}`);
+        }
+        // Only Inicio, Wi-Fi and Bluetooth split, and only from 1008 px.
+        const split = ({ home: "homeColumns", wifi: "networkColumns", bluetooth: "bluetoothColumns" })[id];
+        if (split) {
+            const columns = root.page(split);
+            const expected = columns.width >= 1008 ? 2 : 1;
+            console.log("SETTINGS_COLUMNS", id, Math.round(columns.width), columns.columns);
+            verify(columns.split && columns.columns === expected, `${id} has ${expected} column(s) at ${Math.round(columns.width)} px (${columns.columns})`);
         }
         const found = LayoutAudit.auditItem(content);
         verify((found.findings ?? found).length === 0, `${id} passes the layout audit: ${JSON.stringify(found).slice(0, 900)}`);
@@ -2734,7 +2887,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
 
     output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
-    assert passed(output) == 42, output
+    assert passed(output) == 43, output
     pkexec_calls = [line for line in (per_home / "fixtures/calls.log").read_text().splitlines() if line.startswith("pkexec ")]
     assert pkexec_calls == ["pkexec /usr/bin/pacman -S --needed --noconfirm -- papirus-icon-theme"], pkexec_calls
     per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())
@@ -2826,9 +2979,12 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     aura = {"name": "aura", "flavour": "default",
             "colours": json.loads(subprocess.check_output([str(ROOT / "bin/cortetsu-scheme"), "list"], text=True))["aura"]["default"]}
     display = passed(run(folder, "shell.qml", "display")[0])
-    assert display == 18, display
+    # 18 -> 21: the contextual apply bar (absent, pinned while scrolling, gone after discarding).
+    assert display == 23, display
     fluent = passed(run(folder, "shell.qml", "fluent")[0])
     assert fluent == 22, fluent
+    primitives = passed(run(folder, "shell.qml", "primitives")[0])
+    assert primitives == 18, primitives
     pages = passed(run(folder, "shell.qml", "pages")[0])
     passed(run(folder, "shell.qml", "pages", label="pages-narrow",
                env={"SETTINGS_WIDTH": "880", "SETTINGS_HEIGHT": "620", "SETTINGS_RENDER_SUFFIX": "-880"})[0])
@@ -2848,7 +3004,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # navigation 63 -> 64: the sidebar does not take back a focus that left it.
     # pages 229 -> 257: no category landing pages, and every destination also
     # passes LayoutAudit and shows its page names whole in the sidebar.
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 64, 74, 3, 257), (reactivity, navigation, states, unwritable, pages)
+    # pages 257 -> 260: Inicio, Wi-Fi and Bluetooth assert their column count.
+    # Appearance and Desktop merged 12 pages into 7 (fewer destinations to lay out)
+    # and Reloj y unidades joined Sistema (more rows for the keyboard walk).
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 67, 74, 3, 228), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

@@ -89,6 +89,7 @@ SettingsFlow {
 
         SettingSelectRow {
             objectName: "screenPicker"
+            presentation: "dropdown"
             title: qsTr("Pantalla que se configura")
             options: root.connected.map((screen, i) => ({
                 value: root.connectedKeys[i],
@@ -111,7 +112,7 @@ SettingsFlow {
         title: qsTr("Overview en esta pantalla")
         icon: "grid_view"
         detail: root.exceptionCount === 0
-            ? qsTr("Sin excepciones: usa los valores generales de Escritorio › Overview y de Hub")
+            ? qsTr("Sin excepciones: usa los valores generales de Escritorio › Lanzador y Overview y de Hub y paneles")
             : qsTr("%n ajuste(s) propio(s); el botón de cada uno vuelve al valor general", "", root.exceptionCount)
 
         SettingSliderRow {

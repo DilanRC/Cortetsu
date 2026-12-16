@@ -9,9 +9,11 @@ import "../../CortetsuTypography.js" as CortetsuTypography
 import "../Material.js" as Material
 import "PreferenceDefault.js" as PreferenceDefault
 
-// The shared anatomy of a setting: one card with its icon, what it is and what
-// it does, and on the right one control or the value. A row that reports a
-// failure says so in place of its description.
+// The shared anatomy of a setting: its icon if it has one of its own, what it
+// is and what it does, and on the right one control or the value. Alone it is
+// a 64 px card; inside a boxed group or an expander it is a 44 px line of the
+// group's card. A row that reports a failure says so in place of its
+// description.
 Item {
     id: root
 
@@ -23,11 +25,16 @@ Item {
     // Set by the rows that react to a click anywhere on them.
     property bool interactive: false
     property bool disabled: false
-    // The glyph before the labels. A row without one of its own wears its
-    // group's, so every card of a page starts on the same line.
+    // The glyph before the labels. Never inherited from the group: a column
+    // of the same icon tells nothing apart.
     property string leadingIcon: ""
     property Item group: null
-    readonly property string glyph: leadingIcon.length > 0 ? leadingIcon : (group?.icon ?? "")
+    readonly property string glyph: group?.hidesRowIcons === true ? "" : leadingIcon
+    // The group draws one card for all its rows.
+    readonly property bool grouped: group?.boxed === true
+    property bool compact: grouped
+    // A fact to scan: the label steps back and the value leads, in tabular figures.
+    property bool propertyStyle: false
     readonly property bool settingsCard: true
     // A row that keeps its own control usable while the rest of it is off.
     property bool dimmed: disabled
@@ -61,11 +68,14 @@ Item {
     default property alias trailing: trailingSlot.data
 
     Layout.fillWidth: true
-    implicitHeight: Math.max(64, labels.implicitHeight + CortetsuDesign.spacingStandard * 2,
-                             trailingSlot.implicitHeight + CortetsuDesign.spacingStandard)
+    implicitHeight: Math.max(root.compact ? 44 : 64,
+                             labels.implicitHeight + (root.compact ? 12 : CortetsuDesign.spacingStandard * 2),
+                             trailingSlot.implicitHeight + (root.compact ? 8 : CortetsuDesign.spacingStandard))
 
-    SettingsCard {
+    Loader {
         anchors.fill: parent
+        active: !root.grouped
+        sourceComponent: SettingsCard {}
     }
 
     HoverHandler {
@@ -123,7 +133,8 @@ Item {
             CortetsuText {
                 Layout.fillWidth: true
                 text: root.title
-                textSize: CortetsuTypography.bodyLargePx
+                textSize: root.propertyStyle || root.compact ? CortetsuTypography.bodyPx : CortetsuTypography.bodyLargePx
+                color: root.propertyStyle ? CortetsuDesign.colorOnSurfaceVariant : CortetsuDesign.colorOnSurface
                 elide: Text.ElideRight
             }
 

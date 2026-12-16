@@ -8,7 +8,7 @@ import ".."
 import "../CortetsuTypography.js" as CortetsuTypography
 import "controls"
 
-// Where the page is: the path is the title, "Apariencia › Temas". Below, how the page's domain stands or what is wrong with it.
+// Where the page is: the path is the title, "Apariencia › Temas y colores". Below, how the page's domain stands or what is wrong with it.
 ColumnLayout {
     id: root
 

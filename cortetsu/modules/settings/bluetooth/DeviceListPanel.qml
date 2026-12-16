@@ -39,18 +39,14 @@ Item {
         anchors.right: parent.right
         spacing: CortetsuDesign.spacingCompact
 
-        SettingSelectRow {
+        // A view filter, not a setting: the same tabs as Wi-Fi.
+        CortetsuTabBar {
             objectName: "bluetoothFilter"
             Layout.fillWidth: true
-            leadingIcon: "filter_list"
-            title: qsTr("Mostrar")
-            options: root.filters.map(filter => ({
-                value: filter.value,
-                label: `${filter.label} ${Devices.count(root.page.devices, filter.value)}`,
-                name: "bluetoothFilter-" + filter.value
-            }))
-            current: root.page.filter
-            onChosen: value => root.page.filter = value
+            accessibleName: qsTr("Mostrar dispositivos")
+            model: root.filters
+            currentIndex: root.filters.findIndex(filter => filter.value === root.page.filter)
+            onSelected: index => root.page.filter = root.filters[index].value
         }
 
         RowLayout {
@@ -87,6 +83,13 @@ Item {
             id: deviceList
             objectName: "bluetoothDeviceList"
             Layout.fillWidth: true
+
+            SettingsCard {
+                parent: deviceList
+                anchors.fill: parent
+                z: -1
+            }
+
             Layout.preferredHeight: count > 0
                 ? Math.min(contentHeight + topMargin + bottomMargin, root.maxListHeight)
                 : emptyState.implicitHeight + CortetsuDesign.spacingSpacious * 2
