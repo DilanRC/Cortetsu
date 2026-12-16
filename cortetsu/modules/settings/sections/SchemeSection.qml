@@ -46,6 +46,7 @@ ColumnLayout {
 
     SettingsColumns {
         SettingsGroup {
+            layoutMode: "boxed"
             title: qsTr("Esquema de color")
             icon: "palette"
             detail: Schemes.loading
@@ -92,8 +93,8 @@ ColumnLayout {
 
         aside: SettingsGroup {
             objectName: "paletteVariants"
+            layoutMode: "boxed"
             title: qsTr("Variante de paleta")
-            icon: "colors"
             detail: CortetsuConfig.themeId !== "ink"
                 ? qsTr("En %1 la variante tiñe los acentos; el fondo es el del tema").arg(CortetsuConfig.themeId === "washi" ? "Washi" : "Kurogane")
                 : qsTr("Cómo el color del fondo genera los tonos Material")

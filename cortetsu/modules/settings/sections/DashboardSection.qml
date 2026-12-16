@@ -17,8 +17,8 @@ SettingsColumns {
     required property var context
 
     SettingsGroup {
+        layoutMode: "boxed"
         title: qsTr("Dashboard")
-        icon: "space_dashboard"
         detail: qsTr("El panel que baja desde el borde superior")
 
         SettingToggleRow {
@@ -46,8 +46,8 @@ SettingsColumns {
     }
 
     SettingsGroup {
+        layoutMode: "boxed"
         title: qsTr("Paneles laterales")
-        icon: "side_navigation"
         detail: qsTr("Los paneles que se abren desde los bordes de la pantalla")
 
         SettingToggleRow {
@@ -81,8 +81,8 @@ SettingsColumns {
 
     aside: [
         SettingsGroup {
+            layoutMode: "boxed"
             title: qsTr("Contenido del Dashboard")
-            icon: "widgets"
             visible: CortetsuConfig.dashboard.enabled
 
             SettingToggleRow {
@@ -109,6 +109,17 @@ SettingsColumns {
                 preference: "dashboard.showPerformance"
                 onToggled: value => { CortetsuConfig.dashboard.showPerformance = value; CortetsuConfig.save(); }
             }
+        },
+
+        SettingsGroup {
+            objectName: "dashboardReadings"
+            layoutMode: "expander"
+            title: qsTr("Métricas del equipo")
+            icon: "monitoring"
+            detail: CortetsuConfig.dashboard.showPerformance
+                ? qsTr("Qué lecturas muestra el Dashboard")
+                : qsTr("Enciende «Métricas» para elegir las lecturas")
+            visible: CortetsuConfig.dashboard.enabled
 
             SettingToggleRow {
                 title: qsTr("CPU")

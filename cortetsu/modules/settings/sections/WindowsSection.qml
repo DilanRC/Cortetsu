@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import "../../../components"
 import "../../../theme"
 import "../.."
 import ".."
@@ -24,6 +25,7 @@ SettingsFlow {
     }
 
     SettingsGroup {
+        layoutMode: "boxed"
         title: qsTr("Espacio y bordes")
         icon: "space_dashboard"
         detail: qsTr("Hyprland lo aplica a todas las ventanas al momento")
@@ -36,10 +38,32 @@ SettingsFlow {
     }
 
     SettingsGroup {
+        layoutMode: "boxed"
         title: qsTr("Material")
-        icon: "blur_on"
 
         WindowLevelRow { key: "opacity"; percent: true; title: qsTr("Opacidad de las ventanas") }
+
+        SettingToggleRow {
+            objectName: "window-shadowEnabled"
+            title: qsTr("Sombra")
+            checked: root.value("shadowEnabled")
+            defaultValue: WindowStyle.DEFAULTS.shadowEnabled
+            onToggled: value => root.set("shadowEnabled", value)
+        }
+    }
+
+    SettingsGroup {
+        objectName: "windowBlur"
+        layoutMode: "expander"
+        title: qsTr("Desenfoque")
+        icon: "blur_on"
+        detail: qsTr("Solo se ve con una opacidad menor que 100 %")
+        headerControls: CortetsuToggle {
+            objectName: "windowBlurSwitch"
+            accessibleName: qsTr("Desenfoque detrás de las ventanas")
+            checked: root.value("blurEnabled")
+            onToggled: value => root.set("blurEnabled", value)
+        }
 
         SettingToggleRow {
             objectName: "window-blurEnabled"
@@ -55,13 +79,6 @@ SettingsFlow {
             plain: true
             title: qsTr("Pasadas del desenfoque")
             disabled: !root.value("blurEnabled")
-        }
-        SettingToggleRow {
-            objectName: "window-shadowEnabled"
-            title: qsTr("Sombra")
-            checked: root.value("shadowEnabled")
-            defaultValue: WindowStyle.DEFAULTS.shadowEnabled
-            onToggled: value => root.set("shadowEnabled", value)
         }
     }
 

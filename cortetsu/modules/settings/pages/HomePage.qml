@@ -123,7 +123,7 @@ SettingsPage {
                         objectName: "homeColors"
                         icon: "format_paint"
                         label: qsTr("Colores")
-                        onClicked: root.controller.select("colors")
+                        onClicked: root.controller.openResult("themes", qsTr("Esquema activo"))
                     }
                 }
             }

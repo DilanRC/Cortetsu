@@ -390,10 +390,10 @@ ShellRoot {
             verify(content.pageId === "home", "Settings opens on Inicio");
             verify(!!page("homeHero") && !get("outputVolume") && !get("wifiPower"), "only the open page exists");
             verify(get("pageTitle").text === "Inicio", "the header names the page");
-            select("colors");
+            select("themes");
         }],
-        [() => content.pageId === "colors" && !!page("scheme-nebula-default") && waitedMs >= 300, () => {
-            verify(get("pageTitle").text === "Colores" && get("breadcrumbCategory").visible, "a subpage is titled with its path");
+        [() => content.pageId === "themes" && !!page("scheme-nebula-default") && waitedMs >= 300, () => {
+            verify(get("pageTitle").text === "Temas y colores" && get("breadcrumbCategory").visible, "a subpage is titled with its path");
             verify(same(CortetsuDesign.colorSurface, "#171B21"), "without a scheme the ui.toml default applies");
             memo.card = get("scheme-nebula-default");
             memo.nexus = get("nexus");
@@ -599,7 +599,7 @@ ShellRoot {
         }],
         [() => content.pageId === "notifications" && !!page("dnd"), () => {
             verify(!get("homeHero"), "the previous page is gone");
-            verify(get("nexus-interface").selected && get("pageTitle").text === "Notificaciones", "the sidebar marks the category of the subpage");
+            verify(get("nexus-interface").selected && get("pageTitle").text === "Notificaciones e indicadores", "the sidebar marks the category of the subpage");
             for (let i = 0; i < 6 && !content.within(window.activeFocusItem, content.page); ++i)
                 key(Qt.Key_Tab);
             verify(content.within(window.activeFocusItem, page("dnd")), `Tab leaves the sidebar for the page's first control (${focusName()})`);
@@ -673,7 +673,7 @@ ShellRoot {
         [() => SettingsController.results.length > 0 && get("nexusResult-0")?.visible, () => {
             verify(!get("nexus-system").visible && get("nexus-system") !== null, "categories step aside for the results without being rebuilt");
             memo.result = SettingsController.results[0];
-            verify(memo.result.title === "Número de barras" && memo.result.path === "Apariencia › Fondo",
+            verify(memo.result.title === "Número de barras" && memo.result.path === "Apariencia › Fondo y widgets",
                 `results name the setting and its place (${memo.result.title}, ${memo.result.path})`);
             verify(SettingsController.results.every(result => result.title.toLowerCase().includes("barras") || result.page === "background"),
                 `only matching settings are offered (${SettingsController.results.map(result => result.title)})`);
@@ -717,7 +717,7 @@ ShellRoot {
             // A long page keeps the focused control in view.
             select("desktop");
         }],
-        [() => content.pageId === "panels" && !!page("dashboardMetrics"), () => {
+        [() => content.pageId === "bottomhub" && !!page("dashboardMetrics"), () => {
             get("nexus").focusSelected();
             key(Qt.Key_Right);
             for (let i = 0; i < 12; ++i)
@@ -734,7 +734,7 @@ ShellRoot {
         }],
         [() => get("nexus").collapsed && waitedMs >= 300, () => {
             verify(get("nexus").width < 80 && !get("nexusSearch").visible, "the sidebar folds to icons");
-            verify(get("nexus-interface").selected && get("nexus-page-panels").selected && get("nexus-page-panels").visible && get("nexus-page-panels").width > 0, "and still marks where you are, with the pages of the category as icons");
+            verify(get("nexus-interface").selected && get("nexus-page-bottomhub").selected && get("nexus-page-bottomhub").visible && get("nexus-page-bottomhub").width > 0, "and still marks where you are, with the pages of the category as icons");
             render("nexus-collapsed");
         }],
         [null, () => {
@@ -1048,7 +1048,7 @@ ShellRoot {
             blockConfig.running = true;
             select("launcher"); screenDouble.settings = true;
         }],
-        [() => blockConfig.ready && !!content && ["panels", "launcher", "notifications", "indicators", "background"].includes(content.pageId) && !!page("launcherEnabled"), () => {
+        [() => blockConfig.ready && !!content && ["bottomhub", "launcher", "notifications", "background"].includes(content.pageId) && !!page("launcherEnabled"), () => {
             window.requestActivate();
             page("launcherEnabled").forceActiveFocus();
             key(Qt.Key_Space);
@@ -1188,7 +1188,7 @@ ShellRoot {
         }]
     ]
     readonly property var weatherVisibilityPreferences: [
-        [() => CortetsuConfig.loaded, () => { select("panels"); screenDouble.settings = true; }],
+        [() => CortetsuConfig.loaded, () => { select("bottomhub"); screenDouble.settings = true; }],
         [() => !!content && !!page("dashboardWeather"), () => { window.requestActivate(); }],
         [() => window.active, () => {
             const toggle = page("dashboardWeather");
@@ -1206,7 +1206,8 @@ ShellRoot {
     ]
 
     readonly property var regionalPreferences: [
-        [() => CortetsuConfig.loaded, () => { select("indicators"); screenDouble.settings = true; }],
+        // Hybrid redesign: clock and units moved from the OSD page to Sistema.
+        [() => CortetsuConfig.loaded, () => { select("clock"); screenDouble.settings = true; }],
         [() => !!content && !!page("clockFormat") && !!page("clockSeconds"), () => { window.requestActivate(); }],
         [() => window.active, () => {
             verify(!CortetsuConfig.useSecondPrecision && CortetsuRegional.clockPattern === "h:mm"
@@ -1618,7 +1619,7 @@ ShellRoot {
     // Settings 2.0 final: back to default per setting, the Overview page,
     // per-screen exceptions and the icon theme, end to end.
     readonly property var perSetting: [
-        [() => CortetsuConfig.loaded, () => { select("indicators"); screenDouble.settings = true; }],
+        [() => CortetsuConfig.loaded, () => { select("notifications"); screenDouble.settings = true; }],
         [() => !!content && !!page("osdTimeout"), () => {
             const reset = find(page("osdTimeout"), "resetToDefault");
             verify(reset && !reset.visible, "no reset mark on an untouched setting");
@@ -1630,6 +1631,10 @@ ShellRoot {
             compare(CortetsuConfig.osdTimeoutMs, 1500);
             verify(CortetsuConfig.useTwelveHourClock, "resetting one setting leaves the others");
             verify(!reset.visible, "the mark goes once the default is back");
+            select("clock");
+        }],
+        // The clock lives in Sistema since the hybrid redesign.
+        [() => !!page("clockFormat") && waitedMs >= 400, () => {
             // A real click on a switch row's reset flips it once: the row's
             // own tap does not answer the same click.
             const clock = page("clockFormat");
@@ -1640,7 +1645,7 @@ ShellRoot {
             events.mouseClick(clockReset, clockReset.width / 2, clockReset.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
             verify(!CortetsuConfig.useTwelveHourClock && memo.clockFlips === 1,
                 `a click on reset restores the default once (${memo.clockFlips})`);
-            select("overview");
+            select("launcher");
         }],
         [() => !!page("overview-scope"), () => {
             page("overview-scope").chosen("monitor");
@@ -1715,6 +1720,9 @@ ShellRoot {
             verify(row.detail.indexOf("GPL-3.0") >= 0, "each source states its license");
             verify(IconThemes.sources.every(s => !s.installed) && IconThemes.canInstall, "nothing from the catalog is installed yet");
             verify(!!page("iconSource-wiki") && !!page("iconProject-papirus-icon-theme"), "the project and wiki links are offered");
+            // The sources live in a folded expander: open it as the user would.
+            verify(!row.visible, "icon sources start folded");
+            page("iconSources").expanded = true;
             row.request();
             verify(row.armed && IconThemes.installing === "", "the first press only arms the install");
             row.request();
@@ -1824,7 +1832,7 @@ ShellRoot {
             verify(CortetsuConfig.audioProtectionEnabled, "audio protection is a real preference");
             compare(CortetsuConfig.audioMaxIncrease, 0.25);
         }],
-        [() => CortetsuConfig.saveState === "saved", () => { select("indicators"); }],
+        [() => CortetsuConfig.saveState === "saved", () => { select("notifications"); }],
         [() => !!page("osdTimeout") && !!osdProbe.item, () => {
             page("osdTimeout").moved(2200);
             compare(CortetsuConfig.osdTimeoutMs, 2200);
@@ -1951,7 +1959,7 @@ ShellRoot {
 
     readonly property var paletteVariant: [
         [() => CortetsuConfig.loaded && Schemes.catalogCount > 0, () => {
-            select("colors"); screenDouble.settings = true;
+            select("themes"); screenDouble.settings = true;
         }],
         [() => !!content && !!page("paletteVariantSelect"), () => {
             memo.palettePrimary = CortetsuColours.currentColours.primary;
@@ -1981,7 +1989,7 @@ ShellRoot {
 
     readonly property var paletteVariantRestore: [
         [() => CortetsuConfig.loaded && CortetsuColours.variant === "expressive", () => {
-            select("colors"); screenDouble.settings = true;
+            select("themes"); screenDouble.settings = true;
         }],
         [() => !!content && !!page("paletteVariantSelect"), () => {
             verify(page("paletteVariantSelect").current === "expressive",
@@ -1991,7 +1999,7 @@ ShellRoot {
 
     readonly property var paletteVariantUnavailable: [
         [() => CortetsuConfig.loaded && Schemes.catalogCount > 0, () => {
-            select("colors"); screenDouble.settings = true;
+            select("themes"); screenDouble.settings = true;
         }],
         [() => !!content && !!page("paletteVariantSelect"), () => {
             verify(!Schemes.variantAvailable && page("paletteVariantSelect").disabled,
@@ -2022,7 +2030,7 @@ ShellRoot {
             verify(CortetsuConfig.bottomHub.segments.apps && toggle.checked, "the applications segment starts enabled");
             toggle.forceActiveFocus(); key(Qt.Key_Space);
             verify(!CortetsuConfig.bottomHub.segments.apps && !toggle.checked, "the segment control updates Bottom Hub state");
-            select("indicators");
+            select("clock");
         }],
         [() => !!page("useFahrenheit"), () => {
             const toggle = page("useFahrenheit");
@@ -2871,7 +2879,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
 
     output, per_home = run(folder, "shell.qml", "perSetting", preferences={"schema": 1})
-    assert passed(output) == 42, output
+    assert passed(output) == 43, output
     pkexec_calls = [line for line in (per_home / "fixtures/calls.log").read_text().splitlines() if line.startswith("pkexec ")]
     assert pkexec_calls == ["pkexec /usr/bin/pacman -S --needed --noconfirm -- papirus-icon-theme"], pkexec_calls
     per_saved = json.loads((per_home / ".config/cortetsu/preferences.json").read_text())
@@ -2989,7 +2997,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # pages 229 -> 257: no category landing pages, and every destination also
     # passes LayoutAudit and shows its page names whole in the sidebar.
     # pages 257 -> 260: Inicio, Wi-Fi and Bluetooth assert their column count.
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 64, 74, 3, 260), (reactivity, navigation, states, unwritable, pages)
+    # Appearance and Desktop merged 12 pages into 7 (fewer destinations to lay out)
+    # and Reloj y unidades joined Sistema (more rows for the keyboard walk).
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 67, 74, 3, 228), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

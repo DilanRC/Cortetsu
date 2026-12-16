@@ -34,7 +34,10 @@ QtObject {
               settings: [qsTr("Nivel de aviso"), qsTr("Mantener despierto"), qsTr("Bloquear tras inactividad"), qsTr("Apagar la pantalla tras inactividad"), qsTr("Suspender tras inactividad"), qsTr("Suspender por inactividad solo con batería"), qsTr("Evitar reposo en pantalla completa"), qsTr("Evitar reposo durante el audio"), qsTr("Evitar reposo mientras carga"), qsTr("Bloquear antes de suspender"), qsTr("Estilo del bloqueo"), qsTr("Perfil, límites y automatización")] },
             { id: "screens", title: qsTr("Ajustes por pantalla"), icon: "monitor", summary: "", detail: qsTr("Excepciones de Overview y Hub para cada monitor"),
               keywords: qsTr("pantalla monitor por pantalla excepción heredar general externo hdmi portátil columnas espacios"),
-              settings: [qsTr("Pantalla"), qsTr("Overview en esta pantalla"), qsTr("Hub en esta pantalla"), qsTr("Quitar todas las excepciones de esta pantalla")] }
+              settings: [qsTr("Pantalla"), qsTr("Overview en esta pantalla"), qsTr("Hub en esta pantalla"), qsTr("Quitar todas las excepciones de esta pantalla")] },
+            { id: "clock", title: qsTr("Reloj y unidades"), icon: "schedule", summary: "", detail: qsTr("Formato de la hora y unidades de temperatura"),
+              keywords: qsTr("reloj hora segundos 12 horas fahrenheit celsius unidades formatos"),
+              settings: [qsTr("Reloj de 12 horas"), qsTr("Mostrar segundos"), qsTr("Temperatura en Fahrenheit")] }
         ] },
         { id: "network", title: qsTr("Red e Internet"), icon: "wifi", keywords: qsTr("red internet conexiones"), pages: [
             { id: "wifi", title: qsTr("Wi-Fi"), icon: "wifi", summary: "network", detail: qsTr("Redes, perfiles y diagnóstico"),
@@ -50,44 +53,29 @@ QtObject {
               keywords: qsTr("atajos teclas combinaciones keybinds"), settings: [qsTr("Cambiar o añadir atajos")] }
         ] },
         { id: "personalization", title: qsTr("Apariencia"), icon: "palette", keywords: qsTr("personalizar personalización apariencia"), pages: [
-            { id: "themes", title: qsTr("Temas"), icon: "style", summary: "theme", detail: qsTr("Ink, Washi y Kurogane; modo y materiales"),
-              keywords: qsTr("tema ink washi kurogane material tipografía fuente radio geometría transparencia claro oscuro"),
-              settings: [qsTr("Ink"), qsTr("Washi"), qsTr("Kurogane"), qsTr("Modo"), qsTr("Superficies transparentes"), qsTr("Fuente de interfaz"), qsTr("Fuente de títulos"), qsTr("Radio de paneles"), qsTr("Altura de filas"), qsTr("Opacidad del material")] },
-            { id: "colors", title: qsTr("Colores"), icon: "format_paint", summary: "appearance", detail: qsTr("Esquema de color y variante de paleta"),
-              keywords: qsTr("color esquema scheme paleta variante material"),
-              settings: [qsTr("Esquema activo"), qsTr("Esquema según el fondo"), qsTr("Variante de paleta"), qsTr("Previsualizar esquemas antes de aplicar")] },
-            { id: "background", title: qsTr("Fondo"), icon: "wallpaper", summary: "wallpaper", detail: qsTr("Fondo de escritorio y visualizador"),
-              keywords: qsTr("fondo wallpaper imagen orbital escritorio visualizador barras"),
-              settings: [qsTr("Fondo actual"), qsTr("Elegir otro fondo"), qsTr("Widgets del escritorio"), qsTr("Espacios por monitor"), qsTr("Visualizador de audio"), qsTr("Número de barras")] },
+            { id: "themes", title: qsTr("Temas y colores"), icon: "style", summary: "look", detail: qsTr("Ink, Washi y Kurogane; esquema de color, paleta y materiales"),
+              keywords: qsTr("tema ink washi kurogane material tipografía fuente radio geometría transparencia claro oscuro color colores esquema scheme paleta variante"),
+              settings: [qsTr("Ink"), qsTr("Washi"), qsTr("Kurogane"), qsTr("Modo"), qsTr("Superficies transparentes"), qsTr("Fuente de interfaz"), qsTr("Fuente de títulos"), qsTr("Radio de paneles"), qsTr("Altura de filas"), qsTr("Opacidad del material"), qsTr("Esquema activo"), qsTr("Esquema según el fondo"), qsTr("Variante de paleta"), qsTr("Previsualizar esquemas antes de aplicar")] },
+            { id: "background", title: qsTr("Fondo y widgets"), icon: "wallpaper", summary: "wallpaper", detail: qsTr("Fondo de escritorio, visualizador y widgets"),
+              keywords: qsTr("fondo wallpaper imagen orbital escritorio visualizador barras widgets reloj calendario clima batería cpu memoria gpu disco red música nota editar galería"),
+              settings: [qsTr("Fondo actual"), qsTr("Elegir otro fondo"), qsTr("Espacios por monitor"), qsTr("Visualizador de audio"), qsTr("Número de barras"), qsTr("Editar el escritorio"), qsTr("Tipos de widget")] },
             { id: "icons", title: qsTr("Iconos"), icon: "category", summary: "", detail: qsTr("Tema de iconos de GTK y Qt"),
               keywords: qsTr("iconos tema de iconos papirus breeze adwaita gtk qt icon theme"),
-              settings: [qsTr("Tema de iconos"), qsTr("Usar el tema del sistema")] },
+              settings: [qsTr("Tema de iconos"), qsTr("Usar el tema del sistema"), qsTr("Conseguir más iconos")] },
             { id: "windows", title: qsTr("Ventanas"), icon: "select_window", summary: "", detail: qsTr("Separación, bordes, esquinas, desenfoque y animaciones de Hyprland"),
               keywords: qsTr("ventanas hyprland gaps separación margen borde esquinas redondeo radio opacidad transparencia desenfoque blur sombra animaciones"),
               settings: [qsTr("Separación entre ventanas"), qsTr("Margen hasta el borde de la pantalla"), qsTr("Separación al cambiar de escritorio"), qsTr("Grosor del borde"), qsTr("Radio de las esquinas"), qsTr("Opacidad de las ventanas"), qsTr("Desenfoque detrás de las ventanas"), qsTr("Intensidad del desenfoque"), qsTr("Pasadas del desenfoque"), qsTr("Sombra"), qsTr("Animar ventanas y escritorios"), qsTr("Restablecer el aspecto de las ventanas")] }
         ] },
         { id: "interface", title: qsTr("Escritorio"), icon: "dashboard_customize", keywords: qsTr("interfaz escritorio shell"), pages: [
-            { id: "bottomhub", title: qsTr("Hub"), icon: "dock_to_bottom", summary: "", detail: qsTr("Posición, densidad, islas, estados, espacios e interacción"),
-              keywords: qsTr("hub bottom hub barra dock separación espaciado orden reordenar invertir posición borde anclaje lateral arriba abajo izquierda derecha monitor ocultar automáticamente bandeja iconos monocromos espacios estado rueda densidad compacta delgada fina normal variante estilo forma islas banda clásica continua"),
-              settings: [qsTr("Posición"), qsTr("Densidad del Hub"), qsTr("Forma del Hub"), qsTr("Separación entre islas"), qsTr("Orden de las islas"), qsTr("Ocultar automáticamente"), qsTr("Detalle al pulsar un estado"), qsTr("Volumen con la rueda"), qsTr("Modo y espacios"), qsTr("Aplicaciones"), qsTr("Bandeja"), qsTr("Iconos monocromos de la bandeja"), qsTr("Mostrar cantidad de notificaciones"), qsTr("Espacios visibles"), qsTr("Mostrar números"), qsTr("Icono de la aplicación")] },
-            { id: "launcher", title: qsTr("Lanzador"), icon: "apps", summary: "launcher", detail: qsTr("Estilo, búsqueda, acciones y apertura"),
-              keywords: qsTr("launcher lanzador búsqueda aproximada prefijo acciones estilo clásico completo lista variante"),
-              settings: [qsTr("Lanzador"), qsTr("Estilo del lanzador"), qsTr("Prefijo de acciones"), qsTr("Búsqueda aproximada"), qsTr("Probar el lanzador")] },
-            { id: "overview", title: qsTr("Overview"), icon: "grid_view", summary: "", detail: qsTr("Distribución, orden, alcance, vistas previas, movimiento y estilo de Alt+Tab"),
-              keywords: qsTr("overview vista general ventanas super tab columnas tarjetas tamaño separación orden reciente título escritorio pantalla vista previa en vivo captura icono animación alt tab cambiar de ventana tejido clásico iconos estilo variante"),
-              settings: [qsTr("Columnas como máximo"), qsTr("Tamaño de las tarjetas"), qsTr("Separación entre tarjetas"), qsTr("Ventanas"), qsTr("Orden"), qsTr("Vista previa de cada ventana"), qsTr("Realzar la tarjeta seleccionada"), qsTr("Restablecer el Overview"), qsTr("Estilo de Alt+Tab")] },
-            { id: "notifications", title: qsTr("Notificaciones"), icon: "notifications", summary: "notifications", detail: qsTr("No molestar, duración, estilo de los avisos e historial"),
-              keywords: qsTr("notificaciones avisos no molestar historial pantalla completa silenciar aplicación app estilo compactos completos variante"),
-              settings: [qsTr("No molestar"), qsTr("Aplicaciones silenciadas"), qsTr("Ocultar en pantalla completa"), qsTr("Cerrar después de"), qsTr("Avisar del modo de juego"), qsTr("Avisar de Bloq Mayús"), qsTr("Estilo de los avisos"), qsTr("Abrir avisos expandidos"), qsTr("Vaciar historial")] },
-            { id: "indicators", title: qsTr("Indicadores y formatos"), icon: "schedule", summary: "", detail: qsTr("OSD, reloj y unidades"),
-              keywords: qsTr("osd indicadores volumen brillo cápsula flotante estilo variante reloj hora segundos 12 horas fahrenheit unidades"),
-              settings: [qsTr("Estilo del indicador"), qsTr("Duración del OSD"), qsTr("Reloj de 12 horas"), qsTr("Mostrar segundos"), qsTr("Temperatura en Fahrenheit")] },
-            { id: "panels", title: qsTr("Paneles laterales"), icon: "side_navigation", summary: "desktop", detail: qsTr("Dashboard, panel de avisos y utilidades"),
-              keywords: qsTr("dashboard panel lateral sidebar utilidades multimedia clima métricas cpu gpu memoria"),
-              settings: [qsTr("Dashboard"), qsTr("Abrir al acercar el puntero"), qsTr("Multimedia"), qsTr("Clima"), qsTr("Métricas"), qsTr("Panel de avisos"), qsTr("Panel de utilidades")] },
-            { id: "widgets", title: qsTr("Widgets"), icon: "widgets", summary: "", detail: qsTr("Reloj, calendario, clima, sistema y notas sobre el fondo"),
-              keywords: qsTr("widgets escritorio reloj calendario clima batería cpu memoria gpu disco red música nota editar galería"),
-              settings: [qsTr("Editar el escritorio"), qsTr("Tipos de widget")] }
+            { id: "bottomhub", title: qsTr("Hub y paneles"), icon: "dock_to_bottom", summary: "desktop", detail: qsTr("El Hub, el Dashboard y los paneles de los bordes"),
+              keywords: qsTr("hub bottom hub barra dock separación espaciado orden reordenar invertir posición borde anclaje lateral arriba abajo izquierda derecha monitor ocultar automáticamente bandeja iconos monocromos espacios estado rueda densidad compacta delgada fina normal variante estilo forma islas banda clásica continua dashboard panel lateral sidebar utilidades multimedia clima métricas cpu gpu memoria"),
+              settings: [qsTr("Posición"), qsTr("Densidad del Hub"), qsTr("Forma del Hub"), qsTr("Separación entre islas"), qsTr("Orden de las islas"), qsTr("Ocultar automáticamente"), qsTr("Detalle al pulsar un estado"), qsTr("Volumen con la rueda"), qsTr("Modo y espacios"), qsTr("Aplicaciones"), qsTr("Bandeja"), qsTr("Iconos monocromos de la bandeja"), qsTr("Mostrar cantidad de notificaciones"), qsTr("Espacios visibles"), qsTr("Mostrar números"), qsTr("Icono de la aplicación"), qsTr("Dashboard"), qsTr("Abrir al acercar el puntero"), qsTr("Multimedia"), qsTr("Clima"), qsTr("Métricas"), qsTr("Métricas del equipo"), qsTr("Panel de avisos"), qsTr("Panel de utilidades")] },
+            { id: "launcher", title: qsTr("Lanzador y Overview"), icon: "apps", summary: "launcher", detail: qsTr("Búsqueda, proveedores, vista general de ventanas y Alt+Tab"),
+              keywords: qsTr("launcher lanzador búsqueda aproximada prefijo acciones estilo clásico completo lista variante proveedores overview vista general ventanas super tab columnas tarjetas tamaño separación orden reciente título escritorio pantalla vista previa en vivo captura icono animación alt tab cambiar de ventana tejido iconos"),
+              settings: [qsTr("Lanzador"), qsTr("Estilo del lanzador"), qsTr("Prefijo de acciones"), qsTr("Búsqueda aproximada"), qsTr("Probar el lanzador"), qsTr("Columnas como máximo"), qsTr("Tamaño de las tarjetas"), qsTr("Separación entre tarjetas"), qsTr("Ventanas"), qsTr("Orden"), qsTr("Vista previa de cada ventana"), qsTr("Realzar la tarjeta seleccionada"), qsTr("Restablecer el Overview"), qsTr("Estilo de Alt+Tab")] },
+            { id: "notifications", title: qsTr("Notificaciones e indicadores"), icon: "notifications", summary: "notifications", detail: qsTr("No molestar, estilo de los avisos, historial y OSD"),
+              keywords: qsTr("notificaciones avisos no molestar historial pantalla completa silenciar aplicación app estilo compactos completos variante osd indicadores volumen brillo cápsula flotante"),
+              settings: [qsTr("No molestar"), qsTr("Aplicaciones silenciadas"), qsTr("Ocultar en pantalla completa"), qsTr("Cerrar después de"), qsTr("Avisar del modo de juego"), qsTr("Avisar de Bloq Mayús"), qsTr("Estilo de los avisos"), qsTr("Abrir avisos expandidos"), qsTr("Vaciar historial"), qsTr("Estilo del indicador"), qsTr("Duración del OSD")] }
         ] },
         { id: "apps", title: qsTr("Apps y servicios"), icon: "widgets", keywords: qsTr("servicios aplicaciones apps modos"), pages: [
             { id: "capture", title: qsTr("Capturas y grabación"), icon: "screenshot_monitor", summary: "", detail: qsTr("Destino de capturas y vídeos, y las últimas grabaciones"),
@@ -136,7 +124,8 @@ QtObject {
     // earlier versions, used by shortcuts, IPC and other surfaces.
     readonly property var legacy: ({
         quick: "themes", general: "sound", bar: "bottomhub", services: "wifi", interface: "launcher",
-        appearance: "colors", audio: "sound", wallpaper: "background", desktop: "panels",
+        appearance: "themes", audio: "sound", wallpaper: "background", desktop: "bottomhub",
+        colors: "themes", widgets: "background", panels: "bottomhub", overview: "launcher", indicators: "notifications",
         network: "wifi", automation: "automation", recorder: "capture", screenshot: "capture"
     })
 

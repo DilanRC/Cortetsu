@@ -10,6 +10,8 @@ import "../controls"
 SettingsGroup {
     id: root
 
+    objectName: "iconSources"
+    layoutMode: "expander"
     title: qsTr("Conseguir más iconos")
     icon: "add_circle"
     detail: IconThemes.installError.length > 0 ? IconThemes.installError

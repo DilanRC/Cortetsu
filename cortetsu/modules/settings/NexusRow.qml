@@ -38,7 +38,7 @@ Item {
     readonly property bool alerting: alertText.length > 0
     signal activated()
 
-    implicitHeight: nested ? CortetsuDesign.controlHeight : CortetsuDesign.tabHeight
+    implicitHeight: nested ? Math.max(CortetsuDesign.controlHeight, label.implicitHeight + CortetsuDesign.spacingCompact) : CortetsuDesign.tabHeight
     // Only the open category is a Tab stop; the arrows reach the rest. A row
     // that holds the focus stays one until it lets go: Qt refuses to drop the
     // flag from the focused item, and would leave it set for good.
@@ -117,6 +117,9 @@ Item {
         color: root.marked ? CortetsuDesign.colorOnSurface
             : root.nested ? CortetsuDesign.colorOnSurfaceVariant : CortetsuDesign.colorOnSurface
         elide: Text.ElideRight
+        // A long subpage name takes a second line instead of being cut.
+        wrapMode: root.nested ? Text.WordWrap : Text.NoWrap
+        maximumLineCount: root.nested ? 2 : 1
     }
 
     Rectangle {
