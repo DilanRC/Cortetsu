@@ -320,10 +320,8 @@ QtObject {
             return 0;
         if (path === "bottomHub.position")
             return -1;
-        if (path === "hub.density")
-            return variantFor("bar");
-        if (path === "hub.shape")
-            return variantFor("hub");
+        if (ScreenPrefs.HUB_VARIANTS[path])
+            return variantFor(ScreenPrefs.HUB_VARIANTS[path]);
         if (path === "workspacesShown")
             return workspacesShown;
         // The capsule and the minimal pill sit at the top (the floating

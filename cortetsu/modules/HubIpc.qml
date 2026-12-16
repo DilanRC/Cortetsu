@@ -62,8 +62,8 @@ Scope {
         // Read-only: the App Rail of the focused screen, as
         // [{key, running, windows, pinned}], and one icon's rect.
         function apps(): string {
-            const hub = CortetsuShellState.forActive()?.cortetsuState?.bottomHub;
-            return JSON.stringify((hub?.dockViewItems ?? []).map(item => ({ key: item.key, running: item.running,
+            const view = CortetsuShellState.forActive()?.cortetsuState?.bottomHub;
+            return JSON.stringify((view?.dockViewItems ?? []).map(item => ({ key: item.key, running: item.running,
                 windows: item.windowCount, pinned: item.pinned })));
         }
         function appButton(key: string): string {

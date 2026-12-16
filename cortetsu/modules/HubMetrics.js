@@ -10,11 +10,12 @@
 //   compact   a thinner Hub: 36 px controls (the smallest click target the
 //             design allows), a one-line clock and smaller glyphs
 
-// The air between two neighbouring pills of an island. A pill is drawn
-// `pillInset` inside its control and the controls stand `pillSpacing` apart,
-// so what the eye reads is pillGap = 2 + 2 × 3 = 8, the island's rhythm.
-// Change one and the other two move with it; neither literal is a spacing
-// token. `var`: QML does not see a library's `const`.
+// The air between two neighbouring pills in the mode island and the App Rail.
+// A pill is drawn `pillInset` inside its control and the controls stand
+// `pillSpacing` apart, so what the eye reads is pillGap = 2 + 2 × 3 = 8;
+// pillGap derives from the other two, and neither is a spacing token. The
+// status island (7) and the tray (6) keep spacings of their own.
+// `var`: QML does not see a library's `const`.
 var pillSpacing = 2;
 var pillInset = 3;
 var pillGap = pillSpacing + 2 * pillInset;

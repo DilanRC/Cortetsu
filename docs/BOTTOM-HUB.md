@@ -171,8 +171,9 @@ Ajustes → Hub → «Disposición» (`bottomHub.spacing`, `bottomHub.order`):
   Rollback: una generación anterior no conoce estas dos rutas. Las descarta al
   leer, su primer guardado las borra del disco, y su importador de perfiles
   visuales rechaza entero un perfil que las traiga.
-- **Ritmo entre píldoras**: `HubMetrics.pillGap` = `pillSpacing` + 2 ×
-  `pillInset` = 2 + 2 × 3 = 8 px. No son tokens de espaciado sueltos.
+- **Ritmo entre píldoras**: en modo y App Rail, `HubMetrics.pillGap` =
+  `pillSpacing` + 2 × `pillInset` = 2 + 2 × 3 = 8 px. No son tokens de
+  espaciado. Estado (7) y bandeja (6) tienen el suyo.
 - Prueba: `scripts/features/test-cortetsu-hub-islands-runtime.py` recorre las
   6 órdenes en repartido, ambas esquinas y ambos laterales.
 
