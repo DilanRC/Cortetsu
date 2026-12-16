@@ -95,8 +95,13 @@ Item {
                 readonly property bool open: items.length > 1 && root.opened.includes(key)
                 // The first card takes focus by itself, so the keyboard counts
                 // once it is on one of its buttons or on another card.
-                readonly property bool engaged: slotHover.hovered || rest.focusInside
-                    || (head.focusInside && !head.activeFocus)
+                readonly property bool focusInside: {
+                    for (let item = Window.activeFocusItem; item; item = item.parent)
+                        if (item === slot)
+                            return true;
+                    return false;
+                }
+                readonly property bool engaged: slotHover.hovered || (focusInside && !head.activeFocus)
                 // Newest first. While the pointer or the keyboard is here the
                 // order stays put and newcomers go last: a newer notification
                 // must not slide under a click aimed at another one's actions.
@@ -135,12 +140,6 @@ Item {
 
                 Column {
                     id: rest
-                    readonly property bool focusInside: {
-                        for (let item = Window.activeFocusItem; item; item = item.parent)
-                            if (item === rest)
-                                return true;
-                        return false;
-                    }
                     readonly property var others: slot.open ? slot.order.slice(1) : []
                     visible: others.length > 0
                     x: CortetsuDesign.spacingStandard
@@ -155,6 +154,8 @@ Item {
                             required property int index
                             width: rest.width
                             modelData: rest.others[index] ?? null
+                            // Reused by index: another notification starts closed.
+                            onModelDataChanged: expanded = CortetsuConfig.notificationOpenExpanded
                             props: ({})
                             expanded: CortetsuConfig.notificationOpenExpanded
                             compact: CortetsuConfig.variantFor("notifications") === "compact"

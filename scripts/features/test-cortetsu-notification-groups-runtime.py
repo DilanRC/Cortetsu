@@ -239,12 +239,14 @@ ShellRoot {
             () => Notifs.list.every(item => item.interactionActive),
             () => {
                 frontBefore = slots()[0].order.slice();
+                cards()[1].expanded = true;
                 frontBefore[0].close();
                 return true;
             },
             () => wrapper.slots[0].items.length === 2 && cards().length === 2,
             () => {
                 verify(slots()[0].engaged, "the pointer is still on the group");
+                verify(!cards()[1].expanded, "a card reused for another notification starts closed");
                 verify(cards()[0].modelData === frontBefore[1] && cards()[1].modelData === frontBefore[2], "dismissing the front card moves the others up in order");
                 verify(Notifs.list.filter(item => !item.closed).every(item => item.interactionActive), "cards that changed notification under the pointer keep holding theirs");
                 add("Slack");

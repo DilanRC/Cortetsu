@@ -393,63 +393,62 @@ Item {
                                 elide: Text.ElideRight
                             }
 
-                        Item {
-                            id: row
-                            readonly property var modelData: saved.modelData
-                            readonly property bool urgent: (modelData.urgency ?? 0) >= 2
-                            width: parent.width
-                            implicitHeight: Math.max(CortetsuDesign.rowHeight, texts.implicitHeight + CortetsuDesign.spacingCompact * 2)
-                            height: implicitHeight
+                            Item {
+                                id: row
+                                readonly property bool urgent: (saved.modelData.urgency ?? 0) >= 2
+                                width: parent.width
+                                implicitHeight: Math.max(CortetsuDesign.rowHeight, texts.implicitHeight + CortetsuDesign.spacingCompact * 2)
+                                height: implicitHeight
 
-                            CortetsuDivider {
-                                visible: !saved.firstOfGroup
-                                anchors.top: parent.top
-                                anchors.left: parent.left
-                                anchors.right: parent.right
-                            }
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: CortetsuDesign.spacingUnit
-                                spacing: CortetsuDesign.spacingStandard
-
-                                CortetsuIcon {
-                                    text: row.urgent ? "priority_high" : "history"
-                                    iconSize: CortetsuTypography.iconSmallPx
-                                    color: row.urgent ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+                                CortetsuDivider {
+                                    visible: !saved.firstOfGroup
+                                    anchors.top: parent.top
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
                                 }
 
-                                ColumnLayout {
-                                    id: texts
-                                    Layout.fillWidth: true
-                                    spacing: 0
-                                    CortetsuText {
-                                        Layout.fillWidth: true
-                                        text: CortetsuConfig.notificationPrivate ? qsTr("Contenido oculto")
-                                            : (row.modelData.summary || qsTr("Notificación"))
-                                        textSize: CortetsuTypography.bodySmallPx
-                                        font.weight: Font.DemiBold
-                                        elide: Text.ElideRight
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: CortetsuDesign.spacingUnit
+                                    spacing: CortetsuDesign.spacingStandard
+
+                                    CortetsuIcon {
+                                        text: row.urgent ? "priority_high" : "history"
+                                        iconSize: CortetsuTypography.iconSmallPx
+                                        color: row.urgent ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
                                     }
-                                    CortetsuText {
+
+                                    ColumnLayout {
+                                        id: texts
                                         Layout.fillWidth: true
-                                        text: row.modelData.time ? Qt.locale().toString(new Date(Number(row.modelData.time)), CortetsuRegional.clockPattern)
-                                            : qsTr("Notificación guardada")
-                                        textSize: CortetsuTypography.labelSmallPx
-                                        color: CortetsuDesign.colorOnSurfaceVariant
-                                        elide: Text.ElideRight
+                                        spacing: 0
+                                        CortetsuText {
+                                            Layout.fillWidth: true
+                                            text: CortetsuConfig.notificationPrivate ? qsTr("Contenido oculto")
+                                                : (saved.modelData.summary || qsTr("Notificación"))
+                                            textSize: CortetsuTypography.bodySmallPx
+                                            font.weight: Font.DemiBold
+                                            elide: Text.ElideRight
+                                        }
+                                        CortetsuText {
+                                            Layout.fillWidth: true
+                                            text: saved.modelData.time ? Qt.locale().toString(new Date(Number(saved.modelData.time)), CortetsuRegional.clockPattern)
+                                                : qsTr("Notificación guardada")
+                                            textSize: CortetsuTypography.labelSmallPx
+                                            color: CortetsuDesign.colorOnSurfaceVariant
+                                            elide: Text.ElideRight
+                                        }
+                                    }
+
+                                    CortetsuButton {
+                                        compact: true
+                                        icon: "close"
+                                        label: ""
+                                        tooltipText: qsTr("Quitar del historial")
+                                        onClicked: CortetsuNotifications.dismiss(saved.modelData.id)
                                     }
                                 }
-
-                                CortetsuButton {
-                                    compact: true
-                                    icon: "close"
-                                    label: ""
-                                    tooltipText: qsTr("Quitar del historial")
-                                    onClicked: CortetsuNotifications.dismiss(row.modelData.id)
-                                }
                             }
-                        }
                         }
                     }
 
