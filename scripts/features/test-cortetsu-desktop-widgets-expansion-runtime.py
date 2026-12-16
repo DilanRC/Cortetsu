@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Load desktop metric widgets and verify hidden state survives a restart."""
+"""Draw every desktop widget type and verify hidden state survives a restart."""
 import os
 import shutil
 import subprocess
@@ -12,6 +12,7 @@ SHELL = '''import QtQuick
 import Quickshell
 import "modules"
 import "modules/desktop"
+import "modules/desktop/DesktopLayout.js" as DesktopLayout
 import "services"
 
 ShellRoot {
@@ -24,7 +25,8 @@ ShellRoot {
             columns: 3
             spacing: 10
             Repeater {
-                model: ["cpu", "memory", "radeon", "nvidia", "temperature", "orbital", "actions"]
+                id: widgets
+                model: DesktopLayout.types
                 delegate: DesktopWidget {
                     required property string modelData
                     item: ({ type: modelData, size: "m" })
@@ -34,11 +36,27 @@ ShellRoot {
             }
         }
     }
+    // Every type the service offers has a view behind it.
+    function undrawn(): string {
+        const missing = [];
+        for (let i = 0; i < widgets.count; i++) {
+            const widget = widgets.itemAt(i);
+            const loader = Array.from(widget.children).find(child => child.sourceComponent !== undefined);
+            if (!loader?.item || loader.item.widget !== widget)
+                missing.push(widget.type);
+        }
+        return widgets.count === 17 ? missing.join(",") : `count ${widgets.count}`;
+    }
     Timer {
         interval: 100; running: true; repeat: true
         onTriggered: {
             if (!CortetsuConfig.loaded)
                 return;
+            if (root.undrawn() !== "") {
+                console.log("WIDGETS_UNDRAWN", root.undrawn());
+                Qt.quit();
+                return;
+            }
             const monitor = Quickshell.screens[0]?.name ?? "";
             if (root.reload) {
                 const item = DesktopWidgets.items.find(entry => entry.type === "nvidia" && entry.hidden);
@@ -81,5 +99,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-desktop-widgets-") as temporar
         assert result.returncode == 0 and marker in output, output
         for forbidden in ("TypeError", "ReferenceError", "is not a type", "Binding loop"):
             assert forbidden not in output, output
+        assert "WIDGETS_UNDRAWN" not in output, output
 
-print("PASS: desktop metric widgets load, and a hidden widget stays in its monitor's editor across restart")
+print("PASS: the 17 desktop widget types draw their view, and a hidden widget stays in its monitor's editor across restart")
