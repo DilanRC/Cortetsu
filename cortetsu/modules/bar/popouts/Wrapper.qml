@@ -38,7 +38,7 @@ Item {
     // The Hub's thickness in its density (HubMetrics.js). Keep an intentional
     // 12 px handoff gap above it so the popup window never overlaps the
     // trigger and steals hover.
-    property real bottomOffset: HubMetrics.of(CortetsuConfig.compactHub, CortetsuDesign.rowHeight).hub
+    property real bottomOffset: HubMetrics.of(CortetsuConfig.hubCompactOn(root.screen), CortetsuDesign.rowHeight).hub
         + CortetsuDesign.spacingStandard
     property real bottomRightMargin: 4
     property real bottomAnchorCenter: -1

@@ -220,6 +220,36 @@ class Session:
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE)
         assert self.input.stdout.readline().strip() == "ready", "vinput no arrancó"
         time.sleep(1.0)
+        if os.environ.get("CORTETSU_TEST_HUB_MIXED") and self.headless():
+            self.give_compact_hub(self.headless()[0])
+
+    def screen_key(self, name: str) -> str:
+        """The key of `name` in preferences.json `screens` (ScreenPrefs.keyFor)."""
+        entry = next(m for m in self.monitors() if m["name"] == name)
+        return f"{entry.get('model', '').strip()} {entry.get('serial', '').strip()}".strip() or name
+
+    def rewrite_preferences(self, change) -> None:
+        """Stops the shell, lets `change(data)` edit preferences.json and starts it again."""
+        preferences = self.home / ".config/cortetsu/preferences.json"
+        os.killpg(self.shell.pid, signal.SIGTERM)
+        self.shell.wait(10)
+        data = json.loads(preferences.read_text()) if preferences.exists() else {"schema": 1}
+        change(data)
+        preferences.parent.mkdir(parents=True, exist_ok=True)
+        preferences.write_text(json.dumps(data))
+        self.start_shell()
+
+    def give_compact_hub(self, name: str) -> None:
+        """A compact Hub of its own on `name`, so a Hub test runs with two densities at once."""
+        entry = {"label": name, "name": name, "overrides": {"hub.density": "compact"}}
+        self.rewrite_preferences(lambda data: data.setdefault("screens", {}).update({self.screen_key(name): entry}))
+
+        def thicknesses() -> dict:
+            out = self.ipc("bottomHub", "inspect").stdout or "[]"
+            return {s["screen"]: s["thickness"] for s in json.loads(out)}
+        seen = wait_for(lambda: (t := thicknesses()).get(name) == 46 and len(set(t.values())) == 2 and t,
+                        f"dos densidades de Hub, compacta en {name}")
+        print(f"densidades de Hub por salida: {seen}", flush=True)
 
     def start_shell(self, log_mode: str = "a") -> None:
         self.shell = subprocess.Popen(["qs", "-p", str(self.shell_dir)], env=self.env(), start_new_session=True,

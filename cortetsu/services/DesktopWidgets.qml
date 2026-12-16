@@ -82,7 +82,7 @@ QtObject {
 
     // What the Hub takes from this monitor's edges, plus a gap.
     function reservedFor(screenName: string): var {
-        return HubAnchor.reserved(CortetsuConfig.bottomHub.anchorFor(screenName), HubMetrics.reserve(CortetsuConfig.compactHub, CortetsuDesign.rowHeight, CortetsuDesign.bottomHubHeight) + 8);
+        return HubAnchor.reserved(CortetsuConfig.bottomHub.anchorFor(screenName), HubMetrics.reserve(CortetsuConfig.hubCompactOn(CortetsuConfig.hubScreen(screenName)), CortetsuDesign.rowHeight, CortetsuDesign.bottomHubHeight) + 8);
     }
 
     function rectOf(item, screen): var {

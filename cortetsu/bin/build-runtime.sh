@@ -96,6 +96,8 @@ for required in \
     assets/wrap_term_launch.sh \
     assets/pam.d/passwd \
     modules/BottomHub.qml \
+    modules/HubIpc.qml \
+    modules/HubToasts.qml \
     modules/CortetsuBottomHubView.qml \
     components/ScreenState.qml \
     components/misc/CustomShortcut.qml \

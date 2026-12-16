@@ -2,6 +2,7 @@
 
 .import "OverviewStyle.js" as OverviewStyle
 .import "HubAnchor.js" as HubAnchor
+.import "SurfaceRegistry.js" as SurfaceRegistry
 
 // Per-screen exceptions to global preferences. A screen is keyed by what it
 // is (model and serial), not by the port it is plugged into, so plugging a
@@ -22,6 +23,8 @@ var SCOPED = [
     "bottomHub.anchor",
     "bottomHub.offset",
     "bottomHub.position",
+    "hub.density",
+    "hub.shape",
     "workspacesShown",
     // The mini OSD's edge, whether notification popups appear on this
     // screen (each screen draws its own copy), and translucent surfaces.
@@ -43,6 +46,10 @@ var HUB_LEGACY = {
 };
 
 var HUB_SPACING = ["compact", "standard", "airy"];
+
+// The Hub's variants a screen may choose for itself, and the component
+// (SurfaceRegistry.js) that says which values exist.
+var HUB_VARIANTS = { "hub.density": "bar", "hub.shape": "hub" };
 
 function keyFor(screen) {
     if (!screen)
@@ -66,6 +73,8 @@ function clean(path, value) {
         return typeof value === "number" && isFinite(value) && value >= 0 ? Math.min(8192, Math.round(value)) : undefined;
     if (path === "bottomHub.position")
         return typeof value === "number" && isFinite(value) && value >= 0 && value <= 1 ? value : undefined;
+    if (HUB_VARIANTS[path])
+        return SurfaceRegistry.isVariant(HUB_VARIANTS[path], value) ? value : undefined;
     if (path === "workspacesShown")
         return typeof value === "number" && isFinite(value) ? Math.max(1, Math.min(20, Math.round(value))) : undefined;
     if (path === "osd.position")

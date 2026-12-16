@@ -4,6 +4,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 MODULES = ROOT / "cortetsu/modules"
 HUB = (MODULES / "BottomHub.qml").read_text()
+IPC = (MODULES / "HubIpc.qml").read_text()
 RESOLVER = (MODULES / "BottomHubResolver.js").read_text()
 VIEW = (MODULES / "CortetsuBottomHubView.qml").read_text()
 TRAY = (MODULES / "CortetsuTraySegment.qml").read_text()
@@ -105,7 +106,7 @@ def main() -> None:
     forbid(HYPR, '"SUPER + I",\n    hl.dsp.global("cortetsu:utilities")', "SUPER+I legacy Utilities")
     require(HYPR, '"SUPER + H",\n    hl.dsp.global("cortetsu:hardware")', "SUPER+H a Hardware Center")
 
-    require(HUB, "hubRoot.toggleLauncherFor(state.modelData);", "SUPER alterna el launcher")
+    require(IPC, "hub.toggleLauncherFor(state.modelData);", "SUPER alterna el launcher")
     forbid(HUB, "state.launcher = !wasOpen;\n        shown = true;", "launcher resucitando BottomHub")
     require(SHORTCUTS, 'name: "sidebar"', "atajo del centro lateral")
     require(SHORTCUTS, "OverlayPolicy.toggleGuarded(CortetsuShellState.allStates(), state, flag, root.hasFullscreen)", "exclusividad de superficies")

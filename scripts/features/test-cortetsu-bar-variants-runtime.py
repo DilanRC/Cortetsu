@@ -143,7 +143,7 @@ ShellRoot {
             events.mouseClick(window.contentItem, point.x, point.y, Qt.LeftButton, Qt.NoModifier, -1);
             return true;
         },
-        () => CortetsuConfig.compactHub,
+        () => CortetsuConfig.variantFor("bar") === "compact",
         () => {
             verify(find(picker, "barVariant-compact").selected, "the click on the preview chose Compacta");
             verify(popouts.bottomOffset === compactHub.thickness + CortetsuDesign.spacingStandard,
@@ -165,6 +165,45 @@ ShellRoot {
             return true;
         },
         () => CortetsuConfig.variantFor("bar") === "compact" && CortetsuConfig.saveState === "saved",
+        () => {
+            // Hub Next: a screen's own density and shape win over the general
+            // ones, in both directions, for the Hub and what stands clear of it.
+            const screen = Quickshell.screens[0];
+            const other = { name: "DP-9", model: "Otra", serialNumber: "9" };
+            const saved = standardHub.thickness - compactHub.thickness;
+            CortetsuConfig.setScreenOverride(screen, "hub.density", "standard");
+            verify(!CortetsuConfig.hubCompactOn(screen) && CortetsuConfig.hubCompactOn(other),
+                "Normal on this screen while every other follows Compacta");
+            verify(popouts.bottomOffset === standardOffset, `the popouts follow their screen's density (${popouts.bottomOffset})`);
+            verify(DesktopWidgets.reservedFor(screen.name).bottom === standardReserve,
+                `the desktop widgets follow their screen's density (${DesktopWidgets.reservedFor(screen.name).bottom})`);
+            CortetsuConfig.setVariant("bar", "standard");
+            CortetsuConfig.setScreenOverride(screen, "hub.density", "compact");
+            verify(CortetsuConfig.hubCompactOn(screen) && !CortetsuConfig.hubCompactOn(other),
+                "Compacta on this screen while every other follows Normal");
+            verify(popouts.bottomOffset === standardOffset - saved, `the popouts follow their screen's Compacta (${popouts.bottomOffset})`);
+            verify(DesktopWidgets.reservedFor(screen.name).bottom === standardReserve - saved,
+                `the desktop widgets follow their screen's Compacta (${DesktopWidgets.reservedFor(screen.name).bottom})`);
+            CortetsuConfig.setScreenOverride(screen, "hub.shape", "band");
+            verify(CortetsuConfig.hubBandedOn(screen) && !CortetsuConfig.hubBandedOn(other), "Clásica on this screen only");
+            CortetsuConfig.setVariant("hub", "band");
+            CortetsuConfig.setScreenOverride(screen, "hub.shape", "islands");
+            verify(!CortetsuConfig.hubBandedOn(screen) && CortetsuConfig.hubBandedOn(other), "Islas on this screen while every other is Clásica");
+            CortetsuConfig.forgetScreen(Object.keys(CortetsuConfig.screens)[0]);
+            verify(CortetsuConfig.hubBandedOn(screen) && !CortetsuConfig.hubCompactOn(screen), "forgetting the screen returns it to the general choices");
+            CortetsuConfig.setVariant("hub", "islands");
+            CortetsuConfig.setVariant("bar", "compact");
+
+            // The named rhythm (HubMetrics.pillGap) is what two neighbouring pills draw.
+            const apps = findAll(standardHub, kid => /^dock-/.test(kid.objectName) && !kid.objectName.endsWith("-icon") && kid.visible)
+                .sort((a, b) => a.x - b.x);
+            verify(apps.length >= 2, `two app pills to measure (${apps.length})`);
+            const pill = item => item.children.find(kid => kid.radiusValue !== undefined);
+            const gap = pill(apps[1]).mapToItem(standardHub, 0, 0).x - pill(apps[0]).mapToItem(standardHub, pill(apps[0]).width, 0).x;
+            verify(HubMetrics.pillGap === 8 && Math.abs(gap - HubMetrics.pillGap) < 0.01, `neighbouring pills stand pillGap apart (${gap})`);
+            return true;
+        },
+        () => CortetsuConfig.saveState === "saved",
         () => grabbing === 0
     ]
 
@@ -187,11 +226,11 @@ ShellRoot {
 
 def static_contract() -> None:
     hub = (ROOT / "modules/BottomHub.qml").read_text(encoding="utf-8")
-    assert "compact: CortetsuConfig.compactHub" in hub, "the Hub follows the choice"
+    assert "compact: CortetsuConfig.hubCompactOn(win.modelData)" in hub, "the Hub follows the choice"
     # Panels.qml needs the whole drawer window, so the runtime check covers the
     # reserve it reads (HubMetrics.reserve) and this pins that it reads it.
     panels = (ROOT / "modules/drawers/Panels.qml").read_text(encoding="utf-8")
-    assert re.search(r"hubHeight:\s*HubMetrics\.reserve\(CortetsuConfig\.compactHub,", panels), \
+    assert re.search(r"hubHeight:\s*HubMetrics\.reserve\(CortetsuConfig\.hubCompactOn\(root\.screen\),", panels), \
         "the drawer panels reserve by the Hub's density"
     # hubReserved and the notification center's two positions.
     assert panels.count("CortetsuDesign.bottomHubHeight") == 1 and panels.count("root.hubHeight") == 3, \
@@ -205,7 +244,12 @@ def main():
         build_tree(folder)
         (folder / "variants.qml").write_text(SHELL, encoding="utf-8")
         preferences = {"schema": 1, "variants": {"schema": 1, "choices": {"miniOsd": "floating"}}}
-        output, home = run(folder, "variants.qml", "render", preferences=preferences, label="bar-variants")
+        # A named output: a per-screen exception needs a screen it can key.
+        screens = folder / "screens.json"
+        screens.write_text(json.dumps({"screens": [{"name": "QA-1", "x": 0, "y": 0, "width": 1920, "height": 1080,
+                                                    "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}), encoding="utf-8")
+        output, home = run(folder, "variants.qml", "render", preferences=preferences, label="bar-variants",
+                           env={"QT_QPA_PLATFORM": f"offscreen:configfile={screens}"})
         failures = [line for line in output.splitlines() if "SETTINGS_FAIL" in line]
         assert not failures and "SETTINGS_RUNTIME_PASS" in output, failures or output[-3000:]
         saved = json.loads((home / ".config/cortetsu/preferences.json").read_text(encoding="utf-8"))

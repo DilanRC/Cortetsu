@@ -53,18 +53,22 @@ assert "onFileChanged: reload()" in pomodoro
 assert "Model.announcement(event, consumed, root.startedNs)" in pomodoro
 assert "onLoaded" in pomodoro
 assert "pomodoro" not in hub.lower(), "Bottom Hub no longer owns Pomodoro"
-assert 'import "utilities/toasts" as Toasts' in bottom_hub
+hub_toasts = (repo / "cortetsu/modules/HubToasts.qml").read_text(encoding="utf-8")
+assert 'import "utilities/toasts" as Toasts' in hub_toasts
+assert "edge: win.hubPlace.edge" in bottom_hub.split("HubToasts {", 1)[1].split("}", 1)[0]
 # Toasts stack on the Hub's inner side for every Hub edge (Hub 2.0 anchors).
-for edge in ('win.hubPlace.edge === "left"', 'win.hubPlace.edge === "right"', 'win.hubPlace.edge === "top"', 'win.hubPlace.edge === "bottom"'):
-    assert edge in bottom_hub.split("id: toasts", 1)[1].split("z: 100", 1)[0], edge
-assert "toasts.implicitHeight" in bottom_hub
-assert "toasts.spacing" in bottom_hub
+for edge in ('edge === "left"', 'edge === "right"', 'edge === "top"', 'edge === "bottom"'):
+    assert edge in hub_toasts.split("x:", 1)[1].split("z: 100", 1)[0], edge
+assert "room: 6 + spacing +" in hub_toasts, "the gap is part of the room the Hub window keeps"
+assert "implicitHeight" in hub_toasts
+assert "toasts.room" in bottom_hub
 assert "x: toasts.x" in bottom_hub
 assert "WlrLayershell.keyboardFocus" in bottom_hub
 assert "WlrKeyboardFocus.OnDemand" in bottom_hub
 assert "hubRoot.shown" in bottom_hub and "WlrKeyboardFocus.None" in bottom_hub
-assert "function onFocusRequested(id: int)" in bottom_hub
-assert "Qt.callLater(() => toasts.focusToast(id))" in bottom_hub
+assert "function onFocusRequested(id: int)" in hub_toasts
+assert "Qt.callLater(() => root.focusToast(id))" in hub_toasts
+assert "onFocusRequested: hubRoot.setShown(true)" in bottom_hub
 assert "function requestFocusNewest(): void" in toaster
 for preference in ("toastCapsLockChanged", "toastNumLockChanged", "toastKbLayoutChanged"):
     assert f"CortetsuConfig.{preference}" in hypr

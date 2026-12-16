@@ -21,7 +21,7 @@ assert "cortetsu-emoji" in cli_text
 assert 'hl.dsp.exec_cmd("cortetsu emoji -p")' in keybinds
 assert "caelestia emoji" not in keybinds and "fuzzel" not in keybinds
 assert "ipc call customDock emoji" in cli_text
-hub = (repo / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
+hub = (repo / "cortetsu/modules/HubIpc.qml").read_text(encoding="utf-8")
 assert "function emoji(): void" in hub
 
 # The CLI wrapper rejects unknown flags the same way screenshot/record do.

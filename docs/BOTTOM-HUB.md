@@ -6,7 +6,7 @@ El Bottom Hub es la barra inferior first-party de Cortetsu. Caelestia 2.4.0 sigu
 
 La separación es deliberada:
 
-- `BottomHub.qml` es el controlador/orquestador. Lee servicios, mantiene IPC, agrupa ventanas, ejecuta acciones de Hyprland y traduce estados de Caelestia a datos simples.
+- `BottomHub.qml` es el controlador/orquestador. Lee servicios, agrupa ventanas, ejecuta acciones de Hyprland y traduce estados de Caelestia a datos simples.
 - `CortetsuBottomHubView.qml` es la raíz de presentación y no importa servicios de Caelestia/Hyprland.
 - Los segmentos visuales reciben propiedades simples y emiten señales; nunca ejecutan acciones del compositor o de los servicios por su cuenta.
 - `native-bottom-hub.py` fue retirado. El runtime copia directamente los módulos first-party versionados en el repositorio.
@@ -15,7 +15,9 @@ No existe un camino soportado que escriba directamente en `/etc/xdg/quickshell/c
 
 ## Componentes first-party
 
-- `BottomHub.qml`: controlador, IPC y adapters de backend.
+- `BottomHub.qml`: controlador, ventana por monitor (máscara de entrada y zona reservada) y adapters de backend.
+- `HubIpc.qml`: los destinos IPC `bottomHub` y `customDock`, sin estado propio.
+- `HubToasts.qml`: los avisos breves de un monitor, en el lado interior de su Hub.
 - `CortetsuBottomHubView.qml`: composición y geometría general.
 - `CortetsuModeSegment.qml`: launcher, wallpaper, Clipboard y workspaces.
 - `CortetsuWorkspaceDots.qml`: indicador/selector de workspaces.
@@ -155,6 +157,23 @@ Ajustes → Hub → «Disposición» (`bottomHub.spacing`, `bottomHub.order`):
   su fondo. La banda sigue a las islas donde se dibujan, también mientras
   planean a su sitio nuevo, y recibe el puntero entre grupos. Prueba:
   `scripts/features/test-cortetsu-hub-shape-runtime.py`.
+- **Densidad y forma por pantalla**: `hub.density` (`standard` | `compact`) y
+  `hub.shape` (`islands` | `band`) son excepciones de pantalla
+  (`ScreenPrefs.SCOPED`, reconocida por modelo y número de serie). Una pantalla
+  sin excepción sigue la variante general. El Hub, sus popouts, los paneles y
+  los widgets de escritorio leen la de su monitor con
+  `CortetsuConfig.hubCompactOn(screen)` y `hubBandedOn(screen)`; no hay lectura
+  global de ninguna de las dos. Todavía no tienen control en Ajustes (Settings
+  Next). Pruebas: `test-cortetsu-bar-variants-runtime.py` en el gate y
+  `scripts/integration/test-hub-per-screen.py` con dos salidas anidadas;
+  `CORTETSU_TEST_HUB_MIXED=1` corre cualquier prueba anidada del Hub con dos
+  densidades a la vez.
+  Rollback: una generación anterior no conoce estas dos rutas. Las descarta al
+  leer, su primer guardado las borra del disco, y su importador de perfiles
+  visuales rechaza entero un perfil que las traiga.
+- **Ritmo entre píldoras**: en modo y App Rail, `HubMetrics.pillGap` =
+  `pillSpacing` + 2 × `pillInset` = 2 + 2 × 3 = 8 px. No son tokens de
+  espaciado. Estado (7) y bandeja (6) tienen el suyo.
 - Prueba: `scripts/features/test-cortetsu-hub-islands-runtime.py` recorre las
   6 órdenes en repartido, ambas esquinas y ambos laterales.
 
@@ -180,7 +199,7 @@ El controlador conserva las capacidades del Hub anterior:
 - power → Session;
 - filtrado de ventanas por monitor.
 
-`BottomHub.qml` conserva los IPC targets `bottomHub` y `customDock`. `customDock` es únicamente una compatibilidad de entrada para bindings existentes; no implica que exista un CustomDock visual.
+`HubIpc.qml` sirve los IPC targets `bottomHub` y `customDock`. `customDock` es únicamente una compatibilidad de entrada para bindings existentes; no implica que exista un CustomDock visual.
 
 ## Tray
 

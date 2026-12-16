@@ -139,6 +139,11 @@ def main() -> int:
                 session.move(monitor()["x"] + monitor()["width"] // 2, monitor()["y"] + monitor()["height"] // 2)
                 H.wait_for(lambda: not inspect(session, name)["open"], f"popout cerrado al salir en {anchor}")
 
+                # Read again once the island is at rest: it leaned towards the
+                # popout while that was open, and a reading may have resized it.
+                bell = [float(v) for v in H.settled(lambda: session.ipc("bottomHub", "notificationsButton").stdout,
+                                                    f"campana quieta en {anchor}").split()]
+                bx, by = int(bell[0] + bell[2] / 2), int(bell[1] + bell[3] / 2)
                 session.click(bx, by)
                 H.wait_for(lambda: inspect(session, name)["sidebar"], f"clic en la campana en {anchor}")
                 session.ipc("bottomHub", "notifications")

@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 source = (ROOT / "cortetsu/modules/bar/popouts/CortetsuTrayMenu.qml").read_text(encoding="utf-8")
-bottom_hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
+bottom_hub = "".join((ROOT / "cortetsu/modules" / name).read_text(encoding="utf-8") for name in ("BottomHub.qml", "HubIpc.qml"))
 popout_state = (ROOT / "cortetsu/modules/bar/popouts/PopoutState.qml").read_text(encoding="utf-8")
 popout_wrapper = (ROOT / "cortetsu/modules/bar/popouts/Wrapper.qml").read_text(encoding="utf-8")
 popouts = (ROOT / "cortetsu/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")

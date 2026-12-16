@@ -56,6 +56,8 @@ SettingsFlow {
         if (path === "bottomHub.position") return value < 0 ? qsTr("En la esquina") : qsTr("%1 % del borde").arg(Math.round(value * 100));
         if (path === "bottomHub.spacing" && value === "compact") return qsTr("Compacta");
         if (path === "bottomHub.spacing" && value === "standard") return qsTr("Normal");
+        if (path === "hub.density") return value === "compact" ? qsTr("Compacta") : qsTr("Normal");
+        if (path === "hub.shape") return value === "band" ? qsTr("Clásica") : qsTr("Islas");
         if (path === "osd.position")
             return ({ top: qsTr("Arriba"), bottom: qsTr("Abajo") })[value] ?? HubAnchor.labels[value] ?? String(value);
         if (path === "notifications.popups") return value ? qsTr("Se muestran") : qsTr("Solo en el historial");
@@ -68,7 +70,7 @@ SettingsFlow {
             "overview.scope": qsTr("Ventanas que lista el Overview"), "overview.previews": qsTr("Vista previa del Overview"),
             "bottomHub.spacing": qsTr("Separación entre islas del Hub"),
             "bottomHub.anchor": qsTr("Posición del Hub"), "bottomHub.offset": qsTr("Distancia del Hub a la esquina"),
-            "bottomHub.position": qsTr("Punto del Hub en el borde"), workspacesShown: qsTr("Espacios visibles"),
+            "bottomHub.position": qsTr("Punto del Hub en el borde"), "hub.density": qsTr("Densidad del Hub"), "hub.shape": qsTr("Forma del Hub"), workspacesShown: qsTr("Espacios visibles"),
             "osd.position": qsTr("Indicador de volumen y brillo"), "notifications.popups": qsTr("Avisos emergentes"),
             "transparencyEnabled": qsTr("Superficies")
         })[path] ?? path;

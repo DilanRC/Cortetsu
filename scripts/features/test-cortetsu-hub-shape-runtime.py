@@ -206,7 +206,7 @@ ShellRoot {
             verify(allInside(glideBand), `islands gliding stay inside the band (tick ${glideTicks})`);
             return ++glideTicks >= 6;
         },
-        () => CortetsuConfig.bandedHub,
+        () => CortetsuConfig.variantFor("hub") === "band",
         () => {
             verify(find(picker, "hubShape-band").selected, "the click on the preview chose Clásica");
             find(picker, "hubShape-band").forceActiveFocus();
@@ -242,7 +242,7 @@ ShellRoot {
 
 def static_contract() -> None:
     hub = (ROOT / "modules/BottomHub.qml").read_text(encoding="utf-8")
-    assert "banded: CortetsuConfig.bandedHub" in hub, "the Hub follows the choice"
+    assert "banded: CortetsuConfig.hubBandedOn(win.modelData)" in hub, "the Hub follows the choice"
     assert "bottomHubView.band.visible ? bottomHubView.band : null" in hub, "the band takes the pointer where it is drawn"
     controller = (ROOT / "modules/settings/SettingsController.qml").read_text(encoding="utf-8")
     hub_page = next(line for line in controller.splitlines() if "Densidad del Hub" in line)
