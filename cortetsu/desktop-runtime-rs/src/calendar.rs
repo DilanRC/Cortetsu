@@ -541,19 +541,14 @@ fn events(
             failures.push(json!({"calendarId":calendar["calendarId"],"error":e.code}));
         }
     }
-    items.sort_by(|a, b| {
-        (
-            text(&a["start"]),
-            text(&a["calendarId"]),
-            text(&a["eventId"]),
-        )
-            .cmp(&(
-                text(&b["start"]),
-                text(&b["calendarId"]),
-                text(&b["eventId"]),
-            ))
-    });
+    sort_events(&mut items);
     (items, failures)
+}
+fn sort_events(items: &mut [Value]) {
+    fn key(e: &Value) -> (&str, &str, &str) {
+        (text(&e["start"]), text(&e["calendarId"]), text(&e["eventId"]))
+    }
+    items.sort_by(|a, b| key(a).cmp(&key(b)));
 }
 /// A calendar that could not be read keeps the events it had: whatever pages
 /// of it did arrive are dropped and its cached events, those still inside the
@@ -582,6 +577,8 @@ fn keep_failed_calendars(
             })
             .cloned(),
     );
+    // The views show the cache in the order it is written.
+    sort_events(items);
 }
 
 /// How long a cache answers for. One that is missing a calendar is retried
@@ -866,7 +863,7 @@ mod tests {
             "2027-12-21T00:00:00-06:00",
         );
         let ids: Vec<&str> = items.iter().map(|e| text(&e["eventId"])).collect();
-        assert_eq!(ids, ["current", "kept"]);
+        assert_eq!(ids, ["kept", "current"]);
     }
 
     #[test]
