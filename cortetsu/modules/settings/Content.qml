@@ -73,8 +73,16 @@ FocusScope {
     function scrollTo(item, margin): void {
         const top = item.mapToItem(scroller.contentItem, 0, 0).y;
         const bottom = top + item.height;
-        if (top - margin < scroller.contentY)
-            scroller.contentY = Math.max(0, top - margin);
+        let above = margin;
+        // A page may pin a bar over the top of the viewport.
+        let pinned = null;
+        for (let current = item; current && !pinned; current = current.parent)
+            if (current.objectName === "displayApplyState")
+                pinned = current;
+        if (!pinned)
+            above += pageLoader.item?.pinnedInset ?? 0;
+        if (top - above < scroller.contentY)
+            scroller.contentY = Math.max(0, top - above);
         else if (bottom + margin > scroller.contentY + scroller.height)
             scroller.contentY = Math.min(Math.max(0, scroller.contentHeight - scroller.height), bottom + margin - scroller.height);
     }
@@ -145,6 +153,9 @@ FocusScope {
     }
 
     function mark(target): void {
+        // A row its own condition still hides is named by the group that opened.
+        while (target && !target.visible && target !== pageLoader.item)
+            target = target.parent;
         if (!target)
             return;
         scroller.contentY = Math.max(0, Math.min(scroller.contentHeight - scroller.height,

@@ -15,7 +15,9 @@ SettingRow {
     required property var transaction
     signal previewRequested()
 
-    readonly property bool shown: model.changed || transaction.active || transaction.canSave
+    // A failure stays until it is read: a failed save leaves nothing else pending.
+    readonly property bool failed: transaction.phase === "failed"
+    readonly property bool shown: model.changed || transaction.active || transaction.canSave || failed
     readonly property Flickable scroller: {
         for (let item = root.parent; item; item = item.parent)
             if (item instanceof Flickable)
@@ -32,6 +34,7 @@ SettingRow {
     title: transaction.active ? qsTr("Vista previa en curso")
         : model.planning ? qsTr("Validando la propuesta…")
         : root.rejected ? qsTr("La propuesta no es válida")
+        : root.failed ? qsTr("No se pudo aplicar o guardar")
         : transaction.phase === "confirmed" ? qsTr("Conservada")
         : transaction.phase === "saved" ? qsTr("Guardada")
         : model.changed ? qsTr("Hay cambios sin aplicar") : qsTr("Sin cambios")
@@ -92,11 +95,15 @@ SettingRow {
     }
     CortetsuButton {
         objectName: "displayReset"
-        visible: root.model.changed && !root.transaction.active
+        visible: (root.model.changed || root.failed) && !root.transaction.active && !root.transaction.canSave
         compact: true
-        icon: "undo"
-        label: qsTr("Revertir")
+        icon: root.model.changed ? "undo" : "close"
+        label: root.model.changed ? qsTr("Revertir") : qsTr("Cerrar")
         disabled: root.transaction.working
-        onClicked: root.model.reset()
+        onClicked: {
+            if (root.failed)
+                root.transaction.phase = "idle";
+            root.model.reset();
+        }
     }
 }

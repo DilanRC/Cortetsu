@@ -89,6 +89,7 @@ SettingsFlow {
 
         SettingSelectRow {
             objectName: "screenPicker"
+            presentation: "dropdown"
             title: qsTr("Pantalla que se configura")
             options: root.connected.map((screen, i) => ({
                 value: root.connectedKeys[i],

@@ -86,7 +86,11 @@ ColumnLayout {
         }
     }
 
+    // What the pinned bar covers at the top of the viewport.
+    readonly property real pinnedInset: infoBar.visible ? infoBar.height : 0
+
     DisplayInfoBar {
+        id: infoBar
         model: model
         transaction: transaction
         onPreviewRequested: root.previewSelected()

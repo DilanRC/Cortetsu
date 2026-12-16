@@ -2221,7 +2221,8 @@ ShellRoot {
             page("displayPreview").clicked();
         }],
         [() => page("displayRevert")?.visible, () => { page("displayRevert").clicked(); }],
-        [() => !page("displayKeep").visible && page("displayApplyState").detail === "Se restauró la distribución anterior", () => {
+        // The bar leaves once the model has re-read the outputs, a beat after the message.
+        [() => !page("displayKeep").visible && page("displayApplyState").detail === "Se restauró la distribución anterior" && !page("displayApplyState").visible, () => {
             verify(!page("displaySave").visible, "a reverted preview cannot be saved");
             verify(!page("displayApplyState").visible, "and the bar leaves with the proposal");
             // Moving without dragging (WCAG 2.5.7): Shift+Down on the selected output.
@@ -2245,6 +2246,13 @@ ShellRoot {
         [() => waitedMs >= 300, () => {
             const block = page("displayArrangementGroup");
             verify(!page("displayApplyState").visible && block.mapToItem(content.page, 0, 0).y === 0, "discarding the proposal removes the bar and the room it took");
+            page("displayApplyState").transaction.fail("disco lleno");
+        }],
+        [() => waitedMs >= 200, () => {
+            const bar = page("displayApplyState");
+            verify(bar.visible && bar.detail === "disco lleno" && page("displayReset").visible, "a failed save keeps the bar and its reason on screen");
+            page("displayReset").clicked();
+            verify(!bar.visible, "and closing it clears the failure");
         }]
     ]
 
@@ -2972,7 +2980,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
             "colours": json.loads(subprocess.check_output([str(ROOT / "bin/cortetsu-scheme"), "list"], text=True))["aura"]["default"]}
     display = passed(run(folder, "shell.qml", "display")[0])
     # 18 -> 21: the contextual apply bar (absent, pinned while scrolling, gone after discarding).
-    assert display == 21, display
+    assert display == 23, display
     fluent = passed(run(folder, "shell.qml", "fluent")[0])
     assert fluent == 22, fluent
     primitives = passed(run(folder, "shell.qml", "primitives")[0])

@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../../../components"
+import "../../../services"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
 
@@ -20,7 +21,7 @@ SettingRow {
         text: root.value
         textSize: CortetsuTypography.bodyPx
         font.weight: Font.DemiBold
-        font.family: root.propertyStyle ? "monospace" : CortetsuDesign.fontUi
+        font.family: root.propertyStyle ? CortetsuTokens.font.mono.medium.family : CortetsuDesign.fontUi
         font.features: root.propertyStyle ? ({ "tnum": 1 }) : ({})
         color: root.attention ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface
         elide: Text.ElideMiddle

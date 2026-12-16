@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import "../../../components"
+import "../../../services"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
 
@@ -33,7 +34,7 @@ ColumnLayout {
         Layout.fillWidth: true
         text: root.value
         textSize: CortetsuTypography.bodyLargePx
-        font.family: "monospace"
+        font.family: CortetsuTokens.font.mono.medium.family
         font.features: ({ "tnum": 1 })
         font.weight: Font.DemiBold
         color: root.attention ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface

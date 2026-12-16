@@ -122,6 +122,7 @@ Item {
 
             SettingSelectRow {
                 objectName: "bluetoothAdapter"
+                presentation: "dropdown"
                 visible: root.ready && (root.bluetooth.adapters ?? []).length > 1
                 title: qsTr("Adaptador")
                 detail: qsTr("Las acciones y la búsqueda usan el adaptador elegido")

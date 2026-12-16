@@ -28,6 +28,7 @@ SettingsColumns {
 
         SettingSelectRow {
             objectName: "hubAnchorMonitor"
+            presentation: "dropdown"
             visible: root.monitorNames.length > 1
             title: qsTr("Pantalla")
             options: [{ value: "", label: qsTr("Todas"), icon: "desktop_windows", name: "hubMonitor-all" }]

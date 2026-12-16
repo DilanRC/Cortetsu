@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../../../components"
+import "../../../services"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
 
@@ -47,7 +48,7 @@ SettingRow {
                     anchors.centerIn: parent
                     text: cap.modelData
                     textSize: CortetsuTypography.labelSmallPx
-                    font.family: "monospace"
+                    font.family: CortetsuTokens.font.mono.medium.family
                     Accessible.ignored: true
                 }
             }

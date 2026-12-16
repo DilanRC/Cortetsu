@@ -36,7 +36,8 @@ QtObject {
 
     readonly property Component display: Component {
         SettingsPage {
-            DisplayPage { context: root.context; Layout.fillWidth: true }
+            pinnedInset: displayPage.pinnedInset
+            DisplayPage { id: displayPage; context: root.context; Layout.fillWidth: true }
         }
     }
     readonly property Component sound: Component {

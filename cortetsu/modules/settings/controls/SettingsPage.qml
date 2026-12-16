@@ -13,6 +13,8 @@ Item {
     // Dashboards and master-detail pages take the width that two columns
     // need, once there is room for them.
     property bool wide: false
+    // Height of what the page pins over the top of the viewport.
+    property real pinnedInset: 0
     readonly property real maxWidth: root.wide && root.width >= 1008 ? 1280 : 960
     readonly property real columnWidth: Math.min(width, maxWidth)
     readonly property real columnX: Math.round((width - columnWidth) / 2)
