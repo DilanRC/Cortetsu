@@ -1,3 +1,4 @@
+use crate::util::Output;
 use crate::{
     hardware::{self, rounded},
     util::*,
@@ -306,6 +307,18 @@ fn events(limit: usize) -> Vec<Value> {
         .filter(Value::is_object)
         .collect()
 }
+/// What `is-active` or `is-enabled` answered. Both print the state on stdout
+/// whatever their exit code; nothing there means systemd was not reached,
+/// which is not the same as a stopped or disabled unit.
+fn unit_state(reply: Option<&Output>) -> Option<String> {
+    reply
+        .map(|r| r.stdout.trim().to_string())
+        .filter(|state| !state.is_empty())
+}
+fn service_json(active: Option<Output>, enabled: Option<Output>) -> Value {
+    let active_state = unit_state(active.as_ref());
+    json!({"known":active_state.is_some(),"active":active.as_ref().is_some_and(|r|r.code==0),"enabled":enabled.as_ref().is_some_and(|r|r.code==0),"active_state":active_state.unwrap_or_else(||"unknown".into()),"enable_state":unit_state(enabled.as_ref()).unwrap_or_else(||"unknown".into()),"name":SERVICE})
+}
 fn status() -> Value {
     let active = systemctl(&["is-active", SERVICE]).ok();
     let enabled = systemctl(&["is-enabled", SERVICE]).ok();
@@ -314,7 +327,7 @@ fn status() -> Value {
     if !live.is_empty() {
         state["profile"] = json!(live)
     }
-    json!({"config":config(),"service":{"active":active.as_ref().is_some_and(|r|r.code==0),"enabled":enabled.as_ref().is_some_and(|r|r.code==0),"active_state":active.map(|r|if r.stdout.trim().is_empty(){"inactive".into()}else{r.stdout.trim().to_string()}).unwrap_or_else(||"inactive".into()),"enable_state":enabled.map(|r|if r.stdout.trim().is_empty(){"disabled".into()}else{r.stdout.trim().to_string()}).unwrap_or_else(||"disabled".into()),"name":SERVICE},"last":state,"events":events(12)})
+    json!({"config":config(),"service":service_json(active,enabled),"last":state,"events":events(12)})
 }
 fn refresh(cfg: &Value) {
     if cfg["enabled"] == true {
@@ -576,6 +589,38 @@ pub fn watcher(args: &[String]) -> (Value, i32) {
         }
         if !crate::util::wait_interruptible(i(&config(), "poll_seconds", 4) as f64) {
             return (Value::Null, 130);
+        }
+    }
+}
+
+#[cfg(test)]
+mod service_state_tests {
+    use super::*;
+
+    fn reply(code: i32, stdout: &str) -> Option<Output> {
+        Some(Output {
+            code,
+            stdout: stdout.into(),
+            stderr: String::new(),
+        })
+    }
+
+    #[test]
+    fn a_stopped_unit_is_known() {
+        let v = service_json(reply(3, "inactive\n"), reply(1, "disabled\n"));
+        assert_eq!(v["known"], true);
+        assert_eq!(v["active"], false);
+        assert_eq!(v["active_state"], "inactive");
+        assert_eq!(v["enable_state"], "disabled");
+    }
+
+    #[test]
+    fn an_unreachable_systemd_is_not_a_stopped_unit() {
+        for answer in [None, reply(1, "")] {
+            let v = service_json(answer, None);
+            assert_eq!(v["known"], false);
+            assert_eq!(v["active_state"], "unknown");
+            assert_eq!(v["enable_state"], "unknown");
         }
     }
 }

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import "../../theme"
 
 Item {
@@ -44,6 +45,10 @@ Item {
         visible: root.shouldBeActive
     }
 
+    Process {
+        id: imageCopyProcess
+    }
+
     Loader {
         id: contentLoader
 
@@ -60,6 +65,7 @@ Item {
             screen: root.screen
             screenState: root.screenState
             clipboardVisible: root.shouldBeActive
+            imageCopy: imageCopyProcess
         }
     }
 

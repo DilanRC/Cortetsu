@@ -124,6 +124,13 @@ Relectura de las filas `CANDIDATA_OWNER` de `Audio.qml` y `Players.qml`. Encontr
 - Fila integrada: `EXH0043-lyrics-carousel-06`. Las demás filas de Audio y Players siguen como candidatas: la mayoría llegaron a esos owners por palabras («audio», «media») y son de alarmas, descargas o auriculares.
 - `LyricsCache.js` es un archivo QML nuevo: hace falta `cortetsu shell restart` (la recarga suave no basta).
 
+## F3 lote 7: resultados que se anunciaban sin comprobar (2026-12-16)
+
+Relectura de filas `CANDIDATA_OWNER` P0/P1 de `Notifs.qml`, `modules/clipboard`, `recorder.rs`, `CortetsuSession.qml` y `DisplayTransaction.qml`. Dos defectos, encontrados por el principio de la fila y no por su owner asignado:
+
+- `SYSUNIT-02`: `cortetsu-power-auto-control status` convertía un `systemctl` sin respuesta en `inactive`, y la página de automatización mostraba «Servicio detenido». El estado es ahora `unknown` (`service.known = false`) y la página dice que no pudo comprobarlo.
+- `MS-02`: copiar una imagen del historial del portapapeles lanzaba `wl-copy` sin esperar, mostraba «Copiado» y cerraba el panel aunque el archivo ya no existiera. Ahora espera el código de salida; si falla, lo dice y el panel sigue abierto.
+
 ## Relectura de IdleMonitors y Connectivity (2026-12-07)
 
 No encontré ninguna brecha que implementar. Los principios de las filas ya se cumplen en los dos owners:

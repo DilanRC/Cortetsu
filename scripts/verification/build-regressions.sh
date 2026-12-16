@@ -46,6 +46,7 @@ dbus-run-session -- python3 "$REPO/scripts/features/test-notification-input-regi
 python3 "$REPO/scripts/features/test-cortetsu-desktop-widgets-expansion-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-contexts-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-spectrum-runtime.py"
+python3 "$REPO/scripts/features/test-cortetsu-clipboard-copy-runtime.py"
 python3 "$REPO/scripts/features/test-session-host.py"
 # Redesigned surfaces stay at zero design-lint findings (phase 3).
 mapfile -t redesigned < <(grep -Ev '^(#|$)' "$REPO/scripts/verification/redesigned-surfaces.txt" | sed "s|^|$REPO/|")

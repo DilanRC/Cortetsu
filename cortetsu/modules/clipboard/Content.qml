@@ -16,6 +16,9 @@ FocusScope {
     required property ShellScreen screen
     required property var screenState
     required property bool clipboardVisible
+    // The Process that copies an image. The caller owns it: this panel is
+    // unloaded when it closes, and a copy must finish anyway.
+    required property var imageCopy
 
     property var history: []
     property string query: ""
@@ -184,24 +187,48 @@ FocusScope {
     function copyEntry(entry): void {
         if (!entry)
             return;
+        // One copy at a time, so the last thing reported is what was copied.
+        if (imageCopy.running) {
+            statusText = qsTr("Copiando la imagen…");
+            return;
+        }
 
         const item = entry.item;
         const path = String(item.filePath ?? "");
 
         if (path.length > 0 && path !== "null") {
-            Quickshell.execDetached([
+            imageCopy.command = [
                 "sh",
                 "-c",
-                'mime="$(file --brief --mime-type -- "$1")"; wl-copy --type "$mime" < "$1"',
+                // wl-copy stays behind to serve the selection: it must not
+                // hold this process's output open.
+                'mime="$(file --brief --mime-type -- "$1")"; wl-copy --type "$mime" < "$1" > /dev/null 2>&1',
                 "sh",
                 path
-            ]);
-        } else {
-            Quickshell.clipboardText = String(item.value ?? "");
+            ];
+            imageCopy.running = true;
+            return;
         }
 
+        Quickshell.clipboardText = String(item.value ?? "");
+        copied();
+    }
+
+    function copied(): void {
         statusText = qsTr("Copiado");
         screenState.cortetsuState?.setRetained("clipboard", false);
+    }
+
+    // An image is only reported as copied once wl-copy has taken it: the
+    // history keeps entries whose file may be gone.
+    Connections {
+        target: root.imageCopy
+        function onExited(code: int): void {
+            if (code === 0)
+                root.copied();
+            else
+                root.statusText = qsTr("No se pudo copiar la imagen");
+        }
     }
 
     function deleteEntry(entry): void {
