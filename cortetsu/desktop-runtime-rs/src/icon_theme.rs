@@ -6,12 +6,56 @@
 //! `cortetsu-scheme icons apply <id>` writes the choice where toolkits read
 //! it: the GNOME interface key (GTK 3/4, portals) and, when Qt uses qtengine,
 //! its `theme.iconTheme`. The first value seen is kept so `restore` can put
-//! it back.
+//! it back. `catalog` and `install <package>` are the «Conseguir más» list:
+//! a fixed set of icon themes from the official Arch repositories, installed
+//! with pacman through pkexec (polkit asks for the password).
 use crate::common::*;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
+
+struct Source {
+    package: &'static str,
+    name: &'static str,
+    license: &'static str,
+    url: &'static str,
+}
+
+// Official `extra` packages only, with the license pacman reports. Nothing
+// else can be installed from here: `install` accepts these names alone.
+const CATALOG: &[Source] = &[
+    Source {
+        package: "papirus-icon-theme",
+        name: "Papirus",
+        license: "GPL-3.0",
+        url: "https://github.com/PapirusDevelopmentTeam/papirus-icon-theme",
+    },
+    Source {
+        package: "tela-circle-icon-theme-standard",
+        name: "Tela circle",
+        license: "GPL-3.0-or-later",
+        url: "https://github.com/vinceliuice/Tela-circle-icon-theme",
+    },
+    Source {
+        package: "breeze-icons",
+        name: "Breeze (KDE)",
+        license: "LGPL-3.0-or-later, LGPL-2.1-only",
+        url: "https://invent.kde.org/frameworks/breeze-icons",
+    },
+    Source {
+        package: "elementary-icon-theme",
+        name: "elementary",
+        license: "GPL-3.0-only",
+        url: "https://github.com/elementary/icons",
+    },
+    Source {
+        package: "adwaita-icon-theme",
+        name: "Adwaita (GNOME)",
+        license: "CC-BY-SA-3.0 o LGPL-3.0-only",
+        url: "https://gitlab.gnome.org/GNOME/adwaita-icon-theme",
+    },
+];
 
 const SCHEMA: &str = "org.gnome.desktop.interface";
 const KEY: &str = "icon-theme";
@@ -48,8 +92,92 @@ pub fn run(args: &[String]) -> Result<i32> {
             emit(&restore()?)?;
             Ok(0)
         }
-        _ => Err("usage: cortetsu-scheme icons list|apply <theme>|restore".into()),
+        ["catalog"] => {
+            emit(&catalog()?)?;
+            Ok(0)
+        }
+        ["install", package] => {
+            install(package)?;
+            emit(&json!({"installed": package}))?;
+            Ok(0)
+        }
+        _ => Err(
+            "usage: cortetsu-scheme icons list|apply <theme>|restore|catalog|install <package>"
+                .into(),
+        ),
     }
+}
+
+fn catalog() -> Result<Value> {
+    let pacman = which("pacman").is_some();
+    let installed = if pacman {
+        // Exits non-zero when any name is missing; the ones present are printed.
+        let mut args = vec!["-Qq", "--"];
+        args.extend(CATALOG.iter().map(|s| s.package));
+        String::from_utf8(call("pacman", &args, 10)?.stdout)?
+    } else {
+        String::new()
+    };
+    let packages: Vec<Value> = CATALOG
+        .iter()
+        .map(|s| {
+            json!({"package": s.package, "name": s.name, "license": s.license, "url": s.url,
+                   "installed": installed.lines().any(|line| line == s.package)})
+        })
+        .collect();
+    Ok(json!({"packages": packages, "canInstall": pacman && which("pkexec").is_some()}))
+}
+
+fn install_args(package: &str) -> Result<[&str; 6]> {
+    if !CATALOG.iter().any(|s| s.package == package) {
+        return Err(format!("package not in the icon catalog: {package}").into());
+    }
+    // No -y: a database refresh without a full upgrade is a partial upgrade.
+    Ok([
+        "/usr/bin/pacman",
+        "-S",
+        "--needed",
+        "--noconfirm",
+        "--",
+        package,
+    ])
+}
+
+fn install(package: &str) -> Result<()> {
+    let args = install_args(package)?;
+    // No timeout: it waits for the password, and a running transaction must
+    // not be abandoned halfway.
+    // pacman writes to a file, not to a pipe of this process: if the shell
+    // restarts and this process dies, a closed pipe would stop it midway.
+    let log = state().join("icon-theme-install.log");
+    fs::create_dir_all(state())?;
+    let status = std::process::Command::new("pkexec")
+        .args(args)
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(fs::File::create(&log)?)
+        .status()?;
+    let stderr = fs::read(&log).unwrap_or_default();
+    let _ = fs::remove_file(&log);
+    if status.success() {
+        return Ok(());
+    }
+    let stderr = String::from_utf8_lossy(&stderr);
+    let last = stderr.lines().rev().find(|l| !l.trim().is_empty());
+    Err(match status.code() {
+        Some(126) => "No se dio la autorización; no se instaló nada".into(),
+        // pkexec also exits 127 when no agent answers or the program cannot run.
+        Some(127) => format!(
+            "No se pudo autorizar o ejecutar la instalación: {}",
+            last.unwrap_or("sin detalle").trim()
+        )
+        .into(),
+        _ => format!(
+            "pacman no pudo instalar {package}: {}. Si la base de paquetes está vieja, actualiza primero en Ajustes › Actualizaciones",
+            last.unwrap_or("sin detalle").trim()
+        )
+        .into(),
+    })
 }
 
 /// Search order of the icon theme spec: user directories first.
@@ -406,6 +534,24 @@ mod tests {
         assert!(apply(&roots, "Cursor").is_err());
         assert!(apply(&roots, "../Base").is_err());
         fs::remove_dir_all(&tmp).unwrap();
+    }
+
+    #[test]
+    fn installs_only_catalog_packages() {
+        assert_eq!(
+            install_args("papirus-icon-theme").unwrap(),
+            [
+                "/usr/bin/pacman",
+                "-S",
+                "--needed",
+                "--noconfirm",
+                "--",
+                "papirus-icon-theme"
+            ]
+        );
+        for bad in ["firefox", "-Syu", "papirus-icon-theme firefox", ""] {
+            assert!(install_args(bad).is_err(), "{bad}");
+        }
     }
 
     #[test]

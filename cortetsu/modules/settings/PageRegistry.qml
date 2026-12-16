@@ -115,6 +115,7 @@ QtObject {
         SettingsPage {
             kind: "wide"
             IconThemeSection {}
+            IconSourcesSection {}
         }
     }
     readonly property Component overview: Component {

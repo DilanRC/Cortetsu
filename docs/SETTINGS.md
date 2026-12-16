@@ -356,7 +356,19 @@ también por `Inherits`; omite temas de cursor y `hicolor`. Elegir uno escribe
 `org.gnome.desktop.interface icon-theme` y, con `qtengine`, su `iconTheme`.
 «Usar el tema del sistema» repone lo que había antes del primer cambio
 (`theme-backups/icon-theme.json`). Al arrancar, si otro programa cambió el
-tema, Cortetsu vuelve a aplicar la elección guardada.
+tema, Cortetsu vuelve a aplicar la elección guardada. GTK cambia al momento;
+las aplicaciones Qt, al reabrirlas.
+
+«Conseguir más iconos» ofrece una lista fija de temas de `extra` con su
+licencia y la página de cada proyecto, más la wiki de Arch. «Instalar» pide
+confirmación y ejecuta `pkexec /usr/bin/pacman -S --needed --noconfirm --
+<paquete>` (`cortetsu-scheme icons install`), que solo acepta los nombres del
+catálogo (`CATALOG` en `icon_theme.rs`). No refresca la base de pacman (`-y`
+sería una actualización parcial): si la descarga falla por una base vieja, hay
+que actualizar primero en Ajustes › Actualizaciones. El shell no descarga ni
+descomprime temas por su cuenta; los de AUR o de otras fuentes se instalan a
+mano y aparecen en la lista al reabrir la página. Para retirar uno:
+`sudo pacman -Rns <paquete>`.
 
 **Sistema › Ajustes por pantalla.** Capa general con excepciones: cada
 pantalla puede tener su propio valor para columnas, tamaño de tarjetas,
@@ -370,7 +382,7 @@ y se pueden olvidar. Ver [ADR-010](architecture/adr-010-per-screen-preferences.m
 
 | Prueba | Qué demuestra |
 | --- | --- |
-| `perSetting`, `perSettingRestore` en `test-cortetsu-settings-runtime.py` | Reinicio de un ajuste sin tocar otros; Overview; excepción por pantalla, herencia, otro puerto, desconectada; tema de iconos aplicado a GSettings, vuelta al sistema y persistencia tras reiniciar |
+| `perSetting`, `perSettingRestore` en `test-cortetsu-settings-runtime.py` | Reinicio de un ajuste sin tocar otros; Overview; excepción por pantalla, herencia, otro puerto, desconectada; tema de iconos aplicado a GSettings, vuelta al sistema y persistencia tras reiniciar; instalación desde el catálogo con confirmación (pacman y pkexec simulados) |
 | `scripts/features/test-cortetsu-screen-prefs.py` | Saneado, herencia, claves por modelo y serie, olvido y paridad con el validador nativo; borde del OSD, avisos y transparencia por pantalla |
-| `icon_theme::tests` en `desktop-runtime-rs` | Listado XDG, herencia de iconos, exclusión de cursores y `hicolor`, rutas no válidas |
+| `icon_theme::tests` en `desktop-runtime-rs` | Listado XDG, herencia de iconos, exclusión de cursores y `hicolor`, rutas no válidas; `install` solo acepta paquetes del catálogo |
 | `visual_profile_carries_overview_icons_and_screens_and_old_profiles_keep_them` | Perfiles con las claves nuevas; un perfil antiguo no las borra; valores inválidos se rechazan |

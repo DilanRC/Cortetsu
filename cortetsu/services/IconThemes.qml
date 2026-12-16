@@ -25,6 +25,12 @@ Singleton {
     // Per toolkit, from the last apply: applied | reopen | unavailable.
     property var result: ({})
     property string wantedApplied: ""
+    // «Conseguir más»: [{ package, name, license, url, installed }].
+    property var sources: []
+    property bool canInstall: false
+    property string installing: ""
+    property string installError: ""
+    property string catalogError: ""
 
     readonly property string wanted: CortetsuConfig.loaded ? CortetsuConfig.iconTheme : ""
     readonly property string activeId: current.gtk ?? ""
@@ -36,6 +42,20 @@ Singleton {
         if (root.state === "idle")
             root.state = "listing";
         lister.running = true;
+    }
+
+    function refreshSources(): void {
+        if (!cataloguer.running)
+            cataloguer.running = true;
+    }
+
+    function install(name: string): void {
+        if (installer.running)
+            return;
+        root.installing = name;
+        root.installError = "";
+        installer.command = ["cortetsu-scheme", "icons", "install", name];
+        installer.running = true;
     }
 
     function choose(id: string): void {
@@ -124,6 +144,41 @@ Singleton {
                 root.state = "failed";
                 root.error = applyErr.text.trim() || qsTr("cortetsu-scheme terminó con código %1").arg(code);
             }
+            root.refresh();
+        }
+    }
+
+    // startup inventory: cortetsu:icon-themes-catalog
+    Process {
+        id: cataloguer
+        command: ["cortetsu-scheme", "icons", "catalog"]
+        stdout: StdioCollector { id: catalogOut }
+        stderr: StdioCollector { id: catalogErr }
+        onExited: code => {
+            if (code !== 0) {
+                root.catalogError = catalogErr.text.trim() || qsTr("cortetsu-scheme terminó con código %1").arg(code);
+                return;
+            }
+            try {
+                const data = JSON.parse(catalogOut.text);
+                root.sources = Array.isArray(data.packages) ? data.packages : [];
+                root.canInstall = data.canInstall === true;
+                root.catalogError = "";
+            } catch (e) {
+                root.catalogError = qsTr("No se pudo leer el catálogo de iconos");
+            }
+        }
+    }
+
+    // startup inventory: cortetsu:icon-themes-install
+    Process {
+        id: installer
+        stderr: StdioCollector { id: installErr }
+        onExited: code => {
+            if (code !== 0)
+                root.installError = installErr.text.trim() || qsTr("cortetsu-scheme terminó con código %1").arg(code);
+            root.installing = "";
+            root.refreshSources();
             root.refresh();
         }
     }

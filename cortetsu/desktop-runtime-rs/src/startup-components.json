@@ -426,6 +426,32 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:icon-themes-catalog",
+    "name": "Icon theme catalog",
+    "source": "services/IconThemes.qml",
+    "qmlId": "cataloguer",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir Ajustes → Apariencia → Iconos",
+    "command": [
+      "cortetsu-scheme",
+      "icons",
+      "catalog"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:icon-themes-install",
+    "name": "Icon theme install",
+    "source": "services/IconThemes.qml",
+    "qmlId": "installer",
+    "startupPhase": "on-demand",
+    "condition": "Al confirmar Instalar en Ajustes → Apariencia → Iconos; pide la contraseña por polkit",
+    "command": [],
+    "commandSource": "installer.command",
+    "commandDisplay": "cortetsu-scheme icons install <paquete>",
+    "manageable": false
+  },
+  {
     "id": "cortetsu:calendar-sync",
     "name": "Calendar synchronization",
     "source": "modules/calendar/CalendarService.qml",
