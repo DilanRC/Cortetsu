@@ -37,6 +37,9 @@ TestCase {
         compare(arc[0].index, 295);
         compare(arc[5].index, 0);
         compare(arc[10].entry.path, entries[5].path);
+        // The model keys tiles by this path: unique in a window, so a turn moves tiles.
+        compare(arc.map(item => item.path).join(","), arc.map(item => item.entry.path).join(","));
+        compare(new Set(arc.map(item => item.path)).size, arc.length);
         compare(Orbit.arcSteps(0, 299, 300, 5), -1);
     }
     function test_arc_lays_a_small_collection_as_a_strip_data() {

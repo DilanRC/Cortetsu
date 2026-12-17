@@ -4,9 +4,9 @@ import "./kblayout"
 import QtQuick
 import Quickshell
 import Quickshell.Services.SystemTray
-import qs.components
-import qs.modules
-import qs.services
+import "../../../components"
+import "../.."
+import "../../../services"
 // Same URL as BottomHubTray.js: one URL is one library, so the Hub icons and
 // these menus share a single registry of tray keys.
 import "../SystemTrayIdentity.js" as TrayIdentity

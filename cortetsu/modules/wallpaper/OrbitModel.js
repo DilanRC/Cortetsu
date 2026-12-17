@@ -80,6 +80,8 @@ function arcWraps(count, half) {
 
 // Entries around the anchor with their signed slot. `half` counts the slots
 // on each side, including the hidden one that fades in while the arc turns.
+// `path` repeats the entry's, so a ScriptModel can tell a tile that moved
+// from one that left.
 function arc(entries, anchorIndex, half) {
     const count = entries.length;
     if (count === 0 || anchorIndex < 0)
@@ -87,12 +89,12 @@ function arc(entries, anchorIndex, half) {
     const result = [];
     if (!arcWraps(count, half)) {
         for (let i = 0; i < count; ++i)
-            result.push({ entry: entries[i], index: i, offset: i - anchorIndex });
+            result.push({ entry: entries[i], index: i, offset: i - anchorIndex, path: entries[i].path });
         return result;
     }
     for (let offset = -half; offset <= half; ++offset) {
         const index = normalize(anchorIndex + offset, count);
-        result.push({ entry: entries[index], index: index, offset: offset });
+        result.push({ entry: entries[index], index: index, offset: offset, path: entries[index].path });
     }
     return result;
 }

@@ -14,6 +14,7 @@ Singleton {
     property list<var> forecast: []
     property list<var> hourlyForecast: []
     property int requestGeneration: 0
+    readonly property string requestGroup: "weather"
     property var cachedCities: ({})
     readonly property int refreshInterval: refreshTimer.interval
 
@@ -53,24 +54,33 @@ Singleton {
         return "󰖐";
     }
 
+    // A request of this service's group: a reload cancels the ones in flight.
+    // Failures are ignored; the next reload retries.
+    function request(url: string, onSuccess: var): void {
+        Requests.get(url, onSuccess, () => {}, {}, requestGroup);
+    }
+
     function reload(): void {
         const generation = ++requestGeneration;
+        // Whatever is still in flight belongs to an older generation and its
+        // answer would be dropped: stop the curl instead of waiting for it.
+        Requests.cancel(requestGroup);
         const parsed = CortetsuRegional.parseLocationQuery(CortetsuRegional.weatherLocation);
         if (!parsed) {
-            Requests.get(CortetsuRegional.buildIpLookupUrl(), text => {
+            request(CortetsuRegional.buildIpLookupUrl(), text => {
                 if (generation !== requestGeneration || CortetsuRegional.weatherLocation) return;
                 const located = CortetsuRegional.parseIpLookupResponse(JSON.parse(text));
                 if (located) { city = located.city; updateLocation(`${located.lat},${located.lon}`, generation); }
-            }, () => {});
+            });
         } else if (parsed.type === "coords") {
             updateLocation(parsed.value, generation);
             fetchCity(parsed.value, generation);
         } else {
-            Requests.get(CortetsuRegional.buildGeocodeUrl(parsed.value, "en"), text => {
+            request(CortetsuRegional.buildGeocodeUrl(parsed.value, "en"), text => {
                 if (generation !== requestGeneration) return;
                 const result = CortetsuRegional.parseGeocodeResponse(JSON.parse(text));
                 if (result) { city = result.name; updateLocation(`${result.lat},${result.lon}`, generation); }
-            }, () => {});
+            });
         }
     }
 
@@ -83,25 +93,25 @@ Singleton {
     function fetchCity(coords, generation): void {
         if (cachedCities[coords]) { city = cachedCities[coords]; return; }
         const [lat, lon] = coords.split(",").map(value => value.trim());
-        Requests.get(CortetsuRegional.buildReverseGeocodeUrl(lat, lon, "en"), text => {
+        request(CortetsuRegional.buildReverseGeocodeUrl(lat, lon, "en"), text => {
             if (generation !== requestGeneration) return;
             const name = CortetsuRegional.parseReverseGeocodeResponse(JSON.parse(text));
             if (name) { city = name; cachedCities = Object.assign({}, cachedCities, { [coords]: name }); cache.setText(JSON.stringify(cachedCities)); }
-        }, () => {});
+        });
     }
 
     function fetchForecast(): void {
         if (!loc || loc.indexOf(",") < 0) return;
         const generation = requestGeneration;
         const [lat, lon] = loc.split(",").map(value => value.trim());
-        Requests.get(CortetsuRegional.buildForecastUrl(lat, lon), text => {
+        request(CortetsuRegional.buildForecastUrl(lat, lon), text => {
             if (generation !== requestGeneration) return;
             const parsed = CortetsuRegional.parseForecastResponse(JSON.parse(text));
             if (!parsed) return;
             cc = parsed.current;
             forecast = parsed.forecast.map(day => Object.assign({}, day, { icon: weatherIcon(day.weatherCode) }));
             hourlyForecast = parsed.hourlyForecast.map(hour => Object.assign({}, hour, { icon: weatherIcon(hour.weatherCode) }));
-        }, () => {});
+        });
     }
 
     onLocChanged: fetchForecast()

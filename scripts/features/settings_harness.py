@@ -260,7 +260,9 @@ import Quickshell
 Singleton {
     id: root
     property var requested: []
-    function get(url, onSuccess, onError, headers = {}) {
+    // Answers at once, so there is never anything to cancel.
+    function cancel(group) {}
+    function get(url, onSuccess, onError, headers = {}, group = "") {
         requested = [...requested, url];
         let payload = {};
         if (url.includes("geocoding-api.open-meteo.com"))

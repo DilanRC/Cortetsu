@@ -279,7 +279,21 @@ CortetsuSurface {
                 Image {
                     id: image
                     anchors.fill: parent
-                    source: root.showPicture ? root.imagePath : ""
+                    // A picture from a file or a URL (a capture, a cover) is
+                    // decoded off the GUI thread: a 4K capture used to stall the
+                    // toast's arrival. Anything on an image:// provider (the
+                    // icon theme, raw image data) stays synchronous, because
+                    // KIconLoader is not thread-safe. The mode is set while the
+                    // source is empty, in this order, never by two bindings that
+                    // could settle in the other one.
+                    readonly property string wanted: root.showPicture ? root.imagePath : ""
+                    function load(): void {
+                        source = "";
+                        asynchronous = !wanted.startsWith("image://");
+                        source = wanted;
+                    }
+                    onWantedChanged: load()
+                    Component.onCompleted: load()
                     sourceSize.width: 192
                     sourceSize.height: 192
                     fillMode: Image.PreserveAspectCrop

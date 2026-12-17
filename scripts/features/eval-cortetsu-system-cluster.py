@@ -6,14 +6,22 @@ hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
 hover = (ROOT / "cortetsu/modules/CortetsuHoverSurfaceController.qml").read_text(encoding="utf-8")
 assert "CortetsuIsland {}" in segment
 import re
-# Hub 2.0 sizes: the four system controls (volume, network, Bluetooth,
-# battery) share one hit target; the notification/session ends are larger.
-sizes = [int(n) for n in re.findall(r"buttonSize: (\d+)", segment)]
-assert len(sizes) >= 5, sizes
-system_sizes = sizes[:4]
-assert len(set(system_sizes)) == 1, f"system controls disagree: {system_sizes}"
-assert system_sizes[0] >= 40, f"hit target below 40 px: {system_sizes[0]}"
-assert all(n >= system_sizes[0] for n in sizes[4:]), sizes
+# Hub 2.0 sizes come from HubMetrics: the four system controls (volume,
+# network, Bluetooth, battery) share one hit target (`statusButton`); the
+# notification/session ends use the larger `button`.
+names = re.findall(r"buttonSize: root\.metrics\.(\w+)", segment)
+assert len(names) >= 5, names
+assert names[:4] == ["statusButton"] * 4, f"system controls disagree: {names[:4]}"
+assert all(name == "button" for name in names[4:]), names
+metrics = (ROOT / "cortetsu/modules/HubMetrics.js").read_text(encoding="utf-8")
+compact_block, standard_block = metrics.split("function of(compact, rowHeight)", 1)
+compact = {key: int(value) for key, value in re.findall(r"\b(button|statusButton): (\d+)", compact_block)}
+standard = {key: int(value) for key, value in re.findall(r"\b(button|statusButton): (\d+)", standard_block)}
+for density, sizes in (("compact", compact), ("standard", standard)):
+    assert set(sizes) == {"button", "statusButton"}, (density, sizes)
+    assert sizes["button"] >= sizes["statusButton"], f"{density}: the ends are not smaller than the system controls: {sizes}"
+# The compact density trades the 40 px target for a thinner Hub on purpose.
+assert standard["statusButton"] >= 40, f"hit target below 40 px: {standard}"
 assert "onHoveredChanged" in segment
 assert "id: systemControlsHover" in segment
 assert "signal systemControlsEntered()" in segment

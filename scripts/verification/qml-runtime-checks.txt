@@ -32,6 +32,7 @@ test-cortetsu-hub-islands-runtime.py
 test-cortetsu-launcher-apps-runtime.py
 test-cortetsu-launcher-mode-actions-runtime.py
 test-cortetsu-lock-card-runtime.py
+test-cortetsu-lock-sky-runtime.py
 test-cortetsu-lock-variants-runtime.py
 test-cortetsu-notice-cards-runtime.py
 test-cortetsu-osd-variants-runtime.py
@@ -44,6 +45,8 @@ test-cortetsu-panel-edge-runtime.py
 test-cortetsu-quick-settings-runtime.py
 test-settings-updates-runtime.py
 test-cortetsu-service-popouts-runtime.py
+test-cortetsu-telemetry-cost-runtime.py
+test-cortetsu-requests-cancel-runtime.py
 test-cortetsu-session-runtime.py
 test-cortetsu-sidebar-clear-runtime.py
 test-cortetsu-spectrum-runtime.py

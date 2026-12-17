@@ -59,6 +59,11 @@ ShellRoot {
                 return;
             }
 
+            // The second reload superseded the first request: it was cancelled, not left running.
+            if (!forecasts[0].cancelled || forecasts[1].cancelled) {
+                root.fail(`a reload cancels the request in flight and only that one: ${forecasts[0].cancelled}/${forecasts[1].cancelled}`);
+                return;
+            }
             forecasts[1].onSuccess(root.response(20), {});
             forecasts[0].onSuccess(root.response(10), {});
             if (Weather.cc?.tempC !== 20) {
@@ -95,6 +100,10 @@ ShellRoot {
             geocoders = Requests.requests.filter(request => request.url.startsWith("https://geocoding-api.open-meteo.com/v1/search?"));
             const staleGeocode = geocoders[1];
             CortetsuConfig.weatherLocation = root.secondLocation;
+            if (!staleGeocode.cancelled) {
+                root.fail("changing the location cancels the geocoding in flight");
+                return;
+            }
             staleGeocode.onSuccess(JSON.stringify({ results: [{ latitude: 12.7, longitude: -70.4, name: "Stale City" }] }), {});
             if (Weather.loc !== root.secondLocation || Requests.forecastRequests.length !== 6) {
                 root.fail(`stale geocoding response changed the current location or duplicated a request; loc=${Weather.loc}, count=${Requests.forecastRequests.length}`);

@@ -18,5 +18,8 @@ session = (repo / "cortetsu/services/CortetsuSession.qml").read_text(encoding="u
 assert "signal aboutToSleep" in session and 'line.includes("boolean true")' in session
 assert "function onAboutToSleep(): void" in idle and "if (CortetsuConfig.idleLockBeforeSleep)" in idle
 assert '"--what=sleep", "--mode=delay"' in idle
-assert "running: CortetsuConfig.idleLockBeforeSleep && !root.lock.lock.secure" in idle
+# The inhibitor runs while wanted (lock configured and not yet secure) and armed;
+# `running` is bound to both, never assigned.
+assert "readonly property bool wanted: CortetsuConfig.idleLockBeforeSleep && !root.lock.lock.secure" in idle
+assert "running: wanted && armed" in idle
 print("PASS: Cortetsu owns idle monitor policy and lock actions")

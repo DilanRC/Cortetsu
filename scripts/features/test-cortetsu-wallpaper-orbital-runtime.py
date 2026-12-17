@@ -32,6 +32,8 @@ QtObject {
     // and text keeps its role size (ADR-010, text scale by role).
     function forScreen(screen, path) { return path.split(".").reduce((o, k) => o?.[k], this); }
     function textPx(px) { return px; }
+    // The Steam library (loaded with the manager) asks which integrations are on.
+    function integrationEnabled(id) { return false; }
 }
 """
 
@@ -74,6 +76,17 @@ ShellRoot {
     readonly property string renderDir: Quickshell.env("CORTETSU_RENDER_DIR")
     readonly property bool emptyRun: Quickshell.env("ORBITAL_EMPTY") === "1"
     function verify(value, reason) { if (!value) { console.log("ORBITAL_FAIL", reason); return; } checks++; }
+    // The orbit's tiles, in creation order of the model.
+    property var seenTiles: []
+    function tiles() {
+        const out = [];
+        const walk = item => {
+            if (item.chamfer !== undefined && item.selected !== undefined && item.hovered !== undefined) out.push(item);
+            for (const kid of item.children ?? []) walk(kid);
+        };
+        walk(content);
+        return out;
+    }
     function render(name) {
         if (renderDir)
             content.grabToImage(result => result.saveToFile(`${renderDir}/${name}.png`));
@@ -105,8 +118,12 @@ ShellRoot {
             verify(content.presentationReady, "the stage and its neighbours are decoded before presenting");
             render("orbit");
         },
-        () => content.requestMove(1),
+        () => { root.seenTiles = root.tiles(); content.requestMove(1); },
         () => {
+            const now = root.tiles();
+            const kept = now.filter(tile => root.seenTiles.includes(tile)).length;
+            // One slot enters and one leaves; the rest are the same items, moved.
+            verify(now.length >= 5 && kept >= now.length - 2, `a turn keeps its tiles instead of rebuilding them (${kept} of ${now.length})`);
             verify(content.currentPath === `${walls}/paisajes/p4.png`, "a move selects the neighbour");
             verify(content.windowIndex === content.currentIndex && content.orbitPhase === 0 && !content.animating, "the arc re-anchors when the turn ends");
             verify(content.previewActive && CortetsuWallpapers.showPreview, "the settled candidate is previewed");
@@ -262,7 +279,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-wallpaper-orbital-") as tempor
     state.mkdir(parents=True)
     (state / "path.txt").write_text(f"{walls}/paisajes/p3.png\n")
 
-    assert "ORBITAL_RUNTIME_PASS 26" in run(folder, walls, empty=False)
+    assert "ORBITAL_RUNTIME_PASS 27" in run(folder, walls, empty=False)
     assert "ORBITAL_RUNTIME_PASS 3" in run(folder, empty_walls, empty=True)
 
 print("PASS: the Wallpaper Orbital browses, filters, previews, keeps its selection and reports every state")

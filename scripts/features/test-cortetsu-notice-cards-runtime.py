@@ -146,6 +146,14 @@ ShellRoot {
             verify(message.kind === "message", "freedesktop IM category selects the message card");
             verify(transfer.kind === "progress" && transfer.progress === 42, "numeric hint selects determinate progress");
             verify(picture.kind === "image" && picture.showPicture, "image data selects an image card");
+            // A file picture decodes off the GUI thread; an image:// provider (the
+            // icon theme) must not, KIconLoader is not thread-safe.
+            const photo = find(picture, item => item.objectName === "notificationPicture").children.find(item => item.sourceSize !== undefined);
+            verify(photo.asynchronous === true && String(photo.source).startsWith("file://"), "a file picture loads asynchronously");
+            picture.modelData.image = "image://icon/dialog-information";
+            verify(photo.asynchronous === false && String(photo.source) === "image://icon/dialog-information", "an icon-theme picture loads on the GUI thread");
+            picture.modelData.image = Qt.resolvedUrl("assets/texture/brushed.png");
+            verify(photo.asynchronous === true && String(photo.source).startsWith("file://"), "and a file picture is asynchronous again");
             verify(media.kind === "media" && !!media.player, "desktop entry resolves the player");
             const action = find(message, node => node.label === "Abrir conversación" && node.visible);
             verify(!!action, "sender action is visible");
@@ -261,7 +269,7 @@ Singleton {
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "NOTICE_RUNTIME_PASS 35" in output  # 22 card checks + 13 for the compact density, output
+    assert "NOTICE_RUNTIME_PASS 38" in output  # 25 card checks + 13 for the compact density, output
     for marker in ("NOTICE_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 

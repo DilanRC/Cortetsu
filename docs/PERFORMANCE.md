@@ -23,6 +23,13 @@ Un `Timer` repetitivo debe cumplir al menos una condición:
 
 Debounce y timers one-shot no se consideran polling.
 
+El movimiento ambiente (el cielo del bloqueo, el visualizador) usa un solo reloj
+de baja frecuencia, no una animación por elemento: cada animación repinta al
+refresco del panel (144 Hz) por un desplazamiento de menos de un píxel. Ese reloj
+se detiene con la superficie oculta o las salidas apagadas (`CortetsuHypr.idleDpmsOff`).
+
+Una petición HTTP que otra supera se cancela (`Requests.cancel`), no solo se ignora.
+
 ## Prioridad de backends
 
 1. señales/modelos nativos de Caelestia/Qt ya disponibles;
