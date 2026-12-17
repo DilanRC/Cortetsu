@@ -50,11 +50,9 @@ Item {
                 radius: Math.max(0, 4 * CortetsuConfig.visualiserRounding)
                 color: index % 2 ? CortetsuDesign.colorSecondary : CortetsuDesign.colorPrimary
                 opacity: 0.7
-
-                // Each bar is anchored on its own; nothing lays out from its
-                // height, and scaling would squash its rounded ends.
-                // design-lint: allow motion-layout-property: an anchored bar with no dependants
-                Behavior on height { NumberAnimation { duration: CortetsuDesign.motionInstantMs } }
+                // Heights are not animated: cava already smooths its 30 Hz frames,
+                // and animating 60 bars repainted at the panel's 144 Hz
+                // (16 s CPU/min against 6 s/min without, measured 2026-12-16).
             }
         }
     }

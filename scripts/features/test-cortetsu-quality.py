@@ -100,6 +100,9 @@ assert "duration: 110" not in hub
 assert "root.screen?.height ?? 0" in visualiser
 # F7: a faded-out visualiser is not painted and its bars stop reading the 30 Hz samples.
 assert "visible: opacity > 0" in visualiser and "root.visible ? (CortetsuSpectrum.values[index]" in visualiser
+# F7: bars follow the samples without a height animation, so a visible
+# visualiser repaints at cava's 30 Hz and not at the panel's refresh rate.
+assert "Behavior on height" not in visualiser
 assert "screen?.height ?? 0" in launcher
 assert "modelData?.width ?? 0" in bottom_hub
 
