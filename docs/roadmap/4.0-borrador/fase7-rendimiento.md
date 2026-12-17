@@ -96,6 +96,13 @@ Evaluados y sin cambios:
 - 22: ordenar 350 aplicaciones con `localeCompare(..., {sensitivity})` cuesta 0,5 ms (medido en el motor JS de Quickshell). Cambiarlo por otra clave alteraría el orden visible.
 - 25–28 (restantes, sin cambio): el bloqueo de 5 ms de `hardware-runtime` y los bucles de `system-update`, `rescue`, `keyboards` y `recorder` esperan procesos o archivos de segundos, no corren en reposo.
 
+QA en la Victus (2026-12-16, `892ac0b0` instalado):
+- Reposo, 5 × 60 s con un espacio de trabajo vacío visible (`idle-baseline.py`): CPU del shell 114 ms/min (p95 118), 32 wakeups/s, heap propio 192 MiB, 0 procesos lanzados, iGPU 0 %, NVIDIA dormida. Dentro de los umbrales de F0. La línea base daba 99 ms/min, con un rango entre corridas de 99 a 123.
+- Probe A/B con `--top-processes 8`, 20 ticks, con contadores en `PATH`: el binario anterior tarda 71 ms por tick y lanza 80 procesos (20 de cada `findmnt`, `ip`, `iw` y `lspci`); el nuevo tarda 24 ms y lanza 3. La NVIDIA siguió suspendida. `cortetsu-hardware-static.json` queda en modo 0600 con los nombres de las dos GPU.
+- Con Hardware abierto, 1 × 60 s: 9 procesos lanzados y la NVIDIA dormida. La CPU (3,2 s/min) y los wakeups (513/s) son los de la superficie pintando y no hay cifra anterior con la que compararlos.
+- Avisos: una ráfaga de 5 avisos de una app llega entera al historial y al modelo, sin errores en el journal; descartados después por IPC.
+- Sin verificar: el DPMS del lock, porque el shell solo apaga las salidas tras bloquear y en la sesión real no se bloquea; queda para la prueba física. El visualizador está desactivado en las preferencias, así que su cambio no tiene efecto en este equipo.
+
 ## Orden de trabajo
 
 Primero lo que corre siempre (1, 2, 16, 7, 19, 20), luego lo que más cuesta con
