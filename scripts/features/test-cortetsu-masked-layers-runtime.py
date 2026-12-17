@@ -65,6 +65,14 @@ ShellRoot {
                 }
             }
         }
+        // Its own `visible` stays true; only the ancestor is hidden.
+        Item {
+            id: holder; x: 150; y: 120; width: 100; height: 100; visible: false
+            CortetsuRoundedImage {
+                id: nested; width: 100; height: 100; radius: 10
+                source: Qt.resolvedUrl(Quickshell.env("MASK_IMAGE"))
+            }
+        }
         CortetsuGrain { id: grain; y: 120; width: 100; height: 100; radius: 20; visible: false }
     }
 
@@ -79,11 +87,14 @@ ShellRoot {
         onTriggered: {
             if (root.step === 0) {
                 root.result.hidden = root.total();
+                root.result.nestedHidden = root.layers(nested);
+                holder.visible = true;
                 for (let i = 0; i < tiles.count; i++) tiles.itemAt(i).visible = true;
                 grain.visible = true;
                 root.step = 1;
             } else if (root.step === 1 && tiles.itemAt(0).status === Image.Ready && ++root.settle > 25) {
                 root.result.shown = root.total();
+                root.result.nestedShown = root.layers(nested);
                 const tile = tiles.itemAt(0);
                 const effect = root.find(tile, "effect");
                 const mask = root.find(tile, "mask");
@@ -120,6 +131,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-masked-") as raw:
     print(f"mask layers: hidden {result['hidden']}, shown {result['shown']}, hidden again {result['hiddenAgain']}")
     assert result["hidden"] == 0, f"hidden instances still hold a layer: {result}"
     assert result["hiddenAgain"] == 0, f"hiding does not release the layer: {result}"
+    assert result["nestedHidden"] == 0 and result["nestedShown"] == 1, f"an ancestor's visibility is not followed: {result}"
     assert result["shown"] == 7, f"shown instances lack their mask layer: {result}"
     # Offscreen the software renderer paints a MultiEffect black, so the clip is
     # checked as wiring (mask radius, maskEnabled, maskSource), not as pixels.

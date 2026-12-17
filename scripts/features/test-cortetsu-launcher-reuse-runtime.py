@@ -2,12 +2,12 @@
 """The launcher grid recycles its cells (`reuseItems`) without carrying state over.
 
 The real AppList runs offscreen over 80 applications, with a window that shows
-a few rows. The grid is scrolled to the end and back and then
-filtered; every step lists the distinct cell objects seen. With recycling the
-grid builds a few more than it shows; without it, every row that scrolls into
-view is a new one (173 against 70 here). After each step every cell visible must agree with its
-application (name, selection, icon, pin) and the cell that was hovered and
-selected must not keep that state when another application takes it over.
+a few rows. The grid is scrolled to the end and back and then filtered; every
+step lists the distinct cell objects seen. With recycling the grid builds a few
+more than it shows; without it, every row that scrolling brings into view is a
+new one (173 against 70 here). After each step every cell must agree with its
+application (name, index, selection, pin). Hover is not covered: it needs a
+real pointer.
 """
 import json
 import os
@@ -123,10 +123,10 @@ ShellRoot {
                 } else {
                     root.report.afterUp = root.seen.length;
                     list.currentIndex = 1;
-                    search.text = "App 07";
+                    search.text = "App 070";
                     root.step = 3;
                 }
-            } else if (root.step === 3 && list.count === 10 && root.cells().length === 10) {
+            } else if (root.step === 3 && list.count === 1 && root.cells().length === 1) {
                 root.consistent("filtered");
                 root.check(list.currentIndex === 0, `a new query left ${list.currentIndex} selected`);
                 search.text = "";

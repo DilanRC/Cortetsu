@@ -24,6 +24,8 @@ Item {
 
     Rectangle {
         id: mask
+        // The objectNames "mask" and "effect" are a test contract
+        // (test-cortetsu-masked-layers-runtime.py); CortetsuGrain.qml repeats the pattern.
         objectName: "mask"
         anchors.fill: parent
         radius: root.radius
