@@ -145,7 +145,8 @@ Con el tercer lote instalado, el bloqueo a la vista costaba 15 s de CPU por minu
 - Corrección: `LockClock` es el único reloj lento del bloqueo (20 Hz, tiempo real acumulado, con tope por tick). `LockCard` lo tiene parado con `probesActive` (visible y sin DPMS apagado), con una vista previa deshabilitada y con movimiento reducido, y retoma donde estaba. El cielo, los anillos y las ondas lo leen (`clockMs`) y no tienen animación propia. Los anillos acumulan un `turn` con su velocidad: la música lo triplica sin salto. La onda solo existe en una tarjeta ni vacía ni llena; las demás no enlazan nada.
 - `test-cortetsu-lock-motion-runtime.py` (sustituye al del cielo) usa el `LockCard` real offscreen y cuenta cambios por segundo del `drift` del cielo, la rotación de un anillo y la onda de una tarjeta: con el código anterior un anillo cambiaba 62 veces por segundo y la prueba falla; ahora 20 los tres, 0 con `idleDpmsOff` y con movimiento reducido, se reanudan al volver las salidas, y con música el `turn` corre 3,0 veces el reloj. Mantiene la comprobación del grano (0 capas en el cielo).
 - Coste de un `LockCard` completo de 1920x1080 offscreen, CPU por proceso (el render offscreen no está limitado por el refresco, así que la cifra absoluta no se traslada a la GPU, la proporción sí): a la vista, 18 a 38 s/min antes (dos corridas, mucho ruido) y 10,5 después; con las salidas apagadas, 13,6 antes y 0,12 después; con movimiento reducido, 0,18. Por hilo, todo el coste está en el hilo principal (`quickshell`), y lo que queda a la vista es el repintado de 20 Hz, no otra animación.
-- Sin medir en la sesión real (bloquear está prohibido): por proporción de repintados (20 frente a 144 más 60) se espera una fracción de los 15 s/min a la vista y cero con DPMS apagado. Queda por confirmar con QA física.
+- QA física en la Victus (2026-12-17, `1dabfdc9` instalado, bloqueo real y desbloqueo por Dilan, 60 s con el bloqueo a la vista en eDP-1 a 144 Hz y HDMI a 60): el shell gasta 5,6 s/min (`qs` 1,6 y los dos `QSGRenderThread` 0,9 cada uno) frente a 15 s/min antes; desbloqueado, 0,1. Sin errores en el journal.
+- Línea base de reposo con la F7 cerrada (5 × 60 s, WS vacío): 119 ms/min de CPU, 33 wakeups/s, 304 MiB de PSS y 0 procesos lanzados; dentro de los umbrales de F0. La NVIDIA estaba despierta por la salida HDMI (Hyprland y Stremio la tenían abierta), no por el shell.
 
 ## Orden de trabajo
 
@@ -156,7 +157,7 @@ lleva su regresión. La medición se hace con la línea base de
 shell, wakeups, PSS, iGPU con un espacio de trabajo vacío, NVIDIA dormida y
 procesos lanzados en 60 s de reposo.
 
-**F7 cerrada (2026-12-16), con 32–34 interpretados por su título (pendiente de confirmar) y 18 sin medir en vivo:** todo el inventario está cambiado o evaluado. Seguimiento fuera de la F7:
+**F7 cerrada (2026-12-17), con 32–34 interpretados por su título (pendiente de confirmar); el 18 y el resto del bloqueo están medidos en vivo:** todo el inventario está cambiado o evaluado. Seguimiento fuera de la F7:
 - medir en vivo el cielo del bloqueo (CPU del shell bloqueado a 144 Hz, antes y después), porque bloquear está prohibido en las sesiones de trabajo;
 - un helper nativo (o `statvfs` en Quickshell) permitiría sustituir `df` y la sonda de temperatura por lecturas en proceso y llevar `Storage` y `Cpu` a cero lanzamientos;
 - el detalle original de 32–34 no se conservó: si reaparece, se contrasta con la auditoría del tercer lote.
