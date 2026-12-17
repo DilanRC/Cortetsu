@@ -231,6 +231,11 @@ FocusScope {
             root.folder = "";
         if (root.ready && !root.catalog) root.reload();
     }
+    // The retained-surface host closes everything on Escape through a
+    // window Shortcut, which runs before key events: claim the key while a
+    // narrow panel is open so the first Escape only closes that panel.
+    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape
+        && !root.wide && (root.inspectorOpen || root.navigationOpen)
     Keys.onEscapePressed: {
         if (!root.wide && (root.inspectorOpen || root.navigationOpen)) {
             root.inspectorOpen = false;

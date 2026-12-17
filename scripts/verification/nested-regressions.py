@@ -33,6 +33,8 @@ CHECKS = (
     # The same keyboard flow with Alt+Tab «Clásico» (SwitcherIcons.qml).
     "test-cortetsu-switcher-runtime.py --variant icons",
     "test-orbital-nested-playback.py",
+    # SUPER+W's wide library: header, filters, keyboard and Descubrir on a double helper.
+    "test-orbital-library-nested.py",
     # The file chooser's layer window with a filter (it froze the shell, 2026-12-11).
     "test-cortetsu-file-chooser-window-runtime.py",
     "test-cortetsu-hub-fullscreen-nested.py",
