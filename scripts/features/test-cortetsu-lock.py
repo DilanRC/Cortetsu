@@ -63,10 +63,13 @@ for marker in ("keyDebounce", "onLockedChanged", '"activelayout"', "onIdleDpmsOf
 assert "root.keyboard.keyPressed()" in surface_only and "CortetsuHypr.markOutputsLit()" in surface_only
 assert card.count("!CortetsuHypr.idleDpmsOff") == 1 and "readonly property bool probesActive" in card
 assert card.count("active: root.probesActive") == 5, "the usage probes follow probesActive"
-# The sky's clock stops with the outputs; test-cortetsu-lock-sky-runtime.py runs it.
-assert "animated: root.probesActive" in card
-sky = (ROOT / "cortetsu/modules/lock/LockSky.qml").read_text(encoding="utf-8")
-assert "NumberAnimation on drift" not in sky and "SequentialAnimation" not in sky, "one clock, not an animation per element"
+# The ambient motion (sky, rings, usage waves) has one clock that stops with the
+# outputs; test-cortetsu-lock-motion-runtime.py runs it.
+assert "running: root.probesActive && root.live && !CortetsuDesign.reducedMotion" in card
+assert card.count("clockMs: ambient.ms") == 9, "the sky, the rings and every usage card follow the lock's clock"
+for name in ("LockSky", "LockBlackHole", "LockUsageCard"):
+    text = (ROOT / f"cortetsu/modules/lock/{name}.qml").read_text(encoding="utf-8")
+    assert "Animation on " not in text and "Animation {" not in text, f"{name}: one clock, not an animation per element"
 hypr = (ROOT / "cortetsu/modules/CortetsuHypr.qml").read_text(encoding="utf-8")
 assert "property bool idleDpmsOff" in hypr and "idleDpmsOff = !on" in hypr and "function markOutputsLit" in hypr
 assert 'qsTr("Bloq Mayús")' in card and 'qsTr("CAPS")' not in surface

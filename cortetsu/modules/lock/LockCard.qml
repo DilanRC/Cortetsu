@@ -118,6 +118,14 @@ Item {
     }
     HoverHandler { onPointChanged: root.wake() }
 
+    // One slow clock for the sky, the rings and the usage waves. It stops with
+    // the outputs off (`probesActive`), with a disabled preview and with
+    // reduced motion, and resumes where it was.
+    LockClock {
+        id: ambient
+        running: root.probesActive && root.live && !CortetsuDesign.reducedMotion
+    }
+
     Loader {
         objectName: "lockSkyLoader"
         anchors.fill: parent
@@ -125,7 +133,7 @@ Item {
         active: root.decorated && !root.classic
         asynchronous: true
         sourceComponent: LockSky {
-            animated: root.probesActive
+            clockMs: ambient.ms
             centerY: center.y + 110 * root.unit
         }
     }
@@ -195,6 +203,7 @@ Item {
                     anchors.centerIn: parent
                     width: parent.width * 0.7
                     height: width
+                    clockMs: ambient.ms
                     playing: !!Players.active?.isPlaying
                     tone: root.accepted ? CortetsuDesign.colorSuccess : root.rejected ? CortetsuDesign.colorVermillion : CortetsuDesign.colorPrimary
                 }
@@ -482,17 +491,19 @@ Item {
                         y: root.usageTop
                         opacity: root.secondaryOpacity
 
-                        LockUsageCard { label: qsTr("CPU"); icon: "memory"; fraction: Cpu.percentage; text: `${Math.round(Cpu.percentage * 100)} %`
+                        LockUsageCard { clockMs: ambient.ms; label: qsTr("CPU"); icon: "memory"; fraction: Cpu.percentage; text: `${Math.round(Cpu.percentage * 100)} %`
                             subText: Cpu.temperature > 0 ? qsTr("%1 °C").arg(Math.round(Cpu.temperature)) : "" }
                         LockUsageCard {
+                            clockMs: ambient.ms
                             label: qsTr("GPU"); icon: "developer_board"
                             fraction: Gpu.type !== Gpu.noneType ? Gpu.percentage : -1
                             text: Gpu.type !== Gpu.noneType ? `${Math.round(Gpu.percentage * 100)} %` : qsTr("En reposo")
                         }
-                        LockUsageCard { label: qsTr("Memoria"); icon: "memory_alt"; fill: CortetsuDesign.colorIndicator
+                        LockUsageCard { clockMs: ambient.ms; label: qsTr("Memoria"); icon: "memory_alt"; fill: CortetsuDesign.colorIndicator
                             fraction: Memory.total > 0 ? Memory.percentage : -1; text: Memory.total > 0 ? `${Math.round(Memory.percentage * 100)} %` : "—"
                             subText: Memory.total > 0 ? qsTr("%1 GB en uso").arg((Memory.used / 1048576).toFixed(1)) : "" }
                         LockUsageCard {
+                            clockMs: ambient.ms
                             visible: root.usageRows > 1
                             label: CortetsuPower.hasBattery ? qsTr("Batería") : qsTr("Energía"); icon: CortetsuPower.hasBattery ? Icons.getBatteryIcon(CortetsuPower.value, root.batteryCharging) : "power"
                             fraction: CortetsuPower.hasBattery ? CortetsuPower.value : -1
@@ -500,6 +511,7 @@ Item {
                             subText: CortetsuPower.hasBattery && root.batteryCharging ? qsTr("Cargando") : ""
                         }
                         LockUsageCard {
+                            clockMs: ambient.ms
                             visible: root.usageRows > 1
                             label: qsTr("Disco"); icon: "hard_drive"; fill: CortetsuDesign.colorSecondary
                             fraction: Storage.primaryDisk ? Storage.percentage : -1
@@ -507,12 +519,14 @@ Item {
                             subText: Storage.primaryDisk ? (Storage.primaryDisk.mount ?? "") : ""
                         }
                         LockUsageCard {
+                            clockMs: ambient.ms
                             visible: false
                             label: qsTr("Temperatura"); icon: "thermostat"
                             fraction: Cpu.temperature > 0 ? Math.min(1, Cpu.temperature / 100) : -1
                             text: Cpu.temperature > 0 ? qsTr("%1 °C").arg(Math.round(Cpu.temperature)) : "—"
                         }
                         LockUsageCard {
+                            clockMs: ambient.ms
                             id: netCard
                             visible: root.usageRows > 1
                             function speed(bytes: real): string {

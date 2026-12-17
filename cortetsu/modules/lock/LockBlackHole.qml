@@ -4,14 +4,27 @@ import "../../theme"
 
 // What the mark sits in (Nebula's BlackHole, redrawn): a halo of the accent
 // and dots on three rings turning at their own speed, inner ones faster.
-// While music plays the rings turn faster. Each ring is one rotating item,
-// so the motion costs a transform, not a repaint.
+// While music plays the rings turn three times faster. Each ring is one
+// rotating item, so the motion costs a transform, not a repaint, and it
+// follows the lock's slow clock (`clockMs`, see LockClock) instead of one
+// animation per ring at the panel's refresh rate.
 Item {
     id: root
 
     property bool playing: false
     property color tone: CortetsuDesign.colorPrimary
     readonly property real r: width / 2
+    // The lock's slow clock in ms. `turn` is the time the rings have turned
+    // for: music makes it run three times as fast, from where the rings are.
+    property real clockMs: 0
+    property real turn: 0
+    property real lastClock: clockMs
+    onClockMsChanged: {
+        const elapsed = clockMs - lastClock;
+        lastClock = clockMs;
+        if (elapsed > 0)
+            turn += elapsed * (playing ? 3 : 1);
+    }
 
     function rand(seed: real): real {
         const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
@@ -43,13 +56,7 @@ Item {
             anchors.centerIn: parent
             width: root.width * modelData[0]
             height: width
-            RotationAnimation on rotation {
-                from: 0
-                to: 360
-                duration: ring.modelData[2] / (root.playing ? 3 : 1)
-                loops: Animation.Infinite
-                running: root.visible && root.enabled && !CortetsuDesign.reducedMotion
-            }
+            rotation: root.turn % ring.modelData[2] / ring.modelData[2] * 360
             Repeater {
                 model: ring.modelData[1]
                 delegate: Rectangle {
