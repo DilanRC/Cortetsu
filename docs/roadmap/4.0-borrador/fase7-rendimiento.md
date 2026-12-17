@@ -101,7 +101,16 @@ QA en la Victus (2026-12-16, `892ac0b0` instalado):
 - Probe A/B con `--top-processes 8`, 20 ticks, con contadores en `PATH`: el binario anterior tarda 71 ms por tick y lanza 80 procesos (20 de cada `findmnt`, `ip`, `iw` y `lspci`); el nuevo tarda 24 ms y lanza 3. La NVIDIA siguió suspendida. `cortetsu-hardware-static.json` queda en modo 0600 con los nombres de las dos GPU.
 - Con Hardware abierto, 1 × 60 s: 9 procesos lanzados y la NVIDIA dormida. La CPU (3,2 s/min) y los wakeups (513/s) son los de la superficie pintando y no hay cifra anterior con la que compararlos.
 - Avisos: una ráfaga de 5 avisos de una app llega entera al historial y al modelo, sin errores en el journal; descartados después por IPC.
-- Sin verificar: el DPMS del lock, porque el shell solo apaga las salidas tras bloquear y en la sesión real no se bloquea; queda para la prueba física. El visualizador está desactivado en las preferencias, así que su cambio no tiene efecto en este equipo.
+- QA física, con clics de `vinput` y con bloqueo real (Dilan desbloquea):
+  - El grupo del centro de avisos se pliega y se despliega con clic.
+  - En la pila de popups, «+4» despliega los cuatro avisos restantes y cambia a «^».
+  - Bloqueo con un DPMS temporal de 30 s:
+    - Las dos salidas se apagan y, durante 2 min con la pantalla apagada, el shell no lanza ningún proceso.
+    - Al moverse solo el puntero, las salidas vuelven y las sondas de la tarjeta (`--cpu-temp`, GPU) se reanudan a los 4 s, sin tecla. La acción de retorno `dpms-on` del monitor de inactividad pasa por `setDpms(true)` y limpia `idleDpmsOff`, así que la reserva de Thermos A no se cumple con un DPMS del propio shell.
+    - `hyprctl -j devices` solo aparece al teclear.
+    - Sin pantalla apagada, la tarjeta lee la GPU cada 2–6 s.
+  - Con música sonando el DPMS no salta, porque `idleInhibitWhenAudio` lo retiene, y `mpv` cuenta como reproductor. Es el comportamiento previsto.
+- Sin verificar: el visualizador con música, porque `cava` no está instalado en este equipo (`Process failed to start … cava`). Hay que instalar el paquete y repetir la prueba.
 
 ## Orden de trabajo
 
