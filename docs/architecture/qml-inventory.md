@@ -31,7 +31,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuEnso.qml` | owned-first-party | components | 75 | 1 | - | - | movimiento | 0 |
 | `components/CortetsuEvolvingMark.qml` | owned-first-party | components | 134 | 10 | - | - | deshabilitado, movimiento | 11 |
 | `components/CortetsuFact.qml` | owned-first-party | components | 58 | 3 | - | - | - | 3 |
-| `components/CortetsuGrain.qml` | owned-first-party | components | 39 | 3 | - | - | deshabilitado | 2 |
+| `components/CortetsuGrain.qml` | owned-first-party | components | 44 | 3 | - | - | deshabilitado | 3 |
 | `components/CortetsuHanko.qml` | owned-first-party | components | 58 | 3 | - | - | movimiento | 1 |
 | `components/CortetsuHero.qml` | owned-first-party | components | 53 | 5 | - | - | - | 2 |
 | `components/CortetsuIcon.qml` | owned-first-party | components | 34 | 101 | - | - | deshabilitado, movimiento | 7 |
@@ -47,7 +47,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuPopupSurface.qml` | owned-first-party | components | 36 | 20 | - | - | - | 7 |
 | `components/CortetsuProgressBar.qml` | owned-first-party | components | 46 | 14 | - | - | movimiento | 5 |
 | `components/CortetsuRingGauge.qml` | owned-first-party | components | 64 | 3 | - | - | - | 0 |
-| `components/CortetsuRoundedImage.qml` | owned-first-party | components | 40 | 9 | - | - | deshabilitado | 0 |
+| `components/CortetsuRoundedImage.qml` | owned-first-party | components | 45 | 9 | - | - | deshabilitado | 1 |
 | `components/CortetsuSectionHeader.qml` | owned-first-party | components | 30 | 13 | - | - | - | 1 |
 | `components/CortetsuSlider.qml` | owned-first-party | components | 197 | 4 | - | teclado, ratón | deshabilitado, movimiento | 10 |
 | `components/CortetsuStateLayer.qml` | owned-first-party | components | 46 | 5 | - | ratón | deshabilitado, movimiento | 4 |
@@ -257,7 +257,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/keyboards/ProbeBar.qml` | owned-first-party | modules/keyboards | 78 | 1 | - | ratón | deshabilitado | 0 |
 | `modules/keyboards/SelectableRow.qml` | owned-first-party | modules/keyboards | 117 | 1 | - | teclado, ratón | - | 1 |
 | `modules/keyboards/Wrapper.qml` | owned-first-party | modules/keyboards | 46 | 5 | - | - | movimiento | 56 |
-| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 1097 | 4 | Actions, Apps, Calc, CortetsuProcessLauncher, Emojis, Files, M3Variants, Schemes | ratón | deshabilitado | 11 |
+| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 1102 | 4 | Actions, Apps, Calc, CortetsuProcessLauncher, Emojis, Files, M3Variants, Schemes | ratón | deshabilitado | 12 |
 | `modules/launcher/Content.qml` | owned-first-party | modules/launcher | 483 | 26 | Actions, Apps, CortetsuProcessLauncher | teclado, ratón | - | 75 |
 | `modules/launcher/ContentList.qml` | owned-first-party | modules/launcher | 175 | 1 | Files | - | vacío/error, movimiento | 8 |
 | `modules/launcher/LauncherAppDialog.qml` | owned-first-party | modules/launcher | 24 | 1 | - | - | - | 0 |
@@ -300,7 +300,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/osd/QuickCard.qml` | owned-first-party | modules/osd | 83 | 1 | - | ratón | - | 0 |
 | `modules/osd/Wrapper.qml` | owned-first-party | modules/osd | 199 | 5 | Brightness, Players | - | movimiento | 56 |
 | `modules/overview/Content.qml` | owned-first-party | modules/overview | 1025 | 26 | - | teclado, ratón | vacío/error | 75 |
-| `modules/overview/WindowCard.qml` | owned-first-party | modules/overview | 596 | 1 | - | teclado, ratón | movimiento | 6 |
+| `modules/overview/WindowCard.qml` | owned-first-party | modules/overview | 602 | 1 | - | teclado, ratón | movimiento | 6 |
 | `modules/overview/Wrapper.qml` | owned-first-party | modules/overview | 48 | 5 | - | - | movimiento | 56 |
 | `modules/polkit/PolkitDialog.qml` | owned-first-party | modules/polkit | 225 | 1 | - | teclado, ratón | deshabilitado | 3 |
 | `modules/pomodoro/Pomodoro.qml` | owned-first-party | modules/pomodoro | 92 | 4 | CortetsuToaster | - | - | 13 |

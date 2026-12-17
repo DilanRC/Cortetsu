@@ -22,14 +22,19 @@ Item {
 
     Rectangle {
         id: mask
+        objectName: "mask"
         anchors.fill: parent
         radius: root.radius
         visible: false
-        layer.enabled: true
+        // The mask layer exists only while something shows it: a hidden
+        // instance (a tile off screen, a closed page) holds no texture.
+        layer.enabled: root.visible
     }
 
     MultiEffect {
+        objectName: "effect"
         anchors.fill: parent
+        visible: root.visible
         source: grain
         maskEnabled: true
         maskSource: mask

@@ -163,6 +163,10 @@ Item {
             height: width
 
             source: root.iconSource
+            // Decoded at twice the largest size it is drawn; the icon
+            // provider stays synchronous (KIconLoader).
+            sourceSize.width: 144
+            sourceSize.height: 144
 
             fillMode: Image.PreserveAspectFit
             smooth: true
@@ -465,6 +469,8 @@ Item {
                 parent.verticalCenter
 
             source: root.iconSource
+            sourceSize.width: 60
+            sourceSize.height: 60
 
             fillMode:
                 Image.PreserveAspectFit

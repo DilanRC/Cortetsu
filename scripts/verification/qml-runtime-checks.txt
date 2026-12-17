@@ -30,10 +30,12 @@ test-cortetsu-desktop-widgets-expansion-runtime.py
 test-cortetsu-hub-controls-runtime.py
 test-cortetsu-hub-islands-runtime.py
 test-cortetsu-launcher-apps-runtime.py
+test-cortetsu-launcher-reuse-runtime.py
 test-cortetsu-launcher-mode-actions-runtime.py
 test-cortetsu-lock-card-runtime.py
 test-cortetsu-lock-motion-runtime.py
 test-cortetsu-lock-variants-runtime.py
+test-cortetsu-masked-layers-runtime.py
 test-cortetsu-notice-cards-runtime.py
 test-cortetsu-osd-variants-runtime.py
 test-cortetsu-switcher-variants-runtime.py
