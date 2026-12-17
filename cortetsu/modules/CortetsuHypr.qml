@@ -338,8 +338,16 @@ Singleton {
         return dispatchAction(HyprActions.moveCursor(x, y));
     }
 
+    // Every output is dark because the shell asked for it (idle). Compositor
+    // events do not report DPMS, so this is only what this shell did: a screen
+    // switched off elsewhere reads as on. The lock stops its probes while true.
+    property bool outputsOff: false
+
     function setDpms(on: bool, monitor: var): bool {
-        return dispatchAction(monitor === undefined ? HyprActions.dpms(on) : HyprActions.dpms(on, monitor));
+        const done = dispatchAction(monitor === undefined ? HyprActions.dpms(on) : HyprActions.dpms(on, monitor));
+        if (done && monitor === undefined)
+            outputsOff = !on;
+        return done;
     }
 
     function exitHyprland(): bool {

@@ -462,12 +462,12 @@ Item {
 
                     // The machine under the password (Nebula's usage cards): two rows of
                     // three real readings with a minute of history; probes run only while
-                    // the lock is on screen.
-                    Desktop.ServiceUse { target: Cpu; active: root.visible }
-                    Desktop.ServiceUse { target: Gpu; active: root.visible }
-                    Desktop.ServiceUse { target: Memory; active: root.visible }
-                    Desktop.ServiceUse { target: Storage; active: root.visible }
-                    Desktop.ServiceUse { target: NetworkUsage; active: root.visible }
+                    // the lock is on screen and the outputs are lit.
+                    Desktop.ServiceUse { target: Cpu; active: root.visible && !CortetsuHypr.outputsOff }
+                    Desktop.ServiceUse { target: Gpu; active: root.visible && !CortetsuHypr.outputsOff }
+                    Desktop.ServiceUse { target: Memory; active: root.visible && !CortetsuHypr.outputsOff }
+                    Desktop.ServiceUse { target: Storage; active: root.visible && !CortetsuHypr.outputsOff }
+                    Desktop.ServiceUse { target: NetworkUsage; active: root.visible && !CortetsuHypr.outputsOff }
 
                     Grid {
                         objectName: "lockStatusBar"
