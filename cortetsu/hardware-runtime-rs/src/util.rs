@@ -206,6 +206,15 @@ pub fn lock(path: &Path) -> Result<File> {
     Ok(f)
 }
 pub fn atomic(path: &Path, data: &[u8]) -> Result<()> {
+    atomic_write(path, data, true)
+}
+// Same replace-by-rename, without fsync, for state that lives under
+// XDG_RUNTIME_DIR (tmpfs) and is rewritten on every probe tick: a crash or
+// reboot discards it anyway, so durability buys nothing there.
+pub fn atomic_volatile(path: &Path, data: &[u8]) -> Result<()> {
+    atomic_write(path, data, false)
+}
+fn atomic_write(path: &Path, data: &[u8], durable: bool) -> Result<()> {
     let parent = path.parent().ok_or("path has no parent")?;
     fs::create_dir_all(parent).map_err(|e| e.to_string())?;
     let tmp = parent.join(format!(
@@ -221,21 +230,28 @@ pub fn atomic(path: &Path, data: &[u8]) -> Result<()> {
             .mode(0o600)
             .open(&tmp)
             .map_err(|e| e.to_string())?;
-        f.write_all(data)
-            .and_then(|_| f.sync_all())
-            .map_err(|e| e.to_string())?;
+        f.write_all(data).map_err(|e| e.to_string())?;
+        if durable {
+            f.sync_all().map_err(|e| e.to_string())?;
+        }
         if let Ok(m) = fs::metadata(path) {
             fs::set_permissions(&tmp, m.permissions()).map_err(|e| e.to_string())?;
         }
         fs::rename(&tmp, path).map_err(|e| e.to_string())?;
-        File::open(parent)
-            .and_then(|f| f.sync_all())
-            .map_err(|e| e.to_string())
+        if durable {
+            File::open(parent)
+                .and_then(|f| f.sync_all())
+                .map_err(|e| e.to_string())?;
+        }
+        Ok(())
     })();
     if result.is_err() {
         let _ = fs::remove_file(tmp);
     }
     result
+}
+pub fn atomic_json_volatile(path: &Path, value: &Value) -> Result<()> {
+    atomic_volatile(path, &serde_json::to_vec(value).map_err(|e| e.to_string())?)
 }
 pub fn atomic_json(path: &Path, value: &Value) -> Result<()> {
     atomic(path, &serde_json::to_vec(value).map_err(|e| e.to_string())?)

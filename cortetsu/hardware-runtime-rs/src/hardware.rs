@@ -175,11 +175,22 @@ fn disk() -> Value {
     let used = total.saturating_sub(fs2::free_space("/").unwrap_or(0));
     json!({"total_gb":gib(total as f64),"used_gb":gib(used as f64),"free_gb":gib(free as f64),"usage":round(if total>0{used as f64/total as f64*100.}else{0.},1)})
 }
+// Source device of the topmost mount on "/", from mountinfo: the file the
+// kernel keeps, so no findmnt process per tick. Fields: id parent maj:min
+// root mountpoint options [optional...] - fstype source superoptions.
+fn root_source(mountinfo: &str) -> String {
+    mountinfo
+        .lines()
+        .filter_map(|line| {
+            let (head, tail) = line.split_once(" - ")?;
+            (head.split(' ').nth(4)? == "/").then(|| tail.split(' ').nth(1).map(String::from))?
+        })
+        .next_back()
+        .unwrap_or_default()
+}
 fn root_source_name() -> String {
-    let Ok(r) = run_str("findmnt", &["-n", "-o", "SOURCE", "/"], 0.7) else {
-        return String::new();
-    };
-    let source = r.stdout.trim().split('[').next().unwrap_or("");
+    let source = root_source(&read(&procfs().join("self/mountinfo")));
+    let source = source.as_str();
     if !source.starts_with("/dev/") {
         return String::new();
     }
@@ -286,7 +297,23 @@ fn default_interface() -> String {
         .map(|p| basename(p))
         .unwrap_or_default()
 }
-fn network_meta(iface: &str) -> Value {
+// ip and iw cost a process each. The address and the Wi-Fi link move slowly
+// next to the 1.5 s tick, so the last answer for the same interface is reused
+// for this long (probe state, monotonic clock).
+const NETWORK_META_TTL: f64 = 10.;
+// Returns the readings and the time they were taken.
+fn network_meta(iface: &str, previous: &Value, now: f64) -> (Value, f64) {
+    let old = &previous["network"]["meta"];
+    let taken = f(old, "time", f64::NEG_INFINITY);
+    if old["interface"] == iface
+        && (0. ..NETWORK_META_TTL).contains(&(now - taken))
+        && old["data"].is_object()
+    {
+        return (old["data"].clone(), taken);
+    }
+    (network_meta_fresh(iface), now)
+}
+fn network_meta_fresh(iface: &str) -> Value {
     let root = sysfs().join("class/net").join(iface);
     let mut data = json!({"mac":read(&root.join("address")),"ipv4":"","ssid":"","signal_dbm":null,"bitrate_mbps":null});
     if let Ok(r) = run_str("ip", &["-4", "-o", "addr", "show", "dev", iface], 0.6)
@@ -332,12 +359,16 @@ fn network(previous: &Value, now: f64) -> (Value, Value) {
     let tx = integer(&root.join("tx_bytes")).unwrap_or(0);
     let old = &previous["network"];
     let elapsed = (now - f(old, "time", now)).max(0.001);
-    let mut out = network_meta(&iface);
+    let (mut out, taken) = network_meta(&iface, previous, now);
+    let meta = out.clone();
     let base = json!({"interface":iface,"rx_mbps":round((rx-i(old,"rx",rx)).max(0)as f64*8./elapsed/1_000_000.,2),"tx_mbps":round((tx-i(old,"tx",tx)).max(0)as f64*8./elapsed/1_000_000.,2),"rx_total_gb":round(rx as f64/1_000_000_000.,2),"tx_total_gb":round(tx as f64/1_000_000_000.,2)});
     out.as_object_mut()
         .unwrap()
         .extend(base.as_object().unwrap().clone());
-    (out, json!({"network":{"time":now,"rx":rx,"tx":tx}}))
+    (
+        out,
+        json!({"network":{"time":now,"rx":rx,"tx":tx,"meta":{"interface":iface,"time":taken,"data":meta}}}),
+    )
 }
 fn pci_ids_name(vendor: &str, device: &str) -> String {
     let brackets = Regex::new(r"\[(.+)\]").unwrap();
@@ -363,6 +394,23 @@ fn pci_ids_name(vendor: &str, device: &str) -> String {
     }
     String::new()
 }
+// Names that never change while the session lives (a PCI slot's model) are
+// asked for once: lspci is a process and pci.ids is a 1.5 MB scan. They live
+// next to the probe state under XDG_RUNTIME_DIR, so a new session starts
+// empty. Only a real answer is stored; a failure is asked again next time.
+fn cached_name(key: &str, ask: impl FnOnce() -> Option<String>) -> Option<String> {
+    let path = runtime().join("cortetsu-hardware-static.json");
+    let mut cache = json_file(&path, json!({}));
+    if let Some(name) = cache[key].as_str().filter(|n| !n.is_empty()) {
+        return Some(name.into());
+    }
+    let name = ask().filter(|n| !n.is_empty())?;
+    if let Some(map) = cache.as_object_mut() {
+        map.insert(key.into(), json!(name));
+        let _ = atomic_json_volatile(&path, &cache);
+    }
+    Some(name)
+}
 pub fn nvidia_devices() -> Vec<Value> {
     let mut devices = vec![];
     for d in children(&sysfs().join("bus/pci/devices")) {
@@ -371,12 +419,15 @@ pub fn nvidia_devices() -> Vec<Value> {
         {
             continue;
         }
-        let name = pci_ids_name(
-            "10de",
-            read(&d.join("device"))
-                .to_lowercase()
-                .trim_start_matches("0x"),
-        );
+        let name = cached_name(&format!("nvidia:{}", basename(&d)), || {
+            Some(pci_ids_name(
+                "10de",
+                read(&d.join("device"))
+                    .to_lowercase()
+                    .trim_start_matches("0x"),
+            ))
+        })
+        .unwrap_or_default();
         devices.push(json!({"slot":basename(&d),"status":read_default(&d.join("power/runtime_status"),"unknown"),"name":if name.is_empty(){"NVIDIA GPU"}else{&name}}));
     }
     devices
@@ -471,9 +522,11 @@ pub fn amd_gpus() -> Vec<Value> {
         let name = if slot.is_empty() {
             None
         } else {
-            run_str("lspci", &["-s", &slot], 0.8)
-                .ok()
-                .and_then(|r| r.stdout.trim().split_once(": ").map(|(_, s)| s.to_string()))
+            cached_name(&format!("amd:{slot}"), || {
+                run_str("lspci", &["-s", &slot], 0.8)
+                    .ok()
+                    .and_then(|r| r.stdout.trim().split_once(": ").map(|(_, s)| s.to_string()))
+            })
         }
         .unwrap_or_else(|| "AMD Radeon GPU".into());
         out.push(json!({"vendor":"AMD","card":basename(&card),"name":name,"usage":busy_percent(&dev),"temp_c":rounded(temp,1),"vram_total_gb":number(&dev.join("mem_info_vram_total"),1.).filter(|x|*x!=0.).map(gib),"vram_used_gb":number(&dev.join("mem_info_vram_used"),1.).filter(|x|*x!=0.).map(gib),"power_w":rounded(power,1)}));
@@ -539,7 +592,34 @@ fn fans() -> Vec<Value> {
     out.truncate(8);
     out
 }
-fn processes(previous: &Value, now: f64, uptime: f64, total_mem: u64) -> (Vec<Value>, Value) {
+// What ranking a process needs and what the counters of the next sample need:
+// two small reads. The rest of the row (command line, owner, name) is read
+// only for the processes that make the list.
+struct Light {
+    path: PathBuf,
+    pid: u32,
+    ppid: i64,
+    state: String,
+    nthreads: i64,
+    start: i64,
+    cpu: Value,
+    rss_bytes: u64,
+    mem: Value,
+}
+impl Light {
+    fn cpu_key(&self) -> f64 {
+        self.cpu.as_f64().unwrap_or(0.)
+    }
+}
+// `top` > 0 keeps the first `top` rows plus any tied with the last one on
+// CPU and RSS, because the name decides those ties and it is read late.
+fn processes(
+    previous: &Value,
+    now: f64,
+    uptime: f64,
+    total_mem: u64,
+    top: usize,
+) -> (Vec<Value>, usize, Value) {
     let elapsed = (now - f(previous, "process_time", now)).max(0.001);
     let clock = sysconf(SysconfVar::CLK_TCK)
         .ok()
@@ -551,8 +631,7 @@ fn processes(previous: &Value, now: f64, uptime: f64, total_mem: u64) -> (Vec<Va
         .flatten()
         .unwrap_or(4096) as f64;
     let mut ticks = Map::new();
-    let mut users = HashMap::new();
-    let mut out = vec![];
+    let mut lights = vec![];
     for p in children(&procfs()) {
         let pid = match basename(&p).parse::<u32>() {
             Ok(pid) if pid != std::process::id() => pid,
@@ -573,15 +652,6 @@ fn processes(previous: &Value, now: f64, uptime: f64, total_mem: u64) -> (Vec<Va
         else {
             continue;
         };
-        let Ok(meta) = p.metadata() else { continue };
-        let uid = meta.uid();
-        let user = users.entry(uid).or_insert_with(|| {
-            User::from_uid(Uid::from_raw(uid))
-                .ok()
-                .flatten()
-                .map(|u| u.name)
-                .unwrap_or_else(|| uid.to_string())
-        });
         let tick = user_ticks + sys_ticks;
         // PID and start time: a reused PID must not inherit the counters of
         // the process that held it in the previous sample.
@@ -608,14 +678,53 @@ fn processes(previous: &Value, now: f64, uptime: f64, total_mem: u64) -> (Vec<Va
         } else {
             0.
         };
-        let name = read_default(&p.join("comm"), &pid.to_string());
-        let cmd = read(&p.join("cmdline")).replace('\0', " ");
+        lights.push(Light {
+            path: p,
+            pid,
+            ppid,
+            state: fields[0].to_string(),
+            nthreads,
+            start,
+            cpu: round(cpu, 1),
+            rss_bytes,
+            mem: round(mem, 1),
+        });
+    }
+    let count = lights.len();
+    let rank = |a: &Light, b: &Light| {
+        b.cpu_key()
+            .total_cmp(&a.cpu_key())
+            .then_with(|| b.rss_bytes.cmp(&a.rss_bytes))
+    };
+    lights.sort_by(rank);
+    if top > 0
+        && let Some(last) = lights.get(top - 1)
+    {
+        let keep = lights.partition_point(|l| rank(l, last).is_le());
+        lights.truncate(keep);
+    }
+    let mut users = HashMap::new();
+    let mut out = vec![];
+    for l in lights {
+        let Ok(meta) = l.path.metadata() else {
+            continue;
+        };
+        let uid = meta.uid();
+        let user = users.entry(uid).or_insert_with(|| {
+            User::from_uid(Uid::from_raw(uid))
+                .ok()
+                .flatten()
+                .map(|u| u.name)
+                .unwrap_or_else(|| uid.to_string())
+        });
+        let name = read_default(&l.path.join("comm"), &l.pid.to_string());
+        let cmd = read(&l.path.join("cmdline")).replace('\0', " ");
         let cmd = if cmd.trim().is_empty() {
             name.clone()
         } else {
             cmd.trim().chars().take(700).collect()
         };
-        out.push(json!({"pid":pid,"ppid":ppid,"name":name,"user":user,"state":fields[0],"threads":nthreads,"elapsed_sec":round((uptime-start as f64/clock).max(0.),0),"cpu":round(cpu,1),"mem":round(mem,1),"rss_bytes":rss_bytes,"start_ticks":start,"command":cmd}));
+        out.push(json!({"pid":l.pid,"ppid":l.ppid,"name":name,"user":user,"state":l.state,"threads":l.nthreads,"elapsed_sec":round((uptime-l.start as f64/clock).max(0.),0),"cpu":l.cpu,"mem":l.mem,"rss_bytes":l.rss_bytes,"start_ticks":l.start,"command":cmd}));
     }
     out.sort_by(|a, b| {
         f(b, "cpu", 0.)
@@ -627,7 +736,11 @@ fn processes(previous: &Value, now: f64, uptime: f64, total_mem: u64) -> (Vec<Va
                     .cmp(&text(b, "name", "").to_lowercase())
             })
     });
-    (out, json!({"process_time":now,"process_ticks":ticks}))
+    (
+        out,
+        count,
+        json!({"process_time":now,"process_ticks":ticks}),
+    )
 }
 // Start time in clock ticks since boot (field 22 of stat). With the PID it
 // names one process: a reused PID gets a later start.
@@ -900,13 +1013,13 @@ pub fn main(args: &[String]) -> (Value, i32) {
     let (memory, total) = memory();
     let (net, net_state) = network(&previous, now_mono);
     let (disk_io, disks_io, disk_state) = disk_io(&previous, now_mono);
-    let (mut processes, process_state) = processes(&previous, now_mono, uptime, total);
-    let count = processes.len();
+    let (mut processes, count, process_state) =
+        processes(&previous, now_mono, uptime, total, top.max(0) as usize);
     let mut next = Map::new();
     for v in [cpu_state, net_state, disk_state, process_state] {
         next.extend(v.as_object().unwrap().clone())
     }
-    let _ = atomic_json(&state, &Value::Object(next));
+    let _ = atomic_json_volatile(&state, &Value::Object(next));
     if top > 0 {
         processes.truncate(top as usize)
     }
@@ -968,5 +1081,23 @@ mod signal_tests {
         assert_eq!(parse_signal_target("1:7:TERM"), None);
         assert_eq!(parse_signal_target("42:TERM"), None);
         assert_eq!(parse_signal_target("x:7:TERM"), None);
+    }
+}
+
+#[cfg(test)]
+mod root_tests {
+    use super::*;
+
+    #[test]
+    fn root_source_is_the_last_mount_on_slash() {
+        let info = "20 1 0:21 /@ / rw,noatime shared:1 - btrfs /dev/nvme0n1p2 rw\n\
+                    30 20 0:5 / /dev rw - devtmpfs dev rw\n\
+                    40 1 0:30 / / rw - overlay overlay rw\n";
+        assert_eq!(root_source(info), "overlay");
+        assert_eq!(
+            root_source(&info.lines().take(2).collect::<Vec<_>>().join("\n")),
+            "/dev/nvme0n1p2"
+        );
+        assert_eq!(root_source("garbage\n"), "");
     }
 }
