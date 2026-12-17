@@ -39,6 +39,8 @@ Item {
     readonly property bool live: enabled
     // The usage probes and the sky's clock run only while the card is on screen and
     // the idle DPMS has not turned the outputs off.
+    // The sky, the rings and the usage waves exist: the scene is built and is not Clásico.
+    readonly property bool ambientMotion: root.decorated && !root.classic
     readonly property bool probesActive: root.visible && !CortetsuHypr.idleDpmsOff
     // The mark follows the authentication, never the other way round
     // (ADR-008): Ascended while locked, even while typing; Monster after PAM
@@ -119,19 +121,19 @@ Item {
     HoverHandler { onPointChanged: root.wake() }
 
     // One slow clock for the sky, the rings and the usage waves. It runs only
-    // where they exist (`decorated`, not the Clásico variant) and stops with the
+    // where they exist (`ambientMotion`) and stops with the
     // outputs off (`probesActive`), with a disabled preview (`live`) and with
     // reduced motion; it resumes where it was.
     LockClock {
         id: motionClock
-        running: root.probesActive && root.live && root.decorated && !root.classic && !CortetsuDesign.reducedMotion
+        running: root.probesActive && root.live && root.ambientMotion && !CortetsuDesign.reducedMotion
     }
 
     Loader {
         objectName: "lockSkyLoader"
         anchors.fill: parent
         z: -1
-        active: root.decorated && !root.classic
+        active: root.ambientMotion
         asynchronous: true
         sourceComponent: LockSky {
             clockMs: motionClock.ms

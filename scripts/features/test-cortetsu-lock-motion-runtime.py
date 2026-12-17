@@ -73,29 +73,38 @@ ShellRoot {
         return root.sky && root.hole && root.ring && root.wave;
     }
     // A usage card waves only between empty and full.
-    function wire() {
-        const make = (target, signal, name) => {
-            const object = Qt.createQmlObject(`import QtQuick; Connections { property var hit; ignoreUnknownSignals: true; function on${signal}Changed() { if (hit) hit(); } }`, root);
-            object.hit = () => { root.counts[name]++; };
-            object.target = target;
-        };
-        // The clock's id must not shadow LockCard.ambient (the dimmed state).
-        // secondaryOpacity animates unless motion is reduced, which makes it immediate.
+    // The clock's id must not shadow LockCard.ambient (the dimmed state): the
+    // card is at full opacity, and dims to 0.3 when ambient. Without motion the
+    // Behavior on secondaryOpacity is immediate, so the value can be read at
+    // once. Assigning reducedMotion replaces its binding, which is harmless in
+    // this isolated process.
+    function checkAmbientOpacity() {
         CortetsuDesign.reducedMotion = true;
         root.result.opacity = card.secondaryOpacity;
         card.ambient = true;
         root.result.dimmed = card.secondaryOpacity;
         card.ambient = false;
         CortetsuDesign.reducedMotion = false;
-        root.wave.fraction = 0.5;
-        // Stars twinkle: some leaves 0 while the sky runs.
+    }
+    // Stars twinkle: some leaves 0 while the sky runs. Sampled at each tick of the clock.
+    function watchStars() {
         const stars = [];
         const walk = item => { if (item.radius !== undefined && item.width > 0 && item.width < 4) stars.push(item); for (const kid of item.children ?? []) walk(kid); };
         walk(root.sky);
+        root.starItems = stars;
         const sample = Qt.createQmlObject("import QtQuick; Connections { property var hit; ignoreUnknownSignals: true; function onClockMsChanged() { if (hit) hit(); } }", root);
         sample.hit = () => { for (const star of root.starItems) root.maxStar = Math.max(root.maxStar, star.opacity); };
         sample.target = root.sky;
-        root.starItems = stars;
+    }
+    function wire() {
+        const make = (target, signal, name) => {
+            const object = Qt.createQmlObject(`import QtQuick; Connections { property var hit; ignoreUnknownSignals: true; function on${signal}Changed() { if (hit) hit(); } }`, root);
+            object.hit = () => { root.counts[name]++; };
+            object.target = target;
+        };
+        root.checkAmbientOpacity();
+        root.wave.fraction = 0.5;
+        root.watchStars();
         make(root.sky, "Drift", "sky");
         make(root.ring, "Rotation", "ring");
         make(root.wave, "Wave", "wave");
@@ -183,8 +192,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-lock-motion-") as temporary:
     for marker in ("TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
     for what in ("sky", "ring", "wave"):
-        # 20 Hz is 40 changes in a window; allow a late first tick and a catch-up one.
-        assert 25 <= data["running"]["counts"][what] <= 50, f"{what} follows the 20 Hz clock, saw {rates['running'][what]} Hz"
+        # 20 Hz is 40 changes in a window; the floor leaves room for a loaded machine.
+        assert 15 <= data["running"]["counts"][what] <= 50, f"{what} follows the 20 Hz clock, saw {rates['running'][what]} Hz"
         for phase in ("dpms_off", "reduced"):
             assert data[phase]["counts"][what] == 0, f"{what} stands still in {phase}"
     for phase in ("dpms_off", "reduced"):

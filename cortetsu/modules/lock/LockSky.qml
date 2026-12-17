@@ -7,15 +7,11 @@ import "../../theme"
 // clouds of the scheme's colours drifting slowly around the centre. Washes
 // go through CortetsuInkPanel, the one painter of washes.
 //
-// The clock is the lock's (`LockClock`): an animation per cloud and per star
-// repainted at the panel's refresh rate (144 Hz) for motion that crosses a
-// pixel in a second. The same lesson as the Hub visualiser: slow motion comes
-// from one slow clock, which stops with the outputs off.
 Item {
     id: root
 
     property real centerY: height * 0.4
-    // The lock's slow clock in ms; the sky is still while it is.
+    // Follows clockMs of LockClock; the sky is still while the clock is.
     property real clockMs: 0
     readonly property real drift: (clockMs % orbitPeriodMs) / orbitPeriodMs * Math.PI * 2
     readonly property var palette: [CortetsuDesign.colorPrimary, CortetsuDesign.colorIndicator,

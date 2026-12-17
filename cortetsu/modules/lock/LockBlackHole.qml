@@ -5,19 +5,18 @@ import "../../theme"
 // What the mark sits in (Nebula's BlackHole, redrawn): a halo of the accent
 // and dots on three rings turning at their own speed, inner ones faster.
 // While music plays the rings turn three times faster. Each ring is one
-// rotating item, so the motion costs a transform, not a repaint, and it
-// follows the lock's slow clock (`clockMs`, see LockClock) instead of one
-// animation per ring at the panel's refresh rate.
+// rotating item, so the motion costs a transform, not a repaint.
 Item {
     id: root
 
     property bool playing: false
     property color tone: CortetsuDesign.colorPrimary
     readonly property real r: width / 2
-    // The lock's slow clock in ms. `turn` is the time the rings have turned
+    // Follows clockMs of LockClock. `turn` is the time the rings have turned
     // for: music makes it run three times as fast, from where the rings are.
     property real clockMs: 0
     property real turn: 0
+    // The previous clockMs, internal.
     property real lastClock: 0
     Component.onCompleted: lastClock = clockMs
     onClockMsChanged: {
