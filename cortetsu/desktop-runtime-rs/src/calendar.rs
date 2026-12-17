@@ -12,7 +12,6 @@ use std::{
     net::TcpListener,
     path::PathBuf,
     process::{Command, Stdio},
-    thread,
     time::{Duration, Instant},
 };
 
@@ -278,9 +277,12 @@ fn authorize(client: &Value, tasks: bool) -> std::result::Result<String, Error> 
                     break;
                 }
             }
-            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                thread::sleep(Duration::from_millis(50))
-            }
+            Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => crate::common::wait_readable(
+                &listener,
+                Duration::from_secs(300)
+                    .saturating_sub(start.elapsed())
+                    .min(Duration::from_secs(1)),
+            ),
             Err(_) => return Err(failure("OSError")),
         }
     }
@@ -545,7 +547,11 @@ fn events(
 }
 fn sort_events(items: &mut [Value]) {
     fn key(e: &Value) -> (&str, &str, &str) {
-        (text(&e["start"]), text(&e["calendarId"]), text(&e["eventId"]))
+        (
+            text(&e["start"]),
+            text(&e["calendarId"]),
+            text(&e["eventId"]),
+        )
     }
     items.sort_by(|a, b| key(a).cmp(&key(b)));
 }
@@ -886,7 +892,10 @@ mod tests {
     fn an_incomplete_cache_is_retried_sooner() {
         assert_eq!(fresh_for(&json!({"failures":[]})), 900.0);
         assert_eq!(fresh_for(&json!({})), 900.0);
-        assert_eq!(fresh_for(&json!({"failures":[{"calendarId":"work"}]})), 120.0);
+        assert_eq!(
+            fresh_for(&json!({"failures":[{"calendarId":"work"}]})),
+            120.0
+        );
     }
 
     #[test]
