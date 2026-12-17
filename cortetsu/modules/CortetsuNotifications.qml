@@ -27,9 +27,12 @@ Singleton {
     property bool clearStorageReady: false
     property bool historyAwaitingClear: false
 
+    property int historyParses: 0
+
     function readNotifications(): void {
         historyAwaitingClear = false;
         if (clearState === null || clearState.pending) { historyReady = false; return; }
+        historyParses += 1;
         const entries = HistoryModel.parseHistory(notifications.text());
         historyReady = entries !== null;
         if (entries === null) return;

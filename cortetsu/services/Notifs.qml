@@ -36,6 +36,8 @@ Singleton {
     // Ids from the last confirmed snapshot. A file edit closes only these;
     // owner readback uses the separately frozen in-flight batch.
     property var savedIds: []
+    // The history text whose ids are exactly savedIds; empty when unknown.
+    property string syncedText: ""
     readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu`
 
     onDndChanged: {
@@ -77,6 +79,7 @@ Singleton {
         if (observed.clear) {
             list.slice().forEach(item => item.close());
             savedIds = [];
+            syncedText = "";
         }
         // A pending marker was durably written before []. Until the owner
         // completes that clear, the old disk array must not restore entries.
@@ -106,7 +109,10 @@ Singleton {
         snapshotWriter.stdinEnabled = true;
         snapshotWriter.running = true;
     }
+    // Whole-history parses, counted so a test can see what one arrival costs.
+    property int historyParses: 0
     function readSnapshot(): var {
+        historyParses += 1;
         return HistoryModel.parseHistory(history.text());
     }
     function restoreSnapshot(): void {
@@ -137,8 +143,15 @@ Singleton {
     }
     function applyExternalEdit(): void {
         if (snapshotInFlight || clearState === null || clearState.pending) return;
+        // The file this process already reconciled (the owner's verified
+        // readback, or an edit it applied) cannot close anything new: savedIds
+        // came from that very text. Reading it again would parse up to 2048
+        // entries to learn nothing.
+        const text = history.text().trim();
+        if (text !== "" && text === syncedText) return;
         // Invalid/unreadable state is never interpreted as a clear.
-        applyReconciliation(HistoryModel.externalEdit(savedIds, readSnapshot()));
+        if (applyReconciliation(HistoryModel.externalEdit(savedIds, readSnapshot())))
+            syncedText = text;
     }
 
     FileView {
@@ -213,9 +226,11 @@ Singleton {
             if (!root.snapshotInFlight) return;
             if (exitCode === 0 && exitStatus === 0) {
                 try {
+                    root.historyParses += 1;
                     const verified = HistoryModel.parseHistory(root.snapshotReadback);
                     if (!root.applyReconciliation(HistoryModel.reconcile(root.snapshotBatch, verified)))
                         throw new Error("invalid owner response");
+                    root.syncedText = root.snapshotReadback.trim();
                     root.lastWriteError = "";
                 } catch (_) { root.lastWriteError = "APPLY_VERIFICATION_FAILED"; }
             } else {

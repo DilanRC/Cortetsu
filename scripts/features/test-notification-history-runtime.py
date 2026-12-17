@@ -39,7 +39,8 @@ ShellRoot {
                 loaded: Notifs.loaded, historyReady: CortetsuNotifications.historyReady,
                 writing: Notifs.snapshotInFlight, writeError: Notifs.lastWriteError,
                 clearRevision: Notifs.clearState?.revision ?? -1,
-                clearPending: Notifs.clearState?.pending ?? false
+                clearPending: Notifs.clearState?.pending ?? false,
+                notifsParses: Notifs.historyParses, facadeParses: CortetsuNotifications.historyParses
             });
         }
         function toggleDnd(): void { CortetsuNotifications.toggleDnd(); }
@@ -225,6 +226,23 @@ def main() -> int:
                 assert next(entry for entry in snapshot() if entry["summary"] == "Uno")["id"] == old["id"]
                 first = next(entry for entry in snapshot() if entry["summary"] == "Uno")
                 assert {"id", "summary", "body", "appName", "time"} <= first.keys()
+
+                # One arrival costs one history parse in each reader: the writer
+                # parses the owner's verified readback, and neither parses again
+                # what it just wrote or what the owner just wrote.
+                wait_for(lambda: (s := ipc()) and not s["writing"], "idle before counting parses")
+                time.sleep(0.8)
+                before = ipc()
+                notify("Contada")
+                expect_live(["Uno", "Dos", "Contada"])
+                time.sleep(0.8)
+                after = ipc()
+                notifs_parses = after["notifsParses"] - before["notifsParses"]
+                facade_parses = after["facadeParses"] - before["facadeParses"]
+                assert notifs_parses <= 1, notifs_parses
+                assert facade_parses <= 1, facade_parses
+                cli("dismiss", next(entry for entry in snapshot() if entry["summary"] == "Contada")["id"])
+                expect_live(["Uno", "Dos"])
 
                 # Delay a real merge while CLI dismisses a saved item and a new
                 # notification arrives after the frozen request was sent.
