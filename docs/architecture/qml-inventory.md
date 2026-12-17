@@ -424,7 +424,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/wallpaper/Content.qml` | owned-first-party | modules/wallpaper | 965 | 26 | CortetsuColours, CortetsuProcessLauncher, CortetsuToaster, Orbital | teclado, ratón | deshabilitado, movimiento | 75 |
 | `modules/wallpaper/OctagonFrame.qml` | owned-first-party | modules/wallpaper | 29 | 2 | - | - | - | 1 |
 | `modules/wallpaper/OrbitalField.qml` | owned-first-party | modules/wallpaper | 22 | 2 | - | - | - | 0 |
-| `modules/wallpaper/SteamLibrary.qml` | owned-first-party | modules/wallpaper | 902 | 1 | CortetsuProcessLauncher, Orbital | teclado, ratón | deshabilitado, movimiento | 4 |
+| `modules/wallpaper/SteamLibrary.qml` | owned-first-party | modules/wallpaper | 903 | 1 | CortetsuProcessLauncher, Orbital | teclado, ratón | deshabilitado, movimiento | 4 |
 | `modules/wallpaper/SteamPlayback.qml` | owned-first-party | modules/wallpaper | 606 | 1 | CortetsuColours, Orbital | ratón | deshabilitado | 1 |
 | `modules/wallpaper/WallhavenBrowser.qml` | owned-first-party | modules/wallpaper | 309 | 1 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado, movimiento | 0 |
 | `modules/wallpaper/WallpaperKindPill.qml` | owned-first-party | modules/wallpaper | 33 | 2 | - | - | - | 0 |
