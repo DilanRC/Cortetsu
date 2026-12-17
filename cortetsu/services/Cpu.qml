@@ -72,9 +72,18 @@ Singleton {
         triggeredOnStart: true
         repeat: true
         interval: 2000
-        onTriggered: {
-            cpuStats.reload();
-            temperature.running = true;
-        }
+        onTriggered: cpuStats.reload()
+    }
+
+    // The sensor lives under a hwmon directory whose number changes between
+    // boots and QML cannot list directories, so it still goes through the
+    // probe. A package temperature moves over minutes: 10 s instead of the 2 s
+    // of the load keeps the process off the load's cadence (5x fewer launches).
+    Timer {
+        running: root.consumers > 0
+        triggeredOnStart: true
+        repeat: true
+        interval: 10000
+        onTriggered: temperature.running = true
     }
 }

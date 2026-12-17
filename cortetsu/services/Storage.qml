@@ -39,11 +39,13 @@ Singleton {
         stdout: StdioCollector { onStreamFinished: root.readDisks(text) }
     }
 
+    // QML has no statvfs and no helper serves every mount (the probe reports the
+    // root only), so `df` stays. Free space moves over minutes: 15 s, not 5 s.
     Timer {
         running: root.consumers > 0
         triggeredOnStart: true
         repeat: true
-        interval: 5000
+        interval: 15000
         onTriggered: probe.running = true
     }
 }

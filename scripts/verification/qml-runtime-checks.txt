@@ -44,6 +44,7 @@ test-cortetsu-panel-edge-runtime.py
 test-cortetsu-quick-settings-runtime.py
 test-settings-updates-runtime.py
 test-cortetsu-service-popouts-runtime.py
+test-cortetsu-telemetry-cost-runtime.py
 test-cortetsu-session-runtime.py
 test-cortetsu-sidebar-clear-runtime.py
 test-cortetsu-spectrum-runtime.py
