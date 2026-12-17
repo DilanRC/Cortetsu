@@ -110,7 +110,11 @@ QA en la Victus (2026-12-16, `892ac0b0` instalado):
     - `hyprctl -j devices` solo aparece al teclear.
     - Sin pantalla apagada, la tarjeta lee la GPU cada 2–6 s.
   - Con música sonando el DPMS no salta, porque `idleInhibitWhenAudio` lo retiene, y `mpv` cuenta como reproductor. Es el comportamiento previsto.
-- Sin verificar: el visualizador con música, porque `cava` no está instalado en este equipo (`Process failed to start … cava`). Hay que instalar el paquete y repetir la prueba.
+- Visualizador con `cava` instalado, música local al 10 % y 30 s por medida en el cgroup del shell, con `cava` incluido:
+  - A la vista, en un espacio de trabajo vacío: pinta las barras, 18,3 s de CPU por minuto y 3196 wakeups/s.
+  - Oculto por auto-hide, con una ventana en mosaico: 2,4 s/min y 279 wakeups/s. `cava` sigue vivo, a propósito.
+  - El ahorro de ocultarlo se confirma.
+  - A la vista cuesta unos 30 % de un núcleo. Es un coste previo al lote y queda como seguimiento: medir por separado el QML y `cava`, y bajar la frecuencia de pintado.
 
 ## Orden de trabajo
 
