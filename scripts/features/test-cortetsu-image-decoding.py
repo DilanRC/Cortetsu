@@ -24,13 +24,13 @@ assert "asynchronous: true" in clipboard and re.search(r"sourceSize\.width:", cl
 # the GUI thread, see test-qml-icon-image-thread.py). The mode is chosen in
 # load(), with the source empty; a binding on `asynchronous` could settle after
 # the source and start an image://icon decode on the reader thread. The
-# runtime gate test-cortetsu-notice-cards-runtime.py checks both modes.
+# runtime gate test-cortetsu-notice-cards-runtime.py checks both modes and the
+# switch between them.
 text = (ROOT / "modules/notifications/Notification.qml").read_text(encoding="utf-8")
 start = text.index("id: image")
 notification = text[start:start + 1400]
 assert "asynchronous: " not in notification.replace("asynchronous = ", ""), "no binding on asynchronous"
 assert 'asynchronous = !wanted.startsWith("image://")' in notification
-assert notification.index('source = "";') < notification.index("asynchronous = ") < notification.index("source = wanted;")
 assert "sourceSize.width: 192" in notification
 wallpaper = image_block("modules/launcher/WallpaperItem.qml", "source: root.modelData.path")
 assert "asynchronous: true" in wallpaper and "sourceSize:" in wallpaper, "launcher wallpapers load async"

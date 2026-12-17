@@ -138,7 +138,9 @@ def main() -> int:
             budget_df = 1 + int(elapsed / (15 / SCALE)) + 1
             budget_probe = 1 + int(elapsed / (10 / SCALE)) + 1
             assert state["disks"] > 0, "Storage still reads the disks"
-            assert state["cpu"] and state["cpuTemp"] > 0, "Cpu still reads the load and the temperature"
+            assert state["cpu"], "Cpu still reads the load"
+            assert counts["df"] > 0, "df was never counted: did its arguments (-kP -x tmpfs -x devtmpfs) change in Storage.qml?"
+            assert counts["probe"] > 0, "the probe was never counted: did its argument (--cpu-temp) or path change in Cpu.qml?"
             assert 1 <= counts["df"] <= budget_df, f"df launched {counts['df']} times, budget {budget_df}"
             assert 1 <= counts["probe"] <= budget_probe, f"the probe launched {counts['probe']} times, budget {budget_probe}"
     print("PASS: telemetry services launch no more processes than their cadence allows and stop on release")

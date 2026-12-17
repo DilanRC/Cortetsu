@@ -7,11 +7,12 @@ import "../../theme"
 // clouds of the scheme's colours drifting slowly around the centre. Washes
 // go through CortetsuInkPanel, the one painter of washes.
 //
-// One clock moves the whole sky, at `tickMs`. An animation per cloud and
-// per star ran at the panel's refresh rate (144 Hz) for
-// motion that crosses a pixel in a second: the Hub visualiser had the same
-// lesson (5c158f3a). The clock stops with `animated`, which the lock clears
-// while the idle DPMS has the outputs off, so a dark screen costs nothing.
+// One clock moves the whole sky, at `tickMs`. An animation per cloud and per
+// star repainted at the panel's refresh rate (144 Hz) for motion that crosses
+// a pixel in a second, because every animation ticks at the display rate. The
+// same lesson as the Hub visualiser: drive slow motion from one slow clock.
+// The clock stops with `animated`, which the lock clears while the idle DPMS
+// has the outputs off, so a dark screen costs nothing.
 Item {
     id: root
 

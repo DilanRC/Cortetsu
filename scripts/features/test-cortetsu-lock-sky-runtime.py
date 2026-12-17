@@ -41,7 +41,7 @@ ShellRoot {
     }
     Window {
         width: 800; height: 600; visible: true; color: "black"
-        LockSky { id: sky; anchors.fill: parent; animated: root.phase === 0
+        LockSky { id: sky; anchors.fill: parent; animated: root.phase === 0 || root.phase === 3
             onDriftChanged: { root.drifts++; root.lastDrift = drift; }
             // The sky must also twinkle: some star leaves 0 while it runs.
             onClockMsChanged: { for (const s of root.stars()) root.maxStar = Math.max(root.maxStar, s.opacity); } }
