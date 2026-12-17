@@ -482,7 +482,13 @@ FocusScope {
 
     Repeater {
         id: prefetchRepeater
-        model: root.prefetchEntries
+        // A turn shifts the window by one entry. As a plain array the model
+        // rebuilt every Image on each turn; keyed by path only the entry that
+        // enters the window is created.
+        model: ScriptModel {
+            values: root.prefetchEntries
+            objectProp: "path"
+        }
         delegate: Image {
             required property var modelData
             width: 1
@@ -783,7 +789,13 @@ FocusScope {
                 visible: !root.gridMode && !!root.currentPath
 
                 Repeater {
-                    model: root.orbitEntries
+                    // Keyed by path (see prefetchRepeater): a turn moves the
+                    // tiles to their new slot instead of rebuilding each one
+                    // with its masked layer and its decode.
+                    model: ScriptModel {
+                        values: root.orbitEntries
+                        objectProp: "path"
+                    }
                     delegate: Item {
                         id: satellite
                         required property var modelData

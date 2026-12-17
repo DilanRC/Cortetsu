@@ -127,6 +127,9 @@ assert "property bool presentationReady: false" in content
 assert "function updatePresentationReady" in content
 assert content.count("onStatusChanged: root.updatePresentationReady()") >= 2
 assert "Math.min(prefetchRepeater.count, 7)" in content
+# A turn must not rebuild the tiles or the prefetch: both are keyed by path
+# (test-cortetsu-wallpaper-orbital-runtime.py counts the tiles that survive a move).
+assert content.count("objectProp: \"path\"") == 2 and "values: root.prefetchEntries" in content and "values: root.orbitEntries" in content
 assert "cache: true" in content and stage.count("cache: true") == 2 and "cache: true" in tile
 assert stage.count("CortetsuMask { maskSource: heroMask }") == 2 and "CortetsuMask { maskSource: mask }" in tile
 # The prefetch and the tiles must decode at one size to share the pixmap cache.
