@@ -110,12 +110,16 @@ Item {
         }
     }
 
-    CortetsuGrain {
+    // Grain is a tiled image, a mask layer and an effect: built only while it
+    // draws (a panel with `grain: 0`, such as the lock sky's clouds, has none).
+    Loader {
         anchors.fill: parent
-        visible: strength > 0
-        radius: root.radius
-        strength: root.grain
-        texture: root.steel ? Qt.resolvedUrl("../assets/texture/brushed.png") : Qt.resolvedUrl("../assets/texture/grain.png")
+        active: root.grain > 0
+        sourceComponent: CortetsuGrain {
+            radius: root.radius
+            strength: root.grain
+            texture: root.steel ? Qt.resolvedUrl("../assets/texture/brushed.png") : Qt.resolvedUrl("../assets/texture/grain.png")
+        }
     }
 
     // Ink and Washi: one hairline. On paper it is barely there.

@@ -23,6 +23,7 @@ import QtQuick.Window
 import Quickshell
 import "modules/lock"
 import "theme"
+import "components"
 
 ShellRoot {
     id: root
@@ -45,6 +46,12 @@ ShellRoot {
             // The sky must also twinkle: some star leaves 0 while it runs.
             onClockMsChanged: { for (const s of root.stars()) root.maxStar = Math.max(root.maxStar, s.opacity); } }
     }
+    function layers(item) { let n = item.layer?.enabled ? 1 : 0; for (const kid of item.children ?? []) n += layers(kid); return n; }
+    // Grain is built only while it draws: a grainless panel holds no layer.
+    Window { width: 200; height: 200; visible: true
+        CortetsuInkPanel { id: plain; anchors.fill: parent; grain: 0 } }
+    Window { width: 200; height: 200; visible: true
+        CortetsuInkPanel { id: grained; anchors.fill: parent; grain: 0.1 } }
     function report(name) { root.counts[name] = root.drifts; root.drifts = 0; }
     Timer {
         interval: WINDOW; repeat: true; running: true
@@ -54,7 +61,8 @@ ShellRoot {
             else if (root.phase === 2) { root.phase = 3; CortetsuDesign.reducedMotion = true; root.drifts = 0; }
             else {
                 root.report("reduced");
-                console.log("SKY " + JSON.stringify({ counts: root.counts, maxStar: root.maxStar, drift: root.lastDrift }));
+                console.log("SKY " + JSON.stringify({ counts: root.counts, maxStar: root.maxStar, drift: root.lastDrift,
+                    skyLayers: layers(sky), plainLayers: layers(plain), grainedLayers: layers(grained) }));
                 Qt.quit();
             }
         }
@@ -86,6 +94,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-lock-sky-") as temporary:
     import json
     data = json.loads(found.group(1))
     counts, seconds = data["counts"], WINDOW_MS / 1000
+    print(f"layers: sky {data['skyLayers']}, grainless panel {data['plainLayers']}, grained panel {data['grainedLayers']}")
     print(f"drift changes in {seconds:.0f} s: {counts}, max star opacity {data['maxStar']:.2f}")
     for marker in ("TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
@@ -94,5 +103,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-lock-sky-") as temporary:
     assert counts["dpms_off"] == 0 and counts["held"], "the sky does not move while the outputs are off"
     assert counts["reduced"] == 0, "reduced motion keeps the sky still"
     assert data["maxStar"] > 0.5, "stars still twinkle"
+    assert data["skyLayers"] == 0 and data["plainLayers"] == 0, f"a panel without grain holds no grain layer: {data}"
+    assert data["grainedLayers"] >= 1, f"a panel with grain still builds it: {data}"
 
 print("PASS: the lock sky advances on one 20 Hz clock, twinkles, and stands still with the outputs off or with reduced motion")
