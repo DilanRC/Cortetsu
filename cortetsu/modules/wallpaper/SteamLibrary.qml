@@ -234,10 +234,11 @@ FocusScope {
     // The retained-surface host closes everything on Escape through a
     // window Shortcut, which runs before key events: claim the key while a
     // narrow panel is open so the first Escape only closes that panel.
-    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape
-        && !root.wide && (root.inspectorOpen || root.navigationOpen)
+    // Descubrir hides both panels, so its Escape goes to the host.
+    readonly property bool narrowPanelOpen: !root.wide && !root.discover && (root.inspectorOpen || root.navigationOpen)
+    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape && root.narrowPanelOpen
     Keys.onEscapePressed: {
-        if (!root.wide && (root.inspectorOpen || root.navigationOpen)) {
+        if (root.narrowPanelOpen) {
             root.inspectorOpen = false;
             root.navigationOpen = false;
             grid.forceActiveFocus();
@@ -338,8 +339,8 @@ FocusScope {
             onClicked: root.toggleDensity()
         }
         CortetsuButton { visible: !root.discover; compact: true; label: qsTr("Actualizar"); icon: "refresh"; disabled: scan.running; onClicked: root.refresh() }
-        CortetsuButton { visible: !root.wide; compact: true; icon: "filter_list"; tooltipText: qsTr("Filtros y carpetas"); active: root.navigationOpen; onClicked: { root.navigationOpen = !root.navigationOpen; root.inspectorOpen = false; } }
-        CortetsuButton { visible: !root.wide && (!!root.selected || Quickshell.screens.length > 1); compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; if (root.inspectorOpen) inspector.forceActiveFocus(); else grid.forceActiveFocus(); } }
+        CortetsuButton { visible: !root.wide && !root.discover; compact: true; icon: "filter_list"; tooltipText: qsTr("Filtros y carpetas"); active: root.navigationOpen; onClicked: { root.navigationOpen = !root.navigationOpen; root.inspectorOpen = false; } }
+        CortetsuButton { visible: !root.wide && !root.discover && (!!root.selected || Quickshell.screens.length > 1); compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; if (root.inspectorOpen) inspector.forceActiveFocus(); else grid.forceActiveFocus(); } }
         CortetsuButton { compact: true; label: root.wide ? qsTr("Vista compacta") : ""; tooltipText: qsTr("Vista compacta"); icon: "close_fullscreen"; onClicked: root.back() }
         CortetsuButton { compact: true; label: ""; icon: "close"; tooltipText: qsTr("Cerrar"); onClicked: root.closeRequested() }
     }
