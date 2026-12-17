@@ -29,7 +29,7 @@ case "$1" in
         if [ -f "$WORKSHOP_OFFLINE" ]; then
           echo '{"event":"error","code":"offline","message":"Connection refused"}'; exit 0
         fi
-        echo '{"event":"page","schemaVersion":1,"page":1,"pages":3,"total":75,"stale":false,"warning":null,"items":[ {"id":"101","title":"Ocean","type":"video","compatibility":"supported","reason":"Vídeo","fileSize":1000,"subscriptions":5,"tags":["Video"],"installed":false,"thumbnail":""}, {"id":"102","title":"Neon","type":"web","compatibility":"unsupported","reason":"Web","fileSize":10,"subscriptions":1,"tags":["Web"],"installed":true,"thumbnail":""}]}'
+        echo '{"event":"page","schemaVersion":1,"page":1,"pages":3,"total":75,"stale":false,"warning":null,"items":[ {"id":"101","title":"Ocean","type":"video","compatibility":"supported","reason":"Vídeo","fileSize":1000,"subscriptions":5,"favorited":7,"timeUpdated":1796239821,"tags":["Video","Relaxing","Odd"],"installed":false,"thumbnail":""}, {"id":"102","title":"Neon","type":"web","compatibility":"unsupported","reason":"Web","fileSize":10,"subscriptions":1,"tags":["Web"],"installed":true,"thumbnail":""}]}'
         echo "{\"event\":\"thumb\",\"id\":\"101\",\"path\":\"$WORKSHOP_THUMB\"}" ;;
       status)
         n=$(grep -c "workshop status" "$WORKSHOP_LOG")
@@ -96,6 +96,17 @@ ShellRoot {
             } else if (shell.step === 6) {
                 const button = shell.find(browser, "workshopSubscribe");
                 shell.check(button?.visible && !button.disabled, "a supported item can be sent to Steam");
+                const meta = shell.find(browser, "workshopMeta");
+                const lines = meta ? Array.from(meta.children).filter(c => c.visible).map(c => c.text) : [];
+                shell.check(lines.length === 3 && lines[0] === "Vídeo · 1000 B" && lines[1].includes("7") && lines[1].includes("favoritos")
+                    && lines[2].startsWith("Actualizado") && lines[2].includes("2026"), `metadata rows (${JSON.stringify(lines)})`);
+                const cells = Array.from(shell.find(browser, "workshopTags")?.children ?? []).filter(c => c.visible && c.width > 0);
+                shell.check(cells.length === 3, `a chip per tag (${cells.length})`);
+                const kids = []; for (const c of cells) for (const k of c.children) kids.push(k);
+                const buttons = kids.filter(c => c.visible && c.label !== undefined && c.label !== "");
+                shell.check(buttons.length === 1, `only the category tag is interactive (${buttons.length})`);
+                buttons[0]?.clicked();
+                shell.check(browser.category === "Relaxing" && browser.page === 1, "a category tag applies that filter");
                 browser.libraryChanged.connect(() => shell.rescans++);
                 browser.subscribe(browser.selected);
             } else if (shell.step === 8) {

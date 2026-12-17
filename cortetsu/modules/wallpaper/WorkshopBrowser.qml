@@ -504,11 +504,31 @@ FocusScope {
                 source: info.item ? root.fileUrl(root.thumbs[info.item.id] ?? "") : ""
             }
             CortetsuText { width: parent.width; wrapMode: Text.Wrap; textFormat: Text.PlainText; text: info.item?.title || ""; textSize: CortetsuTypography.titleSmallPx; font.weight: Font.DemiBold }
-            CortetsuText {
+            // Metadata as rows. The public API has no vote score, so there is
+            // no rating: subscribers, favourites and the update date are real.
+            Column {
+                objectName: "workshopMeta"
                 width: parent.width
-                wrapMode: Text.Wrap
-                color: CortetsuDesign.colorOnSurfaceVariant
-                text: info.item ? qsTr("%1 · %2 · %L3 suscriptores").arg(root.kindLabel(info.item.type)).arg(root.size(info.item.fileSize)).arg(info.item.subscriptions) : ""
+                spacing: CortetsuDesign.spacingUnit
+                CortetsuText {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    color: CortetsuDesign.colorOnSurfaceVariant
+                    text: info.item ? qsTr("%1 · %2").arg(root.kindLabel(info.item.type)).arg(root.size(info.item.fileSize)) : ""
+                }
+                CortetsuText {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    color: CortetsuDesign.colorOnSurfaceVariant
+                    text: info.item ? qsTr("%L1 suscriptores · %L2 favoritos").arg(info.item.subscriptions ?? 0).arg(info.item.favorited ?? 0) : ""
+                }
+                CortetsuText {
+                    width: parent.width
+                    wrapMode: Text.Wrap
+                    visible: Number(info.item?.timeUpdated) > 0
+                    color: CortetsuDesign.colorOnSurfaceVariant
+                    text: visible ? qsTr("Actualizado %1").arg(CortetsuRegional.formatDate(new Date(info.item.timeUpdated * 1000), "shortDate", false)) : ""
+                }
             }
             // Real compatibility before anything is downloaded.
             Rectangle {
@@ -519,14 +539,47 @@ FocusScope {
                     : info.item?.compatibility === "supported" ? CortetsuDesign.colorSuccess : CortetsuDesign.colorWarning, 0.14)
                 CortetsuText { id: compat; x: 10; y: 8; width: parent.width - 20; wrapMode: Text.Wrap; text: info.item?.reason || "" }
             }
-            CortetsuText {
+            // Tags as chips; one that is also a category filters by it.
+            Flow {
+                objectName: "workshopTags"
                 width: parent.width
-                wrapMode: Text.Wrap
+                spacing: CortetsuDesign.spacingCompact
                 visible: (info.item?.tags || []).length > 0
-                color: CortetsuDesign.colorOnSurfaceVariant
-                textSize: CortetsuTypography.labelSmallPx
-                text: (info.item?.tags || []).join(" · ")
-                textFormat: Text.PlainText
+                Repeater {
+                    model: info.item?.tags || []
+                    delegate: Item {
+                        id: tagCell
+                        required property string modelData
+                        readonly property bool filterable: root.categories.includes(modelData)
+                        width: filterable ? tagButton.width : tagChip.width
+                        height: tagButton.implicitHeight
+                        CortetsuButton {
+                            id: tagButton
+                            visible: tagCell.filterable
+                            compact: true
+                            label: tagCell.filterable ? root.categoryLabels[tagCell.modelData] : ""
+                            active: root.category === tagCell.modelData
+                            tooltipText: qsTr("Filtrar por esta categoría")
+                            onClicked: root.setFilter(() => root.category = tagCell.modelData)
+                        }
+                        Rectangle {
+                            id: tagChip
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: !tagCell.filterable
+                            height: 24
+                            width: tagText.implicitWidth + 18
+                            radius: height / 2
+                            color: Qt.alpha(CortetsuDesign.colorOutlineVariant, 0.22)
+                            CortetsuText {
+                                id: tagText
+                                anchors.centerIn: parent
+                                text: tagCell.modelData
+                                textFormat: Text.PlainText
+                                textSize: CortetsuTypography.labelSmallPx
+                            }
+                        }
+                    }
+                }
             }
 
             CortetsuButton {

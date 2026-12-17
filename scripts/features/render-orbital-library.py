@@ -80,7 +80,7 @@ ShellRoot {
                     return { id: String(i), title: e.title, type: ["video", "scene", "web"][i % 3],
                         compatibility: ["supported", "probable", "unsupported"][i % 3],
                         reason: ["Vídeo: lo reproduce linux-wallpaperengine con libmpv", "Escena: se comprueba el proyecto instalado antes de aplicarlo", "Web: bloqueado, el motor ejecuta Chromium sin sandbox"][i % 3],
-                        fileSize: 48000000, subscriptions: 2942, tags: ["Video", "Relaxing", "3840 x 2160"], installed: i === 1,
+                        fileSize: 48000000, subscriptions: 2942, favorited: 318, timeUpdated: 1796239821, tags: ["Video", "Relaxing", "Anime", "3840 x 2160"], installed: i === 1,
                         description: "Muestra fija para el render." };
                 });
                 browser.thumbs = thumbs;

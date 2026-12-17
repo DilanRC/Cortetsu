@@ -175,6 +175,7 @@ check("capitalize(viernes, 23 de octubre)", regional.capitalize("viernes, 23 de 
 check("capitalize(empty)", regional.capitalize(""), "");
 check("capitalize(undefined)", regional.capitalize(undefined), "");
 check("datePatterns.longDay keeps 'de'", regional.datePatterns.longDay, "dddd, d 'de' MMMM");
+check("datePatterns.shortDate", regional.datePatterns.shortDate, "d MMM yyyy");
 
 if (failures > 0) {
     console.error(`${failures} assertion(s) failed`);

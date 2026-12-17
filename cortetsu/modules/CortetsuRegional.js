@@ -208,7 +208,8 @@ function ipApiRateLimit(statusCode, headers, now) {
 var datePatterns = {
     weekdayDay: "ddd d",             // vie 23
     longDay: "dddd, d 'de' MMMM",    // viernes, 23 de octubre
-    monthYear: "MMMM 'de' yyyy"      // octubre de 2026
+    monthYear: "MMMM 'de' yyyy",     // octubre de 2026
+    shortDate: "d MMM yyyy"          // 23 oct 2026
 };
 
 // Spanish names are lower case; a heading starts with a capital.
