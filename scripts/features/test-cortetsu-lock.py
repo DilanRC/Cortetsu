@@ -65,8 +65,8 @@ assert card.count("!CortetsuHypr.idleDpmsOff") == 1 and "readonly property bool 
 assert card.count("active: root.probesActive") == 5, "the usage probes follow probesActive"
 # The ambient motion (sky, rings, usage waves) has one clock that stops with the
 # outputs; test-cortetsu-lock-motion-runtime.py runs it.
-assert "running: root.probesActive && root.live && !CortetsuDesign.reducedMotion" in card
-assert card.count("clockMs: ambient.ms") == 9, "the sky, the rings and every usage card follow the lock's clock"
+assert "running: root.probesActive && root.live && root.decorated && !root.classic && !CortetsuDesign.reducedMotion" in card
+assert card.count("clockMs: motionClock.ms") == 9, "the sky, the rings and every usage card follow the lock's clock"
 for name in ("LockSky", "LockBlackHole", "LockUsageCard"):
     text = (ROOT / f"cortetsu/modules/lock/{name}.qml").read_text(encoding="utf-8")
     assert "Animation on " not in text and "Animation {" not in text, f"{name}: one clock, not an animation per element"

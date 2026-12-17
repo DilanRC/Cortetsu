@@ -20,7 +20,8 @@ Item {
 
     readonly property real level: Math.max(0, Math.min(1, fraction))
     // The lock's slow clock in ms (LockClock). The wave only exists on a card
-    // that is neither empty nor full; the others hold still and bind nothing.
+    // that is neither empty nor full; the others hold still at 0, so the clock
+    // changes nothing they show.
     property real clockMs: 0
     readonly property int wavePeriodMs: 4000
     readonly property bool waving: root.fraction > 0.01 && root.fraction < 0.99

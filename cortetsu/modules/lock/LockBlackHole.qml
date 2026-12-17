@@ -18,7 +18,8 @@ Item {
     // for: music makes it run three times as fast, from where the rings are.
     property real clockMs: 0
     property real turn: 0
-    property real lastClock: clockMs
+    property real lastClock: 0
+    Component.onCompleted: lastClock = clockMs
     onClockMsChanged: {
         const elapsed = clockMs - lastClock;
         lastClock = clockMs;

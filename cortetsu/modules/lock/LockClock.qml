@@ -27,7 +27,7 @@ Item {
         onRunningChanged: if (running) last = Date.now()
         onTriggered: {
             const now = Date.now();
-            root.ms += Math.min(now - last, 4 * root.tickMs);
+            root.ms += Math.max(0, Math.min(now - last, 4 * root.tickMs));
             last = now;
         }
     }

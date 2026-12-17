@@ -79,11 +79,29 @@ ShellRoot {
             object.hit = () => { root.counts[name]++; };
             object.target = target;
         };
+        // The clock's id must not shadow LockCard.ambient (the dimmed state).
+        // secondaryOpacity animates unless motion is reduced, which makes it immediate.
+        CortetsuDesign.reducedMotion = true;
+        root.result.opacity = card.secondaryOpacity;
+        card.ambient = true;
+        root.result.dimmed = card.secondaryOpacity;
+        card.ambient = false;
+        CortetsuDesign.reducedMotion = false;
         root.wave.fraction = 0.5;
+        // Stars twinkle: some leaves 0 while the sky runs.
+        const stars = [];
+        const walk = item => { if (item.radius !== undefined && item.width > 0 && item.width < 4) stars.push(item); for (const kid of item.children ?? []) walk(kid); };
+        walk(root.sky);
+        const sample = Qt.createQmlObject("import QtQuick; Connections { property var hit; ignoreUnknownSignals: true; function onClockMsChanged() { if (hit) hit(); } }", root);
+        sample.hit = () => { for (const star of root.starItems) root.maxStar = Math.max(root.maxStar, star.opacity); };
+        sample.target = root.sky;
+        root.starItems = stars;
         make(root.sky, "Drift", "sky");
         make(root.ring, "Rotation", "ring");
         make(root.wave, "Wave", "wave");
     }
+    property real maxStar: 0
+    property var starItems: []
     function reset() { root.counts = ({ sky: 0, ring: 0, wave: 0 }); }
     function snapshot() { return { sky: root.sky.drift, ring: root.ring.rotation, wave: root.wave.wave }; }
 
@@ -104,6 +122,7 @@ ShellRoot {
         interval: WINDOW; repeat: true; running: false
         onTriggered: {
             const phase = root.phases[root.step];
+            if (phase.name === "running") root.result.maxStar = root.maxStar;
             const now = root.snapshot();
             root.result[phase.name] = { counts: root.counts, moved: now.sky !== root.before.sky || now.ring !== root.before.ring || now.wave !== root.before.wave };
             if (phase.name === "music")
@@ -170,6 +189,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-lock-motion-") as temporary:
             assert data[phase]["counts"][what] == 0, f"{what} stands still in {phase}"
     for phase in ("dpms_off", "reduced"):
         assert not data[phase]["moved"], f"nothing moved in {phase}"
+    assert data["maxStar"] > 0.5, f"stars still twinkle (max opacity {data['maxStar']})"
+    assert data["opacity"] == 1 and data["dimmed"] == 0.3, f"the clock's id leaves LockCard.ambient alone: secondaryOpacity {data['opacity']}, dimmed {data['dimmed']}"
     assert data["lit_again"]["moved"], "the motion resumes when the outputs are back"
     assert 2.5 <= (data.get("musicRatio") or 0) <= 3.5, f"music turns the rings three times as fast, saw {data.get('musicRatio')}"
     assert data["layers"]["sky"] == 0 and data["layers"]["plain"] == 0, f"a panel without grain holds no grain layer: {data['layers']}"
