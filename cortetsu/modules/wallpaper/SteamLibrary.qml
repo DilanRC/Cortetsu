@@ -35,10 +35,10 @@ FocusScope {
     property string sortMode: ["title", "modified", "type"].includes(Orbital.libraryView.sortMode) ? Orbital.libraryView.sortMode
         : Orbital.libraryView.sortByTitle === true ? "title" : "default"
     readonly property var sortModes: [
-        { key: "default", label: qsTr("Orden: biblioteca"), icon: "sort" },
-        { key: "title", label: qsTr("Orden: título"), icon: "sort_by_alpha" },
-        { key: "modified", label: qsTr("Orden: más recientes"), icon: "schedule" },
-        { key: "type", label: qsTr("Orden: tipo"), icon: "category" }
+        { key: "default", label: qsTr("Biblioteca"), icon: "sort" },
+        { key: "title", label: qsTr("Título"), icon: "sort_by_alpha" },
+        { key: "modified", label: qsTr("Más recientes"), icon: "schedule" },
+        { key: "type", label: qsTr("Tipo"), icon: "category" }
     ]
     property bool recentOnly: Orbital.libraryView.recentOnly === true
     // Biblioteca (local) or Descubrir (public Steam Workshop). Discover is
@@ -109,6 +109,17 @@ FocusScope {
         else if (root.sortMode === "type")
             matching.sort((a, b) => String(a.type || "").localeCompare(String(b.type || "")) || byTitle(a, b));
         return matching;
+    }
+
+    // Counts per type over the whole library, not over the other active
+    // filters: stable numbers that say what the library holds, so a chip never
+    // jumps while typing a search. The grid's own count (header) reflects
+    // the filters.
+    readonly property var kindCounts: {
+        const counts = { all: root.allEntries.length, scene: 0, video: 0, web: 0, image: 0 };
+        for (const entry of root.allEntries)
+            if (entry.type in counts) counts[entry.type]++;
+        return counts;
     }
 
     function previewUrl(path: string): string {
@@ -334,16 +345,6 @@ FocusScope {
             id: navigationItems
             width: parent.width
             spacing: CortetsuDesign.spacingStandard
-            CortetsuSectionHeader { title: qsTr("Biblioteca") }
-            CortetsuButton {
-                readonly property int index: Math.max(0, root.sortModes.findIndex(mode => mode.key === root.sortMode))
-                compact: true
-                icon: root.sortModes[index].icon
-                label: root.sortModes[index].label
-                active: root.sortMode !== "default"
-                tooltipText: qsTr("Cambia el orden de la cuadrícula")
-                onClicked: root.sortMode = root.sortModes[(index + 1) % root.sortModes.length].key
-            }
             CortetsuButton {
                 visible: !root.wide
                 compact: true
@@ -351,6 +352,30 @@ FocusScope {
                 icon: "storefront"
                 onClicked: CortetsuProcessLauncher.openUri("steam://url/SteamWorkshopPage/431960")
             }
+            CortetsuButton {
+                objectName: "resetFilters"
+                visible: root.hasFilters
+                compact: true
+                icon: "filter_alt_off"
+                label: qsTr("Restablecer filtros")
+                onClicked: root.resetFilters()
+            }
+            CortetsuSectionHeader { title: qsTr("Orden") }
+            Flow {
+                width: parent.width
+                spacing: CortetsuDesign.spacingCompact
+                Repeater {
+                    model: root.sortModes
+                    delegate: CortetsuButton {
+                        required property var modelData
+                        compact: true
+                        label: modelData.label
+                        active: root.sortMode === modelData.key
+                        onClicked: root.sortMode = modelData.key
+                    }
+                }
+            }
+            CortetsuSectionHeader { title: qsTr("Tipo") }
             Flow {
                 id: filters
                 width: parent.width
@@ -360,7 +385,7 @@ FocusScope {
                     delegate: CortetsuButton {
                         required property var modelData
                         compact: true
-                        label: modelData.label
+                        label: `${modelData.label} ${root.kindCounts[modelData.key] ?? 0}`
                         active: root.kind === modelData.key
                         onClicked: root.kind = modelData.key
                     }
