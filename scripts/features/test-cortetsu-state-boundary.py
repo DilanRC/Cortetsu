@@ -7,6 +7,7 @@ ROOT = Path(__file__).resolve().parents[2]
 state = (ROOT / "cortetsu/modules/CortetsuScreenState.qml").read_text(encoding="utf-8")
 policy = (ROOT / "cortetsu/modules/OverlayPolicy.js").read_text(encoding="utf-8")
 content_window = (ROOT / "cortetsu/modules/drawers/ContentWindow.qml").read_text(encoding="utf-8")
+FLAGLESS = ("CortetsuHoverSurfaceController.qml", "MiniOsdController.qml", "VariantsController.qml")
 controller_paths = sorted((ROOT / "cortetsu/modules").glob("*Controller.qml"))
 
 assert "function setFlag(flag: string, value: bool): bool" in state
@@ -27,8 +28,11 @@ for path in controller_paths:
     text = path.read_text(encoding="utf-8")
     assert ".legacyState" not in text, path
     assert "setRetained(" not in text and ".legacyState[" not in text, path
-    # The hover controller times Bottom Hub popouts and owns no surface flag.
-    if path.name != "CortetsuHoverSurfaceController.qml":
+    # These own no surface flag: the hover controller times Bottom Hub popouts,
+    # and the mini OSD and variants controllers are IPC entry points that go
+    # through CortetsuShellState and CortetsuConfig. The loop above still
+    # forbids them the legacy backing object.
+    if path.name not in FLAGLESS:
         assert "CortetsuOverlayPolicy.js" in text or "RetainedSurfaceController {" in text, path
 
 print("PASS: controllers consume CortetsuScreenState without leaking the legacy backing object")

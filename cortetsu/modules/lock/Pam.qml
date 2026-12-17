@@ -5,8 +5,8 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pam
-import qs.modules
-import qs.services
+import ".."
+import "../../services"
 
 // Authentication of the session lock: the password through PAM plus the
 // optional fingerprint and face factors.

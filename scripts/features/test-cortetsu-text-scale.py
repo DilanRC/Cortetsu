@@ -44,8 +44,10 @@ content = (REPO / "cortetsu/modules/settings/Content.qml").read_text()
 assert "268) * Math.max(CortetsuConfig.textScale.body, CortetsuConfig.textScale.title)" in content, "the Settings column grows with its text"
 # Dropdowns and sliders are SettingRows, so they keep its 64 px floor, which
 # leaves room for the reset mark. This checks the source, not the geometry.
+# Only a compact row (opt-in; `grouped` rows inherit it) drops to 44 px.
 row = (REPO / "cortetsu/modules/settings/controls/SettingRow.qml").read_text()
-assert "Math.max(64, labels.implicitHeight" in row, "a setting's card has room for the reset mark"
+assert "Math.max(root.compact ? 44 : 64," in row and "labels.implicitHeight" in row, "a setting's card has room for the reset mark"
+assert "property bool compact: grouped" in row
 for control in ("SettingSelectRow", "SettingSliderRow"):
     text = (REPO / f"cortetsu/modules/settings/controls/{control}.qml").read_text()
     assert "\nSettingRow {" in text, control

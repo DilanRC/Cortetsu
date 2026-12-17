@@ -2,8 +2,8 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell.Io
-import qs.modules
-import qs.services
+import "../../.."
+import "../../../../services"
 
 // Layouts de teclado de Hyprland para el popout de teclado.
 // Consumidor: CortetsuKeyboardPopup. XKB admite como mucho 4 distribuciones.
