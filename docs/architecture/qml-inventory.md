@@ -281,7 +281,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/lock/LockMissed.qml` | owned-first-party | modules/lock | 131 | 1 | Notifs | - | - | 1 |
 | `modules/lock/LockMusicCard.qml` | owned-first-party | modules/lock | 198 | 1 | Lyrics, Players | ratón | deshabilitado | 1 |
 | `modules/lock/LockSessionControls.qml` | owned-first-party | modules/lock | 105 | 1 | - | teclado, ratón | - | 1 |
-| `modules/lock/LockSky.qml` | owned-first-party | modules/lock | 126 | 1 | - | - | - | 2 |
+| `modules/lock/LockSky.qml` | owned-first-party | modules/lock | 127 | 1 | - | - | - | 2 |
 | `modules/lock/LockSurface.qml` | owned-first-party | modules/lock | 150 | 2 | CortetsuPower | teclado | deshabilitado | 7 |
 | `modules/lock/LockUsageCard.qml` | owned-first-party | modules/lock | 114 | 1 | - | - | movimiento | 0 |
 | `modules/lock/Pam.qml` | owned-first-party | modules/lock | 304 | 3 | - | - | deshabilitado | 5 |
@@ -478,7 +478,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/Time.qml` | owned-first-party | services | 27 | 9 | - | - | deshabilitado | 6 |
 | `services/VPN.qml` | owned-first-party | services | 655 | 1 | CortetsuToaster | - | - | 1 |
 | `services/VercelDeployments.qml` | owned-first-party | services | 74 | 2 | GitHubNotifications | - | deshabilitado | 0 |
-| `services/Weather.qml` | owned-first-party | services | 128 | 8 | Requests | - | - | 10 |
+| `services/Weather.qml` | owned-first-party | services | 134 | 8 | Requests | - | - | 11 |
 | `services/WeatherWallpaper.qml` | owned-first-party | services | 66 | 1 | Orbital, Weather | - | deshabilitado | 0 |
 | `shell.qml` | owned-first-party | (raíz) | 87 | 51 | - | - | deshabilitado | 172 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
@@ -533,8 +533,8 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/pomodoro/tst_PomodoroModel.qml` | harness/test | tests | 78 | 0 | - | - | - | 0 |
 | `tests/qml/prompt/tst_SecretPrompt.qml` | harness/test | tests | 253 | 0 | - | teclado | deshabilitado | 0 |
 | `tests/qml/services/fixture_CalendarPomodoroServices.qml` | harness/test | tests | 94 | 0 | CortetsuToaster | - | - | 1 |
-| `tests/qml/services/fixture_WeatherRefresh.qml` | harness/test | tests | 137 | 0 | Requests, Weather | - | - | 1 |
-| `tests/qml/services/mock_Requests.qml` | harness/test | tests | 25 | 0 | - | - | - | 1 |
+| `tests/qml/services/fixture_WeatherRefresh.qml` | harness/test | tests | 137 | 0 | Requests, Weather | - | - | 2 |
+| `tests/qml/services/mock_Requests.qml` | harness/test | tests | 28 | 0 | - | - | - | 1 |
 | `tests/qml/services/tst_LyricsCache.qml` | harness/test | tests | 48 | 0 | - | - | - | 0 |
 | `tests/qml/services/tst_ServiceUse.qml` | harness/test | tests | 79 | 0 | - | - | - | 0 |
 | `tests/qml/services/tst_SystemUpgradeModel.qml` | harness/test | tests | 113 | 0 | - | - | - | 0 |
