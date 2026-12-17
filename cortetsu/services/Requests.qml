@@ -7,7 +7,9 @@ import Quickshell.Io
 // First-party HTTP boundary for services that need small JSON requests.
 // Each request is an isolated curl process with a bounded timeout and no
 // shared mutable response state. Callers receive the upstream-compatible
-// success/error callback contract and never own process lifecycle.
+// success/error callback contract and never own process lifecycle. A caller
+// that supersedes its own requests cancels them by `group`: the curl process
+// is stopped and neither callback runs.
 Singleton {
     id: root
 
@@ -21,10 +23,11 @@ Singleton {
         return command;
     }
 
-    function get(url, onSuccess, onError, headers = {}) {
+    function get(url, onSuccess, onError, headers = {}, group = "") {
         const request = requestComponent.createObject(root, {
             url,
             headers,
+            group,
             successCallback: onSuccess,
             errorCallback: onError
         });
@@ -32,13 +35,29 @@ Singleton {
         request.start();
     }
 
+    // Stops every request still running in `group` (an empty group matches
+    // nothing). Neither callback runs for them; the process exit is cleaned up
+    // by finish().
+    function cancel(group: string): void {
+        if (!group)
+            return;
+        for (const request of pending) {
+            if (request.group === group && !request.cancelled) {
+                request.cancelled = true;
+                request.process.running = false;
+            }
+        }
+    }
+
     function finish(request: QtObject, code: int, output: string, errorOutput: string): void {
         const ok = code === 0;
         const metadata = { statusCode: ok ? 200 : 0, headers: {} };
-        if (ok)
-            request.successCallback?.(output, metadata);
-        else
-            request.errorCallback?.(errorOutput || qsTr("HTTP request failed"), metadata);
+        if (!request.cancelled) {
+            if (ok)
+                request.successCallback?.(output, metadata);
+            else
+                request.errorCallback?.(errorOutput || qsTr("HTTP request failed"), metadata);
+        }
         pending = pending.filter(item => item !== request);
         request.destroy();
     }
@@ -50,6 +69,8 @@ Singleton {
             id: request
             property string url: ""
             property var headers: ({})
+            property string group: ""
+            property bool cancelled: false
             property var successCallback
             property var errorCallback
 

@@ -14,6 +14,7 @@ Singleton {
     property list<var> forecast: []
     property list<var> hourlyForecast: []
     property int requestGeneration: 0
+    readonly property string requestGroup: "weather"
     property var cachedCities: ({})
     readonly property int refreshInterval: refreshTimer.interval
 
@@ -55,13 +56,16 @@ Singleton {
 
     function reload(): void {
         const generation = ++requestGeneration;
+        // Whatever is still in flight belongs to an older generation and its
+        // answer would be dropped: stop the curl instead of waiting for it.
+        Requests.cancel(requestGroup);
         const parsed = CortetsuRegional.parseLocationQuery(CortetsuRegional.weatherLocation);
         if (!parsed) {
             Requests.get(CortetsuRegional.buildIpLookupUrl(), text => {
                 if (generation !== requestGeneration || CortetsuRegional.weatherLocation) return;
                 const located = CortetsuRegional.parseIpLookupResponse(JSON.parse(text));
                 if (located) { city = located.city; updateLocation(`${located.lat},${located.lon}`, generation); }
-            }, () => {});
+            }, () => {}, {}, root.requestGroup);
         } else if (parsed.type === "coords") {
             updateLocation(parsed.value, generation);
             fetchCity(parsed.value, generation);
@@ -70,7 +74,7 @@ Singleton {
                 if (generation !== requestGeneration) return;
                 const result = CortetsuRegional.parseGeocodeResponse(JSON.parse(text));
                 if (result) { city = result.name; updateLocation(`${result.lat},${result.lon}`, generation); }
-            }, () => {});
+            }, () => {}, {}, root.requestGroup);
         }
     }
 
@@ -87,7 +91,7 @@ Singleton {
             if (generation !== requestGeneration) return;
             const name = CortetsuRegional.parseReverseGeocodeResponse(JSON.parse(text));
             if (name) { city = name; cachedCities = Object.assign({}, cachedCities, { [coords]: name }); cache.setText(JSON.stringify(cachedCities)); }
-        }, () => {});
+        }, () => {}, {}, root.requestGroup);
     }
 
     function fetchForecast(): void {
@@ -101,7 +105,7 @@ Singleton {
             cc = parsed.current;
             forecast = parsed.forecast.map(day => Object.assign({}, day, { icon: weatherIcon(day.weatherCode) }));
             hourlyForecast = parsed.hourlyForecast.map(hour => Object.assign({}, hour, { icon: weatherIcon(hour.weatherCode) }));
-        }, () => {});
+        }, () => {}, {}, root.requestGroup);
     }
 
     onLocChanged: fetchForecast()

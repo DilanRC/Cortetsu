@@ -8,8 +8,14 @@ QtObject {
     property var requests: []
     readonly property var forecastRequests: requests.filter(request => request.url.startsWith("https://api.open-meteo.com/v1/forecast?"))
 
-    function get(url, onSuccess, onError, headers = {}): void {
-        requests = requests.concat([{ url, onSuccess, onError, headers }]);
+    function get(url, onSuccess, onError, headers = {}, group = ""): void {
+        requests = requests.concat([{ url, onSuccess, onError, headers, group, cancelled: false }]);
+    }
+
+    // Like the real one, minus the process: the request is only marked.
+    function cancel(group: string): void {
+        if (group)
+            requests.filter(request => request.group === group).forEach(request => { request.cancelled = true; });
     }
 
     function clear(): void {
