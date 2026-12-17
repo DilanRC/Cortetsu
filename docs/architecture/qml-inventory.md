@@ -34,7 +34,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuGrain.qml` | owned-first-party | components | 46 | 4 | - | - | deshabilitado | 3 |
 | `components/CortetsuHanko.qml` | owned-first-party | components | 58 | 3 | - | - | movimiento | 1 |
 | `components/CortetsuHero.qml` | owned-first-party | components | 53 | 5 | - | - | - | 2 |
-| `components/CortetsuIcon.qml` | owned-first-party | components | 34 | 101 | - | - | deshabilitado, movimiento | 7 |
+| `components/CortetsuIcon.qml` | owned-first-party | components | 34 | 102 | - | - | deshabilitado, movimiento | 7 |
 | `components/CortetsuIconBadge.qml` | owned-first-party | components | 26 | 6 | - | - | - | 2 |
 | `components/CortetsuInkPanel.qml` | owned-first-party | components | 223 | 16 | - | - | - | 9 |
 | `components/CortetsuInkWell.qml` | owned-first-party | components | 13 | 2 | - | - | - | 1 |
@@ -78,7 +78,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 143 | 2 | - | - | - | 6 |
 | `modules/CortetsuHypr.qml` | owned-first-party | modules | 495 | 38 | CortetsuToaster | - | - | 19 |
 | `modules/CortetsuHyprEventStream.qml` | owned-first-party | modules | 85 | 1 | - | - | - | 1 |
-| `modules/CortetsuIcon.qml` | owned-first-party | modules | 7 | 100 | - | - | - | 7 |
+| `modules/CortetsuIcon.qml` | owned-first-party | modules | 7 | 101 | - | - | - | 7 |
 | `modules/CortetsuIdleInhibitor.qml` | owned-first-party | modules | 42 | 5 | - | - | deshabilitado | 10 |
 | `modules/CortetsuIsland.qml` | owned-first-party | modules | 128 | 5 | - | ratón | movimiento | 8 |
 | `modules/CortetsuMask.qml` | owned-first-party | modules | 8 | 3 | - | - | - | 2 |
@@ -88,7 +88,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuOverlayConfig.qml` | owned-first-party | modules | 38 | 3 | - | - | deshabilitado | 2 |
 | `modules/CortetsuPolicyBridge.qml` | owned-first-party | modules | 345 | 1 | - | - | deshabilitado | 2 |
 | `modules/CortetsuRecorder.qml` | owned-first-party | modules | 109 | 6 | - | - | - | 6 |
-| `modules/CortetsuRegional.qml` | owned-first-party | modules | 88 | 17 | Weather | - | - | 4 |
+| `modules/CortetsuRegional.qml` | owned-first-party | modules | 88 | 18 | Weather | - | - | 4 |
 | `modules/CortetsuRetryTimer.qml` | owned-first-party | modules | 24 | 2 | - | - | - | 2 |
 | `modules/CortetsuScreenState.qml` | owned-first-party | modules | 108 | 1 | - | - | - | 10 |
 | `modules/CortetsuScreens.qml` | owned-first-party | modules | 15 | 25 | - | - | - | 11 |
@@ -424,12 +424,12 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/wallpaper/Content.qml` | owned-first-party | modules/wallpaper | 965 | 26 | CortetsuColours, CortetsuProcessLauncher, CortetsuToaster, Orbital | teclado, ratón | deshabilitado, movimiento | 75 |
 | `modules/wallpaper/OctagonFrame.qml` | owned-first-party | modules/wallpaper | 29 | 2 | - | - | - | 1 |
 | `modules/wallpaper/OrbitalField.qml` | owned-first-party | modules/wallpaper | 22 | 2 | - | - | - | 0 |
-| `modules/wallpaper/SteamLibrary.qml` | owned-first-party | modules/wallpaper | 815 | 1 | CortetsuProcessLauncher, Orbital | teclado, ratón | deshabilitado, movimiento | 4 |
+| `modules/wallpaper/SteamLibrary.qml` | owned-first-party | modules/wallpaper | 885 | 1 | CortetsuProcessLauncher, Orbital | teclado, ratón | deshabilitado, movimiento | 4 |
 | `modules/wallpaper/SteamPlayback.qml` | owned-first-party | modules/wallpaper | 606 | 1 | CortetsuColours, Orbital | ratón | deshabilitado | 1 |
 | `modules/wallpaper/WallhavenBrowser.qml` | owned-first-party | modules/wallpaper | 309 | 1 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado, movimiento | 0 |
 | `modules/wallpaper/WallpaperStage.qml` | owned-first-party | modules/wallpaper | 175 | 1 | - | - | deshabilitado | 2 |
 | `modules/wallpaper/WallpaperTile.qml` | owned-first-party | modules/wallpaper | 86 | 2 | - | - | deshabilitado | 2 |
-| `modules/wallpaper/WorkshopBrowser.qml` | owned-first-party | modules/wallpaper | 581 | 2 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado, movimiento | 1 |
+| `modules/wallpaper/WorkshopBrowser.qml` | owned-first-party | modules/wallpaper | 640 | 2 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado, movimiento | 1 |
 | `modules/wallpaper/Wrapper.qml` | owned-first-party | modules/wallpaper | 71 | 5 | - | - | movimiento | 56 |
 | `modules/wallpaper/tests/tst_Orbit.qml` | harness/test | modules/wallpaper | 158 | 0 | - | - | - | 1 |
 | `services/Audio.qml` | owned-first-party | services | 33 | 10 | - | - | - | 8 |
