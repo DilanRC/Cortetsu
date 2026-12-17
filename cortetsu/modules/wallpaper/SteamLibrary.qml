@@ -122,6 +122,13 @@ FocusScope {
         return counts;
     }
 
+    function kindLabel(type: string): string {
+        return ({ image: qsTr("Imagen"), scene: qsTr("Escena"), video: qsTr("Vídeo"), web: "Web" })[type] ?? qsTr("Otro");
+    }
+    function kindIcon(type: string): string {
+        return ({ image: "image", scene: "layers", video: "movie", web: "language" })[type] ?? "help";
+    }
+
     function previewUrl(path: string): string {
         if (!path) return "";
         const encoded = path.split("/").map(encodeURIComponent).join("/");
@@ -583,19 +590,21 @@ FocusScope {
                     color: CortetsuDesign.colorOnSurface
                     elide: Text.ElideRight
                 }
-                // What it is, and a dot when it is the wallpaper now.
+                // What it is: a small icon, named for assistive technology.
                 Rectangle {
+                    objectName: "cardKind"
                     x: 10
                     y: 10
-                    height: 22
-                    width: kindText.implicitWidth + 16
+                    width: 24
+                    height: 24
                     radius: height / 2
                     color: CortetsuDesign.colorSurfaceHigh
-                    CortetsuText {
-                        id: kindText
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: root.kindLabel(cell.modelData.type)
+                    CortetsuIcon {
                         anchors.centerIn: parent
-                        text: ({ image: qsTr("Imagen"), scene: qsTr("Escena"), video: qsTr("Vídeo"), web: qsTr("Web") })[cell.modelData.type] ?? qsTr("Otro")
-                        textSize: CortetsuTypography.labelSmallPx
+                        iconSize: CortetsuTypography.iconSmallPx
+                        text: root.kindIcon(cell.modelData.type)
                         color: CortetsuDesign.colorOnSurface
                     }
                 }

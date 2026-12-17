@@ -85,6 +85,9 @@ FocusScope {
     function kindLabel(kind: string): string {
         return ({ scene: qsTr("Escena"), video: qsTr("Vídeo"), web: "Web", application: qsTr("Aplicación"), preset: qsTr("Preajuste") })[kind] ?? qsTr("Otro");
     }
+    function kindIcon(kind: string): string {
+        return ({ scene: "layers", video: "movie", web: "language" })[kind] ?? "help";
+    }
     function size(bytes: real): string {
         if (!(bytes > 0)) return "—";
         const units = ["B", "KB", "MB", "GB"];
@@ -400,16 +403,19 @@ FocusScope {
                     elide: Text.ElideRight
                 }
                 Rectangle {
+                    objectName: "cardKind"
                     x: 10; y: 10
-                    height: 22
-                    width: kindText.implicitWidth + 16
+                    width: 24
+                    height: 24
                     radius: height / 2
                     color: cell.modelData.compatibility === "unsupported" ? Qt.alpha(CortetsuDesign.colorVermillion, 0.85) : CortetsuDesign.colorSurfaceHigh
-                    CortetsuText {
-                        id: kindText
+                    Accessible.role: Accessible.StaticText
+                    Accessible.name: root.kindLabel(cell.modelData.type)
+                    CortetsuIcon {
                         anchors.centerIn: parent
-                        text: root.kindLabel(cell.modelData.type)
-                        textSize: CortetsuTypography.labelSmallPx
+                        iconSize: CortetsuTypography.iconSmallPx
+                        text: root.kindIcon(cell.modelData.type)
+                        color: CortetsuDesign.colorOnSurface
                     }
                 }
                 Rectangle {
