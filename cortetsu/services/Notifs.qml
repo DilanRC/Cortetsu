@@ -19,6 +19,10 @@ Singleton {
         interval: 30000
         onTriggered: root.list.forEach(item => item && !item.closed && item.updateTimeStr())
     }
+    // The history the owner and the model accept (2048 entries): one more
+    // and every save fails with INVALID_HISTORY while the list keeps growing.
+    // The oldest are closed past it. The variable only lowers it, for tests.
+    readonly property int historyLimit: Math.max(1, Math.min(2048, Number(Quickshell.env("CORTETSU_NOTIFICATION_HISTORY_LIMIT")) || 2048))
     property int revision: 0
     property bool dnd: false
     property bool dndLoaded: false
@@ -298,6 +302,7 @@ Singleton {
                 notification, key: `${Date.now()}-${notification.id}`, popup: root.shouldShowPopup() && !muted
             });
             root.list = [item, ...root.list];
+            root.notClosed().slice(root.historyLimit).forEach(old => old.close());
             root.refreshCollections();
         }
     }

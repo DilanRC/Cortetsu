@@ -155,7 +155,8 @@ def main() -> int:
         env = {**os.environ, "HOME": str(base), "PATH": f"{binaries}:{os.environ['PATH']}", "LANG": "C.UTF-8",
             "XDG_RUNTIME_DIR": str(runtime), "XDG_CONFIG_HOME": str(base / "cfg"),
             "XDG_STATE_HOME": str(base / "state"), "XDG_CACHE_HOME": str(base / "cache"),
-            "QT_QPA_PLATFORM": "offscreen", "NOTIFICATION_NATIVE": str(native), "NOTIFICATION_FIXTURE": str(base)}
+            "QT_QPA_PLATFORM": "offscreen", "NOTIFICATION_NATIVE": str(native), "NOTIFICATION_FIXTURE": str(base),
+            "CORTETSU_NOTIFICATION_HISTORY_LIMIT": "12"}
         env.pop("WAYLAND_DISPLAY", None)
         env.pop("DISPLAY", None)
         env.pop("DBUS_SESSION_BUS_ADDRESS", None)
@@ -333,6 +334,16 @@ def main() -> int:
                     env=env, check=True, timeout=4, capture_output=True)
                 wait_for(lambda: (s := ipc()) and "Retirada" not in s["popups"] and "Retirada" not in s["live"],
                     "notification withdrawn by its sender leaves the screen")
+                # The history is capped: past the limit the oldest are closed,
+                # the file still saves and the newest stay.
+                for number in range(1, 16):
+                    notify(f"Tope {number}", "2000")
+                limit = 12
+                newest = [f"Tope {number}" for number in range(4, 16)]
+                wait_for(lambda: (s := ipc()) and sorted(s["live"]) == sorted(newest) and not s["writing"]
+                    and s["writeError"] == "" and sorted(e["summary"] for e in snapshot()) == sorted(newest),
+                    "history capped to the newest entries and still saved")
+                assert len(snapshot()) == limit
                 log.flush()
                 output = (base / "qs.log").read_text()
                 assert "ReferenceError" not in output and "TypeError" not in output, output
