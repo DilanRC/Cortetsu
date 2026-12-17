@@ -113,7 +113,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-cortetsu-launcher-wallpaper-apply.py` | CI: Cortetsu static validation |
 | `test-cortetsu-launcher.py` | CI: Cortetsu static validation |
 | `test-cortetsu-lock-card-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
-| `test-cortetsu-lock-sky-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
+| `test-cortetsu-lock-motion-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-cortetsu-lock-variants-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-cortetsu-lock.py` | CI: Cortetsu static validation |
 | `test-cortetsu-native-design-system.py` | CI: Cortetsu static validation |

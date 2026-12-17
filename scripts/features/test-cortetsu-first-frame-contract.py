@@ -23,7 +23,8 @@ decor = card.index('objectName: "lockDecor"')
 loader = card[card.rindex("Loader {", 0, decor):]
 assert re.search(r"active: root\.decorated\s+asynchronous: true", loader), "lockDecor must be async and gated"
 sky = card[card.rindex("Loader {", 0, card.index('objectName: "lockSkyLoader"')):]
-assert re.search(r"active: root\.decorated && !root\.classic\s+asynchronous: true", sky.split("sourceComponent")[0]), "the sky must be async and gated"
+assert re.search(r"active: root\.ambientMotion\s+asynchronous: true", sky.split("sourceComponent")[0]), "the sky must be async and gated"
+assert "readonly property bool ambientMotion: root.decorated && !root.classic" in card, "the sky is gated on the built, non-Clásico scene"
 
 # What a locked screen must show at once stays outside the Loader.
 for name in ("lockBrand", "lockCenter", "lockMark", "lockClock", "lockPasswordField"):

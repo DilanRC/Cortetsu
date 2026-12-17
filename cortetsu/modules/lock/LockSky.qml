@@ -7,20 +7,11 @@ import "../../theme"
 // clouds of the scheme's colours drifting slowly around the centre. Washes
 // go through CortetsuInkPanel, the one painter of washes.
 //
-// One clock moves the whole sky, at `tickMs`. An animation per cloud and per
-// star repainted at the panel's refresh rate (144 Hz) for motion that crosses
-// a pixel in a second, because every animation ticks at the display rate. The
-// same lesson as the Hub visualiser: drive slow motion from one slow clock.
-// The clock stops with `animated`, which the lock clears while the idle DPMS
-// has the outputs off, so a dark screen costs nothing.
 Item {
     id: root
 
     property real centerY: height * 0.4
-    // False while nothing can see the sky (outputs off); the sky keeps its place.
-    property bool animated: true
-    readonly property bool running: root.visible && root.animated && !CortetsuDesign.reducedMotion
-    readonly property int tickMs: 50
+    // Follows clockMs of LockClock; the sky is still while the clock is.
     property real clockMs: 0
     readonly property real drift: (clockMs % orbitPeriodMs) / orbitPeriodMs * Math.PI * 2
     readonly property var palette: [CortetsuDesign.colorPrimary, CortetsuDesign.colorIndicator,
@@ -33,21 +24,6 @@ Item {
     function rand(seed: real): real {
         const x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
         return x - Math.floor(x);
-    }
-
-    // Real elapsed time, so a slow tick or a pause does not slow the sky down
-    // (a long gap, such as a stalled event loop, is capped).
-    Timer {
-        interval: root.tickMs
-        repeat: true
-        running: root.running
-        property real last: 0
-        onRunningChanged: if (running) last = Date.now()
-        onTriggered: {
-            const now = Date.now();
-            root.clockMs += Math.min(now - last, 4 * root.tickMs);
-            last = now;
-        }
     }
 
     // InOutSine ramp over u = 0..1, the easing of the animations it replaces.
