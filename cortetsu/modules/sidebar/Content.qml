@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import "../../components"
 import ".."
 import "../../services"
@@ -361,7 +362,13 @@ Item {
 
                     Repeater {
                         objectName: "notificationsHistory"
-                        model: root.showHistory ? root.shownHistory : []
+                        // Every arrival rebuilds `shownHistory` with new objects;
+                        // as a plain array that recreated up to 100 rows each
+                        // time. Keyed by id, only the new one is created.
+                        model: ScriptModel {
+                            values: root.showHistory ? root.shownHistory : []
+                            objectProp: "id"
+                        }
                         delegate: Column {
                             id: saved
                             required property var modelData

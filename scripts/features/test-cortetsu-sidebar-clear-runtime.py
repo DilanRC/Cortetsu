@@ -12,6 +12,9 @@ Closing each item the way Notifs.applyClearState does used to log one
 the shell journal on 2026-10-23): a delegate destroyed by the model change
 unlocked its item, which removed it from Notifs and bumped `revision` while
 the ListView was still applying the previous model.
+
+The saved history is checked too: a new entry keeps the rows of the others
+(F7, item 12).
 """
 import os
 import shutil
@@ -25,6 +28,7 @@ COUNT = 6
 SHELL = """import QtQuick
 import QtQuick.Window
 import Quickshell
+import "modules"
 import "services"
 import "modules/sidebar" as Sidebar
 
@@ -36,6 +40,14 @@ ShellRoot {
     function render(name) {
         if (renderDir)
             window.contentItem.grabToImage(result => result.saveToFile(renderDir + "/" + name + ".png"));
+    }
+    property var before: []
+    // `extra` entries newer than the 30 old ones; fresh objects every call.
+    function saved(extra) {
+        const out = [];
+        for (let i = 30 + extra - 1; i >= 0; --i)
+            out.push({ id: `h${i}`, appName: "app" + (i - 3 * Math.floor(i / 3)), summary: `Guardado ${i}`, time: Date.now() - i * 60000, urgency: 0 });
+        return out.reverse();
     }
     Component { id: notifData; NotifData {} }
     QtObject { id: screenState; property bool sidebar: true }
@@ -91,6 +103,22 @@ ShellRoot {
                 const empty = root.find(wrapper, "notificationsEmpty");
                 console.log("SIDEBAR_EMPTY", empty?.visible === true);
                 root.render("notifications-empty-fixture");
+            } else if (root.step === 5) {
+                // The saved history: a notification arriving rebuilds the whole
+                // array (every entry is a new object) but keeps the same ids.
+                CortetsuNotifications.history = root.saved(0);
+            } else if (root.step === 6) {
+                root.view = root.find(wrapper, "notificationsHistory");
+                console.log("SIDEBAR_HISTORY", root.view.count);
+                root.before = [];
+                for (let i = 0; i < root.view.count; ++i)
+                    root.before.push(root.view.itemAt(i));
+                CortetsuNotifications.history = root.saved(1);
+            } else if (root.step === 7) {
+                let kept = 0;
+                for (let i = 0; i < root.view.count; ++i)
+                    if (root.before.includes(root.view.itemAt(i))) kept++;
+                console.log("SIDEBAR_HISTORY_KEPT", kept, root.view.count);
             } else {
                 Qt.quit();
             }
@@ -130,6 +158,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-sidebar-clear-") as temporary:
     assert f"SIDEBAR_ACTIVE {COUNT}" in output, output
     assert "SIDEBAR_EMPTY true" in output, output
     assert "SIDEBAR_AFTER 0 0" in output, output
+    # A new saved entry keeps the rows of the other 30 (the list used to be rebuilt whole).
+    assert "SIDEBAR_HISTORY 30" in output, output
+    assert "SIDEBAR_HISTORY_KEPT 30 31" in output, output
     loops = output.count("Binding loop")
     assert loops == 0, f"{loops} binding loops while clearing:\n{output}"
     for marker in ("TypeError", "ReferenceError", "Unable to assign", "is not a type"):
