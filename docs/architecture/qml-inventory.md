@@ -275,16 +275,16 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/launcher/services/M3Variants.qml` | owned-first-party | modules/launcher | 93 | 3 | CortetsuColours | ratón | - | 4 |
 | `modules/launcher/services/Schemes.qml` | owned-first-party | modules/launcher | 240 | 3 | CortetsuColours, CortetsuThemes, M3Variants | ratón | - | 4 |
 | `modules/lock/Lock.qml` | owned-first-party | modules/lock | 121 | 9 | - | - | - | 10 |
-| `modules/lock/LockBlackHole.qml` | owned-first-party | modules/lock | 77 | 1 | - | - | - | 1 |
+| `modules/lock/LockBlackHole.qml` | owned-first-party | modules/lock | 78 | 1 | - | - | - | 1 |
 | `modules/lock/LockBubble.qml` | owned-first-party | modules/lock | 54 | 1 | - | - | - | 0 |
-| `modules/lock/LockCard.qml` | owned-first-party | modules/lock | 596 | 2 | CortetsuPower, Cpu, Gpu, Memory, NetworkUsage, Players, Storage, Time, Weather | ratón | deshabilitado, movimiento | 8 |
+| `modules/lock/LockCard.qml` | owned-first-party | modules/lock | 597 | 2 | CortetsuPower, Cpu, Gpu, Memory, NetworkUsage, Players, Storage, Time, Weather | ratón | deshabilitado, movimiento | 8 |
 | `modules/lock/LockClock.qml` | owned-first-party | modules/lock | 35 | 4 | - | - | - | 0 |
 | `modules/lock/LockMissed.qml` | owned-first-party | modules/lock | 131 | 1 | Notifs | - | - | 1 |
 | `modules/lock/LockMusicCard.qml` | owned-first-party | modules/lock | 198 | 1 | Lyrics, Players | ratón | deshabilitado | 1 |
 | `modules/lock/LockSessionControls.qml` | owned-first-party | modules/lock | 105 | 1 | - | teclado, ratón | - | 1 |
 | `modules/lock/LockSky.qml` | owned-first-party | modules/lock | 107 | 1 | - | - | - | 1 |
 | `modules/lock/LockSurface.qml` | owned-first-party | modules/lock | 150 | 2 | CortetsuPower | teclado | deshabilitado | 7 |
-| `modules/lock/LockUsageCard.qml` | owned-first-party | modules/lock | 111 | 1 | - | - | - | 1 |
+| `modules/lock/LockUsageCard.qml` | owned-first-party | modules/lock | 112 | 1 | - | - | - | 1 |
 | `modules/lock/Pam.qml` | owned-first-party | modules/lock | 304 | 3 | - | - | deshabilitado | 5 |
 | `modules/lock/weather/Forecast.qml` | owned-first-party | modules/lock | 41 | 1 | Weather | - | - | 0 |
 | `modules/notifications/Notification.qml` | owned-first-party | modules/notifications | 376 | 4 | Players | teclado, ratón | movimiento | 10 |
