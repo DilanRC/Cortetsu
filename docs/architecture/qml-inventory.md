@@ -140,7 +140,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/areapicker/Picker.qml` | owned-first-party | modules/areapicker | 270 | 1 | - | teclado, ratón | deshabilitado, movimiento | 2 |
 | `modules/areapicker/ScreenshotPreview.qml` | owned-first-party | modules/areapicker | 112 | 1 | - | ratón | deshabilitado | 2 |
 | `modules/background/Background.qml` | owned-first-party | modules/background | 97 | 2 | Orbital, ShellState | - | - | 6 |
-| `modules/background/Visualiser.qml` | owned-first-party | modules/background | 65 | 1 | CortetsuSpectrum | - | movimiento | 2 |
+| `modules/background/Visualiser.qml` | owned-first-party | modules/background | 63 | 1 | CortetsuSpectrum | - | movimiento | 2 |
 | `modules/background/Wallpaper.qml` | owned-first-party | modules/background | 33 | 11 | - | - | - | 24 |
 | `modules/bar/BarWrapper.qml` | owned-first-party | modules/bar | 23 | 4 | - | - | deshabilitado | 7 |
 | `modules/bar/popouts/ClipWrapper.qml` | owned-first-party | modules/bar/popouts | 89 | 2 | - | ratón | movimiento | 9 |

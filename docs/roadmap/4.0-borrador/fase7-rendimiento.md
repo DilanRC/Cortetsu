@@ -114,7 +114,8 @@ QA en la Victus (2026-12-16, `892ac0b0` instalado):
   - A la vista, en un espacio de trabajo vacío: pinta las barras, 18,3 s de CPU por minuto y 3196 wakeups/s.
   - Oculto por auto-hide, con una ventana en mosaico: 2,4 s/min y 279 wakeups/s. `cava` sigue vivo, a propósito.
   - El ahorro de ocultarlo se confirma.
-  - A la vista cuesta unos 30 % de un núcleo. Es un coste previo al lote y queda como seguimiento: medir por separado el QML y `cava`, y bajar la frecuencia de pintado.
+  - A la vista costaba unos 30 % de un núcleo. Medido por proceso: `qs` 16 s/min (hilo principal 6,8, render 3,6) y `cava` 1,8 s/min. La causa era la animación de altura de las 60 barras: cada muestra de 30 Hz arrancaba 60 animaciones y el panel de 144 Hz repintaba a su ritmo. Con movimiento reducido, que deja esa animación a 0 ms, `qs` bajaba a 5,8 s/min.
+  - Corregido en `5c158f3a`: las barras siguen las muestras sin animar la altura, y `cava` ya suaviza sus fotogramas. Instalado y medido en vivo: `qs` pasa a 5,6 s/min (hilo principal 3,0, render 0,9) y `cava` sigue en 1,8. La regresión de `test-cortetsu-quality.py` falla si vuelve la animación.
 
 ## Orden de trabajo
 
