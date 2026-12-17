@@ -57,6 +57,7 @@ assert "keyboardProbe" not in surface_only
 # F7: no clock asks the compositor for the keyboard. The probe follows events (lock,
 # key, activelayout, outputs back) and the usage probes stop while DPMS has the outputs off.
 assert "repeat: true" not in lock and "interval: 2000" not in lock
+assert "keyboard.again = true" in lock and "onExited: if (keyboard.again)" in lock
 for marker in ("keyDebounce", "onLockedChanged", '"activelayout"', "onOutputsOffChanged"):
     assert marker in lock, marker
 assert "root.keyboard.keyPressed()" in surface_only and "CortetsuHypr.outputsOff = false" in surface_only

@@ -147,7 +147,7 @@ fn a_top_n_request_ranks_every_process_and_keeps_ties_for_the_name() {
     .unwrap();
     fs::write(proc.join("stat"), "cpu 1 0 1 100 0 0 0 0 0 0\n").unwrap();
     fs::write(proc.join("uptime"), "1000.00 1.00\n").unwrap();
-    // Same CPU and RSS: the name decides who is first, wherever the PID is.
+    // Same CPU and RSS: the cut keeps the lowest PIDs, the name orders them.
     process(&proc, 10, "zeta", 5, 100);
     process(&proc, 11, "beta", 5, 100);
     process(&proc, 12, "alfa", 5, 100);
@@ -165,8 +165,8 @@ fn a_top_n_request_ranks_every_process_and_keeps_ties_for_the_name() {
     let two = probe(tp, &proc, &["--top-processes", "2"]);
     assert_eq!(
         rows(&two),
-        ["big", "alfa"],
-        "the tie is broken by name, not by PID"
+        ["big", "zeta"],
+        "ties are cut by PID, not by name"
     );
     assert_eq!(
         two["process_count"], 4,
@@ -182,4 +182,8 @@ fn a_top_n_request_ranks_every_process_and_keeps_ties_for_the_name() {
         4,
         "every process keeps its counters"
     );
+    // The list still returns N rows once the lowest PID is gone.
+    fs::remove_dir_all(proc.join("10")).unwrap();
+    let again = probe(tp, &proc, &["--top-processes", "2"]);
+    assert_eq!(rows(&again), ["big", "beta"]);
 }

@@ -275,7 +275,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/launcher/services/Files.qml` | owned-first-party | modules/launcher | 143 | 4 | CortetsuProcessLauncher | ratón | - | 6 |
 | `modules/launcher/services/M3Variants.qml` | owned-first-party | modules/launcher | 93 | 3 | CortetsuColours | ratón | - | 4 |
 | `modules/launcher/services/Schemes.qml` | owned-first-party | modules/launcher | 240 | 3 | CortetsuColours, CortetsuThemes, M3Variants | ratón | - | 4 |
-| `modules/lock/Lock.qml` | owned-first-party | modules/lock | 111 | 9 | - | - | - | 10 |
+| `modules/lock/Lock.qml` | owned-first-party | modules/lock | 121 | 9 | - | - | - | 10 |
 | `modules/lock/LockBlackHole.qml` | owned-first-party | modules/lock | 70 | 1 | - | - | movimiento | 0 |
 | `modules/lock/LockBubble.qml` | owned-first-party | modules/lock | 54 | 1 | - | - | - | 0 |
 | `modules/lock/LockCard.qml` | owned-first-party | modules/lock | 578 | 2 | CortetsuPower, Cpu, Gpu, Memory, NetworkUsage, Players, Storage, Time, Weather | ratón | deshabilitado, movimiento | 7 |
@@ -468,7 +468,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/Memory.qml` | owned-first-party | services | 40 | 9 | - | - | - | 4 |
 | `services/NetworkUsage.qml` | owned-first-party | services | 80 | 7 | - | - | - | 3 |
 | `services/NotifData.qml` | owned-first-party | services | 126 | 3 | Notifs | - | - | 9 |
-| `services/Notifs.qml` | owned-first-party | services | 336 | 7 | CortetsuToaster | - | deshabilitado | 17 |
+| `services/Notifs.qml` | owned-first-party | services | 340 | 7 | CortetsuToaster | - | deshabilitado | 17 |
 | `services/Nvibrant.qml` | owned-first-party | services | 124 | 2 | - | - | - | 2 |
 | `services/Orbital.qml` | owned-first-party | services | 335 | 17 | CortetsuContexts, CortetsuPower, CortetsuToaster | - | - | 15 |
 | `services/Players.qml` | owned-first-party | services | 72 | 12 | CortetsuToaster | - | - | 8 |

@@ -611,8 +611,9 @@ impl Light {
         self.cpu.as_f64().unwrap_or(0.)
     }
 }
-// `top` > 0 keeps the first `top` rows plus any tied with the last one on
-// CPU and RSS, because the name decides those ties and it is read late.
+// `top` > 0 keeps the first `top` rows by CPU, RSS and then PID (a stable
+// cut: mass ties at 0 never force reading hundreds of rows). The name only
+// orders the rows that were kept.
 fn processes(
     previous: &Value,
     now: f64,
@@ -695,17 +696,17 @@ fn processes(
         b.cpu_key()
             .total_cmp(&a.cpu_key())
             .then_with(|| b.rss_bytes.cmp(&a.rss_bytes))
+            .then_with(|| a.pid.cmp(&b.pid))
     };
     lights.sort_by(rank);
-    if top > 0
-        && let Some(last) = lights.get(top - 1)
-    {
-        let keep = lights.partition_point(|l| rank(l, last).is_le());
-        lights.truncate(keep);
-    }
     let mut users = HashMap::new();
     let mut out = vec![];
     for l in lights {
+        // A row that ended since the scan is skipped and the next candidate
+        // takes its place, so a request for N rows returns N.
+        if top > 0 && out.len() >= top {
+            break;
+        }
         let Ok(meta) = l.path.metadata() else {
             continue;
         };

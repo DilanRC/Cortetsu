@@ -31,12 +31,18 @@ Scope {
         property string layout: ""
         property bool capsLock: false
         property bool numLock: false
+        property bool again: false
 
         // Asked for by events, never by a clock: the lock starts, a key goes
         // down (a lock key or a layout switch is a key), Hyprland reports a
         // new layout, or the outputs come back from DPMS.
         function refresh(): void {
-            if (sessionLock.locked && !keyboardProbe.running)
+            if (!sessionLock.locked)
+                return;
+            // A read already under way may predate this change: run again when it ends.
+            if (keyboardProbe.running)
+                keyboard.again = true;
+            else
                 keyboardProbe.running = true;
         }
         // The compositor applies the key before the answer is worth reading.
@@ -67,6 +73,10 @@ Scope {
         command: ["hyprctl", "-j", "devices"]
         stdout: StdioCollector {
             onStreamFinished: keyboard.update(text)
+        }
+        onExited: if (keyboard.again) {
+            keyboard.again = false;
+            keyboard.refresh();
         }
     }
 

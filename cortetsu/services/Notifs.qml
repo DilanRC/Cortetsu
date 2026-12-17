@@ -55,6 +55,9 @@ Singleton {
     function shouldShowPopup(): bool {
         return dndLoaded && dndStorageReady && !dnd && !CortetsuShellState.anySidebarOpen() && !(CortetsuConfig.suppressNotificationsInFullscreen && hasFullscreen());
     }
+    function pruneHistory(): void {
+        notClosed().slice(historyLimit).forEach(old => old.close());
+    }
     function refreshCollections(): void {
         revision += 1;
         if (loaded) saveTimer.restart();
@@ -134,6 +137,7 @@ Singleton {
         savedIds = restored.map(item => item.key);
         list = [...list, ...restored];
         loaded = true;
+        pruneHistory();
         refreshCollections();
     }
     function applyReconciliation(result: var): bool {
@@ -302,7 +306,7 @@ Singleton {
                 notification, key: `${Date.now()}-${notification.id}`, popup: root.shouldShowPopup() && !muted
             });
             root.list = [item, ...root.list];
-            root.notClosed().slice(root.historyLimit).forEach(old => old.close());
+            root.pruneHistory();
             root.refreshCollections();
         }
     }
