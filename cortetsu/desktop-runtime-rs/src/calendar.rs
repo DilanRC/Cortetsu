@@ -245,9 +245,9 @@ fn authorize(client: &Value, tasks: bool) -> std::result::Result<String, Error> 
     {
         eprintln!("Open this URL to authorize Cortetsu:\n{auth_url}");
     }
-    let start = Instant::now();
+    let deadline = Instant::now() + Duration::from_secs(300);
     let mut result = None;
-    while start.elapsed() < Duration::from_secs(300) {
+    while Instant::now() < deadline {
         match listener.accept() {
             Ok((mut socket, _)) => {
                 let _ = socket.set_read_timeout(Some(Duration::from_secs(1)));
@@ -279,8 +279,8 @@ fn authorize(client: &Value, tasks: bool) -> std::result::Result<String, Error> 
             }
             Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => crate::common::wait_readable(
                 &listener,
-                Duration::from_secs(300)
-                    .saturating_sub(start.elapsed())
+                deadline
+                    .saturating_duration_since(Instant::now())
                     .min(Duration::from_secs(1)),
             ),
             Err(_) => return Err(failure("OSError")),

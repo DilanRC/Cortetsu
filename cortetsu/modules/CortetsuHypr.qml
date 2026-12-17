@@ -341,12 +341,19 @@ Singleton {
     // Every output is dark because the shell asked for it (idle). Compositor
     // events do not report DPMS, so this is only what this shell did: a screen
     // switched off elsewhere reads as on. The lock stops its probes while true.
-    property bool outputsOff: false
+    property bool idleDpmsOff: false
+
+    // Only this singleton writes idleDpmsOff. The lock calls this on a key:
+    // a key turns the outputs on whatever DPMS said (misc.key_press_enables_dpms),
+    // so a lost "on" from the idle monitor cannot leave the lock's probes paused.
+    function markOutputsLit(): void {
+        idleDpmsOff = false;
+    }
 
     function setDpms(on: bool, monitor: var): bool {
         const done = dispatchAction(monitor === undefined ? HyprActions.dpms(on) : HyprActions.dpms(on, monitor));
         if (done && monitor === undefined)
-            outputsOff = !on;
+            idleDpmsOff = !on;
         return done;
     }
 

@@ -105,7 +105,7 @@ WlSessionLockSurface {
         }
         Keys.onPressed: event => {
             // A key on the lock turns the outputs on whatever DPMS said.
-            CortetsuHypr.outputsOff = false;
+            CortetsuHypr.markOutputsLit();
             root.keyboard.keyPressed();
             pam.handleKey(event);
             event.accepted = true;

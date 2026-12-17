@@ -398,6 +398,9 @@ fn pci_ids_name(vendor: &str, device: &str) -> String {
 // asked for once: lspci is a process and pci.ids is a 1.5 MB scan. They live
 // next to the probe state under XDG_RUNTIME_DIR, so a new session starts
 // empty. Only a real answer is stored; a failure is asked again next time.
+// ponytail: two probes at once may each write the file and one entry is lost;
+// the next call asks again, which costs one lookup. Revisit with a lock only if
+// a name ever became expensive or unstable.
 fn cached_name(key: &str, ask: impl FnOnce() -> Option<String>) -> Option<String> {
     let path = runtime().join("cortetsu-hardware-static.json");
     let mut cache = json_file(&path, json!({}));
@@ -1014,16 +1017,13 @@ pub fn main(args: &[String]) -> (Value, i32) {
     let (memory, total) = memory();
     let (net, net_state) = network(&previous, now_mono);
     let (disk_io, disks_io, disk_state) = disk_io(&previous, now_mono);
-    let (mut processes, count, process_state) =
+    let (processes, count, process_state) =
         processes(&previous, now_mono, uptime, total, top.max(0) as usize);
     let mut next = Map::new();
     for v in [cpu_state, net_state, disk_state, process_state] {
         next.extend(v.as_object().unwrap().clone())
     }
     let _ = atomic_json_volatile(&state, &Value::Object(next));
-    if top > 0 {
-        processes.truncate(top as usize)
-    }
     let load = read(&procfs().join("loadavg"))
         .split_whitespace()
         .take(3)

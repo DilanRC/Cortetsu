@@ -58,12 +58,13 @@ assert "keyboardProbe" not in surface_only
 # key, activelayout, outputs back) and the usage probes stop while DPMS has the outputs off.
 assert "repeat: true" not in lock and "interval: 2000" not in lock
 assert "keyboard.again = true" in lock and "onExited: if (keyboard.again)" in lock
-for marker in ("keyDebounce", "onLockedChanged", '"activelayout"', "onOutputsOffChanged"):
+for marker in ("keyDebounce", "onLockedChanged", '"activelayout"', "onIdleDpmsOffChanged"):
     assert marker in lock, marker
-assert "root.keyboard.keyPressed()" in surface_only and "CortetsuHypr.outputsOff = false" in surface_only
-assert card.count("!CortetsuHypr.outputsOff") == 5, "five usage probes gated on lit outputs"
+assert "root.keyboard.keyPressed()" in surface_only and "CortetsuHypr.markOutputsLit()" in surface_only
+assert card.count("!CortetsuHypr.idleDpmsOff") == 1 and "readonly property bool probesActive" in card
+assert card.count("active: root.probesActive") == 5, "the usage probes follow probesActive"
 hypr = (ROOT / "cortetsu/modules/CortetsuHypr.qml").read_text(encoding="utf-8")
-assert "property bool outputsOff" in hypr and "outputsOff = !on" in hypr
+assert "property bool idleDpmsOff" in hypr and "idleDpmsOff = !on" in hypr and "function markOutputsLit" in hypr
 assert 'qsTr("Bloq Mayús")' in card and 'qsTr("CAPS")' not in surface
 assert "Pulsa Enter" not in surface
 assert "Lock { id: lock }" in shell

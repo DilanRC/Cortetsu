@@ -40,7 +40,9 @@ Singleton {
     // Ids from the last confirmed snapshot. A file edit closes only these;
     // owner readback uses the separately frozen in-flight batch.
     property var savedIds: []
-    // The history text whose ids are exactly savedIds; empty when unknown.
+    // The history text whose ids are exactly savedIds; empty when unknown. It
+    // keeps one copy of the file (at most 1 MiB) in memory on purpose: that copy
+    // is what lets a re-read of our own write skip a parse of up to 2048 entries.
     property string syncedText: ""
     readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu`
 
@@ -118,9 +120,12 @@ Singleton {
     }
     // Whole-history parses, counted so a test can see what one arrival costs.
     property int historyParses: 0
-    function readSnapshot(): var {
+    function parseHistory(text: string): var {
         historyParses += 1;
-        return HistoryModel.parseHistory(history.text());
+        return HistoryModel.parseHistory(text);
+    }
+    function readSnapshot(): var {
+        return parseHistory(history.text());
     }
     function restoreSnapshot(): void {
         if (clearState === null) return;
@@ -234,8 +239,7 @@ Singleton {
             if (!root.snapshotInFlight) return;
             if (exitCode === 0 && exitStatus === 0) {
                 try {
-                    root.historyParses += 1;
-                    const verified = HistoryModel.parseHistory(root.snapshotReadback);
+                    const verified = root.parseHistory(root.snapshotReadback);
                     if (!root.applyReconciliation(HistoryModel.reconcile(root.snapshotBatch, verified)))
                         throw new Error("invalid owner response");
                     root.syncedText = root.snapshotReadback.trim();

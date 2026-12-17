@@ -97,15 +97,15 @@ Scope {
     Connections {
         target: Hyprland
         function onRawEvent(event): void {
-            if (event.name === "activelayout" && !CortetsuHypr.outputsOff)
+            if (event.name === "activelayout" && !CortetsuHypr.idleDpmsOff)
                 keyboard.refresh();
         }
     }
 
     Connections {
         target: CortetsuHypr
-        function onOutputsOffChanged(): void {
-            if (!CortetsuHypr.outputsOff)
+        function onIdleDpmsOffChanged(): void {
+            if (!CortetsuHypr.idleDpmsOff)
                 keyboard.refresh();
         }
     }
