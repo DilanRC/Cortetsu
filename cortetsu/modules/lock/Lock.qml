@@ -2,9 +2,11 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import "../../components/misc"
+import ".."
 
 Scope {
     id: root
@@ -29,6 +31,24 @@ Scope {
         property string layout: ""
         property bool capsLock: false
         property bool numLock: false
+        property bool again: false
+
+        // Asked for by events, never by a clock: the lock starts, a key goes
+        // down (a lock key or a layout switch is a key), Hyprland reports a
+        // new layout, or the outputs come back from DPMS.
+        function refresh(): void {
+            if (!sessionLock.locked)
+                return;
+            // A read already under way may predate this change: run again when it ends.
+            if (keyboardProbe.running)
+                keyboard.again = true;
+            else
+                keyboardProbe.running = true;
+        }
+        // The compositor applies the key before the answer is worth reading.
+        function keyPressed(): void {
+            keyDebounce.restart();
+        }
 
         function update(raw: string): void {
             try {
@@ -54,15 +74,40 @@ Scope {
         stdout: StdioCollector {
             onStreamFinished: keyboard.update(text)
         }
+        onExited: if (keyboard.again) {
+            keyboard.again = false;
+            keyboard.refresh();
+        }
     }
 
     Timer {
-        interval: 2000
-        repeat: true
-        running: sessionLock.locked
-        triggeredOnStart: true
-        onTriggered: if (!keyboardProbe.running)
-            keyboardProbe.running = true
+        id: keyDebounce
+        interval: 150
+        onTriggered: keyboard.refresh()
+    }
+
+    Connections {
+        target: sessionLock
+        function onLockedChanged(): void {
+            if (sessionLock.locked)
+                keyboard.refresh();
+        }
+    }
+
+    Connections {
+        target: Hyprland
+        function onRawEvent(event): void {
+            if (event.name === "activelayout" && !CortetsuHypr.idleDpmsOff)
+                keyboard.refresh();
+        }
+    }
+
+    Connections {
+        target: CortetsuHypr
+        function onIdleDpmsOffChanged(): void {
+            if (!CortetsuHypr.idleDpmsOff)
+                keyboard.refresh();
+        }
     }
 
     CustomShortcut { name: "lock"; description: "Lock the current session"; onPressed: sessionLock.locked = true }

@@ -88,7 +88,10 @@ fn accept(listener: &UnixListener, deadline: Instant) -> Result<UnixStream> {
                 return Ok(stream);
             }
             Err(e) if e.kind() == ErrorKind::WouldBlock && Instant::now() < deadline => {
-                thread::sleep(Duration::from_millis(20));
+                crate::common::wait_readable(
+                    listener,
+                    deadline.saturating_duration_since(Instant::now()),
+                );
             }
             Err(e) if e.kind() == ErrorKind::WouldBlock => {
                 return Err("the shell did not connect".into());

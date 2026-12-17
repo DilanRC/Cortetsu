@@ -19,6 +19,10 @@ Singleton {
         interval: 30000
         onTriggered: root.list.forEach(item => item && !item.closed && item.updateTimeStr())
     }
+    // The history the owner and the model accept (2048 entries): one more
+    // and every save fails with INVALID_HISTORY while the list keeps growing.
+    // The oldest are closed past it. The variable only lowers it, for tests.
+    readonly property int historyLimit: Math.max(1, Math.min(2048, Number(Quickshell.env("CORTETSU_NOTIFICATION_HISTORY_LIMIT")) || 2048))
     property int revision: 0
     property bool dnd: false
     property bool dndLoaded: false
@@ -36,6 +40,10 @@ Singleton {
     // Ids from the last confirmed snapshot. A file edit closes only these;
     // owner readback uses the separately frozen in-flight batch.
     property var savedIds: []
+    // The history text whose ids are exactly savedIds; empty when unknown. It
+    // keeps one copy of the file (at most 1 MiB) in memory on purpose: that copy
+    // is what lets a re-read of our own write skip a parse of up to 2048 entries.
+    property string syncedText: ""
     readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu`
 
     onDndChanged: {
@@ -48,6 +56,9 @@ Singleton {
     }
     function shouldShowPopup(): bool {
         return dndLoaded && dndStorageReady && !dnd && !CortetsuShellState.anySidebarOpen() && !(CortetsuConfig.suppressNotificationsInFullscreen && hasFullscreen());
+    }
+    function pruneHistory(): void {
+        notClosed().slice(historyLimit).forEach(old => old.close());
     }
     function refreshCollections(): void {
         revision += 1;
@@ -77,6 +88,7 @@ Singleton {
         if (observed.clear) {
             list.slice().forEach(item => item.close());
             savedIds = [];
+            syncedText = "";
         }
         // A pending marker was durably written before []. Until the owner
         // completes that clear, the old disk array must not restore entries.
@@ -106,8 +118,14 @@ Singleton {
         snapshotWriter.stdinEnabled = true;
         snapshotWriter.running = true;
     }
+    // Whole-history parses, counted so a test can see what one arrival costs.
+    property int historyParses: 0
+    function parseHistory(text: string): var {
+        historyParses += 1;
+        return HistoryModel.parseHistory(text);
+    }
     function readSnapshot(): var {
-        return HistoryModel.parseHistory(history.text());
+        return parseHistory(history.text());
     }
     function restoreSnapshot(): void {
         if (clearState === null) return;
@@ -124,6 +142,7 @@ Singleton {
         savedIds = restored.map(item => item.key);
         list = [...list, ...restored];
         loaded = true;
+        pruneHistory();
         refreshCollections();
     }
     function applyReconciliation(result: var): bool {
@@ -137,8 +156,15 @@ Singleton {
     }
     function applyExternalEdit(): void {
         if (snapshotInFlight || clearState === null || clearState.pending) return;
+        // The file this process already reconciled (the owner's verified
+        // readback, or an edit it applied) cannot close anything new: savedIds
+        // came from that very text. Reading it again would parse up to 2048
+        // entries to learn nothing.
+        const text = history.text().trim();
+        if (text !== "" && text === syncedText) return;
         // Invalid/unreadable state is never interpreted as a clear.
-        applyReconciliation(HistoryModel.externalEdit(savedIds, readSnapshot()));
+        if (applyReconciliation(HistoryModel.externalEdit(savedIds, readSnapshot())))
+            syncedText = text;
     }
 
     FileView {
@@ -213,9 +239,10 @@ Singleton {
             if (!root.snapshotInFlight) return;
             if (exitCode === 0 && exitStatus === 0) {
                 try {
-                    const verified = HistoryModel.parseHistory(root.snapshotReadback);
+                    const verified = root.parseHistory(root.snapshotReadback);
                     if (!root.applyReconciliation(HistoryModel.reconcile(root.snapshotBatch, verified)))
                         throw new Error("invalid owner response");
+                    root.syncedText = root.snapshotReadback.trim();
                     root.lastWriteError = "";
                 } catch (_) { root.lastWriteError = "APPLY_VERIFICATION_FAILED"; }
             } else {
@@ -283,6 +310,7 @@ Singleton {
                 notification, key: `${Date.now()}-${notification.id}`, popup: root.shouldShowPopup() && !muted
             });
             root.list = [item, ...root.list];
+            root.pruneHistory();
             root.refreshCollections();
         }
     }

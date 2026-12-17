@@ -207,7 +207,10 @@ fn accept(listener: &UnixListener, deadline: Instant) -> Result<Option<UnixStrea
                 if Instant::now() >= deadline {
                     return Ok(None);
                 }
-                thread::sleep(Duration::from_millis(20));
+                crate::common::wait_readable(
+                    listener,
+                    deadline.saturating_duration_since(Instant::now()),
+                );
             }
             Err(e) => return Err(e.into()),
         }

@@ -37,6 +37,9 @@ Item {
     property bool classic: false
     // False in a disabled preview (Settings): nothing animates or times out.
     readonly property bool live: enabled
+    // The usage probes run only while the card is on screen and the idle DPMS has not
+    // turned the outputs off.
+    readonly property bool probesActive: root.visible && !CortetsuHypr.idleDpmsOff
     // The mark follows the authentication, never the other way round
     // (ADR-008): Ascended while locked, even while typing; Monster after PAM
     // rejects an attempt, until another is allowed; Cosmic once PAM accepts.
@@ -462,12 +465,12 @@ Item {
 
                     // The machine under the password (Nebula's usage cards): two rows of
                     // three real readings with a minute of history; probes run only while
-                    // the lock is on screen.
-                    Desktop.ServiceUse { target: Cpu; active: root.visible }
-                    Desktop.ServiceUse { target: Gpu; active: root.visible }
-                    Desktop.ServiceUse { target: Memory; active: root.visible }
-                    Desktop.ServiceUse { target: Storage; active: root.visible }
-                    Desktop.ServiceUse { target: NetworkUsage; active: root.visible }
+                    // the lock is on screen and the outputs are lit.
+                    Desktop.ServiceUse { target: Cpu; active: root.probesActive }
+                    Desktop.ServiceUse { target: Gpu; active: root.probesActive }
+                    Desktop.ServiceUse { target: Memory; active: root.probesActive }
+                    Desktop.ServiceUse { target: Storage; active: root.probesActive }
+                    Desktop.ServiceUse { target: NetworkUsage; active: root.probesActive }
 
                     Grid {
                         objectName: "lockStatusBar"

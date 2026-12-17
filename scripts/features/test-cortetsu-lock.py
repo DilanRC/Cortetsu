@@ -54,6 +54,17 @@ assert "root.userLabel" in surface
 # derives it from PAM's state and from the acceptance the surface reports.
 assert "ScreencopyView" not in surface and "markPhase" not in surface_only
 assert "keyboardProbe" not in surface_only
+# F7: no clock asks the compositor for the keyboard. The probe follows events (lock,
+# key, activelayout, outputs back) and the usage probes stop while DPMS has the outputs off.
+assert "repeat: true" not in lock and "interval: 2000" not in lock
+assert "keyboard.again = true" in lock and "onExited: if (keyboard.again)" in lock
+for marker in ("keyDebounce", "onLockedChanged", '"activelayout"', "onIdleDpmsOffChanged"):
+    assert marker in lock, marker
+assert "root.keyboard.keyPressed()" in surface_only and "CortetsuHypr.markOutputsLit()" in surface_only
+assert card.count("!CortetsuHypr.idleDpmsOff") == 1 and "readonly property bool probesActive" in card
+assert card.count("active: root.probesActive") == 5, "the usage probes follow probesActive"
+hypr = (ROOT / "cortetsu/modules/CortetsuHypr.qml").read_text(encoding="utf-8")
+assert "property bool idleDpmsOff" in hypr and "idleDpmsOff = !on" in hypr and "function markOutputsLit" in hypr
 assert 'qsTr("Bloq Mayús")' in card and 'qsTr("CAPS")' not in surface
 assert "Pulsa Enter" not in surface
 assert "Lock { id: lock }" in shell

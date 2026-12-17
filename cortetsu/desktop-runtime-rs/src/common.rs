@@ -178,6 +178,9 @@ pub fn run(command: &mut Command, input: Option<&[u8]>, timeout: Duration) -> io
         return Err(e);
     }
     let start = Instant::now();
+    // A command that ends in milliseconds is noticed in milliseconds; one that
+    // runs for seconds is polled at most every 50 ms instead of every 10.
+    let mut pause = Duration::from_millis(1);
     let status = loop {
         if let Some(s) = child.try_wait()? {
             break s;
@@ -189,13 +192,24 @@ pub fn run(command: &mut Command, input: Option<&[u8]>, timeout: Duration) -> io
             let _ = err.join();
             return Err(io::Error::new(io::ErrorKind::TimedOut, "command timed out"));
         }
-        thread::sleep(Duration::from_millis(10));
+        thread::sleep(pause);
+        pause = (pause * 2).min(Duration::from_millis(50));
     };
     Ok(Output {
         status,
         stdout: out.join().unwrap_or_default(),
         stderr: err.join().unwrap_or_default(),
     })
+}
+/// Sleeps in poll(2) until `fd` is readable (a listener with a connection
+/// waiting) or `wait` passes, whichever is first. Replaces a sleep loop that
+/// woke the process 20 to 50 times a second to find nothing.
+pub fn wait_readable(fd: &impl std::os::fd::AsFd, wait: Duration) {
+    use nix::poll::{PollFd, PollFlags, PollTimeout, poll};
+    let timeout = PollTimeout::try_from(wait).unwrap_or(PollTimeout::MAX);
+    let mut fds = [PollFd::new(fd.as_fd(), PollFlags::POLLIN)];
+    // An interrupting signal or an error just ends the wait: callers re-check.
+    let _ = poll(&mut fds, timeout);
 }
 pub fn call(name: &str, args: &[&str], timeout: u64) -> io::Result<Output> {
     run(
@@ -239,4 +253,50 @@ pub fn resources() -> PathBuf {
         .join("current")
         .canonicalize()
         .unwrap_or_else(|_| runtime.join("current"))
+}
+
+#[cfg(test)]
+mod wait_tests {
+    use super::*;
+    use std::os::unix::net::{UnixListener, UnixStream};
+
+    #[test]
+    fn wait_readable_returns_on_a_connection_and_otherwise_at_the_deadline() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("s");
+        let listener = UnixListener::bind(&path).unwrap();
+        let quiet = Instant::now();
+        wait_readable(&listener, Duration::from_millis(80));
+        assert!(
+            quiet.elapsed() >= Duration::from_millis(70),
+            "waited for the deadline"
+        );
+        let _client = UnixStream::connect(&path).unwrap();
+        let ready = Instant::now();
+        wait_readable(&listener, Duration::from_secs(10));
+        assert!(
+            ready.elapsed() < Duration::from_secs(1),
+            "a waiting connection ends the wait at once"
+        );
+        assert!(listener.accept().is_ok());
+    }
+
+    #[test]
+    fn run_notices_a_fast_command_quickly_and_still_times_out() {
+        let fast = Instant::now();
+        let out = run(
+            Command::new("true").stdin(Stdio::null()),
+            None,
+            Duration::from_secs(5),
+        )
+        .unwrap();
+        assert!(out.status.success());
+        assert!(fast.elapsed() < Duration::from_millis(500));
+        let slow = run(
+            Command::new("sleep").arg("5"),
+            None,
+            Duration::from_millis(150),
+        );
+        assert_eq!(slow.unwrap_err().kind(), io::ErrorKind::TimedOut);
+    }
 }

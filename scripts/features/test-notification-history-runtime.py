@@ -39,7 +39,8 @@ ShellRoot {
                 loaded: Notifs.loaded, historyReady: CortetsuNotifications.historyReady,
                 writing: Notifs.snapshotInFlight, writeError: Notifs.lastWriteError,
                 clearRevision: Notifs.clearState?.revision ?? -1,
-                clearPending: Notifs.clearState?.pending ?? false
+                clearPending: Notifs.clearState?.pending ?? false,
+                notifsParses: Notifs.historyParses, facadeParses: CortetsuNotifications.historyParses
             });
         }
         function toggleDnd(): void { CortetsuNotifications.toggleDnd(); }
@@ -154,7 +155,8 @@ def main() -> int:
         env = {**os.environ, "HOME": str(base), "PATH": f"{binaries}:{os.environ['PATH']}", "LANG": "C.UTF-8",
             "XDG_RUNTIME_DIR": str(runtime), "XDG_CONFIG_HOME": str(base / "cfg"),
             "XDG_STATE_HOME": str(base / "state"), "XDG_CACHE_HOME": str(base / "cache"),
-            "QT_QPA_PLATFORM": "offscreen", "NOTIFICATION_NATIVE": str(native), "NOTIFICATION_FIXTURE": str(base)}
+            "QT_QPA_PLATFORM": "offscreen", "NOTIFICATION_NATIVE": str(native), "NOTIFICATION_FIXTURE": str(base),
+            "CORTETSU_NOTIFICATION_HISTORY_LIMIT": "12"}
         env.pop("WAYLAND_DISPLAY", None)
         env.pop("DISPLAY", None)
         env.pop("DBUS_SESSION_BUS_ADDRESS", None)
@@ -225,6 +227,23 @@ def main() -> int:
                 assert next(entry for entry in snapshot() if entry["summary"] == "Uno")["id"] == old["id"]
                 first = next(entry for entry in snapshot() if entry["summary"] == "Uno")
                 assert {"id", "summary", "body", "appName", "time"} <= first.keys()
+
+                # One arrival costs one history parse in each reader: the writer
+                # parses the owner's verified readback, and neither parses again
+                # what it just wrote or what the owner just wrote.
+                wait_for(lambda: (s := ipc()) and not s["writing"], "idle before counting parses")
+                time.sleep(0.8)
+                before = ipc()
+                notify("Contada")
+                expect_live(["Uno", "Dos", "Contada"])
+                time.sleep(0.8)
+                after = ipc()
+                notifs_parses = after["notifsParses"] - before["notifsParses"]
+                facade_parses = after["facadeParses"] - before["facadeParses"]
+                assert notifs_parses <= 1, notifs_parses
+                assert facade_parses <= 1, facade_parses
+                cli("dismiss", next(entry for entry in snapshot() if entry["summary"] == "Contada")["id"])
+                expect_live(["Uno", "Dos"])
 
                 # Delay a real merge while CLI dismisses a saved item and a new
                 # notification arrives after the frozen request was sent.
@@ -315,6 +334,16 @@ def main() -> int:
                     env=env, check=True, timeout=4, capture_output=True)
                 wait_for(lambda: (s := ipc()) and "Retirada" not in s["popups"] and "Retirada" not in s["live"],
                     "notification withdrawn by its sender leaves the screen")
+                # The history is capped: past the limit the oldest are closed,
+                # the file still saves and the newest stay.
+                for number in range(1, 16):
+                    notify(f"Tope {number}", "2000")
+                limit = 12
+                newest = [f"Tope {number}" for number in range(4, 16)]
+                wait_for(lambda: (s := ipc()) and sorted(s["live"]) == sorted(newest) and not s["writing"]
+                    and s["writeError"] == "" and sorted(e["summary"] for e in snapshot()) == sorted(newest),
+                    "history capped to the newest entries and still saved")
+                assert len(snapshot()) == limit
                 log.flush()
                 output = (base / "qs.log").read_text()
                 assert "ReferenceError" not in output and "TypeError" not in output, output

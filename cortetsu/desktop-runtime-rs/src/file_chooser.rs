@@ -949,8 +949,13 @@ pub fn main(_args: &[String]) -> Result<i32> {
     });
     // Keep the connection (and the name) for the life of the loop.
     let _conn = conn;
+    // Activity moves the deadline, so sleep what is left and look again:
+    // one wakeup per stretch of quiet, not five a second.
     while shared.idle_for() < idle {
-        thread::sleep(Duration::from_millis(200));
+        thread::sleep(
+            idle.saturating_sub(shared.idle_for())
+                .max(Duration::from_millis(10)),
+        );
     }
     Ok(0)
 }
