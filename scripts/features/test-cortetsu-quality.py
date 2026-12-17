@@ -98,6 +98,8 @@ assert "motionPanelExitMs = 240" in design
 assert "mouse.containsMouse ? 1.06 : 1" not in hub
 assert "duration: 110" not in hub
 assert "root.screen?.height ?? 0" in visualiser
+# F7: a faded-out visualiser is not painted and its bars stop reading the 30 Hz samples.
+assert "visible: opacity > 0" in visualiser and "root.visible ? (CortetsuSpectrum.values[index]" in visualiser
 assert "screen?.height ?? 0" in launcher
 assert "modelData?.width ?? 0" in bottom_hub
 

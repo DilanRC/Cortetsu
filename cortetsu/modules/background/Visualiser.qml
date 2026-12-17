@@ -21,6 +21,8 @@ Item {
     property real offset: root.shouldBeActive ? 0 : (root.screen?.height ?? 0) * 0.2
 
     opacity: root.shouldBeActive ? 1 : 0
+    // Faded out (auto-hide on a tiled workspace) it is not painted at all.
+    visible: opacity > 0
     anchors.fill: parent
 
     Row {
@@ -39,7 +41,9 @@ Item {
 
             Rectangle {
                 required property int index
-                readonly property real level: CortetsuSpectrum.values[index] ?? 0
+                // Once hidden the binding stops reading the samples, so the 30 Hz
+                // feed no longer re-evaluates every bar; while fading it follows them.
+                readonly property real level: root.visible ? (CortetsuSpectrum.values[index] ?? 0) : 0
                 width: Math.max(1, (bars.width - bars.spacing * (CortetsuSpectrum.barCount - 1)) / Math.max(1, CortetsuSpectrum.barCount))
                 height: Math.max(1, bars.height * level)
                 anchors.bottom: parent.bottom
