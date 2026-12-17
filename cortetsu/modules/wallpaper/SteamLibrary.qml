@@ -8,6 +8,7 @@ import "../../components"
 import "../../theme"
 import "../../services"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "WallpaperKind.js" as WallpaperKind
 
 FocusScope {
     id: root
@@ -30,15 +31,21 @@ FocusScope {
     property bool navigationOpen: false
     property bool inspectorOpen: false
     property bool animatePreview: false
-    property int cardSize: Orbital.libraryView.cardSize === 288 ? 288 : 224
+    // Card width per density; the header button toggles between them.
+    readonly property int cardCompact: 224
+    readonly property int cardLarge: 288
+    property int cardSize: Orbital.libraryView.cardSize === root.cardLarge ? root.cardLarge : root.cardCompact
+    function toggleDensity(): void {
+        root.cardSize = root.cardSize === root.cardCompact ? root.cardLarge : root.cardCompact;
+    }
     // "default" keeps catalog order (path); legacy views only stored sortByTitle.
     property string sortMode: ["title", "modified", "type"].includes(Orbital.libraryView.sortMode) ? Orbital.libraryView.sortMode
         : Orbital.libraryView.sortByTitle === true ? "title" : "default"
     readonly property var sortModes: [
-        { key: "default", label: qsTr("Orden: biblioteca"), icon: "sort" },
-        { key: "title", label: qsTr("Orden: título"), icon: "sort_by_alpha" },
-        { key: "modified", label: qsTr("Orden: más recientes"), icon: "schedule" },
-        { key: "type", label: qsTr("Orden: tipo"), icon: "category" }
+        { key: "default", label: qsTr("Biblioteca"), icon: "sort" },
+        { key: "title", label: qsTr("Título"), icon: "sort_by_alpha" },
+        { key: "modified", label: qsTr("Más recientes"), icon: "schedule" },
+        { key: "type", label: qsTr("Tipo"), icon: "category" }
     ]
     property bool recentOnly: Orbital.libraryView.recentOnly === true
     // Biblioteca (local) or Descubrir (public Steam Workshop). Discover is
@@ -82,6 +89,9 @@ FocusScope {
         : []
     readonly property bool canRotateCollection: Orbital.available && root.output.state === "active"
         && !!root.output.selection && root.rotationCandidates.length >= 2 && root.rotationCandidates.length <= 100
+    // Any narrowing of the grid; sort order is a view choice, not a filter.
+    readonly property bool hasFilters: root.query.trim() !== "" || root.kind !== "all" || root.folder !== ""
+        || root.collection !== "" || root.favoritesOnly || root.recentOnly || root.compatibleOnly
     readonly property var selected: root.allEntries.find(entry => entry.location === root.selectedPath) ?? null
     readonly property var filtered: {
         const needle = root.query.trim().toLocaleLowerCase();
@@ -108,6 +118,17 @@ FocusScope {
         return matching;
     }
 
+    // Counts per type over the whole library, not over the other active
+    // filters: stable numbers that say what the library holds, so a chip never
+    // jumps while typing a search. The grid's own count (header) reflects
+    // the filters.
+    readonly property var kindCounts: {
+        const counts = { all: root.allEntries.length, scene: 0, video: 0, web: 0, image: 0 };
+        for (const entry of root.allEntries)
+            if (entry.type in counts) counts[entry.type]++;
+        return counts;
+    }
+
     function previewUrl(path: string): string {
         if (!path) return "";
         const encoded = path.split("/").map(encodeURIComponent).join("/");
@@ -125,6 +146,16 @@ FocusScope {
             return;
         Orbital.send({ op: "playlist-collection", monitor: root.monitor,
             name: root.collection, assets: root.assets[0] });
+    }
+
+    function resetFilters(): void {
+        root.query = "";
+        root.kind = "all";
+        root.folder = "";
+        root.collection = "";
+        root.favoritesOnly = false;
+        root.recentOnly = false;
+        root.compatibleOnly = false;
     }
 
     function showFavorites(selection = ""): void {
@@ -200,8 +231,14 @@ FocusScope {
             root.folder = "";
         if (root.ready && !root.catalog) root.reload();
     }
+    // The retained-surface host closes everything on Escape through a
+    // window Shortcut, which runs before key events: claim the key while a
+    // narrow panel is open so the first Escape only closes that panel.
+    // Descubrir hides both panels, so its Escape goes to the host.
+    readonly property bool narrowPanelOpen: !root.wide && !root.discover && (root.inspectorOpen || root.navigationOpen)
+    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape && root.narrowPanelOpen
     Keys.onEscapePressed: {
-        if (!root.wide && (root.inspectorOpen || root.navigationOpen)) {
+        if (root.narrowPanelOpen) {
             root.inspectorOpen = false;
             root.navigationOpen = false;
             grid.forceActiveFocus();
@@ -291,25 +328,26 @@ FocusScope {
                 onClicked: { root.source = "wallhaven"; root.discover = true; }
             }
         }
-        CortetsuSearchBar {
-            id: search
+        // Density lives with the header, next to the other view controls.
+        CortetsuButton {
+            objectName: "libraryDensity"
             visible: !root.discover
-            width: Math.max(125, Math.min(460, root.width - (root.wide ? 560 : 420)))
             compact: true
-            text: root.query
-            placeholderText: qsTr("Buscar fondos")
-            onTextChanged: root.query = text
+            icon: "grid_view"
+            active: root.cardSize === root.cardLarge
+            tooltipText: root.cardSize === root.cardCompact ? qsTr("Tarjetas grandes") : qsTr("Tarjetas pequeñas")
+            onClicked: root.toggleDensity()
         }
         CortetsuButton { visible: !root.discover; compact: true; label: qsTr("Actualizar"); icon: "refresh"; disabled: scan.running; onClicked: root.refresh() }
-        CortetsuButton { visible: !root.wide; compact: true; icon: "filter_list"; tooltipText: qsTr("Filtros y carpetas"); active: root.navigationOpen; onClicked: { root.navigationOpen = !root.navigationOpen; root.inspectorOpen = false; } }
-        CortetsuButton { visible: !root.wide && !!root.selected; compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; if (root.inspectorOpen) inspector.forceActiveFocus(); else grid.forceActiveFocus(); } }
+        CortetsuButton { visible: !root.wide && !root.discover; compact: true; icon: "filter_list"; tooltipText: qsTr("Filtros y carpetas"); active: root.navigationOpen; onClicked: { root.navigationOpen = !root.navigationOpen; root.inspectorOpen = false; } }
+        CortetsuButton { visible: !root.wide && !root.discover && (!!root.selected || Quickshell.screens.length > 1); compact: true; icon: "tune"; tooltipText: qsTr("Propiedades"); onClicked: { root.inspectorOpen = !root.inspectorOpen; root.navigationOpen = false; if (root.inspectorOpen) inspector.forceActiveFocus(); else grid.forceActiveFocus(); } }
         CortetsuButton { compact: true; label: root.wide ? qsTr("Vista compacta") : ""; tooltipText: qsTr("Vista compacta"); icon: "close_fullscreen"; onClicked: root.back() }
         CortetsuButton { compact: true; label: ""; icon: "close"; tooltipText: qsTr("Cerrar"); onClicked: root.closeRequested() }
     }
 
     Flickable {
         id: navigation
-        anchors.top: status.bottom
+        anchors.top: libraryBar.bottom
         anchors.topMargin: CortetsuDesign.spacingStandard
         anchors.bottom: parent.bottom
         width: !root.discover && (root.wide || root.navigationOpen) ? Math.min(190, root.width * 0.4) : 0
@@ -320,17 +358,6 @@ FocusScope {
             id: navigationItems
             width: parent.width
             spacing: CortetsuDesign.spacingStandard
-            CortetsuSectionHeader { title: qsTr("Biblioteca") }
-            CortetsuButton {
-                readonly property int index: Math.max(0, root.sortModes.findIndex(mode => mode.key === root.sortMode))
-                compact: true
-                icon: root.sortModes[index].icon
-                label: root.sortModes[index].label
-                active: root.sortMode !== "default"
-                tooltipText: qsTr("Cambia el orden de la cuadrícula")
-                onClicked: root.sortMode = root.sortModes[(index + 1) % root.sortModes.length].key
-            }
-            CortetsuButton { compact: true; icon: "grid_view"; label: root.cardSize === 224 ? qsTr("Tarjetas grandes") : qsTr("Tarjetas pequeñas"); onClicked: root.cardSize = root.cardSize === 224 ? 288 : 224 }
             CortetsuButton {
                 visible: !root.wide
                 compact: true
@@ -338,6 +365,30 @@ FocusScope {
                 icon: "storefront"
                 onClicked: CortetsuProcessLauncher.openUri("steam://url/SteamWorkshopPage/431960")
             }
+            CortetsuButton {
+                objectName: "resetFilters"
+                visible: root.hasFilters
+                compact: true
+                icon: "filter_alt_off"
+                label: qsTr("Restablecer filtros")
+                onClicked: root.resetFilters()
+            }
+            CortetsuSectionHeader { title: qsTr("Orden") }
+            Flow {
+                width: parent.width
+                spacing: CortetsuDesign.spacingCompact
+                Repeater {
+                    model: root.sortModes
+                    delegate: CortetsuButton {
+                        required property var modelData
+                        compact: true
+                        label: modelData.label
+                        active: root.sortMode === modelData.key
+                        onClicked: root.sortMode = modelData.key
+                    }
+                }
+            }
+            CortetsuSectionHeader { title: qsTr("Tipo") }
             Flow {
                 id: filters
                 width: parent.width
@@ -347,7 +398,7 @@ FocusScope {
                     delegate: CortetsuButton {
                         required property var modelData
                         compact: true
-                        label: modelData.label
+                        label: `${modelData.label} ${root.kindCounts[modelData.key] ?? 0}`
                         active: root.kind === modelData.key
                         onClicked: root.kind = modelData.key
                     }
@@ -424,52 +475,46 @@ FocusScope {
         }
     }
 
-    Flow {
-        id: monitorBar
+    // Row 2, the same as Descubrir's: search on the left, the count (or the
+    // scan and error state) on the right.
+    Row {
+        id: libraryBar
         visible: !root.discover
         anchors.top: toolbar.bottom
-        anchors.topMargin: CortetsuDesign.spacingCompact
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        Repeater {
-            model: Quickshell.screens
-            delegate: CortetsuButton {
-                required property var modelData
-                compact: true
-                icon: "monitor"
-                label: modelData.name
-                active: root.monitor === modelData.name
-                onClicked: root.requestedMonitor = modelData.name
-            }
-        }
-        CortetsuText {
-            topPadding: CortetsuDesign.spacingCompact
-            text: root.output.state === "active" ? qsTr("Fondo animado activo")
-                : root.output.state === "paused" ? qsTr("En pausa · fondo estático")
-                : ["preparing", "applying"].includes(root.output.state) ? qsTr("Cambiando fondo…")
-                : root.output.state === "error" ? qsTr("Error · fondo estático") : qsTr("Fondo estático")
-            color: CortetsuDesign.colorOnSurfaceVariant
-        }
-    }
-
-    CortetsuText {
-        id: status
-        visible: !root.discover
-        anchors.top: monitorBar.bottom
         anchors.topMargin: CortetsuDesign.spacingStandard
         width: parent.width
-        wrapMode: Text.Wrap
-        maximumLineCount: 3
-        elide: Text.ElideRight
-        text: scan.running ? qsTr("Leyendo bibliotecas de Steam…") : root.errorText || Orbital.error
-            || root.catalog?.errors || qsTr("%1 imágenes · %2 de Steam Workshop · Pulsa un fondo para ver sus opciones; doble clic lo aplica")
-                .arg(root.staticEntries.length).arg(root.entries.length)
-        color: CortetsuDesign.colorOnSurfaceVariant
+        spacing: CortetsuDesign.spacingCompact
+        CortetsuSearchBar {
+            id: search
+            // Same box as Descubrir's search (WorkshopBrowser): 420 px stay
+            // free for the count, so switching tabs never moves the field.
+            width: Math.max(160, Math.min(520, root.width - 420))
+            compact: true
+            text: root.query
+            placeholderText: qsTr("Buscar fondos")
+            onTextChanged: root.query = text
+        }
+        CortetsuText {
+            id: summary
+            objectName: "librarySummary"
+            readonly property string problem: root.errorText || Orbital.error || root.catalog?.errors || ""
+            anchors.verticalCenter: parent.verticalCenter
+            width: Math.max(0, libraryBar.width - search.width - libraryBar.spacing)
+            // A problem is shown whole: its text is how the user fixes it.
+            wrapMode: Text.Wrap
+            color: !scan.running && problem ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+            text: scan.running ? qsTr("Leyendo bibliotecas de Steam…")
+                : problem ? problem
+                : root.hasFilters
+                    ? qsTr("%L1 de %L2 fondos").arg(root.filtered.length).arg(root.allEntries.length)
+                    : qsTr("%L1 fondos · %L2 imágenes · %L3 de Steam Workshop")
+                        .arg(root.allEntries.length).arg(root.staticEntries.length).arg(root.entries.length)
+        }
     }
 
     GridView {
         id: grid
-        anchors.top: status.bottom
+        anchors.top: libraryBar.bottom
         anchors.topMargin: CortetsuDesign.spacingStandard
         anchors.left: navigation.right
         anchors.leftMargin: navigation.visible ? CortetsuDesign.spacingStandard : 0
@@ -553,31 +598,23 @@ FocusScope {
                     color: CortetsuDesign.colorOnSurface
                     elide: Text.ElideRight
                 }
-                // What it is, and a dot when it is the wallpaper now.
-                Rectangle {
-                    x: 10
-                    y: 10
-                    height: 22
-                    width: kindText.implicitWidth + 16
-                    radius: height / 2
-                    color: CortetsuDesign.colorSurfaceHigh
-                    CortetsuText {
-                        id: kindText
-                        anchors.centerIn: parent
-                        text: ({ image: qsTr("Imagen"), scene: qsTr("Escena"), video: qsTr("Vídeo"), web: qsTr("Web") })[cell.modelData.type] ?? qsTr("Otro")
-                        textSize: CortetsuTypography.labelSmallPx
-                        color: CortetsuDesign.colorOnSurface
-                    }
+                // What it is, then the catalog's verdict before any click: Web
+                // and broken projects are marked, not hidden.
+                WallpaperKindPill {
+                    id: kindPill
+                    type: cell.modelData.type
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.margins: CortetsuDesign.spacingStandard
                 }
-                // The catalog's verdict, before any click: Web and broken
-                // projects are marked, not hidden.
                 Rectangle {
                     readonly property bool unplayable: !cell.isStatic && (cell.modelData.almamuCandidate === false || cell.modelData.compatibility === "read-error")
                     visible: unplayable || cell.current
-                    x: 10
-                    y: 38
-                    height: 22
-                    width: stateText.implicitWidth + 16
+                    anchors.left: kindPill.left
+                    anchors.top: kindPill.bottom
+                    anchors.topMargin: CortetsuDesign.spacingUnit
+                    height: kindPill.height
+                    width: stateText.implicitWidth + CortetsuDesign.spacingCompact * 2
                     radius: height / 2
                     color: unplayable ? Qt.alpha(CortetsuDesign.colorVermillion, 0.85) : CortetsuDesign.colorSurfaceHigh
                     CortetsuText {
@@ -648,19 +685,71 @@ FocusScope {
                 }
             }
         }
-        CortetsuText {
+        Column {
             anchors.centerIn: parent
+            spacing: CortetsuDesign.spacingCompact
             visible: !scan.running && root.entries.length > 0 && root.filtered.length === 0
-            text: qsTr("Ningún fondo coincide con los filtros")
+            CortetsuText {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Ningún fondo coincide con los filtros")
+            }
+            // The sidebar is closed in a narrow window: offer the way out here too.
+            CortetsuButton {
+                objectName: "emptyResetFilters"
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: root.hasFilters
+                compact: true
+                icon: "filter_alt_off"
+                label: qsTr("Restablecer filtros")
+                onClicked: root.resetFilters()
+            }
         }
     }
 
+    // Pinned under the inspector. The order is explicit: where the wallpaper
+    // goes, what is on screen there (only when SteamPlayback is not already
+    // saying it), then the actions that other items reparent into actionsSlot.
     Column {
         id: inspectorActions
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         width: inspector.width
-        visible: inspector.visible && !!root.selected
+        spacing: CortetsuDesign.spacingCompact
+        visible: inspector.visible
+        Flow {
+            objectName: "monitorPicker"
+            width: parent.width
+            spacing: CortetsuDesign.spacingCompact
+            visible: Quickshell.screens.length > 1
+            Repeater {
+                model: Quickshell.screens
+                delegate: CortetsuButton {
+                    required property var modelData
+                    compact: true
+                    icon: "monitor"
+                    label: modelData.name
+                    active: root.monitor === modelData.name
+                    onClicked: root.requestedMonitor = modelData.name
+                }
+            }
+        }
+        CortetsuText {
+            objectName: "outputState"
+            width: parent.width
+            wrapMode: Text.Wrap
+            // A Steam project's playback panel already states this.
+            visible: !playback.active
+            color: CortetsuDesign.colorOnSurfaceVariant
+            text: root.output.state === "active" ? qsTr("Fondo animado activo")
+                : root.output.state === "paused" ? qsTr("En pausa · fondo estático")
+                : ["preparing", "applying"].includes(root.output.state) ? qsTr("Cambiando fondo…")
+                : root.output.state === "error" ? qsTr("Error · fondo estático") : qsTr("Fondo estático")
+        }
+        Column {
+            id: actionsSlot
+            width: parent.width
+            spacing: CortetsuDesign.spacingCompact
+        }
     }
 
     Flickable {
@@ -715,8 +804,7 @@ FocusScope {
                     model: {
                         const entry = root.selected;
                         if (!entry) return [];
-                        const kinds = { image: qsTr("Imagen"), scene: qsTr("Escena"), video: qsTr("Vídeo"), web: "Web" };
-                        const chips = [{ text: kinds[entry.type] ?? qsTr("Otro"), tone: "neutral" }];
+                        const chips = [{ text: WallpaperKind.info(entry.type).label, tone: "neutral" }];
                         if (entry.source === "static") return chips.concat([{ text: qsTr("Imagen estática"), tone: "good" }]);
                         chips.push({ text: entry.source === "steam" ? "Steam Workshop" : qsTr("Carpeta propia"), tone: "neutral" });
                         const verdict = Orbital.inspections[entry.location];
@@ -756,7 +844,7 @@ FocusScope {
                 onClicked: Orbital.send({ op: "favorite", location: root.selected.location })
             }
             CortetsuButton {
-                parent: inspectorActions
+                parent: actionsSlot
                 visible: root.selected?.source === "static"
                 active: true
                 icon: "wallpaper"
@@ -777,7 +865,7 @@ FocusScope {
                     entry: root.selected
                     assets: root.assets
                     monitor: root.monitor
-                    actionsParent: inspectorActions
+                    actionsParent: actionsSlot
                 }
             }
         }

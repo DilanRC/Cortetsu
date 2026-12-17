@@ -29,7 +29,7 @@ case "$1" in
         if [ -f "$WORKSHOP_OFFLINE" ]; then
           echo '{"event":"error","code":"offline","message":"Connection refused"}'; exit 0
         fi
-        echo '{"event":"page","schemaVersion":1,"page":1,"pages":3,"total":75,"stale":false,"warning":null,"items":[ {"id":"101","title":"Ocean","type":"video","compatibility":"supported","reason":"Vídeo","fileSize":1000,"subscriptions":5,"tags":["Video"],"installed":false,"thumbnail":""}, {"id":"102","title":"Neon","type":"web","compatibility":"unsupported","reason":"Web","fileSize":10,"subscriptions":1,"tags":["Web"],"installed":true,"thumbnail":""}]}'
+        echo '{"event":"page","schemaVersion":1,"page":1,"pages":3,"total":75,"stale":false,"warning":null,"items":[ {"id":"101","title":"Ocean","type":"video","compatibility":"supported","reason":"Vídeo","fileSize":1000,"subscriptions":5,"favorited":7,"timeUpdated":1796239821,"tags":["Video","Relaxing","Odd"],"installed":false,"thumbnail":""}, {"id":"102","title":"Neon","type":"web","compatibility":"unsupported","reason":"Web","fileSize":10,"subscriptions":1,"tags":["Web"],"installed":true,"thumbnail":""}]}'
         echo "{\"event\":\"thumb\",\"id\":\"101\",\"path\":\"$WORKSHOP_THUMB\"}" ;;
       status)
         n=$(grep -c "workshop status" "$WORKSHOP_LOG")
@@ -58,6 +58,13 @@ ShellRoot {
         if (item.objectName === name) return item;
         for (const child of item.children ?? []) { const f = find(child, name); if (f) return f; }
         return null;
+    }
+    function findAll(item, name) {
+        const found = [];
+        if (!item) return found;
+        if (item.objectName === name) found.push(item);
+        for (const child of item.children ?? []) for (const f of findAll(child, name)) found.push(f);
+        return found;
     }
     function log() { return logView.text(); }
     FileView { id: logView; path: Quickshell.env("WORKSHOP_LOG"); blockLoading: true; watchChanges: false }
@@ -96,6 +103,19 @@ ShellRoot {
             } else if (shell.step === 6) {
                 const button = shell.find(browser, "workshopSubscribe");
                 shell.check(button?.visible && !button.disabled, "a supported item can be sent to Steam");
+                const kind = shell.find(browser, "workshopMetaKind");
+                const community = shell.find(browser, "workshopMetaCommunity");
+                const updated = shell.find(browser, "workshopMetaUpdated");
+                shell.check(kind?.text === "Vídeo · 1000 B", `kind and size row (${kind?.text})`);
+                shell.check(community?.text.includes("7") && community.text.includes("favoritos") && community.text.includes("suscriptores"), `community row (${community?.text})`);
+                shell.check(updated?.visible && updated.text.startsWith("Actualizado") && updated.text.includes("2026"), `updated row (${updated?.text})`);
+                const tags = shell.findAll(browser, "workshopTagFilter").length;
+                const chips = shell.findAll(browser, "workshopTagChip").length;
+                shell.check(tags === 1 && chips === 2, `Relaxing filters, Video and Odd are passive (${tags}/${chips})`);
+                const filter = shell.find(browser, "workshopTagFilter");
+                shell.check(filter?.item?.label === "Relajante" && filter.width > 0 && filter.item.width > 0, "the category tag is a visible filter button");
+                filter?.item?.clicked();
+                shell.check(browser.category === "Relaxing" && browser.page === 1, "a category tag applies that filter");
                 browser.libraryChanged.connect(() => shell.rescans++);
                 browser.subscribe(browser.selected);
             } else if (shell.step === 8) {

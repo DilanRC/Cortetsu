@@ -43,6 +43,33 @@ ShellRoot {
     readonly property bool ready: CortetsuConfig.loaded && CortetsuThemes.reconciled
         && CortetsuDesign.materialStyle === ({ ink: 0, washi: 1, kurogane: 2 })[theme]
     property int step: 0
+    property int failures: 0
+    function check(ok, reason) { if (!ok) { failures++; console.log("LIBRARY_FAIL", reason); } }
+    // Behaviour of the shared header and sidebar, on the real catalog.
+    function checkLibrary() {
+        const entries = library.allEntries;
+        const counts = library.kindCounts;
+        check(entries.length > 0, "the catalog has entries");
+        check(counts.all === entries.length && counts.scene + counts.video + counts.web + counts.image === entries.length,
+            `kind counts add up (${JSON.stringify(counts)} of ${entries.length})`);
+        check(!library.hasFilters && !find(library, "resetFilters").visible, "no filter: no reset button");
+        check(find(library, "libraryDensity").visible, "density button sits in the header of Instalados");
+        check(find(library, "monitorPicker").visible === (Quickshell.screens.length > 1), "the monitor picker needs more than one screen");
+        check(!find(library, "outputState").visible, "a Steam project's playback panel states the output, not a second line");
+        check(find(library, "librarySummary").text.includes("·") && find(library, "librarySummary").text.includes("Steam Workshop"), `unfiltered summary lists totals (${find(library, "librarySummary").text})`);
+        library.kind = "video";
+        check(library.hasFilters && find(library, "resetFilters").visible, "a type filter shows the reset button");
+        check(library.kindCounts.video === counts.video && library.kindCounts.all === counts.all, "type counts ignore the active filter");
+        check(library.filtered.length === counts.video && !find(library, "librarySummary").text.includes("·") && find(library, "librarySummary").text.endsWith("fondos"), `filtered summary says N de M fondos (${find(library, "librarySummary").text})`);
+        library.query = "zzzz-no-match";
+        check(library.filtered.length === 0 && find(library, "emptyResetFilters").visible, "an empty result offers the reset beside the message");
+        library.favoritesOnly = true; library.recentOnly = true; library.compatibleOnly = true; library.collection = "x"; library.folder = "/nowhere";
+        library.resetFilters();
+        check(!library.hasFilters && library.query === "" && library.kind === "all" && library.folder === "" && library.collection === ""
+            && !library.favoritesOnly && !library.recentOnly && !library.compatibleOnly, "resetFilters restores every filter");
+        check(library.filtered.length === entries.length, "after the reset the whole library is listed");
+        library.selectedPath = library.entries[0]?.location ?? "";
+    }
     function find(item, name) {
         if (!item) return null;
         if (item.objectName === name) return item;
@@ -70,6 +97,7 @@ ShellRoot {
         onTriggered: {
             root.step++;
             if (root.step === 1) {
+                root.checkLibrary();
                 window.contentItem.grabToImage(r => { r.saveToFile(`${root.out}/orbital-library-${root.theme}.png`); library.discover = true; });
             } else if (root.step === 2) {
                 const browser = root.find(library, "workshopGrid").parent;
@@ -80,7 +108,7 @@ ShellRoot {
                     return { id: String(i), title: e.title, type: ["video", "scene", "web"][i % 3],
                         compatibility: ["supported", "probable", "unsupported"][i % 3],
                         reason: ["Vídeo: lo reproduce linux-wallpaperengine con libmpv", "Escena: se comprueba el proyecto instalado antes de aplicarlo", "Web: bloqueado, el motor ejecuta Chromium sin sandbox"][i % 3],
-                        fileSize: 48000000, subscriptions: 2942, tags: ["Video", "Relaxing", "3840 x 2160"], installed: i === 1,
+                        fileSize: 48000000, subscriptions: 2942, favorited: 318, timeUpdated: 1796239821, tags: ["Video", "Relaxing", "Anime", "3840 x 2160"], installed: i === 1,
                         description: "Muestra fija para el render." };
                 });
                 browser.thumbs = thumbs;
@@ -90,7 +118,8 @@ ShellRoot {
             } else if (root.step === 3) {
                 window.contentItem.grabToImage(r => {
                     r.saveToFile(`${root.out}/orbital-discover-${root.theme}.png`);
-                    console.log("SETTINGS_RUNTIME_PASS 1");
+                    root.check(!root.find(library, "libraryDensity").visible, "Descubrir has no card density button");
+                    if (root.failures === 0) console.log("SETTINGS_RUNTIME_PASS 1");
                     Qt.quit();
                 });
             }
