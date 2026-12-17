@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **249** se ejecutan en CI en cada push y pull request.
+- **251** se ejecutan en CI en cada push y pull request.
 - **25** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -109,6 +109,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-cortetsu-launcher-host.py` | CI: Cortetsu static validation |
 | `test-cortetsu-launcher-identity.py` | CI: Cortetsu static validation |
 | `test-cortetsu-launcher-mode-actions-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
+| `test-cortetsu-launcher-reuse-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-launcher-variants-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-cortetsu-launcher-wallpaper-apply.py` | CI: Cortetsu static validation |
 | `test-cortetsu-launcher.py` | CI: Cortetsu static validation |
@@ -116,6 +117,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-cortetsu-lock-motion-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-cortetsu-lock-variants-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-cortetsu-lock.py` | CI: Cortetsu static validation |
+| `test-cortetsu-masked-layers-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-native-design-system.py` | CI: Cortetsu static validation |
 | `test-cortetsu-native-notification-center.py` | CI: Cortetsu static validation |
 | `test-cortetsu-native-popups.py` | CI: Cortetsu static validation |

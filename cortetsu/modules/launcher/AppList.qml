@@ -324,6 +324,11 @@ GridView {
     boundsBehavior: Flickable.StopAtBounds
     keyNavigationWraps: true
 
+    // Cells are recycled when they leave the view or the results change.
+    // The delegates keep no state of their own: every property is a binding
+    // on modelData, GridView.isCurrentItem or the live list settings.
+    reuseItems: true
+
     delegate: root.state === "actions" || root.state === "palette" || root.state === "files"
         ? actionDelegate
         : root.state === "calc"

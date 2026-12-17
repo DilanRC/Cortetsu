@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls
+import QtQuick.Window
 import Quickshell
 import Quickshell.Wayland
 import "../../utils"
@@ -163,6 +164,11 @@ Item {
             height: width
 
             source: root.iconSource
+            // Decoded at the size it is drawn times the pixel ratio (at least
+            // 2x); the icon provider stays synchronous (KIconLoader). The
+            // second icon below follows the same rule.
+            sourceSize.width: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
+            sourceSize.height: sourceSize.width
 
             fillMode: Image.PreserveAspectFit
             smooth: true
@@ -465,6 +471,8 @@ Item {
                 parent.verticalCenter
 
             source: root.iconSource
+            sourceSize.width: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
+            sourceSize.height: sourceSize.width
 
             fillMode:
                 Image.PreserveAspectFit

@@ -24,14 +24,21 @@ Item {
 
     Rectangle {
         id: mask
+        // The objectNames "mask" and "effect" are a test contract
+        // (test-cortetsu-masked-layers-runtime.py); CortetsuGrain.qml repeats the pattern.
+        objectName: "mask"
         anchors.fill: parent
         radius: root.radius
         visible: false
-        layer.enabled: true
+        // The mask layer exists only while something shows it: a hidden
+        // instance (a tile off screen, a closed page) holds no texture.
+        layer.enabled: root.visible
     }
 
     MultiEffect {
+        objectName: "effect"
         anchors.fill: parent
+        visible: root.visible
         source: image
         maskEnabled: true
         maskSource: mask

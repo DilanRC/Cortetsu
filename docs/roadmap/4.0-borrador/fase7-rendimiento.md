@@ -51,7 +51,9 @@ Cada punto se verifica en la fuente antes de tocarlo.
 - 24: el visualizador oculto por opacidad sigue a 30 fps.
 - 25–28: helpers Rust que esperan a sus hijos o a `accept` con `sleep` de 5–200 ms.
 - 31: notificaciones sin tope en memoria.
-- 32–34: capas e iconos.
+- 32: `CortetsuWorkspaceDots` y `CortetsuTraySegment` aplican `layer` + `MultiEffect` a cada icono, solo con iconos monocromos (ya condicional y desactivado en el equipo; no se toca).
+- 33: `CortetsuGrain` y `CortetsuRoundedImage` mantenían un `Rectangle` de máscara con `layer.enabled: true` permanente por instancia, más un `MultiEffect`. `CortetsuRoundedImage` se usa por baldosa en Wallhaven, Workshop y SteamLibrary.
+- 34: los iconos no tenían `asynchronous` ni `sourceSize`; los `image://icon` deben seguir síncronos (KIconLoader). El `GridView` de `AppList` no tenía `reuseItems`.
 
 Ya correcto, no revisar de nuevo: gating por visibilidad de Hardware, Dash, OSD y
 pomodoro; `Memory`/`Cpu` con `FileView`; `nmcli monitor` y `dbus-monitor` por
@@ -135,7 +137,7 @@ QA en la Victus (2026-12-16, `892ac0b0` instalado):
 
 Evaluados y sin cambios:
 - 15: el catálogo de Steam real (155 entradas, 191 KB) se parsea en 2,6 ms y se ordena en 0,1 ms en el motor JS de Quickshell (1,8 ms con 10 veces más entradas). Quitarlo del hilo gráfico no se notaría. Retenerlo al cerrar es el contrato: Ajustes (portada del fondo activo), las acciones del launcher (títulos) y la siguiente apertura (restaurar el scroll sin reescanear) lo leen.
-- 32–34, resto: `Icons.getAppIcon` cuesta de 2 a 14 µs por llamada (medido), así que memoizarlo no compensa la invalidación; los iconos `image://icon` siguen síncronos por KIconLoader y los pequeños no necesitan `sourceSize`; las otras capas (`CortetsuEvolvingMark`, iconos monocromos, fondo del bloqueo, selector de área) son condicionales o solo existen con su superficie abierta, y las máscaras de `WallpaperTile` se crean solo para las baldosas visibles.
+- 32–34, resto (anterior a la confirmación del detalle original; ver el cuarto bloque de abajo): `Icons.getAppIcon` cuesta de 2 a 14 µs por llamada (medido), así que memoizarlo no compensa la invalidación; los iconos `image://icon` siguen síncronos por KIconLoader y los iconos pequeños del launcher no necesitaban `sourceSize` (revisado después: el último bloque lo añade a los de `WindowCard`); las otras capas (`CortetsuEvolvingMark`, iconos monocromos, fondo del bloqueo, selector de área) son condicionales o solo existen con su superficie abierta, y las máscaras de `WallpaperTile` se crean solo para las baldosas visibles.
 
 ### Anexo: QA en vivo del bloqueo y su corrección (2026-12-17)
 
@@ -157,7 +159,12 @@ lleva su regresión. La medición se hace con la línea base de
 shell, wakeups, PSS, iGPU con un espacio de trabajo vacío, NVIDIA dormida y
 procesos lanzados en 60 s de reposo.
 
-**F7 cerrada (2026-12-17), con 32–34 interpretados por su título (pendiente de confirmar); el 18 y el resto del bloqueo están medidos en vivo:** todo el inventario está cambiado o evaluado. Seguimiento fuera de la F7:
+**F7 cerrada (2026-12-17); el 18 y el resto del bloqueo están medidos en vivo:** todo el inventario está cambiado o evaluado. Seguimiento fuera de la F7:
 - medir en vivo el cielo del bloqueo (CPU del shell bloqueado a 144 Hz, antes y después), porque bloquear está prohibido en las sesiones de trabajo;
 - un helper nativo (o `statvfs` en Quickshell) permitiría sustituir `df` y la sonda de temperatura por lecturas en proceso y llevar `Storage` y `Cpu` a cero lanzamientos;
-- el detalle original de 32–34 no se conservó: si reaparece, se contrasta con la auditoría del tercer lote.
+
+## 32–34, detalle original (2026-12-17)
+
+- 32: sin cambios, a propósito. Los iconos monocromos de `CortetsuWorkspaceDots` y `CortetsuTraySegment` ya son condicionales y están desactivados en el equipo.
+- 33: la máscara de `CortetsuGrain` y `CortetsuRoundedImage` pasa a `layer.enabled: root.visible` y su `MultiEffect` a `visible: root.visible`, así que una instancia oculta (baldosa fuera de la página, panel cerrado) no guarda textura de máscara. No se comparte la máscara: el radio y el tamaño son de cada instancia y compartirla obligaría a un tamaño fijo. Medido con `test-cortetsu-masked-layers-runtime.py` (seis imágenes redondeadas y un grano): capas de máscara con todo oculto 7 antes y 0 ahora; con todo visible 7 antes y 7 ahora. Que la imagen sigue recortada se comprueba por cableado (`maskEnabled`, `maskSource` y radio de la máscara), no por píxeles: offscreen el renderizador por software pinta un `MultiEffect` en negro, también en el código anterior, así que el recorte visual queda sin verificar.
+- 34: `reuseItems: true` en el `GridView` de `AppList`. Los delegados no guardan estado propio: todo es enlace a `modelData`, `GridView.isCurrentItem` o la configuración, y el hover es el `containsMouse` del `MouseArea`, que Qt recalcula al ocultarse y volver a mostrarse la celda (sin comprobar con puntero real). Con 80 aplicaciones, recorrer la rejilla hacia abajo, hacia arriba y filtrar construye 173 celdas sin reciclado y 70 con él (`test-cortetsu-launcher-reuse-runtime.py`, que además comprueba tras cada paso que nombre, selección, índice y marca de favorita de cada celda corresponden a su aplicación). Los iconos `image://icon` siguen síncronos. Se añade `sourceSize` a los dos iconos de `WindowCard` del overview (el tamaño dibujado por max(2, devicePixelRatio)); el icono de `LauncherFavourites` ya lo tenía, y los `IconImage` de `AppList` y `LauncherSide` no exponen `sourceSize` (su tamaño implícito ya acota la rasterización).
