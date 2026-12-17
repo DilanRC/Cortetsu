@@ -8,6 +8,7 @@ import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "../../services"
+import "WallpaperKind.js" as WallpaperKind
 
 // Orbital › Descubrir: the public Steam Workshop for Wallpaper Engine.
 // Reads through `cortetsu-orbital workshop` (no account, no API key); the
@@ -24,6 +25,8 @@ FocusScope {
 
     readonly property string helper: Quickshell.env("HOME") + "/.local/bin/cortetsu-orbital"
     readonly property bool wide: width >= 1040
+    // Height of a compact CortetsuButton (fixed in that component).
+    readonly property real compactControlHeight: 32
 
     // Query. Defaults mirror Wallpaper Engine: trending this week, everyone.
     property string search: ""
@@ -82,12 +85,6 @@ FocusScope {
     property var watched: ({})
     property var disk: ({})
 
-    function kindLabel(kind: string): string {
-        return ({ scene: qsTr("Escena"), video: qsTr("Vídeo"), web: "Web", application: qsTr("Aplicación"), preset: qsTr("Preajuste") })[kind] ?? qsTr("Otro");
-    }
-    function kindIcon(kind: string): string {
-        return ({ scene: "layers", video: "movie", web: "language" })[kind] ?? "help";
-    }
     function size(bytes: real): string {
         if (!(bytes > 0)) return "—";
         const units = ["B", "KB", "MB", "GB"];
@@ -402,21 +399,12 @@ FocusScope {
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
                 }
-                Rectangle {
-                    objectName: "cardKind"
-                    x: 10; y: 10
-                    width: 24
-                    height: 24
-                    radius: height / 2
-                    color: cell.modelData.compatibility === "unsupported" ? Qt.alpha(CortetsuDesign.colorVermillion, 0.85) : CortetsuDesign.colorSurfaceHigh
-                    Accessible.role: Accessible.StaticText
-                    Accessible.name: root.kindLabel(cell.modelData.type)
-                    CortetsuIcon {
-                        anchors.centerIn: parent
-                        iconSize: CortetsuTypography.iconSmallPx
-                        text: root.kindIcon(cell.modelData.type)
-                        color: CortetsuDesign.colorOnSurface
-                    }
+                WallpaperKindPill {
+                    type: cell.modelData.type
+                    tint: cell.modelData.compatibility === "unsupported" ? Qt.alpha(CortetsuDesign.colorVermillion, 0.85) : CortetsuDesign.colorSurfaceHigh
+                    anchors.left: parent.left
+                    anchors.top: parent.top
+                    anchors.margins: CortetsuDesign.spacingStandard
                 }
                 Rectangle {
                     visible: cell.installed
@@ -511,22 +499,26 @@ FocusScope {
                 width: parent.width
                 spacing: CortetsuDesign.spacingUnit
                 CortetsuText {
+                    objectName: "workshopMetaKind"
                     width: parent.width
                     wrapMode: Text.Wrap
                     color: CortetsuDesign.colorOnSurfaceVariant
-                    text: info.item ? qsTr("%1 · %2").arg(root.kindLabel(info.item.type)).arg(root.size(info.item.fileSize)) : ""
+                    text: info.item ? qsTr("%1 · %2").arg(WallpaperKind.info(info.item.type).label).arg(root.size(info.item.fileSize)) : ""
                 }
                 CortetsuText {
+                    objectName: "workshopMetaCommunity"
                     width: parent.width
                     wrapMode: Text.Wrap
                     color: CortetsuDesign.colorOnSurfaceVariant
                     text: info.item ? qsTr("%L1 suscriptores · %L2 favoritos").arg(info.item.subscriptions ?? 0).arg(info.item.favorited ?? 0) : ""
                 }
                 CortetsuText {
+                    objectName: "workshopMetaUpdated"
                     width: parent.width
                     wrapMode: Text.Wrap
                     visible: Number(info.item?.timeUpdated) > 0
                     color: CortetsuDesign.colorOnSurfaceVariant
+                    // formatDate(date, pattern, heading): heading=false keeps the lower case of a date inside a sentence.
                     text: visible ? qsTr("Actualizado %1").arg(CortetsuRegional.formatDate(new Date(info.item.timeUpdated * 1000), "shortDate", false)) : ""
                 }
             }
@@ -547,35 +539,46 @@ FocusScope {
                 visible: (info.item?.tags || []).length > 0
                 Repeater {
                     model: info.item?.tags || []
-                    delegate: Item {
+                    delegate: Loader {
                         id: tagCell
                         required property string modelData
                         readonly property bool filterable: root.categories.includes(modelData)
-                        width: filterable ? tagButton.width : tagChip.width
-                        height: tagButton.implicitHeight
-                        CortetsuButton {
-                            id: tagButton
-                            visible: tagCell.filterable
-                            compact: true
-                            label: tagCell.filterable ? root.categoryLabels[tagCell.modelData] : ""
-                            active: root.category === tagCell.modelData
-                            tooltipText: qsTr("Filtrar por esta categoría")
-                            onClicked: root.setFilter(() => root.category = tagCell.modelData)
+                        objectName: filterable ? "workshopTagFilter" : "workshopTagChip"
+                        sourceComponent: filterable ? filterTag : plainTag
+                        // Both kinds share the row height of a compact button, so a
+                        // passive chip centres against the filter buttons.
+                        // A Loader resizes its item to its own size, so follow implicit sizes.
+                        width: item ? item.implicitWidth : 0
+                        height: root.compactControlHeight
+                        Component {
+                            id: filterTag
+                            CortetsuButton {
+                                compact: true
+                                label: root.categoryLabels[tagCell.modelData]
+                                active: root.category === tagCell.modelData
+                                tooltipText: qsTr("Filtrar por esta categoría")
+                                onClicked: root.setFilter(() => root.category = tagCell.modelData)
+                            }
                         }
-                        Rectangle {
-                            id: tagChip
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: !tagCell.filterable
-                            height: 24
-                            width: tagText.implicitWidth + 18
-                            radius: height / 2
-                            color: Qt.alpha(CortetsuDesign.colorOutlineVariant, 0.22)
-                            CortetsuText {
-                                id: tagText
-                                anchors.centerIn: parent
-                                text: tagCell.modelData
-                                textFormat: Text.PlainText
-                                textSize: CortetsuTypography.labelSmallPx
+                        Component {
+                            id: plainTag
+                            Item {
+                                implicitWidth: tagBox.width
+                                Rectangle {
+                                    id: tagBox
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    height: CortetsuTypography.labelSmallPx + CortetsuDesign.spacingStandard
+                                    width: tagText.implicitWidth + CortetsuDesign.spacingStandard * 1.5
+                                    radius: height / 2
+                                    color: Qt.alpha(CortetsuDesign.colorOutlineVariant, 0.22)
+                                    CortetsuText {
+                                        id: tagText
+                                        anchors.centerIn: parent
+                                        text: tagCell.modelData
+                                        textFormat: Text.PlainText
+                                        textSize: CortetsuTypography.labelSmallPx
+                                    }
+                                }
                             }
                         }
                     }

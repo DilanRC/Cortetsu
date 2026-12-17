@@ -59,6 +59,13 @@ ShellRoot {
         for (const child of item.children ?? []) { const f = find(child, name); if (f) return f; }
         return null;
     }
+    function findAll(item, name) {
+        const found = [];
+        if (!item) return found;
+        if (item.objectName === name) found.push(item);
+        for (const child of item.children ?? []) for (const f of findAll(child, name)) found.push(f);
+        return found;
+    }
     function log() { return logView.text(); }
     FileView { id: logView; path: Quickshell.env("WORKSHOP_LOG"); blockLoading: true; watchChanges: false }
     FloatingWindow {
@@ -96,16 +103,18 @@ ShellRoot {
             } else if (shell.step === 6) {
                 const button = shell.find(browser, "workshopSubscribe");
                 shell.check(button?.visible && !button.disabled, "a supported item can be sent to Steam");
-                const meta = shell.find(browser, "workshopMeta");
-                const lines = meta ? Array.from(meta.children).filter(c => c.visible).map(c => c.text) : [];
-                shell.check(lines.length === 3 && lines[0] === "Vídeo · 1000 B" && lines[1].includes("7") && lines[1].includes("favoritos")
-                    && lines[2].startsWith("Actualizado") && lines[2].includes("2026"), `metadata rows (${JSON.stringify(lines)})`);
-                const cells = Array.from(shell.find(browser, "workshopTags")?.children ?? []).filter(c => c.visible && c.width > 0);
-                shell.check(cells.length === 3, `a chip per tag (${cells.length})`);
-                const kids = []; for (const c of cells) for (const k of c.children) kids.push(k);
-                const buttons = kids.filter(c => c.visible && c.label !== undefined && c.label !== "");
-                shell.check(buttons.length === 1, `only the category tag is interactive (${buttons.length})`);
-                buttons[0]?.clicked();
+                const kind = shell.find(browser, "workshopMetaKind");
+                const community = shell.find(browser, "workshopMetaCommunity");
+                const updated = shell.find(browser, "workshopMetaUpdated");
+                shell.check(kind?.text === "Vídeo · 1000 B", `kind and size row (${kind?.text})`);
+                shell.check(community?.text.includes("7") && community.text.includes("favoritos") && community.text.includes("suscriptores"), `community row (${community?.text})`);
+                shell.check(updated?.visible && updated.text.startsWith("Actualizado") && updated.text.includes("2026"), `updated row (${updated?.text})`);
+                const tags = shell.findAll(browser, "workshopTagFilter").length;
+                const chips = shell.findAll(browser, "workshopTagChip").length;
+                shell.check(tags === 1 && chips === 2, `Relaxing filters, Video and Odd are passive (${tags}/${chips})`);
+                const filter = shell.find(browser, "workshopTagFilter");
+                shell.check(filter?.item?.label === "Relajante" && filter.width > 0 && filter.item.width > 0, "the category tag is a visible filter button");
+                filter?.item?.clicked();
                 shell.check(browser.category === "Relaxing" && browser.page === 1, "a category tag applies that filter");
                 browser.libraryChanged.connect(() => shell.rescans++);
                 browser.subscribe(browser.selected);
