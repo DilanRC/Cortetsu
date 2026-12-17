@@ -6,11 +6,22 @@ import "../../theme"
 // NebulaClouds, redrawn): a fixed star field, a few twinkling stars and
 // clouds of the scheme's colours drifting slowly around the centre. Washes
 // go through CortetsuInkPanel, the one painter of washes.
+//
+// One clock moves the whole sky, at `tickMs`. An animation per cloud and
+// per star ran at the panel's refresh rate (144 Hz) for
+// motion that crosses a pixel in a second: the Hub visualiser had the same
+// lesson (5c158f3a). The clock stops with `animated`, which the lock clears
+// while the idle DPMS has the outputs off, so a dark screen costs nothing.
 Item {
     id: root
 
     property real centerY: height * 0.4
-    property real drift: 0
+    // False while nothing can see the sky (outputs off); the sky keeps its place.
+    property bool animated: true
+    readonly property bool running: root.visible && root.animated && !CortetsuDesign.reducedMotion
+    readonly property int tickMs: 50
+    property real clockMs: 0
+    readonly property real drift: (clockMs % orbitPeriodMs) / orbitPeriodMs * Math.PI * 2
     readonly property var palette: [CortetsuDesign.colorPrimary, CortetsuDesign.colorIndicator,
         CortetsuDesign.colorSecondary, CortetsuDesign.colorPrimaryContainer, CortetsuDesign.colorVermillion]
     readonly property real unit: Math.max(0.7, height / 1080)
@@ -23,12 +34,32 @@ Item {
         return x - Math.floor(x);
     }
 
-    NumberAnimation on drift {
-        from: 0
-        to: Math.PI * 2
-        duration: root.orbitPeriodMs
-        loops: Animation.Infinite
-        running: root.visible && !CortetsuDesign.reducedMotion
+    // Real elapsed time, so a slow tick or a pause does not slow the sky down
+    // (a long gap, such as a stalled event loop, is capped).
+    Timer {
+        interval: root.tickMs
+        repeat: true
+        running: root.running
+        property real last: 0
+        onRunningChanged: if (running) last = Date.now()
+        onTriggered: {
+            const now = Date.now();
+            root.clockMs += Math.min(now - last, 4 * root.tickMs);
+            last = now;
+        }
+    }
+
+    // InOutSine ramp over u = 0..1, the easing of the animations it replaces.
+    function ease(u: real): real {
+        return (1 - Math.cos(Math.PI * Math.max(0, Math.min(1, u)))) / 2;
+    }
+
+    // A star's opacity at the sky's clock: dark for `delay`, then a rise and a fall.
+    function twinkle(delay: real, rise: real, fall: real): real {
+        const t = clockMs % (delay + rise + fall);
+        if (t < delay)
+            return 0;
+        return 0.9 * (t < delay + rise ? ease((t - delay) / rise) : 1 - ease((t - delay - rise) / fall));
     }
 
     Repeater {
@@ -85,17 +116,10 @@ Item {
             height: width
             radius: height / 2
             color: root.starlight
-            opacity: 0
             readonly property real twinkleDelay: 400 + root.rand(index + 300) * 3200
             readonly property int brightenMs: 900
             readonly property int dimMs: 1300
-            SequentialAnimation on opacity {
-                loops: Animation.Infinite
-                running: root.visible && !CortetsuDesign.reducedMotion
-                PauseAnimation { duration: star.twinkleDelay }
-                NumberAnimation { to: 0.9; duration: star.brightenMs; easing.type: Easing.InOutSine }
-                NumberAnimation { to: 0; duration: star.dimMs; easing.type: Easing.InOutSine }
-            }
+            opacity: root.twinkle(twinkleDelay, brightenMs, dimMs)
         }
     }
 }

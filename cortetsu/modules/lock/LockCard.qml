@@ -37,8 +37,8 @@ Item {
     property bool classic: false
     // False in a disabled preview (Settings): nothing animates or times out.
     readonly property bool live: enabled
-    // The usage probes run only while the card is on screen and the idle DPMS has not
-    // turned the outputs off.
+    // The usage probes and the sky's clock run only while the card is on screen and
+    // the idle DPMS has not turned the outputs off.
     readonly property bool probesActive: root.visible && !CortetsuHypr.idleDpmsOff
     // The mark follows the authentication, never the other way round
     // (ADR-008): Ascended while locked, even while typing; Monster after PAM
@@ -125,6 +125,7 @@ Item {
         active: root.decorated && !root.classic
         asynchronous: true
         sourceComponent: LockSky {
+            animated: root.probesActive
             centerY: center.y + 110 * root.unit
         }
     }

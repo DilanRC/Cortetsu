@@ -63,6 +63,10 @@ for marker in ("keyDebounce", "onLockedChanged", '"activelayout"', "onIdleDpmsOf
 assert "root.keyboard.keyPressed()" in surface_only and "CortetsuHypr.markOutputsLit()" in surface_only
 assert card.count("!CortetsuHypr.idleDpmsOff") == 1 and "readonly property bool probesActive" in card
 assert card.count("active: root.probesActive") == 5, "the usage probes follow probesActive"
+# The sky's clock stops with the outputs; test-cortetsu-lock-sky-runtime.py runs it.
+assert "animated: root.probesActive" in card
+sky = (ROOT / "cortetsu/modules/lock/LockSky.qml").read_text(encoding="utf-8")
+assert "NumberAnimation on drift" not in sky and "SequentialAnimation" not in sky, "one clock, not an animation per element"
 hypr = (ROOT / "cortetsu/modules/CortetsuHypr.qml").read_text(encoding="utf-8")
 assert "property bool idleDpmsOff" in hypr and "idleDpmsOff = !on" in hypr and "function markOutputsLit" in hypr
 assert 'qsTr("Bloq Mayús")' in card and 'qsTr("CAPS")' not in surface
