@@ -160,12 +160,13 @@ def main() -> int:
                     time.sleep(0.08)
                 time.sleep(0.5)
 
-            def geometry(monitor: str) -> tuple[float, float, float, float]:
+            def geometry(monitor: str) -> tuple[int, int, int, int]:
                 """Origin and size of the library inside the output: the panel is the
                 output minus 48 px (at most 1760x1000), centred, with a 16 px margin."""
                 info = next(m for m in session.monitors() if m["name"] == monitor)
                 panel_w, panel_h = min(info["width"] - 48, 1760), min(info["height"] - 48, 1000)
-                return (info["x"] + (info["width"] - panel_w) / 2 + 16, info["y"] + (info["height"] - panel_h) / 2 + 16,
+                # Whole pixels: the virtual pointer takes integers only.
+                return (info["x"] + (info["width"] - panel_w) // 2 + 16, info["y"] + (info["height"] - panel_h) // 2 + 16,
                         panel_w - 32, panel_h - 32)
 
             def click_tab(monitor: str, tab: int) -> None:
@@ -183,7 +184,7 @@ def main() -> int:
                 available = (width - min(385, width * 0.3) - 20 if wide else width) - 30
                 columns = max(2, round(available / 185))
                 side = (available - (columns - 1) * 7) // columns
-                session.click(x + 20 + side / 2, y + 160 + side / 2)
+                session.click(int(x + 20 + side / 2), int(y + 160 + side / 2))
                 time.sleep(0.6)
 
             # 1. Wide Instalados -------------------------------------------------

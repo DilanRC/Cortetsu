@@ -76,7 +76,21 @@ Item {
         }
     }
 
+    // The tool buttons keep their labels only while they fit beside the tabs;
+    // otherwise they show the icon and say the rest in the tooltip. Measured
+    // from the font, not from the row, so the row's width never feeds back.
+    readonly property var toolLabels: (root.tab === "installed" ? [qsTr("Actualizar")] : [])
+        .concat([qsTr("Pantallas"), qsTr("Configuración"), qsTr("Vista compacta")])
+    readonly property real iconToolsWidth: (root.toolLabels.length + (root.showProperties ? 1 : 0))
+        * (CortetsuTypography.iconSmallPx + 24 + tools.spacing)
+    readonly property real labelsWidth: root.toolLabels.reduce((sum, text) => sum + 6 + toolFont.advanceWidth(text), 0)
+    readonly property bool toolsLabelled: root.wide
+        && tabs.x + tabs.width + 16 + root.iconToolsWidth + root.labelsWidth <= root.width - tools.anchors.rightMargin
+    CortetsuText { id: toolProbe; visible: false; textSize: We.fontNormal }
+    FontMetrics { id: toolFont; font: toolProbe.font }
+
     Row {
+        id: tools
         anchors.right: parent.right
         anchors.rightMargin: root.wide ? 15 : We.margin
         y: 76
@@ -95,14 +109,15 @@ Item {
             visible: root.tab === "installed"
             tone: "flat"
             icon: "refresh"
-            label: qsTr("Actualizar")
+            label: root.toolsLabelled ? qsTr("Actualizar") : ""
+            tooltipText: qsTr("Actualizar")
             onClicked: root.refreshRequested()
         }
         WeButton {
             objectName: "wePantallas"
             tone: "flat"
             icon: "desktop_windows"
-            label: root.wide ? qsTr("Pantallas") : ""
+            label: root.toolsLabelled ? qsTr("Pantallas") : ""
             tooltipText: qsTr("Elegir pantalla")
             onClicked: root.screensRequested()
         }
@@ -110,7 +125,7 @@ Item {
             objectName: "weQuality"
             tone: "flat"
             icon: "settings"
-            label: root.wide ? qsTr("Configuración") : ""
+            label: root.toolsLabelled ? qsTr("Configuración") : ""
             tooltipText: qsTr("Calidad y reproducción de todos los fondos")
             onClicked: root.qualityRequested()
         }
@@ -118,7 +133,7 @@ Item {
             objectName: "weCompact"
             tone: "flat"
             icon: "close_fullscreen"
-            label: root.wide ? qsTr("Vista compacta") : ""
+            label: root.toolsLabelled ? qsTr("Vista compacta") : ""
             tooltipText: qsTr("Vista compacta")
             onClicked: root.compactRequested()
         }
