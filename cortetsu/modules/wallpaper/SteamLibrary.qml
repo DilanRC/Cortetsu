@@ -40,7 +40,7 @@ FocusScope {
     // window the panel that replaces the grid.
     property bool filtersOpen: false
     property bool inspectorOpen: false
-    // The open drop-down ("sort", "content", "monitor"), so Escape closes it first.
+    // The open drop-down ("sort", "content"), so Escape closes it first.
     property string openMenu: ""
     // "screens" (Elegir pantalla), "quality" (Configuración) or "".
     property string dialog: ""
@@ -221,6 +221,11 @@ FocusScope {
         else toolbar.focusSearch();
     }
     function selectEntry(entry: var): void { root.selectedPath = entry.location; }
+    // Back to the view under the dialog: the grid of Instalados, else the library.
+    function closeDialog(): void {
+        root.dialog = "";
+        if (root.tab === "installed") grid.forceActiveFocus(); else root.forceActiveFocus();
+    }
     function toggleMenu(name: string): void { root.openMenu = root.openMenu === name ? "" : name; }
     function reload(): void {
         if (scan.running) return;
@@ -296,8 +301,7 @@ FocusScope {
     Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape && (root.dialog !== "" || root.narrowPanelOpen || root.openMenu !== "")
     Keys.onEscapePressed: {
         if (root.dialog !== "") {
-            root.dialog = "";
-            grid.forceActiveFocus();
+            root.closeDialog();
         } else if (root.openMenu !== "") {
             root.openMenu = "";
         } else if (root.narrowPanelOpen) {
@@ -824,14 +828,14 @@ FocusScope {
         allMonitors: root.allMonitors
         previews: root.previewsByLocation
         staticPreview: root.previewUrl(CortetsuWallpapers.actualCurrent)
-        onMonitorChosen: name => { root.requestedMonitor = name; root.dialog = ""; }
+        onMonitorChosen: name => { root.requestedMonitor = name; root.closeDialog(); }
         onAllMonitorsChosen: on => root.allMonitors = on
-        onCloseRequested: { root.dialog = ""; grid.forceActiveFocus(); }
+        onCloseRequested: root.closeDialog()
     }
     WeQualityDialog {
         anchors.fill: parent
         z: 20
         visible: root.dialog === "quality"
-        onCloseRequested: { root.dialog = ""; grid.forceActiveFocus(); }
+        onCloseRequested: root.closeDialog()
     }
 }
