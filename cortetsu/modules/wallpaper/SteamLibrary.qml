@@ -834,6 +834,7 @@ FocusScope {
     }
     WeQualityDialog {
         anchors.fill: parent
+        monitor: root.monitor
         z: 20
         visible: root.dialog === "quality"
         onCloseRequested: root.closeDialog()

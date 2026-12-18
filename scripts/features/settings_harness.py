@@ -713,16 +713,21 @@ ORBITAL_QUALITY_API = """    // Same quality API as services/Orbital.qml, withou
     readonly property var qualityPresets: ({
         low: { fps: 15, particles: false, parallax: false }, medium: { fps: 25, particles: true, parallax: false },
         high: { fps: 30, particles: true, parallax: true }, ultra: { fps: 60, particles: true, parallax: true } })
-    property var quality: ({ version: 1, fps: 30, gpu: "integrated", particles: true, parallax: true,
-        pauseOnBattery: true, pauseFullscreen: true, restoreOnStart: true })
+    property var qualities: ({})
+    function qualityFor(monitor: string): var {
+        return Object.assign({ fps: 30, gpu: "integrated", particles: true, parallax: true,
+            pauseOnBattery: true, pauseFullscreen: true, restoreOnStart: true }, qualities[monitor] || {});
+    }
     function qualityPreset(values: var): string {
         return Object.keys(qualityPresets).find(key => Object.keys(qualityPresets[key])
             .every(field => qualityPresets[key][field] === values[field])) ?? "";
     }
-    function withQuality(selection: var, values = quality): var {
+    function withQuality(selection: var, values: var): var {
         return Object.assign({}, selection, { fps: values.fps, gpu: values.gpu, particles: values.particles,
             parallax: values.parallax, pauseOnBattery: values.pauseOnBattery,
             pauseFullscreen: values.pauseFullscreen, restoreOnStart: values.restoreOnStart });
     }
-    function setQuality(values: var): void { quality = Object.assign({}, quality, values); }
+    function setQuality(monitor: string, values: var): void {
+        const next = Object.assign({}, qualities); next[monitor] = values; qualities = next;
+    }
 """

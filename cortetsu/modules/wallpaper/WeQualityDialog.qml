@@ -5,15 +5,16 @@ import "../../services"
 import "../../components"
 import "WeTheme.js" as We
 
-// Configuración → Calidad, as in Wallpaper Engine: one quality for every
-// wallpaper and monitor (the presets fill the rows; touching a row makes it
-// custom), then the playback rules. Aceptar saves it and replays every
-// monitor that plays a wallpaper; Cancelar drops the draft. Only switches the
+// Configuración → Calidad, laid out as in Wallpaper Engine but for the
+// monitor being edited (the presets fill the rows; touching a row makes it
+// custom), then the playback rules. Aceptar saves it and replays that
+// monitor if it plays a wallpaper; Cancelar drops the draft. Only switches the
 // engine really has are offered (linux-wallpaperengine --help).
 Item {
     id: root
 
-    property var draft: Orbital.quality
+    required property string monitor
+    property var draft: Orbital.qualityFor(root.monitor)
     signal closeRequested()
 
     readonly property string preset: Orbital.qualityPreset(root.draft)
@@ -21,7 +22,7 @@ Item {
 
     objectName: "weQualityDialog"
     focus: visible
-    onVisibleChanged: if (visible) { root.draft = Orbital.quality; root.forceActiveFocus(); }
+    onVisibleChanged: if (visible) { root.draft = Orbital.qualityFor(root.monitor); root.forceActiveFocus(); }
     Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape
     Keys.onEscapePressed: root.closeRequested()
 
@@ -52,7 +53,7 @@ Item {
                 width: box.width - 32
                 spacing: 12
 
-                CortetsuText { text: qsTr("Configuración"); textSize: We.fontLarge; color: We.text }
+                CortetsuText { text: qsTr("Configuración · %1").arg(root.monitor); textSize: We.fontLarge; color: We.text }
 
                 WeGroupBox {
                     title: qsTr("Calidad")
@@ -125,7 +126,7 @@ Item {
                 width: 100
                 tone: "accent"
                 label: qsTr("Aceptar")
-                onClicked: { Orbital.setQuality(root.draft); root.closeRequested(); }
+                onClicked: { Orbital.setQuality(root.monitor, root.draft); root.closeRequested(); }
             }
             WeButton { objectName: "weQualityCancel"; width: 100; label: qsTr("Cancelar"); onClicked: root.closeRequested() }
         }

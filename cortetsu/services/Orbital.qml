@@ -62,22 +62,26 @@ Singleton {
     })
     readonly property var defaultQuality: ({ version: 1, fps: 30, gpu: "integrated", particles: true, parallax: true,
         pauseOnBattery: true, pauseFullscreen: true, restoreOnStart: true })
-    property var quality: {
+    // orbital-quality.json: { version: 1, monitors: { <name>: quality } }.
+    // Kept out of orbital.json, which older generations read with
+    // deny_unknown_fields.
+    readonly property var qualityFile: {
         try {
             const saved = JSON.parse(qualityStore.text());
-            if (saved?.version === 1)
-                return Object.assign({}, defaultQuality, saved);
+            if (saved?.version === 1) return saved;
         } catch (_) {}
-        // No file yet: start from what each monitor saved before the quality
-        // was global (the one with the highest FPS), so the first Aceptar
-        // does not change how the wallpapers already play.
-        const saved = Object.values(preferences.monitors || {}).filter(selection => Number(selection?.fps) > 0)
-            .sort((a, b) => b.fps - a.fps)[0];
-        if (!saved)
-            return defaultQuality;
+        return ({ version: 1, monitors: {} });
+    }
+    // The quality of one monitor, as the dialog and Aplicar use it. Without
+    // an entry it starts from that monitor's saved wallpaper, so the first
+    // Aceptar does not change how it already plays.
+    function qualityFor(monitor: string): var {
+        const own = qualityFile.monitors?.[monitor];
+        if (own) return Object.assign({}, defaultQuality, own);
+        const saved = preferences.monitors?.[monitor];
         const seeded = Object.assign({}, defaultQuality);
         for (const key of Object.keys(defaultQuality))
-            if (key !== "version" && typeof saved[key] === typeof defaultQuality[key])
+            if (key !== "version" && saved && typeof saved[key] === typeof defaultQuality[key])
                 seeded[key] = saved[key];
         return seeded;
     }
@@ -86,25 +90,26 @@ Singleton {
         return Object.keys(qualityPresets).find(key => Object.keys(qualityPresets[key])
             .every(field => qualityPresets[key][field] === values[field])) ?? "";
     }
-    // The renderer fields of `quality` over a monitor's saved selection.
-    function withQuality(selection: var, values = quality): var {
+    // The renderer fields of a quality over a selection.
+    function withQuality(selection: var, values: var): var {
         return Object.assign({}, selection, { fps: values.fps, gpu: values.gpu, particles: values.particles,
             parallax: values.parallax, pauseOnBattery: values.pauseOnBattery,
             pauseFullscreen: values.pauseFullscreen, restoreOnStart: values.restoreOnStart });
     }
-    // Saves the quality and replays it on every monitor that plays a wallpaper.
-    function setQuality(values: var): void {
+    // Saves one monitor's quality and replays it there if it plays a wallpaper.
+    function setQuality(monitor: string, values: var): void {
         const fps = Math.round(Number(values.fps));
-        const next = Object.assign({}, defaultQuality, values, { version: 1,
-            fps: fps >= 1 && fps <= 144 ? fps : 30,
-            gpu: values.gpu === "system" ? "system" : "integrated" });
-        quality = next;
-        qualityStore.setText(JSON.stringify(next));
-        for (const monitor of Object.keys(outputs)) {
-            const selection = output(monitor).selection;
-            if (selection?.location && isRunning(monitor))
-                apply(monitor, withQuality(selection, next));
-        }
+        const next = {};
+        for (const key of Object.keys(defaultQuality))
+            if (key !== "version") next[key] = values[key] ?? defaultQuality[key];
+        next.fps = fps >= 1 && fps <= 144 ? fps : 30;
+        next.gpu = values.gpu === "system" ? "system" : "integrated";
+        const monitors = Object.assign({}, qualityFile.monitors || {});
+        monitors[monitor] = next;
+        qualityStore.setText(JSON.stringify({ version: 1, monitors }));
+        const selection = output(monitor).selection;
+        if (selection?.location && isRunning(monitor))
+            apply(monitor, withQuality(selection, next));
     }
     property int libraryPreviewRevision: 0
     property int previewTicket: 0

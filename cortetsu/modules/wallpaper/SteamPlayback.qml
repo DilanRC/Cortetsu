@@ -23,7 +23,7 @@ Column {
     property Item actionsParent: root
     property bool allMonitors: false
     // Per wallpaper, as in Wallpaper Engine's properties panel. FPS, GPU,
-    // particles, parallax and the pause rules are global: Orbital.quality.
+    // particles, parallax and the pause rules are the monitor's: Orbital.qualityFor().
     property int volume: 15
     property bool muted: false
     property string scaling: "fill"
@@ -117,7 +117,7 @@ Column {
         };
     }
     // What Aplicar sends: this wallpaper's values over the global quality.
-    readonly property var draft: Orbital.withQuality({ volume, muted, scaling, properties: values })
+    readonly property var draft: Orbital.withQuality({ volume, muted, scaling, properties: values }, Orbital.qualityFor(root.monitor))
     readonly property bool draftChanged: !!savedDraft && !!draft && Object.keys(draft).some(key => {
         if (key !== "properties") return draft[key] !== savedDraft[key];
         const saved = savedDraft.properties;
@@ -254,8 +254,8 @@ Column {
             icon: "battery_alert"
             label: qsTr("Reproducir también con batería")
             disabled: !root.canApply && !root.showsThis
-            // A global rule (Calidad): saving it replays every playing monitor.
-            onClicked: Orbital.setQuality(Object.assign({}, Orbital.quality, { pauseOnBattery: false }))
+            // A rule of this monitor's Calidad: saving it replays the monitor.
+            onClicked: Orbital.setQuality(root.monitor, Object.assign({}, Orbital.qualityFor(root.monitor), { pauseOnBattery: false }))
         }
         CortetsuText {
             width: parent.width

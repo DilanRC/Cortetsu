@@ -142,7 +142,7 @@ ShellRoot {
                 find(library, "weQuality-low").clicked();
                 root.check(dialog.draft.fps === 15 && !dialog.draft.particles && dialog.preset === "low", "a preset fills the rows");
                 find(library, "weQualityCancel").clicked();
-                root.check(library.dialog === "" && Orbital.quality.fps === 30, "Cancelar drops the draft");
+                root.check(library.dialog === "" && Orbital.qualityFor(library.monitor).fps === 30, "Cancelar drops the draft");
                 library.dialog = "screens";
             } else if (root.step === 23) {
                 root.shot("orbital-09-pantallas");
