@@ -68,7 +68,18 @@ Singleton {
             if (saved?.version === 1)
                 return Object.assign({}, defaultQuality, saved);
         } catch (_) {}
-        return defaultQuality;
+        // No file yet: start from what each monitor saved before the quality
+        // was global (the one with the highest FPS), so the first Aceptar
+        // does not change how the wallpapers already play.
+        const saved = Object.values(preferences.monitors || {}).filter(selection => Number(selection?.fps) > 0)
+            .sort((a, b) => b.fps - a.fps)[0];
+        if (!saved)
+            return defaultQuality;
+        const seeded = Object.assign({}, defaultQuality);
+        for (const key of Object.keys(defaultQuality))
+            if (key !== "version" && typeof saved[key] === typeof defaultQuality[key])
+                seeded[key] = saved[key];
+        return seeded;
     }
     // The preset whose values match, or "" (custom).
     function qualityPreset(values: var): string {

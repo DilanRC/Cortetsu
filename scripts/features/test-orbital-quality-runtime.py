@@ -6,7 +6,8 @@ Checks: the defaults are the «Alta» preset; presets are recognised and a
 touched row makes the quality custom; setQuality clamps FPS and the GPU
 policy, writes orbital-quality.json (never orbital.json, which older
 generations read with deny_unknown_fields) and replays only monitors that
-play a wallpaper; withQuality puts the global fields over a selection
+play a wallpaper; without its file it starts from the monitors saved
+before the quality was global; withQuality puts the global fields over a selection
 without touching its own; a saved file is read back on start.
 """
 import json
@@ -25,11 +26,22 @@ import "services"
 ShellRoot {
     id: shell
     property int failures: 0
+    property int waits: 0
     function check(ok, reason) { if (!ok) { failures++; console.log("QUALITY_FAIL", reason); } }
     Timer {
         interval: 300; running: true
         onTriggered: {
             const mode = Quickshell.env("QUALITY_MODE");
+            // The singleton starts on first use and reads orbital.json then: wait for it.
+            if (mode === "seeded" && Orbital.quality.fps !== 144 && ++shell.waits < 20) { restart(); return; }
+            if (mode === "seeded") {
+                shell.check(Orbital.quality.fps === 144 && Orbital.quality.pauseOnBattery === false
+                    && Orbital.quality.restoreOnStart === false && Orbital.quality.particles === true,
+                    `without its file the quality starts from the saved monitors (${JSON.stringify(Orbital.quality)})`);
+                console.log(shell.failures === 0 ? "QUALITY_PASS" : "QUALITY_DONE");
+                Qt.quit();
+                return;
+            }
             if (mode === "saved") {
                 shell.check(Orbital.quality.fps === 60 && Orbital.quality.particles === false, `a saved quality is read back (${JSON.stringify(Orbital.quality)})`);
                 console.log(shell.failures === 0 ? "QUALITY_PASS" : "QUALITY_DONE");
@@ -76,6 +88,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-orbital-quality-") as temporar
     (folder / "shell.qml").write_text(SHELL)
     (folder / "home/.config/cortetsu").mkdir(parents=True)
     (folder / "state/cortetsu").mkdir(parents=True)
+    # Before the quality was global, each monitor kept its own FPS and pauses.
+    (folder / "state/cortetsu/orbital.json").write_text(json.dumps({"version": 1, "monitors": {
+        "eDP-1": {"location": "/a", "fps": 30, "gpu": "integrated", "pauseOnBattery": False, "restoreOnStart": False},
+        "HDMI-A-1": {"location": "/b", "fps": 144, "gpu": "integrated", "pauseOnBattery": False, "restoreOnStart": False}}}))
+    output = run(folder, "seeded")
+    assert "QUALITY_PASS" in output, output[-4000:]
+    (folder / "state/cortetsu/orbital.json").unlink()
     output = run(folder, "fresh")
     assert "QUALITY_PASS" in output, output[-4000:]
     saved = json.loads((folder / "state/cortetsu/orbital-quality.json").read_text())
