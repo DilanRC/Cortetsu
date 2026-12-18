@@ -12,6 +12,7 @@ Rectangle {
 
     property string type
     property color tint: CortetsuDesign.colorSurfaceHigh
+    property color iconColor: CortetsuDesign.colorOnSurface
     readonly property var kind: WallpaperKind.info(root.type)
     readonly property real diameter: CortetsuTypography.iconSmallPx + CortetsuDesign.spacingCompact
 
@@ -27,6 +28,6 @@ Rectangle {
         anchors.centerIn: parent
         iconSize: CortetsuTypography.iconSmallPx
         text: root.kind.icon
-        color: CortetsuDesign.colorOnSurface
+        color: root.iconColor
     }
 }

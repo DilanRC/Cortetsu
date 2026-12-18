@@ -34,7 +34,7 @@ const MAX_JSON: u64 = 2 << 20;
 const MAX_THUMB: u64 = 3 << 20;
 const THUMB_CACHE_BYTES: u64 = 256 << 20;
 const MAX_SEARCH: usize = 200;
-const MAX_TAGS: usize = 24;
+const MAX_TAGS: usize = 64;
 
 pub const SORTS: &[&str] = &[
     "trend",

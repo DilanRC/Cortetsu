@@ -51,6 +51,61 @@ Singleton {
         libraryView = saved;
         libraryViewStore.setText(JSON.stringify(saved));
     }
+    // Global quality (Calidad), the same for every wallpaper and monitor, as
+    // in Wallpaper Engine's settings. Kept in orbital-quality.json, not in
+    // orbital.json: older generations read that file with deny_unknown_fields.
+    readonly property var qualityPresets: ({
+        low: { fps: 15, particles: false, parallax: false },
+        medium: { fps: 25, particles: true, parallax: false },
+        high: { fps: 30, particles: true, parallax: true },
+        ultra: { fps: 60, particles: true, parallax: true }
+    })
+    readonly property var defaultQuality: ({ version: 1, fps: 30, gpu: "integrated", particles: true, parallax: true,
+        pauseOnBattery: true, pauseFullscreen: true, restoreOnStart: true })
+    property var quality: {
+        try {
+            const saved = JSON.parse(qualityStore.text());
+            if (saved?.version === 1)
+                return Object.assign({}, defaultQuality, saved);
+        } catch (_) {}
+        // No file yet: start from what each monitor saved before the quality
+        // was global (the one with the highest FPS), so the first Aceptar
+        // does not change how the wallpapers already play.
+        const saved = Object.values(preferences.monitors || {}).filter(selection => Number(selection?.fps) > 0)
+            .sort((a, b) => b.fps - a.fps)[0];
+        if (!saved)
+            return defaultQuality;
+        const seeded = Object.assign({}, defaultQuality);
+        for (const key of Object.keys(defaultQuality))
+            if (key !== "version" && typeof saved[key] === typeof defaultQuality[key])
+                seeded[key] = saved[key];
+        return seeded;
+    }
+    // The preset whose values match, or "" (custom).
+    function qualityPreset(values: var): string {
+        return Object.keys(qualityPresets).find(key => Object.keys(qualityPresets[key])
+            .every(field => qualityPresets[key][field] === values[field])) ?? "";
+    }
+    // The renderer fields of `quality` over a monitor's saved selection.
+    function withQuality(selection: var, values = quality): var {
+        return Object.assign({}, selection, { fps: values.fps, gpu: values.gpu, particles: values.particles,
+            parallax: values.parallax, pauseOnBattery: values.pauseOnBattery,
+            pauseFullscreen: values.pauseFullscreen, restoreOnStart: values.restoreOnStart });
+    }
+    // Saves the quality and replays it on every monitor that plays a wallpaper.
+    function setQuality(values: var): void {
+        const fps = Math.round(Number(values.fps));
+        const next = Object.assign({}, defaultQuality, values, { version: 1,
+            fps: fps >= 1 && fps <= 144 ? fps : 30,
+            gpu: values.gpu === "system" ? "system" : "integrated" });
+        quality = next;
+        qualityStore.setText(JSON.stringify(next));
+        for (const monitor of Object.keys(outputs)) {
+            const selection = output(monitor).selection;
+            if (selection?.location && isRunning(monitor))
+                apply(monitor, withQuality(selection, next));
+        }
+    }
     property int libraryPreviewRevision: 0
     property int previewTicket: 0
     property string previewData: ""
@@ -218,6 +273,18 @@ Singleton {
         }
     }
 
+    FileView {
+        id: qualityStore
+        path: root.statePath.replace(/orbital\.json$/, "orbital-quality.json")
+        blockLoading: true
+        blockWrites: true
+        watchChanges: false
+        printErrors: false
+        onSaveFailed: reason => {
+            root.error = qsTr("No se pudo guardar la calidad de Orbital: %1").arg(FileViewError.toString(reason));
+            root.errorCode = "persist";
+        }
+    }
     FileView {
         id: libraryViewStore
         path: root.statePath.replace(/orbital\.json$/, "orbital-library-view.json")

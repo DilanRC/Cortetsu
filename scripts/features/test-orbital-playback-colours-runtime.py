@@ -16,6 +16,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from settings_harness import ORBITAL_QUALITY_API
+
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 
 ORBITAL = """pragma Singleton
@@ -58,9 +60,10 @@ Singleton {
     function inspect(location: string): void {}
     function apply(monitor: string, selection: var): bool { return true; }
     function send(message: var): bool { messages = messages.concat([message]); return true; }
+@ORBITAL_QUALITY_API@
     function adoptColours(preview: string): bool { adopted = adopted.concat([preview]); return true; }
 }
-"""
+""".replace("@ORBITAL_QUALITY_API@", ORBITAL_QUALITY_API)
 
 COLOURS = """pragma Singleton
 import Quickshell

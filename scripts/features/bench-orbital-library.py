@@ -18,6 +18,8 @@ import tempfile
 import time
 from pathlib import Path
 
+from settings_harness import ORBITAL_QUALITY_API
+
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 SCRIPTS = Path(__file__).resolve().parent
 sys_path = str(SCRIPTS)
@@ -53,8 +55,9 @@ Singleton {
     function apply(monitor: string, selection: var): bool { return true; }
     function send(message: var): bool { return true; }
     function adoptColours(preview: string): bool { return true; }
+@ORBITAL_QUALITY_API@
 }
-"""
+""".replace("@ORBITAL_QUALITY_API@", ORBITAL_QUALITY_API)
 
 SHELL = """import QtQuick
 import Quickshell

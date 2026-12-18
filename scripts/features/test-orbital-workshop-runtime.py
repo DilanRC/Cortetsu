@@ -16,6 +16,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from settings_harness import ORBITAL_QUALITY_API
+
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 FEATURES = Path(__file__).resolve().parent
 
@@ -40,6 +42,7 @@ esac
 """
 
 ORBITAL = (FEATURES / "bench-orbital-library.py").read_text().split('ORBITAL = """', 1)[1].split('"""', 1)[0]
+ORBITAL = ORBITAL.replace("@ORBITAL_QUALITY_API@", ORBITAL_QUALITY_API)
 
 SHELL = """import QtQuick
 import Quickshell
@@ -77,58 +80,74 @@ ShellRoot {
         onTriggered: {
             shell.step++;
             logView.reload();
-            const browser = shell.find(library, "workshopGrid")?.parent;
+            const browser = library.workshop;
             if (shell.step === 1) {
                 shell.check(!shell.log().includes("workshop"), "opening the library makes no Workshop request");
                 shell.check(!shell.find(library, "workshopGrid"), "Descubrir is not created until used");
-                library.discover = true;
+                library.tab = "discover";
             } else if (shell.step === 2) {
+            } else if (shell.step === 3) {
+                const lines = shell.log().trim().split("\\n").filter(l => l.includes("browse"));
+                const sorts = lines.map(l => l.split("--sort ")[1].split(" ")[0]).sort().join(",");
+                shell.check(lines.length === 4 && sorts === "mostrecent,toprated,totaluniquesubscribers,trend", `Descubrir asks four rows with four orders (${sorts})`);
+                shell.check(lines.every(l => l.includes("--page 1")) && browser.items.length === 0, "the grid of Workshop makes no request while Descubrir is shown");
+                shell.check(shell.find(library, "weDiscoverRow-trend") !== null && shell.find(library, "weDiscoverRow-toprated").count === 2, "each row lists its items");
+                library.tab = "workshop";
+            } else if (shell.step === 4) {
                 shell.check(browser?.items.length === 2, `a page is listed (${browser?.items.length})`);
                 shell.check(browser?.thumbs["101"] === Quickshell.env("WORKSHOP_THUMB"), "a streamed thumbnail fills its card");
                 shell.check(browser?.pages === 3 && browser.total === 75, "page count and total come from Steam");
                 browser.page = 2;
-                browser.kind = "Video";
-                browser.setFilter(() => browser.category = "Anime");
-            } else if (shell.step === 3) {
-            } else if (shell.step === 4) {
+                // As in Wallpaper Engine: untick Web, «Ninguno» on genres, then tick Anime back.
+                browser.toggleShown("Web");
+                browser.setShown(browser.genreTags, false);
+                browser.toggleShown("Anime");
+                browser.toggleRequired("Customizable");
+            } else if (shell.step === 5) {
+            } else if (shell.step === 6) {
                 const last = shell.log().trim().split("\\n").filter(l => l.includes("browse")).pop();
                 shell.check(browser.page === 1, "a filter change returns to the first page");
-                shell.check(last.includes("--tag Video") && last.includes("--tag Anime") && last.includes("--exclude Web")
-                    && last.includes("--exclude Mature") && last.includes("--page 1"), `filters reach the helper (${shell.log()}) kind=${browser.kind} cat=${browser.category} args=${browser.requestArgs}`);
+                const args = browser.requestArgs.join(" ");
+                shell.check(last.includes("--page 1") && last.includes("--exclude Web") && last.includes("--exclude Mature")
+                    && last.includes("--exclude Questionable") && !last.includes("--exclude Everyone"), `only G and no Web reach the helper (${last})`);
+                shell.check(!args.includes("--exclude Anime") && args.includes("--exclude Fantasy") && args.includes("--exclude Unspecified")
+                    && !args.includes("--tag Anime"), `one ticked genre excludes the others instead of requiring it (${args})`);
+                shell.check(args.includes("--tag Customizable") && browser.filtered, `«Mostrar solo» requires its tag (${args})`);
+                shell.check(browser.requestArgs.filter(a => a === "--exclude" || a === "--tag").length <= 64, "the helper's 64-tag limit holds");
                 browser.selectedId = "102";
-            } else if (shell.step === 5) {
-                const button = shell.find(browser, "workshopSubscribe");
+            } else if (shell.step === 7) {
+                const button = shell.find(library, "workshopSubscribe");
                 shell.check(!button?.visible, "an installed item offers the library, not a subscription");
                 browser.selectedId = "101";
-            } else if (shell.step === 6) {
-                const button = shell.find(browser, "workshopSubscribe");
+            } else if (shell.step === 8) {
+                const button = shell.find(library, "workshopSubscribe");
                 shell.check(button?.visible && !button.disabled, "a supported item can be sent to Steam");
-                const kind = shell.find(browser, "workshopMetaKind");
-                const community = shell.find(browser, "workshopMetaCommunity");
-                const updated = shell.find(browser, "workshopMetaUpdated");
-                shell.check(kind?.text === "Vídeo · 1000 B", `kind and size row (${kind?.text})`);
-                shell.check(community?.text.includes("7") && community.text.includes("favoritos") && community.text.includes("suscriptores"), `community row (${community?.text})`);
-                shell.check(updated?.visible && updated.text.startsWith("Actualizado") && updated.text.includes("2026"), `updated row (${updated?.text})`);
-                const tags = shell.findAll(browser, "workshopTagFilter").length;
-                const chips = shell.findAll(browser, "workshopTagChip").length;
+                const detail = browser.detail;
+                shell.check(detail.meta === "Vídeo · 1000 B", `kind and size row (${detail.meta})`);
+                shell.check(detail.extra.includes("7") && detail.extra.includes("favoritos") && detail.extra.includes("Actualizado") && detail.extra.includes("2026"), `community and update row (${detail.extra})`);
+                shell.check(library.detailPanel.subscribers === 5 && library.detailPanel.title === "Ocean", "the right panel shows the selection");
+                const tags = detail.tags.filter(tag => tag.filterable).length;
+                const chips = detail.tags.filter(tag => !tag.filterable).length;
                 shell.check(tags === 1 && chips === 2, `Relaxing filters, Video and Odd are passive (${tags}/${chips})`);
-                const filter = shell.find(browser, "workshopTagFilter");
-                shell.check(filter?.item?.label === "Relajante" && filter.width > 0 && filter.item.width > 0, "the category tag is a visible filter button");
-                filter?.item?.clicked();
-                shell.check(browser.category === "Relaxing" && browser.page === 1, "a category tag applies that filter");
+                shell.check(detail.tags.find(tag => tag.filterable)?.text === "Relajante", "the category tag shows its Spanish name");
+                shell.check(shell.findAll(library, "workshopTagFilter").length === 1 && shell.findAll(library, "workshopTagChip").length === 2, "the panel draws one filter chip and two passive ones");
+                library.detailPanel.tagClicked("Relajante");
+                shell.check(browser.shows("Relaxing") && !browser.shows("Anime") && browser.page === 1, "a genre tag shows only that genre");
+                browser.resetFilters();
+                shell.check(!browser.filtered && browser.excluded.join() === "Questionable,Mature", "Restablecer returns to G only");
                 browser.libraryChanged.connect(() => shell.rescans++);
                 browser.subscribe(browser.selected);
-            } else if (shell.step === 8) {
+            } else if (shell.step === 10) {
                 shell.check(shell.log().includes("workshop status 101:1000"), "the item is followed on disk with its published size");
-            } else if (shell.step === 11) {
+            } else if (shell.step === 13) {
                 shell.check(browser.disk["101"]?.state === "installed", "Steam's install is detected");
                 shell.check(shell.rescans === 1, `the library rescans once (${shell.rescans})`);
                 shell.check(Object.keys(browser.watched).length === 0, "polling stops once installed");
                 Quickshell.execDetached(["touch", Quickshell.env("WORKSHOP_OFFLINE")]);
                 browser.items = [];
-            } else if (shell.step === 12) {
+            } else if (shell.step === 14) {
                 browser.refresh();
-            } else if (shell.step === 13) {
+            } else if (shell.step === 15) {
                 shell.check(browser.errorCode === "offline" && browser.items.length === 0, "offline is reported, not an empty list");
                 console.log(shell.failures === 0 ? "WORKSHOP_PASS" : "WORKSHOP_DONE");
                 Qt.quit();
@@ -175,5 +194,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-orbital-workshop-") as tempora
 print("PASS: Orbital Descubrir lists the public Workshop on demand, sends subscriptions to Steam and follows them on disk")
 
 # Steam text is untrusted: titles, tags and descriptions never render as rich text.
-browser = (ROOT / "modules/wallpaper/WorkshopBrowser.qml").read_text()
-assert browser.count("textFormat: Text.PlainText") >= 4, "Workshop text must be plain"
+# Every text of the Workshop views is a CortetsuText, whose format is PlainText unless
+# a file says otherwise; none of the views does.
+assert "textFormat: Text.PlainText" in (ROOT / "components/CortetsuText.qml").read_text(), "CortetsuText must default to plain text"
+for name in ("WorkshopBrowser", "WeTile", "WeDetailPanel", "WeDiscoverRows", "WeSection", "WeCheck"):
+    source = (ROOT / f"modules/wallpaper/{name}.qml").read_text()
+    for rich in ("Text.RichText", "Text.StyledText", "Text.AutoText", "Text.MarkdownText"):
+        assert rich not in source, f"{name} must not render Steam text as {rich}"

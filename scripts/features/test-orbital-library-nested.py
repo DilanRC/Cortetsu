@@ -9,15 +9,15 @@ manager opens through the shell's own IPC; keys go only to the nested
 compositor through vinput.
 
 Checks (and one screenshot each, with --shots):
-1. Instalados on a wide output: header, search row, count, sidebar, inspector
-   with the monitor picker (three outputs), type icons on the cards.
+1. Instalados on a wide output (a copy of Wallpaper Engine's window): header
+   with the monitor name and the tabs, search row, square tiles, right panel.
 2. Ctrl+F focuses the search: typing there filters to nothing; wide Escape closes.
 3. Instalados on a narrow output (< 1040 px) with the filter still applied:
    «Ningún fondo coincide» with its reset button; Ctrl+F then BackSpace clears it.
-4. Narrow keyboard: Shift+Tab reaches the filters button, Enter opens the
-   panel, Escape closes the panel and a second Escape the manager; Enter on the
-   grid selects and opens the inspector.
-5. Descubrir (answered by the double): search row, typed cards, metadata rows.
+4. Narrow keyboard: Ctrl+F then Tab reaches «Filtrar resultados», Enter opens
+   the sidebar, Escape closes it and a second Escape the manager; Enter on the
+   grid selects and opens the right panel.
+5. Descubrir (four rows answered by the double) and Workshop (the grid).
 
     python3 scripts/integration/ws2_run.py --workspace 3 LOG -- \\
         python3 scripts/features/test-orbital-library-nested.py [--shots DIR]
@@ -160,23 +160,31 @@ def main() -> int:
                     time.sleep(0.08)
                 time.sleep(0.5)
 
-            def back_tab(count: int) -> None:
-                for _ in range(count):
-                    session.send(f"key {H.KEY_LEFTSHIFT} 1")
-                    session.tap(H.KEY_TAB)
-                    session.send(f"key {H.KEY_LEFTSHIFT} 0")
-                    time.sleep(0.15)
+            def geometry(monitor: str) -> tuple[int, int, int, int]:
+                """Origin and size of the library inside the output: the panel is the
+                output minus 48 px (at most 1760x1000), centred, with a 16 px margin."""
+                info = next(m for m in session.monitors() if m["name"] == monitor)
+                panel_w, panel_h = min(info["width"] - 48, 1760), min(info["height"] - 48, 1000)
+                # Whole pixels: the virtual pointer takes integers only.
+                return (info["x"] + (info["width"] - panel_w) // 2 + 16, info["y"] + (info["height"] - panel_h) // 2 + 16,
+                        panel_w - 32, panel_h - 32)
+
+            def click_tab(monitor: str, tab: int) -> None:
+                """Tabs sit at y 76-106 of the library: Instalados 20-143, Descubrir
+                147-265, Workshop 269-388 (the widths of their labels)."""
+                x, y, _, _ = geometry(monitor)
+                session.click(x + (80, 205, 330)[tab], y + 91)
+                time.sleep(0.8)
 
             def click_first_card(monitor: str) -> None:
-                info = next(m for m in session.monitors() if m["name"] == monitor)
-                # Panel: output minus 48 px, centred; the grid starts after the sidebar
-                # (wide only) and the two header rows.
-                panel_x = info["x"] + 24
-                panel_y = info["y"] + 24
-                wide = info["width"] >= 1200
-                x = panel_x + 16 + (190 + 12 if wide else 0) + 110
-                y = panel_y + 16 + 32 + 12 + 38 + 12 + 75
-                session.click(x, y)
+                x, y, width, _ = geometry(monitor)
+                # The grid starts at (20, 160); its width is the library minus the right
+                # panel (30 % up to 385 px plus a 20 px margin, only when wide) minus 30.
+                wide = width >= 1040
+                available = (width - min(385, width * 0.3) - 20 if wide else width) - 30
+                columns = max(2, round(available / 185))
+                side = (available - (columns - 1) * 7) // columns
+                session.click(int(x + 20 + side / 2), int(y + 160 + side / 2))
                 time.sleep(0.6)
 
             # 1. Wide Instalados -------------------------------------------------
@@ -205,7 +213,7 @@ def main() -> int:
 
             # 4. Narrow keyboard: filters panel, Escape order, Enter on the grid.
             combo(KEY_LEFTCTRL, KEY_F)
-            back_tab(4)  # Cerrar, Vista compacta, Propiedades (3 screens), Filtros
+            session.tap(H.KEY_TAB)  # the search is followed by «Filtrar resultados»
             session.tap(H.KEY_RETURN)
             time.sleep(0.8)
             shot("06-instalados-estrecho-filtros")
@@ -225,17 +233,15 @@ def main() -> int:
             session.tap(H.KEY_ESC)
             H.wait_for(lambda: not is_open(), "el segundo Escape cierra el gestor", timeout=6)
 
-            # 5. Descubrir, answered by the double.
+            # 5. Descubrir (four rows) and Workshop (the grid), answered by the double.
             open_on(WIDE)
-            # The tab order runs through the sidebar before the header, so the
-            # tab is clicked: «Descubrir» sits 292 px right and 55 px below the
-            # output's corner in every width (panel margin, title, «Instalados»).
-            info = next(m for m in session.monitors() if m["name"] == WIDE)
-            session.click(info["x"] + 292, info["y"] + 55)
-            time.sleep(3.0)
+            click_tab(WIDE, 1)
+            time.sleep(2.5)
             shot("09-descubrir-ancho")
-            session.click(info["x"] + 90, info["y"] + 55)  # back to Instalados
-            time.sleep(0.8)
+            click_tab(WIDE, 2)
+            time.sleep(2.5)
+            shot("10-workshop-ancho")
+            click_tab(WIDE, 0)  # back to Instalados
             assert session.ipc("wallpapermanager", "close").returncode == 0
 
             log = (session.logs / "qs.log").read_text(errors="ignore")
