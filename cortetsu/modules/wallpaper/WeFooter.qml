@@ -2,10 +2,10 @@ import QtQuick
 import "../../components"
 import "WeTheme.js" as We
 
-// Foot of the window. «Lista de reproducción» maps to Orbital's collections:
-// Cargar shows the next collection, «Rotar» makes it the monitor's rotation
-// and «Agregar fondo» toggles the selected wallpaper in it. A button that has
-// nothing to do (no collections, no selection) is not drawn.
+// Foot of the window: one row. On the left, Orbital's collections when there
+// are any (Cargar shows the next one, «Rotar» makes it the monitor's rotation,
+// «Agregar fondo» toggles the selected wallpaper in it; a button with nothing
+// to do is not drawn); on the right, Aceptar and Cancelar.
 Item {
     id: root
 
@@ -15,13 +15,9 @@ Item {
     property bool inCollection: false
     property bool canRotate: false
     property bool rotateVisible: false
-    property bool canOpen: false
-    property string openTooltip
     signal loadRequested()
     signal addRequested()
     signal rotateRequested()
-    signal openFolderRequested()
-    signal openFileRequested()
     signal acceptRequested()
     signal cancelRequested()
 
@@ -29,16 +25,9 @@ Item {
 
     Row {
         x: We.margin
-        y: 8
-        height: 40
+        y: 9
+        height: 32
         spacing: 7
-        CortetsuText {
-            anchors.verticalCenter: parent.verticalCenter
-            text: qsTr("Lista de reproducción")
-            textSize: We.fontLarge
-            color: We.text
-            rightPadding: 6
-        }
         WeButton {
             objectName: "weLoadCollection"
             visible: root.hasCollections
@@ -73,34 +62,9 @@ Item {
     }
 
     Row {
-        x: We.margin
-        y: 55
-        spacing: 9
-        WeButton {
-            objectName: "weOpenFolder"
-            width: 250
-            tone: "accent"
-            icon: "folder_open"
-            label: qsTr("Abrir carpeta")
-            tooltipText: root.openTooltip
-            onClicked: root.openFolderRequested()
-        }
-        WeButton {
-            objectName: "weOpenFile"
-            width: 250
-            outlined: true
-            icon: "upload_file"
-            label: qsTr("Abrir fondo")
-            disabled: !root.canOpen
-            tooltipText: qsTr("Abre el archivo del fondo seleccionado con la aplicación del sistema")
-            onClicked: root.openFileRequested()
-        }
-    }
-
-    Row {
         anchors.right: parent.right
         anchors.rightMargin: We.margin
-        y: 55
+        y: 9
         spacing: 9
         WeButton { objectName: "weAccept"; width: 95; tone: "accent"; label: qsTr("Aceptar"); onClicked: root.acceptRequested() }
         WeButton { objectName: "weCancel"; width: 95; label: qsTr("Cancelar"); onClicked: root.cancelRequested() }

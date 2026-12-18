@@ -96,7 +96,16 @@ ShellRoot {
             } else if (shell.step === 4) {
                 shell.check(browser?.items.length === 2, `a page is listed (${browser?.items.length})`);
                 shell.check(browser?.thumbs["101"] === Quickshell.env("WORKSHOP_THUMB"), "a streamed thumbnail fills its card");
-                shell.check(browser?.pages === 3 && browser.total === 75, "page count and total come from Steam");
+                shell.check(browser?.pages === 5 && browser.total === 75, `15 per page over Steam's total (${browser?.pages})`);
+                browser.perPage = 30;
+                shell.check(browser.pages === 3, "30 per page is Steam's own paging");
+                browser.perPage = 10;
+                browser.page = 4;
+                shell.check(browser.steamPage === 2 && browser.sliceStart === 0, "page 4 of 10 is the start of Steam's second page");
+                browser.page = 2;
+                shell.check(browser.steamPage === 1 && browser.sliceStart === 10 && browser.items.length === 0,
+                    "page 2 of 10 is a slice of the first Steam page, with nothing past its 2 items");
+                browser.perPage = 15;
                 browser.page = 2;
                 // As in Wallpaper Engine: untick Web, «Ninguno» on genres, then tick Anime back.
                 browser.toggleShown("Web");
@@ -147,7 +156,7 @@ ShellRoot {
                 shell.check(shell.rescans === 1, `the library rescans once (${shell.rescans})`);
                 shell.check(Object.keys(browser.watched).length === 0, "polling stops once installed");
                 Quickshell.execDetached(["touch", Quickshell.env("WORKSHOP_OFFLINE")]);
-                browser.items = [];
+                browser.page = 2;  // past the fixture's 2 items: an empty slice of the same Steam page
             } else if (shell.step === 14) {
                 browser.refresh();
             } else if (shell.step === 15) {

@@ -8,7 +8,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | --- | --- |
 | generated | 1 |
 | harness/test | 84 |
-| owned-first-party | 492 |
+| owned-first-party | 493 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -55,7 +55,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuSurface.qml` | owned-first-party | components | 56 | 60 | - | - | deshabilitado, movimiento | 13 |
 | `components/CortetsuTab.qml` | owned-first-party | components | 135 | 4 | - | teclado, ratón | deshabilitado, movimiento | 6 |
 | `components/CortetsuTabBar.qml` | owned-first-party | components | 77 | 8 | - | teclado | - | 2 |
-| `components/CortetsuText.qml` | owned-first-party | components | 40 | 185 | - | - | deshabilitado, movimiento | 10 |
+| `components/CortetsuText.qml` | owned-first-party | components | 40 | 184 | - | - | deshabilitado, movimiento | 10 |
 | `components/CortetsuToggle.qml` | owned-first-party | components | 130 | 14 | - | teclado, ratón | deshabilitado, movimiento | 7 |
 | `components/CortetsuTooltip.qml` | owned-first-party | components | 151 | 13 | - | - | movimiento | 6 |
 | `components/ScreenState.qml` | owned-first-party | components | 54 | 6 | - | - | - | 20 |
@@ -98,7 +98,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuStateLayer.qml` | owned-first-party | modules | 11 | 4 | - | ratón | deshabilitado | 4 |
 | `modules/CortetsuStatusSegment.qml` | owned-first-party | modules | 442 | 1 | CortetsuPower, Time | teclado, ratón | deshabilitado | 16 |
 | `modules/CortetsuSurface.qml` | owned-first-party | modules | 8 | 59 | - | - | - | 13 |
-| `modules/CortetsuText.qml` | owned-first-party | modules | 8 | 184 | - | - | - | 10 |
+| `modules/CortetsuText.qml` | owned-first-party | modules | 8 | 183 | - | - | - | 10 |
 | `modules/CortetsuTraySegment.qml` | owned-first-party | modules | 191 | 1 | - | teclado, ratón | deshabilitado | 13 |
 | `modules/CortetsuWallpapers.qml` | owned-first-party | modules | 321 | 13 | CortetsuColours | - | - | 23 |
 | `modules/CortetsuWorkspaceDots.qml` | owned-first-party | modules | 166 | 1 | - | teclado, ratón | deshabilitado, movimiento | 11 |
@@ -424,7 +424,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/wallpaper/Content.qml` | owned-first-party | modules/wallpaper | 965 | 26 | CortetsuColours, CortetsuProcessLauncher, CortetsuToaster, Orbital | teclado, ratón | deshabilitado, movimiento | 75 |
 | `modules/wallpaper/OctagonFrame.qml` | owned-first-party | modules/wallpaper | 29 | 2 | - | - | - | 1 |
 | `modules/wallpaper/OrbitalField.qml` | owned-first-party | modules/wallpaper | 22 | 3 | - | - | - | 0 |
-| `modules/wallpaper/SteamLibrary.qml` | owned-first-party | modules/wallpaper | 843 | 1 | CortetsuProcessLauncher, Orbital | teclado, ratón | deshabilitado, movimiento | 4 |
+| `modules/wallpaper/SteamLibrary.qml` | owned-first-party | modules/wallpaper | 840 | 1 | Orbital | teclado, ratón | deshabilitado, movimiento | 4 |
 | `modules/wallpaper/SteamPlayback.qml` | owned-first-party | modules/wallpaper | 533 | 2 | CortetsuColours, Orbital | ratón | deshabilitado | 1 |
 | `modules/wallpaper/WallhavenBrowser.qml` | owned-first-party | modules/wallpaper | 309 | 1 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado, movimiento | 0 |
 | `modules/wallpaper/WallpaperKindPill.qml` | owned-first-party | modules/wallpaper | 34 | 1 | - | - | - | 0 |
@@ -432,17 +432,18 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/wallpaper/WallpaperTile.qml` | owned-first-party | modules/wallpaper | 86 | 2 | - | - | deshabilitado | 2 |
 | `modules/wallpaper/WeButton.qml` | owned-first-party | modules/wallpaper | 97 | 12 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/wallpaper/WeCheck.qml` | owned-first-party | modules/wallpaper | 75 | 5 | - | teclado, ratón | deshabilitado | 1 |
-| `modules/wallpaper/WeCombo.qml` | owned-first-party | modules/wallpaper | 77 | 3 | - | teclado, ratón | - | 0 |
+| `modules/wallpaper/WeCombo.qml` | owned-first-party | modules/wallpaper | 77 | 4 | - | teclado, ratón | - | 0 |
 | `modules/wallpaper/WeDetailPanel.qml` | owned-first-party | modules/wallpaper | 310 | 1 | - | teclado, ratón | deshabilitado | 1 |
 | `modules/wallpaper/WeDiscoverRows.qml` | owned-first-party | modules/wallpaper | 206 | 1 | - | ratón | deshabilitado | 1 |
 | `modules/wallpaper/WeDropdown.qml` | owned-first-party | modules/wallpaper | 124 | 2 | - | teclado, ratón | - | 0 |
-| `modules/wallpaper/WeFieldset.qml` | owned-first-party | modules/wallpaper | 40 | 2 | - | - | - | 0 |
+| `modules/wallpaper/WeFieldset.qml` | owned-first-party | modules/wallpaper | 40 | 3 | - | - | - | 0 |
 | `modules/wallpaper/WeFilterSidebar.qml` | owned-first-party | modules/wallpaper | 42 | 2 | - | ratón | deshabilitado | 0 |
-| `modules/wallpaper/WeFooter.qml` | owned-first-party | modules/wallpaper | 109 | 1 | - | ratón | deshabilitado | 0 |
+| `modules/wallpaper/WeFooter.qml` | owned-first-party | modules/wallpaper | 73 | 1 | - | ratón | deshabilitado | 0 |
 | `modules/wallpaper/WeGroupBox.qml` | owned-first-party | modules/wallpaper | 47 | 1 | - | - | - | 0 |
 | `modules/wallpaper/WeHeader.qml` | owned-first-party | modules/wallpaper | 150 | 1 | - | ratón | - | 0 |
 | `modules/wallpaper/WeIcon.qml` | owned-first-party | modules/wallpaper | 16 | 7 | - | - | - | 0 |
 | `modules/wallpaper/WePager.qml` | owned-first-party | modules/wallpaper | 84 | 2 | - | teclado, ratón | deshabilitado | 0 |
+| `modules/wallpaper/WePerPage.qml` | owned-first-party | modules/wallpaper | 21 | 2 | - | - | - | 0 |
 | `modules/wallpaper/WePropertyDivider.qml` | owned-first-party | modules/wallpaper | 22 | 1 | - | - | - | 0 |
 | `modules/wallpaper/WePropertyGroup.qml` | owned-first-party | modules/wallpaper | 69 | 1 | - | teclado, ratón | - | 0 |
 | `modules/wallpaper/WePropertyRow.qml` | owned-first-party | modules/wallpaper | 47 | 2 | - | - | - | 0 |
@@ -455,7 +456,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/wallpaper/WeTagSection.qml` | owned-first-party | modules/wallpaper | 38 | 1 | - | ratón | - | 0 |
 | `modules/wallpaper/WeTile.qml` | owned-first-party | modules/wallpaper | 133 | 3 | - | ratón | deshabilitado | 1 |
 | `modules/wallpaper/WeToolbar.qml` | owned-first-party | modules/wallpaper | 137 | 2 | - | teclado, ratón | deshabilitado | 0 |
-| `modules/wallpaper/WorkshopBrowser.qml` | owned-first-party | modules/wallpaper | 553 | 3 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado | 1 |
+| `modules/wallpaper/WorkshopBrowser.qml` | owned-first-party | modules/wallpaper | 568 | 3 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado | 1 |
 | `modules/wallpaper/WorkshopQuery.qml` | owned-first-party | modules/wallpaper | 82 | 2 | - | - | - | 0 |
 | `modules/wallpaper/Wrapper.qml` | owned-first-party | modules/wallpaper | 71 | 5 | - | - | movimiento | 56 |
 | `modules/wallpaper/tests/tst_Orbit.qml` | harness/test | modules/wallpaper | 158 | 0 | - | - | - | 1 |
@@ -469,7 +470,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/CortetsuContexts.qml` | owned-first-party | services | 403 | 6 | CortetsuPower, CortetsuToaster, GameMode, Notifs, Orbital, ShellState | - | - | 1 |
 | `services/CortetsuEqualizer.qml` | owned-first-party | services | 120 | 3 | - | - | deshabilitado | 1 |
 | `services/CortetsuPower.qml` | owned-first-party | services | 40 | 16 | - | - | - | 21 |
-| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 28 | 11 | - | - | - | 1 |
+| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 28 | 10 | - | - | - | 1 |
 | `services/CortetsuSession.qml` | owned-first-party | services | 115 | 6 | - | - | - | 8 |
 | `services/CortetsuSettingsNetwork.qml` | owned-first-party | services | 168 | 4 | ConnectivityWifi | - | - | 2 |
 | `services/CortetsuSpectrum.qml` | owned-first-party | services | 94 | 4 | - | - | deshabilitado | 5 |

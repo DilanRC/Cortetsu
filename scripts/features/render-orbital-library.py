@@ -98,6 +98,9 @@ ShellRoot {
             const entries = Orbital.libraryCatalog.entries;
             if (root.step === 1) {
                 root.checkLibrary();
+                root.check(library.perPage === 15 && library.pageEntries.length === Math.min(15, library.filtered.length),
+                    `Instalados lists 15 per page by default (${library.pageEntries.length})`);
+                root.check(!root.find(library, "weOpenFolder") && !root.find(library, "weOpenFile"), "the foot has no open buttons");
                 library.selectedPath = "";
             } else if (root.step === 3) {
                 root.shot("orbital-01-instalados");

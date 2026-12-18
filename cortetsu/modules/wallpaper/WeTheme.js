@@ -58,7 +58,7 @@ var tileTarget = 185;          // paso de la rejilla (miniatura + hueco)
 var tileGap = 7;
 var sidebarWidth = 210;
 var detailWidth = 385;
-var footerHeight = 95;
+var footerHeight = 50;
 var pagerHeight = 37;
 var radius = 2;                // esquinas rectas: 0-2 px
 

@@ -50,6 +50,14 @@ FocusScope {
     property string sort: "trend"
     property int days: 7
     property int page: 1
+    // «Fondos por página» (10, 15 or 30). Steam serves pages of 30, so a page
+    // of the grid is a slice of one Steam page: moving inside it asks nothing.
+    property int perPage: 15
+    signal perPageChosen(int count)
+    onPerPageChanged: root.page = 1
+    readonly property int steamPageSize: 30
+    readonly property int steamPage: Math.floor((root.page - 1) * root.perPage / root.steamPageSize) + 1
+    readonly property int sliceStart: (root.page - 1) * root.perPage % root.steamPageSize
     // Filters work as in Wallpaper Engine: every box starts checked except the
     // PG13 and R ratings, an unchecked box excludes its Steam tag, and «Mostrar
     // solo» requires one. Steam ANDs required tags, so a list of checked genres
@@ -114,7 +122,7 @@ FocusScope {
     }
 
     readonly property string sortKey: sort === "trend" ? `trend:${days}` : sort
-    readonly property var requestArgs: root.argsFor(root.sort, root.days, root.page, root.search, root.compatibleOnly,
+    readonly property var requestArgs: root.argsFor(root.sort, root.days, root.steamPage, root.search, root.compatibleOnly,
         { required: root.required, excluded: root.excluded })
     readonly property bool filtered: !root.compatibleOnly || root.required.length > 0
         || root.excluded.length !== root.defaultExcluded.length
@@ -159,8 +167,10 @@ FocusScope {
     }
 
     // Result of the grid's query, and every item any view has listed.
-    property alias items: gridQuery.items
-    readonly property alias pages: gridQuery.pages
+    readonly property var items: gridQuery.items.slice(root.sliceStart, root.sliceStart + root.perPage)
+    // Steam stops at 1000 of its pages; the total, when given, is exact.
+    readonly property int pages: Math.min(Math.ceil((gridQuery.total || gridQuery.pages * root.steamPageSize) / root.perPage),
+        Math.floor(Math.min(gridQuery.pages, 1000) * root.steamPageSize / root.perPage))
     readonly property alias total: gridQuery.total
     readonly property alias stale: gridQuery.stale
     readonly property alias errorCode: gridQuery.errorCode
@@ -195,6 +205,12 @@ FocusScope {
     function refresh(): void { gridQuery.run(); }
     // Typing coalesces; any other change asks at once.
     onRequestArgsChanged: if (root.shown) debounce.restart()
+    // A new page, from Steam or another slice of the one loaded.
+    onItemsChanged: {
+        if (!root.items.some(item => item.id === root.selectedId) && root.view === "workshop")
+            root.selectedId = root.items[0]?.id ?? "";
+        grid.positionViewAtBeginning();
+    }
     onShownChanged: if (root.shown && root.items.length === 0 && !root.loading) root.refresh()
     Component.onCompleted: if (root.shown) root.refresh()
     Timer { id: debounce; interval: 450; onTriggered: root.refresh() }
@@ -263,12 +279,7 @@ FocusScope {
         id: gridQuery
         helper: root.helper
         args: root.requestArgs
-        onPageLoaded: {
-            root.remember(gridQuery.items);
-            if (!gridQuery.items.some(item => item.id === root.selectedId) && root.view === "workshop")
-                root.selectedId = gridQuery.items[0]?.id ?? "";
-            grid.positionViewAtBeginning();
-        }
+        onPageLoaded: root.remember(gridQuery.items)
         onThumbsChanged: root.rememberThumbs(gridQuery.thumbs)
     }
 
@@ -380,6 +391,10 @@ FocusScope {
             height: pager.y - browse.gridTop
             resetEnabled: root.filtered
             onResetRequested: root.resetFilters()
+            WePerPage {
+                perPage: root.perPage
+                onChosen: count => root.perPageChosen(count)
+            }
             WeFieldset {
                 title: qsTr("Mostrar solo:")
                 WeCheck {
@@ -502,7 +517,7 @@ FocusScope {
             x: grid.x + (grid.available - width) / 2
             y: parent.height - We.pagerHeight + 5
             page: root.page
-            count: Math.min(root.pages, 1000)
+            count: root.pages
             busy: root.loading
             onPageRequested: page => root.page = page
         }

@@ -153,7 +153,9 @@ FocusScope {
             matching.reverse();
         return matching;
     }
-    readonly property int perPage: 120
+    // Wallpapers per page in Instalados and Workshop («Fondos por página»).
+    property int perPage: [10, 15, 30].includes(Orbital.libraryView.perPage) ? Orbital.libraryView.perPage : 15
+    onPerPageChanged: root.page = 1
     property int page: 1
     readonly property int pageCount: Math.max(1, Math.ceil(root.filtered.length / root.perPage))
     readonly property int pageIndex: Math.min(root.page, root.pageCount)
@@ -252,9 +254,6 @@ FocusScope {
         if (playback.item.applyPending) root.closeAfterApply = true;
         else root.closeRequested();
     }
-    function openLocation(path: string): void {
-        if (path) CortetsuProcessLauncher.openUri(path);
-    }
 
     Component.onCompleted: {
         root.ready = true;
@@ -271,7 +270,7 @@ FocusScope {
             favoritesOnly: root.favoritesOnly, compatibleOnly: root.compatibleOnly,
             folder: root.folder, selection: root.selectedPath,
             scroll: Math.max(0, grid.contentY - grid.originY), sortMode: root.sortMode,
-            sortDescending: root.sortDescending, recentOnly: root.recentOnly
+            sortDescending: root.sortDescending, recentOnly: root.recentOnly, perPage: root.perPage
         });
         Orbital.releaseLibrary();
     }
@@ -440,6 +439,10 @@ FocusScope {
             height: pager.y - 46
             resetEnabled: root.hasFilters
             onResetRequested: root.resetFilters()
+            WePerPage {
+                perPage: root.perPage
+                onChosen: count => root.perPage = count
+            }
             WeFieldset {
                 title: qsTr("Mostrar solo:")
                 WeCheck {
@@ -631,6 +634,8 @@ FocusScope {
         visible: (root.tab === "discover" || root.tab === "workshop") && !(root.inspectorOpen && !root.wide)
         sourceComponent: WorkshopBrowser {
             view: root.tab === "discover" ? "discover" : "workshop"
+            perPage: root.perPage
+            onPerPageChosen: count => root.perPage = count
             actionsParent: detailPanel.actionsSlot
             openMenu: root.openMenu
             onMenuToggled: name => root.toggleMenu(name)
@@ -800,20 +805,12 @@ FocusScope {
         inCollection: !!root.collection && (Orbital.preferences.collections?.[root.collection] || []).includes(root.selectedPath)
         rotateVisible: !!root.collection
         canRotate: root.canRotateCollection
-        canOpen: !!root.selected
-        openTooltip: qsTr("Abre la carpeta del fondo seleccionado o la de los fondos")
         onLoadRequested: {
             const list = [""].concat(names);
             root.collection = list[(list.indexOf(root.collection) + 1) % list.length];
         }
         onAddRequested: Orbital.send({ op: "collection", name: root.collection, location: root.selectedPath })
         onRotateRequested: root.rotateCollection()
-        onOpenFolderRequested: {
-            const entry = root.selected;
-            root.openLocation(!entry ? CortetsuWallpapers.wallsdir
-                : entry.source === "static" ? entry.location.replace(/\/[^/]*$/, "") : entry.location);
-        }
-        onOpenFileRequested: root.openLocation(root.selected?.entrypoint || root.selected?.location || "")
         onAcceptRequested: root.accept()
         onCancelRequested: root.closeRequested()
     }
