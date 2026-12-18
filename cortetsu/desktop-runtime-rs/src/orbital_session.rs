@@ -68,6 +68,18 @@ struct Selection {
     pause_on_battery: bool,
     pause_fullscreen: bool,
     restore_on_start: bool,
+    /// Global quality (Calidad): `--disable-particles` / `--disable-parallax`
+    /// when false. Written only when off, so orbital.json keeps the shape older
+    /// generations read with `deny_unknown_fields`.
+    // ponytail: a rollback past this change refuses orbital.json only if one
+    // of these is off; turning both back on before rolling back avoids it.
+    #[serde(skip_serializing_if = "is_true")]
+    particles: bool,
+    #[serde(skip_serializing_if = "is_true")]
+    parallax: bool,
+}
+fn is_true(value: &bool) -> bool {
+    *value
 }
 impl Selection {
     fn same_renderer(&self, other: &Self) -> bool {
@@ -81,6 +93,8 @@ impl Selection {
             && self.gpu == other.gpu
             && self.properties == other.properties
             && self.pause_fullscreen == other.pause_fullscreen
+            && self.particles == other.particles
+            && self.parallax == other.parallax
     }
 }
 
@@ -99,6 +113,8 @@ impl Default for Selection {
             pause_on_battery: true,
             pause_fullscreen: true,
             restore_on_start: true,
+            particles: true,
+            parallax: true,
         }
     }
 }
@@ -442,6 +458,12 @@ fn renderer_args(
     }
     if !s.pause_fullscreen {
         a.push("--no-fullscreen-pause".into());
+    }
+    if !s.particles {
+        a.push("--disable-particles".into());
+    }
+    if !s.parallax {
+        a.push("--disable-parallax".into());
     }
     a.extend(["--disable-mouse", "--assets-dir"].map(OsString::from));
     a.push(assets.into());
@@ -1927,6 +1949,23 @@ mod tests {
                 .map(|a| a.into_string().unwrap())
                 .collect(),
         )
+    }
+
+    #[test]
+    fn quality_switches_reach_the_engine_and_stay_out_of_saved_defaults() {
+        let mut s = Selection::default();
+        let a = args(&s, &entry(json!({}))).unwrap();
+        assert!(!a.contains(&"--disable-particles".into()) && !a.contains(&"--disable-parallax".into()));
+        // Older generations read orbital.json with deny_unknown_fields.
+        let saved = serde_json::to_value(&s).unwrap();
+        assert!(saved.get("particles").is_none() && saved.get("parallax").is_none());
+        s.particles = false;
+        s.parallax = false;
+        let a = args(&s, &entry(json!({}))).unwrap();
+        assert!(a.contains(&"--disable-particles".into()) && a.contains(&"--disable-parallax".into()));
+        assert!(!s.same_renderer(&Selection::default()));
+        let back: Selection = serde_json::from_value(serde_json::to_value(&s).unwrap()).unwrap();
+        assert!(!back.particles && !back.parallax);
     }
 
     #[test]

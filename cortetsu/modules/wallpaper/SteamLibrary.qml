@@ -337,7 +337,15 @@ FocusScope {
 
     // ---- The window --------------------------------------------------------
 
-    Rectangle { anchors.fill: parent; color: We.bg; border.width: 1; border.color: We.accent }
+    Rectangle {
+        anchors.fill: parent
+        border.width: 1
+        border.color: We.accent
+        gradient: Gradient {
+            GradientStop { position: 0; color: We.bgTop }
+            GradientStop { position: 1; color: We.bg }
+        }
+    }
 
     readonly property real panelWidth: Math.min(We.detailWidth, root.width * 0.3)
     readonly property real leftWidth: root.wide ? root.width - root.panelWidth - We.margin : root.width

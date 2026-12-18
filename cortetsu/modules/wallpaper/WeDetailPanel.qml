@@ -40,6 +40,8 @@ Item {
 
     objectName: "weDetailPanel"
 
+    Rectangle { anchors.fill: parent; color: We.panel }
+
     CortetsuText {
         visible: !root.hasItem
         anchors.horizontalCenter: parent.horizontalCenter
@@ -88,7 +90,7 @@ Item {
                     height: parent.height * 0.42
                     gradient: Gradient {
                         GradientStop { position: 0; color: "transparent" }
-                        GradientStop { position: 1; color: We.bg }
+                        GradientStop { position: 1; color: We.panel }
                     }
                 }
                 CortetsuText {

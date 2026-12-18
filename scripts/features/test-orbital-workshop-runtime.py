@@ -95,14 +95,22 @@ ShellRoot {
                 shell.check(browser?.thumbs["101"] === Quickshell.env("WORKSHOP_THUMB"), "a streamed thumbnail fills its card");
                 shell.check(browser?.pages === 3 && browser.total === 75, "page count and total come from Steam");
                 browser.page = 2;
-                browser.kind = "Video";
-                browser.setFilter(() => browser.category = "Anime");
+                // As in Wallpaper Engine: untick Web, «Ninguno» on genres, then tick Anime back.
+                browser.toggleShown("Web");
+                browser.setShown(browser.genreTags, false);
+                browser.toggleShown("Anime");
+                browser.toggleRequired("Customizable");
             } else if (shell.step === 5) {
             } else if (shell.step === 6) {
                 const last = shell.log().trim().split("\\n").filter(l => l.includes("browse")).pop();
                 shell.check(browser.page === 1, "a filter change returns to the first page");
-                shell.check(last.includes("--tag Video") && last.includes("--tag Anime") && last.includes("--exclude Web")
-                    && last.includes("--exclude Mature") && last.includes("--page 1"), `filters reach the helper (${shell.log()}) kind=${browser.kind} cat=${browser.category} args=${browser.requestArgs}`);
+                const args = browser.requestArgs.join(" ");
+                shell.check(last.includes("--page 1") && last.includes("--exclude Web") && last.includes("--exclude Mature")
+                    && last.includes("--exclude Questionable") && !last.includes("--exclude Everyone"), `only G and no Web reach the helper (${last})`);
+                shell.check(!args.includes("--exclude Anime") && args.includes("--exclude Fantasy") && args.includes("--exclude Unspecified")
+                    && !args.includes("--tag Anime"), `one ticked genre excludes the others instead of requiring it (${args})`);
+                shell.check(args.includes("--tag Customizable") && browser.filtered, `«Mostrar solo» requires its tag (${args})`);
+                shell.check(browser.requestArgs.filter(a => a === "--exclude" || a === "--tag").length <= 64, "the helper's 64-tag limit holds");
                 browser.selectedId = "102";
             } else if (shell.step === 7) {
                 const button = shell.find(library, "workshopSubscribe");
@@ -121,7 +129,9 @@ ShellRoot {
                 shell.check(detail.tags.find(tag => tag.filterable)?.text === "Relajante", "the category tag shows its Spanish name");
                 shell.check(shell.findAll(library, "workshopTagFilter").length === 1 && shell.findAll(library, "workshopTagChip").length === 2, "the panel draws one filter chip and two passive ones");
                 library.detailPanel.tagClicked("Relajante");
-                shell.check(browser.category === "Relaxing" && browser.page === 1, "a category tag applies that filter");
+                shell.check(browser.shows("Relaxing") && !browser.shows("Anime") && browser.page === 1, "a genre tag shows only that genre");
+                browser.resetFilters();
+                shell.check(!browser.filtered && browser.excluded.join() === "Questionable,Mature", "Restablecer returns to G only");
                 browser.libraryChanged.connect(() => shell.rescans++);
                 browser.subscribe(browser.selected);
             } else if (shell.step === 10) {

@@ -8,35 +8,41 @@
 // importan este archivo y no escriben ningún literal de color propio.
 // Sin logotipos, nombre de marca ni assets de la aplicación original.
 
-// Colores. Skin «dark» de la aplicación (skindark.css), no el de invierno.
-var bg = "#222222";            // fondo de ventana, panel derecho y pie
-var headerTop = "#222222";     // sin degradado en el skin oscuro
-var gap = "#1b1b1b";           // hueco bajo las tarjetas
-var accent = "#4183f5";        // primario, selección, slider, casilla, estrellas, línea
-var accentHover = "#1163f2";   // hover y pulsado
-var control = "#3b3b3b";       // botón por defecto, chips, paginación, desplegable
-var controlHover = "#2f2f2f";
-var controlBorder = "#4a4a4a";
-var search = "#161616";        // campo de búsqueda
-var hint = "#888888";          // texto de ayuda
-var author = "#71a3f8";        // nombre del autor (acento claro)
-var pageActive = "#4183f5";    // página activa
+// Colores. Skin «modern» (el que Dilan usa: acento #1976D2, fondo «opal»).
+// skinmodern.css toma el fondo y el acento de variables que pone el
+// ejecutable, así que los tonos se midieron sobre capturas a 1878x988.
+var bgTop = "#15192c";         // «opal»: azul marino arriba
+var bg = "#15161c";            // y casi negro abajo; también el pie
+var headerTop = "#15192c";
+var panel = "#0e1a22";         // panel de detalle de la derecha
+var gap = "#101218";           // hueco bajo las tarjetas
+var accent = "#1976d2";        // primario, selección, slider, casilla, estrellas, línea
+var accentHover = "#1565c0";   // hover y pulsado
+var accentSoft = "#165886";    // «+ Agregar fondo», botones de acento apagados
+var control = "#232c36";       // botón por defecto, chips, paginación, desplegable
+var controlHover = "#2c3844";
+var controlBorder = "#2f3b47";
+var search = "#000000";        // campo de búsqueda
+var hint = "#7d8790";          // texto de ayuda
+var author = "#4f9be8";        // nombre del autor (acento claro)
+var pageActive = "#1976d2";    // página activa
 var pageActiveText = "#ffffff";
 var text = "#eeeeee";
-var textSecondary = "#d4d4d4";
-var textDisabled = "#777777";
+var textSecondary = "#c1c8d1";
+var textDisabled = "#6b737b";
 var filtered = "#e0a040";      // «(Filtrado)»
 var heart = "#ff36d2";         // favorito
 var trophy = "#bfffb3";        // reproducible / recomendado
-var fieldset = "#3b3b3b";      // marco de «Mostrar solo»
+var fieldset = "#2a3340";      // marco de «Mostrar solo» y de los grupos
 var captionBand = "#80000000"; // leyenda de la tarjeta
 var iconPlate = "#80000000";   // placa bajo los iconos de la tarjeta
-var hoverBorder = "#cc71a3f8"; // anillo de la tarjeta bajo el puntero
+var hoverBorder = "#cc4f9be8"; // anillo de la tarjeta bajo el puntero
 var danger = "#d9534f";
 var dangerHover = "#c9302c";
-var scrollbar = "#4183f5";
-var rowDivider = "#4183f5";    // línea de las cabeceras de sección
-var popupBg = "#222222";       // desplegable abierto
+var scrollbar = "#1976d2";
+var rowDivider = "#1976d2";    // línea de las cabeceras de sección
+var popupBg = "#2b3644";       // desplegable abierto
+var scrim = "#b3000000";       // velo bajo los diálogos
 
 // Medidas (px sobre la ventana de 1920x1080).
 var margin = 20;

@@ -22,7 +22,7 @@ Item {
     signal clicked()
 
     readonly property bool filled: root.active || root.tone === "accent" || root.tone === "danger"
-    readonly property color ink: root.disabled ? We.textDisabled : We.text
+    property color ink: root.disabled ? We.textDisabled : We.text
 
     implicitWidth: row.implicitWidth + 24
     implicitHeight: We.controlHeight
@@ -48,6 +48,7 @@ Item {
     Row {
         id: row
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: root.tone === "flat" && root.label.length > 0 && root.icon.length === 0 ? -(root.width - row.implicitWidth) / 2 : 0
         spacing: 6
         CortetsuIcon {
             visible: root.icon.length > 0

@@ -36,6 +36,8 @@ pub(super) struct Key {
     fps: u16,
     gpu: String,
     pause_fullscreen: bool,
+    particles: bool,
+    parallax: bool,
     properties: BTreeMap<String, Value>,
     location: Option<String>,
 }
@@ -51,6 +53,8 @@ pub(super) fn key(effective: &Selection) -> Option<Key> {
         fps: effective.fps,
         gpu: effective.gpu.clone(),
         pause_fullscreen: effective.pause_fullscreen,
+        particles: effective.particles,
+        parallax: effective.parallax,
         properties: effective.properties.clone(),
         location: (!effective.properties.is_empty()).then(|| effective.location.clone()),
     })
@@ -410,6 +414,8 @@ mod tests {
         assert!(!same(|s| s.gpu = "system".into()));
         assert!(!same(|s| s.assets = "/other".into()));
         assert!(!same(|s| s.pause_fullscreen = false));
+        assert!(!same(|s| s.particles = false));
+        assert!(!same(|s| s.parallax = false));
         assert!(!same(|s| s.backend = "other".into()));
         // Properties are global, so they only match for the same project.
         let with = |location: &str, value: i32| Selection {

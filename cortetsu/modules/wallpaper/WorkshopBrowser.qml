@@ -50,10 +50,14 @@ FocusScope {
     property string sort: "trend"
     property int days: 7
     property int page: 1
-    property string kind: ""          // "", "Scene", "Video"
-    property string category: ""      // one genre tag
+    // Filters work as in Wallpaper Engine: every box starts checked except the
+    // PG13 and R ratings, an unchecked box excludes its Steam tag, and «Mostrar
+    // solo» requires one. Steam ANDs required tags, so a list of checked genres
+    // can only be expressed by excluding the unchecked ones.
     property bool compatibleOnly: true
-    property bool mature: false
+    property var required: []
+    property var excluded: root.defaultExcluded
+    readonly property var defaultExcluded: ["Questionable", "Mature"]
 
     readonly property var sorts: [
         { key: "trend:1", label: qsTr("Tendencia hoy") },
@@ -65,30 +69,84 @@ FocusScope {
         { key: "mostrecent", label: qsTr("Más nuevos") },
         { key: "lastupdated", label: qsTr("Actualizados") }
     ]
-    readonly property var categories: ["Abstract", "Anime", "Animal", "Cyberpunk", "Fantasy", "Game", "Landscape", "Nature",
-        "Pixel art", "Relaxing", "Retro", "Sci-Fi", "Technology", "Vehicle"]
-    readonly property var categoryLabels: ({ "Abstract": qsTr("Abstracto"), "Anime": "Anime", "Animal": qsTr("Animales"),
-        "Cyberpunk": "Cyberpunk", "Fantasy": qsTr("Fantasía"), "Game": qsTr("Videojuegos"), "Landscape": qsTr("Paisajes"),
-        "Nature": qsTr("Naturaleza"), "Pixel art": "Pixel art", "Relaxing": qsTr("Relajante"), "Retro": "Retro",
-        "Sci-Fi": qsTr("Ciencia ficción"), "Technology": qsTr("Tecnología"), "Vehicle": qsTr("Vehículos") })
+    // Steam's tag (key) and Wallpaper Engine's Spanish label, per section.
+    readonly property var onlyTags: [
+        { key: "Audio responsive", label: qsTr("Reactivo al audio") },
+        { key: "Customizable", label: qsTr("Personalizable") }
+    ]
+    readonly property var typeTags: [
+        { key: "Scene", label: qsTr("Escena") }, { key: "Video", label: qsTr("Vídeo") },
+        { key: "Web", label: "Web" }, { key: "Preset", label: qsTr("Preajuste") }
+    ]
+    readonly property var ageTags: [
+        { key: "Everyone", label: qsTr("G - Todas las edades") },
+        { key: "Questionable", label: qsTr("PG13 - Guía parental") },
+        { key: "Mature", label: qsTr("R - Para adultos") }
+    ]
+    readonly property var genreTags: [
+        { key: "Abstract", label: qsTr("Abstracto") }, { key: "Animal", label: qsTr("Animales") },
+        { key: "Anime", label: "Anime" }, { key: "Cartoon", label: qsTr("Dibujos animados") },
+        { key: "CGI", label: "CGI" }, { key: "Cyberpunk", label: qsTr("Ciberpunk") },
+        { key: "Fantasy", label: qsTr("Fantasía") }, { key: "Game", label: qsTr("Juegos") },
+        { key: "Girls", label: qsTr("Chicas") }, { key: "Guys", label: qsTr("Chicos") },
+        { key: "Landscape", label: qsTr("Paisaje") }, { key: "Medieval", label: "Medieval" },
+        { key: "Memes", label: "Memes" }, { key: "MMD", label: qsTr("MMD (Miku-Miku Dance)") },
+        { key: "Music", label: qsTr("Música") }, { key: "Nature", label: qsTr("Naturaleza") },
+        { key: "Pixel art", label: "Pixel art" }, { key: "Relaxing", label: qsTr("Relajante") },
+        { key: "Retro", label: "Retro" }, { key: "Sci-Fi", label: qsTr("Ciencia ficción") },
+        { key: "Sports", label: qsTr("Deportes") }, { key: "Technology", label: qsTr("Tecnología") },
+        { key: "Television", label: qsTr("Televisión") }, { key: "Vehicle", label: qsTr("Vehículos") },
+        { key: "Unspecified", label: qsTr("Género sin especificar") }
+    ]
+    readonly property var resolutionTags: [
+        { key: "1280 x 720", label: "1280 x 720" }, { key: "1366 x 768", label: "1366 x 768" },
+        { key: "1920 x 1080", label: qsTr("1920 x 1080 - Full HD") }, { key: "2560 x 1440", label: "2560 x 1440" },
+        { key: "3840 x 2160", label: qsTr("3840 x 2160 - 4K") }, { key: "1080 x 1920", label: "1080 x 1920" },
+        { key: "1440 x 2560", label: "1440 x 2560" }, { key: "2160 x 3840", label: "2160 x 3840" },
+        { key: "Other resolution", label: qsTr("Otra resolución") },
+        { key: "Dynamic resolution", label: qsTr("Resolución dinámica") }
+    ]
+    readonly property var tagLabels: {
+        const labels = {};
+        for (const list of [root.onlyTags, root.typeTags, root.ageTags, root.genreTags, root.resolutionTags])
+            for (const tag of list) labels[tag.key] = tag.label;
+        return labels;
+    }
 
     readonly property string sortKey: sort === "trend" ? `trend:${days}` : sort
     readonly property var requestArgs: root.argsFor(root.sort, root.days, root.page, root.search, root.compatibleOnly,
-        [root.kind, root.category].filter(tag => tag))
-    readonly property bool filtered: root.kind !== "" || root.category !== "" || !root.compatibleOnly || root.mature
+        { required: root.required, excluded: root.excluded })
+    readonly property bool filtered: !root.compatibleOnly || root.required.length > 0
+        || root.excluded.length !== root.defaultExcluded.length
+        || root.excluded.some(tag => !root.defaultExcluded.includes(tag))
 
-    // The arguments of one browse request; the rows of Descubrir use it too.
-    function argsFor(sort: string, days: int, page: int, search: string, playable: bool, tags: var): var {
+    // The arguments of one browse request; the rows of Descubrir use it too,
+    // without `filters`, so they keep Wallpaper Engine's default rating.
+    function argsFor(sort: string, days: int, page: int, search: string, playable: bool, filters: var): var {
         const text = (search || "").trim();
         const args = ["workshop", "browse", "--sort", text && sort === "trend" ? "textsearch" : sort,
             "--days", String(days), "--page", String(page)];
         if (text) args.push("--search", text);
-        for (const tag of tags || []) args.push("--tag", tag);
-        const excluded = ["Application", "Asset"];
+        for (const tag of filters?.required || []) args.push("--tag", tag);
+        const excluded = ["Application", "Asset"].concat(filters?.excluded ?? root.defaultExcluded);
         if (playable) excluded.push("Web", "Preset");
-        if (!root.mature) excluded.push("Mature", "Questionable");
-        for (const tag of excluded) args.push("--exclude", tag);
+        for (const tag of new Set(excluded)) args.push("--exclude", tag);
         return args;
+    }
+    function shows(tag: string): bool { return !root.excluded.includes(tag); }
+    function toggleShown(tag: string): void {
+        root.setFilter(() => root.excluded = root.shows(tag)
+            ? root.excluded.concat([tag]) : root.excluded.filter(item => item !== tag));
+    }
+    function setShown(tags: var, on: bool): void {
+        const keys = tags.map(tag => tag.key);
+        root.setFilter(() => root.excluded = on
+            ? root.excluded.filter(item => !keys.includes(item))
+            : root.excluded.filter(item => !keys.includes(item)).concat(keys));
+    }
+    function toggleRequired(tag: string): void {
+        root.setFilter(() => root.required = root.required.includes(tag)
+            ? root.required.filter(item => item !== tag) : root.required.concat([tag]));
     }
 
     // Result of the grid's query, and every item any view has listed.
@@ -138,15 +196,16 @@ FocusScope {
     }
     function resetFilters(): void {
         root.setFilter(() => {
-            root.kind = "";
-            root.category = "";
             root.compatibleOnly = true;
-            root.mature = false;
+            root.required = [];
+            root.excluded = root.defaultExcluded;
         });
     }
+    // A genre chip in the detail panel shows only that genre, as in WE.
     function tagClicked(text: string): void {
-        const tag = root.categories.find(key => root.categoryLabels[key] === text || key === text);
-        if (tag) root.setFilter(() => root.category = tag);
+        const tag = root.genreTags.find(item => item.label === text || item.key === text);
+        if (tag) root.setFilter(() => root.excluded = root.excluded.filter(item => !root.genreTags.some(g => g.key === item))
+            .concat(root.genreTags.filter(g => g.key !== tag.key).map(g => g.key)));
     }
     function focusSearch(): void { toolbar.focusSearch(); }
 
@@ -182,7 +241,7 @@ FocusScope {
                 Number(item.timeUpdated) > 0 ? qsTr("Actualizado %1").arg(CortetsuRegional.formatDate(new Date(item.timeUpdated * 1000), "shortDate", false)) : ""]
                 .filter(part => part).join(" · "),
             tags: tags.filter(tag => tag !== resolution).map(tag => ({
-                text: root.categoryLabels[tag] ?? tag, filterable: root.categories.includes(tag), active: root.category === tag })),
+                text: root.tagLabels[tag] ?? tag, filterable: root.genreTags.some(g => g.key === tag), active: false })),
             notice: [item.reason || "", downloading, root.selectedSent && !root.selectedInstalled ? qsTr("Para cancelar, anula la suscripción en Steam.") : ""]
                 .filter(part => part).join("\n"),
             noticeBad: item.compatibility === "unsupported",
@@ -318,47 +377,44 @@ FocusScope {
                     objectName: "workshopCompatible"
                     glyph: "emoji_events"
                     glyphColor: We.trophy
-                    label: qsTr("Solo reproducibles")
+                    label: qsTr("Reproducible en Orbital")
                     checked: root.compatibleOnly
                     onToggled: root.setFilter(() => root.compatibleOnly = !root.compatibleOnly)
                 }
-                WeCheck {
-                    objectName: "workshopMature"
-                    label: qsTr("Contenido adulto")
-                    checked: root.mature
-                    onToggled: root.setFilter(() => root.mature = !root.mature)
-                }
-            }
-            WeSection {
-                title: qsTr("Tipo")
-                expanded: true
-                WeCheck {
-                    label: qsTr("Escenas")
-                    checked: root.kind === "" || root.kind === "Scene"
-                    onToggled: root.setFilter(() => root.kind = root.kind === "" ? "Video" : "")
-                }
-                WeCheck {
-                    label: qsTr("Vídeos")
-                    checked: root.kind === "" || root.kind === "Video"
-                    onToggled: root.setFilter(() => root.kind = root.kind === "" ? "Scene" : "")
-                }
-            }
-            WeSection {
-                title: qsTr("Género")
-                expanded: true
-                Row {
-                    spacing: 14
-                    WeButton { objectName: "workshopCategoryAll"; tone: "flat"; label: qsTr("Todo"); height: 22; onClicked: root.setFilter(() => root.category = "") }
-                }
                 Repeater {
-                    model: root.categories
+                    model: root.onlyTags
                     delegate: WeCheck {
-                        required property string modelData
-                        label: root.categoryLabels[modelData]
-                        checked: root.category === "" || root.category === modelData
-                        onToggled: root.setFilter(() => root.category = root.category === modelData ? "" : modelData)
+                        required property var modelData
+                        objectName: "workshopOnly-" + modelData.key
+                        label: modelData.label
+                        checked: root.required.includes(modelData.key)
+                        onToggled: root.toggleRequired(modelData.key)
                     }
                 }
+            }
+            WeTagSection {
+                title: qsTr("Tipo"); idPrefix: "workshopType"; expanded: true
+                tags: root.typeTags; excluded: root.excluded
+                onToggledTag: key => root.toggleShown(key)
+                onAllRequested: on => root.setShown(root.typeTags, on)
+            }
+            WeTagSection {
+                title: qsTr("Clasificación por edades"); idPrefix: "workshopAge"; expanded: true
+                tags: root.ageTags; excluded: root.excluded
+                onToggledTag: key => root.toggleShown(key)
+                onAllRequested: on => root.setShown(root.ageTags, on)
+            }
+            WeTagSection {
+                title: qsTr("Resolución"); idPrefix: "workshopResolution"
+                tags: root.resolutionTags; excluded: root.excluded
+                onToggledTag: key => root.toggleShown(key)
+                onAllRequested: on => root.setShown(root.resolutionTags, on)
+            }
+            WeTagSection {
+                title: qsTr("Género"); idPrefix: "workshopGenre"; expanded: true
+                tags: root.genreTags; excluded: root.excluded
+                onToggledTag: key => root.toggleShown(key)
+                onAllRequested: on => root.setShown(root.genreTags, on)
             }
         }
 
