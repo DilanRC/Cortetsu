@@ -16,6 +16,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from settings_harness import ORBITAL_QUALITY_API
+
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 FEATURES = Path(__file__).resolve().parent
 
@@ -40,6 +42,7 @@ esac
 """
 
 ORBITAL = (FEATURES / "bench-orbital-library.py").read_text().split('ORBITAL = """', 1)[1].split('"""', 1)[0]
+ORBITAL = ORBITAL.replace("@ORBITAL_QUALITY_API@", ORBITAL_QUALITY_API)
 
 SHELL = """import QtQuick
 import Quickshell

@@ -9,15 +9,12 @@ Item {
     id: root
 
     property string monitorTitle
-    property var monitors: []         // [{ key, label }]
-    property string monitor
-    property bool monitorMenuOpen: false
     property string tab: "installed"
     property bool wallhaven: false
     property bool wide: true
     signal tabRequested(string tab)
-    signal monitorChosen(string name)
-    signal monitorMenuToggled()
+    signal screensRequested()
+    signal qualityRequested()
     signal refreshRequested()
     signal compactRequested()
     signal propertiesRequested()
@@ -36,20 +33,21 @@ Item {
         textSize: We.fontTitle
         color: We.text
     }
-    WeDropdown {
+    // The pill next to the title opens «Elegir pantalla».
+    Rectangle {
         objectName: "weMonitorMenu"
-        x: title.x + title.implicitWidth + 16
+        x: title.x + title.implicitWidth + 12
         y: 40
-        width: 150
-        height: 26
-        title: qsTr("Elegir pantalla")
+        width: pillText.implicitWidth + 20
+        height: 24
         radius: height / 2
-        model: root.monitors
-        current: root.monitor
-        open: root.monitorMenuOpen
-        textSize: We.fontNormal
-        onActivated: key => root.monitorChosen(key)
-        onToggled: root.monitorMenuToggled()
+        color: pillMouse.containsMouse ? We.controlHover : We.control
+        border.width: pillMouse.activeFocus ? 1 : 0
+        border.color: We.accent
+        Accessible.role: Accessible.Button
+        Accessible.name: qsTr("Elegir pantalla")
+        CortetsuText { id: pillText; anchors.centerIn: parent; text: qsTr("Elegir pantalla"); textSize: We.fontNormal; color: We.text }
+        MouseArea { id: pillMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: root.screensRequested() }
     }
 
     Row {
@@ -105,7 +103,15 @@ Item {
             icon: "desktop_windows"
             label: root.wide ? qsTr("Pantallas") : ""
             tooltipText: qsTr("Elegir pantalla")
-            onClicked: root.monitorMenuToggled()
+            onClicked: root.screensRequested()
+        }
+        WeButton {
+            objectName: "weQuality"
+            tone: "flat"
+            icon: "settings"
+            label: root.wide ? qsTr("Configuración") : ""
+            tooltipText: qsTr("Calidad y reproducción de todos los fondos")
+            onClicked: root.qualityRequested()
         }
         WeButton {
             objectName: "weCompact"

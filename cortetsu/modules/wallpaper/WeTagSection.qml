@@ -10,12 +10,14 @@ WeSection {
 
     property var tags: []            // [{ key, label }]
     property var excluded: []
+    // Tags this section leaves out by default (the PG13 and R ratings).
+    property var defaults: []
     property string idPrefix
     signal toggledTag(string key)
     signal allRequested(bool on)
 
-    readonly property int hidden: root.tags.filter(tag => root.excluded.includes(tag.key)).length
-    note: root.hidden > 0 ? qsTr("(Filtrado)") : ""
+    readonly property bool changed: root.tags.some(tag => root.excluded.includes(tag.key) !== root.defaults.includes(tag.key))
+    note: root.changed ? qsTr("(Filtrado)") : ""
 
     Row {
         spacing: 12

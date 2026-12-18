@@ -8,6 +8,7 @@ import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "WeTheme.js" as We
+import "WePropertyLabels.js" as WeLabels
 
 // Playback controls for one Steam Workshop entry. Every verdict shown here
 // comes from the Rust supervisor: compatibility from its backend inspection,
@@ -20,14 +21,12 @@ Column {
     required property var assets
     required property string monitor
     property Item actionsParent: root
-    property int fps: 30
+    property bool allMonitors: false
+    // Per wallpaper, as in Wallpaper Engine's properties panel. FPS, GPU,
+    // particles, parallax and the pause rules are global: Orbital.quality.
     property int volume: 15
     property bool muted: false
     property string scaling: "fill"
-    property string gpu: "integrated"
-    property bool battery: true
-    property bool fullscreen: true
-    property bool restore: true
     property var values: ({})
 
     readonly property var output: Orbital.output(monitor)
@@ -42,7 +41,6 @@ Column {
     readonly property bool engineReady: (Orbital.backends.find(b => b.id === "almamu-wayland")?.available) === true
     readonly property bool showsThis: !!entry && output.selection?.location === entry.location
     readonly property var playlist: Orbital.preferences.playlists?.[monitor] || ({ entries: [], interval: 300, shuffle: false, enabled: false })
-    readonly property var profiles: Orbital.preferences.profiles?.[monitor] || ({})
     readonly property var editable: Object.keys(entry?.properties || {})
         .filter(key => ["bool", "slider", "combo"].includes(entry.properties[key]?.type)).slice(0, 64)
     // The backend ignores colour properties (orbital_session.rs): shown, read only.
@@ -112,15 +110,14 @@ Column {
         return {
             fps: saved?.fps || 30, volume: saved?.volume ?? 15, muted: saved?.muted ?? false,
             scaling: saved?.scaling || "fill", gpu: saved?.gpu || "integrated",
+            particles: saved?.particles ?? true, parallax: saved?.parallax ?? true,
             pauseOnBattery: saved?.pauseOnBattery ?? true, pauseFullscreen: saved?.pauseFullscreen ?? true,
             restoreOnStart: saved?.restoreOnStart ?? true,
             properties: saved?.location === root.entry?.location ? saved?.properties || {} : {}
         };
     }
-    readonly property var draft: ({
-        fps, volume, muted, scaling, gpu, properties: values,
-        pauseOnBattery: battery, pauseFullscreen: fullscreen, restoreOnStart: restore
-    })
+    // What Aplicar sends: this wallpaper's values over the global quality.
+    readonly property var draft: Orbital.withQuality({ volume, muted, scaling, properties: values })
     readonly property bool draftChanged: !!savedDraft && !!draft && Object.keys(draft).some(key => {
         if (key !== "properties") return draft[key] !== savedDraft[key];
         const saved = savedDraft.properties;
@@ -133,14 +130,9 @@ Column {
     function loadPreferences(): void {
         const saved = savedDraft;
         if (!saved) return;
-        fps = saved.fps;
         volume = saved.volume;
         muted = saved.muted;
         scaling = saved.scaling;
-        gpu = saved.gpu;
-        battery = saved.pauseOnBattery;
-        fullscreen = saved.pauseFullscreen;
-        restore = saved.restoreOnStart;
         values = saved.properties;
     }
     readonly property bool canApply: Orbital.available && root.supported && root.engineReady && !root.busy
@@ -163,8 +155,15 @@ Column {
         }
         if (root.canApply) {
             root.applyPending = false;
-            Orbital.apply(root.monitor, root.selection());
+            root.applyNow();
         }
+    }
+    // «El mismo fondo en todas las pantallas» (Elegir pantalla) applies it
+    // to every monitor; otherwise only to the one being edited.
+    function applyNow(): void {
+        const monitors = root.allMonitors ? Quickshell.screens.map(screen => screen.name) : [root.monitor];
+        for (const name of monitors)
+            Orbital.apply(name, root.selection());
     }
     onCanApplyChanged: tryPendingApply()
     onVerdictChanged: tryPendingApply()
@@ -254,10 +253,8 @@ Column {
             icon: "battery_alert"
             label: qsTr("Reproducir también con batería")
             disabled: !root.canApply && !root.showsThis
-            onClicked: {
-                root.battery = false;
-                Orbital.apply(root.monitor, root.selection());
-            }
+            // A global rule (Calidad): saving it replays every playing monitor.
+            onClicked: Orbital.setQuality(Object.assign({}, Orbital.quality, { pauseOnBattery: false }))
         }
         CortetsuText {
             width: parent.width
@@ -295,7 +292,7 @@ Column {
                 : root.showsThis && root.phase === "active" ? qsTr("Aplicar cambios") : qsTr("Aplicar")
             disabled: !root.canApply
             tooltipText: !root.assets.length ? qsTr("No se encontraron los assets de Wallpaper Engine en Steam") : ""
-            onClicked: Orbital.apply(root.monitor, root.selection())
+            onClicked: root.applyNow()
         }
         Row {
             width: parent.width
@@ -342,50 +339,111 @@ Column {
     }
 
     // --- Properties ---------------------------------------------------------
-    WeSectionHeader { title: qsTr("Propiedades"); detail: root.draftChanged ? qsTr("Cambios pendientes") : "" }
+    // Wallpaper Engine's panel: the wallpaper's own rows, then what its author
+    // offers, one row each, with no subgroup. Quality lives in Calidad.
+    WeSectionHeader { objectName: "orbitalProperties"; title: qsTr("Propiedades"); detail: root.draftChanged ? qsTr("Cambios pendientes") : "" }
 
-    WePropertyGroup {
-        title: qsTr("Reproducción")
-        WePropertyRow {
-            icon: "play_arrow"; label: qsTr("Límite de FPS")
-            WeSlider { width: parent.width; from: 1; to: 144; step: 1; value: root.fps; accessibleName: qsTr("Límite de FPS"); onMoved: value => root.fps = Math.round(value) }
-        }
+    Column {
+        width: parent.width
+        spacing: 0
         WePropertyRow {
             icon: "volume_up"; label: qsTr("Volumen")
             WeSlider { width: parent.width; from: 0; to: 100; step: 1; value: root.volume; disabled: root.muted; accessibleName: qsTr("Volumen"); onMoved: value => root.volume = Math.round(value) }
         }
         WePropertyRow {
-            icon: "volume_off"; label: qsTr("Silencio")
-            WeCheck { anchors.right: parent.right; checked: root.muted; onToggled: root.muted = !root.muted }
+            icon: "volume_off"; label: qsTr("Silenciar")
+            WeCheck { anchors.right: parent.right; checked: root.muted; label: ""; onToggled: root.muted = !root.muted }
         }
         WePropertyRow {
-            icon: "image"; label: qsTr("Posicionamiento")
+            icon: "aspect_ratio"; label: qsTr("Posicionamiento")
             WeCombo {
                 accessibleName: qsTr("Posicionamiento")
-                model: [{ key: "fill", label: qsTr("Rellenar") }, { key: "fit", label: qsTr("Ajustar") }, { key: "stretch", label: qsTr("Estirar") }]
+                model: [{ key: "fill", label: qsTr("Cubrir") }, { key: "fit", label: qsTr("Ajustar") }, { key: "stretch", label: qsTr("Extender") }]
                 current: root.scaling
                 onActivated: key => root.scaling = key
             }
         }
+
+        WePropertyDivider { visible: authorRows.count > 0 || colourRows.count > 0 }
+
+        // The author's properties (project.json), without icons.
+        Repeater {
+            id: authorRows
+            model: root.editable
+            delegate: WePropertyRow {
+                id: authorProperty
+                required property string modelData
+                objectName: "orbitalAuthor-" + modelData
+                readonly property var definition: root.entry.properties[modelData]
+                readonly property var current: root.values[modelData] ?? definition.value
+                // Authors may write HTML in labels; it is shown as plain text.
+                label: WeLabels.label(definition.text || modelData)
+                WeCheck {
+                    anchors.right: parent.right
+                    visible: authorProperty.definition.type === "bool"
+                    checked: root.truthy(authorProperty.current)
+                    onToggled: root.setValue(authorProperty.modelData, !checked)
+                }
+                WeSlider {
+                    width: parent.width
+                    visible: authorProperty.definition.type === "slider"
+                    from: Number(authorProperty.definition.min ?? 0)
+                    to: Number(authorProperty.definition.max ?? 1)
+                    step: Number(authorProperty.definition.step || 0.01)
+                    value: Number(authorProperty.current ?? 0)
+                    accessibleName: authorProperty.label
+                    onMoved: value => root.setValue(authorProperty.modelData, value)
+                }
+                WeCombo {
+                    visible: authorProperty.definition.type === "combo"
+                    accessibleName: authorProperty.label
+                    model: authorProperty.definition.type === "combo"
+                        ? (authorProperty.definition.options || []).slice(0, 32).map(option => ({ key: String(option.value), label: WeLabels.label(option.label ?? option.value) })) : []
+                    current: String(authorProperty.current)
+                    onActivated: key => root.setValue(authorProperty.modelData, key)
+                }
+            }
+        }
+        Repeater {
+            id: colourRows
+            model: root.colours
+            delegate: WePropertyRow {
+                id: colourProperty
+                required property string modelData
+                readonly property var definition: root.entry.properties[modelData]
+                label: WeLabels.label(definition.text || modelData)
+                Item {
+                    anchors.right: parent.right
+                    width: swatchRow.implicitWidth
+                    height: swatchRow.implicitHeight
+                    Row {
+                        id: swatchRow
+                        spacing: 6
+                        Rectangle { width: 28; height: 20; color: root.swatch(colourProperty.definition.value); border.width: 1; border.color: We.controlBorder; opacity: 0.7 }
+                        WeIcon { anchors.verticalCenter: parent.verticalCenter; fillAxis: 0; text: "arrow_drop_down"; iconSize: 18; color: We.textDisabled }
+                    }
+                    MouseArea { id: colourHover; anchors.fill: parent; hoverEnabled: true }
+                    CortetsuTooltip { target: parent; hovered: colourHover.containsMouse; text: qsTr("Orbital todavía no aplica colores del autor") }
+                }
+
+            }
+        }
+        CortetsuText {
+            visible: authorRows.count === 0 && colourRows.count === 0 && !!root.entry
+            width: parent.width
+            topPadding: 6
+            wrapMode: Text.Wrap
+            text: qsTr("El autor de este fondo no ofrece propiedades.")
+            color: We.textSecondary
+            textSize: We.fontSmall + 1
+        }
     }
 
     WePropertyGroup {
-        title: qsTr("Energía")
+        title: qsTr("Diagnóstico")
         expanded: false
-        WePropertyRow {
-            icon: "memory"; label: qsTr("GPU")
-            WeCombo {
-                accessibleName: qsTr("GPU")
-                model: [{ key: "integrated", label: qsTr("GPU integrada") }, { key: "system", label: qsTr("GPU del sistema") }]
-                current: root.gpu
-                onActivated: key => root.gpu = key
-            }
-        }
-        WePropertyRow { icon: "battery_saver"; label: qsTr("Pausar con batería"); WeCheck { anchors.right: parent.right; checked: root.battery; onToggled: root.battery = !root.battery } }
-        WePropertyRow { icon: "fullscreen"; label: qsTr("Pausar con pantalla completa"); WeCheck { anchors.right: parent.right; checked: root.fullscreen; onToggled: root.fullscreen = !root.fullscreen } }
-        WePropertyRow { icon: "login"; label: qsTr("Restaurar al iniciar sesión"); WeCheck { anchors.right: parent.right; checked: root.restore; onToggled: root.restore = !root.restore } }
+        visible: !!root.output.pid
         WeButton {
-            visible: !!root.output.pid
             icon: "monitoring"
             label: root.diagnostics ? qsTr("Actualizar lectura de GPU") : qsTr("Observar GPU del proceso")
             onClicked: Orbital.send({ op: "diagnostics", monitor: root.monitor })
@@ -408,65 +466,7 @@ Column {
         }
     }
 
-    // --- Author properties (no icons) ---------------------------------------
-    WePropertyGroup {
-        visible: root.editable.length > 0 || root.colours.length > 0
-        title: qsTr("Propiedades del autor")
-        Repeater {
-            model: root.editable
-            delegate: WePropertyRow {
-                id: authorProperty
-                required property string modelData
-                readonly property var definition: root.entry.properties[modelData]
-                readonly property var current: root.values[modelData] ?? definition.value
-                // Authors may write HTML in labels; it is shown as plain text.
-                label: String(definition.text || modelData).replace(/<[^>]*>/g, "")
-                WeCheck {
-                    anchors.right: parent.right
-                    visible: authorProperty.definition.type === "bool"
-                    checked: root.truthy(authorProperty.current)
-                    onToggled: root.setValue(authorProperty.modelData, !checked)
-                }
-                WeSlider {
-                    width: parent.width
-                    visible: authorProperty.definition.type === "slider"
-                    from: Number(authorProperty.definition.min ?? 0)
-                    to: Number(authorProperty.definition.max ?? 1)
-                    step: Number(authorProperty.definition.step || 0.01)
-                    value: Number(authorProperty.current ?? 0)
-                    accessibleName: authorProperty.label
-                    onMoved: value => root.setValue(authorProperty.modelData, value)
-                }
-                WeCombo {
-                    visible: authorProperty.definition.type === "combo"
-                    accessibleName: authorProperty.label
-                    model: authorProperty.definition.type === "combo"
-                        ? (authorProperty.definition.options || []).slice(0, 32).map(option => ({ key: String(option.value), label: String(option.label ?? option.value) })) : []
-                    current: String(authorProperty.current)
-                    onActivated: key => root.setValue(authorProperty.modelData, key)
-                }
-            }
-        }
-        Repeater {
-            model: root.colours
-            delegate: WePropertyRow {
-                id: colourProperty
-                required property string modelData
-                readonly property var definition: root.entry.properties[modelData]
-                label: String(definition.text || modelData).replace(/<[^>]*>/g, "")
-                Row {
-                    anchors.right: parent.right
-                    spacing: 6
-                    Rectangle { width: 28; height: 20; color: root.swatch(colourProperty.definition.value); border.width: 1; border.color: We.controlBorder; opacity: 0.7 }
-                    WeIcon { anchors.verticalCenter: parent.verticalCenter; fillAxis: 0; text: "arrow_drop_down"; iconSize: 18; color: We.textDisabled }
-                    MouseArea { id: colourHover; anchors.fill: parent; hoverEnabled: true }
-                    CortetsuTooltip { target: parent; hovered: colourHover.containsMouse; text: qsTr("Orbital todavía no aplica colores del autor") }
-                }
-            }
-        }
-    }
-
-    // --- Library: playlist, profiles, collections ----------------------------
+    // --- Library: playlist and collections (profiles: Elegir pantalla) ----------------------------
     WePropertyGroup {
         title: qsTr("Rotación de %1").arg(root.monitor)
         detail: qsTr("%n fondo(s)", "", root.playlist.entries.length)
@@ -503,64 +503,6 @@ Column {
             text: qsTr("La rotación avanza mientras el monitor tiene un fondo activo. Detener la desactiva.")
             color: We.textSecondary
             textSize: We.fontSmall
-        }
-    }
-
-    WePropertyGroup {
-        title: qsTr("Perfiles de %1").arg(root.monitor)
-        expanded: false
-        Row {
-            width: parent.width
-            spacing: 6
-            OrbitalField {
-                id: profileName
-                width: parent.width - saveProfile.width - parent.spacing
-                placeholderText: qsTr("Nombre del perfil")
-                maximumLength: 80
-                onAccepted: if (!saveProfile.disabled) saveProfile.clicked()
-            }
-            WeButton {
-                id: saveProfile
-                icon: "bookmark_add"; label: qsTr("Guardar")
-                disabled: !Orbital.available || !profileName.text.trim()
-                    || (!(["active", "paused"].includes(root.phase) && root.output.selection)
-                        && !Orbital.preferences.monitors?.[root.monitor])
-                tooltipText: qsTr("Guarda el último fondo confirmado en este monitor")
-                onClicked: { Orbital.send({ op: "profile-save", monitor: root.monitor, name: profileName.text.trim() }); profileName.text = ""; }
-            }
-        }
-        Row {
-            width: parent.width
-            spacing: 6
-            OrbitalField {
-                id: profilePath
-                width: parent.width - importProfile.width - parent.spacing
-                placeholderText: qsTr("Ruta absoluta del archivo de perfil")
-                maximumLength: 4096
-            }
-            WeButton {
-                id: importProfile
-                icon: "file_open"; label: qsTr("Importar")
-                disabled: !Orbital.available || !profilePath.text.startsWith("/")
-                tooltipText: qsTr("Guarda el perfil en este monitor sin activarlo")
-                onClicked: Orbital.send({ op: "profile-import", monitor: root.monitor, path: profilePath.text })
-            }
-        }
-        Repeater {
-            model: Object.keys(root.profiles)
-            delegate: Row {
-                id: profile
-                required property string modelData
-                spacing: 4
-                WeButton { label: profile.modelData; disabled: root.busy || !Orbital.available; tooltipText: qsTr("Aplicar este perfil"); onClicked: Orbital.send({ op: "profile-apply", monitor: root.monitor, name: profile.modelData }) }
-                WeButton {
-                    icon: "file_download"
-                    tooltipText: qsTr("Exportar el perfil %1 a la ruta indicada").arg(profile.modelData)
-                    disabled: importProfile.disabled
-                    onClicked: Orbital.send({ op: "profile-export", monitor: root.monitor, name: profile.modelData, path: profilePath.text })
-                }
-                WeButton { icon: "close"; tooltipText: qsTr("Borrar el perfil %1").arg(profile.modelData); disabled: !Orbital.available; onClicked: Orbital.send({ op: "profile-delete", monitor: root.monitor, name: profile.modelData }) }
-            }
         }
     }
 

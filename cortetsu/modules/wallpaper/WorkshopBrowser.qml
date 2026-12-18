@@ -400,7 +400,7 @@ FocusScope {
             }
             WeTagSection {
                 title: qsTr("Clasificación por edades"); idPrefix: "workshopAge"; expanded: true
-                tags: root.ageTags; excluded: root.excluded
+                tags: root.ageTags; excluded: root.excluded; defaults: root.defaultExcluded
                 onToggledTag: key => root.toggleShown(key)
                 onAllRequested: on => root.setShown(root.ageTags, on)
             }

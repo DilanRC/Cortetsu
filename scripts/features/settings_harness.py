@@ -705,3 +705,24 @@ def run(folder: Path, shell: str, scenario: str, *, preferences: dict | str | No
     for marker in FAILURE_MARKERS:
         assert marker not in output, output
     return output, home
+
+
+# The quality API of services/Orbital.qml (Calidad) for the Orbital doubles of
+# the library tests, without its file. Paste inside their Singleton.
+ORBITAL_QUALITY_API = """    // Same quality API as services/Orbital.qml, without the file.
+    readonly property var qualityPresets: ({
+        low: { fps: 15, particles: false, parallax: false }, medium: { fps: 25, particles: true, parallax: false },
+        high: { fps: 30, particles: true, parallax: true }, ultra: { fps: 60, particles: true, parallax: true } })
+    property var quality: ({ version: 1, fps: 30, gpu: "integrated", particles: true, parallax: true,
+        pauseOnBattery: true, pauseFullscreen: true, restoreOnStart: true })
+    function qualityPreset(values: var): string {
+        return Object.keys(qualityPresets).find(key => Object.keys(qualityPresets[key])
+            .every(field => qualityPresets[key][field] === values[field])) ?? "";
+    }
+    function withQuality(selection: var, values = quality): var {
+        return Object.assign({}, selection, { fps: values.fps, gpu: values.gpu, particles: values.particles,
+            parallax: values.parallax, pauseOnBattery: values.pauseOnBattery,
+            pauseFullscreen: values.pauseFullscreen, restoreOnStart: values.restoreOnStart });
+    }
+    function setQuality(values: var): void { quality = Object.assign({}, quality, values); }
+"""

@@ -17,10 +17,11 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from settings_harness import build_tree, run
+from settings_harness import ORBITAL_QUALITY_API, build_tree, run
 
 FEATURES = Path(__file__).resolve().parent
 ORBITAL = (FEATURES / "bench-orbital-library.py").read_text().split('ORBITAL = """', 1)[1].split('"""', 1)[0]
+ORBITAL = ORBITAL.replace("@ORBITAL_QUALITY_API@", ORBITAL_QUALITY_API)
 ORBITAL = ORBITAL.replace("import Quickshell\n", "import QtQuick\nimport Quickshell\n", 1).replace("Singleton {\n", """Singleton {
     id: double
     Component.onCompleted: {
@@ -132,6 +133,27 @@ ShellRoot {
             } else if (root.step === 19) {
                 root.shot("orbital-07-propiedades");
             } else if (root.step === 20) {
+                library.dialog = "quality";
+            } else if (root.step === 21) {
+                root.shot("orbital-08-calidad");
+            } else if (root.step === 22) {
+                const dialog = find(library, "weQualityDialog");
+                root.check(dialog?.visible && dialog.preset === "high", `Calidad opens on the «Alta» preset (${dialog?.preset})`);
+                find(library, "weQuality-low").clicked();
+                root.check(dialog.draft.fps === 15 && !dialog.draft.particles && dialog.preset === "low", "a preset fills the rows");
+                find(library, "weQualityCancel").clicked();
+                root.check(library.dialog === "" && Orbital.quality.fps === 30, "Cancelar drops the draft");
+                library.dialog = "screens";
+            } else if (root.step === 23) {
+                root.shot("orbital-09-pantallas");
+                root.check(find(library, "weScreen-" + Quickshell.screens[0]?.name) !== null, "Elegir pantalla draws the monitor");
+            } else if (root.step === 24) {
+                library.dialog = "";
+                library.tab = "workshop";
+                library.workshop.filtersOpen = true;
+            } else if (root.step === 26) {
+                root.shot("orbital-10-workshop-filtros");
+            } else if (root.step === 27) {
                 if (root.failures === 0) console.log("SETTINGS_RUNTIME_PASS 1");
                 Qt.quit();
             }

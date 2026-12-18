@@ -42,6 +42,16 @@ FocusScope {
     property bool inspectorOpen: false
     // The open drop-down ("sort", "content", "monitor"), so Escape closes it first.
     property string openMenu: ""
+    // "screens" (Elegir pantalla), "quality" (Configuración) or "".
+    property string dialog: ""
+    // «El mismo fondo en todas las pantallas»: Aplicar covers every monitor.
+    property bool allMonitors: false
+    readonly property var previewsByLocation: {
+        const map = {};
+        for (const entry of root.catalog?.entries || [])
+            if (entry.preview) map[entry.location] = root.previewUrl(entry.preview);
+        return map;
+    }
     readonly property bool narrowPanelOpen: !root.wide && root.tab !== "wallhaven"
         && (root.inspectorOpen || (root.tab === "installed" && root.filtersOpen) || (root.workshop?.narrowPanelOpen ?? false))
 
@@ -283,9 +293,12 @@ FocusScope {
     // The retained-surface host closes everything on Escape through a
     // window Shortcut, which runs before key events: claim the key while a
     // menu or a narrow panel is open so the first Escape only closes that.
-    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape && (root.narrowPanelOpen || root.openMenu !== "")
+    Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape && (root.dialog !== "" || root.narrowPanelOpen || root.openMenu !== "")
     Keys.onEscapePressed: {
-        if (root.openMenu !== "") {
+        if (root.dialog !== "") {
+            root.dialog = "";
+            grid.forceActiveFocus();
+        } else if (root.openMenu !== "") {
             root.openMenu = "";
         } else if (root.narrowPanelOpen) {
             root.inspectorOpen = false;
@@ -356,17 +369,14 @@ FocusScope {
         id: header
         width: root.leftWidth + We.margin
         monitorTitle: qsTr("Monitor %1").arg(root.monitorIndex + 1)
-        monitors: Quickshell.screens.map((screen, index) => ({ key: screen.name, label: qsTr("Monitor %1 · %2").arg(index + 1).arg(screen.name) }))
-        monitor: root.monitor
-        monitorMenuOpen: root.openMenu === "monitor"
         tab: root.tab
         wallhaven: root.wallhavenEnabled
         wide: root.wide
         showProperties: !root.wide && root.tab === "installed" && (!!root.selected)
         propertiesOpen: root.inspectorOpen
         onTabRequested: tab => root.tab = tab
-        onMonitorChosen: name => { root.requestedMonitor = name; root.openMenu = ""; }
-        onMonitorMenuToggled: root.toggleMenu("monitor")
+        onScreensRequested: { root.openMenu = ""; root.dialog = "screens"; }
+        onQualityRequested: { root.openMenu = ""; root.dialog = "quality"; }
         onRefreshRequested: root.refresh()
         onCompactRequested: root.back()
         onPropertiesRequested: {
@@ -756,6 +766,7 @@ FocusScope {
                 entry: root.selected
                 assets: root.assets
                 monitor: root.monitor
+                allMonitors: root.allMonitors
                 actionsParent: detailPanel.actionsSlot
             }
         }
@@ -801,5 +812,26 @@ FocusScope {
         onOpenFileRequested: root.openLocation(root.selected?.entrypoint || root.selected?.location || "")
         onAcceptRequested: root.accept()
         onCancelRequested: root.closeRequested()
+    }
+
+    // ---- Dialogs ----------------------------------------------------------------
+
+    WeScreenDialog {
+        anchors.fill: parent
+        z: 20
+        visible: root.dialog === "screens"
+        monitor: root.monitor
+        allMonitors: root.allMonitors
+        previews: root.previewsByLocation
+        staticPreview: root.previewUrl(CortetsuWallpapers.actualCurrent)
+        onMonitorChosen: name => { root.requestedMonitor = name; root.dialog = ""; }
+        onAllMonitorsChosen: on => root.allMonitors = on
+        onCloseRequested: { root.dialog = ""; grid.forceActiveFocus(); }
+    }
+    WeQualityDialog {
+        anchors.fill: parent
+        z: 20
+        visible: root.dialog === "quality"
+        onCloseRequested: { root.dialog = ""; grid.forceActiveFocus(); }
     }
 }
