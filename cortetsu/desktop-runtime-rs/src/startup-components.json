@@ -934,10 +934,10 @@
   {
     "id": "cortetsu:orbital-workshop-browse",
     "name": "Orbital Workshop browse",
-    "source": "modules/wallpaper/WorkshopBrowser.qml",
+    "source": "modules/wallpaper/WorkshopQuery.qml",
     "qmlId": "browse",
     "startupPhase": "on-demand",
-    "condition": "Únicamente al abrir Orbital › Descubrir, cambiar de página o de filtro",
+    "condition": "Únicamente al abrir Orbital › Descubrir (cuatro consultas, una por fila) o Workshop, y al cambiar de página, de fila o de filtro",
     "command": [
       "cortetsu-orbital"
     ],

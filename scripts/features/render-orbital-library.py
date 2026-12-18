@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Render Orbital's library (Instalados) and Descubrir in Ink, Washi and
-Kurogane, with the real catalog of this machine and fixed Workshop items.
+"""Render SUPER+W's library as a copy of Wallpaper Engine: Instalados, with a
+selection, the filters and the sort list, Descubrir, Workshop and the
+properties, with the real catalog of this machine and fixed Workshop items.
+Ink is rendered in full; Washi and Kurogane only the first four views, to
+show that the palette does not follow the theme.
 
 Orbital is a double: no supervisor and no network. Writes
 orbital-<view>-<theme>.png to --out.
@@ -45,88 +48,136 @@ ShellRoot {
     property int step: 0
     property int failures: 0
     function check(ok, reason) { if (!ok) { failures++; console.log("LIBRARY_FAIL", reason); } }
-    // Behaviour of the shared header and sidebar, on the real catalog.
-    function checkLibrary() {
-        const entries = library.allEntries;
-        const counts = library.kindCounts;
-        check(entries.length > 0, "the catalog has entries");
-        check(counts.all === entries.length && counts.scene + counts.video + counts.web + counts.image === entries.length,
-            `kind counts add up (${JSON.stringify(counts)} of ${entries.length})`);
-        check(!library.hasFilters && !find(library, "resetFilters").visible, "no filter: no reset button");
-        check(find(library, "libraryDensity").visible, "density button sits in the header of Instalados");
-        check(find(library, "monitorPicker").visible === (Quickshell.screens.length > 1), "the monitor picker needs more than one screen");
-        check(!find(library, "outputState").visible, "a Steam project's playback panel states the output, not a second line");
-        check(find(library, "librarySummary").text.includes("·") && find(library, "librarySummary").text.includes("Steam Workshop"), `unfiltered summary lists totals (${find(library, "librarySummary").text})`);
-        library.kind = "video";
-        check(library.hasFilters && find(library, "resetFilters").visible, "a type filter shows the reset button");
-        check(library.kindCounts.video === counts.video && library.kindCounts.all === counts.all, "type counts ignore the active filter");
-        check(library.filtered.length === counts.video && !find(library, "librarySummary").text.includes("·") && find(library, "librarySummary").text.endsWith("fondos"), `filtered summary says N de M fondos (${find(library, "librarySummary").text})`);
-        library.query = "zzzz-no-match";
-        check(library.filtered.length === 0 && find(library, "emptyResetFilters").visible, "an empty result offers the reset beside the message");
-        library.favoritesOnly = true; library.recentOnly = true; library.compatibleOnly = true; library.collection = "x"; library.folder = "/nowhere";
-        library.resetFilters();
-        check(!library.hasFilters && library.query === "" && library.kind === "all" && library.folder === "" && library.collection === ""
-            && !library.favoritesOnly && !library.recentOnly && !library.compatibleOnly, "resetFilters restores every filter");
-        check(library.filtered.length === entries.length, "after the reset the whole library is listed");
-        library.selectedPath = library.entries[0]?.location ?? "";
-    }
     function find(item, name) {
         if (!item) return null;
         if (item.objectName === name) return item;
         for (const child of item.children ?? []) { const f = find(child, name); if (f) return f; }
         return null;
     }
+    function shot(name) { window.contentItem.grabToImage(r => r.saveToFile(`${root.out}/${name}-${root.theme}.png`)); }
+    // Behaviour of the filters, on the real catalog.
+    function checkLibrary() {
+        const entries = library.allEntries;
+        const counts = library.kindCounts;
+        check(entries.length > 0, "the catalog has entries");
+        check(counts.all === entries.length && counts.scene + counts.video + counts.web + counts.image === entries.length,
+            `kind counts add up (${JSON.stringify(counts)} of ${entries.length})`);
+        check(!library.hasFilters, "no filter at the start");
+        library.kinds = ["video"];
+        check(library.hasFilters && library.filtered.length === counts.video, `one type ticked lists only it (${library.filtered.length}/${counts.video})`);
+        library.kinds = library.toggleIn(library.kinds, library.allKinds, "video");
+        check(library.kinds.length === library.allKinds.length, "unticking the last type ticks them all");
+        library.query = "zzzz-no-match";
+        check(library.filtered.length === 0 && find(library, "emptyResetFilters").visible, "an empty result offers the reset beside the message");
+        library.favoritesOnly = true; library.recentOnly = true; library.compatibleOnly = true; library.collection = "x"; library.folder = "/nowhere";
+        library.kinds = ["web"]; library.origins = ["static"];
+        library.resetFilters();
+        check(!library.hasFilters && library.query === "" && library.kinds.length === 4 && library.origins.length === 3 && library.folder === ""
+            && library.collection === "" && !library.favoritesOnly && !library.recentOnly && !library.compatibleOnly, "resetFilters restores every filter");
+        check(library.filtered.length === entries.length, "after the reset the whole library is listed");
+        library.sortDescending = true;
+        check(library.filtered[0].title >= library.filtered[library.filtered.length - 1].title, "the arrow reverses the order");
+        library.sortDescending = false;
+        check(find(library, "weTile") !== null, "the grid draws tiles");
+    }
     Window {
         id: window
-        width: 1600; height: 900; visible: true
-        color: CortetsuDesign.colorSumi
-        CortetsuInkPanel {
+        width: 1920; height: 1080; visible: true
+        color: "black"
+        SteamLibrary {
+            id: library
             anchors.fill: parent
-            anchors.margins: 16
-            SteamLibrary {
-                id: library
-                anchors.fill: parent
-                anchors.margins: 20
-                initialMonitor: "eDP-1"
-                Component.onCompleted: selectedPath = Orbital.libraryCatalog?.entries[0]?.location ?? ""
-            }
+            initialMonitor: "eDP-1"
         }
     }
     Timer {
-        interval: 1800; repeat: true; running: root.ready
+        interval: 1200; repeat: true; running: root.ready
         onTriggered: {
             root.step++;
+            const entries = Orbital.libraryCatalog.entries;
             if (root.step === 1) {
                 root.checkLibrary();
-                window.contentItem.grabToImage(r => { r.saveToFile(`${root.out}/orbital-library-${root.theme}.png`); library.discover = true; });
-            } else if (root.step === 2) {
-                const browser = root.find(library, "workshopGrid").parent;
-                const entries = Orbital.libraryCatalog.entries;
-                const thumbs = {};
-                browser.items = entries.slice(0, 12).map((e, i) => {
-                    thumbs[String(i)] = e.preview;
-                    return { id: String(i), title: e.title, type: ["video", "scene", "web"][i % 3],
-                        compatibility: ["supported", "probable", "unsupported"][i % 3],
-                        reason: ["Vídeo: lo reproduce linux-wallpaperengine con libmpv", "Escena: se comprueba el proyecto instalado antes de aplicarlo", "Web: bloqueado, el motor ejecuta Chromium sin sandbox"][i % 3],
-                        fileSize: 48000000, subscriptions: 2942, favorited: 318, timeUpdated: 1796239821, tags: ["Video", "Relaxing", "Anime", "3840 x 2160"], installed: i === 1,
-                        description: "Muestra fija para el render." };
-                });
-                browser.thumbs = thumbs;
-                browser.pages = 1000; browser.total = 2720553; browser.page = 1;
-                browser.loading = false; browser.errorCode = ""; browser.errorText = "";
-                browser.selectedId = "0";
+                library.selectedPath = "";
             } else if (root.step === 3) {
-                window.contentItem.grabToImage(r => {
-                    r.saveToFile(`${root.out}/orbital-discover-${root.theme}.png`);
-                    root.check(!root.find(library, "libraryDensity").visible, "Descubrir has no card density button");
-                    if (root.failures === 0) console.log("SETTINGS_RUNTIME_PASS 1");
-                    Qt.quit();
-                });
+                root.shot("orbital-01-instalados");
+            } else if (root.step === 4) {
+                library.selectedPath = entries[3]?.location ?? entries[0].location;
+            } else if (root.step === 5) {
+                root.shot("orbital-02-seleccion");
+            } else if (root.step === 6) {
+                library.filtersOpen = true;
+            } else if (root.step === 7) {
+                root.shot("orbital-03-filtros");
+            } else if (root.step === 8) {
+                library.openMenu = "sort";
+            } else if (root.step === 9) {
+                root.shot("orbital-04-orden");
+            } else if (root.step === 10) {
+                library.openMenu = "";
+                library.filtersOpen = false;
+                if (root.theme !== "ink") { console.log("SETTINGS_RUNTIME_PASS 1"); Qt.quit(); return; }
+                library.tab = "discover";
+            } else if (root.step === 12) {
+                library.workshop.selectedId = library.workshop.known[Object.keys(library.workshop.known)[2]]?.id ?? "";
+            } else if (root.step === 13) {
+                root.shot("orbital-05-descubrir");
+            } else if (root.step === 14) {
+                library.tab = "workshop";
+            } else if (root.step === 16) {
+                root.shot("orbital-06-workshop");
+                root.check(find(library, "workshopGrid") !== null, "the Workshop grid exists");
+            } else if (root.step === 17) {
+                library.tab = "installed";
+                library.selectedPath = entries.find(e => e.type === "scene")?.location ?? entries[0].location;
+            } else if (root.step === 19) {
+                root.shot("orbital-07-propiedades");
+            } else if (root.step === 20) {
+                if (root.failures === 0) console.log("SETTINGS_RUNTIME_PASS 1");
+                Qt.quit();
             }
         }
     }
 }
 """
+
+FAKE = r"""#!/bin/sh
+# A fixed Workshop: the page of the requested order, then its thumbnails.
+case "$1 $2" in
+  "workshop browse")
+    sort=trend
+    while [ $# -gt 0 ]; do [ "$1" = "--sort" ] && sort="$2"; shift; done
+    file="@FIXTURES@/workshop-$sort.json"
+    [ -f "$file" ] || file="@FIXTURES@/workshop-trend.json"
+    cat "$file" ;;
+  "workshop status") echo '{"event":"status","items":{}}' ;;
+  catalog) echo '{"entries":[],"assets":[],"errors":[]}' ;;
+esac
+"""
+
+
+def workshop_fixtures(folder: Path, catalog: dict) -> str:
+    """Six pages of 30 fixed Workshop items made from the catalog's own previews."""
+    entries = [e for e in catalog["entries"] if e.get("preview")] or catalog["entries"]
+    fixtures = folder / "workshop"
+    fixtures.mkdir()
+    kinds = ["video", "scene", "scene", "video", "scene", "web"]
+    for shift, sort in enumerate(("trend", "toprated", "mostrecent", "totaluniquesubscribers")):
+        items = []
+        for index in range(30):
+            entry = entries[(index * 3 + shift * 7) % len(entries)]
+            kind = kinds[(index + shift) % len(kinds)]
+            items.append({"id": str(shift * 100 + index), "title": entry.get("title") or f"Fondo {index}", "type": kind,
+                          "compatibility": "unsupported" if kind == "web" else "supported",
+                          "reason": "Web: bloqueado, el motor ejecuta Chromium sin sandbox" if kind == "web"
+                          else "Vídeo: lo reproduce linux-wallpaperengine con libmpv",
+                          "fileSize": 19_000_000 + index * 1_000_000, "subscriptions": 2942 + index * 17, "favorited": 318,
+                          "timeUpdated": 1796239821, "tags": ["Landscape" if index % 2 else "Anime", "Relaxing", "2560 x 1440"],
+                          "installed": index == 4, "thumbnail": entry.get("preview") or "",
+                          "description": "Muestra fija para el render."})
+        page = {"event": "page", "schemaVersion": 1, "page": 1, "pages": 1000, "total": 2720553, "stale": False,
+                "warning": None, "items": items}
+        (fixtures / f"workshop-{sort}.json").write_text(json.dumps(page) + "\n", encoding="utf-8")
+    return FAKE.replace("@FIXTURES@", str(fixtures))
 
 
 def main():
@@ -149,11 +200,14 @@ def main():
             "QtObject {\n", "QtObject {\n    property var list: []\n    property bool applying: false\n    function reload(): void {}\n", 1))
         (folder / "orbital.qml").write_text(SHELL, encoding="utf-8")
         (folder / "catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
+        helper = workshop_fixtures(folder, catalog)
         for theme in ("ink", "washi", "kurogane"):
             output, _ = run(folder, "orbital.qml", "orbital", label=theme,
                             preferences={"schema": 1, "themeId": theme},
                             scheme={"schema": 2, "themeId": theme, "name": theme, "flavour": "default",
                                     "variant": "tonal-spot", "origin": "theme", "colours": {}},
+                            local_files={"cortetsu-orbital": helper},
+                            timeout=300,
                             env={"CORTETSU_RENDER_DIR": str(args.out.resolve()), "THEME_ID": theme,
                                  "ORBITAL_RENDER_CATALOG": str(folder / "catalog.json")})
             assert "SETTINGS_RUNTIME_PASS" in output, output[-3000:]

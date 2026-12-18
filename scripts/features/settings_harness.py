@@ -607,7 +607,8 @@ def run_host(folder: Path) -> str:
 
 
 def run(folder: Path, shell: str, scenario: str, *, preferences: dict | str | None = None,
-        scheme: dict | None = None, env: dict | None = None, timeout: int = 120, label: str = "") -> tuple[str, Path]:
+        scheme: dict | None = None, env: dict | None = None, timeout: int = 120, label: str = "",
+        local_files: dict[str, str] | None = None) -> tuple[str, Path]:
     """Runs one scenario in its own home and returns the log and that home."""
     home = folder / f"home-{label or scenario}"
     fixtures = home / "fixtures"
@@ -632,6 +633,10 @@ def run(folder: Path, shell: str, scenario: str, *, preferences: dict | str | No
     local.mkdir(parents=True)
     for name in DISPLAY_TOOLS:
         (local / name).write_text(DISPLAY_TOOL, encoding="utf-8")
+        (local / name).chmod(0o755)
+    # Executables of the scenario under ~/.local/bin (a fake helper, for instance).
+    for name, text in (local_files or {}).items():
+        (local / name).write_text(text, encoding="utf-8")
         (local / name).chmod(0o755)
     native_root = os.environ.get("CORTETSU_SETTINGS_NATIVE_ROOT")
     if native_root:

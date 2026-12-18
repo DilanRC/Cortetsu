@@ -7,6 +7,7 @@ import "../../services"
 import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "WeTheme.js" as We
 
 // Playback controls for one Steam Workshop entry. Every verdict shown here
 // comes from the Rust supervisor: compatibility from its backend inspection,
@@ -44,6 +45,14 @@ Column {
     readonly property var profiles: Orbital.preferences.profiles?.[monitor] || ({})
     readonly property var editable: Object.keys(entry?.properties || {})
         .filter(key => ["bool", "slider", "combo"].includes(entry.properties[key]?.type)).slice(0, 64)
+    // The backend ignores colour properties (orbital_session.rs): shown, read only.
+    readonly property var colours: Object.keys(entry?.properties || {})
+        .filter(key => entry.properties[key]?.type === "color").slice(0, 16)
+    function swatch(value: var): color {
+        const parts = String(value ?? "0 0 0").split(/\s+/).map(Number);
+        return Qt.rgba(parts[0] || 0, parts[1] || 0, parts[2] || 0, 1);
+    }
+    function truthy(value: var): bool { return value === true || value === 1 || value === "1"; }
 
     readonly property var phaseLabels: ({
         preparing: qsTr("Preparando"), applying: qsTr("Aplicando"), active: qsTr("Activo"),
@@ -188,88 +197,77 @@ Column {
         }
     }
 
-    spacing: CortetsuDesign.spacingStandard
+    spacing: 6
+
+    // The presentation is the properties panel of the original (skin dark):
+    // rows of icon, label and control inside collapsible groups. All the
+    // state above (draft, saved values, apply, playlist, profiles) is unchanged.
 
     // --- Status of the chosen monitor ---------------------------------------
-    Rectangle {
+    Column {
         width: parent.width
-        height: statusColumn.implicitHeight + CortetsuDesign.spacingStandard * 2
-        radius: CortetsuDesign.radiusSmall
-        color: CortetsuDesign.colorSurfaceHigh
-        border.width: 1
-        border.color: root.phase === "error" ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOutlineVariant
-
-        Column {
-            id: statusColumn
-            x: CortetsuDesign.spacingStandard
-            y: CortetsuDesign.spacingStandard
-            width: parent.width - CortetsuDesign.spacingStandard * 2
-            spacing: CortetsuDesign.spacingUnit
-
-            Row {
-                spacing: CortetsuDesign.spacingCompact
-                Rectangle {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 8; height: 8; radius: height / 2
-                    color: root.phase === "active" ? CortetsuDesign.colorSuccess
-                        : root.phase === "error" ? CortetsuDesign.colorVermillion
-                        : root.busy ? CortetsuDesign.colorPrimary : CortetsuDesign.colorOutline
-                }
-                CortetsuText {
-                    text: qsTr("%1 · %2").arg(root.monitor).arg(root.phaseLabels[root.phase] || root.phase)
-                    font.weight: Font.DemiBold
-                }
+        spacing: 2
+        Row {
+            spacing: 8
+            Rectangle {
+                anchors.verticalCenter: parent.verticalCenter
+                width: 8; height: 8; radius: 4
+                color: root.phase === "active" ? We.trophy : root.phase === "error" ? We.danger : root.busy ? We.accent : We.textDisabled
             }
             CortetsuText {
-                width: parent.width
-                visible: !!root.output.selection
-                elide: Text.ElideMiddle
-                text: (root.showsThis ? qsTr("Este fondo") : root.output.selection?.location.split("/").pop() || "")
-                    + (root.output.restarts > 0 ? " · " + qsTr("reiniciado %n vez/veces", "", root.output.restarts) : "")
-                color: CortetsuDesign.colorOnSurfaceVariant
-                textSize: CortetsuTypography.bodySmallPx
+                text: qsTr("%1 · %2").arg(root.monitor).arg(root.phaseLabels[root.phase] || root.phase)
+                textSize: We.fontNormal
+                color: We.text
+                font.weight: Font.DemiBold
             }
-            CortetsuText {
-                width: parent.width
-                visible: root.output.pid > 0 && !!root.output.owner
-                wrapMode: Text.Wrap
-                text: visible ? qsTr("Motor: %1 · Proceso: %2").arg(root.output.owner).arg(root.output.pid) : ""
-                color: CortetsuDesign.colorOnSurfaceVariant
-                textSize: CortetsuTypography.bodySmallPx
+        }
+        CortetsuText {
+            width: parent.width
+            visible: !!root.output.selection
+            elide: Text.ElideMiddle
+            text: (root.showsThis ? qsTr("Este fondo") : root.output.selection?.location.split("/").pop() || "")
+                + (root.output.restarts > 0 ? " · " + qsTr("reiniciado %n vez/veces", "", root.output.restarts) : "")
+            color: We.textSecondary
+            textSize: We.fontSmall + 1
+        }
+        CortetsuText {
+            width: parent.width
+            visible: root.output.pid > 0 && !!root.output.owner
+            wrapMode: Text.Wrap
+            text: visible ? qsTr("Motor: %1 · Proceso: %2").arg(root.output.owner).arg(root.output.pid) : ""
+            color: We.textSecondary
+            textSize: We.fontSmall + 1
+        }
+        CortetsuText {
+            width: parent.width
+            visible: root.phase === "paused" && !!root.output.pauseReason
+            wrapMode: Text.Wrap
+            text: root.pauseLabels[root.output.pauseReason] || ""
+            color: We.textSecondary
+            textSize: We.fontSmall + 1
+        }
+        // Applied, then paused at once because the laptop is unplugged:
+        // say so, and offer to play anyway (it stays remembered).
+        WeButton {
+            objectName: "orbitalPlayOnBattery"
+            visible: root.phase === "paused" && root.output.pauseReason === "battery"
+            icon: "battery_alert"
+            label: qsTr("Reproducir también con batería")
+            disabled: !root.canApply && !root.showsThis
+            onClicked: {
+                root.battery = false;
+                Orbital.apply(root.monitor, root.selection());
             }
-            CortetsuText {
-                width: parent.width
-                visible: root.phase === "paused" && !!root.output.pauseReason
-                wrapMode: Text.Wrap
-                text: root.pauseLabels[root.output.pauseReason] || ""
-                color: CortetsuDesign.colorOnSurfaceVariant
-                textSize: CortetsuTypography.bodySmallPx
-            }
-            // Applied, then paused at once because the laptop is unplugged:
-            // say so, and offer to play anyway (it stays remembered).
-            CortetsuButton {
-                objectName: "orbitalPlayOnBattery"
-                visible: root.phase === "paused" && root.output.pauseReason === "battery"
-                compact: true
-                pill: true
-                icon: "battery_alert"
-                label: qsTr("Reproducir también con batería")
-                disabled: !root.canApply && !root.showsThis
-                onClicked: {
-                    root.battery = false;
-                    Orbital.apply(root.monitor, root.selection());
-                }
-            }
-            CortetsuText {
-                width: parent.width
-                visible: text.length > 0
-                wrapMode: Text.Wrap
-                maximumLineCount: 6
-                elide: Text.ElideRight
-                text: root.describe(root.output.error) || (Orbital.error ? root.describe({ code: Orbital.errorCode === "unavailable" ? "unavailable_supervisor" : Orbital.errorCode, message: Orbital.error }) : "")
-                color: CortetsuDesign.colorVermillion
-                textSize: CortetsuTypography.bodySmallPx
-            }
+        }
+        CortetsuText {
+            width: parent.width
+            visible: text.length > 0
+            wrapMode: Text.Wrap
+            maximumLineCount: 6
+            elide: Text.ElideRight
+            text: root.describe(root.output.error) || (Orbital.error ? root.describe({ code: Orbital.errorCode === "unavailable" ? "unavailable_supervisor" : Orbital.errorCode, message: Orbital.error }) : "")
+            color: We.danger
+            textSize: We.fontSmall + 1
         }
     }
 
@@ -277,329 +275,315 @@ Column {
         width: parent.width
         wrapMode: Text.Wrap
         text: root.compatibilityText()
-        color: root.supported ? CortetsuDesign.colorOnSurfaceVariant : CortetsuDesign.colorOnSurface
-        textSize: CortetsuTypography.bodySmallPx
+        color: root.supported ? We.textSecondary : We.text
+        textSize: We.fontSmall + 1
     }
 
-    Flow {
+    // The buttons that go under the favourite row of the panel.
+    Column {
         parent: root.actionsParent
         visible: root.visible && !!root.entry
         width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        CortetsuButton {
+        spacing: 6
+        WeButton {
             objectName: "orbitalApply"
+            width: parent.width
+            tone: "accent"
             icon: root.busy ? "hourglass_top" : "play_arrow"
             label: root.busy ? root.phaseLabels[root.phase] + "…"
                 : root.unchangedActive ? qsTr("Aplicado")
                 : root.showsThis && root.phase === "active" ? qsTr("Aplicar cambios") : qsTr("Aplicar")
-            active: true
             disabled: !root.canApply
             tooltipText: !root.assets.length ? qsTr("No se encontraron los assets de Wallpaper Engine en Steam") : ""
             onClicked: Orbital.apply(root.monitor, root.selection())
         }
-        CortetsuButton {
-            visible: root.draftChanged
-            disabled: root.busy
-            icon: "undo"
-            label: qsTr("Restablecer cambios")
-            tooltipText: qsTr("Descarta los ajustes que todavía no se han aplicado")
-            onClicked: root.loadPreferences()
-        }
-        CortetsuButton {
-            icon: "stop"
-            label: qsTr("Detener")
-            disabled: !Orbital.available || root.phase === "stopped"
-            tooltipText: qsTr("Vuelve al fondo estático en este monitor")
-            onClicked: Orbital.send({ op: "stop", monitor: root.monitor })
-        }
-        CortetsuButton {
-            icon: "history"
-            label: qsTr("Restaurar anterior")
-            disabled: !Orbital.available || root.busy || !Orbital.preferences.previous?.[root.monitor]
-            tooltipText: Orbital.preferences.previous?.[root.monitor]?.location.split("/").pop() || ""
-            onClicked: Orbital.send({ op: "restore", monitor: root.monitor })
-        }
-    }
-
-    Flow {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        // The scheme follows the animated wallpaper while it plays here. Off
-        // the screen it would be overwritten by the static one, so only the
-        // wallpaper active on this monitor offers it.
-        CortetsuButton {
-            objectName: "orbitalColours"
-            // Same condition as Ajustes → Colores → «Esquema según el fondo».
-            readonly property bool followsWallpaper: CortetsuConfig.smartScheme && CortetsuColours.origin !== "manual"
-            // The last request's result, when it was for this wallpaper.
-            readonly property string colourResult: Orbital.colourPreview === (root.entry?.preview ?? "") ? Orbital.colourState : ""
-            icon: colourResult === "applied" ? "check" : "palette"
-            label: Orbital.colourState === "busy" ? qsTr("Aplicando colores…") : qsTr("Usar sus colores")
-            disabled: !root.showsThis || root.phase !== "active" || !root.entry?.preview
-                || !followsWallpaper || Orbital.colourState === "busy"
-            tooltipText: !followsWallpaper ? qsTr("Activa «Esquema según el fondo» en Ajustes → Colores")
-                : !root.entry?.preview ? qsTr("Este fondo no trae imagen de portada")
-                : root.phase !== "active" || !root.showsThis ? qsTr("Disponible con este fondo activo en el monitor")
-                : colourResult === "refused" ? qsTr("Hay un esquema elegido a mano; vuelve al del fondo para usar este")
-                : colourResult === "error" ? qsTr("No se pudieron extraer los colores: %1").arg(Orbital.colourError)
-                : qsTr("Toma la paleta de su portada; al detenerlo vuelven los colores del fondo estático")
-            onClicked: Orbital.adoptColours(root.entry.preview)
-        }
-        CortetsuButton {
-            icon: "star"
-            label: qsTr("Favorito")
-            active: (Orbital.preferences.favorites || []).includes(root.entry?.location)
-            disabled: !Orbital.available || !root.entry
-            onClicked: Orbital.send({ op: "favorite", location: root.entry.location })
-        }
-    }
-
-    // --- Playback settings ---------------------------------------------------
-    CortetsuSectionHeader { title: qsTr("Reproducción"); detail: root.draftChanged
-        ? qsTr("Cambios pendientes")
-        : qsTr("Ajustes de reproducción para este monitor") }
-    CortetsuText { text: qsTr("Límite de FPS: %1").arg(root.fps); textSize: CortetsuTypography.bodySmallPx }
-    CortetsuSlider { width: parent.width; from: 1; to: 144; step: 1; value: root.fps; accessibleName: qsTr("Límite de FPS"); accessibleValue: root.fps + " FPS"; onMoved: value => root.fps = Math.round(value) }
-    Flow {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        Repeater {
-            model: [15, 24, 30, 60]
-            delegate: CortetsuButton { required property int modelData; compact: true; label: modelData + " FPS"; active: root.fps === modelData; onClicked: root.fps = modelData }
-        }
-    }
-    CortetsuSectionHeader { title: qsTr("Audio") }
-    CortetsuText { text: root.muted ? qsTr("Volumen: silenciado") : qsTr("Volumen: %1 %").arg(root.volume); textSize: CortetsuTypography.bodySmallPx }
-    CortetsuSlider { width: parent.width; from: 0; to: 100; step: 1; value: root.volume; disabled: root.muted; accessibleName: qsTr("Volumen"); accessibleValue: root.volume + " %"; onMoved: value => root.volume = Math.round(value) }
-    Flow {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        CortetsuButton { compact: true; icon: root.muted ? "volume_off" : "volume_up"; label: qsTr("Silencio"); active: root.muted; onClicked: root.muted = !root.muted }
-        Repeater {
-            model: [{ key: "fill", label: qsTr("Rellenar") }, { key: "fit", label: qsTr("Ajustar") }, { key: "stretch", label: qsTr("Estirar") }]
-            delegate: CortetsuButton {
-                required property var modelData
-                compact: true; label: modelData.label; active: root.scaling === modelData.key
-                onClicked: root.scaling = modelData.key
+        Row {
+            width: parent.width
+            spacing: 6
+            WeButton {
+                width: (parent.width - 12) / 3
+                icon: "stop"
+                label: qsTr("Detener")
+                disabled: !Orbital.available || root.phase === "stopped"
+                tooltipText: qsTr("Vuelve al fondo estático en este monitor")
+                onClicked: Orbital.send({ op: "stop", monitor: root.monitor })
+            }
+            WeButton {
+                width: (parent.width - 12) / 3
+                icon: "history"
+                label: qsTr("Anterior")
+                disabled: !Orbital.available || root.busy || !Orbital.preferences.previous?.[root.monitor]
+                tooltipText: Orbital.preferences.previous?.[root.monitor]?.location.split("/").pop() || qsTr("Restaurar el fondo anterior")
+                onClicked: Orbital.send({ op: "restore", monitor: root.monitor })
+            }
+            // The scheme follows the animated wallpaper while it plays here. Off
+            // the screen it would be overwritten by the static one, so only the
+            // wallpaper active on this monitor offers it.
+            WeButton {
+                objectName: "orbitalColours"
+                width: (parent.width - 12) / 3
+                // Same condition as Ajustes → Colores → «Esquema según el fondo».
+                readonly property bool followsWallpaper: CortetsuConfig.smartScheme && CortetsuColours.origin !== "manual"
+                // The last request's result, when it was for this wallpaper.
+                readonly property string colourResult: Orbital.colourPreview === (root.entry?.preview ?? "") ? Orbital.colourState : ""
+                icon: colourResult === "applied" ? "check" : "palette"
+                label: Orbital.colourState === "busy" ? qsTr("Aplicando…") : qsTr("Colores")
+                disabled: !root.showsThis || root.phase !== "active" || !root.entry?.preview
+                    || !followsWallpaper || Orbital.colourState === "busy"
+                tooltipText: !followsWallpaper ? qsTr("Activa «Esquema según el fondo» en Ajustes → Colores")
+                    : !root.entry?.preview ? qsTr("Este fondo no trae imagen de portada")
+                    : root.phase !== "active" || !root.showsThis ? qsTr("Disponible con este fondo activo en el monitor")
+                    : colourResult === "refused" ? qsTr("Hay un esquema elegido a mano; vuelve al del fondo para usar este")
+                    : colourResult === "error" ? qsTr("No se pudieron extraer los colores: %1").arg(Orbital.colourError)
+                    : qsTr("Toma la paleta de su portada; al detenerlo vuelven los colores del fondo estático")
+                onClicked: Orbital.adoptColours(root.entry.preview)
             }
         }
     }
 
-    CortetsuSectionHeader { title: qsTr("Energía") }
-    Flow {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        CortetsuButton { compact: true; icon: "memory"; label: qsTr("GPU integrada"); active: root.gpu === "integrated"; tooltipText: qsTr("Mesa EGL y decodificación por software. El sondeo de vídeo aún puede abrir dispositivos NVIDIA."); onClicked: root.gpu = "integrated" }
-        CortetsuButton { compact: true; label: qsTr("GPU del sistema"); active: root.gpu === "system"; tooltipText: qsTr("El controlador elige la GPU y el decodificador por hardware"); onClicked: root.gpu = "system" }
-        CortetsuButton { compact: true; icon: "battery_saver"; label: qsTr("Pausar con batería"); active: root.battery; onClicked: root.battery = !root.battery }
-        CortetsuButton { compact: true; icon: "fullscreen"; label: qsTr("Pausar con pantalla completa"); active: root.fullscreen; onClicked: root.fullscreen = !root.fullscreen }
-        CortetsuButton { compact: true; icon: "login"; label: qsTr("Restaurar al iniciar sesión"); active: root.restore; onClicked: root.restore = !root.restore }
-    }
+    // --- Properties ---------------------------------------------------------
+    WeSectionHeader { title: qsTr("Propiedades"); detail: root.draftChanged ? qsTr("Cambios pendientes") : "" }
 
-    CortetsuButton {
-        visible: !!root.output.pid
-        compact: true
-        icon: "monitoring"
-        label: root.diagnostics ? qsTr("Actualizar lectura de GPU") : qsTr("Observar GPU del proceso")
-        onClicked: Orbital.send({ op: "diagnostics", monitor: root.monitor })
-    }
-    CortetsuText {
-        visible: !!root.diagnostics && !!text
-        width: parent.width
-        wrapMode: Text.Wrap
-        text: {
-            if (!root.diagnostics)
-                return "";
-            const opened = Object.keys(root.diagnostics.devices);
-            const rendered = opened.filter(device => root.diagnostics.devices[device]);
-            return opened.length === 0 ? qsTr("Sin dispositivos gráficos observados")
-                : qsTr("Dispositivos abiertos: %1\nActividad gráfica registrada: %2").arg(opened.join(", "))
-                    .arg(rendered.length ? rendered.join(", ") : qsTr("Sin contador disponible"));
+    WePropertyGroup {
+        title: qsTr("Reproducción")
+        WePropertyRow {
+            icon: "play_arrow"; label: qsTr("Límite de FPS")
+            WeSlider { width: parent.width; from: 1; to: 144; step: 1; value: root.fps; accessibleName: qsTr("Límite de FPS"); onMoved: value => root.fps = Math.round(value) }
         }
-        color: CortetsuDesign.colorOnSurfaceVariant
+        WePropertyRow {
+            icon: "volume_up"; label: qsTr("Volumen")
+            WeSlider { width: parent.width; from: 0; to: 100; step: 1; value: root.volume; disabled: root.muted; accessibleName: qsTr("Volumen"); onMoved: value => root.volume = Math.round(value) }
+        }
+        WePropertyRow {
+            icon: "volume_off"; label: qsTr("Silencio")
+            WeCheck { anchors.right: parent.right; checked: root.muted; onToggled: root.muted = !root.muted }
+        }
+        WePropertyRow {
+            icon: "image"; label: qsTr("Posicionamiento")
+            WeCombo {
+                accessibleName: qsTr("Posicionamiento")
+                model: [{ key: "fill", label: qsTr("Rellenar") }, { key: "fit", label: qsTr("Ajustar") }, { key: "stretch", label: qsTr("Estirar") }]
+                current: root.scaling
+                onActivated: key => root.scaling = key
+            }
+        }
     }
 
-    // --- Author properties ---------------------------------------------------
-    CortetsuSectionHeader {
-        visible: root.editable.length > 0
+    WePropertyGroup {
+        title: qsTr("Energía")
+        expanded: false
+        WePropertyRow {
+            icon: "memory"; label: qsTr("GPU")
+            WeCombo {
+                accessibleName: qsTr("GPU")
+                model: [{ key: "integrated", label: qsTr("GPU integrada") }, { key: "system", label: qsTr("GPU del sistema") }]
+                current: root.gpu
+                onActivated: key => root.gpu = key
+            }
+        }
+        WePropertyRow { icon: "battery_saver"; label: qsTr("Pausar con batería"); WeCheck { anchors.right: parent.right; checked: root.battery; onToggled: root.battery = !root.battery } }
+        WePropertyRow { icon: "fullscreen"; label: qsTr("Pausar con pantalla completa"); WeCheck { anchors.right: parent.right; checked: root.fullscreen; onToggled: root.fullscreen = !root.fullscreen } }
+        WePropertyRow { icon: "login"; label: qsTr("Restaurar al iniciar sesión"); WeCheck { anchors.right: parent.right; checked: root.restore; onToggled: root.restore = !root.restore } }
+        WeButton {
+            visible: !!root.output.pid
+            icon: "monitoring"
+            label: root.diagnostics ? qsTr("Actualizar lectura de GPU") : qsTr("Observar GPU del proceso")
+            onClicked: Orbital.send({ op: "diagnostics", monitor: root.monitor })
+        }
+        CortetsuText {
+            visible: !!root.diagnostics && !!text
+            width: parent.width
+            wrapMode: Text.Wrap
+            textSize: We.fontSmall + 1
+            text: {
+                if (!root.diagnostics)
+                    return "";
+                const opened = Object.keys(root.diagnostics.devices);
+                const rendered = opened.filter(device => root.diagnostics.devices[device]);
+                return opened.length === 0 ? qsTr("Sin dispositivos gráficos observados")
+                    : qsTr("Dispositivos abiertos: %1\nActividad gráfica registrada: %2").arg(opened.join(", "))
+                        .arg(rendered.length ? rendered.join(", ") : qsTr("Sin contador disponible"));
+            }
+            color: We.textSecondary
+        }
+    }
+
+    // --- Author properties (no icons) ---------------------------------------
+    WePropertyGroup {
+        visible: root.editable.length > 0 || root.colours.length > 0
         title: qsTr("Propiedades del autor")
-        detail: qsTr("Interruptores, deslizadores y listas")
-    }
-    Repeater {
-        model: root.editable
-        delegate: Column {
-            id: authorProperty
-            required property string modelData
-            readonly property var definition: root.entry.properties[modelData]
-            readonly property var current: root.values[modelData] ?? definition.value
-            width: root.width
-            spacing: CortetsuDesign.spacingUnit
-            CortetsuText {
-                width: parent.width
-                wrapMode: Text.Wrap
+        Repeater {
+            model: root.editable
+            delegate: WePropertyRow {
+                id: authorProperty
+                required property string modelData
+                readonly property var definition: root.entry.properties[modelData]
+                readonly property var current: root.values[modelData] ?? definition.value
                 // Authors may write HTML in labels; it is shown as plain text.
-                textFormat: Text.PlainText
-                text: String(authorProperty.definition.text || authorProperty.modelData).replace(/<[^>]*>/g, "")
-                textSize: CortetsuTypography.bodySmallPx
+                label: String(definition.text || modelData).replace(/<[^>]*>/g, "")
+                WeCheck {
+                    anchors.right: parent.right
+                    visible: authorProperty.definition.type === "bool"
+                    checked: root.truthy(authorProperty.current)
+                    onToggled: root.setValue(authorProperty.modelData, !checked)
+                }
+                WeSlider {
+                    width: parent.width
+                    visible: authorProperty.definition.type === "slider"
+                    from: Number(authorProperty.definition.min ?? 0)
+                    to: Number(authorProperty.definition.max ?? 1)
+                    step: Number(authorProperty.definition.step || 0.01)
+                    value: Number(authorProperty.current ?? 0)
+                    accessibleName: authorProperty.label
+                    onMoved: value => root.setValue(authorProperty.modelData, value)
+                }
+                WeCombo {
+                    visible: authorProperty.definition.type === "combo"
+                    accessibleName: authorProperty.label
+                    model: authorProperty.definition.type === "combo"
+                        ? (authorProperty.definition.options || []).slice(0, 32).map(option => ({ key: String(option.value), label: String(option.label ?? option.value) })) : []
+                    current: String(authorProperty.current)
+                    onActivated: key => root.setValue(authorProperty.modelData, key)
+                }
             }
-            CortetsuButton {
-                visible: authorProperty.definition.type === "bool"
-                compact: true
-                label: authorProperty.current === true || authorProperty.current === 1 || authorProperty.current === "1" ? qsTr("Activado") : qsTr("Desactivado")
-                active: authorProperty.current === true || authorProperty.current === 1 || authorProperty.current === "1"
-                onClicked: root.setValue(authorProperty.modelData, !active)
-            }
-            CortetsuSlider {
-                width: parent.width
-                visible: authorProperty.definition.type === "slider"
-                from: Number(authorProperty.definition.min ?? 0)
-                to: Number(authorProperty.definition.max ?? 1)
-                step: Number(authorProperty.definition.step || 0.01)
-                value: Number(authorProperty.current ?? 0)
-                accessibleName: authorProperty.definition.text || authorProperty.modelData
-                accessibleValue: Number(authorProperty.current ?? 0).toFixed(2)
-                onMoved: value => root.setValue(authorProperty.modelData, value)
-            }
-            Flow {
-                width: parent.width
-                visible: authorProperty.definition.type === "combo"
-                spacing: CortetsuDesign.spacingCompact
-                Repeater {
-                    model: authorProperty.definition.type === "combo" ? (authorProperty.definition.options || []).slice(0, 32) : []
-                    delegate: CortetsuButton {
-                        required property var modelData
-                        compact: true
-                        label: String(modelData.label ?? modelData.value)
-                        active: String(authorProperty.current) === String(modelData.value)
-                        onClicked: root.setValue(authorProperty.modelData, String(modelData.value))
-                    }
+        }
+        Repeater {
+            model: root.colours
+            delegate: WePropertyRow {
+                id: colourProperty
+                required property string modelData
+                readonly property var definition: root.entry.properties[modelData]
+                label: String(definition.text || modelData).replace(/<[^>]*>/g, "")
+                Row {
+                    anchors.right: parent.right
+                    spacing: 6
+                    Rectangle { width: 28; height: 20; color: root.swatch(colourProperty.definition.value); border.width: 1; border.color: We.controlBorder; opacity: 0.7 }
+                    WeIcon { anchors.verticalCenter: parent.verticalCenter; fillAxis: 0; text: "arrow_drop_down"; iconSize: 18; color: We.textDisabled }
+                    MouseArea { id: colourHover; anchors.fill: parent; hoverEnabled: true }
+                    CortetsuTooltip { target: parent; hovered: colourHover.containsMouse; text: qsTr("Orbital todavía no aplica colores del autor") }
                 }
             }
         }
     }
 
     // --- Library: playlist, profiles, collections ----------------------------
-    CortetsuSectionHeader { title: qsTr("Rotación de %1").arg(root.monitor); detail: qsTr("%n fondo(s)", "", root.playlist.entries.length) }
-    Flow {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        CortetsuButton {
-            compact: true; icon: "playlist_add"
-            label: (root.playlist.entries || []).some(s => s.location === root.entry?.location) ? qsTr("Actualizar en la lista") : qsTr("Añadir a la lista")
-            disabled: !Orbital.available || !root.supported || root.playlist.entries.length >= 100
-            onClicked: root.updatePlaylist({ entries: root.playlist.entries.filter(s => s.location !== root.entry.location).concat([root.selection()]) })
-        }
-        CortetsuButton {
-            compact: true; icon: "playlist_remove"; label: qsTr("Quitar de la lista")
-            visible: (root.playlist.entries || []).some(s => s.location === root.entry?.location)
-            onClicked: root.updatePlaylist({ entries: root.playlist.entries.filter(s => s.location !== root.entry.location), enabled: root.playlist.enabled && root.playlist.entries.length > 2 })
-        }
-        CortetsuButton { compact: true; icon: "autorenew"; label: qsTr("Rotar"); active: root.playlist.enabled; disabled: root.playlist.entries.length < 2; onClicked: root.updatePlaylist({ enabled: !root.playlist.enabled }) }
-        CortetsuButton { compact: true; icon: "shuffle"; label: qsTr("Aleatorio"); active: root.playlist.shuffle; disabled: root.playlist.entries.length < 3; onClicked: root.updatePlaylist({ shuffle: !root.playlist.shuffle }) }
-    }
-    Flow {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        Repeater {
-            model: [1, 5, 15, 30, 60, 240]
-            delegate: CortetsuButton {
-                required property int modelData
-                compact: true
-                label: modelData < 60 ? qsTr("%1 min").arg(modelData) : qsTr("%1 h").arg(modelData / 60)
-                active: root.playlist.interval === modelData * 60
-                disabled: !Orbital.available
-                onClicked: root.updatePlaylist({ interval: modelData * 60 })
+    WePropertyGroup {
+        title: qsTr("Rotación de %1").arg(root.monitor)
+        detail: qsTr("%n fondo(s)", "", root.playlist.entries.length)
+        expanded: false
+        Flow {
+            width: parent.width
+            spacing: 6
+            WeButton {
+                icon: "playlist_add"
+                label: (root.playlist.entries || []).some(s => s.location === root.entry?.location) ? qsTr("Actualizar en la lista") : qsTr("Añadir a la lista")
+                disabled: !Orbital.available || !root.supported || root.playlist.entries.length >= 100
+                onClicked: root.updatePlaylist({ entries: root.playlist.entries.filter(s => s.location !== root.entry.location).concat([root.selection()]) })
+            }
+            WeButton {
+                icon: "playlist_remove"; label: qsTr("Quitar de la lista")
+                visible: (root.playlist.entries || []).some(s => s.location === root.entry?.location)
+                onClicked: root.updatePlaylist({ entries: root.playlist.entries.filter(s => s.location !== root.entry.location), enabled: root.playlist.enabled && root.playlist.entries.length > 2 })
             }
         }
-    }
-    CortetsuText {
-        width: parent.width
-        wrapMode: Text.Wrap
-        text: qsTr("La rotación avanza mientras el monitor tiene un fondo activo. Detener la desactiva.")
-        color: CortetsuDesign.colorOnSurfaceVariant
-        textSize: CortetsuTypography.bodySmallPx
+        WePropertyRow { icon: "autorenew"; label: qsTr("Rotar"); WeCheck { anchors.right: parent.right; checked: root.playlist.enabled; disabled: root.playlist.entries.length < 2; onToggled: root.updatePlaylist({ enabled: !root.playlist.enabled }) } }
+        WePropertyRow { icon: "shuffle"; label: qsTr("Aleatorio"); WeCheck { anchors.right: parent.right; checked: root.playlist.shuffle; disabled: root.playlist.entries.length < 3; onToggled: root.updatePlaylist({ shuffle: !root.playlist.shuffle }) } }
+        WePropertyRow {
+            icon: "schedule"; label: qsTr("Cada")
+            WeCombo {
+                accessibleName: qsTr("Intervalo de rotación")
+                model: [1, 5, 15, 30, 60, 240].map(minutes => ({ key: String(minutes * 60), label: minutes < 60 ? qsTr("%1 min").arg(minutes) : qsTr("%1 h").arg(minutes / 60) }))
+                current: String(root.playlist.interval)
+                onActivated: key => { if (Orbital.available) root.updatePlaylist({ interval: Number(key) }); }
+            }
+        }
+        CortetsuText {
+            width: parent.width
+            wrapMode: Text.Wrap
+            text: qsTr("La rotación avanza mientras el monitor tiene un fondo activo. Detener la desactiva.")
+            color: We.textSecondary
+            textSize: We.fontSmall
+        }
     }
 
-    CortetsuSectionHeader { title: qsTr("Perfiles de %1").arg(root.monitor); detail: qsTr("Guardan el fondo activo con sus ajustes") }
-    Row {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        OrbitalField {
-            id: profileName
-            width: parent.width - saveProfile.width - parent.spacing
-            placeholderText: qsTr("Nombre del perfil")
-            maximumLength: 80
-            onAccepted: if (!saveProfile.disabled) saveProfile.clicked()
+    WePropertyGroup {
+        title: qsTr("Perfiles de %1").arg(root.monitor)
+        expanded: false
+        Row {
+            width: parent.width
+            spacing: 6
+            OrbitalField {
+                id: profileName
+                width: parent.width - saveProfile.width - parent.spacing
+                placeholderText: qsTr("Nombre del perfil")
+                maximumLength: 80
+                onAccepted: if (!saveProfile.disabled) saveProfile.clicked()
+            }
+            WeButton {
+                id: saveProfile
+                icon: "bookmark_add"; label: qsTr("Guardar")
+                disabled: !Orbital.available || !profileName.text.trim()
+                    || (!(["active", "paused"].includes(root.phase) && root.output.selection)
+                        && !Orbital.preferences.monitors?.[root.monitor])
+                tooltipText: qsTr("Guarda el último fondo confirmado en este monitor")
+                onClicked: { Orbital.send({ op: "profile-save", monitor: root.monitor, name: profileName.text.trim() }); profileName.text = ""; }
+            }
         }
-        CortetsuButton {
-            id: saveProfile
-            compact: true; icon: "bookmark_add"; label: qsTr("Guardar")
-            disabled: !Orbital.available || !profileName.text.trim()
-                || (!(["active", "paused"].includes(root.phase) && root.output.selection)
-                    && !Orbital.preferences.monitors?.[root.monitor])
-            tooltipText: qsTr("Guarda el último fondo confirmado en este monitor")
-            onClicked: { Orbital.send({ op: "profile-save", monitor: root.monitor, name: profileName.text.trim() }); profileName.text = ""; }
+        Row {
+            width: parent.width
+            spacing: 6
+            OrbitalField {
+                id: profilePath
+                width: parent.width - importProfile.width - parent.spacing
+                placeholderText: qsTr("Ruta absoluta del archivo de perfil")
+                maximumLength: 4096
+            }
+            WeButton {
+                id: importProfile
+                icon: "file_open"; label: qsTr("Importar")
+                disabled: !Orbital.available || !profilePath.text.startsWith("/")
+                tooltipText: qsTr("Guarda el perfil en este monitor sin activarlo")
+                onClicked: Orbital.send({ op: "profile-import", monitor: root.monitor, path: profilePath.text })
+            }
         }
-    }
-    Row {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        OrbitalField {
-            id: profilePath
-            width: parent.width - importProfile.width - parent.spacing
-            placeholderText: qsTr("Ruta absoluta del archivo de perfil")
-            maximumLength: 4096
-        }
-        CortetsuButton {
-            id: importProfile
-            compact: true
-            icon: "file_open"
-            label: qsTr("Importar")
-            disabled: !Orbital.available || !profilePath.text.startsWith("/")
-            tooltipText: qsTr("Guarda el perfil en este monitor sin activarlo")
-            onClicked: Orbital.send({ op: "profile-import", monitor: root.monitor, path: profilePath.text })
-        }
-    }
-    Flow {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
         Repeater {
             model: Object.keys(root.profiles)
             delegate: Row {
                 id: profile
                 required property string modelData
-                spacing: CortetsuDesign.spacingUnit
-                CortetsuButton { compact: true; label: profile.modelData; disabled: root.busy || !Orbital.available; tooltipText: qsTr("Aplicar este perfil"); onClicked: Orbital.send({ op: "profile-apply", monitor: root.monitor, name: profile.modelData }) }
-                CortetsuButton {
-                    compact: true
+                spacing: 4
+                WeButton { label: profile.modelData; disabled: root.busy || !Orbital.available; tooltipText: qsTr("Aplicar este perfil"); onClicked: Orbital.send({ op: "profile-apply", monitor: root.monitor, name: profile.modelData }) }
+                WeButton {
                     icon: "file_download"
-                    label: ""
                     tooltipText: qsTr("Exportar el perfil %1 a la ruta indicada").arg(profile.modelData)
                     disabled: importProfile.disabled
                     onClicked: Orbital.send({ op: "profile-export", monitor: root.monitor, name: profile.modelData, path: profilePath.text })
                 }
-                CortetsuButton { compact: true; icon: "close"; label: ""; tooltipText: qsTr("Borrar el perfil %1").arg(profile.modelData); disabled: !Orbital.available; onClicked: Orbital.send({ op: "profile-delete", monitor: root.monitor, name: profile.modelData }) }
+                WeButton { icon: "close"; tooltipText: qsTr("Borrar el perfil %1").arg(profile.modelData); disabled: !Orbital.available; onClicked: Orbital.send({ op: "profile-delete", monitor: root.monitor, name: profile.modelData }) }
             }
         }
     }
 
-    CortetsuSectionHeader { title: qsTr("Colecciones") }
-    Row {
-        width: parent.width
-        spacing: CortetsuDesign.spacingCompact
-        OrbitalField {
-            id: collectionName
-            width: parent.width - toggleCollection.width - parent.spacing
-            placeholderText: qsTr("Nombre de la colección")
-            maximumLength: 80
-            onAccepted: if (!toggleCollection.disabled) toggleCollection.clicked()
-        }
-        CortetsuButton {
-            id: toggleCollection
-            compact: true; icon: "library_add"
-            label: (Orbital.preferences.collections?.[collectionName.text.trim()] || []).includes(root.entry?.location) ? qsTr("Quitar") : qsTr("Añadir")
-            disabled: !Orbital.available || !root.entry || !collectionName.text.trim()
-            onClicked: Orbital.send({ op: "collection", name: collectionName.text.trim(), location: root.entry.location })
+    WePropertyGroup {
+        title: qsTr("Colecciones")
+        expanded: false
+        Row {
+            width: parent.width
+            spacing: 6
+            OrbitalField {
+                id: collectionName
+                width: parent.width - toggleCollection.width - parent.spacing
+                placeholderText: qsTr("Nombre de la colección")
+                maximumLength: 80
+                onAccepted: if (!toggleCollection.disabled) toggleCollection.clicked()
+            }
+            WeButton {
+                id: toggleCollection
+                icon: "library_add"
+                label: (Orbital.preferences.collections?.[collectionName.text.trim()] || []).includes(root.entry?.location) ? qsTr("Quitar") : qsTr("Añadir")
+                disabled: !Orbital.available || !root.entry || !collectionName.text.trim()
+                onClicked: Orbital.send({ op: "collection", name: collectionName.text.trim(), location: root.entry.location })
+            }
         }
     }
 }
