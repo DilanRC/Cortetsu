@@ -34,6 +34,7 @@ Item {
         color: We.text
     }
     // The pill next to the title opens «Elegir pantalla».
+    // design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
     Rectangle {
         objectName: "weMonitorMenu"
         x: title.x + title.implicitWidth + 12

@@ -210,6 +210,7 @@ Column {
             spacing: 8
             Rectangle {
                 anchors.verticalCenter: parent.verticalCenter
+                // design-lint: allow token-literal-radius: Wallpaper Engine's own corner, measured from its window
                 width: 8; height: 8; radius: 4
                 color: root.phase === "active" ? We.trophy : root.phase === "error" ? We.danger : root.busy ? We.accent : We.textDisabled
             }

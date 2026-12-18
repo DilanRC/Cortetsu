@@ -38,6 +38,10 @@ var captionBand = "#80000000"; // leyenda de la tarjeta
 var iconPlate = "#80000000";   // placa bajo los iconos de la tarjeta
 var hoverBorder = "#cc4f9be8"; // anillo de la tarjeta bajo el puntero
 var danger = "#d9534f";
+// Elegir pantalla: an empty monitor tile, its number badge and the size label behind text.
+var screenEmpty = "#e6e6e6";
+var screenBadge = "#666666";
+var screenLabel = "#99000000";
 var dangerHover = "#c9302c";
 var scrollbar = "#1976d2";
 var rowDivider = "#1976d2";    // línea de las cabeceras de sección

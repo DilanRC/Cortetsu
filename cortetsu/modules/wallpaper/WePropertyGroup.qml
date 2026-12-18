@@ -17,6 +17,7 @@ Column {
     width: parent ? parent.width : implicitWidth
     spacing: 2
 
+    // design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
     Item {
         width: root.width
         height: 32

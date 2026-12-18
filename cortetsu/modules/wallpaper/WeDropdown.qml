@@ -81,6 +81,7 @@ Item {
         width: Math.max(root.width, 200)
         Repeater {
             model: root.model
+            // design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
             delegate: Rectangle {
                 id: option
                 required property var modelData

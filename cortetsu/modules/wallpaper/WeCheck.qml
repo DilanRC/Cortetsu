@@ -5,6 +5,7 @@ import "WeTheme.js" as We
 
 // Square checkbox with its label, as in the filter sidebar. `glyph` puts a
 // coloured icon (heart, trophy) between the box and the text.
+// design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
 Item {
     id: root
 
@@ -34,6 +35,7 @@ Item {
             width: 15
             height: 15
             anchors.verticalCenter: parent.verticalCenter
+            // design-lint: allow token-literal-radius: Wallpaper Engine's own corner, measured from its window
             radius: 1
             color: root.checked ? We.accent : "transparent"
             border.width: root.activeFocus ? 2 : 1

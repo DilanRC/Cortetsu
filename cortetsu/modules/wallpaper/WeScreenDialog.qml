@@ -231,7 +231,7 @@ Item {
                         y: 20 + (modelData.y - layout.minY) * layout.scale
                         width: modelData.width * layout.scale - 4
                         height: modelData.height * layout.scale - 4
-                        color: "#e6e6e6"
+                        color: We.screenEmpty
                         border.width: root.chosen === modelData.name ? 2 : 0
                         border.color: We.accent
                         Accessible.role: Accessible.RadioButton
@@ -250,14 +250,15 @@ Item {
                         Rectangle {
                             visible: screenTile.preview === ""
                             anchors.centerIn: parent
+                            // design-lint: allow token-literal-radius: Wallpaper Engine's own corner, measured from its window
                             width: 34; height: 34; radius: 17
-                            color: "#666666"
+                            color: We.screenBadge
                             CortetsuText { anchors.centerIn: parent; text: String(screenTile.modelData.index + 1); color: We.text; textSize: We.fontMedium }
                         }
                         Rectangle {
                             x: parent.border.width; y: parent.border.width
                             width: sizeLabel.implicitWidth + 4; height: sizeLabel.implicitHeight
-                            color: "#99000000"
+                            color: We.screenLabel
                             CortetsuText {
                                 id: sizeLabel
                                 x: 2

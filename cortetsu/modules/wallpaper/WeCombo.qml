@@ -21,6 +21,7 @@ Column {
     Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape && root.open
     Keys.onEscapePressed: root.open = false
 
+    // design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
     Rectangle {
         width: root.width
         height: 34
@@ -60,6 +61,7 @@ Column {
         Rectangle { width: parent.width; height: 1; color: We.accent }
         Repeater {
             model: root.model
+            // design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
             delegate: Rectangle {
                 id: option
                 required property var modelData

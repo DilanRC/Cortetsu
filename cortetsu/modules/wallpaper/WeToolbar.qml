@@ -108,6 +108,7 @@ Item {
         onActivated: key => root.sortActivated(key)
         onToggled: root.sortToggled()
     }
+    // design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
     Item {
         objectName: "weDirection"
         visible: root.showDirection

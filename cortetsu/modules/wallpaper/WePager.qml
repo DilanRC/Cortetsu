@@ -25,6 +25,7 @@ Row {
     spacing: 4
     visible: root.count > 1
 
+    // design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
     component Box: Rectangle {
         id: box
         property string label

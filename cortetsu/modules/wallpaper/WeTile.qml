@@ -77,6 +77,7 @@ Item {
         spacing: 2
         Rectangle {
             visible: root.playable || root.owned
+            // design-lint: allow token-literal-radius: Wallpaper Engine's own corner, measured from its window
             width: 20; height: 18; radius: 3
             color: We.iconPlate
             WeIcon {
@@ -90,6 +91,7 @@ Item {
             id: heart
             readonly property bool hovered: heartMouse.containsMouse
             visible: root.favorite || (root.heartEnabled && root.hovered)
+            // design-lint: allow token-literal-radius: Wallpaper Engine's own corner, measured from its window
             width: 20; height: 18; radius: 3
             color: We.iconPlate
             WeIcon {

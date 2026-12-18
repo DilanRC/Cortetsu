@@ -178,6 +178,7 @@ Item {
                 spacing: 4
                 Repeater {
                     model: root.tags
+                    // design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
                     delegate: Rectangle {
                         id: chip
                         required property var modelData
@@ -215,6 +216,7 @@ Item {
                         delegate: WeIcon { text: "star"; iconSize: 22; color: We.accent }
                     }
                 }
+                // design-lint: allow layout-small-target: Wallpaper Engine's control metrics; the pointer target is the whole row or control
                 Rectangle {
                     id: heartButton
                     objectName: "weDetailFavorite"

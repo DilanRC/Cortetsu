@@ -40,6 +40,7 @@ Item {
         anchors.rightMargin: 14
         anchors.verticalCenter: parent.verticalCenter
         height: 3
+        // design-lint: allow token-literal-radius: Wallpaper Engine's own corner, measured from its window
         radius: 2
         color: We.control
         Rectangle { width: parent.width * root.fraction; height: parent.height; radius: 2; color: We.accent }
@@ -48,10 +49,12 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             width: 14
             height: 14
+            // design-lint: allow token-literal-radius: Wallpaper Engine's own corner, measured from its window
             radius: 7
             color: We.accent
             border.width: root.activeFocus ? 2 : 0
             border.color: We.text
+            // design-lint: allow motion-scale-from-zero: a 10 % press dip like Wallpaper Engine's slider handle, not an entrance from zero
             scale: drag.pressed ? 0.9 : 1
         }
     }
