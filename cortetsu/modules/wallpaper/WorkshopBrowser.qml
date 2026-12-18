@@ -127,9 +127,18 @@ FocusScope {
         const args = ["workshop", "browse", "--sort", text && sort === "trend" ? "textsearch" : sort,
             "--days", String(days), "--page", String(page)];
         if (text) args.push("--search", text);
-        for (const tag of filters?.required || []) args.push("--tag", tag);
         const excluded = ["Application", "Asset"].concat(filters?.excluded ?? root.defaultExcluded);
         if (playable) excluded.push("Web", "Preset");
+        // Excluding the other tags of a section still lets through items that
+        // carry none of them (no genre at all): when a section is narrowed to
+        // one tag, require it, so «only Anime» lists only Anime.
+        const required = (filters?.required || []).slice();
+        if (filters)
+            for (const section of [root.typeTags, root.ageTags, root.genreTags, root.resolutionTags]) {
+                const kept = section.filter(tag => !excluded.includes(tag.key));
+                if (kept.length === 1 && kept.length < section.length) required.push(kept[0].key);
+            }
+        for (const tag of new Set(required)) args.push("--tag", tag);
         for (const tag of new Set(excluded)) args.push("--exclude", tag);
         return args;
     }

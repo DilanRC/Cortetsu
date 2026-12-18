@@ -110,8 +110,11 @@ ShellRoot {
                 const args = browser.requestArgs.join(" ");
                 shell.check(last.includes("--page 1") && last.includes("--exclude Web") && last.includes("--exclude Mature")
                     && last.includes("--exclude Questionable") && !last.includes("--exclude Everyone"), `only G and no Web reach the helper (${last})`);
+                // Excluding the rest would still list items with no genre or rating: one tag left is required too.
                 shell.check(!args.includes("--exclude Anime") && args.includes("--exclude Fantasy") && args.includes("--exclude Unspecified")
-                    && !args.includes("--tag Anime"), `one ticked genre excludes the others instead of requiring it (${args})`);
+                    && args.includes("--tag Anime") && args.includes("--tag Everyone"), `a section narrowed to one tag requires it (${args})`);
+                shell.check(!args.includes("--tag Scene") && !args.includes("--tag Video"), `two types left are not required (${args})`);
+                shell.check(!browser.argsFor("trend", 7, 1, "", true).includes("--tag"), "Descubrir's rows require no tag");
                 shell.check(args.includes("--tag Customizable") && browser.filtered, `«Mostrar solo» requires its tag (${args})`);
                 shell.check(browser.requestArgs.filter(a => a === "--exclude" || a === "--tag").length <= 64, "the helper's 64-tag limit holds");
                 browser.selectedId = "102";

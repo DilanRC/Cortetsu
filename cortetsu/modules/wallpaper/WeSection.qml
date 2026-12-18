@@ -9,7 +9,7 @@ Column {
 
     property string title
     property bool expanded: false
-    // Orange note under the title: «(Filtrado)».
+    // Orange note after the title: «(Filtrado)».
     property string note
     default property alias content: body.data
 
@@ -18,7 +18,7 @@ Column {
 
     Item {
         width: root.width
-        height: headerText.implicitHeight + (root.note ? noteText.implicitHeight : 0) + 6
+        height: headerText.implicitHeight + 6
         activeFocusOnTab: true
         Accessible.role: Accessible.Button
         Accessible.name: root.title
@@ -35,7 +35,7 @@ Column {
         CortetsuText {
             id: headerText
             x: 28
-            width: parent.width - 28
+            width: Math.min(implicitWidth, parent.width - 28 - (noteText.visible ? noteText.implicitWidth + 6 : 0))
             text: root.title
             textSize: We.fontNormal + 2
             color: We.text
@@ -44,8 +44,7 @@ Column {
         CortetsuText {
             id: noteText
             visible: root.note.length > 0
-            x: 4
-            y: headerText.implicitHeight
+            x: headerText.x + headerText.width + 6
             text: root.note
             textSize: We.fontNormal + 2
             color: We.filtered

@@ -126,7 +126,7 @@ Item {
             tone: "flat"
             icon: "settings"
             label: root.toolsLabelled ? qsTr("Configuración") : ""
-            tooltipText: qsTr("Calidad y reproducción de todos los fondos")
+            tooltipText: qsTr("Calidad y reproducción de este monitor")
             onClicked: root.qualityRequested()
         }
         WeButton {
