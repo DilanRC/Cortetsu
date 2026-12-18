@@ -449,13 +449,13 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/wallpaper/WeQualityDialog.qml` | owned-first-party | modules/wallpaper | 135 | 1 | Orbital | teclado, ratón | - | 0 |
 | `modules/wallpaper/WeScreenDialog.qml` | owned-first-party | modules/wallpaper | 319 | 1 | Orbital | teclado, ratón | deshabilitado | 0 |
 | `modules/wallpaper/WeScrollBar.qml` | owned-first-party | modules/wallpaper | 18 | 5 | - | - | - | 0 |
-| `modules/wallpaper/WeSection.qml` | owned-first-party | modules/wallpaper | 69 | 2 | - | teclado, ratón | - | 1 |
+| `modules/wallpaper/WeSection.qml` | owned-first-party | modules/wallpaper | 68 | 2 | - | teclado, ratón | - | 1 |
 | `modules/wallpaper/WeSectionHeader.qml` | owned-first-party | modules/wallpaper | 38 | 1 | - | - | - | 0 |
 | `modules/wallpaper/WeSlider.qml` | owned-first-party | modules/wallpaper | 84 | 2 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/wallpaper/WeTagSection.qml` | owned-first-party | modules/wallpaper | 38 | 1 | - | ratón | - | 0 |
 | `modules/wallpaper/WeTile.qml` | owned-first-party | modules/wallpaper | 133 | 3 | - | ratón | deshabilitado | 1 |
 | `modules/wallpaper/WeToolbar.qml` | owned-first-party | modules/wallpaper | 137 | 2 | - | teclado, ratón | deshabilitado | 0 |
-| `modules/wallpaper/WorkshopBrowser.qml` | owned-first-party | modules/wallpaper | 544 | 3 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado | 1 |
+| `modules/wallpaper/WorkshopBrowser.qml` | owned-first-party | modules/wallpaper | 553 | 3 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado | 1 |
 | `modules/wallpaper/WorkshopQuery.qml` | owned-first-party | modules/wallpaper | 82 | 2 | - | - | - | 0 |
 | `modules/wallpaper/Wrapper.qml` | owned-first-party | modules/wallpaper | 71 | 5 | - | - | movimiento | 56 |
 | `modules/wallpaper/tests/tst_Orbit.qml` | harness/test | modules/wallpaper | 158 | 0 | - | - | - | 1 |
