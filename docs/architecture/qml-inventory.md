@@ -140,7 +140,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/areapicker/ScreenshotPreview.qml` | owned-first-party | modules/areapicker | 112 | 1 | - | ratón | deshabilitado | 2 |
 | `modules/background/Background.qml` | owned-first-party | modules/background | 97 | 2 | Orbital, ShellState | - | - | 6 |
 | `modules/background/Visualiser.qml` | owned-first-party | modules/background | 63 | 1 | CortetsuSpectrum | - | movimiento | 2 |
-| `modules/background/Wallpaper.qml` | owned-first-party | modules/background | 33 | 17 | - | - | - | 27 |
+| `modules/background/Wallpaper.qml` | owned-first-party | modules/background | 33 | 26 | - | - | - | 27 |
 | `modules/bar/BarWrapper.qml` | owned-first-party | modules/bar | 23 | 4 | - | - | deshabilitado | 7 |
 | `modules/bar/popouts/ClipWrapper.qml` | owned-first-party | modules/bar/popouts | 89 | 2 | - | ratón | movimiento | 9 |
 | `modules/bar/popouts/Content.qml` | owned-first-party | modules/bar/popouts | 190 | 26 | CortetsuTokens | - | movimiento | 75 |
@@ -425,36 +425,36 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/wallpaper/OctagonFrame.qml` | owned-first-party | modules/wallpaper | 29 | 2 | - | - | - | 1 |
 | `modules/wallpaper/OrbitalField.qml` | owned-first-party | modules/wallpaper | 22 | 3 | - | - | - | 0 |
 | `modules/wallpaper/SteamLibrary.qml` | owned-first-party | modules/wallpaper | 842 | 1 | CortetsuProcessLauncher, Orbital | teclado, ratón | deshabilitado, movimiento | 4 |
-| `modules/wallpaper/SteamPlayback.qml` | owned-first-party | modules/wallpaper | 532 | 2 | CortetsuColours, Orbital | ratón | deshabilitado | 1 |
+| `modules/wallpaper/SteamPlayback.qml` | owned-first-party | modules/wallpaper | 533 | 2 | CortetsuColours, Orbital | ratón | deshabilitado | 1 |
 | `modules/wallpaper/WallhavenBrowser.qml` | owned-first-party | modules/wallpaper | 309 | 1 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado, movimiento | 0 |
 | `modules/wallpaper/WallpaperKindPill.qml` | owned-first-party | modules/wallpaper | 34 | 1 | - | - | - | 0 |
 | `modules/wallpaper/WallpaperStage.qml` | owned-first-party | modules/wallpaper | 175 | 1 | - | - | deshabilitado | 2 |
 | `modules/wallpaper/WallpaperTile.qml` | owned-first-party | modules/wallpaper | 86 | 2 | - | - | deshabilitado | 2 |
 | `modules/wallpaper/WeButton.qml` | owned-first-party | modules/wallpaper | 97 | 12 | - | teclado, ratón | deshabilitado | 0 |
-| `modules/wallpaper/WeCheck.qml` | owned-first-party | modules/wallpaper | 73 | 5 | - | teclado, ratón | deshabilitado | 1 |
-| `modules/wallpaper/WeCombo.qml` | owned-first-party | modules/wallpaper | 75 | 3 | - | teclado, ratón | - | 0 |
-| `modules/wallpaper/WeDetailPanel.qml` | owned-first-party | modules/wallpaper | 308 | 1 | - | teclado, ratón | deshabilitado | 1 |
+| `modules/wallpaper/WeCheck.qml` | owned-first-party | modules/wallpaper | 75 | 5 | - | teclado, ratón | deshabilitado | 1 |
+| `modules/wallpaper/WeCombo.qml` | owned-first-party | modules/wallpaper | 77 | 3 | - | teclado, ratón | - | 0 |
+| `modules/wallpaper/WeDetailPanel.qml` | owned-first-party | modules/wallpaper | 310 | 1 | - | teclado, ratón | deshabilitado | 1 |
 | `modules/wallpaper/WeDiscoverRows.qml` | owned-first-party | modules/wallpaper | 206 | 1 | - | ratón | deshabilitado | 1 |
-| `modules/wallpaper/WeDropdown.qml` | owned-first-party | modules/wallpaper | 123 | 2 | - | teclado, ratón | - | 0 |
+| `modules/wallpaper/WeDropdown.qml` | owned-first-party | modules/wallpaper | 124 | 2 | - | teclado, ratón | - | 0 |
 | `modules/wallpaper/WeFieldset.qml` | owned-first-party | modules/wallpaper | 40 | 2 | - | - | - | 0 |
 | `modules/wallpaper/WeFilterSidebar.qml` | owned-first-party | modules/wallpaper | 42 | 2 | - | ratón | deshabilitado | 0 |
 | `modules/wallpaper/WeFooter.qml` | owned-first-party | modules/wallpaper | 109 | 1 | - | ratón | deshabilitado | 0 |
 | `modules/wallpaper/WeGroupBox.qml` | owned-first-party | modules/wallpaper | 47 | 1 | - | - | - | 0 |
-| `modules/wallpaper/WeHeader.qml` | owned-first-party | modules/wallpaper | 134 | 1 | - | ratón | - | 0 |
+| `modules/wallpaper/WeHeader.qml` | owned-first-party | modules/wallpaper | 150 | 1 | - | ratón | - | 0 |
 | `modules/wallpaper/WeIcon.qml` | owned-first-party | modules/wallpaper | 16 | 7 | - | - | - | 0 |
-| `modules/wallpaper/WePager.qml` | owned-first-party | modules/wallpaper | 83 | 2 | - | teclado, ratón | deshabilitado | 0 |
+| `modules/wallpaper/WePager.qml` | owned-first-party | modules/wallpaper | 84 | 2 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/wallpaper/WePropertyDivider.qml` | owned-first-party | modules/wallpaper | 22 | 1 | - | - | - | 0 |
-| `modules/wallpaper/WePropertyGroup.qml` | owned-first-party | modules/wallpaper | 68 | 1 | - | teclado, ratón | - | 0 |
+| `modules/wallpaper/WePropertyGroup.qml` | owned-first-party | modules/wallpaper | 69 | 1 | - | teclado, ratón | - | 0 |
 | `modules/wallpaper/WePropertyRow.qml` | owned-first-party | modules/wallpaper | 47 | 2 | - | - | - | 0 |
 | `modules/wallpaper/WeQualityDialog.qml` | owned-first-party | modules/wallpaper | 134 | 1 | Orbital | teclado, ratón | - | 0 |
-| `modules/wallpaper/WeScreenDialog.qml` | owned-first-party | modules/wallpaper | 318 | 1 | Orbital | teclado, ratón | deshabilitado | 0 |
+| `modules/wallpaper/WeScreenDialog.qml` | owned-first-party | modules/wallpaper | 319 | 1 | Orbital | teclado, ratón | deshabilitado | 0 |
 | `modules/wallpaper/WeScrollBar.qml` | owned-first-party | modules/wallpaper | 18 | 5 | - | - | - | 0 |
 | `modules/wallpaper/WeSection.qml` | owned-first-party | modules/wallpaper | 69 | 2 | - | teclado, ratón | - | 1 |
 | `modules/wallpaper/WeSectionHeader.qml` | owned-first-party | modules/wallpaper | 38 | 1 | - | - | - | 0 |
-| `modules/wallpaper/WeSlider.qml` | owned-first-party | modules/wallpaper | 81 | 2 | - | teclado, ratón | deshabilitado | 0 |
+| `modules/wallpaper/WeSlider.qml` | owned-first-party | modules/wallpaper | 84 | 2 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/wallpaper/WeTagSection.qml` | owned-first-party | modules/wallpaper | 38 | 1 | - | ratón | - | 0 |
-| `modules/wallpaper/WeTile.qml` | owned-first-party | modules/wallpaper | 131 | 3 | - | ratón | deshabilitado | 1 |
-| `modules/wallpaper/WeToolbar.qml` | owned-first-party | modules/wallpaper | 136 | 2 | - | teclado, ratón | deshabilitado | 0 |
+| `modules/wallpaper/WeTile.qml` | owned-first-party | modules/wallpaper | 133 | 3 | - | ratón | deshabilitado | 1 |
+| `modules/wallpaper/WeToolbar.qml` | owned-first-party | modules/wallpaper | 137 | 2 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/wallpaper/WorkshopBrowser.qml` | owned-first-party | modules/wallpaper | 544 | 3 | CortetsuProcessLauncher | teclado, ratón | vacío/error, deshabilitado | 1 |
 | `modules/wallpaper/WorkshopQuery.qml` | owned-first-party | modules/wallpaper | 82 | 2 | - | - | - | 0 |
 | `modules/wallpaper/Wrapper.qml` | owned-first-party | modules/wallpaper | 71 | 5 | - | - | movimiento | 56 |
