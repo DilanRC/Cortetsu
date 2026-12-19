@@ -54,6 +54,8 @@ Singleton {
     function inspect(location: string): void {}
     function apply(monitor: string, selection: var): bool { return true; }
     function send(message: var): bool { return true; }
+    readonly property var runningStates: ["preparing", "applying", "active", "paused"]
+    function stop(monitor: string): bool { return true; }
     function adoptColours(preview: string): bool { return true; }
 @ORBITAL_QUALITY_API@
 }

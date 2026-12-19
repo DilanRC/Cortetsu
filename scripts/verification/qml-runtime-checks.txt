@@ -19,6 +19,7 @@ test-nested-gpu-quiet.py
 test-orbital-workshop-provider.py
 test-orbital-workshop-runtime.py
 test-orbital-quality-runtime.py
+test-orbital-stop-runtime.py
 test-scheme-catalog.py
 test-wallpaper-color-daemon.py
 

@@ -60,6 +60,8 @@ Singleton {
     function inspect(location: string): void {}
     function apply(monitor: string, selection: var): bool { return true; }
     function send(message: var): bool { messages = messages.concat([message]); return true; }
+    readonly property var runningStates: ["preparing", "applying", "active", "paused"]
+    function stop(monitor: string): bool { messages = messages.concat([{ op: "stop", monitor }]); return true; }
 @ORBITAL_QUALITY_API@
     function adoptColours(preview: string): bool { adopted = adopted.concat([preview]); return true; }
 }
