@@ -2,6 +2,8 @@
 
 Base: `main` en `63cbc102`, rama `claude/cortetsu-4-0-0a8947`. Alcance decidido por Dilan: F0, F1, F2, F3 y F5. **F4 (escalado mixto y energía) queda excluida**; sus 156 filas se marcan `EXCLUIDA_F4` salvo la relectura de `SPL-01`.
 
+> Nota 2026-12-18: Dilan reabrió la F4. Las 156 filas conservan `EXCLUIDA_F4` en `estado_f0` como registro histórico; su triaje vigente está en `estado_f4` y en [F4-triaje.md](F4-triaje.md).
+
 ## Decisiones arquitectónicas: plan frente a código
 
 | Decisión del plan r1 | Existe en HEAD | Brecha | Evidencia | Cierre en esta rama |
