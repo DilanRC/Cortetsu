@@ -82,6 +82,14 @@ Orden de ejecución: I-1, I-2, I-3, I-4, I-5, I-6. Todos tienen reversión por `
 
 Fuera de la lista, a propósito: las 18 filas P0/P1 rechazadas, las 33 filas P2/P3 que piden API externa (28 de otros dominios, 4 de display y 1 de energía), y las candidatas de aspecto. La decisión sobre servicios con API externa es de Dilan, no de la fase.
 
+## Estado de los incrementos
+
+Un commit por incremento, en el orden I-2, I-1 (pedido así: I-2 se prueba con una función pura y no necesita compositor).
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| I-2 | Hecho en el arnés; sin batería real | `BatteryPolicy.criticalDue` y `rearmOnResume` (puras) y un `Connections` sobre `CortetsuSession.resumed` en `BatteryMonitor.qml`. `cortetsu/tests/qml/policy/tst_BatteryPolicy.qml` (5 pruebas, dentro del gate) en lugar de la prueba de nodo prevista: la de nodo solo fija el cableado. Antes del arreglo 4 de las 5 pruebas fallaban con «rearmOnResume is not a function». La reanudación coalesce con `criticalSleep.running`: mientras la suspensión está pendiente, otra señal `resumed` no rearma. `resumed` no se emite varias veces por ciclo en `CortetsuSession.qml` (una vez por `PrepareForSleep false`). Sin verificar: reanudación real a 3 % con batería (I-5). |
+
 ## Qué queda sin verificar
 
 - Ninguna de las 136 P2/P3 se leyó una a una; la heurística tiene falsos positivos en NO_APLICA y DESCARTAR_POLITICA.

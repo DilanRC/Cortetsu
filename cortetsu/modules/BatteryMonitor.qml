@@ -24,7 +24,7 @@ Scope {
         }
         if (BatteryPolicy.crossedLowWarning(lastPercentage, percentage, CortetsuConfig.batteryLowWarningPercent))
             notify(qsTr("Batería baja"), qsTr("El nivel de batería es %1%").arg(Math.round(percentage)));
-        if (percentage <= 3 && !criticalNoticeSent) {
+        if (BatteryPolicy.criticalDue(percentage, CortetsuPower.onBattery, CortetsuPower.hasBattery, criticalNoticeSent)) {
             criticalNoticeSent = true;
             notify(qsTr("Batería crítica"), qsTr("El equipo se dormirá en 5 segundos para evitar la pérdida de datos"));
             // The answer cached at startup can be stale (an inhibitor that has
@@ -40,6 +40,16 @@ Scope {
         function onOnBatteryChanged(): void { root.inspect(); }
         function onReadyChanged(): void { root.inspect(); }
         function onPercentChanged(): void { root.inspect(); }
+    }
+    // A suspend caused by the critical notice leaves the flag set; waking
+    // still critical on battery must warn and sleep again.
+    Connections {
+        target: CortetsuSession
+        function onResumed(): void {
+            if (BatteryPolicy.rearmOnResume(CortetsuPower.percent, CortetsuPower.onBattery, CortetsuPower.hasBattery, criticalSleep.running))
+                root.criticalNoticeSent = false;
+            root.inspect();
+        }
     }
     Connections {
         target: CortetsuConfig
