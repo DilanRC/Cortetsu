@@ -22,13 +22,35 @@ Item {
     visible: false
 
     function start() {
+        // A switch whose process never started leaves nothing to confirm.
+        pendingIndex = -1;
         rules.path = "/usr/share/X11/xkb/rules/base.xml";
         configured.running = true;
     }
 
+    // The layout asked for and not yet confirmed by `hyprctl devices`; -1
+    // when nothing is pending. switchxkblayout can exit 0 and still leave the
+    // group where it was, so only the index read back counts.
+    property int pendingIndex: -1
+    // "applied", "rejected" (exit code or index differ) or "unconfirmed"
+    // (the read-back was unusable) once a switch settles.
+    signal switchFinished(string result)
+
     function switchTo(index) {
+        if (switcher.running)
+            return;
+        pendingIndex = index;
         switcher.command = ["hyprctl", "switchxkblayout", "all", String(index)];
         switcher.running = true;
+    }
+
+    function settleSwitch(result) {
+        pendingIndex = -1;
+        if (result === "rejected")
+            CortetsuToaster.toast(qsTr("Distribución del teclado"), qsTr("Hyprland no aplicó el cambio de distribución"), "error", 2);
+        else if (result === "unconfirmed")
+            CortetsuToaster.toast(qsTr("Distribución del teclado"), qsTr("No se pudo comprobar que el cambio se aplicó"), "warning");
+        switchFinished(result);
     }
 
     function labelFor(token) {
@@ -124,14 +146,18 @@ Item {
         stdout: StdioCollector {
             onStreamFinished: {
                 let index = -1;
+                let readable = false;
                 try {
                     const kb = root.keyboardOf(JSON.parse(text));
                     if (root.tokens.length === 0 && kb?.layout)
                         root.setTokens(kb.layout);
                     index = kb?.active_layout_index ?? -1;
+                    readable = kb !== null;
                 } catch (e) {}
                 root.activeIndex = index >= 0 ? index : -1;
                 root.rebuild();
+                if (root.pendingIndex >= 0)
+                    root.settleSwitch(!readable || index < 0 ? "unconfirmed" : index === root.pendingIndex ? "applied" : "rejected");
             }
         }
     }
@@ -139,7 +165,12 @@ Item {
     Process {
         id: switcher
 
-        onRunningChanged: if (!running)
-            devices.running = true
+        onExited: (exitCode, exitStatus) => {
+            // exitStatus 0 is QProcess::NormalExit.
+            if (exitCode !== 0 || exitStatus !== 0)
+                root.settleSwitch("rejected");
+            // Whatever happened, the popup re-reads the real state.
+            devices.running = true;
+        }
     }
 }
