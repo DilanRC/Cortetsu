@@ -60,10 +60,16 @@ Scope {
             title: qsTr("Ajustes de Cortetsu")
             color: "transparent"
             surfaceFormat.opaque: false
-            implicitWidth: 1368
-            implicitHeight: 900
-            minimumSize.width: 880
-            minimumSize.height: 620
+            // The preferred size, capped to the screen's logical size (what
+            // modelData.width/height report: physical / scale) less a margin
+            // for the bar and Hub. A fixed 1368x900 overflowed a 1536x864
+            // output (1920x1080 at 1.25). The minimum is capped too, so a very
+            // small logical screen still wins over it.
+            readonly property int screenMargin: 48
+            implicitWidth: Math.min(1368, Math.max(1, modelData.width - 2 * screenMargin))
+            implicitHeight: Math.min(900, Math.max(1, modelData.height - 2 * screenMargin))
+            minimumSize.width: Math.min(880, implicitWidth)
+            minimumSize.height: Math.min(620, implicitHeight)
 
             CortetsuInkPanel {
                 anchors.fill: parent

@@ -131,7 +131,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/SecretPromptHost.qml` | owned-first-party | modules | 194 | 1 | - | - | - | 1 |
 | `modules/ServiceLoader.qml` | owned-first-party | modules | 27 | 1 | - | - | deshabilitado | 1 |
 | `modules/SessionHost.qml` | owned-first-party | modules | 129 | 1 | - | - | deshabilitado | 11 |
-| `modules/SettingsHost.qml` | owned-first-party | modules | 100 | 1 | - | - | - | 5 |
+| `modules/SettingsHost.qml` | owned-first-party | modules | 106 | 1 | - | - | - | 5 |
 | `modules/ShellLifecycle.qml` | owned-first-party | modules | 185 | 1 | - | - | - | 3 |
 | `modules/Shortcuts.qml` | owned-first-party | modules | 120 | 2 | CortetsuToaster | - | - | 20 |
 | `modules/StatusPill.qml` | owned-first-party | modules | 250 | 1 | - | teclado, ratón | movimiento | 8 |
