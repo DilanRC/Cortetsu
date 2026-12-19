@@ -315,6 +315,15 @@ fn unit_state(reply: Option<&Output>) -> Option<String> {
         .map(|r| r.stdout.trim().to_string())
         .filter(|state| !state.is_empty())
 }
+/// Whether `is-active` agrees with what `set-enabled` just asked for.
+/// `activating` counts as started: a slow unit has not failed. None when
+/// systemd gave no answer.
+fn confirm_active(wanted: bool) -> Option<bool> {
+    let active = systemctl(&["is-active", SERVICE]).ok();
+    let state = unit_state(active.as_ref())?;
+    let running = state == "active" || state == "activating";
+    Some(running == wanted)
+}
 fn service_json(active: Option<Output>, enabled: Option<Output>) -> Value {
     let active_state = unit_state(active.as_ref());
     json!({"known":active_state.is_some(),"active":active.as_ref().is_some_and(|r|r.code==0),"enabled":enabled.as_ref().is_some_and(|r|r.code==0),"active_state":active_state.unwrap_or_else(||"unknown".into()),"enable_state":unit_state(enabled.as_ref()).unwrap_or_else(||"unknown".into()),"name":SERVICE})
@@ -358,7 +367,18 @@ fn control_action(args: &[String]) -> Result<(Value, i32)> {
             let _ = systemctl(&["daemon-reload"]);
             let r = systemctl(&[if value { "enable" } else { "disable" }, "--now", SERVICE]);
             let result = match r {
-                Ok(r) if r.code == 0 => return Ok((with_status(true, None), 0)),
+                Ok(r) if r.code == 0 => match confirm_active(value) {
+                    Some(false) => (
+                        format!(
+                            "El servicio no quedó {} tras la orden",
+                            if value { "activo" } else { "detenido" }
+                        ),
+                        5,
+                    ),
+                    // Confirmed, or systemd did not answer: the status below
+                    // reports the second case as unknown, never as active.
+                    _ => return Ok((with_status(true, None), 0)),
+                },
                 Ok(r) => (r.detail(), r.code),
                 Err(e) => (e, 2),
             };
