@@ -11,7 +11,8 @@ and the Overview, shows the OSD, and compares what Hyprland reports
 - the launcher and the Overview cover it exactly;
 - the Hub keeps clear of the sides and rests on the bottom edge;
 - the OSD's area is the logical size and its rectangle stays inside it, clear of the Hub;
-- the Overview's cards fit its width.
+- the Overview's cards fit its width;
+- Ajustes (a floating window), the wallpaper manager and the hardware page lie inside it.
 
 Control rojo: the same comparison made against the physical size (what a width
 in physical pixels would assume) must fail on the scaled output, or the test
@@ -117,6 +118,45 @@ def check_overview(session: H.Session, m: dict) -> None:
     require(entry["columns"] * entry["cardWidth"] <= width, f"Overview de {m['name']}: {entry['columns']} x {entry['cardWidth']} no cabe en {width}")
 
 
+def settings_window(session: H.Session, name: str) -> dict | None:
+    return next((c for c in session.hjson("clients") or []
+                 if c["title"] == "Ajustes de Cortetsu" and c["monitor"] == next(
+                     (m["id"] for m in session.monitors() if m["name"] == name), None)), None)
+
+
+def check_settings(session: H.Session, m: dict) -> None:
+    """Ajustes is a floating window: its rectangle (logical, global) lies inside the output's logical rectangle."""
+    width, height = extent(m)
+    name = m["name"]
+    session.focus_monitor(name)
+    session.ipc("drawers", "toggle", "settings")
+    H.wait_for(lambda: settings_window(session, name), f"ventana de Ajustes en {name}")
+    window = H.settled(lambda: json.dumps(settings_window(session, name)["size"] + settings_window(session, name)["at"]),
+                       f"tamaño de Ajustes en {name}")
+    window = settings_window(session, name)
+    (x, y), (w, h) = window["at"], window["size"]
+    try:
+        require(x >= m["x"] and y >= m["y"] and x + w <= m["x"] + width and y + h <= m["y"] + height,
+                f"Ajustes {x},{y} {w}x{h} sale de {name} ({width}x{height} en {m['x']},{m['y']})")
+    finally:
+        session.ipc("drawers", "toggle", "settings")
+        H.wait_for(lambda: not settings_window(session, name), f"Ajustes cerrado en {name}")
+
+
+def check_retained(session: H.Session, m: dict, label: str, open_it, close_it) -> None:
+    """A retained surface (wallpaper manager, hardware) stays inside the output."""
+    name = m["name"]
+    session.focus_monitor(name)
+    open_it()
+    H.wait_for(lambda: "cortetsu-retained-surfaces" in layers_of(session, name), f"capa de {label} en {name}")
+    H.settled(lambda: layers_of(session, name)["cortetsu-retained-surfaces"][0]["w"], f"ancho de {label} en {name}")
+    try:
+        check_layers(session, m, label, "cortetsu-retained-surfaces")
+    finally:
+        close_it()
+        H.wait_for(lambda: "cortetsu-retained-surfaces" not in layers_of(session, name), f"{label} cerrado en {name}")
+
+
 def surfaces(session: H.Session, name: str, physical: bool = False) -> list[str]:
     """Check Hub, launcher, Overview and OSD of one output.
 
@@ -154,6 +194,14 @@ def surfaces(session: H.Session, name: str, physical: bool = False) -> list[str]
     session.ipc("overview", "close")
     H.wait_for(lambda: "cortetsu-retained-surfaces" not in layers_of(session, name), f"Overview cerrado en {name}")
     attempt("osd", lambda: check_osd(session, m, physical))
+    if not physical:
+        check_settings(session, m)
+        check_retained(session, m, "wallpaperManager",
+                       lambda: session.ipc("drawers", "toggle", "wallpaperManager"),
+                       lambda: session.ipc("drawers", "toggle", "wallpaperManager"))
+        check_retained(session, m, "hardware",
+                       lambda: session.ipc("drawers", "toggle", "hardware"),
+                       lambda: session.ipc("drawers", "toggle", "hardware"))
     return failed
 
 
@@ -181,7 +229,7 @@ def main() -> int:
             # Each output in turn, then the first again: opening on one must not leave the other's geometry changed.
             for name in [*names, names[0]]:
                 surfaces(session, name)
-                print(f"ok  {name}: capas, launcher, Overview y OSD caben en su tamaño lógico", flush=True)
+                print(f"ok  {name}: capas, launcher, Overview, OSD, Ajustes, fondos y hardware caben en su tamaño lógico", flush=True)
             scaled = next(n for n in names if session.scaled[n] != 1)
             failed = surfaces(session, scaled, physical=True)
             assert sorted(failed) == ["Hub", "launcher", "osd", "overview"], \
