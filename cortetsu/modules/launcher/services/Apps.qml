@@ -144,15 +144,16 @@ QtObject {
             && !Strings.testRegexList(CortetsuConfig.hiddenApps, entry.id));
     }
 
-    function launch(entry): void {
+    // True when the launch was handed to the system. The helper's own scope
+    // lives as long as the app, so an app that starts and then dies is not
+    // seen here: only a missing command or an unusable launcher is.
+    function launch(entry): bool {
         if (!entry)
-            return;
+            return false;
 
         let command = Array.from(entry.command ?? []);
-        if (!command.length) {
-            console.warn(`Launcher: ${entry.name ?? entry.id ?? "application"} has no executable command`);
-            return;
-        }
+        if (!command.length)
+            return failed(entry, "has no executable command");
 
         if (entry.runInTerminal) {
             command = [
@@ -162,19 +163,28 @@ QtObject {
             ];
         }
 
-        CortetsuProcessLauncher.launchPersistent(
-            command,
-            entry.workingDirectory ?? "",
-            entry.id ?? entry.name ?? "app"
-        );
+        if (!CortetsuProcessLauncher.launchPersistent(
+                command,
+                entry.workingDirectory ?? "",
+                entry.id ?? entry.name ?? "app"))
+            return failed(entry, "could not be started");
         remember(entry);
+        return true;
+    }
+
+    // An entry that did not start is not a recent one, and the user is told.
+    function failed(entry, reason: string): bool {
+        const name = entry.name ?? entry.id ?? qsTr("la aplicación");
+        console.warn(`Launcher: ${name} ${reason}`);
+        CortetsuToaster.toast(qsTr("Aplicación"), qsTr("No se pudo abrir %1").arg(name), "error", 2);
+        return false;
     }
 
     // The entry's own "new window" action if it declares one, else another
     // launch of the entry.
-    function launchNewWindow(entry): void {
+    function launchNewWindow(entry): bool {
         const own = Array.from(entry?.actions ?? []).find(action => /new.?window|nueva.?ventana/i.test(`${action.id} ${action.name}`));
-        launch(own ? { id: entry.id, name: entry.name, command: own.command,
+        return launch(own ? { id: entry.id, name: entry.name, command: own.command,
                        workingDirectory: entry.workingDirectory, runInTerminal: entry.runInTerminal } : entry);
     }
 
