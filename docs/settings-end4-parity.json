@@ -1097,7 +1097,7 @@
         "control": "cortetsu/modules/settings/sections/PowerSection.qml#batteryLowWarning",
         "owner": "CortetsuConfig.batteryLowWarningPercent → BatteryMonitor",
         "result": "Changes the crossing percentage that triggers the low battery warning",
-        "test": "test-battery-policy.node.js and scripts/features/test-cortetsu-settings-runtime.py#batteryLowPreferences,batteryLowRestore"
+        "test": "test-battery-policy.node.js, tst_BatteryPolicy.qml, BatteryMonitorFixture.qml and scripts/features/test-cortetsu-settings-runtime.py#batteryLowPreferences,batteryLowRestore"
       },
       "notes": "Existing tested Cortetsu control retained; see its owner and behavior scenario.",
       "review": {
@@ -1129,7 +1129,7 @@
       "status": "review-required",
       "cortetsu": {
         "reason": "Energy and emergency policy is explicitly excluded from this change; changing battery.automaticSuspend requires a separate safety review of BatteryMonitor/BatteryPolicy.",
-        "evidence": "cortetsu/modules/BatteryMonitor.qml; cortetsu/tests/test-battery-policy.node.js (policy cases plus source contract assertions)"
+        "evidence": "cortetsu/modules/BatteryMonitor.qml; cortetsu/tests/test-battery-policy.node.js (policy cases plus source contract assertions); cortetsu/tests/qml/policy/tst_BatteryPolicy.qml; cortetsu/BatteryMonitorFixture.qml (resume, repeated resume and charger)"
       },
       "notes": "Energy and emergency policy is explicitly excluded from this change; changing battery.automaticSuspend requires a separate safety review of BatteryMonitor/BatteryPolicy.",
       "review": {
@@ -1145,7 +1145,7 @@
       "status": "review-required",
       "cortetsu": {
         "reason": "Energy and emergency policy is explicitly excluded from this change; changing battery.suspend requires a separate safety review of BatteryMonitor/BatteryPolicy.",
-        "evidence": "cortetsu/modules/BatteryMonitor.qml; cortetsu/tests/test-battery-policy.node.js (policy cases plus source contract assertions)"
+        "evidence": "cortetsu/modules/BatteryMonitor.qml; cortetsu/tests/test-battery-policy.node.js (policy cases plus source contract assertions); cortetsu/tests/qml/policy/tst_BatteryPolicy.qml; cortetsu/BatteryMonitorFixture.qml (resume, repeated resume and charger)"
       },
       "notes": "Energy and emergency policy is explicitly excluded from this change; changing battery.suspend requires a separate safety review of BatteryMonitor/BatteryPolicy.",
       "review": {

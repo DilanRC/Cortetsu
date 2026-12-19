@@ -140,6 +140,7 @@ class Session:
         self.launches = base / "launches.log"
         self.write_fixtures()
         self.compositor = self.shell = self.input = self.bus = self.client = None
+        self.scaled: dict[str, float] = {}
         self.extra_clients: list = []
         # Hyprland's sockets live at $XDG_RUNTIME_DIR/hypr/<62-char signature>/
         # .socket2.sock and sun_path holds 107 bytes. A longer path is
@@ -215,6 +216,9 @@ class Session:
         for _ in range(outputs - 1):
             self.hyprctl("output", "create", "headless")
         wait_for(lambda: len(self.monitors()) == outputs, f"{outputs} salidas")
+        # Before the shell starts, so every surface is born at its final scale.
+        if os.environ.get("CORTETSU_TEST_SCALES"):
+            self.apply_scales(os.environ["CORTETSU_TEST_SCALES"])
         self.start_shell("w")
         self.input = subprocess.Popen([str(self.vinput_bin)], env=self.env(), text=True, start_new_session=True,
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -222,6 +226,28 @@ class Session:
         time.sleep(1.0)
         if os.environ.get("CORTETSU_TEST_HUB_MIXED") and self.headless():
             self.give_compact_hub(self.headless()[0])
+
+    def apply_scales(self, scales: str) -> None:
+        """Give the headless outputs, in order (HEADLESS-2 before HEADLESS-10), the scales of a list like "1,1.5".
+
+        CORTETSU_TEST_SCALES makes any nested test run on outputs of different
+        scales (the mixed-scale case of the F4 criterion). What was asked is
+        kept in `self.scaled` ({output: scale}). Hyprland moves a scale that
+        leaves a fractional logical size to a nearby one (1280x720 at 1.5 came
+        back as 1.6), and then the wait below times out. A scaled output
+        therefore gets 1920x1080, valid for the scales that divide both sides
+        exactly: 1.25 (1536x864), 1.5 (1280x720), 2 (960x540), 1.6, 2.5... but
+        not 1.75 or 3. An output at scale 1 keeps 1280x720.
+        """
+        values = [float(value) for value in scales.split(",")]
+        names = sorted(self.headless(), key=lambda n: (n.rpartition("-")[0], int(n.rpartition("-")[2] or 0)))
+        assert len(values) <= len(names), f"{len(values)} escalas para {len(names)} salidas headless"
+        self.scaled = dict(zip(names, values))
+        for name, scale in self.scaled.items():
+            mode = "1280x720" if scale == 1 else "1920x1080"
+            self.hyprctl("eval", f'hl.monitor({{ output = "{name}", mode = "{mode}", position = "auto-right", scale = {scale} }})')
+        wait_for(lambda: all(abs(next(m for m in self.monitors() if m["name"] == n)["scale"] - v) < 1e-6
+                             for n, v in self.scaled.items()), f"escalas {scales}")
 
     def screen_key(self, name: str) -> str:
         """The key of `name` in preferences.json `screens` (ScreenPrefs.keyFor)."""

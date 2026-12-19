@@ -38,6 +38,8 @@ CHECKS = (
     # The file chooser's layer window with a filter (it froze the shell, 2026-12-11).
     "test-cortetsu-file-chooser-window-runtime.py",
     "test-cortetsu-hub-fullscreen-nested.py",
+    # Two outputs at different scales (CORTETSU_TEST_SCALES): Hub, OSD, launcher and Overview fit each logical size.
+    "test-mixed-scale-nested.py",
     "bench-osd-lock-latency.py",
 )
 
