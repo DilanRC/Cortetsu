@@ -72,6 +72,13 @@ function withoutDuplicates(outputs, name) {
     });
 }
 
+// What is sent to the planner: every output says whether it duplicates ("" = no).
+// A candidate without the key keeps the output's live duplicate (colour profiles,
+// partial previews), so the page, which owns the whole proposal, is explicit.
+function withExplicitMirror(outputs) {
+    return (outputs ?? []).map(item => Object.assign({}, item, { mirror: item?.enabled === false ? "" : String(item?.mirror ?? "") }));
+}
+
 // Show `source` on `dest`: both stay on, nothing else duplicates, and `dest`
 // keeps its own place so stopping the duplicate puts it back where it was.
 function duplicate(outputs, source, dest) {

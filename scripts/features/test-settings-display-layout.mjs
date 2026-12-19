@@ -50,4 +50,6 @@ assert.ok(!layout.withoutDuplicates(copy.outputs, 'HDMI-A-1').some(o => 'mirror'
 assert.equal(layout.withoutDuplicates(copy.outputs, 'nada')[0].mirror, 'HDMI-A-1');
 const read = layout.fromMonitors([{name: 'eDP-1', mirror_of: 'HDMI-A-1', width: 1920, height: 1080, refresh_hz: 60, available_modes: ['1920x1080@60.00Hz']}, {name: 'HDMI-A-1', mirror_of: ''}]);
 assert.deepEqual(plain(read.map(o => o.mirror ?? null)), ['HDMI-A-1', null], 'the probe name becomes the proposal duplicate');
-console.log('Settings display layout: 30 checks passed');
+assert.deepEqual(plain(layout.withExplicitMirror([panel, copy.outputs[0]]).map(o => o.mirror)), ['', 'HDMI-A-1'], 'the page always says whether it duplicates');
+assert.equal(layout.withExplicitMirror([Object.assign({}, copy.outputs[0], {enabled: false})])[0].mirror, '', 'an output that is off never duplicates');
+console.log('Settings display layout: 32 checks passed');

@@ -44,6 +44,12 @@ esac
 """
 
 
+# Multi-line like the managed blocks of the real hypr-user.lua (the display code reads them by line).
+USER_RULES = (
+    'hl.monitor({\n    output = "eDP-1",\n    mode = "1920x1080",\n    position = "0x0",\n    scale = 1,\n})\n'
+    'hl.monitor({\n    output = "HDMI-A-1",\n    mode = "1920x1080",\n    position = "1920x0",\n    scale = 1,\n})\n')
+
+
 def runtime_binary() -> Path:
     if os.environ.get("CORTETSU_HARDWARE_RUNTIME"):
         return Path(os.environ["CORTETSU_HARDWARE_RUNTIME"])
@@ -65,7 +71,11 @@ def main() -> int:
         config.mkdir(parents=True)
         (config / "hyprland.lua").write_text(
             "hl.config({ debug = { disable_logs = false } })\n"
-            'hl.monitor({ output = "WAYLAND-1", mode = "preferred", position = "0x4000", scale = 1 })\n')
+            'hl.monitor({ output = "WAYLAND-1", mode = "preferred", position = "0x4000", scale = 1 })\n'
+            'dofile(os.getenv("HOME") .. "/.config/hypr/hypr-user.lua")\n')
+        user_file = config / "hypr-user.lua"
+        user_file.write_text(
+            USER_RULES)
         fakes = base / "fakes"
         fakes.mkdir()
         (fakes / "busctl").write_text(FAKE_BUSCTL)
@@ -109,8 +119,9 @@ def main() -> int:
 
         def candidate(**mirrors: str) -> str:
             """Both outputs side by side; `mirrors` maps an output (HDMI/EDP) to the source it duplicates."""
-            edp = {"name": "eDP-1", "x": 0, "y": 0}
-            hdmi = {"name": "HDMI-A-1", "x": 1920, "y": 0}
+            # The page always says whether an output duplicates ("" = no); a key left out keeps it.
+            edp = {"name": "eDP-1", "x": 0, "y": 0, "mirror": ""}
+            hdmi = {"name": "HDMI-A-1", "x": 1920, "y": 0, "mirror": ""}
             if "edp" in mirrors:
                 edp["mirror"] = mirrors["edp"]
             if "hdmi" in mirrors:
@@ -143,6 +154,8 @@ def main() -> int:
             assert not (runtime / "cortetsu-display-mirror.json").exists(), "mirror state left behind"
 
         def layout() -> None:
+            # A reload (persist, sync) brings the nested compositor's own output back: off again.
+            hyprctl("eval", 'hl.monitor({ output = "WAYLAND-1", disabled = true })')
             hyprctl("eval",
                     'hl.monitor({ output = "eDP-1", mode = "1920x1080", position = "0x0", scale = 1, mirror = "" })\n'
                     'hl.monitor({ output = "HDMI-A-1", mode = "1920x1080", position = "1920x0", scale = 1, mirror = "" })')
@@ -239,6 +252,88 @@ def main() -> int:
         layout()
         assert mirror_of("eDP-1") == ""
 
+        # 5b. A partial candidate (a colour profile, a preview that names one output) keeps the live duplicate.
+        assert tx("preview", "--timeout", "30", "--candidate", candidate(edp="HDMI-A-1"))["ok"]
+        assert tx("confirm")["ok"]
+        settle()
+        sidecar = runtime / "cortetsu-display-mirror.json"
+        assert json.loads(sidecar.read_text())["outputs"]["eDP-1"]["x"] == 0
+        partial = tx("preview", "--timeout", "30", "--candidate", json.dumps({"outputs": [{"name": "eDP-1", "cm": "srgb"}]}))
+        assert partial["ok"], partial
+        settle()
+        assert mirror_of("eDP-1") == "HDMI-A-1", "a candidate without the mirror key must not cut the duplicate"
+        assert tx("confirm")["ok"]
+        # ... and one that names only the source does not make the state forget the destination.
+        assert tx("preview", "--timeout", "30", "--candidate", json.dumps({"outputs": [{"name": "HDMI-A-1", "scale": 1}]}))["ok"]
+        assert tx("confirm")["ok"]
+        settle()
+        assert mirror_of("eDP-1") == "HDMI-A-1" and "eDP-1" in json.loads(sidecar.read_text())["outputs"], "remembered position lost"
+        assert probe()["eDP-1"]["x"] == 0
+        # After a restart the kept state is gone: the position of the saved rule says where it goes back to.
+        sidecar.unlink()
+        assert probe()["eDP-1"]["x"] == 0, "without kept state the probe reads the saved rule position (hypr-user.lua)"
+
+        # 5c. Off clears the duplicate: no hidden mirror comes back with «Extender».
+        solo = json.dumps({"outputs": [{"name": "eDP-1", "enabled": False, "mirror": ""}, {"name": "HDMI-A-1", "x": 0, "y": 0, "mirror": ""}]})
+        assert tx("preview", "--timeout", "30", "--candidate", solo)["ok"]
+        assert tx("confirm")["ok"]
+        settle()
+        assert monitors()["eDP-1"]["disabled"]
+        assert tx("preview", "--timeout", "30", "--candidate", candidate())["ok"]
+        assert tx("confirm")["ok"]
+        settle()
+        assert not monitors()["eDP-1"]["disabled"] and mirror_of("eDP-1") == "", f"residual mirror after Solo externa -> Extender: {mirror_of('eDP-1')!r}"
+        assert monitors()["eDP-1"]["x"] == 0 and monitors()["HDMI-A-1"]["x"] == 1920
+        stopped()
+
+        # 5d. Save (persist) with a live duplicate; sync; reload with an unsaved one.
+        def persist(text: str) -> dict:
+            out = subprocess.run([str(binary), "cortetsu-display-persist", "persist", "--candidate", text], env=henv,
+                                 text=True, capture_output=True)
+            return {**json.loads(out.stdout), "_code": out.returncode}
+
+        assert tx("preview", "--timeout", "30", "--candidate", candidate(edp="HDMI-A-1"))["ok"]
+        assert tx("confirm")["ok"]
+        settle()
+        saved = persist(candidate(edp="HDMI-A-1"))
+        print("persist with a live duplicate:", {k: saved.get(k) for k in ("ok", "persisted", "error", "rolled_back")})
+        settle(1.5)
+        assert saved["ok"] and saved["persisted"], saved
+        assert 'mirror = "HDMI-A-1"' in user_file.read_text(), user_file.read_text()
+        assert mirror_of("eDP-1") == "HDMI-A-1", "the saved duplicate survives the reload"
+        assert probe()["eDP-1"]["x"] == 0
+        # Saving «no duplicate» removes the key and the duplicate.
+        saved = persist(candidate())
+        settle(1.5)
+        assert saved["ok"] and saved["persisted"] and "mirror" not in user_file.read_text(), (saved, user_file.read_text())
+        assert mirror_of("eDP-1") == "" and monitors()["eDP-1"]["x"] == 0
+        # Reload with an unsaved duplicate: Hyprland re-reads the rules and drops it (measured).
+        assert tx("preview", "--timeout", "30", "--candidate", candidate(edp="HDMI-A-1"))["ok"]
+        assert tx("confirm")["ok"]
+        settle()
+        subprocess.run(["/usr/bin/hyprctl", "reload"], env=henv, capture_output=True)
+        settle(1.5)
+        print("reload with an unsaved duplicate -> mirrorOf:", monitors()["eDP-1"]["mirrorOf"])
+        assert mirror_of("eDP-1") == "", "an unsaved duplicate does not survive a reload"
+        assert probe()["eDP-1"]["mirror_of"] == "" and probe()["eDP-1"]["x"] == 0, "the stale kept state must be ignored"
+        # sync (workspace policy) with a live unsaved duplicate.
+        assert tx("preview", "--timeout", "30", "--candidate", candidate(edp="HDMI-A-1"))["ok"]
+        assert tx("confirm")["ok"]
+        settle()
+        out = subprocess.run([str(binary), "cortetsu-display-workspaces", "sync", "--candidate", candidate(edp="HDMI-A-1")],
+                             env=henv, text=True, capture_output=True)
+        settle(1.5)
+        synced = json.loads(out.stdout)
+        print("sync with a live duplicate:", {k: synced.get(k) for k in ("ok", "synced", "error", "rolled_back")}, "mirrorOf:", monitors()["eDP-1"]["mirrorOf"])
+        assert synced["ok"] and mirror_of("eDP-1") == "HDMI-A-1", f"sync must not drop a live duplicate: {synced}"
+        assert tx("preview", "--timeout", "30", "--candidate", candidate())["ok"]
+        assert tx("confirm")["ok"]
+        settle()
+        user_file.write_text(
+            USER_RULES)
+        layout()
+        stopped()
+
         # 6. Lid. The panel is the destination: it goes off with the lid and comes back duplicating.
         assert tx("preview", "--timeout", "30", "--candidate", candidate(edp="HDMI-A-1"))["ok"]
         assert tx("confirm")["ok"]
@@ -249,10 +344,18 @@ def main() -> int:
         assert monitors()["eDP-1"]["disabled"] and not monitors()["HDMI-A-1"]["disabled"]
         seen = probe()["eDP-1"]
         assert seen["disabled"] is False and seen["mirror_of"] == "HDMI-A-1", "the probe reads the panel as it was"
+        saved_rule = json.loads((runtime / "cortetsu-display-lid.json").read_text())["rule"]
+        assert (saved_rule["x"], saved_rule["mirror"]) == (0, "HDMI-A-1"), f"the saved rule has the panel's own place, not the source's: {saved_rule}"
         result = lid("open")
         assert result["ok"] and result["action"] == "enabled", result
         settle()
         assert mirror_of("eDP-1") == "HDMI-A-1", f"the panel returns duplicating: {mirror_of('eDP-1')!r}"
+        assert probe()["eDP-1"]["x"] == 0, "and its own place (0), not the source's (1920), is what it keeps"
+        assert tx("preview", "--timeout", "30", "--candidate", candidate())["ok"] and tx("confirm")["ok"]
+        settle()
+        assert monitors()["eDP-1"]["x"] == 0 and mirror_of("eDP-1") == "", monitors()["eDP-1"]["x"]
+        assert tx("preview", "--timeout", "30", "--candidate", candidate(edp="HDMI-A-1"))["ok"] and tx("confirm")["ok"]
+        settle()
         # The source leaves with the lid closed: the panel wakes alone instead of showing nothing.
         result = lid("closed")
         assert result["action"] == "disabled", result

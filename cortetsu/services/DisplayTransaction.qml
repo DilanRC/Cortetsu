@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtCore
 import Quickshell.Io
+import "DisplayLayout.js" as Arrange
 
 // Applying a display arrangement safely. cortetsu-display-transaction applies
 // the candidate for a few seconds and starts its own watchdog process, which
@@ -33,7 +34,7 @@ Item {
     readonly property bool active: previewState?.active ?? false
     readonly property real remaining: Number(previewState?.remaining_seconds ?? 0)
     readonly property bool working: action.running
-    readonly property string currentCandidateJson: JSON.stringify({ outputs: candidateOutputs })
+    readonly property string currentCandidateJson: JSON.stringify({ outputs: Arrange.withExplicitMirror(candidateOutputs) })
     readonly property bool canSave: !active && phase === "confirmed"
         && confirmedCandidateJson.length > 0 && confirmedCandidateJson === currentCandidateJson
 

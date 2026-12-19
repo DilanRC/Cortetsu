@@ -61,6 +61,26 @@ dos salidas, quita el duplicado.
   borra al dejar de duplicar), de modo que la propuesta siguiente, la reversión y
   «dejar de duplicar» no mueven el destino al origen. La verificación lee el
   espejo por nombre y no compara la posición de un duplicado.
+- Una clave `mirror` en el candidato dice lo que se quiere (`""` = dejar de duplicar);
+  un candidato **sin** la clave (perfil de color, vista previa parcial) hereda el
+  duplicado vivo de esa salida y no lo corta. La página manda siempre la clave
+  (`withExplicitMirror` en `DisplayLayout.js`) y toda instantánea del plan
+  (`candidate_from_snapshot`, la que restaura al revertir) también.
+- Apagar una salida limpia su duplicado (`disabled = true, mirror = ""`; en
+  `hypr-user.lua` la regla de una salida apagada no lleva `mirror`). Medido: una
+  salida apagada informa `mirrorOf = none`, pero Hyprland conserva el duplicado
+  oculto y lo devuelve al reencenderla sin la clave. Por eso «Solo externa» →
+  «Extender» no deja espejo residual.
+- Guardar (`persist`) con un duplicado vivo lo escribe y sobrevive al `reload`;
+  guardar «sin duplicado» quita la clave y el duplicado. Un `hyprctl reload` con
+  un duplicado **sin guardar** lo pierde (Hyprland relee las reglas); `workspaces
+  sync`, que recarga, vuelve a aplicar el candidato (con su duplicado) antes de
+  verificar y, si falla, restaura lo que había en vivo.
+- La posición de la regla de un destino sale de `cortetsu-display-mirror.json` y,
+  sin él (reinicio de sesión), del `position` de su bloque en `hypr-user.lua`.
+  El estado conserva a los duplicados que un plan no nombra y un fallo al
+  escribirlo hace fallar (y revertir) la vista previa. En la sonda el orden es
+  `lid_overlay` y después `mirror_overlay`, que no toca la salida apagada por la tapa.
 - Tapa (`cortetsu-display-transaction lid`): si el destino es el panel interno, la
   tapa lo apaga como siempre y al abrir vuelve duplicando (la regla guardada lleva
   el origen); si el origen ya no existe al despertar, el panel vuelve solo. Si una

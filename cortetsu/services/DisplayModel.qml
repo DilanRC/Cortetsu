@@ -142,7 +142,7 @@ Item {
         if (planner.running || !candidateOutputs.length)
             return;
         planState = "running";
-        planner.command = [plannerPath, "--candidate", JSON.stringify({ outputs: candidateOutputs })];
+        planner.command = [plannerPath, "--candidate", JSON.stringify({ outputs: Arrange.withExplicitMirror(candidateOutputs) })];
         planner.running = true;
     }
 
