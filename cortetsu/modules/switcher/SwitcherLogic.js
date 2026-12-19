@@ -138,6 +138,35 @@ function withWorkspace(records, index, workspaceId, monitor) {
     });
 }
 
+// What Hyprland really did with a move the badge already showed: each record
+// takes the workspace and monitor of the live window with the same address
+// (`live`: { address, workspaceId, workspaceName, monitor } of the listed
+// windows). A window that is gone, or not in `live`, keeps its record. The
+// same array comes back when nothing differs, so a binding on it stays quiet.
+function reconcileWorkspace(records, live) {
+    if (!records)
+        return [];
+    var byAddress = {};
+    (live || []).forEach(function (window) { byAddress[addressKey(window.address)] = window; });
+    var changed = false;
+    var next = records.map(function (record) {
+        var real = byAddress[addressKey(record.address)];
+        if (!real || (real.workspaceId === record.workspaceId && real.workspaceName === record.workspaceName
+                && (!real.monitor || real.monitor === record.monitor)))
+            return record;
+        changed = true;
+        var fixed = Object.assign({}, record, { workspaceId: real.workspaceId, workspaceName: real.workspaceName });
+        if (real.monitor)
+            fixed.monitor = real.monitor;
+        return fixed;
+    });
+    return changed ? next : records;
+}
+
+function addressKey(address) {
+    return String(address === undefined || address === null ? "" : address).replace(/^0x/i, "").toLowerCase();
+}
+
 // Does this window play sound? `streams` are plain { pid, binary } taken from
 // the PipeWire playback streams. The process id is exact; the binary name is a
 // fallback for apps whose window and audio process differ in id (a launcher

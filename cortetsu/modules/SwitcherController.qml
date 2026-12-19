@@ -119,6 +119,7 @@ Scope {
     // Unmaps the surface and drops every record (and with them the thumbnails).
     function dismiss(): void {
         showTimer.stop();
+        reconcileTimer.stop();
         root.open = false;
         root.shown = false;
         root.entries = [];
@@ -192,6 +193,22 @@ Scope {
         const monitor = CortetsuHypr.workspaces.values.find(ws => ws.id === workspace)?.monitor?.name ?? "";
         root.shown = true;
         root.entries = Logic.withWorkspace(root.entries, root.index, workspace, monitor);
+        reconcileTimer.restart();
+    }
+
+    // The badge above is a guess until Hyprland answers: once it has had time
+    // to, each record takes the workspace the window is really on, which
+    // undoes a move Hyprland refused. One pass per move, none per frame.
+    function reconcileBadges(): void {
+        if (!root.open)
+            return;
+        const live = CortetsuHypr.toplevels.values.filter(client => CortetsuHypr.isListedToplevel(client)).map(client => ({
+            address: String(client.lastIpcObject?.address ?? ""),
+            workspaceId: client.workspace?.id ?? 0,
+            workspaceName: String(client.workspace?.name ?? ""),
+            monitor: String(client.workspace?.monitor?.name ?? client.monitor?.name ?? "")
+        }));
+        root.entries = Logic.reconcileWorkspace(root.entries, live);
     }
 
     // Every key the surface receives, with Alt held or not.
@@ -270,6 +287,12 @@ Scope {
     }
 
     onShownChanged: if (root.shown) root.shownAt = Date.now()
+
+    Timer {
+        id: reconcileTimer
+        interval: 250
+        onTriggered: root.reconcileBadges()
+    }
 
     Timer {
         id: showTimer

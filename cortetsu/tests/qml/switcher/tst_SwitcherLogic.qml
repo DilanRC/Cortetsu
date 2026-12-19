@@ -139,6 +139,39 @@ TestCase {
         compare(Logic.withWorkspace(list, 0, 7, "")[0].monitor, "eDP-1", "an unknown monitor is kept");
     }
 
+    // --- reconcileWorkspace (F3 I-5) --------------------------------------
+    function live(address, id, monitor) {
+        return { address, workspaceId: id, workspaceName: String(id), monitor: monitor || "eDP-1" };
+    }
+
+    function test_reconcile_keeps_an_accepted_move() {
+        const list = Logic.withWorkspace([win("0xa", "x"), win("0xb", "x")], 1, 3, "eDP-1");
+        verify(Logic.reconcileWorkspace(list, [live("0xa", 1), live("0xb", 3)]) === list, "same array when nothing differs");
+    }
+
+    function test_reconcile_undoes_a_move_hyprland_refused() {
+        const list = Logic.withWorkspace([win("0xa", "x"), win("0xb", "x")], 1, 3, "HDMI-A-1");
+        const fixed = Logic.reconcileWorkspace(list, [live("0xa", 1), live("0xb", 1)]);
+        compare(fixed[1].workspaceId, 1);
+        compare(fixed[1].workspaceName, "1");
+        compare(fixed[1].monitor, "eDP-1");
+        compare(fixed[0], list[0], "the other records are untouched");
+        compare(list[1].workspaceId, 3, "the input is not changed");
+    }
+
+    function test_reconcile_follows_a_move_to_another_workspace_than_asked() {
+        const list = Logic.withWorkspace([win("0xa", "x")], 0, 3, "eDP-1");
+        compare(Logic.reconcileWorkspace(list, [live("0xA", 5, "DP-1")])[0].workspaceId, 5);
+    }
+
+    function test_reconcile_leaves_a_window_that_closed_in_between() {
+        const list = Logic.withWorkspace([win("0xa", "x"), win("0xb", "x")], 1, 3, "eDP-1");
+        verify(Logic.reconcileWorkspace(list, [live("0xa", 1)]) === list);
+        verify(Logic.reconcileWorkspace(list, []) === list);
+        compare(Logic.reconcileWorkspace(null, null).length, 0);
+        verify(Logic.reconcileWorkspace(list, null) === list);
+    }
+
     function test_workspace_badge_is_the_number_or_s_for_special() {
         compare(Logic.workspaceBadge(win("1", "a", { workspaceId: 12, workspaceName: "12" })), "12");
         compare(Logic.workspaceBadge(win("1", "a", { workspaceId: -99, workspaceName: "special:magic" })), "S");
