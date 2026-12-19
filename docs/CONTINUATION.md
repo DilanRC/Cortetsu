@@ -57,7 +57,7 @@ misión; se hacen cuando llegue la condición.
 | Micrófono en caliente | un micrófono USB o Bluetooth | aparece, se elige y el OSD lo refleja |
 | Suscripción en Steam de punta a punta | que Dilan se suscriba en el cliente | Orbital detecta la descarga y reescanea (cubierto por `test-orbital-workshop-runtime.py`) |
 
-Fuera de alcance por decisión de Dilan: escalado mixto y umbrales de energía.
+Escalado mixto y energía: F4 reabierta por Dilan el 2026-12-18; triaje en [F4-triaje.md](roadmap/4.0-borrador/F4-triaje.md).
 
 ## Bloqueos
 
