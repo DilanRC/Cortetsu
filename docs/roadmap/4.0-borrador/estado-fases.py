@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Añade o actualiza las columnas `estado_f0`, `estado_f3` y `veredicto_4_0` de la matriz r1.
+"""Añade o actualiza las columnas `estado_f0`, `estado_f3`, `estado_f4` y `veredicto_4_0` de la matriz r1.
 
 Idempotente: vuelve a calcular ambas columnas desde las tablas de este archivo
 y conserva intactas las 26 columnas de r1. Con --check no escribe: falla si
@@ -9,7 +9,7 @@ import csv, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from triage_reglas import OWNERS, classify  # noqa: E402
+from triage_reglas import OWNERS, classify, classify_f4  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[3]
 
@@ -179,12 +179,52 @@ TRIAJE = {
  'ARCHAUD-03': 'SIN_BRECHA: la fecha de la consulta y «sin conexión: datos guardados» se muestran; no existe filtro que oculte avisos',
 }
 
+# F4 · relectura individual de las 20 filas P0/P1 contra `main` en 7ffbcd86
+# (F4-triaje.md, sección 2). Veredictos: VIABLE, YA_CUBIERTA, RECHAZAR, FISICA.
+# Ninguna fila P0/P1 resultó VIABLE ni FISICA: los incrementos salen de las
+# P2/P3 y de los criterios de la fase (F4-triaje.md, sección 4).
+F4 = {
+ 'EXH33-kwallet-secrets-01': 'RECHAZAR: el equipo usa gnome-keyring y cortetsu-prompter ya responde sus diálogos (docs/SECRET-PROMPTS.md); no hay kwalletd6 que integrar',
+ 'EXH36-sony_headphones-02': 'RECHAZAR: protocolo RFCOMM de ingeniería inversa y sin auriculares Sony en el equipo; ConnectivityBluetooth.qml no tiene owner de ANC',
+ 'EXH0040-opencodex-bar-01': 'RECHAZAR: cuotas de cuentas por servicio remoto con token; exige autorización de API de Dilan y un owner de cuotas inexistente',
+ 'EXH0040-gocryptfs-01': 'RECHAZAR: montajes cifrados con passfile y fusermount; sin owner de filesystem ni secretos en Cortetsu y gocryptfs no está en uso',
+ 'EXH0041-wireview-pro-ii-02': 'RECHAZAR: escribe ventilador y fallos de una tarjeta que el equipo no tiene; HardwareTelemetry.qml es solo lectura',
+ 'EXH0041-herdr-04': 'RECHAZAR: herdr no está instalado y matar o borrar sesiones externas no tiene owner ni contrato en Cortetsu',
+ 'EXH0041-motionpaper-05': 'YA_CUBIERTA: Orbital pausa con batería, pantalla completa, bloqueo y contexto (orbital_session.rs pause_reason; SteamPlayback.qml) y fija fps; solo falta medir vatios con batería (incremento I-5)',
+ 'EXH0042-claudecode-02': 'RECHAZAR: agrega transcripciones privadas con curl y credenciales; sin owner y fuera de un escritorio',
+ 'EXH0042-soundcore-buds-01': 'RECHAZAR: depende de openscq30 y de un modelo concreto de auriculares ausente; sin owner de ANC',
+ 'EXH0042-cutemonitor-ups-04': 'RECHAZAR: el HP Victus no tiene UPS; autoprueba y mute alteran un dispositivo físico ausente',
+ 'EXH0042-shipyard-03': 'RECHAZAR: lanzar contenedores exige el socket de docker, equivalente a privilegio root; docker no se usa',
+ 'EXH0042-claude-operator-02': 'RECHAZAR: cuota del proveedor con credencial bearer; requiere autorización explícita de API',
+ 'EXH0042-headroom-01': 'RECHAZAR: endpoints no documentados con OAuth y CLI de terceros; requiere autorización de API',
+ 'EXH0043-ruh-vpn-03': 'RECHAZAR: kill switch con nft y pkexec puede cortar la red del portátil; VPN.qml solo conmuta proveedores ya configurados',
+ 'EXH0043-global-menu-01': 'RECHAZAR: Hyprland no expone menú global ni hay consumidor en la barra; el puente D-Bus sería un spike sin superficie',
+ 'EXH0043-nectarlink-02': 'RECHAZAR: acciones de teléfono sin segundo factor ni dispositivo; el equipo no usa NectarLink',
+ 'EXH0043-localsend-plus-03': 'RECHAZAR: descubrimiento multicast de LocalSend, que no está instalado; sin owner de transferencia',
+ 'EXH0043-binance-02': 'RECHAZAR: cuenta de exchange con claves en Secret Service; requiere autorización de API y política de solo lectura',
+ 'EXH0043-keymap-03': 'YA_CUBIERTA: cortetsu-keybinds escribe de forma atómica, valida con luac, recarga y relee hyprctl binds -j o restaura el snapshot (docs/KEYBINDS.md)',
+ 'EXH0043-wallpaper-station-05': 'RECHAZAR: Orbital es el único owner de fondos animados (orbital_session.rs, backend único) y ya limita fps, escala y pausa a pantalla completa; awww sería un segundo motor',
+}
+# F4 · filas P2/P3 leídas a mano porque las reglas de `classify_f4` las dejan
+# en CANDIDATA_F4 o las clasifican mal (mango/tablet por palabras clave).
+F4_MANUAL = {
+ 'SPL-01': 'RECHAZAR: ya rechazada en F3 (ver estado_f3); reiniciar divisiones sería un segundo escritor del layout sellado',
+ 'LID-01': 'PROPUESTA I-4 (FISICA): mostrar de solo lectura qué hace la tapa (logind HandleLidSwitch y su variante docked) para decidir con HDMI conectado; no se cambia la política de logind',
+ 'EXH38-mango-displays-03': 'PROPUESTA I-3 (FISICA al cierre): duplicación explícita con mirror de Hyprland dentro de DisplayTransaction, con vista previa y reversión; DisplayModel no la ofrece hoy',
+ 'EXH39-tablet-display-01': 'PROPUESTA I-3 (FISICA al cierre): la parte de espejo por salida se cubre con I-3; la extensión a una tableta exige un backend remoto que no existe y se rechaza',
+ 'CONT-mpvpaper-01': 'YA_CUBIERTA: Orbital ya elige calidad por monitor (Orbital.qualityFor) y pausa con batería o pantalla completa',
+ 'EXH0040-gslapper-02': 'RECHAZAR: el trait Backend de orbital_session.rs lista un único motor (almamu-wayland); detectar flags de otro motor no tiene consumidor',
+ 'EXH0041-beszel-desktop-03': 'ADAPTAR en I-2: solo el principio de histéresis y cooldown, aplicado a la batería crítica; Beszel (servidor remoto) queda tras autorización de API',
+ 'EXH0043-pixel-shift-02': 'NO_APLICA: el panel del portátil es LCD; el riesgo de quemado OLED no existe',
+ 'EXH0041-als-brightness-02': 'NO_APLICA: el equipo no tiene sensor de luz ambiental',
+}
+
 def short(row_id):
     return row_id.split('::', 1)[1]
 
 def main():
     rows = list(csv.DictReader(MATRIX.open(newline='', encoding='utf-8')))
-    extra = ('estado_f0', 'estado_f3', 'veredicto_4_0')
+    extra = ('estado_f0', 'estado_f3', 'estado_f4', 'veredicto_4_0')
     fields = [f for f in rows[0].keys() if f not in extra] + list(extra)
     missing = [o for _, o in OWNERS if not (REPO / o).exists()]
     if missing:
@@ -211,9 +251,16 @@ def main():
                 f0 = 'PENDIENTE: fuera de la relectura F0'
         r['estado_f0'] = f0
         r['estado_f3'] = F3.get(sid) or TRIAJE.get(sid, '')
+        r['estado_f4'] = ''
+        if r['fase_candidata'] == 'F4':
+            if sid in F4 or sid in F4_MANUAL:
+                r['estado_f4'] = F4.get(sid) or F4_MANUAL[sid]
+            else:
+                dom, ver, regla = classify_f4(r)
+                r['estado_f4'] = f'{dom} · {ver}: {regla}'
         pending = f0.startswith(('NUEVA_CAPACIDAD', 'OPCIONAL_F5'))
         r['veredicto_4_0'] = classify(r) if pending else ''
-    unknown = (set(F0) | set(OWNED) | set(F3) | set(TRIAJE)) - {short(r['id']) for r in rows}
+    unknown = (set(F0) | set(OWNED) | set(F3) | set(TRIAJE) | set(F4) | set(F4_MANUAL)) - {short(r['id']) for r in rows}
     if unknown:
         sys.exit(f'IDs desconocidos: {sorted(unknown)}')
     import io

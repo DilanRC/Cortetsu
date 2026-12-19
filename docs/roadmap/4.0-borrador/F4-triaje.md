@@ -1,0 +1,94 @@
+# Cortetsu 4.0 · F4 triaje de las 156 filas «Escalado mixto, energía y experimentos»
+
+Base: `main` en `7ffbcd86`. Dilan excluyó la F4 en la F0 y el 2026-12-18 decidió hacerla. Este triaje no implementó nada: relee las 20 filas P0/P1 contra el código y clasifica las 136 P2/P3 con reglas reproducibles. Las decisiones se regeneran en la columna `estado_f4` de la matriz con [estado-fases.py](estado-fases.py) (diccionarios `F4` y `F4_MANUAL`, y la función `classify_f4` de [triage_reglas.py](triage_reglas.py)), que `scripts/verification/check-docs.py --check` vigila.
+
+## 1. Resumen
+
+- Las 156 filas son «Experimento». Ninguna es una brecha de escalado mixto ni de energía: son funciones de terceros (auriculares, VPN, cuotas de IA, UPS) que el plan agrupó en F4 por ser experimentales.
+- De las 20 P0/P1, ninguna es VIABLE ni FÍSICA. 18 se rechazan y 2 ya están cubiertas. Las razones: servicio externo con credencial (7), hardware o software ausente en el HP Victus (9), riesgo sin owner (2).
+- Los dominios que dan nombre a la fase sí tienen brechas, pero salen del código y de los criterios del plan, no de estas filas: el arnés anidado y el realm solo prueban escala 1 (`scripts/integration/launcher_harness.py:118-120`, `docs/AGENT_REALMS.md:209`), y `cortetsu/modules/BatteryMonitor.qml` no se rearma tras reanudar (sección 3).
+- `docs/CONTINUATION.md:60` sigue diciendo «Fuera de alcance por decisión de Dilan: escalado mixto y umbrales de energía». Esa línea ya no es cierta; este triaje no la edita por quedar fuera de los archivos asignados.
+- Se proponen 6 incrementos (sección 4). I-1 e I-2 se prueban solo en el arnés; I-3 se prueba en el arnés y se cierra con HDMI real; I-4, I-5 e I-6 necesitan a Dilan presente (tapa, batería, HDMI).
+
+Límite: el veredicto sale de leer el código de `7ffbcd86` y buscar con grep. No se ejecutó ninguna prueba de hardware ni se tocó la sesión real. Las 136 P2/P3 no se leyeron una a una: la clasificación es una heurística por texto (ver sección 3).
+
+## 2. Las 20 filas P0/P1, una por una
+
+Veredictos: VIABLE (se puede construir y probar), YA_CUBIERTA, RECHAZAR, FÍSICA (exige a Dilan presente). Cuenta: VIABLE 0, YA_CUBIERTA 2, RECHAZAR 18, FÍSICA 0.
+
+| ID | Pri. | Veredicto | Motivo y evidencia | Prueba |
+|---|---|---|---|---|
+| EXH0042-cutemonitor-ups-04 | P0 | RECHAZAR | El portátil no tiene UPS; autoprueba y mute alteran un dispositivo ausente. `cortetsu/services/Connectivity.qml` no tiene owner de NUT. | Mocks de `upsc` en arnés; sin dispositivo no hay nada que validar |
+| EXH0042-claude-operator-02 | P0 | RECHAZAR | Cuota del proveedor con credencial bearer. Requiere autorización de API de Dilan. | Arnés con servidor falso |
+| EXH0043-binance-02 | P0 | RECHAZAR | Claves de un exchange en Secret Service; requiere autorización de API y política de solo lectura. | Arnés con keyring falso |
+| EXH0043-keymap-03 | P0 | YA_CUBIERTA | `cortetsu/keyboards` escribe atómico, valida con `luac`, recarga y relee `hyprctl binds -j` o restaura el snapshot (`docs/KEYBINDS.md`). | `scripts/features/eval-keybind-editor.py` |
+| EXH33-kwallet-secrets-01 | P1 | RECHAZAR | El equipo usa gnome-keyring y `cortetsu-prompter` ya responde sus diálogos (`docs/SECRET-PROMPTS.md`); no hay kwalletd6. | Mocks de D-Bus |
+| EXH36-sony_headphones-02 | P1 | RECHAZAR | Protocolo RFCOMM de ingeniería inversa; sin auriculares Sony. `cortetsu/services/ConnectivityBluetooth.qml` no controla ANC. | Exige el dispositivo |
+| EXH0040-opencodex-bar-01 | P1 | RECHAZAR | Cuotas por servicio remoto con token; sin owner de cuotas. | Servidor falso |
+| EXH0040-gocryptfs-01 | P1 | RECHAZAR | Passfile y `fusermount`; Cortetsu no tiene owner de filesystem ni secretos y gocryptfs no está en uso. | Fake FS |
+| EXH0041-wireview-pro-ii-02 | P1 | RECHAZAR | Escribe ventilador y fallos de una tarjeta ausente; `cortetsu/modules/hardware/HardwareTelemetry.qml` es solo lectura. | Exige el dispositivo |
+| EXH0041-herdr-04 | P1 | RECHAZAR | herdr no está instalado; matar o borrar sesiones externas no tiene owner. | Mock de CLI |
+| EXH0041-motionpaper-05 | P1 | YA_CUBIERTA | Orbital pausa con batería, pantalla completa, bloqueo y contexto (`cortetsu/desktop-runtime-rs/src/orbital_session.rs`, `pause_reason`; `cortetsu/modules/wallpaper/SteamPlayback.qml`) y fija fps. Falta medir vatios con batería: incremento I-5. | Pruebas de `orbital_session.rs` |
+| EXH0042-claudecode-02 | P1 | RECHAZAR | Agrega transcripciones privadas con `curl` y credenciales; sin owner. | Fixtures de historial |
+| EXH0042-soundcore-buds-01 | P1 | RECHAZAR | Depende de openscq30 y de un modelo ausente. | Exige el dispositivo |
+| EXH0042-shipyard-03 | P1 | RECHAZAR | El socket de docker equivale a root; docker no se usa. | Daemon simulado |
+| EXH0042-headroom-01 | P1 | RECHAZAR | Endpoints no documentados con OAuth y CLI de terceros; requiere autorización de API. | Host falso |
+| EXH0043-ruh-vpn-03 | P1 | RECHAZAR | Kill switch con `nft` y `pkexec` puede cortar la red del portátil. `cortetsu/services/VPN.qml` solo conmuta proveedores ya configurados. | Exige un espacio de red aislado |
+| EXH0043-global-menu-01 | P1 | RECHAZAR | Hyprland no expone menú global y no hay consumidor en la barra. | Spike sin superficie |
+| EXH0043-nectarlink-02 | P1 | RECHAZAR | Acciones de teléfono sin segundo factor ni dispositivo. | Servidor local falso |
+| EXH0043-localsend-plus-03 | P1 | RECHAZAR | Multicast de LocalSend, que no está instalado. | Fixtures |
+| EXH0043-wallpaper-station-05 | P1 | RECHAZAR | Orbital es el único owner de fondos animados (`cortetsu/desktop-runtime-rs/src/orbital_session.rs`, trait `Backend` con un solo motor) y ya limita fps, escala y pausa a pantalla completa; awww sería un segundo motor. | Autotest del plugin |
+
+Control de las cifras: servicio externo con credencial: claude-operator, binance, opencodex-bar, claudecode, headroom, nectarlink, kwallet (7). Hardware o software ausente: cutemonitor-ups, sony, soundcore, wireview, herdr, gocryptfs, shipyard, localsend, wallpaper-station-05 (9). Riesgo sin owner: ruh-vpn-03, global-menu-01 (2).
+
+## 3. Las 136 P2/P3 por reglas
+
+`classify_f4` asigna un dominio (solo por plugin y función) y el primer veredicto que coincide: otro compositor, hardware ausente, API externa, ejecución libre, candidata del dominio u opcional de F5. Es una heurística por texto con falsos positivos conocidos, por ejemplo palabras como «river» o «sudo» que activan NO_APLICA o DESCARTAR_POLITICA sin serlo. Nueve filas se leyeron a mano (`F4_MANUAL`).
+
+Agrupación por la columna `estado_f4` (filas con `fase_candidata=F4` y prioridad P2 o P3):
+
+| Dominio y veredicto | Filas |
+|---|---:|
+| display · CANDIDATA_F4 | 7 |
+| display · NO_APLICA_HW | 2 |
+| display · REQUIERE_AUTORIZACION_API | 4 |
+| energía · CANDIDATA_F4 | 1 |
+| energía · NO_APLICA_HW | 1 |
+| energía · REQUIERE_AUTORIZACION_API | 1 |
+| manual (nueve leídas) | 9 |
+| otros · OPCIONAL_F5 | 62 |
+| otros · REQUIERE_AUTORIZACION_API | 28 |
+| otros · NO_APLICA_HW | 15 |
+| otros · NO_APLICA | 5 |
+| otros · DESCARTAR_POLITICA | 1 |
+| Total | 136 |
+
+Las ocho candidatas que quedan (display: CONT-wallpaper_depth-01, EXH29-ncs-visualizer-01, EXH36-keyboard-04, EXH38-desktop-lyrics-02, EXH0042-logonbox-04, EXH0043-wallpaper-deck-02, EXH0043-wallpaper-station-08; energía: CCUSAGE-01) son mejoras de aspecto o de fuente de datos sin brecha de escala o energía demostrada. No entran en los incrementos; pasan a F5 si Dilan las adopta.
+
+Las nueve filas leídas a mano: SPL-01 (rechazada en F3), CONT-mpvpaper-01 (Orbital ya elige calidad por monitor con `qualityFor` en `cortetsu/services/Orbital.qml`), EXH0040-gslapper-02 (un solo motor), EXH0043-pixel-shift-02 y EXH0041-als-brightness-02 (sin panel OLED ni sensor de luz), y las cuatro que alimentan los incrementos: EXH38-mango-displays-03, EXH39-tablet-display-01, LID-01 y EXH0041-beszel-desktop-03.
+
+## 4. Incrementos propuestos
+
+Orden de ejecución: I-1, I-2, I-3, I-4, I-5, I-6. Todos tienen reversión por `git revert` salvo donde se indica; ninguno cambia el layout sellado ni la política de logind.
+
+| ID | ID fuente | Qué cambia | Prueba funcional | Criterio de aceptación | Criterio de parada | Reversión | Sesión física |
+|---|---|---|---|---|---|---|---|
+| I-1 | Sin fila propia: criterio F4 del plan (escalado mixto); contexto IIO-01, NWD-01 | El arnés anidado crea las salidas headless con escala distinta (por ejemplo 1 y 1,5 o 2) mediante una variable de entorno nueva junto a `CORTETSU_TEST_HUB_MIXED`. Una prueba compara la geometría de las capas del Hub, el OSD, el launcher y el Overview con el tamaño lógico de cada monitor. | Con dos salidas a escalas distintas, `hyprctl -j layers` y los `inspect` de las superficies muestran cada capa dentro de su monitor y sin recortes; control rojo: forzar un ancho en píxeles físicos debe fallar. | Las cuatro superficies caben y el texto no se corta en ambas escalas; la prueba pasa dos veces seguidas. | Si Hyprland headless no admite escala fraccional estable, o si la prueba es intermitente (1 de 3), se detiene y se documenta el límite. | `git revert`; la variable es opcional y no afecta a otras pruebas. | No |
+| I-2 | EXH0041-beszel-desktop-03 (solo el principio); BATW-01 y BPM-02 de F0 | Extraer a `cortetsu/modules/BatteryPolicy.js` la decisión de batería crítica (hoy `percentage <= 3` suelto en `cortetsu/modules/BatteryMonitor.qml`) y rearmarla con `CortetsuSession.resumed` cuando sigue en 3 % o menos con batería. Hoy `criticalNoticeSent` solo se limpia al conectar el cargador, así que tras una suspensión por batería crítica la siguiente reanudación a 3 % ya no duerme el equipo. | Prueba de nodo (`cortetsu/tests/test-battery-policy.node.js` ampliada) con casos: cruza 3 %, reanuda a 3 % con batería (rearma), reanuda con cargador (no), lectura -1 o sin batería (no). Control rojo: sin el rearme la prueba falla. | La reanudación a 3 % o menos con batería vuelve a avisar y dormir una vez; con cargador no. Sin duplicar avisos en un mismo ciclo. | Si `resumed` se emite varias veces por ciclo y no hay forma de coalescerlo, o si la prueba exige cambiar `CortetsuPower`, se detiene. | `git revert`. | No para la lógica; la confirmación con batería real es parte de I-5 |
+| I-3 | EXH38-mango-displays-03, EXH39-tablet-display-01 (solo el espejo) | Duplicación explícita de una salida en `cortetsu/services/DisplayTransaction.qml` con el parámetro `mirror` de Hyprland: origen y destino visibles, vista previa y reversión automática como el resto de cambios. | En el realm con dos salidas headless: duplicar, ver el estado en `cortetsu/hardware-runtime-rs/src/display.rs` y revertir por temporizador; control rojo: un destino inexistente se rechaza antes de aplicar. Al cierre, con HDMI real. | Tras confirmar, ambas salidas muestran el mismo contenido; sin confirmar, vuelve a la disposición anterior en el plazo; el solapamiento ya no se trata como espejo accidental. | Si la reversión falla una vez, o si el espejo no sobrevive a un hotplug de HDMI, se detiene la promoción. | `git revert` y `hyprctl reload`; la disposición queda en el store de presets. | Solo el cierre (HDMI) |
+| I-4 | LID-01 | Estado de solo lectura en Ajustes › Energía de qué hace la tapa (logind `HandleLidSwitch` y su variante con monitor externo) y de los inhibidores activos. No cambia la política de logind. | Prueba con `busctl` y `loginctl` falsos: valores `suspend`, `ignore`, desconocido y consulta sin respuesta (debe decir «desconocido», no «suspende»). | La página muestra el comportamiento real o «desconocido»; nunca presenta «ignora» sin haberlo leído. | Si leer la política exige privilegios, se detiene. | `git revert`. | Sí: cerrar la tapa con HDMI conectado, con Dilan presente |
+| I-5 | EXH0041-motionpaper-05 (medición) | Script de medición con batería: muestrea vatios de `/sys/class/power_supply` en tres estados (reposo, Orbital activo, Orbital pausado) y guarda el JSON en `~/.local/state`. Reutiliza el estilo de `scripts/verification/idle-baseline.py`. | En el arnés, con un `power_supply` simulado: parseo, estado sin batería y muestras vacías. En físico: tres corridas de 5 minutos. | Registro de dispersión entre corridas; si supera el umbral acordado, el resultado es «no concluyente» (criterio del plan). | Si el equipo no expone `power_now` ni corriente y tensión, se detiene y se declara. | Archivo nuevo y borrable; no toca el shell. | Sí: desenchufado, Dilan presente |
+| I-6 | IIO-01, KAN-01, NWD-01 (F3, sin brecha) | Matriz física de escalado mixto con HDMI: la lista de comprobaciones de `docs/PHYSICAL_QA.md` ejecutada con I-1 sobre las salidas reales (eDP-1 y HDMI-A-1 a escalas distintas), con hotplug y reversión. | I-1 sobre las salidas reales, más desconectar y reconectar HDMI. | Sin superficies recortadas ni desplazadas; las preferencias por pantalla se conservan tras el hotplug (ADR-010). | Si falla la reversión, la recuperación o la UX, o se supera un presupuesto aprobado, se detiene la promoción (criterio de salida de la F4). | Restaurar la escala anterior con `cortetsu` o `hyprctl`; la prueba no deja estado. | Sí: HDMI y, si se desea, escala fraccional |
+
+Fuera de la lista, a propósito: las 18 filas P0/P1 rechazadas, las 33 filas P2/P3 que piden API externa (28 de otros dominios, 4 de display y 1 de energía), y las candidatas de aspecto. La decisión sobre servicios con API externa es de Dilan, no de la fase.
+
+## Qué queda sin verificar
+
+- Ninguna de las 136 P2/P3 se leyó una a una; la heurística tiene falsos positivos en NO_APLICA y DESCARTAR_POLITICA.
+- No se midió si Hyprland headless acepta escala fraccional (riesgo de I-1) ni si `mirror` sobrevive a un hotplug (I-3).
+- La afirmación sobre la reanudación de I-2 sale de leer `cortetsu/modules/BatteryMonitor.qml` y `cortetsu/services/CortetsuSession.qml`; no se reprodujo con una batería real.
+- Con HDMI desconectado en la sesión real, `docs/PHYSICAL_QA.md` ya marca HDMI como NOT_TESTED en varios puntos.
+
+## Reversión del triaje
+
+`git revert` del commit deja la matriz como estaba: el cambio es la columna `estado_f4`, los diccionarios `F4` y `F4_MANUAL` de `estado-fases.py` y la función `classify_f4`. `python3 docs/roadmap/4.0-borrador/estado-fases.py --check` y `python3 scripts/verification/check-docs.py --check` deben pasar.
