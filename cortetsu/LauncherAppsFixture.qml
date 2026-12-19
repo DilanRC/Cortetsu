@@ -13,7 +13,7 @@ ShellRoot {
         interval: 10
         running: true
         onTriggered: {
-            const fail = msg => { console.error(`LAUNCHER_APPS_FAIL ${msg}`); Qt.quit(); };
+            const fail = msg => { console.error(`APPS_LAUNCH_FAIL ${msg}`); Qt.quit(); };
             Apps.recentIds = [];
             if (Apps.launch({ id: "broken.desktop", name: "Roto", command: [] }) !== false)
                 return fail("an entry without a command reported success");
@@ -26,9 +26,12 @@ ShellRoot {
                 return fail(`toast=${JSON.stringify(toasts)}`);
             if (Apps.launchNewWindow({ id: "x.desktop", name: "Sin acciones", command: [] }) !== false)
                 return fail("new window of a broken entry reported success");
-            if (CortetsuToaster.toasts.length !== 2)
+            Apps.launch({ id: "", name: "", command: [] });
+            if (CortetsuToaster.toasts[0].message !== "No se pudo abrir la aplicación")
+                return fail(`empty name: ${CortetsuToaster.toasts[0].message}`);
+            if (CortetsuToaster.toasts.length !== 3)
                 return fail("new window failure was not announced");
-            console.log("LAUNCHER_APPS_PASS");
+            console.log("APPS_LAUNCH_PASS");
             Qt.quit();
         }
     }

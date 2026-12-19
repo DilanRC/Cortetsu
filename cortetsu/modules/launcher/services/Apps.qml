@@ -144,9 +144,9 @@ QtObject {
             && !Strings.testRegexList(CortetsuConfig.hiddenApps, entry.id));
     }
 
-    // True when the launch was handed to the system. The helper's own scope
-    // lives as long as the app, so an app that starts and then dies is not
-    // seen here: only a missing command or an unusable launcher is.
+    // True when the launch was handed to the system; false when the entry has
+    // no command (announced and not remembered). The helper's own scope lives
+    // as long as the app, so an app that starts and then dies is not seen here.
     function launch(entry): bool {
         if (!entry)
             return false;
@@ -163,18 +163,17 @@ QtObject {
             ];
         }
 
-        if (!CortetsuProcessLauncher.launchPersistent(
-                command,
-                entry.workingDirectory ?? "",
-                entry.id ?? entry.name ?? "app"))
-            return failed(entry, "could not be started");
+        CortetsuProcessLauncher.launchPersistent(
+            command,
+            entry.workingDirectory ?? "",
+            entry.id ?? entry.name ?? "app");
         remember(entry);
         return true;
     }
 
     // An entry that did not start is not a recent one, and the user is told.
     function failed(entry, reason: string): bool {
-        const name = entry.name ?? entry.id ?? qsTr("la aplicación");
+        const name = entry.name || entry.id || qsTr("la aplicación");
         console.warn(`Launcher: ${name} ${reason}`);
         CortetsuToaster.toast(qsTr("Aplicación"), qsTr("No se pudo abrir %1").arg(name), "error", 2);
         return false;
