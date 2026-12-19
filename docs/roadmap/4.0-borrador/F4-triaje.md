@@ -102,3 +102,5 @@ Un commit por incremento, en el orden I-2, I-1 (pedido así: I-2 se prueba con u
 ## Reversión del triaje
 
 `git revert` del commit deja la matriz como estaba: el cambio es la columna `estado_f4`, los diccionarios `F4` y `F4_MANUAL` de `estado-fases.py` y la función `classify_f4`. `python3 docs/roadmap/4.0-borrador/estado-fases.py --check` y `python3 scripts/verification/check-docs.py --check` deben pasar.
+
+**I-6, sesión física del 2026-12-19 (HDMI-A-1 real, Dilan presente).** HDMI a 1,25 y 1,5 por `cortetsu-display-transaction preview` con reversión automática: Hub, OSD, launcher, Overview y Ajustes caben en el tamaño lógico; `layoutAudit` sin hallazgos. Tras agrupar las reglas en un solo `eval`, 0 `checkOverlapsAndNotify` en el log de Hyprland. Hotplug: desconectar y reconectar el HDMI conserva posición, modo y escala 1; Orbital vuelve a reproducir en el HDMI solo. El hotplug destapó un `TypeError` en `cortetsu/modules/SettingsHost.qml` (pantalla nula durante la desconexión), corregido con un valor por defecto. Sin verificar: hotplug con el HDMI a escala fraccional y la tapa (I-4).
