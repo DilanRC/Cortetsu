@@ -62,3 +62,4 @@ test-connectivity-password-copy.py
 test-cortetsu-brightness.py
 test-cortetsu-file-chooser-runtime.py
 test-cortetsu-file-chooser-e2e.py
+test-cortetsu-hypr-stream-check-runtime.py

@@ -198,6 +198,19 @@ Singleton {
         streamCheck.restart();
     }
 
+    // UMB-02: a surface that is about to show Hyprland's state (Overview, the
+    // window switcher) asks once whether the stream is still alive. Same
+    // deferred check as after our own workspace dispatch (1.5 s later, off the
+    // open path), so a stream lost while nobody acted is found at the next
+    // opening instead of never. Nothing runs while the shell sits idle. A
+    // fallback already reading the socket needs no check, and a check in
+    // flight already covers this opening.
+    function checkEventStream(): void {
+        if (eventStreamLost || streamCheck.running || activeWorkspaceProbe.running)
+            return;
+        expectWorkspaceEvent();
+    }
+
     function acceptActiveWorkspace(raw: string): void {
         let live = null;
         try {

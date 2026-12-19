@@ -112,6 +112,7 @@ Scope {
         root.shown = false;
         root.open = true;
         showTimer.restart();
+        CortetsuHypr.checkEventStream();
         return true;
     }
 
