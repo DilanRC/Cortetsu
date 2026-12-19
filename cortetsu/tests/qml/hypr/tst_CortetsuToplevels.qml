@@ -133,10 +133,11 @@ TestCase {
         compare(Toplevels.focusPlan(live, client("0x564638307770", { id: -99, name: "special:magic" }), -99).workspace, "special:magic");
     }
 
-    function test_focus_plan_keeps_an_unsendable_name_for_the_caller_to_reject() {
+    function test_focus_plan_carries_a_name_the_parser_would_reject() {
         const live = Toplevels.liveAddresses(clients);
         // Hyprland's legacy parser rejects this name; focusWorkspace() returns
-        // false and focusToplevel must stop there. The plan still carries it.
+        // false and focusToplevel must stop there (not covered here: this only pins
+        // that the plan itself does not filter the name).
         compare(Toplevels.focusPlan(live, client("0x564638307770", { id: -98, name: "special:a,b" }), 1).workspace, "special:a,b");
     }
 

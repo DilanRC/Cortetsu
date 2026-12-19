@@ -36,8 +36,25 @@ Item {
     // (the read-back was unusable) once a switch settles.
     signal switchFinished(string result)
 
+    // True from the moment a `hyprctl devices` read is asked for until its
+    // result has been handled. A read started before a switch cannot say
+    // whether that switch applied, so no switch may begin while one is open.
+    property bool reading: false
+
+    function readBack() {
+        reading = true;
+        devices.running = true;
+    }
+
+    // Pure: what a read-back says about the switch to `pending`.
+    function classify(pending, index, readable) {
+        if (!readable || index < 0)
+            return "unconfirmed";
+        return index === pending ? "applied" : "rejected";
+    }
+
     function switchTo(index) {
-        if (switcher.running)
+        if (switcher.running || pendingIndex >= 0 || reading)
             return;
         pendingIndex = index;
         switcher.command = ["hyprctl", "switchxkblayout", "all", String(index)];
@@ -134,7 +151,7 @@ Item {
                 } catch (e) {}
                 if (raw.length > 0)
                     root.setTokens(raw);
-                devices.running = true;
+                root.readBack();
             }
         }
     }
@@ -157,9 +174,11 @@ Item {
                 root.activeIndex = index >= 0 ? index : -1;
                 root.rebuild();
                 if (root.pendingIndex >= 0)
-                    root.settleSwitch(!readable || index < 0 ? "unconfirmed" : index === root.pendingIndex ? "applied" : "rejected");
+                    root.settleSwitch(root.classify(root.pendingIndex, index, readable));
+                root.reading = false;
             }
         }
+        onExited: root.reading = false
     }
 
     Process {
@@ -167,10 +186,11 @@ Item {
 
         onExited: (exitCode, exitStatus) => {
             // exitStatus 0 is QProcess::NormalExit.
+            // Whatever happened, the popup re-reads the real state. The read
+            // starts after the exit, so it can never predate the change.
+            root.readBack();
             if (exitCode !== 0 || exitStatus !== 0)
                 root.settleSwitch("rejected");
-            // Whatever happened, the popup re-reads the real state.
-            devices.running = true;
         }
     }
 }

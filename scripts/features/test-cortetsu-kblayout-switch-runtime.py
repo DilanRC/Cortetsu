@@ -4,6 +4,7 @@
 Four switches, each behaving differently: applied (exit 0, index read back
 matches), refused with exit 0 (index unchanged), refused with a non-zero
 exit, and applied but unreadable (JSON garbage). Only the first stays silent.
+Clicks while a switch or its read-back is open must never reach hyprctl.
 Nothing touches a compositor.
 """
 import os
@@ -19,6 +20,7 @@ case "$*" in
     *switchxkblayout*)
         n=$(($(cat "$state/count" 2>/dev/null || echo 0) + 1))
         echo $n > "$state/count"
+        echo "$3" >> "$state/requested"
         case $n in
             1) echo "$3" > "$state/index"; echo ok;;
             2) echo ok;;
@@ -50,6 +52,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-kblayout-") as temporary:
     assert result.returncode == 0, output
     assert "KBLAYOUT_FAIL" not in output, output
     assert "KBLAYOUT_PASS" in output, output
+    # Only the four deliberate switches reached hyprctl; the clicks sent while
+    # a switch or its read-back was open were dropped.
+    requested = (folder / "state/requested").read_text().split()
+    assert requested == ["1", "2", "3", "4"], requested
     for marker in ("TypeError", "ReferenceError", "Binding loop"):
         assert marker not in output, output
 

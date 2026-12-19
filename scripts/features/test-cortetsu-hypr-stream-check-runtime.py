@@ -2,7 +2,7 @@
 """Runtime check of UMB-02's residual: a lost Hyprland event stream is found
 when Overview or the switcher opens, with no polling while the shell is idle.
 
-The real CortetsuHypr adapter runs against a stand-in `hyprctl` on PATH that
+The real CortetsuHypr adapter (copied with its helpers) runs against a stand-in `hyprctl` on PATH that
 answers `activeworkspace` with workspace 7 (the model knows none) and logs
 every call. Nothing touches a compositor.
 """
@@ -32,13 +32,12 @@ ShellRoot {
             const mode = Quickshell.env("CORTETSU_TEST_MODE");
             if (root.step === 1) {
                 root.verify(!CortetsuHypr.eventStreamLost, "starts with a live stream");
-                // Cost of arming one check (what an open adds on the main thread).
-                const t0 = Date.now();
-                for (let i = 0; i < 2000; ++i)
-                    CortetsuHypr.expectWorkspaceEvent();
-                console.log("STREAM_COST_US_PER_CHECK", ((Date.now() - t0) * 1000 / 2000).toFixed(2));
+                // Two openings in a row: only the first arms the check.
                 CortetsuHypr.checkEventStream();
+                root.verify(CortetsuHypr.streamCheckSince > 0, "an opening arms the check");
+                const armedAt = CortetsuHypr.streamCheckSince;
                 CortetsuHypr.checkEventStream();
+                root.verify(CortetsuHypr.streamCheckSince === armedAt, "a second opening does not re-arm it");
                 root.verify(!CortetsuHypr.eventStreamLost, "nothing is decided at open");
             } else if (root.step === 4 && mode === "event") {
                 // A legitimate workspace change inside the window.
@@ -68,6 +67,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-stream-check-") as temporary:
     (folder / "services").mkdir()
     (folder / "modules/desktop").mkdir()
     (folder / "config/cortetsu").mkdir(parents=True)
+    # ponytail: a copy, not the real tree. CortetsuHypr imports qs.modules and
+    # qs.services, so pointing at the tree loads the whole shell (measured:
+    # "module qs.services is not installed"). Revisit if a slim singleton exists.
     for helper in ("CortetsuHypr.qml", "CortetsuToplevels.js", "CortetsuFullscreen.js", "CortetsuHyprActions.js",
                    "CortetsuHyprEventPolicy.js", "CortetsuHyprEventStream.qml", "CortetsuConfig.qml",
                    "ThemePreferences.js", "HubAnchor.js", "WindowStyle.js", "OverviewStyle.js", "ScreenPrefs.js",
@@ -105,23 +107,21 @@ esac
         output = result.stdout + result.stderr
         assert result.returncode == 0, output
         assert "STREAM_FAIL" not in output, output
-        assert "STREAM_RUNTIME_PASS 3" in output, output
+        assert "STREAM_RUNTIME_PASS 5" in output, output
         for marker in ("TypeError", "ReferenceError"):
             assert marker not in output, output
         count = calls.read_text().count("activeworkspace")
-        cost = [line for line in output.splitlines() if "STREAM_COST_US_PER_CHECK" in line]
         shutil.rmtree(outside)
-        return count, cost
+        return count
 
     # Lost stream: exactly one probe for two opens, and none for the third
     # (the fallback is already reading the socket).
-    count, cost = run("lost")
+    count = run("lost")
     assert count == 1, count
     # Control: an event inside the 1.5 s window means the stream is fine, and
     # no hyprctl runs at all.
-    count_event, _ = run("event")
+    count_event = run("event")
     assert count_event == 0, count_event
-    print("check cost:", cost)
 
 # The surfaces that ask for the check.
 for name in ("OverviewController.qml", "SwitcherController.qml"):
