@@ -82,7 +82,29 @@ Item {
             message = qsTr("Al menos una pantalla debe seguir activa");
             return;
         }
-        update("enabled", value);
+        if (value) {
+            update("enabled", true);
+            return;
+        }
+        // An output that goes off stops duplicating and stops being duplicated.
+        const next = Arrange.withoutDuplicates(candidateOutputs, selected.name);
+        next[selectedIndex].enabled = false;
+        replace(next);
+    }
+
+    // Duplicar <source> en <dest>: one explicit duplicate, validated and
+    // previewed like any other change. null stops duplicating.
+    readonly property var duplicateChoices: Arrange.duplicateChoices(candidateOutputs)
+    readonly property var activeDuplicates: Arrange.duplicates(candidateOutputs)
+
+    function duplicate(source, dest): void {
+        const result = Arrange.duplicate(candidateOutputs, source, dest);
+        if (!result.ok) {
+            message = result.reason;
+            return;
+        }
+        selectedIndex = result.selected;
+        replace(result.outputs, qsTr("Duplicar %1 en %2. Aplícalo para verlo.").arg(source).arg(dest));
     }
 
     // A resolution keeps the refresh rate closest to the current one.
@@ -120,7 +142,7 @@ Item {
         if (planner.running || !candidateOutputs.length)
             return;
         planState = "running";
-        planner.command = [plannerPath, "--candidate", JSON.stringify({ outputs: candidateOutputs })];
+        planner.command = [plannerPath, "--candidate", JSON.stringify({ outputs: Arrange.withExplicitMirror(candidateOutputs) })];
         planner.running = true;
     }
 

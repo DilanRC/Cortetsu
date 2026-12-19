@@ -81,7 +81,7 @@ Item {
             height: Math.max(36, size.height * root.factor - 3)
             z: selected ? 2 : 1
             Accessible.role: Accessible.ListItem
-            Accessible.name: `${modelData.name}, ${size.width} × ${size.height}`
+            Accessible.name: `${modelData.name}, ${size.width} × ${size.height}${modelData.mirror ? ", " + qsTr("duplica %1").arg(modelData.mirror) : ""}`
             Accessible.selected: selected
 
             CortetsuSurface {
@@ -110,7 +110,7 @@ Item {
                 CortetsuText {
                     width: parent.width
                     visible: screen.height > 70
-                    text: screen.modelData.name
+                    text: screen.modelData.mirror ? qsTr("%1 · duplica %2").arg(screen.modelData.name).arg(screen.modelData.mirror) : screen.modelData.name
                     textSize: CortetsuTypography.labelSmallPx
                     horizontalAlignment: Text.AlignHCenter
                     elide: Text.ElideRight

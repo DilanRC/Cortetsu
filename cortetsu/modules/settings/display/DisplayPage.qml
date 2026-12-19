@@ -27,6 +27,9 @@ ColumnLayout {
     // Set by previewSelected(): the plan's answer decides whether to preview.
     property bool pendingPreview: false
     readonly property string projection: {
+        const copies = model.candidateOutputs.filter(output => (output.enabled ?? true) && output.mirror);
+        if (copies.length > 0)
+            return "mirror:" + model.duplicateChoices.findIndex(pair => pair.source === copies[0].mirror && pair.dest === copies[0].name);
         const on = model.candidateOutputs.filter(output => output.enabled ?? true);
         if (on.length > 1)
             return "extend";
@@ -127,9 +130,21 @@ ColumnLayout {
                     { value: "extend", label: qsTr("Extender estas pantallas") },
                     { value: "laptop", label: root.projectionLabel(true, qsTr("Solo portátil")) },
                     { value: "external", label: root.projectionLabel(false, qsTr("Solo externa")) }
-                ]
+                ].concat(model.duplicateChoices.map((pair, index) => ({
+                    value: "mirror:" + index,
+                    label: qsTr("Duplicar %1 en %2").arg(pair.source).arg(pair.dest),
+                    name: "displayDuplicate-" + pair.source + "-" + pair.dest
+                })))
                 current: root.projection
-                onChosen: value => model.preset(value)
+                onChosen: value => {
+                    if (String(value).startsWith("mirror:")) {
+                        const pair = model.duplicateChoices[Number(String(value).slice(7))];
+                        if (pair)
+                            model.duplicate(pair.source, pair.dest);
+                    } else {
+                        model.preset(value);
+                    }
+                }
             }
 
             Item {
@@ -173,6 +188,14 @@ ColumnLayout {
                 }))
                 current: model.selectedIndex
                 onChosen: value => model.selectedIndex = value
+            }
+
+            SettingValueRow {
+                objectName: "displayDuplicateState"
+                visible: model.activeDuplicates.length > 0
+                leadingIcon: "content_copy"
+                title: qsTr("Duplicado")
+                detail: model.activeDuplicates.map(pair => qsTr("%1 (origen) se muestra también en %2 (destino)").arg(pair.source).arg(pair.dest)).join(" · ")
             }
 
             SettingValueRow {

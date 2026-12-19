@@ -354,7 +354,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/display/DisplayColour.qml` | owned-first-party | modules/settings/display | 202 | 1 | DisplayCalibration, DisplayVibrance, Nvibrant | - | deshabilitado | 1 |
 | `modules/settings/display/DisplayIdentify.qml` | owned-first-party | modules/settings/display | 60 | 1 | - | - | - | 0 |
 | `modules/settings/display/DisplayInfoBar.qml` | owned-first-party | modules/settings/display | 110 | 1 | - | ratón | deshabilitado | 0 |
-| `modules/settings/display/DisplayPage.qml` | owned-first-party | modules/settings/display | 326 | 1 | Nvibrant | ratón | deshabilitado | 1 |
+| `modules/settings/display/DisplayPage.qml` | owned-first-party | modules/settings/display | 349 | 1 | Nvibrant | ratón | deshabilitado | 1 |
 | `modules/settings/network/NetworkDetailPanel.qml` | owned-first-party | modules/settings/network | 288 | 1 | CortetsuSettingsNetwork, NetworkUsage | ratón | vacío/error, deshabilitado | 0 |
 | `modules/settings/network/NetworkHero.qml` | owned-first-party | modules/settings/network | 132 | 1 | CortetsuSettingsNetwork | ratón | deshabilitado | 0 |
 | `modules/settings/network/NetworkListPanel.qml` | owned-first-party | modules/settings/network | 254 | 1 | CortetsuSettingsNetwork | teclado, ratón | vacío/error, deshabilitado | 0 |
@@ -484,9 +484,9 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/Cpu.qml` | owned-first-party | services | 90 | 8 | - | - | - | 5 |
 | `services/DesktopWidgets.qml` | owned-first-party | services | 212 | 8 | CortetsuPower | - | - | 3 |
 | `services/DisplayCalibration.qml` | owned-first-party | services | 174 | 3 | Time | - | deshabilitado | 2 |
-| `services/DisplayModel.qml` | owned-first-party | services | 179 | 1 | - | - | - | 1 |
+| `services/DisplayModel.qml` | owned-first-party | services | 201 | 1 | - | - | - | 1 |
 | `services/DisplayPresetStore.qml` | owned-first-party | services | 68 | 1 | - | - | - | 0 |
-| `services/DisplayTransaction.qml` | owned-first-party | services | 155 | 2 | - | - | - | 1 |
+| `services/DisplayTransaction.qml` | owned-first-party | services | 161 | 2 | - | - | - | 1 |
 | `services/DisplayVibrance.qml` | owned-first-party | services | 120 | 1 | - | - | - | 3 |
 | `services/GameMode.qml` | owned-first-party | services | 109 | 4 | - | - | deshabilitado | 3 |
 | `services/GitHubNotifications.qml` | owned-first-party | services | 72 | 3 | - | - | deshabilitado | 0 |

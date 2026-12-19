@@ -3,12 +3,15 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtCore
 import Quickshell.Io
+import "DisplayLayout.js" as Arrange
 
 // Applying a display arrangement safely. cortetsu-display-transaction applies
 // the candidate for a few seconds and starts its own watchdog process, which
 // restores the previous arrangement unless "confirm" arrives in time, even if
 // Settings or the shell goes away. Only a confirmed candidate can be saved,
-// and cortetsu-display-persist writes it with a backup.
+// and cortetsu-display-persist writes it with a backup. A duplicate (Duplicar
+// <origen> en <destino>) is one more field of the candidate: it is previewed,
+// kept, reverted by the watchdog and saved like a resolution or a scale.
 Item {
     id: root
 
@@ -25,10 +28,13 @@ Item {
     readonly property int previewSeconds: 15
     readonly property string transactionPath: StandardPaths.writableLocation(StandardPaths.HomeLocation) + "/.local/bin/cortetsu-display-transaction"
     readonly property string persistPath: StandardPaths.writableLocation(StandardPaths.HomeLocation) + "/.local/bin/cortetsu-display-persist"
+    // The explicit duplicates being previewed: destination -> source.
+    readonly property var copies: candidateOutputs.filter(output => (output?.enabled ?? true) && output?.mirror)
+    readonly property string copiesLabel: copies.map(output => qsTr("%1 en %2").arg(output.mirror).arg(output.name)).join(" · ")
     readonly property bool active: previewState?.active ?? false
     readonly property real remaining: Number(previewState?.remaining_seconds ?? 0)
     readonly property bool working: action.running
-    readonly property string currentCandidateJson: JSON.stringify({ outputs: candidateOutputs })
+    readonly property string currentCandidateJson: JSON.stringify({ outputs: Arrange.withExplicitMirror(candidateOutputs) })
     readonly property bool canSave: !active && phase === "confirmed"
         && confirmedCandidateJson.length > 0 && confirmedCandidateJson === currentCandidateJson
 

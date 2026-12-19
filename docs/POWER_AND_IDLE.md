@@ -104,9 +104,12 @@ arrancar; mientras tanto `cortetsu-display-transaction lid --policy off` la reac
 
 Límites: la regla se restaura tal como era al apagarla y se vuelve a leer en
 cada apagado. Solo se conserva lo que Hyprland lista (modo, posición, escala,
-transform) más `bitdepth`, `vrr` y `cm` de `hypr-user.lua`; otros campos de la
-regla (por ejemplo `mirror`) y una posición `auto` se restauran como posición
-explícita o por defecto. Si mientras la tapa
+transform), el `mirror` (por nombre) y `bitdepth`, `vrr` y `cm` de
+`hypr-user.lua`; otros campos de la regla y una posición `auto` se restauran como
+posición explícita o por defecto. Duplicar: si el panel es el destino de un
+duplicado vuelve duplicando, y si el origen ya no está al despertar vuelve solo;
+si una salida duplica el panel, cerrar la tapa no lo apaga (es su única fuente y
+la externa se quedaría sin imagen; ver `docs/DISPLAY_MANAGER.md`). Si mientras la tapa
 estaba cerrada se cambió la distribución del monitor externo, al abrir puede
 quedar un solape que Hyprland avisa; se corrige en Pantallas.
 

@@ -28,15 +28,67 @@ function currentMode(monitor) {
 }
 
 function fromMonitors(monitors) {
-    return (monitors ?? []).map(monitor => ({
-        name: monitor?.name ?? "",
-        enabled: !(monitor?.disabled ?? false),
-        mode: currentMode(monitor),
-        x: Number(monitor?.x ?? 0),
-        y: Number(monitor?.y ?? 0),
-        scale: Number(monitor?.scale ?? 1),
-        transform: Number(monitor?.transform ?? 0)
-    }));
+    return (monitors ?? []).map(monitor => {
+        const output = {
+            name: monitor?.name ?? "",
+            enabled: !(monitor?.disabled ?? false),
+            mode: currentMode(monitor),
+            x: Number(monitor?.x ?? 0),
+            y: Number(monitor?.y ?? 0),
+            scale: Number(monitor?.scale ?? 1),
+            transform: Number(monitor?.transform ?? 0)
+        };
+        // The probe names the source (mirror_of); no key when it duplicates nothing.
+        if (monitor?.mirror_of && output.enabled)
+            output.mirror = String(monitor.mirror_of);
+        return output;
+    });
+}
+
+// The explicit duplicate of one output on another: [{ source, dest }].
+function duplicates(outputs) {
+    return (outputs ?? []).filter(output => (output?.enabled ?? true) && output?.mirror)
+        .map(output => ({ source: String(output.mirror), dest: String(output.name) }));
+}
+
+// Every way to show one enabled output on another: "Duplicar source en dest".
+function duplicateChoices(outputs) {
+    const on = (outputs ?? []).filter(output => output?.enabled ?? true);
+    const pairs = [];
+    for (const source of on)
+        for (const dest of on)
+            if (source.name !== dest.name)
+                pairs.push({ source: source.name, dest: dest.name });
+    return pairs;
+}
+
+// Same outputs with no duplicate at all (or none involving `name`).
+function withoutDuplicates(outputs, name) {
+    return (outputs ?? []).map(item => {
+        const next = Object.assign({}, item);
+        if (name === undefined || next.name === name || next.mirror === name)
+            delete next.mirror;
+        return next;
+    });
+}
+
+// What is sent to the planner: every output says whether it duplicates ("" = no).
+// A candidate without the key keeps the output's live duplicate (colour profiles,
+// partial previews), so the page, which owns the whole proposal, is explicit.
+function withExplicitMirror(outputs) {
+    return (outputs ?? []).map(item => Object.assign({}, item, { mirror: item?.enabled === false ? "" : String(item?.mirror ?? "") }));
+}
+
+// Show `source` on `dest`: both stay on, nothing else duplicates, and `dest`
+// keeps its own place so stopping the duplicate puts it back where it was.
+function duplicate(outputs, source, dest) {
+    const names = (outputs ?? []).filter(item => item?.enabled ?? true).map(item => item.name);
+    if (source === dest || !names.includes(source) || !names.includes(dest))
+        return { ok: false, reason: "Elige dos pantallas encendidas distintas" };
+    const next = withoutDuplicates(outputs);
+    const target = next.findIndex(item => item.name === dest);
+    next[target].mirror = source;
+    return { ok: true, outputs: next, selected: target, reason: `Duplicar ${source} en ${dest}` };
 }
 
 // Unique sizes, largest first: "1920x1080".
@@ -141,7 +193,7 @@ function internal(output) {
 
 // kind: "laptop" | "external" | "extend" (external left, panel right).
 function preset(outputs, kind) {
-    const next = (outputs ?? []).map(item => Object.assign({}, item));
+    const next = withoutDuplicates(outputs);
     const panel = next.findIndex(internal);
     const outside = next.findIndex(item => !internal(item));
     if (kind === "laptop") {
