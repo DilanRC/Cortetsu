@@ -40,6 +40,8 @@ CHECKS = (
     "test-cortetsu-hub-fullscreen-nested.py",
     # Two outputs at different scales (CORTETSU_TEST_SCALES): Hub, OSD, launcher and Overview fit each logical size.
     "test-mixed-scale-nested.py",
+    # Monitor rules in one eval: no overlapping layout in between (display.rs eval_batches).
+    "test-display-monitor-batch-nested.py",
     "bench-osd-lock-latency.py",
 )
 
