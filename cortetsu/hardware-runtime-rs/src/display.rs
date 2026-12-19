@@ -568,15 +568,30 @@ fn lua_command(command: &Value) -> Result<String> {
     }
     Ok(format!("hl.monitor({{{}}})", lua.join(", ")))
 }
-fn execute(plan: &Value) -> Result<()> {
+// Hyprland re-arranges the layout after every `hyprctl eval`, so a plan sent
+// one monitor per eval passes through states that overlap (HDMI still 1920
+// logical wide while eDP already sits at 1280) and Hyprland leaves a lasting
+// «monitor overlaps» notice. One batch holds every monitor rule: the layout is
+// arranged once, from the final state, whatever the order of the commands.
+fn eval_batches(plan: &Value) -> Result<Vec<String>> {
     if plan["ok"] != true {
         return Err("candidate plan is not valid".into());
     }
-    for cmd in plan["commands"]
+    let lua = plan["commands"]
         .as_array()
         .ok_or("planner returned unexpected commands")?
-    {
-        hypr_eval(&lua_command(cmd)?, 6.)?;
+        .iter()
+        .map(lua_command)
+        .collect::<Result<Vec<_>>>()?;
+    Ok(if lua.is_empty() {
+        vec![]
+    } else {
+        vec![lua.join("\n")]
+    })
+}
+fn execute(plan: &Value) -> Result<()> {
+    for batch in eval_batches(plan)? {
+        hypr_eval(&batch, 6.)?;
     }
     Ok(())
 }
@@ -1371,5 +1386,94 @@ mod tests {
             r#"hl.monitor({output = "eDP-1", mode = "1920x1080@60Hz", position = "0x0", scale = 1, transform = 0, bitdepth = 8, cm = "srgb", vrr = 0})"#
         );
         assert!(lua_command(&json!(["sh", "-c", "whoami"])).is_err());
+    }
+    // Layout Hyprland holds after each eval: (name, x, y, logical w, logical h).
+    fn after_batches(start: &[(&str, f64, f64, f64, f64)], batches: &[String]) -> Vec<Vec<String>> {
+        let mut layout: Vec<(String, f64, f64, f64, f64)> = start
+            .iter()
+            .map(|(n, x, y, w, h)| (n.to_string(), *x, *y, *w, *h))
+            .collect();
+        let field = |line: &str, key: &str| -> String {
+            let at = line.find(&format!("{key} = ")).unwrap() + key.len() + 3;
+            line[at..]
+                .trim_start_matches('"')
+                .split(['"', ',', '}'])
+                .next()
+                .unwrap()
+                .trim()
+                .to_string()
+        };
+        let mut overlaps = vec![];
+        for batch in batches {
+            for line in batch.lines() {
+                let name = field(line, "output");
+                let (w, h) = dimensions(&field(line, "mode")).unwrap();
+                let scale: f64 = field(line, "scale").parse().unwrap();
+                let (x, y) = field(line, "position")
+                    .split_once('x')
+                    .map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap()))
+                    .unwrap();
+                let entry = layout.iter_mut().find(|m| m.0 == name).unwrap();
+                *entry = (name, x, y, w / scale, h / scale);
+            }
+            let mut found = vec![];
+            for (a, l) in layout.iter().enumerate() {
+                for r in &layout[a + 1..] {
+                    if !(l.1 + l.3 <= r.1
+                        || r.1 + r.3 <= l.1
+                        || l.2 + l.4 <= r.2
+                        || r.2 + r.4 <= l.2)
+                    {
+                        found.push(format!("{} / {}", l.0, r.0));
+                    }
+                }
+            }
+            overlaps.push(found);
+        }
+        overlaps
+    }
+    fn snapshot(scale: f64, edp_x: i64, hdmi_x: i64) -> Value {
+        let mon = |name: &str, x: i64, scale: f64| json!({"name":name,"width":1920,"height":1080,"refresh_hz":60.0,"x":x,"y":0,"scale":scale,"transform":0,"available_modes":["1920x1080@60Hz"],"current_format":"XRGB8888","vrr":false,"max_bpc":8});
+        json!({"hyprland":[mon("eDP-1", edp_x, 1.), mon("HDMI-A-1", hdmi_x, scale)]})
+    }
+    fn candidate(hdmi_scale: f64, edp_x: i64) -> Value {
+        json!({"outputs":[
+            {"name":"eDP-1","mode":"1920x1080@60Hz","x":edp_x,"y":0,"scale":1.0},
+            {"name":"HDMI-A-1","mode":"1920x1080@60Hz","x":0,"y":0,"scale":hdmi_scale}]})
+    }
+    // eDP is listed first, so one eval per monitor moved it to 1280/1536 while HDMI
+    // still measured 1920 logical; reverting hits the mirror image of that.
+    #[test]
+    fn monitor_changes_never_pass_through_an_overlapping_layout() {
+        for (scale, edp_x) in [(1.5, 1280_i64), (1.25, 1536)] {
+            let original = snapshot(1., 1920, 0);
+            let start = [
+                ("eDP-1", 1920., 0., 1920., 1080.),
+                ("HDMI-A-1", 0., 0., 1920., 1080.),
+            ];
+            let forward = plan(&candidate(scale, edp_x), &original).unwrap();
+            assert_eq!(forward["ok"], true, "{forward}");
+            let batches = eval_batches(&forward).unwrap();
+            for (step, found) in after_batches(&start, &batches).iter().enumerate() {
+                assert!(
+                    found.is_empty(),
+                    "apply {scale}: step {step} overlaps {found:?}"
+                );
+            }
+            // Reverting: the live layout is the candidate, the plan is the original.
+            let live = snapshot(scale, edp_x, 0);
+            let back = plan(&candidate(1., 1920), &live).unwrap();
+            let moved = [
+                ("eDP-1", edp_x as f64, 0., 1920., 1080.),
+                ("HDMI-A-1", 0., 0., 1920. / scale, 1080. / scale),
+            ];
+            let batches = eval_batches(&back).unwrap();
+            for (step, found) in after_batches(&moved, &batches).iter().enumerate() {
+                assert!(
+                    found.is_empty(),
+                    "revert {scale}: step {step} overlaps {found:?}"
+                );
+            }
+        }
     }
 }
