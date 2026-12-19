@@ -1,6 +1,6 @@
 # Cortetsu 4.0 · F3 triaje de las 31 filas «Revisar»
 
-Base: `main` en `a578a470`. Solo triaje y documento: no se implementó ninguna función. Las decisiones se regeneran en la columna `estado_f3` de la matriz con `estado-fases.py` (diccionario `TRIAJE`), que `check-docs.py --check` vigila.
+Base: `main` en `a578a470`. El triaje no implementó ninguna función; los seis incrementos propuestos se implementaron después (lote 9, sección «Estado de los incrementos»). Las decisiones se regeneran en la columna `estado_f3` de la matriz con `estado-fases.py` (diccionario `TRIAJE`), que `check-docs.py --check` vigila.
 
 ## Estado real de F3 al empezar
 
@@ -88,6 +88,19 @@ Queda fuera de esta lista, a propósito:
 - Las filas que piden una función que Cortetsu no tiene (hotspot, IP estática, VPN, estante de archivos): son decisión de producto y ya están marcadas `NUEVA_FUNCION` o `NUEVA_CAPACIDAD`.
 - KCB-02 (batería Keychron): Cortetsu solo lee la batería del portátil; `CortetsuPower.qml:12-18` ya separa `ready`, `available` y presencia.
 - Protección del escritor de configuración: `CortetsuConfig.qml:1344-1381` ya tiene `recovery`, `saveError` y escritura propia. Sin brecha demostrada.
+
+## Estado de los incrementos (lote 9)
+
+Un commit por incremento, en el orden I-1, I-4, I-6, I-2, I-3, I-5. Las pruebas nuevas fallan sin el arreglo (llaman a funciones o campos que no existían, o aserciones que el código anterior incumple) y pasan con él.
+
+| ID | Estado | Evidencia |
+|---|---|---|
+| I-1 | Hecho | `focusPlan` en `CortetsuToplevels.js`; `focusToplevel` no actúa sobre una ventana cerrada ni enfoca tras un `focusWorkspace` no enviado. `tst_CortetsuToplevels.qml` (6 pruebas nuevas). Un `false` de `focusWorkspace` solo ocurre con un nombre que el parser rechaza; la prueba fija que el plan conserva ese nombre y `focusToplevel` se detiene. |
+| I-4 | Hecho | `power.rs` `confirm_active`; `contracts.rs`: `enabling_the_automation_needs_is_active_to_agree` y `disabling_the_automation_needs_the_unit_to_stop` fallan sin el cambio. Consulta sin respuesta: `ok=true` con `service.known=false` (la página ya muestra «desconocido»); no se revierte nada porque `systemctl` sí aceptó la orden. Límite: solo se restaura `config.enabled`, igual que en el fallo de `systemctl`; la unidad queda como `systemctl` la dejó. |
+| I-6 | Hecho | `checkEventStream()` en `CortetsuHypr.qml`, llamado desde `OverviewController.open` y `SwitcherController.openSwitcher`. `test-cortetsu-hypr-stream-check-runtime.py` con `hyprctl` falso: una sola consulta con dos aperturas, ninguna si llega un evento dentro de la ventana, ninguna con el stream ya perdido. Coste de armar la comprobación: 0,5 a 1 µs (medido en el arnés); la consulta sale 1,5 s después. |
+| I-2 | Hecho | `Apps.launch` devuelve `bool`; `LauncherAppsFixture.qml` (registrado en `scripts/cortetsu test`). El camino de éxito no se ejecuta en la prueba para no lanzar procesos. |
+| I-3 | Hecho | `KbLayoutModel.switchTo` y `test-cortetsu-kblayout-switch-runtime.py` (aplicado, índice sin cambio, salida distinta de 0, JSON ilegible). |
+| I-5 | Hecho | `reconcileWorkspace` en `SwitcherLogic.js` y `reconcileTimer` (una pasada 250 ms tras cada movimiento, ninguna por fotograma); 4 pruebas en `tst_SwitcherLogic.qml`. Límite: si Hyprland tarda más de 250 ms en publicar el cambio, un movimiento rechazado se corrige en el siguiente movimiento, no antes. |
 
 ## Reversión del triaje
 

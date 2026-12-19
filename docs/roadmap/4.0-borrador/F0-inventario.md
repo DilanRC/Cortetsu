@@ -139,6 +139,10 @@ Relectura de `calendar.rs`, `pomodoro.rs`, `Brightness.qml` y `Files.qml` con el
 - Búsqueda de archivos: `plocate` sale con 1 tanto sin coincidencias como sin base de datos, así que el aviso «El índice de archivos no está disponible» no salía nunca. Se distinguen por stderr.
 - Sin brecha: `Brightness.qml` ya muestra el valor releído del dispositivo y `pomodoro.rs` ya escribe bajo lock y de forma atómica.
 
+## F3 lote 9: los seis incrementos del triaje (2026-12-18)
+
+Implementados I-1 a I-6 de `F3-triaje.md`: foco que revalida la ventana (`focusPlan`), `set-enabled` que confirma `is-active`, comprobación única del stream al abrir Overview o el conmutador, aviso de `Apps.launch` fallido, `switchTo` que verifica el índice y badge del conmutador conciliado con Hyprland. Evidencia por incremento en la sección «Estado de los incrementos» del triaje.
+
 ## Relectura de IdleMonitors y Connectivity (2026-12-07)
 
 No encontré ninguna brecha que implementar. Los principios de las filas ya se cumplen en los dos owners:
