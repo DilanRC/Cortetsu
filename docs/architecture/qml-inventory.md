@@ -7,11 +7,12 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | Clase | Archivos |
 | --- | --- |
 | generated | 1 |
-| harness/test | 87 |
+| harness/test | 88 |
 | owned-first-party | 493 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `BatteryMonitorFixture.qml` | harness/test | (raíz) | 78 | 1 | - | - | - | 2 |
 | `ConnectivityWifiFixture.qml` | harness/test | (raíz) | 45 | 0 | - | - | - | 1 |
 | `ExclusionsFixture.qml` | harness/test | (raíz) | 35 | 0 | - | - | - | 0 |
 | `HyprEventStreamFixture.qml` | harness/test | (raíz) | 100 | 0 | - | - | - | 0 |
@@ -65,7 +66,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/containers/StyledWindow.qml` | owned-first-party | components | 9 | 12 | - | - | - | 8 |
 | `components/controls/CustomMouseArea.qml` | owned-first-party | components | 16 | 1 | - | ratón | - | 0 |
 | `components/misc/CustomShortcut.qml` | owned-first-party | components | 8 | 3 | - | - | - | 5 |
-| `modules/BatteryMonitor.qml` | owned-first-party | modules | 75 | 1 | CortetsuPower, CortetsuSession | - | - | 6 |
+| `modules/BatteryMonitor.qml` | owned-first-party | modules | 90 | 1 | CortetsuSession | - | - | 7 |
 | `modules/BottomHub.qml` | owned-first-party | modules | 1000 | 11 | Apps, Connectivity, CortetsuPower, Time | - | deshabilitado | 56 |
 | `modules/CalendarController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 2 |
 | `modules/CheatsheetController.qml` | owned-first-party | modules | 11 | 1 | - | - | - | 1 |
@@ -471,9 +472,9 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/CortetsuColours.qml` | owned-first-party | services | 195 | 10 | CortetsuThemes | - | - | 24 |
 | `services/CortetsuContexts.qml` | owned-first-party | services | 403 | 6 | CortetsuPower, CortetsuToaster, GameMode, Notifs, Orbital, ShellState | - | - | 1 |
 | `services/CortetsuEqualizer.qml` | owned-first-party | services | 120 | 3 | - | - | deshabilitado | 1 |
-| `services/CortetsuPower.qml` | owned-first-party | services | 40 | 16 | - | - | - | 22 |
+| `services/CortetsuPower.qml` | owned-first-party | services | 40 | 16 | - | - | - | 21 |
 | `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 28 | 10 | - | - | - | 1 |
-| `services/CortetsuSession.qml` | owned-first-party | services | 115 | 6 | - | - | - | 9 |
+| `services/CortetsuSession.qml` | owned-first-party | services | 115 | 6 | - | - | - | 7 |
 | `services/CortetsuSettingsNetwork.qml` | owned-first-party | services | 168 | 4 | ConnectivityWifi | - | - | 2 |
 | `services/CortetsuSpectrum.qml` | owned-first-party | services | 94 | 4 | - | - | deshabilitado | 5 |
 | `services/CortetsuThemes.qml` | owned-first-party | services | 269 | 10 | CortetsuColours | - | deshabilitado | 6 |
@@ -511,7 +512,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/VercelDeployments.qml` | owned-first-party | services | 74 | 2 | GitHubNotifications | - | deshabilitado | 0 |
 | `services/Weather.qml` | owned-first-party | services | 134 | 8 | Requests | - | - | 11 |
 | `services/WeatherWallpaper.qml` | owned-first-party | services | 66 | 1 | Orbital, Weather | - | deshabilitado | 0 |
-| `shell.qml` | owned-first-party | (raíz) | 87 | 52 | - | - | deshabilitado | 176 |
+| `shell.qml` | owned-first-party | (raíz) | 87 | 53 | - | - | deshabilitado | 176 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |
@@ -558,7 +559,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/keyboards/tst_Model.qml` | harness/test | tests | 103 | 0 | - | - | - | 0 |
 | `tests/qml/launcher/tst_EmojiSearch.qml` | harness/test | tests | 44 | 0 | - | - | - | 0 |
 | `tests/qml/policy/tst_AudioProtection.qml` | harness/test | tests | 22 | 0 | - | - | - | 0 |
-| `tests/qml/policy/tst_BatteryPolicy.qml` | harness/test | tests | 57 | 0 | - | - | - | 0 |
+| `tests/qml/policy/tst_BatteryPolicy.qml` | harness/test | tests | 26 | 0 | - | - | - | 0 |
 | `tests/qml/policy/tst_NotificationGroups.qml` | harness/test | tests | 63 | 0 | - | - | - | 0 |
 | `tests/qml/policy/tst_PolicyModel.qml` | harness/test | tests | 48 | 0 | - | - | deshabilitado | 0 |
 | `tests/qml/polkit/tst_PolkitDialog.qml` | harness/test | tests | 179 | 0 | - | - | deshabilitado | 0 |

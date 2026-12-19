@@ -192,8 +192,7 @@ assert all("CortetsuIsland {}" in (SHELL / "modules" / filename).read_text(encod
 power = (SHELL / "services/CortetsuPower.qml").read_text(encoding="utf-8")
 assert "root.value <= 0.2" in power
 battery_monitor = (SHELL / "modules/BatteryMonitor.qml").read_text(encoding="utf-8")
-assert "BatteryPolicy.criticalDue(percentage, CortetsuPower.onBattery, CortetsuPower.hasBattery, criticalNoticeSent)" in battery_monitor
-assert "CortetsuSession.hibernate()" in battery_monitor and "CortetsuSession.suspend()" in battery_monitor
+assert "session.hibernate()" in battery_monitor and "session.suspend()" in battery_monitor
 
 print(f"PASS: {len(category_ids)} categories hold {len(subpage_ids)} subpages, {len(written)} preferences written by Settings "
       "all have a reader, and SUPER+I has one owner")

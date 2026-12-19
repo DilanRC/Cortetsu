@@ -19,7 +19,7 @@ could not tell the two apart.
 
     python3 scripts/verification/nested-regressions.py   # first free eDP-1 workspace, never 2
     python3 scripts/integration/ws2_run.py --workspace N LOG -- python3 scripts/features/test-mixed-scale-nested.py
-    CORTETSU_TEST_SCALES=1.25,2 ... (any pair; a scale that leaves a fractional logical size is refused)
+    CORTETSU_TEST_SCALES=1.25,2 ... (any pair; Hyprland moves a scale that leaves a fractional logical size and the harness stops)
 """
 from __future__ import annotations
 
@@ -41,6 +41,21 @@ KNOWN = "WindowCard.qml"
 MARKERS = {"cortetsu-border-exclusion"}
 # The drawers area is one logical pixel short of the output on each axis (frame rounding).
 SLACK = 2
+
+
+class GeometryMismatch(AssertionError):
+    """A surface does not match the expected output size (the only failure the red control accepts)."""
+
+
+def require(condition: bool, message: str) -> None:
+    if not condition:
+        raise GeometryMismatch(message)
+
+
+def natural(name: str) -> tuple[str, int]:
+    """HEADLESS-2 before HEADLESS-10."""
+    prefix, _, number = name.rpartition("-")
+    return prefix, int(number) if number.isdigit() else 0
 
 
 def extent(m: dict, physical: bool = False) -> tuple[int, int]:
@@ -65,20 +80,20 @@ def check_layers(session: H.Session, m: dict, opened: str, covers: str | None, p
     layers = layers_of(session, m["name"])
     for namespace, entries in layers.items():
         for layer in entries:
-            inside = (layer["x"] >= m["x"] and layer["y"] >= m["y"]
-                      and layer["x"] + layer["w"] <= m["x"] + width and layer["y"] + layer["h"] <= m["y"] + height)
-            assert inside, f"{opened}: {namespace} {layer['x']},{layer['y']} {layer['w']}x{layer['h']} sale de {m['name']} ({width}x{height} en {m['x']},{m['y']})"
+            require(layer["x"] >= m["x"] and layer["y"] >= m["y"]
+                    and layer["x"] + layer["w"] <= m["x"] + width and layer["y"] + layer["h"] <= m["y"] + height,
+                    f"{opened}: {namespace} {layer['x']},{layer['y']} {layer['w']}x{layer['h']} sale de {m['name']} ({width}x{height} en {m['x']},{m['y']})")
     if covers:
         assert covers in layers, f"{opened}: sin capa {covers} en {m['name']}: {sorted(layers)}"
         layer = layers[covers][0]
-        assert (layer["x"], layer["y"], layer["w"], layer["h"]) == (m["x"], m["y"], width, height), \
-            f"{opened}: {covers} {layer['w']}x{layer['h']} no cubre {m['name']} ({width}x{height})"
+        require((layer["x"], layer["y"], layer["w"], layer["h"]) == (m["x"], m["y"], width, height),
+                f"{opened}: {covers} {layer['w']}x{layer['h']} no cubre {m['name']} ({width}x{height})")
     hubs = layers.get("cortetsu-bottom-hub", [])
     assert hubs, f"{opened}: sin Hub en {m['name']}"
     hub = hubs[0]
-    assert hub["x"] > m["x"] and hub["x"] + hub["w"] < m["x"] + width, f"{opened}: el Hub toca un lado de {m['name']}: {hub}"
-    assert m["y"] + height - (hub["y"] + hub["h"]) <= 8 and hub["y"] + hub["h"] <= m["y"] + height, \
-        f"{opened}: el Hub no descansa en el borde inferior de {m['name']}: {hub}"
+    require(hub["x"] > m["x"] and hub["x"] + hub["w"] < m["x"] + width, f"{opened}: el Hub toca un lado de {m['name']}: {hub}")
+    require(m["y"] + height - (hub["y"] + hub["h"]) <= 8 and hub["y"] + hub["h"] <= m["y"] + height,
+            f"{opened}: el Hub no descansa en el borde inferior de {m['name']}: {hub}")
 
 
 def check_osd(session: H.Session, m: dict, physical: bool = False) -> None:
@@ -89,28 +104,43 @@ def check_osd(session: H.Session, m: dict, physical: bool = False) -> None:
     placement = json.loads(session.ipc("miniOsd", "placement").stdout)
     area_w, area_h = placement["area"]
     x, y, w, h = placement["rect"]
-    assert abs(area_w - width) <= SLACK and abs(area_h - height) <= SLACK, \
-        f"OSD de {m['name']}: area {area_w}x{area_h}, tamaño esperado {width}x{height}"
-    assert x >= 0 and y >= 0 and x + w <= area_w and y + h <= area_h, f"OSD de {m['name']} fuera de su área: {placement}"
-    assert placement["clearOfHub"], f"OSD de {m['name']} sobre el Hub: {placement}"
+    require(abs(area_w - width) <= SLACK and abs(area_h - height) <= SLACK,
+            f"OSD de {m['name']}: area {area_w}x{area_h}, tamaño esperado {width}x{height}")
+    require(x >= 0 and y >= 0 and x + w <= area_w and y + h <= area_h, f"OSD de {m['name']} fuera de su área: {placement}")
+    require(placement["clearOfHub"], f"OSD de {m['name']} sobre el Hub: {placement}")
 
 
 def check_overview(session: H.Session, m: dict) -> None:
     width, _ = extent(m)
     entry = next(e for e in json.loads(session.ipc("overview", "inspect").stdout) if e["screen"] == m["name"])
     assert entry["open"] and entry["cards"] >= 1, f"Overview de {m['name']}: {entry}"
-    assert entry["columns"] * entry["cardWidth"] <= width, f"Overview de {m['name']}: {entry['columns']} x {entry['cardWidth']} no cabe en {width}"
+    require(entry["columns"] * entry["cardWidth"] <= width, f"Overview de {m['name']}: {entry['columns']} x {entry['cardWidth']} no cabe en {width}")
 
 
-def surfaces(session: H.Session, name: str, physical: bool = False) -> None:
+def surfaces(session: H.Session, name: str, physical: bool = False) -> list[str]:
+    """Check Hub, launcher, Overview and OSD of one output.
+
+    Against the logical size a mismatch raises. Against the physical size (the
+    red control) it is recorded by surface and returned: a wait that times out
+    is not a mismatch and still raises.
+    """
+    failed: list[str] = []
+
+    def attempt(label: str, check) -> None:
+        try:
+            check()
+        except GeometryMismatch:
+            if not physical:
+                raise
+            failed.append(label)
     m = next(item for item in session.monitors() if item["name"] == name)
     session.focus_monitor(name)
-    check_layers(session, m, "reposo", None, physical)
+    attempt("Hub", lambda: check_layers(session, m, "reposo", None, physical))
     session.ipc("drawers", "toggle", "launcher")
     H.wait_for(lambda: session.launcher_states().get(name), f"launcher en {name}")
     H.wait_for(lambda: "cortetsu-launcher" in layers_of(session, name), f"capa del launcher en {name}")
     H.settled(lambda: layers_of(session, name)["cortetsu-launcher"][0]["w"], f"ancho del launcher en {name}")
-    check_layers(session, m, "launcher", "cortetsu-launcher", physical)
+    attempt("launcher", lambda: check_layers(session, m, "launcher", "cortetsu-launcher", physical))
     session.ipc("drawers", "toggle", "launcher")
     H.wait_for(lambda: not session.launcher_states().get(name), f"launcher cerrado en {name}")
     H.wait_for(lambda: "cortetsu-launcher" not in layers_of(session, name), f"capa del launcher cerrada en {name}")
@@ -118,12 +148,13 @@ def surfaces(session: H.Session, name: str, physical: bool = False) -> None:
     H.wait_for(lambda: any(e["screen"] == name and e["open"] for e in json.loads(session.ipc("overview", "inspect").stdout)),
                f"Overview en {name}")
     H.wait_for(lambda: "cortetsu-retained-surfaces" in layers_of(session, name), f"capa del Overview en {name}")
-    check_layers(session, m, "overview", "cortetsu-retained-surfaces", physical)
+    attempt("overview", lambda: check_layers(session, m, "overview", "cortetsu-retained-surfaces", physical))
     if not physical:
         check_overview(session, m)
     session.ipc("overview", "close")
     H.wait_for(lambda: "cortetsu-retained-surfaces" not in layers_of(session, name), f"Overview cerrado en {name}")
-    check_osd(session, m, physical)
+    attempt("osd", lambda: check_osd(session, m, physical))
+    return failed
 
 
 def main() -> int:
@@ -140,23 +171,22 @@ def main() -> int:
         session = H.Session(Path(temporary))
         try:
             session.start(outputs=len(scales) + 1)
-            names = sorted(session.headless())[:len(scales)]
+            # The harness recorded what it asked for, by output name.
+            names = sorted(session.scaled, key=natural)
             session.start_client()
-            for name, scale in zip(names, scales):
+            for name in names:
                 m = next(item for item in session.monitors() if item["name"] == name)
-                assert m["scale"] == scale, (name, m["scale"], scale)
-                print(f"{name}: {m['width']}x{m['height']} físico, escala {scale}, lógico {extent(m)[0]}x{extent(m)[1]}", flush=True)
+                assert m["scale"] == session.scaled[name], (name, m["scale"], session.scaled[name])
+                print(f"{name}: {m['width']}x{m['height']} físico, escala {m['scale']}, lógico {extent(m)[0]}x{extent(m)[1]}", flush=True)
             # Each output in turn, then the first again: opening on one must not leave the other's geometry changed.
             for name in [*names, names[0]]:
                 surfaces(session, name)
                 print(f"ok  {name}: capas, launcher, Overview y OSD caben en su tamaño lógico", flush=True)
-            scaled = next(n for n, s in zip(names, scales) if s != 1)
-            try:
-                surfaces(session, scaled, physical=True)
-            except AssertionError as error:
-                print(f"ok  control rojo: con el tamaño físico falla en {scaled}: {str(error)[:140]}", flush=True)
-            else:
-                raise AssertionError("el control rojo no falló: la prueba no distingue píxeles físicos de lógicos")
+            scaled = next(n for n in names if session.scaled[n] != 1)
+            failed = surfaces(session, scaled, physical=True)
+            assert sorted(failed) == ["Hub", "launcher", "osd", "overview"], \
+                f"el control rojo no distingue píxeles físicos de lógicos en {scaled}: solo fallan {failed}"
+            print(f"ok  control rojo: con el tamaño físico fallan {failed} en {scaled}", flush=True)
             log = (session.logs / "qs.log").read_text(errors="replace")
             lines = log.splitlines()
             loops = [line for line in lines if "Binding loop" in line]
