@@ -209,7 +209,7 @@ F4 = {
 # en CANDIDATA_F4 o las clasifican mal (mango/tablet por palabras clave).
 F4_MANUAL = {
  'SPL-01': 'RECHAZAR: ya rechazada en F3 (ver estado_f3); reiniciar divisiones sería un segundo escritor del layout sellado',
- 'LID-01': 'PROPUESTA I-4 (FISICA): mostrar de solo lectura qué hace la tapa (logind HandleLidSwitch y su variante docked) para decidir con HDMI conectado; no se cambia la política de logind',
+ 'LID-01': 'INTEGRADO I-4 (FISICA pendiente): Ajustes › Energía muestra de solo lectura HandleLidSwitch, ExternalPower, Docked, LidClosed y los inhibidores leídos de logind (desconocido si no se leyó); con la tapa cerrada y otra salida activa se apaga la interna y vuelve al abrir (cortetsu-display-transaction lid); test-lid-status-runtime, test-lid-monitor-runtime, test-display-lid-nested',
  'EXH38-mango-displays-03': 'PROPUESTA I-3 (FISICA al cierre): duplicación explícita con mirror de Hyprland dentro de DisplayTransaction, con vista previa y reversión; DisplayModel no la ofrece hoy',
  'EXH39-tablet-display-01': 'PROPUESTA I-3 (FISICA al cierre): la parte de espejo por salida se cubre con I-3; la extensión a una tableta exige un backend remoto que no existe y se rechaza',
  'CONT-mpvpaper-01': 'YA_CUBIERTA: Orbital ya elige calidad por monitor (Orbital.qualityFor) y pausa con batería o pantalla completa',

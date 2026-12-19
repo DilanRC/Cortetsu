@@ -200,6 +200,7 @@ pub fn probe() -> Value {
         }
         hypr.push(v)
     }
+    lid_overlay(&mut hypr, &json_file(&lid_state(), json!({})));
     let raw = hypr_json(&["-j", "workspaces"]);
     let workspaces=raw.as_array().into_iter().flatten().filter(|v|v.is_object()).map(|v|json!({"id":v["id"],"name":v.get("name").unwrap_or(&json!("")),"monitor":v.get("monitor").unwrap_or(&json!("")),"monitor_id":v["monitorID"],"windows":v.get("windows").unwrap_or(&json!(0)),"last_window":v.get("lastwindow").unwrap_or(&json!("")),"last_window_title":v.get("lastwindowtitle").unwrap_or(&json!(""))})).collect::<Vec<_>>();
     let vendors = hypr
@@ -530,7 +531,7 @@ fn lua_command(command: &Value) -> Result<String> {
     }
     if fields.len() == 2 && fields[1] == "disable" {
         return Ok(format!(
-            "hl.monitor({{ output = {}, disable = true }})",
+            "hl.monitor({{ output = {}, disabled = true }})",
             lua_string(fields[0])
         ));
     }
@@ -545,7 +546,12 @@ fn lua_command(command: &Value) -> Result<String> {
     for pair in fields[4..].as_chunks::<2>().0 {
         fieldsmap.insert(pair[0], pair[1]);
     }
-    let mut lua = vec![format!("output = {}", lua_string(fields[0]))];
+    // A rule alone does not wake an output that was disabled: it needs the
+    // explicit disabled = false (Hyprland 0.56, measured in a nested session).
+    let mut lua = vec![
+        format!("output = {}", lua_string(fields[0])),
+        "disabled = false".to_string(),
+    ];
     for key in [
         "mode",
         "position",
@@ -940,7 +946,8 @@ pub fn transaction(args: &[String]) -> (Value, i32) {
                 0,
             )
         }
-        _ => json_error("usage: preview --candidate JSON [--timeout N] | confirm | revert | status | watch --token TOKEN".into()),
+        "lid" => lid(args),
+        _ => json_error("usage: preview --candidate JSON [--timeout N] | confirm | revert | status | lid [--policy on|off] | watch --token TOKEN".into()),
     }
 }
 
@@ -1357,6 +1364,232 @@ pub fn preview_profile(monitor: &str, profile: &str) -> (Value, i32) {
     ])
 }
 
+// ---- Lid with an external monitor --------------------------------------
+// logind keeps the machine awake when the lid closes on a dock
+// (HandleLidSwitchDocked=ignore) but the internal panel stays an active output:
+// its workspace keeps the focus behind a closed lid. `lid` is idempotent: it
+// compares the lid, the policy and the outputs and does only what is missing.
+fn lid_state() -> PathBuf {
+    runtime().join("cortetsu-display-lid.json")
+}
+// ponytail: the same internal-panel test as IdleMonitors.hasExternalScreen.
+fn internal_output(name: &str) -> bool {
+    ["eDP-", "LVDS-", "DSI-"].iter().any(|p| name.starts_with(p))
+}
+// Outputs nobody looks at: Hyprland's own FALLBACK, headless and nested
+// (Wayland, X11) ones. They never count as a monitor that takes over.
+fn virtual_output(name: &str) -> bool {
+    name == "FALLBACK" || ["HEADLESS-", "WL-", "X11-", "WAYLAND-"].iter().any(|p| name.starts_with(p))
+}
+// None when logind does not answer: nothing is disabled on a guess.
+fn lid_closed() -> Option<bool> {
+    let r = run_str(
+        "busctl",
+        &[
+            "--timeout=3",
+            "--json=short",
+            "get-property",
+            "org.freedesktop.login1",
+            "/org/freedesktop/login1",
+            "org.freedesktop.login1.Manager",
+            "LidClosed",
+        ],
+        5.,
+    )
+    .ok()
+    .filter(|r| r.code == 0)?;
+    serde_json::from_str::<Value>(&r.stdout).ok()?["data"].as_bool()
+}
+// What it takes to wake the output as it was, from Hyprland's own listing and
+// the colour policy kept in hypr-user.lua.
+fn lid_rule(m: &Value) -> Value {
+    let name = crate::util::text(m, "name", "");
+    let (w, h, r) = (i(m, "width", 0), i(m, "height", 0), f(m, "refreshRate", 0.));
+    let mode = if w > 0 && h > 0 && r > 0. {
+        format!("{w}x{h}@{r:.2}Hz")
+    } else {
+        "preferred".into()
+    };
+    let mut rule = json!({"name":name,"mode":mode,"x":i(m,"x",0),"y":i(m,"y",0),
+        "scale":f(m,"scale",1.),"transform":i(m,"transform",0)});
+    if let Some(kept) = configured().get(&name) {
+        for key in ["bitdepth", "vrr", "cm"] {
+            if let Some(v) = kept.get(key) {
+                rule[key] = v.clone();
+            }
+        }
+    }
+    rule
+}
+// One builder for hl.monitor: the planner's own lua_command, so enabling here
+// and in a display plan cannot drift apart.
+fn lid_enable_lua(rule: &Value) -> Result<String> {
+    let mut fields = format!(
+        "{},{},{}x{},{},transform,{}",
+        crate::util::text(rule, "name", ""),
+        crate::util::text(rule, "mode", "preferred"),
+        i(rule, "x", 0),
+        i(rule, "y", 0),
+        scale_text(f(rule, "scale", 1.)),
+        i(rule, "transform", 0)
+    );
+    for key in ["bitdepth", "vrr"] {
+        if let Some(n) = rule[key].as_i64() {
+            fields.push_str(&format!(",{key},{n}"));
+        }
+    }
+    if let Some(cm) = rule["cm"].as_str() {
+        fields.push_str(&format!(",cm,{cm}"));
+    }
+    lua_command(&json!(["hyprctl", "keyword", "monitor", fields]))
+}
+fn lid_disable_lua(name: &str) -> Result<String> {
+    lua_command(&json!(["hyprctl", "keyword", "monitor", format!("{name},disable")]))
+}
+#[derive(Debug, PartialEq)]
+enum LidAction {
+    None(&'static str),
+    Disable(String),
+    Wake,
+}
+// What the lid, the outputs and the saved state call for. Pure: no I/O.
+fn decide(listing: &[Value], closed: bool, state: &Value) -> LidAction {
+    let live = |m: &&Value| !truth(&m["disabled"]);
+    let name = |m: &Value| crate::util::text(m, "name", "");
+    let external = listing
+        .iter()
+        .filter(live)
+        .any(|m| !internal_output(&name(m)) && !virtual_output(&name(m)));
+    if closed && external {
+        return match listing.iter().filter(live).find(|m| internal_output(&name(m))) {
+            Some(panel) => LidAction::Disable(name(panel)),
+            None => LidAction::None("internal output already off"),
+        };
+    }
+    if state["output"].is_string() {
+        return LidAction::Wake;
+    }
+    LidAction::None(if closed { "no external output" } else { "lid open or policy off" })
+}
+// The saved internal panel as the probe reports it: still on, with its rule.
+// Without this a display change made while the lid is closed would read the
+// panel as disabled and persist `disabled = true` into hypr-user.lua.
+fn lid_overlay(outputs: &mut [Value], state: &Value) {
+    if !state["output"].is_string() || state.get("instance").is_some_and(|i| i != &session()) {
+        return;
+    }
+    let rule = &state["rule"];
+    for m in outputs.iter_mut().filter(|m| m["name"] == state["output"] && truth(&m["disabled"])) {
+        let mode = crate::util::text(rule, "mode", "");
+        if let Some((w, h)) = dimensions(&mode) {
+            m["width"] = json!(w as i64);
+            m["height"] = json!(h as i64);
+        }
+        if let Some((_, hz)) = mode.split_once('@')
+            && let Ok(hz) = hz.trim_end_matches("Hz").parse::<f64>()
+        {
+            m["refresh_hz"] = json!(hz);
+        }
+        for key in ["x", "y", "scale", "transform"] {
+            m[key] = rule[key].clone();
+        }
+        for key in ["bitdepth", "vrr", "cm"] {
+            if !rule[key].is_null() {
+                m[format!("configured_{key}")] = rule[key].clone();
+            }
+        }
+        m["disabled"] = json!(false);
+        m["disabled_by_lid"] = json!(true);
+    }
+}
+fn lid_listing() -> Result<Vec<Value>> {
+    hypr_json(&["monitors", "all", "-j"])
+        .as_array()
+        .cloned()
+        .ok_or_else(|| "Hyprland did not list the outputs".to_string())
+}
+// Waits for Hyprland to report the output in the wanted state.
+fn lid_settled(name: &str, disabled: bool) -> bool {
+    for _ in 0..20 {
+        if lid_listing().is_ok_and(|l| {
+            l.iter()
+                .any(|m| m["name"] == name && truth(&m["disabled"]) == disabled)
+        }) {
+            return true;
+        }
+        thread::sleep(Duration::from_millis(100));
+    }
+    false
+}
+fn lid_wake(state: &Value) -> (Value, i32) {
+    let name = crate::util::text(state, "output", "");
+    if let Err(e) = lid_enable_lua(&state["rule"]).and_then(|lua| hypr_eval(&lua, 6.)) {
+        return json_error(e);
+    }
+    if !lid_settled(&name, false) {
+        return json_error(format!("{name} did not come back; the saved rule is kept"));
+    }
+    match remove(&lid_state()) {
+        Ok(()) => (json!({"ok":true,"action":"enabled","output":name}), 0),
+        Err(e) => json_error(e),
+    }
+}
+fn lid(args: &[String]) -> (Value, i32) {
+    let wanted = match flag(args, "--policy") {
+        None | Some("on") => true,
+        Some("off") => false,
+        Some(other) => return json_error(format!("--policy takes on or off, not {other}")),
+    };
+    let listing = match lid_listing() {
+        Ok(l) => l,
+        Err(e) => return json_error(e),
+    };
+    let mut state = json_file(&lid_state(), json!({}));
+    if state.get("instance").is_some_and(|i| i != &session()) {
+        // Left by another Hyprland: that compositor read the config afresh.
+        let _ = remove(&lid_state());
+        state = json!({});
+    }
+    let closed = wanted && lid_closed() == Some(true);
+    match decide(&listing, closed, &state) {
+        LidAction::None(reason) => (json!({"ok":true,"action":"none","reason":reason}), 0),
+        // Waking never waits for a display preview or a readable journal: an
+        // output on is worth more than a preview's bookkeeping.
+        LidAction::Wake => lid_wake(&state),
+        LidAction::Disable(name) => {
+            match load_preview() {
+                Ok(v) if v["active"] == true => {
+                    return (json!({"ok":true,"action":"none","reason":"display preview active"}), 0);
+                }
+                Err(e) => return json_error(e),
+                _ => {}
+            }
+            let Some(panel) = listing.iter().find(|m| m["name"] == name.as_str()) else {
+                return json_error(format!("{name} vanished from the listing"));
+            };
+            // The rule is read again every time: a reload may have changed
+            // the panel since the state was written.
+            state = json!({"instance":session(),"output":name,"rule":lid_rule(panel)});
+            if let Err(e) = atomic_json(&lid_state(), &state) {
+                return json_error(e);
+            }
+            if let Err(e) = lid_disable_lua(&name).and_then(|lua| hypr_eval(&lua, 6.)) {
+                let _ = remove(&lid_state());
+                return json_error(e);
+            }
+            if lid_settled(&name, true) {
+                return (json!({"ok":true,"action":"disabled","output":name}), 0);
+            }
+            // Never leave the machine on a state that was not read back.
+            let woken = lid_wake(&state);
+            (
+                json!({"ok":false,"error":format!("{name} did not turn off"),"restored":woken.0["ok"]}),
+                5,
+            )
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1383,9 +1616,69 @@ mod tests {
         ]);
         assert_eq!(
             lua_command(&cmd).unwrap(),
-            r#"hl.monitor({output = "eDP-1", mode = "1920x1080@60Hz", position = "0x0", scale = 1, transform = 0, bitdepth = 8, cm = "srgb", vrr = 0})"#
+            r#"hl.monitor({output = "eDP-1", disabled = false, mode = "1920x1080@60Hz", position = "0x0", scale = 1, transform = 0, bitdepth = 8, cm = "srgb", vrr = 0})"#
+        );
+        assert_eq!(
+            lua_command(&json!(["hyprctl", "keyword", "monitor", "eDP-1,disable"])).unwrap(),
+            r#"hl.monitor({ output = "eDP-1", disabled = true })"#
         );
         assert!(lua_command(&json!(["sh", "-c", "whoami"])).is_err());
+    }
+    #[test]
+    fn lid_wakes_the_internal_panel_with_an_explicit_enable() {
+        assert!(internal_output("eDP-1") && internal_output("LVDS-1") && !internal_output("HDMI-A-1"));
+        let rule = json!({"name":"eDP-1","mode":"1920x1080@60.00Hz","x":0,"y":0,"scale":1.0,"transform":0,"bitdepth":10,"cm":"srgb"});
+        assert_eq!(
+            lid_enable_lua(&rule).unwrap(),
+            r#"hl.monitor({output = "eDP-1", disabled = false, mode = "1920x1080@60.00Hz", position = "0x0", scale = 1, transform = 0, bitdepth = 10, cm = "srgb"})"#
+        );
+        assert_eq!(lid_disable_lua("eDP-1").unwrap(), r#"hl.monitor({ output = "eDP-1", disabled = true })"#);
+    }
+    fn out(name: &str, disabled: bool) -> Value {
+        json!({"name":name,"disabled":disabled,"width":1920,"height":1080,"refresh_hz":60.0,"x":0,"y":0,"scale":1.0,"transform":0})
+    }
+    #[test]
+    fn lid_decides_from_the_lid_the_outputs_and_the_saved_state() {
+        let saved = json!({"output":"eDP-1"});
+        let none = json!({});
+        let both = [out("eDP-1", false), out("HDMI-A-1", false)];
+        assert_eq!(decide(&both, true, &none), LidAction::Disable("eDP-1".into()));
+        assert_eq!(decide(&both, false, &none), LidAction::None("lid open or policy off"));
+        assert_eq!(decide(&both, false, &saved), LidAction::Wake);
+        // The external one left while the panel is off: wake, whatever else is going on.
+        assert_eq!(decide(&[out("eDP-1", true), out("FALLBACK", false)], true, &saved), LidAction::Wake);
+        assert_eq!(decide(&[out("eDP-1", true), out("HDMI-A-1", true)], true, &saved), LidAction::Wake);
+        // Not outputs anybody looks at.
+        for name in ["HEADLESS-1", "WL-1", "X11-1", "WAYLAND-1", "FALLBACK"] {
+            assert_eq!(
+                decide(&[out("eDP-1", false), out(name, false)], true, &none),
+                LidAction::None("no external output"),
+                "{name}"
+            );
+        }
+        // Closed, external on, panel already off: nothing more to turn off.
+        assert_eq!(
+            decide(&[out("eDP-1", true), out("HDMI-A-1", false)], true, &saved),
+            LidAction::None("internal output already off")
+        );
+        assert_eq!(decide(&[out("eDP-1", false)], true, &none), LidAction::None("no external output"));
+    }
+    #[test]
+    fn a_panel_the_lid_turned_off_is_never_persisted_as_disabled() {
+        let state = json!({"instance":session(),"output":"eDP-1","rule":{"name":"eDP-1","mode":"2560x1600@165.00Hz","x":0,"y":0,"scale":1.25,"transform":0,"bitdepth":10}});
+        let mut listing = vec![out("eDP-1", true), out("HDMI-A-1", false)];
+        lid_overlay(&mut listing, &state);
+        let candidate = candidate_from_snapshot(&json!({"hyprland":listing}));
+        let panel = &candidate["outputs"][0];
+        assert_eq!(panel["enabled"], true, "{panel}");
+        assert_eq!((panel["scale"].as_f64(), panel["bitdepth"].as_i64()), (Some(1.25), Some(10)));
+        assert_eq!(panel["mode"], "2560x1600@165.00Hz");
+        // A user's own disabled output (no lid state) stays disabled; another instance's state is ignored.
+        let mut own = vec![out("eDP-1", true)];
+        lid_overlay(&mut own, &json!({}));
+        assert_eq!(candidate_from_snapshot(&json!({"hyprland":own}))["outputs"][0]["enabled"], false);
+        lid_overlay(&mut own, &json!({"instance":"another","output":"eDP-1","rule":state["rule"]}));
+        assert_eq!(own[0]["disabled"], true);
     }
     // Layout Hyprland holds after each eval: (name, x, y, logical w, logical h).
     fn after_batches(start: &[(&str, f64, f64, f64, f64)], batches: &[String]) -> Vec<Vec<String>> {

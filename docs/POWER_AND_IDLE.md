@@ -46,12 +46,74 @@ sesión abierta. Solo keep-awake pausa el bloqueo.
 
 La suspensión por inactividad nunca ocurre con una salida que no sea un panel
 interno (`eDP`, `LVDS`, `DSI`), así que un escritorio o una salida virtual no
-se suspenden solos. La tapa la gestiona logind (`HandleLidSwitch`), no Cortetsu.
+se suspenden solos. La política de la tapa la fija logind (`HandleLidSwitch`), no Cortetsu.
 
 `IdleMonitor.timeout` está en segundos. `idleTimeouts` guarda milisegundos y
 `IdleMonitors` los divide entre 1000. Antes se pasaban sin convertir: los
 900000 ms del bloqueo eran 900000 s (10 días) y el bloqueo automático nunca
 ocurría.
+
+## La tapa
+
+**Qué hace la tapa (solo lectura).** Ajustes › Energía, grupo «Tapa» (solo en
+portátiles), lee de logind por D-Bus (`busctl GetAll` de
+`org.freedesktop.login1.Manager` y `ListInhibitors`): `HandleLidSwitch`,
+`HandleLidSwitchExternalPower`, `HandleLidSwitchDocked`, `LidClosed`, `Docked` y
+los inhibidores activos. Un valor que no se leyó (consulta fallida, salida que no
+es JSON, o el bus sin responder en 6 s) se muestra como «Desconocido», y una
+lectura buena no sobrevive a un fallo posterior. `HandleLidSwitchExternalPower`
+vacío es un valor leído: logind usa entonces el de `HandleLidSwitch`. Cortetsu no
+cambia la política de logind.
+
+**Pantalla interna con la tapa cerrada.** Con `HandleLidSwitchDocked=ignore`, cerrar
+la tapa con un monitor externo no suspende, pero eDP-1 seguía siendo una salida
+activa: su workspace y el foco se quedaban tras la tapa cerrada. `LidMonitor`
+(`modules/LidMonitor.qml`) pide a `cortetsu-display-transaction lid` que concilie
+la tapa, el ajuste y las salidas, y el comando es idempotente:
+
+- Tapa cerrada y otra salida activa: apaga la salida interna (`eDP-*`, `LVDS-*`,
+  `DSI-*`; Hyprland mueve sus workspaces y el foco a la externa) tras guardar su
+  regla (modo, posición, escala, transform y color) en
+  `$XDG_RUNTIME_DIR/cortetsu-display-lid.json`.
+- Tapa abierta, ajuste desactivado o ninguna salida externa activa (se ignora la
+  salida virtual `FALLBACK` de Hyprland): la reactiva con esa regla y
+  `disabled = false`, y borra el estado.
+- Sin salida externa no toca nada: suspender es cosa de logind. Si logind no
+  responde o la tapa figura abierta, tampoco toca nada.
+
+Se vuelve a pedir al iniciar el shell, al cambiar `LidClosed`, al reanudar y
+cuando cambia la lista de salidas (hotplug), así que quitar el HDMI con la tapa
+cerrada devuelve la interna. Ajuste: `lidInternalOffWithExternal` (por defecto
+activado, «Apagar la pantalla interna con la tapa cerrada»). El estado vive en
+el directorio de runtime: un reinicio de Hyprland o de la sesión lo descarta y
+la configuración vuelve a mandar.
+
+Qué cuenta como salida externa: una salida viva que no sea un panel interno ni
+virtual (`HEADLESS-*`, `WL-*`, `X11-*`, `WAYLAND-*` y la `FALLBACK` de Hyprland).
+`IdleMonitors.hasExternalScreen` usa la misma lista. Despertar la interna no
+espera nunca a una vista previa de Pantallas ni a un diario ilegible; apagarla
+sí espera a que no haya vista previa. `--policy` solo acepta `on` u `off`. El
+shell no pregunta hasta que las preferencias están cargadas. Mientras la interna
+está apagada por la tapa, la sonda de pantallas (`cortetsu-display-probe`) la
+informa como activa con su regla guardada, de modo que un cambio hecho en
+Pantallas nunca guarda `disabled = true` en `hypr-user.lua`.
+
+Recuperación: depende de que el shell corra. Si `cortetsu-shell` está parado
+con la interna apagada, vuelve al abrir la tapa solo cuando el shell vuelve a
+arrancar; mientras tanto `cortetsu-display-transaction lid --policy off` la reactiva a mano.
+
+Límites: la regla se restaura tal como era al apagarla y se vuelve a leer en
+cada apagado. Solo se conserva lo que Hyprland lista (modo, posición, escala,
+transform) más `bitdepth`, `vrr` y `cm` de `hypr-user.lua`; otros campos de la
+regla (por ejemplo `mirror`) y una posición `auto` se restauran como posición
+explícita o por defecto. Si mientras la tapa
+estaba cerrada se cambió la distribución del monitor externo, al abrir puede
+quedar un solape que Hyprland avisa; se corrige en Pantallas.
+
+Hyprland 0.56 (Lua): `hl.monitor({ output, disabled = true })` apaga; una regla
+normal posterior no reactiva, hace falta `disabled = false` explícito (el nombre
+`disable`, que usaba el plan de pantallas, lo rechaza). Ambas formas están
+cubiertas en `test-display-lid-nested.py`.
 
 ## Este equipo
 

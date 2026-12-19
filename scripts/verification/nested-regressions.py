@@ -42,6 +42,8 @@ CHECKS = (
     "test-mixed-scale-nested.py",
     # Monitor rules in one eval: no overlapping layout in between (display.rs eval_batches).
     "test-display-monitor-batch-nested.py",
+    # Lid closed with an external output: the internal panel goes off, focus and workspace follow, and it returns (display.rs lid).
+    "test-display-lid-nested.py",
     "bench-osd-lock-latency.py",
 )
 

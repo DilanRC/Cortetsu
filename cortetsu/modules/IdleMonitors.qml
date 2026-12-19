@@ -14,9 +14,10 @@ Scope {
     // A fullscreen window on the focused screen: a game on a controller or a
     // video, activity the compositor cannot see.
     readonly property bool hasFullscreen: CortetsuHypr.focusedFullscreen
-    // ponytail: any output that is not an internal panel counts as external,
-    // so a desktop or a virtual output never idle-suspends.
-    readonly property bool hasExternalScreen: CortetsuHypr.monitors.values.some(monitor => !/^(eDP|LVDS|DSI)-/.test(monitor?.name ?? ""))
+    // ponytail: an external screen is a physical output that is not an
+    // internal panel; headless, nested and Hyprland's FALLBACK outputs are not
+    // (the same list as display.rs virtual_output, used for the lid).
+    readonly property bool hasExternalScreen: CortetsuHypr.monitors.values.some(monitor => !/^(eDP|LVDS|DSI|HEADLESS|WL|X11|WAYLAND)-|^FALLBACK$/.test(monitor?.name ?? ""))
     // Keep-awake pauses every idle action. Audio, charging and fullscreen only
     // hold the screen and sleep: the lock still runs, so walking away from
     // music or a fullscreen window does not leave the session open.

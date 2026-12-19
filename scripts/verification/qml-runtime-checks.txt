@@ -52,6 +52,8 @@ test-cortetsu-service-popouts-runtime.py
 test-cortetsu-telemetry-cost-runtime.py
 test-cortetsu-requests-cancel-runtime.py
 test-cortetsu-session-runtime.py
+test-lid-status-runtime.py
+test-lid-monitor-runtime.py
 test-cortetsu-sidebar-clear-runtime.py
 test-cortetsu-spectrum-runtime.py
 test-cortetsu-theme-reactive-runtime.py

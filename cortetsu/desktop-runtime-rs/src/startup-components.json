@@ -622,6 +622,66 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:session-lid-status",
+    "name": "logind lid policy and state",
+    "source": "services/CortetsuSession.qml",
+    "qmlId": "lidProbe",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir Ajustes › Energía en un portátil y al cambiar la tapa; lectura D-Bus de solo lectura",
+    "command": [
+      "busctl",
+      "call",
+      "org.freedesktop.login1",
+      "/org/freedesktop/login1",
+      "org.freedesktop.DBus.Properties",
+      "GetAll"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:session-lid-inhibitors",
+    "name": "logind inhibitors",
+    "source": "services/CortetsuSession.qml",
+    "qmlId": "inhibitorProbe",
+    "startupPhase": "on-demand",
+    "condition": "Con la lectura de la tapa en Ajustes › Energía; lectura D-Bus de solo lectura",
+    "command": [
+      "busctl",
+      "call",
+      "org.freedesktop.login1",
+      "/org/freedesktop/login1",
+      "org.freedesktop.login1.Manager",
+      "ListInhibitors"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:session-lid-monitor",
+    "name": "Lid watcher",
+    "source": "services/CortetsuSession.qml",
+    "qmlId": "lidMonitor",
+    "startupPhase": "on-demand",
+    "condition": "Cuando se instancia CortetsuSession; escucha PropertiesChanged de logind",
+    "command": [
+      "dbus-monitor",
+      "--system"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:display-lid-sync",
+    "name": "Lid and internal panel sync",
+    "source": "modules/LidMonitor.qml",
+    "qmlId": "lidSync",
+    "startupPhase": "conditional",
+    "condition": "Al iniciar el shell y ante un cambio de tapa, reanudación, salida de vídeo o del ajuste; dura una llamada",
+    "command": [
+      "cortetsu-display-transaction",
+      "lid"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:session-sleep-monitor",
     "name": "Sleep/wake monitor",
     "source": "services/CortetsuSession.qml",

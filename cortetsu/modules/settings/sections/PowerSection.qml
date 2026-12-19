@@ -173,6 +173,88 @@ SettingsFlow {
         }
     }
 
+    // What logind does with the lid, read back and never changed here. A value
+    // that could not be read says «Desconocido»; nothing is assumed.
+    SettingsGroup {
+        objectName: "lidGroup"
+        layoutMode: "boxed"
+        visible: CortetsuPower.laptopBattery
+        title: qsTr("Tapa")
+        icon: "laptop_mac"
+        detail: qsTr("Lo que hace el equipo al cerrarla, tal como lo informa logind. Esta política no se cambia desde aquí")
+
+        Component.onCompleted: CortetsuSession.refreshLid()
+
+        Connections {
+            target: CortetsuSession
+            function onLidChanged(): void { CortetsuSession.refreshLid(); }
+            function onResumed(): void { CortetsuSession.refreshLid(); }
+        }
+
+        SettingValueRow {
+            objectName: "lidState"
+            title: qsTr("Tapa ahora")
+            value: CortetsuSession.lidClosed === null ? qsTr("Desconocido")
+                : CortetsuSession.lidClosed ? qsTr("Cerrada") : qsTr("Abierta")
+        }
+        SettingValueRow {
+            objectName: "lidAction"
+            title: qsTr("Al cerrarla")
+            detail: qsTr("HandleLidSwitch")
+            value: CortetsuSession.lidActionLabel(CortetsuSession.lidAction)
+        }
+        SettingValueRow {
+            objectName: "lidActionExternalPower"
+            title: qsTr("Al cerrarla con corriente")
+            detail: CortetsuSession.lidActionExternalPower === ""
+                ? qsTr("HandleLidSwitchExternalPower sin valor: logind usa el de arriba")
+                : qsTr("HandleLidSwitchExternalPower")
+            value: CortetsuSession.lidActionExternalPower === ""
+                ? CortetsuSession.lidActionLabel(CortetsuSession.lidAction)
+                : CortetsuSession.lidActionLabel(CortetsuSession.lidActionExternalPower)
+        }
+        SettingValueRow {
+            objectName: "lidActionDocked"
+            title: qsTr("Al cerrarla con pantalla externa")
+            detail: qsTr("HandleLidSwitchDocked: con otra pantalla o una base conectada")
+            value: CortetsuSession.lidActionLabel(CortetsuSession.lidActionDocked)
+        }
+        SettingValueRow {
+            objectName: "lidDocked"
+            title: qsTr("Con pantalla externa o base ahora")
+            value: CortetsuSession.docked === null ? qsTr("Desconocido")
+                : CortetsuSession.docked ? qsTr("Sí") : qsTr("No")
+        }
+
+        SettingValueRow {
+            objectName: "lidInhibitors"
+            title: qsTr("Programas que lo bloquean o retrasan")
+            detail: qsTr("Inhibidores de logind activos")
+            value: CortetsuSession.inhibitors === null ? qsTr("Desconocido")
+                : CortetsuSession.inhibitors.length === 0 ? qsTr("Ninguno")
+                : String(CortetsuSession.inhibitors.length)
+        }
+        Repeater {
+            model: CortetsuSession.inhibitors ?? []
+            delegate: SettingValueRow {
+                required property var modelData
+                title: modelData.who
+                detail: modelData.why
+                value: modelData.mode === "block" ? qsTr("%1 · bloquea").arg(modelData.what)
+                    : qsTr("%1 · retrasa").arg(modelData.what)
+            }
+        }
+
+        SettingToggleRow {
+            objectName: "lidInternalOff"
+            title: qsTr("Apagar la pantalla interna con la tapa cerrada")
+            detail: qsTr("Solo con otra pantalla activa: el foco y las ventanas pasan a la externa, y al abrir vuelve igual. Sin pantalla externa decide logind")
+            checked: CortetsuConfig.lidInternalOffWithExternal
+            preference: "lidInternalOffWithExternal"
+            onToggled: value => { CortetsuConfig.lidInternalOffWithExternal = value; CortetsuConfig.save(); }
+        }
+    }
+
     SettingsGroup {
         title: qsTr("Pantalla de bloqueo")
         icon: "lock"
