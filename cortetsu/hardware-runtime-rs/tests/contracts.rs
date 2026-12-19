@@ -55,7 +55,7 @@ fn fake_unit(t: &TempDir, reply: &str) {
     fs::write(t.path().join("reply"), reply).unwrap();
     exe(
         &t.path().join("bin/systemctl"),
-        "#!/bin/sh\ncase \"$2\" in is-active) r=$(cat \"$HOME/reply\"); [ -n \"$r\" ] && echo \"$r\"; case \"$r\" in active|activating) exit 0;; *) exit 3;; esac;; is-enabled) echo disabled; exit 1;; esac\n",
+        "#!/bin/sh\ncase \"$2\" in is-active) r=$(cat \"$HOME/reply\"); [ -n \"$r\" ] && echo \"$r\"; case \"$r\" in active) exit 0;; *) exit 3;; esac;; is-enabled) echo disabled; exit 1;; esac\n",
     );
 }
 fn set_enabled(t: &TempDir, value: &str) -> (Value, i32) {
@@ -88,6 +88,10 @@ fn enabling_accepts_active_and_activating() {
         assert_eq!(p["ok"], true, "{state}: {p}");
         assert_eq!(code, 0);
         assert_eq!(saved_enabled(&t), true);
+        // What the page reads back: both states are "up", though the real
+        // is-active exits 3 for activating.
+        assert_eq!(p["service"]["active"], true, "{state}: {p}");
+        assert_eq!(p["service"]["active_state"], state.trim());
     }
 }
 #[test]

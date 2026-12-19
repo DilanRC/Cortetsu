@@ -315,18 +315,24 @@ fn unit_state(reply: Option<&Output>) -> Option<String> {
         .map(|r| r.stdout.trim().to_string())
         .filter(|state| !state.is_empty())
 }
+/// The one definition of "the service is up": `active`, or `activating` for a
+/// slow unit that has not failed. `is-active` exits 3 for `activating`, so
+/// the state text decides, never the exit code. system-update-rs/src/unit.rs
+/// (unit_active, lines 19-27) keeps a wider list because it asks whether
+/// the unit exists in any live state; here deactivating or reloading are not "up".
+fn is_up(state: &str) -> bool {
+    matches!(state, "active" | "activating")
+}
 /// Whether `is-active` agrees with what `set-enabled` just asked for.
-/// `activating` counts as started: a slow unit has not failed. None when
-/// systemd gave no answer.
+/// None when systemd gave no answer.
 fn confirm_active(wanted: bool) -> Option<bool> {
     let active = systemctl(&["is-active", SERVICE]).ok();
-    let state = unit_state(active.as_ref())?;
-    let running = state == "active" || state == "activating";
-    Some(running == wanted)
+    Some(is_up(&unit_state(active.as_ref())?) == wanted)
 }
 fn service_json(active: Option<Output>, enabled: Option<Output>) -> Value {
     let active_state = unit_state(active.as_ref());
-    json!({"known":active_state.is_some(),"active":active.as_ref().is_some_and(|r|r.code==0),"enabled":enabled.as_ref().is_some_and(|r|r.code==0),"active_state":active_state.unwrap_or_else(||"unknown".into()),"enable_state":unit_state(enabled.as_ref()).unwrap_or_else(||"unknown".into()),"name":SERVICE})
+    let up = active_state.as_deref().is_some_and(is_up);
+    json!({"known":active_state.is_some(),"active":up,"enabled":enabled.as_ref().is_some_and(|r|r.code==0),"active_state":active_state.unwrap_or_else(||"unknown".into()),"enable_state":unit_state(enabled.as_ref()).unwrap_or_else(||"unknown".into()),"name":SERVICE})
 }
 fn status() -> Value {
     let active = systemctl(&["is-active", SERVICE]).ok();
