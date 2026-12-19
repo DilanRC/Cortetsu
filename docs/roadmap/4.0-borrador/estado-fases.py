@@ -210,8 +210,8 @@ F4 = {
 F4_MANUAL = {
  'SPL-01': 'RECHAZAR: ya rechazada en F3 (ver estado_f3); reiniciar divisiones sería un segundo escritor del layout sellado',
  'LID-01': 'INTEGRADO I-4 (FISICA pendiente): Ajustes › Energía muestra de solo lectura HandleLidSwitch, ExternalPower, Docked, LidClosed y los inhibidores leídos de logind (desconocido si no se leyó); con la tapa cerrada y otra salida activa se apaga la interna y vuelve al abrir (cortetsu-display-transaction lid); test-lid-status-runtime, test-lid-monitor-runtime, test-display-lid-nested',
- 'EXH38-mango-displays-03': 'PROPUESTA I-3 (FISICA al cierre): duplicación explícita con mirror de Hyprland dentro de DisplayTransaction, con vista previa y reversión; DisplayModel no la ofrece hoy',
- 'EXH39-tablet-display-01': 'PROPUESTA I-3 (FISICA al cierre): la parte de espejo por salida se cubre con I-3; la extensión a una tableta exige un backend remoto que no existe y se rechaza',
+ 'EXH38-mango-displays-03': 'INTEGRADO I-3 (FISICA pendiente): Modo de proyección ofrece Duplicar origen en destino con mirror de Hyprland en el plan de display.rs, con vista previa y reversión; test-display-mirror-nested, test-settings-display-layout',
+ 'EXH39-tablet-display-01': 'INTEGRADO I-3 (FISICA pendiente): la parte de espejo por salida se cubre con I-3; la extensión a una tableta exige un backend remoto que no existe y se rechaza',
  'CONT-mpvpaper-01': 'YA_CUBIERTA: Orbital ya elige calidad por monitor (Orbital.qualityFor) y pausa con batería o pantalla completa',
  'EXH0040-gslapper-02': 'RECHAZAR: el trait Backend de orbital_session.rs lista un único motor (almamu-wayland); detectar flags de otro motor no tiene consumidor',
  'EXH0041-beszel-desktop-03': 'ADAPTAR en I-2: solo el principio de histéresis y cooldown, aplicado a la batería crítica; Beszel (servidor remoto) queda tras autorización de API',

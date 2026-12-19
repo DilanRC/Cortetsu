@@ -32,7 +32,7 @@ SettingRow {
     z: 10
     transform: Translate { y: Math.max(0, root.scroller?.contentY ?? 0) }
     leadingIcon: transaction.active ? "timer" : "info"
-    title: transaction.active ? qsTr("Vista previa en curso")
+    title: transaction.active ? (transaction.copies.length > 0 ? qsTr("Vista previa: duplicar %1").arg(transaction.copiesLabel) : qsTr("Vista previa en curso"))
         : model.planning ? qsTr("Validando la propuesta…")
         : root.rejected ? qsTr("La propuesta no es válida")
         : root.failed ? qsTr("No se pudo aplicar o guardar")

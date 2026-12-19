@@ -17,7 +17,7 @@ page on the same screen.
 | `DisplayTransaction.qml` | Preview 15 s → Conservar / Revertir → Guardar, through `cortetsu-display-transaction` and `cortetsu-display-persist`. |
 | `DisplayArrangement.qml` | Outputs drawn to scale; click selects, drag moves with edge snapping, Left/Right change the selection. |
 | `DisplayPresetStore.qml` | Named arrangements (`cortetsu-display-presets`); loading one only fills the proposal. |
-| `DisplayLayout.js` | Pure helpers (modes, resolutions, rates, rotation, snapping, reflow, quick layouts), tested by `scripts/features/test-settings-display-layout.mjs`. |
+| `DisplayLayout.js` | Pure helpers (modes, resolutions, rates, rotation, snapping, reflow, quick layouts, duplicates), tested by `scripts/features/test-settings-display-layout.mjs`. |
 
 What the page offers is what the probe reports. Resolutions and refresh rates
 are the output's own `available_modes`; VRR appears only where
@@ -28,6 +28,47 @@ active; NVIDIA outputs also offer Digital Vibrance through nVibrant.
 Previsualizar first runs the dry-run planner and previews only an accepted
 proposal. Changing the proposal after Conservar requires a new preview before
 Guardar is offered.
+
+## Duplicar una salida
+
+«Modo de proyección» (Settings → Sistema → Pantalla) lista, además de Extender y
+Solo portátil/externa, una opción «Duplicar `<origen>` en `<destino>`» por cada
+par de salidas encendidas, con origen y destino a la vista. Es un campo más de
+la propuesta (`mirror` en la salida destino, con el nombre del origen), así que
+se valida con el planificador, se prueba con la cuenta atrás de la vista previa,
+se conserva con Conservar, lo revierte el temporizador o Revertir, y Guardar lo
+escribe en `hypr-user.lua`. La barra de aplicación dice «Vista previa: duplicar
+HDMI-A-1 en eDP-1»; el lienzo marca la salida duplicada («eDP-1 · duplica
+HDMI-A-1»). Elegir Extender, Solo portátil o Solo externa, o apagar una de las
+dos salidas, quita el duplicado.
+
+- Una salida cubre a otra solo si lo pides: un solapamiento sin `mirror` sigue
+  siendo un aviso del planificador; entre origen y destino de un duplicado no hay aviso.
+- Rechazado antes de aplicar (nada cambia, no queda diario): origen o destino que
+  Hyprland no conoce, una salida que se duplica a sí misma, un origen apagado, una
+  salida apagada que duplica, una cadena (el origen ya duplica otra, lo que cubre
+  también A en B con B en A).
+- Clave de Hyprland 0.57 (Lua): `hl.monitor({ output = destino, mirror = origen })`.
+  Hyprland no valida el nombre (`mirror = "NOPE"` o uno mismo responde `ok` y no
+  hace nada), por eso la validación es del planificador. Quitarlo exige
+  `mirror = ""` explícito: una regla sin la clave conserva el duplicado anterior
+  (control en `test-display-mirror-nested.py`); el plan lo emite cuando la
+  salida duplica ahora y la propuesta no. Todo va en el mismo `hyprctl eval`.
+- `hyprctl monitors` informa `mirrorOf` como el **id** del origen (`none` si no
+  duplica) y, mientras duplica, el destino informa la **posición del origen**. La
+  sonda traduce el id al nombre (`mirror_of`) y devuelve la posición de la regla
+  desde `$XDG_RUNTIME_DIR/cortetsu-display-mirror.json` (la escribe `execute`, la
+  borra al dejar de duplicar), de modo que la propuesta siguiente, la reversión y
+  «dejar de duplicar» no mueven el destino al origen. La verificación lee el
+  espejo por nombre y no compara la posición de un duplicado.
+- Tapa (`cortetsu-display-transaction lid`): si el destino es el panel interno, la
+  tapa lo apaga como siempre y al abrir vuelve duplicando (la regla guardada lleva
+  el origen); si el origen ya no existe al despertar, el panel vuelve solo. Si una
+  salida duplica el panel, cerrar la tapa **no** lo apaga (`an output duplicates the
+  internal panel`): es su única fuente.
+- Hotplug: al irse el origen Hyprland suelta el duplicado y el destino queda activo
+  y solo; al volver la salida con el mismo nombre el duplicado regresa (la regla
+  sobrevive a la salida). Medido en salidas headless; con HDMI real, sin verificar.
 
 ## Saturation per output
 
@@ -95,6 +136,7 @@ It ships with the shell (`scripts/cortetsu install`). Open it with
 ```fish
 node scripts/features/test-settings-display-layout.mjs   # arrangement helpers
 python3 scripts/features/test-cortetsu-settings-runtime.py  # includes the "display" scenario
+python3 scripts/integration/ws2_run.py LOG -- python3 scripts/features/test-display-mirror-nested.py  # Duplicar, nested
 ~/.local/bin/cortetsu-display-probe | jq
 ~/.local/bin/cortetsu-display-transaction status | jq
 ```
