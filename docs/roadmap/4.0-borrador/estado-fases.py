@@ -136,6 +136,42 @@ F3 = {
  'EXH38-umbriel-monitor-control-03': 'SIN_BRECHA: DisplayTransaction aplica con vista previa, temporizador de confirmación y reversión automática'
 }
 
+# F3 · triaje de las 31 filas «Revisar» (F3-triaje.md): decisión Adoptar / Adaptar /
+# Rechazar / Ya cubierto con su evidencia. Las cuatro ya INTEGRADAS más arriba
+# (UMB-02, XWAY-01, XWAY-02, SPWS-03) cuentan como Ya cubierto.
+TRIAJE = {
+ 'UMB-01': 'YA_CUBIERTO: CortetsuHypr.qml es el único adaptador; services/Hypr.qml solo delega (Hypr.qml:39)',
+ 'UMB-03': 'ADAPTAR: el launcher (Actions.qml:88) y BottomHub (:480) revalidan, pero focusToplevel (Switcher y Overview) no; incremento I-1',
+ 'SPL-01': 'RECHAZAR: experimento sin demanda; reiniciar divisiones sería un segundo escritor del layout sellado',
+ 'HSM-01': 'YA_CUBIERTO: el único submap es el de captura de teclados, con su UI (CaptureFlow.js:14)',
+ 'HLS-01': 'RECHAZAR: un solo layout sellado en config; cambiarlo en vivo sería un segundo escritor',
+ 'SWM-01': 'RECHAZAR: Sway fuera de alcance; solo idea, equivalente HSM-01',
+ 'SCR-01': 'RECHAZAR: el layout scrolling no se usa',
+ 'SPWS-01': 'YA_CUBIERTO: WindowCard.qml:283 distingue special: en el Overview',
+ 'SPWS-02': 'YA_CUBIERTO: CortetsuHyprActions.js luaString y legacyWorkspaceNameSafe; test-hypr-actions.py',
+ 'KBD-01': 'YA_CUBIERTO: LED en CortetsuHypr.qml:136-164 y CortetsuLockStatusPopup',
+ 'KBD-02': 'YA_CUBIERTO: un FileView por LED y test-cortetsu-keyboard-state-runtime.py',
+ 'HMIN-01': 'RECHAZAR: Hyprland no minimiza y no hay owner de minimizado',
+ 'HMIN-02': 'ADAPTAR: los movimientos son atómicos, pero focusToplevel ignora el fallo de focusWorkspace y enfoca igual; incremento I-1',
+ 'HMIN-03': 'RECHAZAR: depende de HMIN-01',
+ 'SWSP-01': 'RECHAZAR: scratchpad de Sway; el equivalente (special workspaces) ya existe',
+ 'NAW-01': 'RECHAZAR: Niri fuera de alcance; solo idea',
+ 'NAN-01': 'YA_CUBIERTO: CortetsuConfig.qml:227 reducedMotion con owner único',
+ 'IIO-01': 'YA_CUBIERTO: display.rs:313-333 valida transform y DisplayTransaction aplica con vista previa y reversión',
+ 'NRW-01': 'RECHAZAR: Niri; el Hub no necesita un modo de puntos',
+ 'KIN-01': 'YA_CUBIERTO: clientsProbeDelay (CortetsuHypr.qml:272) fusiona ráfagas; contadores en inspect',
+ 'OVERVIEW-01': 'YA_CUBIERTO: modules/overview es el mapa por monitor',
+ 'OVERVIEW-03': 'YA_CUBIERTO: cortetsu/tests/test-overview-keys.node.js cubre el teclado',
+ 'EXH32-taildrop-01': 'YA_CUBIERTO: el selector por portal propio existe (config/portal/cortetsu.portal); el envío por Tailscale queda tras autorización de API',
+ 'EXH0041-reading-list-05': 'YA_CUBIERTO: el selector por portal propio existe (config/portal/cortetsu.portal); la descarga remota queda tras autorización de API',
+ 'EXH0041-niri-workspace-stack-01': 'RECHAZAR: Niri; el Overview ya dibuja workspaces por monitor',
+ 'EXH0041-niri-workspace-stack-02': 'RECHAZAR: streams Niri/Umbriel; la reconexión propia es UMB-02',
+ 'EXH0041-niri-workspace-stack-03': 'YA_CUBIERTO: moveWindow y focusWorkspace con id explícito (CortetsuHyprActions.js:144); la revalidación al enfocar sigue en I-1',
+ 'ARCHAUD-01': 'SIN_BRECHA: avisos del Arch Security Tracker en system-update-rs/src/advisories.rs y UpdatesAdvisories.qml',
+ 'ARCHAUD-02': 'SIN_BRECHA: error, vacío legítimo y caché obsoleta se distinguen (advisories.rs:162-190, UpdatesAdvisories.qml:70-120)',
+ 'ARCHAUD-03': 'SIN_BRECHA: la fecha de la consulta y «sin conexión: datos guardados» se muestran; no existe filtro que oculte avisos',
+}
+
 def short(row_id):
     return row_id.split('::', 1)[1]
 
@@ -167,10 +203,10 @@ def main():
             else:
                 f0 = 'PENDIENTE: fuera de la relectura F0'
         r['estado_f0'] = f0
-        r['estado_f3'] = F3.get(sid, '')
+        r['estado_f3'] = F3.get(sid) or TRIAJE.get(sid, '')
         pending = f0.startswith(('NUEVA_CAPACIDAD', 'OPCIONAL_F5'))
         r['veredicto_4_0'] = classify(r) if pending else ''
-    unknown = (set(F0) | set(OWNED) | set(F3)) - {short(r['id']) for r in rows}
+    unknown = (set(F0) | set(OWNED) | set(F3) | set(TRIAJE)) - {short(r['id']) for r in rows}
     if unknown:
         sys.exit(f'IDs desconocidos: {sorted(unknown)}')
     import io
