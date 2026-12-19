@@ -381,15 +381,15 @@ Singleton {
     // Brings a window to the front, switching workspace or monitor if needed.
     // Re-selecting the workspace already in focus is skipped: with
     // `workspace_back_and_forth` it would jump back to the previous one.
+    // Nothing happens when the window closed meanwhile, and a workspace switch
+    // Hyprland was never sent (invalid name) does not get a focus after it.
     function focusToplevel(client): bool {
-        const address = client?.lastIpcObject?.address ?? "";
-        const ws = client?.workspace;
-        if (ws) {
-            const special = ws.name?.startsWith("special:") ?? false;
-            if (special || ws.id !== focusedWorkspace?.id)
-                focusWorkspace(special ? ws.name : ws.id);
-        }
-        return address !== "" && focusWindow(address);
+        const plan = CortetsuToplevels.focusPlan(liveAddresses, client, focusedWorkspace?.id);
+        if (!plan)
+            return false;
+        if (plan.workspace !== null && !focusWorkspace(plan.workspace))
+            return false;
+        return focusWindow(plan.address);
     }
 
     // Windows that asked for attention (`urgent>>ADDRESS`), keyed like
