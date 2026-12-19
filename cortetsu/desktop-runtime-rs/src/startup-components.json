@@ -622,6 +622,40 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:session-lid-status",
+    "name": "logind lid policy and state",
+    "source": "services/CortetsuSession.qml",
+    "qmlId": "lidProbe",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir Ajustes › Energía en un portátil y al cambiar la tapa; lectura D-Bus de solo lectura",
+    "command": [
+      "busctl",
+      "call",
+      "org.freedesktop.login1",
+      "/org/freedesktop/login1",
+      "org.freedesktop.DBus.Properties",
+      "GetAll"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:session-lid-inhibitors",
+    "name": "logind inhibitors",
+    "source": "services/CortetsuSession.qml",
+    "qmlId": "inhibitorProbe",
+    "startupPhase": "on-demand",
+    "condition": "Con la lectura de la tapa en Ajustes › Energía; lectura D-Bus de solo lectura",
+    "command": [
+      "busctl",
+      "call",
+      "org.freedesktop.login1",
+      "/org/freedesktop/login1",
+      "org.freedesktop.login1.Manager",
+      "ListInhibitors"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:session-sleep-monitor",
     "name": "Sleep/wake monitor",
     "source": "services/CortetsuSession.qml",

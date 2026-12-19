@@ -46,12 +46,24 @@ sesión abierta. Solo keep-awake pausa el bloqueo.
 
 La suspensión por inactividad nunca ocurre con una salida que no sea un panel
 interno (`eDP`, `LVDS`, `DSI`), así que un escritorio o una salida virtual no
-se suspenden solos. La tapa la gestiona logind (`HandleLidSwitch`), no Cortetsu.
+se suspenden solos. La política de la tapa la fija logind (`HandleLidSwitch`), no Cortetsu.
 
 `IdleMonitor.timeout` está en segundos. `idleTimeouts` guarda milisegundos y
 `IdleMonitors` los divide entre 1000. Antes se pasaban sin convertir: los
 900000 ms del bloqueo eran 900000 s (10 días) y el bloqueo automático nunca
 ocurría.
+
+## La tapa
+
+**Qué hace la tapa (solo lectura).** Ajustes › Energía, grupo «Tapa» (solo en
+portátiles), lee de logind por D-Bus (`busctl GetAll` de
+`org.freedesktop.login1.Manager` y `ListInhibitors`): `HandleLidSwitch`,
+`HandleLidSwitchExternalPower`, `HandleLidSwitchDocked`, `LidClosed`, `Docked` y
+los inhibidores activos. Un valor que no se leyó (consulta fallida, salida que no
+es JSON, o el bus sin responder en 6 s) se muestra como «Desconocido», y una
+lectura buena no sobrevive a un fallo posterior. `HandleLidSwitchExternalPower`
+vacío es un valor leído: logind usa entonces el de `HandleLidSwitch`. Cortetsu no
+cambia la política de logind.
 
 ## Este equipo
 

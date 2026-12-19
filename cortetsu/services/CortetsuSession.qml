@@ -55,6 +55,85 @@ Singleton {
         return true;
     }
 
+    // What the lid does, read from logind and nothing else. Every value is null
+    // until a read succeeds, and again whenever one fails or does not answer:
+    // a value that was not read is never shown. "" is a read value (the
+    // variant that inherits). HandleLidSwitch* are the policy; LidClosed and
+    // Docked are the state now; inhibitors is [{what, who, why, mode}].
+    property var lidAction: null
+    property var lidActionExternalPower: null
+    property var lidActionDocked: null
+    property var lidClosed: null
+    property var docked: null
+    property var inhibitors: null
+    // Longer than busctl's own 3 s, so a silent bus is cut here.
+    property int lidReadTimeoutMs: 6000
+
+    readonly property var lidActionNames: ({
+        ignore: qsTr("No hace nada"),
+        suspend: qsTr("Suspende"),
+        hibernate: qsTr("Hiberna"),
+        "hybrid-sleep": qsTr("Suspensión híbrida"),
+        "suspend-then-hibernate": qsTr("Suspende y luego hiberna"),
+        lock: qsTr("Bloquea la sesión"),
+        poweroff: qsTr("Apaga el equipo"),
+        reboot: qsTr("Reinicia el equipo"),
+        halt: qsTr("Detiene el equipo"),
+        kexec: qsTr("Reinicia con kexec")
+    })
+
+    // A policy value as words; null (not read) is «Desconocido», an action
+    // this table does not know is shown as logind spelled it.
+    function lidActionLabel(value: var): string {
+        if (value === null || value === undefined)
+            return qsTr("Desconocido");
+        return lidActionNames[value] ?? value;
+    }
+
+    function forgetLid(): void {
+        lidAction = lidActionExternalPower = lidActionDocked = null;
+        lidClosed = docked = null;
+        inhibitors = null;
+    }
+
+    function readLid(text: string): void {
+        let all = null;
+        try {
+            all = JSON.parse(text).data[0];
+        } catch (error) {
+            // Not an answer: everything stays unknown.
+        }
+        const typed = (key, type) => {
+            const entry = all?.[key];
+            return entry && entry.type === type && typeof entry.data === (type === "b" ? "boolean" : "string") ? entry.data : null;
+        };
+        lidAction = typed("HandleLidSwitch", "s");
+        lidActionExternalPower = typed("HandleLidSwitchExternalPower", "s");
+        lidActionDocked = typed("HandleLidSwitchDocked", "s");
+        lidClosed = typed("LidClosed", "b");
+        docked = typed("Docked", "b");
+    }
+
+    function readInhibitors(text: string): void {
+        let list = null;
+        try {
+            const rows = JSON.parse(text).data[0];
+            if (Array.isArray(rows) && rows.every(row => Array.isArray(row) && row.length >= 4))
+                list = rows.map(row => ({ what: String(row[0]), who: String(row[1]), why: String(row[2]), mode: String(row[3]) }));
+        } catch (error) {
+            // Not an answer: unknown, not «none».
+        }
+        inhibitors = list;
+    }
+
+    // Read only when something shows it (Ajustes › Energía) and when the lid moves.
+    function refreshLid(): void {
+        if (!lidProbe.running)
+            lidProbe.running = true;
+        if (!inhibitorProbe.running)
+            inhibitorProbe.running = true;
+    }
+
     function suspend(): bool { return request("suspend"); }
     function hibernate(): bool { return request("hibernate"); }
 
@@ -85,6 +164,39 @@ Singleton {
     CapabilityProbe { id: suspendProbe; method: "CanSuspend" }
     CapabilityProbe { id: hibernateProbe; method: "CanHibernate" }
     CapabilityProbe { id: suspendThenHibernateProbe; method: "CanSuspendThenHibernate" }
+
+    // startup inventory: cortetsu:session-lid-status
+    Process {
+        id: lidProbe
+        command: ["busctl", "--timeout=3", "--json=short", "call", "org.freedesktop.login1", "/org/freedesktop/login1",
+            "org.freedesktop.DBus.Properties", "GetAll", "s", "org.freedesktop.login1.Manager"]
+        environment: ({ LC_ALL: "C" })
+        stdout: StdioCollector {
+            onStreamFinished: root.readLid(text)
+        }
+    }
+
+    // startup inventory: cortetsu:session-lid-inhibitors
+    Process {
+        id: inhibitorProbe
+        command: ["busctl", "--timeout=3", "--json=short", "call", "org.freedesktop.login1", "/org/freedesktop/login1",
+            "org.freedesktop.login1.Manager", "ListInhibitors"]
+        environment: ({ LC_ALL: "C" })
+        stdout: StdioCollector {
+            onStreamFinished: root.readInhibitors(text)
+        }
+    }
+
+    // A bus that never answers must not leave the last reading on screen.
+    Timer {
+        interval: root.lidReadTimeoutMs
+        running: lidProbe.running || inhibitorProbe.running
+        onTriggered: {
+            lidProbe.running = false;
+            inhibitorProbe.running = false;
+            root.forgetLid();
+        }
+    }
 
     // startup inventory: cortetsu:session-sleep-monitor
     Process {
