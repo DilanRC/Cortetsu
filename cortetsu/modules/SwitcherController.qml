@@ -119,7 +119,7 @@ Scope {
     // Unmaps the surface and drops every record (and with them the thumbnails).
     function dismiss(): void {
         showTimer.stop();
-        reconcileTimer.stop();
+        root.movesPending = false;
         root.open = false;
         root.shown = false;
         root.entries = [];
@@ -193,14 +193,20 @@ Scope {
         const monitor = CortetsuHypr.workspaces.values.find(ws => ws.id === workspace)?.monitor?.name ?? "";
         root.shown = true;
         root.entries = Logic.withWorkspace(root.entries, root.index, workspace, monitor);
-        reconcileTimer.restart();
+        root.movesPending = true;
     }
 
-    // The badge above is a guess until Hyprland answers: once it has had time
-    // to, each record takes the workspace the window is really on, which
-    // undoes a move Hyprland refused. One pass per move, none per frame.
+    // The badge above is a guess until Hyprland answers: whenever the model
+    // changes or an event arrives while the switcher is open after a move,
+    // each record takes the workspace its window is really on. Idempotent and
+    // cheap (one pass over the listed windows); nothing runs per frame, and
+    // nothing at all until a window was moved. Limit: a move Hyprland refuses
+    // changes nothing and emits nothing, so its badge is corrected at the
+    // next event (focus, title, any) rather than at once.
+    property bool movesPending: false
+
     function reconcileBadges(): void {
-        if (!root.open)
+        if (!root.open || !root.movesPending)
             return;
         const live = CortetsuHypr.toplevels.values.filter(client => CortetsuHypr.isListedToplevel(client)).map(client => ({
             address: String(client.lastIpcObject?.address ?? ""),
@@ -288,10 +294,16 @@ Scope {
 
     onShownChanged: if (root.shown) root.shownAt = Date.now()
 
-    Timer {
-        id: reconcileTimer
-        interval: 250
-        onTriggered: root.reconcileBadges()
+    Connections {
+        target: CortetsuHypr
+        enabled: root.open && root.movesPending
+        function onLastEventAtChanged(): void { root.reconcileBadges(); }
+    }
+
+    Connections {
+        target: CortetsuHypr.toplevels
+        enabled: root.open && root.movesPending
+        function onValuesChanged(): void { root.reconcileBadges(); }
     }
 
     Timer {

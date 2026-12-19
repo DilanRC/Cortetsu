@@ -44,4 +44,10 @@ for path in modules.rglob("*.qml"):
             targets = {(path.parent / m).resolve() for m in re.findall(r'^import "(\.[^"]*)"\s*$', text, re.M)}
             assert modules.resolve() in targets, path
 
+# F3 I-5: the switcher badge follows Hyprland by events, not by a timer.
+switcher = (modules / "SwitcherController.qml").read_text(encoding="utf-8")
+assert "reconcileTimer" not in switcher
+assert "onLastEventAtChanged" in switcher and "onValuesChanged(): void { root.reconcileBadges()" in switcher
+assert "enabled: root.open && root.movesPending" in switcher
+
 print("PASS: Cortetsu Hyprland and screen adapters own backend access")
