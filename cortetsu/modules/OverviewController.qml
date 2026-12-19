@@ -25,6 +25,7 @@ Scope {
             return;
         closeAllPopouts();
         OverlayPolicy.open(CortetsuShellState.allStates(), state, "overview");
+        CortetsuHypr.checkEventStream();
     }
 
     function close(): void {

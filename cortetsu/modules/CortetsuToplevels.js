@@ -29,6 +29,26 @@ function isLive(live, address) {
     return !live || live[addressKey(address)] === true;
 }
 
+// UMB-03/HMIN-02: what focusing a window takes. `live` is liveAddresses() (null
+// = not known yet, every window counts as open), `client` a Quickshell
+// toplevel and `focusedWsId` the focused workspace's id. Returns null when
+// there is nothing to focus (closed, no address); otherwise
+// { address, workspace } where `workspace` is the id, or the name of a
+// special workspace, to select first, or null when the window is already on
+// the focused one (re-selecting it would bounce with workspace_back_and_forth).
+function focusPlan(live, client, focusedWsId) {
+    const address = client?.lastIpcObject?.address ?? "";
+    if (address === "" || !isLive(live, address))
+        return null;
+    const ws = client?.workspace;
+    if (!ws)
+        return { address, workspace: null };
+    const special = typeof ws.name === "string" && ws.name.startsWith("special:");
+    if (special)
+        return { address, workspace: ws.name };
+    return { address, workspace: ws.id === focusedWsId ? null : ws.id };
+}
+
 // Urgency follows Hyprland's raw events: `urgent>>ADDRESS` sets it,
 // `activewindowv2>>ADDRESS` (the window took focus) and `closewindow>>ADDRESS`
 // clear it. Returns the same object when nothing changes, so a binding on it

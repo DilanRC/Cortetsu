@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **252** se ejecutan en CI en cada push y pull request.
+- **254** se ejecutan en CI en cada push y pull request.
 - **26** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -99,10 +99,12 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-cortetsu-hub-islands-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-cortetsu-hub-shape-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-cortetsu-hypr-adapters.py` | CI: Cortetsu static validation |
+| `test-cortetsu-hypr-stream-check-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-idle.py` | CI: Cortetsu static validation |
 | `test-cortetsu-image-decoding.py` | CI: Cortetsu static validation |
 | `test-cortetsu-ink-material.py` | CI: Cortetsu static validation; build-regressions.sh |
 | `test-cortetsu-input-ownership.py` | CI: Cortetsu static validation |
+| `test-cortetsu-kblayout-switch-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-keyboards-devices-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-keyboards-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-launcher-apps-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |

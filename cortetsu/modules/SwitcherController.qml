@@ -112,12 +112,14 @@ Scope {
         root.shown = false;
         root.open = true;
         showTimer.restart();
+        CortetsuHypr.checkEventStream();
         return true;
     }
 
     // Unmaps the surface and drops every record (and with them the thumbnails).
     function dismiss(): void {
         showTimer.stop();
+        root.movesPending = false;
         root.open = false;
         root.shown = false;
         root.entries = [];
@@ -191,6 +193,28 @@ Scope {
         const monitor = CortetsuHypr.workspaces.values.find(ws => ws.id === workspace)?.monitor?.name ?? "";
         root.shown = true;
         root.entries = Logic.withWorkspace(root.entries, root.index, workspace, monitor);
+        root.movesPending = true;
+    }
+
+    // The badge above is a guess until Hyprland answers: whenever the model
+    // changes or an event arrives while the switcher is open after a move,
+    // each record takes the workspace its window is really on. Idempotent and
+    // cheap (one pass over the listed windows); nothing runs per frame, and
+    // nothing at all until a window was moved. Limit: a move Hyprland refuses
+    // changes nothing and emits nothing, so its badge is corrected at the
+    // next event (focus, title, any) rather than at once.
+    property bool movesPending: false
+
+    function reconcileBadges(): void {
+        if (!root.open || !root.movesPending)
+            return;
+        const live = CortetsuHypr.toplevels.values.filter(client => CortetsuHypr.isListedToplevel(client)).map(client => ({
+            address: String(client.lastIpcObject?.address ?? ""),
+            workspaceId: client.workspace?.id ?? 0,
+            workspaceName: String(client.workspace?.name ?? ""),
+            monitor: String(client.workspace?.monitor?.name ?? client.monitor?.name ?? "")
+        }));
+        root.entries = Logic.reconcileWorkspace(root.entries, live);
     }
 
     // Every key the surface receives, with Alt held or not.
@@ -269,6 +293,18 @@ Scope {
     }
 
     onShownChanged: if (root.shown) root.shownAt = Date.now()
+
+    Connections {
+        target: CortetsuHypr
+        enabled: root.open && root.movesPending
+        function onLastEventAtChanged(): void { root.reconcileBadges(); }
+    }
+
+    Connections {
+        target: CortetsuHypr.toplevels
+        enabled: root.open && root.movesPending
+        function onValuesChanged(): void { root.reconcileBadges(); }
+    }
 
     Timer {
         id: showTimer

@@ -101,4 +101,51 @@ TestCase {
         for (const bad of [undefined, null, {}, { size: [] }, { size: [-1, -1] }, { size: [0, 10] }, { size: [1.5, 2] }])
             compare(Toplevels.sizeOf(bad), null, JSON.stringify(bad));
     }
+
+    // --- focusPlan (UMB-03, HMIN-02) -----------------------------------
+    function client(address, ws) {
+        return { lastIpcObject: { address: address }, workspace: ws };
+    }
+
+    function test_focus_plan_skips_a_window_that_closed() {
+        const live = Toplevels.liveAddresses(clients);
+        compare(Toplevels.focusPlan(live, client("0x5646383c7e40", { id: 2, name: "2" }), 1), null);
+        compare(Toplevels.focusPlan(Toplevels.liveAddresses("[]"), client("0x564638307770", { id: 2, name: "2" }), 1), null);
+    }
+
+    function test_focus_plan_switches_to_another_workspace_first() {
+        const live = Toplevels.liveAddresses(clients);
+        compare(Toplevels.focusPlan(live, client("0x564638307770", { id: 3, name: "3" }), 1),
+                { address: "0x564638307770", workspace: 3 });
+    }
+
+    function test_focus_plan_does_not_reselect_the_focused_workspace() {
+        const live = Toplevels.liveAddresses(clients);
+        compare(Toplevels.focusPlan(live, client("0x564638307770", { id: 1, name: "1" }), 1),
+                { address: "0x564638307770", workspace: null });
+    }
+
+    function test_focus_plan_names_a_special_workspace() {
+        const live = Toplevels.liveAddresses(clients);
+        compare(Toplevels.focusPlan(live, client("0x564638307770", { id: -99, name: "special:magic" }), 1),
+                { address: "0x564638307770", workspace: "special:magic" });
+        // Focused id is irrelevant for specials: they are toggled by name.
+        compare(Toplevels.focusPlan(live, client("0x564638307770", { id: -99, name: "special:magic" }), -99).workspace, "special:magic");
+    }
+
+    function test_focus_plan_carries_a_name_the_parser_would_reject() {
+        const live = Toplevels.liveAddresses(clients);
+        // Hyprland's legacy parser rejects this name; focusWorkspace() returns
+        // false and focusToplevel must stop there (not covered here: this only pins
+        // that the plan itself does not filter the name).
+        compare(Toplevels.focusPlan(live, client("0x564638307770", { id: -98, name: "special:a,b" }), 1).workspace, "special:a,b");
+    }
+
+    function test_focus_plan_lets_everything_through_without_a_live_list() {
+        compare(Toplevels.focusPlan(null, client("0x5646383c7e40", { id: 2, name: "2" }), 1),
+                { address: "0x5646383c7e40", workspace: 2 });
+        compare(Toplevels.focusPlan(null, client("", { id: 2 }), 1), null);
+        compare(Toplevels.focusPlan(null, null, 1), null);
+        compare(Toplevels.focusPlan(null, client("0xaa", null), 1), { address: "0xaa", workspace: null });
+    }
 }

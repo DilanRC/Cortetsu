@@ -49,6 +49,77 @@ fn nvibrant_status_never_executes_the_writer() {
     assert_eq!(p["outputs"][0]["connector"], "HDMI-A-1");
     assert!(!t.path().join("writer-called").exists());
 }
+/// A `systemctl` whose `is-active` answers whatever `$HOME/reply` holds
+/// (empty file: no answer at all, as when the user bus is unreachable).
+fn fake_unit(t: &TempDir, reply: &str) {
+    fs::write(t.path().join("reply"), reply).unwrap();
+    exe(
+        &t.path().join("bin/systemctl"),
+        "#!/bin/sh\ncase \"$2\" in is-active) r=$(cat \"$HOME/reply\"); [ -n \"$r\" ] && echo \"$r\"; case \"$r\" in active) exit 0;; *) exit 3;; esac;; is-enabled) echo disabled; exit 1;; esac\n",
+    );
+}
+fn set_enabled(t: &TempDir, value: &str) -> (Value, i32) {
+    let out = run(t, &["cortetsu-power-auto-control", "set-enabled", value]);
+    let code = out.status.code().unwrap();
+    (serde_json::from_slice(&out.stdout).unwrap(), code)
+}
+fn saved_enabled(t: &TempDir) -> Value {
+    let raw = fs::read_to_string(t.path().join(".config/cortetsu/power-auto.json")).unwrap();
+    serde_json::from_str::<Value>(&raw).unwrap()["enabled"].clone()
+}
+#[test]
+fn enabling_the_automation_needs_is_active_to_agree() {
+    let t = setup();
+    fake_unit(&t, "inactive\n");
+    let (p, code) = set_enabled(&t, "true");
+    assert_eq!(p["ok"], false, "{p}");
+    assert_ne!(code, 0);
+    assert_eq!(p["config"]["enabled"], false);
+    assert_eq!(saved_enabled(&t), false);
+    assert_eq!(p["service"]["active"], false);
+    assert!(p["error"].as_str().unwrap().contains("activo"), "{p}");
+}
+#[test]
+fn enabling_accepts_active_and_activating() {
+    for state in ["active\n", "activating\n"] {
+        let t = setup();
+        fake_unit(&t, state);
+        let (p, code) = set_enabled(&t, "true");
+        assert_eq!(p["ok"], true, "{state}: {p}");
+        assert_eq!(code, 0);
+        assert_eq!(saved_enabled(&t), true);
+        // What the page reads back: both states are "up", though the real
+        // is-active exits 3 for activating.
+        assert_eq!(p["service"]["active"], true, "{state}: {p}");
+        assert_eq!(p["service"]["active_state"], state.trim());
+    }
+}
+#[test]
+fn disabling_the_automation_needs_the_unit_to_stop() {
+    let t = setup();
+    fake_unit(&t, "active\n");
+    assert_eq!(set_enabled(&t, "true").0["ok"], true);
+    // The unit ignored the stop: the setting goes back to enabled.
+    let (p, code) = set_enabled(&t, "false");
+    assert_eq!(p["ok"], false, "{p}");
+    assert_ne!(code, 0);
+    assert_eq!(saved_enabled(&t), true);
+    assert!(p["error"].as_str().unwrap().contains("detenido"), "{p}");
+    fake_unit(&t, "inactive\n");
+    let (p, code) = set_enabled(&t, "false");
+    assert_eq!((p["ok"].clone(), code), (json!(true), 0), "{p}");
+    assert_eq!(saved_enabled(&t), false);
+}
+#[test]
+fn an_unanswered_is_active_is_unknown_not_stopped() {
+    let t = setup();
+    fake_unit(&t, "");
+    let (p, code) = set_enabled(&t, "true");
+    assert_eq!((p["ok"].clone(), code), (json!(true), 0), "{p}");
+    assert_eq!(p["service"]["known"], false);
+    assert_eq!(p["service"]["active"], false);
+    assert_eq!(p["service"]["active_state"], "unknown");
+}
 #[test]
 fn power_configuration_is_normalized_and_saved() {
     let t = setup();

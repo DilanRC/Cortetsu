@@ -198,6 +198,19 @@ Singleton {
         streamCheck.restart();
     }
 
+    // UMB-02: a surface that is about to show Hyprland's state (Overview, the
+    // window switcher) asks once whether the stream is still alive. Same
+    // deferred check as after our own workspace dispatch (1.5 s later, off the
+    // open path), so a stream lost while nobody acted is found at the next
+    // opening instead of never. Nothing runs while the shell sits idle. A
+    // fallback already reading the socket needs no check, and a check in
+    // flight already covers this opening.
+    function checkEventStream(): void {
+        if (eventStreamLost || streamCheck.running || activeWorkspaceProbe.running)
+            return;
+        expectWorkspaceEvent();
+    }
+
     function acceptActiveWorkspace(raw: string): void {
         let live = null;
         try {
@@ -381,15 +394,15 @@ Singleton {
     // Brings a window to the front, switching workspace or monitor if needed.
     // Re-selecting the workspace already in focus is skipped: with
     // `workspace_back_and_forth` it would jump back to the previous one.
+    // Nothing happens when the window closed meanwhile, and a workspace switch
+    // Hyprland was never sent (invalid name) does not get a focus after it.
     function focusToplevel(client): bool {
-        const address = client?.lastIpcObject?.address ?? "";
-        const ws = client?.workspace;
-        if (ws) {
-            const special = ws.name?.startsWith("special:") ?? false;
-            if (special || ws.id !== focusedWorkspace?.id)
-                focusWorkspace(special ? ws.name : ws.id);
-        }
-        return address !== "" && focusWindow(address);
+        const plan = CortetsuToplevels.focusPlan(liveAddresses, client, focusedWorkspace?.id);
+        if (!plan)
+            return false;
+        if (plan.workspace !== null && !focusWorkspace(plan.workspace))
+            return false;
+        return focusWindow(plan.address);
     }
 
     // Windows that asked for attention (`urgent>>ADDRESS`), keyed like
