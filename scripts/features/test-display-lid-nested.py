@@ -10,6 +10,9 @@ Controls: with the lid closed and no sync the internal panel is still active and
 holds the focus (the 2026-12-19 finding); a plain monitor rule does not wake a
 disabled output (why the rule carries disabled = false).
 
+Also: the probe shows the panel the lid turned off as it was (a display change must never persist it as disabled); the rule is read again
+each time; waking ignores an active preview or a corrupt journal; headless outputs are not monitors.
+
 Cases: lid open and no external touch nothing; lid closed with an external turns
 eDP-1 off and the focus and its workspace go to the external; running again is a
 no-op; lid open restores mode, position and scale and the workspace returns; the
@@ -47,7 +50,10 @@ esac
 
 
 def runtime_binary() -> Path:
-    candidates = [os.environ.get("CORTETSU_HARDWARE_RUNTIME"),
+    if os.environ.get("CORTETSU_HARDWARE_RUNTIME"):
+        # Named on purpose: never fall back to another binary.
+        return Path(os.environ["CORTETSU_HARDWARE_RUNTIME"])
+    candidates = [
                   ROOT / "dist/native/cortetsu-hardware-runtime",
                   ROOT / "cortetsu/hardware-runtime-rs/target/release/cortetsu-hardware-runtime",
                   ROOT / "cortetsu/hardware-runtime-rs/target/debug/cortetsu-hardware-runtime"]
@@ -129,6 +135,9 @@ def main() -> int:
         lid_file.write_text("closed")
         assert not monitors()["eDP-1"]["disabled"] and focused() == "eDP-1", "control: closed lid alone moves nothing"
 
+        bad = lid("closed", "--policy", "maybe")
+        assert not bad["ok"] and bad["_code"] != 0 and not monitors()["eDP-1"]["disabled"], bad
+
         # Lid open, or logind unreadable: nothing is touched.
         for answer in ("open", "garbled", "fail"):
             result = lid(answer)
@@ -145,6 +154,13 @@ def main() -> int:
         result = lid("closed")
         assert result["ok"] and result["action"] == "none" and result["reason"] == "no external output", result
         assert not monitors()["eDP-1"]["disabled"], "no external: the panel stays on"
+        # A headless output (a remote desktop, a virtual display) is not a monitor anyone looks at.
+        hyprctl("output", "create", "headless", "HEADLESS-9")
+        settle()
+        result = lid("closed")
+        assert result["ok"] and result["action"] == "none" and not monitors()["eDP-1"]["disabled"], result
+        hyprctl("output", "remove", "HEADLESS-9")
+        settle()
         assert not (runtime / "cortetsu-display-lid.json").exists()
         hyprctl("eval", 'hl.monitor({ output = "HDMI-A-1", mode = "1920x1080", position = "1536x0", scale = 1, disabled = false })')
         settle()
@@ -199,6 +215,52 @@ def main() -> int:
         assert not monitors()["eDP-1"]["disabled"], "policy off must wake the panel"
         result = lid("closed", "--policy", "off")
         assert result["ok"] and result["action"] == "none", "policy off never disables"
+
+        # Display changes while the panel is off must not read it as disabled (it would be persisted).
+        assert lid("closed")["action"] == "disabled"
+        settle()
+        probe = subprocess.run([str(binary), "cortetsu-display-probe"], env=henv, text=True, capture_output=True)
+        seen = {m["name"]: m for m in json.loads(probe.stdout)["hyprland"]}
+        assert seen["eDP-1"]["disabled"] is False and seen["eDP-1"]["width"] == 1920 and seen["eDP-1"]["scale"] == 1.25, seen["eDP-1"]
+        assert monitors()["eDP-1"]["disabled"], "the probe reads the lid's state, it does not change the output"
+        assert lid("open")["action"] == "enabled"
+        settle()
+
+        # The rule is read again: a reload that changed the panel while the state was kept.
+        assert lid("closed")["action"] == "disabled"
+        settle()
+        hyprctl("eval", 'hl.monitor({ output = "eDP-1", mode = "1920x1080", position = "0x0", scale = 1, disabled = false })')
+        settle()
+        assert not monitors()["eDP-1"]["disabled"]
+        assert lid("closed")["action"] == "disabled"
+        settle()
+        assert lid("open")["action"] == "enabled"
+        settle()
+        assert monitors()["eDP-1"]["scale"] == 1, "the panel returns as it was last, not as the old state said"
+        hyprctl("eval", 'hl.monitor({ output = "eDP-1", mode = "1920x1080", position = "0x0", scale = 1.25 })')
+        settle()
+
+        # Waking never waits for a display preview, nor for a journal that cannot be read.
+        journal = runtime / "cortetsu-display-preview.json"
+        journal.write_text(json.dumps({"active": True, "instance": signature, "deadline": time.time() + 600}))
+        result = lid("closed")
+        assert result["ok"] and result["action"] == "none" and result["reason"] == "display preview active", result
+        journal.unlink()
+        for content in (json.dumps({"active": True, "instance": signature, "deadline": time.time() + 600}), "{garbage"):
+            assert lid("closed")["action"] == "disabled"
+            settle()
+            journal.write_text(content)
+            hyprctl("output", "remove", "HDMI-A-1")
+            settle()
+            result = lid("closed")
+            assert result["ok"] and result["action"] == "enabled", (content, result)
+            settle()
+            assert not monitors()["eDP-1"]["disabled"], content
+            journal.unlink()
+            hyprctl("output", "create", "headless", "HDMI-A-1")
+            settle(1)
+            hyprctl("eval", 'hl.monitor({ output = "HDMI-A-1", mode = "1920x1080", position = "1536x0", scale = 1 })')
+            settle()
 
         # A state left by another Hyprland is dropped, not obeyed.
         assert lid("closed")["action"] == "disabled"

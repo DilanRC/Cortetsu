@@ -6,7 +6,7 @@ resumed), a stand-in Hyprland (the monitor list) and a fake
 ~/.local/bin/cortetsu-display-transaction that records its arguments, so no
 output is touched. It must ask at startup, after a lid event, a resume, an
 output added or removed and a change of the setting (--policy on|off); a burst
-of causes is one call; a cause that arrives while a call runs is answered once
+of causes is one call; nothing is asked before CortetsuConfig.loaded; a cause that arrives while a call runs is answered once
 more afterwards, never concurrently; an output list that did not change asks
 nothing.
 """
@@ -34,7 +34,7 @@ QtObject {
 """
 CONFIG = """pragma Singleton
 import QtQuick
-QtObject { property bool lidInternalOffWithExternal: true }
+QtObject { property bool lidInternalOffWithExternal: true; property bool loaded: false }
 """
 SHELL = """import QtQuick
 import Quickshell
@@ -50,13 +50,15 @@ ShellRoot {
         interval: 900; repeat: true; running: true
         onTriggered: {
             root.step++;
-            if (root.step === 1) { root.mark("lid"); CortetsuSession.lidChanged(); CortetsuSession.lidChanged(); CortetsuSession.lidChanged(); }
-            else if (root.step === 2) { root.mark("resume"); CortetsuSession.resumed(); }
-            else if (root.step === 3) { root.mark("hotplug"); CortetsuHypr.monitors = { values: [{ name: "eDP-1" }, { name: "HDMI-A-1" }] }; }
-            else if (root.step === 4) { root.mark("same"); CortetsuHypr.monitors = { values: [{ name: "eDP-1" }, { name: "HDMI-A-1" }] }; }
-            else if (root.step === 5) { root.mark("off"); CortetsuConfig.lidInternalOffWithExternal = false; }
-            else if (root.step === 6) { root.mark("burst"); CortetsuSession.lidChanged(); CortetsuSession.resumed(); }
-            else if (root.step === 8) Qt.quit();
+            if (root.step === 1) { root.mark("before-load"); CortetsuSession.lidChanged(); CortetsuHypr.monitors = { values: [{ name: "eDP-1" }, { name: "DP-1" }] }; }
+            else if (root.step === 2) { root.mark("loaded"); CortetsuConfig.loaded = true; }
+            else if (root.step === 3) { root.mark("lid"); CortetsuSession.lidChanged(); CortetsuSession.lidChanged(); CortetsuSession.lidChanged(); }
+            else if (root.step === 4) { root.mark("resume"); CortetsuSession.resumed(); }
+            else if (root.step === 5) { root.mark("hotplug"); CortetsuHypr.monitors = { values: [{ name: "eDP-1" }, { name: "HDMI-A-1" }] }; }
+            else if (root.step === 6) { root.mark("same"); CortetsuHypr.monitors = { values: [{ name: "eDP-1" }, { name: "HDMI-A-1" }] }; }
+            else if (root.step === 7) { root.mark("off"); CortetsuConfig.lidInternalOffWithExternal = false; }
+            else if (root.step === 8) { root.mark("burst"); CortetsuSession.lidChanged(); CortetsuSession.resumed(); }
+            else if (root.step === 10) Qt.quit();
         }
     }
 }
@@ -95,6 +97,6 @@ for line in lines:
     depth += 1 if line.startswith("start") else -1
     assert 0 <= depth <= 1, lines
 starts = [line.removeprefix("start ") for line in lines if line.startswith("start")]
-# startup, lid burst (3 events = 1 call), resume, hotplug, [same list = nothing], setting off, burst of two = 1 call.
+# nothing before the preferences load; then startup, lid burst (3 events = 1 call), resume, hotplug, [same list = nothing], setting off, burst of two = 1 call.
 assert starts == ["lid --policy on"] * 4 + ["lid --policy off"] * 2, starts
 print("PASS: the lid monitor asks once per cause or burst, never overlaps, and passes the setting")

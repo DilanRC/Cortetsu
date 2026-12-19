@@ -88,7 +88,25 @@ activado, «Apagar la pantalla interna con la tapa cerrada»). El estado vive en
 el directorio de runtime: un reinicio de Hyprland o de la sesión lo descarta y
 la configuración vuelve a mandar.
 
-Límite: la regla se restaura tal como era al apagarla. Si mientras la tapa
+Qué cuenta como salida externa: una salida viva que no sea un panel interno ni
+virtual (`HEADLESS-*`, `WL-*`, `X11-*`, `WAYLAND-*` y la `FALLBACK` de Hyprland).
+`IdleMonitors.hasExternalScreen` usa la misma lista. Despertar la interna no
+espera nunca a una vista previa de Pantallas ni a un diario ilegible; apagarla
+sí espera a que no haya vista previa. `--policy` solo acepta `on` u `off`. El
+shell no pregunta hasta que las preferencias están cargadas. Mientras la interna
+está apagada por la tapa, la sonda de pantallas (`cortetsu-display-probe`) la
+informa como activa con su regla guardada, de modo que un cambio hecho en
+Pantallas nunca guarda `disabled = true` en `hypr-user.lua`.
+
+Recuperación: depende de que el shell corra. Si `cortetsu-shell` está parado
+con la interna apagada, vuelve al abrir la tapa solo cuando el shell vuelve a
+arrancar; mientras tanto `cortetsu-display-transaction lid --policy off` la reactiva a mano.
+
+Límites: la regla se restaura tal como era al apagarla y se vuelve a leer en
+cada apagado. Solo se conserva lo que Hyprland lista (modo, posición, escala,
+transform) más `bitdepth`, `vrr` y `cm` de `hypr-user.lua`; otros campos de la
+regla (por ejemplo `mirror`) y una posición `auto` se restauran como posición
+explícita o por defecto. Si mientras la tapa
 estaba cerrada se cambió la distribución del monitor externo, al abrir puede
 quedar un solape que Hyprland avisa; se corrige en Pantallas.
 

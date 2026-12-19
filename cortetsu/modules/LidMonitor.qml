@@ -20,6 +20,9 @@ Scope {
     property var session: CortetsuSession
     property var hypr: CortetsuHypr
     property bool wanted: CortetsuConfig.lidInternalOffWithExternal
+    // The setting is only known once the preferences are read: asking before
+    // would run with the default and undo what the user turned off.
+    readonly property bool ready: CortetsuConfig.loaded
 
     readonly property string transactionPath: StandardPaths.writableLocation(StandardPaths.HomeLocation) + "/.local/bin/cortetsu-display-transaction"
     // The outputs Hyprland lists; a hotplug changes it.
@@ -29,6 +32,8 @@ Scope {
     function sync(): void { debounce.restart(); }
 
     function run(): void {
+        if (!ready)
+            return;
         // One at a time: a second ask waits for the answer to the first.
         if (lidSync.running) {
             again = true;
@@ -40,6 +45,7 @@ Scope {
 
     onOutputsChanged: sync()
     onWantedChanged: sync()
+    onReadyChanged: sync()
     Component.onCompleted: sync()
 
     Connections {
