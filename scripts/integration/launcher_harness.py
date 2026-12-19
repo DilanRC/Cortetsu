@@ -215,6 +215,9 @@ class Session:
         for _ in range(outputs - 1):
             self.hyprctl("output", "create", "headless")
         wait_for(lambda: len(self.monitors()) == outputs, f"{outputs} salidas")
+        # Before the shell starts, so every surface is born at its final scale.
+        if os.environ.get("CORTETSU_TEST_SCALES"):
+            self.apply_scales(os.environ["CORTETSU_TEST_SCALES"])
         self.start_shell("w")
         self.input = subprocess.Popen([str(self.vinput_bin)], env=self.env(), text=True, start_new_session=True,
                                       stdin=subprocess.PIPE, stdout=subprocess.PIPE)
@@ -222,6 +225,25 @@ class Session:
         time.sleep(1.0)
         if os.environ.get("CORTETSU_TEST_HUB_MIXED") and self.headless():
             self.give_compact_hub(self.headless()[0])
+
+    def apply_scales(self, scales: str) -> None:
+        """Give the headless outputs, in order, the scales of a list like "1,1.5".
+
+        CORTETSU_TEST_SCALES makes any nested test run on outputs of different
+        scales (the mixed-scale case of the F4 criterion). Hyprland stores the
+        scale it accepted, so a value it rounds or refuses fails here.
+        """
+        values = [float(value) for value in scales.split(",")]
+        names = sorted(self.headless())
+        assert len(values) <= len(names), f"{len(values)} escalas para {len(names)} salidas headless"
+        for name, scale in zip(names, values):
+            # Hyprland moves a scale that leaves a fractional logical size to
+            # the nearest one that does not (1280x720 at 1.5 came back as 1.6),
+            # so a scaled output gets a mode its scale divides exactly.
+            mode = "1280x720" if scale == 1 else "1920x1080"
+            self.hyprctl("eval", f'hl.monitor({{ output = "{name}", mode = "{mode}", position = "auto-right", scale = {scale} }})')
+        wait_for(lambda: all(abs(next(m for m in self.monitors() if m["name"] == n)["scale"] - v) < 1e-6
+                             for n, v in zip(names, values)), f"escalas {scales}")
 
     def screen_key(self, name: str) -> str:
         """The key of `name` in preferences.json `screens` (ScreenPrefs.keyFor)."""

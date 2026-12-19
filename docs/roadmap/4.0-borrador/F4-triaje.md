@@ -84,16 +84,17 @@ Fuera de la lista, a propósito: las 18 filas P0/P1 rechazadas, las 33 filas P2/
 
 ## Estado de los incrementos
 
-Un commit por incremento, en el orden I-2, I-1 (pedido así: I-2 se prueba con una función pura y no necesita compositor).
+Un commit por incremento, en el orden I-2, I-1 (pedido así: I-2 se prueba con una función pura y no necesita compositor). I-3 a I-6 siguen sin empezar.
 
 | ID | Estado | Evidencia |
 |---|---|---|
 | I-2 | Hecho en el arnés; sin batería real | `BatteryPolicy.criticalDue` y `rearmOnResume` (puras) y un `Connections` sobre `CortetsuSession.resumed` en `BatteryMonitor.qml`. `cortetsu/tests/qml/policy/tst_BatteryPolicy.qml` (5 pruebas, dentro del gate) en lugar de la prueba de nodo prevista: la de nodo solo fija el cableado. Antes del arreglo 4 de las 5 pruebas fallaban con «rearmOnResume is not a function». La reanudación coalesce con `criticalSleep.running`: mientras la suspensión está pendiente, otra señal `resumed` no rearma. `resumed` no se emite varias veces por ciclo en `CortetsuSession.qml` (una vez por `PrepareForSleep false`). Sin verificar: reanudación real a 3 % con batería (I-5). |
+| I-1 | Hecho en el arnés; sin salidas reales | `CORTETSU_TEST_SCALES` (por ejemplo `1,1.5`) en `Session.apply_scales` de `launcher_harness.py`, y `scripts/features/test-mixed-scale-nested.py` en `nested-regressions.py`. Compara, en cada salida headless, las capas `cortetsu-*` de `hyprctl -j layers`, `miniOsd placement` y `overview inspect` con el tamaño lógico (físico / escala): capas dentro de la salida, launcher y Overview la cubren exacta, Hub sin tocar los lados y apoyado abajo, área del OSD igual al tamaño lógico y sin pisar el Hub, tarjetas del Overview dentro del ancho. Control rojo en la misma ejecución: la misma comparación con el tamaño físico falla en la salida escalada (falla por el Hub, que acaba más arriba que el borde físico). Resultados: `1,1.5` pasa dos veces seguidas y `1.25,2` una vez. Hallazgo del criterio de parada: Hyprland sí admite escala fraccional estable, pero reajusta una escala que deja un tamaño lógico fraccionario (1280x720 a 1,5 volvía como 1,6), así que el arnés usa 1920x1080 para las salidas escaladas. Límites: no mide texto cortado (solo geometría de capas y rectángulos), ni la matriz de escalas completa (solo 1, 1,25, 1,5 y 2), ni salidas reales (I-6). Hallazgo fuera de alcance: con una ventana abierta el Overview registra «Binding loop» en `WindowCard.qml` (`sourceSize.height`, líneas 160 y 466), también a escala 1; la prueba los cuenta y no los trata como fallo. |
 
 ## Qué queda sin verificar
 
 - Ninguna de las 136 P2/P3 se leyó una a una; la heurística tiene falsos positivos en NO_APLICA y DESCARTAR_POLITICA.
-- No se midió si Hyprland headless acepta escala fraccional (riesgo de I-1) ni si `mirror` sobrevive a un hotplug (I-3).
+- Hyprland headless acepta escala fraccional estable si el tamaño lógico es entero (medido en I-1: 1, 1,25, 1,5 y 2); no se midió si `mirror` sobrevive a un hotplug (I-3).
 - La afirmación sobre la reanudación de I-2 sale de leer `cortetsu/modules/BatteryMonitor.qml` y `cortetsu/services/CortetsuSession.qml`; no se reprodujo con una batería real.
 - Con HDMI desconectado en la sesión real, `docs/PHYSICAL_QA.md` ya marca HDMI como NOT_TESTED en varios puntos.
 

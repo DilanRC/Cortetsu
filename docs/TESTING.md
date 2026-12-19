@@ -17,7 +17,7 @@ generado; este documento explica las suites y los procedimientos.
 | CI «Settings visual matrix» | manual | capturas de las páginas de Ajustes en los tres temas |
 | `cortetsu test` | local, desde el checkout | crates Rust, coordinador Go, pruebas Node, Qt Quick Test, fixtures de Quickshell y los envoltorios de `cortetsu/tests/*.sh` |
 | `scripts/verification/build-regressions.sh STAGED` | local, sobre una generación de prueba: `STAGED=$(cortetsu/bin/build-runtime.sh --stage)` | runtime de superficies en Quickshell offscreen, lint de diseño estricto, registro de superficies |
-| `scripts/verification/nested-regressions.py` | local, en el primer espacio libre de eDP-1 | lo que necesita un Hyprland anidado: bloqueo, inactividad, modo juego, atajos, Hub a pantalla completa, reproducción Orbital |
+| `scripts/verification/nested-regressions.py` | local, en el primer espacio libre de eDP-1 | lo que necesita un Hyprland anidado: bloqueo, inactividad, modo juego, atajos, Hub a pantalla completa, reproducción Orbital, escala mixta (`CORTETSU_TEST_SCALES=1,1.5`: Hub, OSD, launcher y Overview frente al tamaño lógico de cada salida) |
 | `cortetsu test --developer` | local | oráculo histórico: ejecuta las copias de las pruebas del commit base, no las de HEAD |
 | [QA física](PHYSICAL_QA.md) | a mano, en el portátil | hardware, PAM real, monitores, NVIDIA y energía |
 | [Agent Realms](AGENT_REALMS.md) | `cortetsu realm qa .` | el checkout en un Hyprland headless privado, con capturas, auditoría de layout (`cortetsu-shell layoutAudit`: texto cortado o fuera de su caja, píldoras descentradas, celdas cortadas en una tira) e informe por superficie |
