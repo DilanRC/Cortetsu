@@ -304,7 +304,7 @@ Column {
                 label: qsTr("Detener")
                 disabled: !Orbital.available || root.phase === "stopped"
                 tooltipText: qsTr("Vuelve al fondo estático en este monitor")
-                onClicked: Orbital.send({ op: "stop", monitor: root.monitor })
+                onClicked: Orbital.stop(root.monitor)
             }
             WeButton {
                 width: (parent.width - 12) / 3

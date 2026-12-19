@@ -215,6 +215,17 @@ Singleton {
         worker.write(JSON.stringify(message) + "\n");
         return true;
     }
+    // Back to the static wallpaper on `monitor`: the one route for the panel's
+    // Detener buttons, Ajustes and `qs ipc call orbital stop`. False when the
+    // supervisor does not know the monitor or it already shows the static one.
+    function stop(monitor: string): bool {
+        const phase = output(monitor).state;
+        if (!phase || phase === "stopped")
+            return false;
+        error = "";
+        errorCode = "";
+        return send({ op: "stop", monitor });
+    }
     function apply(monitor: string, selection: var): bool {
         error = "";
         errorCode = "";
@@ -389,6 +400,8 @@ Singleton {
             root.ensure();
             return root.apply(monitor, Object.assign({}, saved));
         }
+        // Same route as the Detener buttons; false if there is nothing to stop.
+        function stop(monitor: string): bool { return root.stop(monitor); }
         function replay(monitor: string, pauseOnBattery: bool): bool {
             const saved = root.preferences.monitors?.[monitor];
             if (!saved?.location)

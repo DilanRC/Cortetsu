@@ -5,7 +5,8 @@ import "WeTheme.js" as We
 // Foot of the window: one row. On the left, Orbital's collections when there
 // are any (Cargar shows the next one, «Rotar» makes it the monitor's rotation,
 // «Agregar fondo» toggles the selected wallpaper in it; a button with nothing
-// to do is not drawn); on the right, Aceptar and Cancelar.
+// to do is not drawn); «Detener» returns the monitor to its static wallpaper
+// and is only drawn while it plays one; on the right, Aceptar and Cancelar.
 Item {
     id: root
 
@@ -15,6 +16,12 @@ Item {
     property bool inCollection: false
     property bool canRotate: false
     property bool rotateVisible: false
+    // Detener: shown while the monitor has an animated wallpaper; `stopPhase`
+    // is "", "stopping" (asked, not yet confirmed) or "failed".
+    property bool stopVisible: false
+    property string stopPhase: ""
+    property string stopError: ""
+    signal stopRequested()
     signal loadRequested()
     signal addRequested()
     signal rotateRequested()
@@ -28,6 +35,19 @@ Item {
         y: 9
         height: 32
         spacing: 7
+        WeButton {
+            objectName: "weStop"
+            visible: root.stopVisible
+            anchors.verticalCenter: parent.verticalCenter
+            height: 26
+            icon: root.stopPhase === "stopping" ? "hourglass_top" : root.stopPhase === "failed" ? "error" : "stop"
+            label: root.stopPhase === "stopping" ? qsTr("Deteniendo…")
+                : root.stopPhase === "failed" ? qsTr("No se pudo detener · Reintentar") : qsTr("Detener")
+            disabled: root.stopPhase === "stopping"
+            tooltipText: root.stopPhase === "failed" && root.stopError ? root.stopError
+                : qsTr("Detiene el fondo animado de este monitor y vuelve al estático (Ctrl+D)")
+            onClicked: root.stopRequested()
+        }
         WeButton {
             objectName: "weLoadCollection"
             visible: root.hasCollections

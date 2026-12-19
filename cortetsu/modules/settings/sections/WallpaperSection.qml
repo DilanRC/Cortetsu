@@ -216,7 +216,7 @@ ColumnLayout {
                 status: phase === "error" ? "error" : ""
                 actionLabel: running ? qsTr("Detener") : qsTr("Restaurar anterior")
                 actionDisabled: !running && !previous
-                onActivated: Orbital.send({ op: running ? "stop" : "restore", monitor: name })
+                onActivated: running ? Orbital.stop(name) : Orbital.send({ op: "restore", monitor: name })
             }
         }
     }

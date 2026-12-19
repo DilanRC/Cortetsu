@@ -246,6 +246,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 - `cortetsu/services/Orbital.qml`
   - `state(monitor: string): string`
   - `copy(source: string, monitor: string): bool`
+  - `stop(monitor: string): bool`
   - `replay(monitor: string, pauseOnBattery: bool): bool`
 
 ## `overview`

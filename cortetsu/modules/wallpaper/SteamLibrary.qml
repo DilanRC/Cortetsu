@@ -114,6 +114,35 @@ FocusScope {
     readonly property var rotationCandidates: root.collectionEntries && root.almamuAvailable
         ? root.entries.filter(entry => entry.almamuCandidate === true && root.collectionEntries.has(entry.location))
         : []
+    // Detener, for the monitor shown here whatever is selected: the same
+    // Orbital.stop() route as Ajustes and `qs ipc call orbital stop`.
+    readonly property bool canStop: Orbital.available && Orbital.runningStates.includes(root.output.state)
+    // "" idle, "stopping" asked and not yet confirmed by the supervisor, "failed".
+    property string stopPhase: ""
+    function stopMonitor(): void {
+        if (!root.canStop || root.stopPhase === "stopping")
+            return;
+        root.stopPhase = Orbital.stop(root.monitor) ? "stopping" : "failed";
+        if (root.stopPhase === "stopping")
+            stopTimeout.restart();
+    }
+    onCanStopChanged: if (!root.canStop) { root.stopPhase = ""; stopTimeout.stop(); }
+    onMonitorChanged: { root.stopPhase = ""; stopTimeout.stop(); }
+    Connections {
+        target: Orbital
+        function onErrorChanged(): void {
+            if (root.stopPhase === "stopping" && Orbital.error) {
+                root.stopPhase = "failed";
+                stopTimeout.stop();
+            }
+        }
+    }
+    // The supervisor answers with a snapshot; no answer is a failure to report.
+    Timer {
+        id: stopTimeout
+        interval: 8000
+        onTriggered: if (root.stopPhase === "stopping") root.stopPhase = "failed"
+    }
     readonly property bool canRotateCollection: Orbital.available && root.output.state === "active"
         && !!root.output.selection && root.rotationCandidates.length >= 2 && root.rotationCandidates.length <= 100
     // Any narrowing of the grid; sort order is a view choice, not a filter.
@@ -316,6 +345,9 @@ FocusScope {
         if (event.key === Qt.Key_F && (event.modifiers & Qt.ControlModifier)) {
             root.focusSearch();
             toolbar.selectAll();
+            event.accepted = true;
+        } else if (event.key === Qt.Key_D && (event.modifiers & Qt.ControlModifier) && root.canStop) {
+            root.stopMonitor();
             event.accepted = true;
         }
     }
@@ -799,6 +831,10 @@ FocusScope {
         width: root.width
         z: 3
         readonly property var names: Object.keys(Orbital.preferences.collections || {})
+        stopVisible: root.canStop
+        stopPhase: root.stopPhase
+        stopError: Orbital.error
+        onStopRequested: root.stopMonitor()
         hasCollections: names.length > 0
         collection: root.collection
         canAdd: !!root.selected && Orbital.available
