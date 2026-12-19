@@ -16,8 +16,8 @@ entry = (root / "cortetsu/bin/cortetsu-display-transaction").read_text(encoding=
 checks = {
     "entry point delegates to the native owner": 'cortetsu-hardware-runtime" cortetsu-display-transaction' in entry,
     "Lua eval translation": "fn lua_command(command: &Value) -> Result<String>" in display,
-    "safe monitor API": 'hypr(&["eval", lua], timeout)' in util and "hypr_eval(&lua_command(cmd)?, 6.)?;" in display,
-    "disable path": "disable = true" in display,
+    "safe monitor API": 'hypr(&["eval", lua], timeout)' in util and "hypr_eval(&batch, 6.)?;" in display,
+    "disable path": "disabled = true" in display and "disabled = false" in display,
     "rollback uses executor": "let p = checked_plan(original)" in display and "execute(&p)?;" in display,
 }
 missing = [name for name, passed in checks.items() if not passed]

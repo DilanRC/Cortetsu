@@ -65,6 +65,38 @@ lectura buena no sobrevive a un fallo posterior. `HandleLidSwitchExternalPower`
 vacío es un valor leído: logind usa entonces el de `HandleLidSwitch`. Cortetsu no
 cambia la política de logind.
 
+**Pantalla interna con la tapa cerrada.** Con `HandleLidSwitchDocked=ignore`, cerrar
+la tapa con un monitor externo no suspende, pero eDP-1 seguía siendo una salida
+activa: su workspace y el foco se quedaban tras la tapa cerrada. `LidMonitor`
+(`modules/LidMonitor.qml`) pide a `cortetsu-display-transaction lid` que concilie
+la tapa, el ajuste y las salidas, y el comando es idempotente:
+
+- Tapa cerrada y otra salida activa: apaga la salida interna (`eDP-*`, `LVDS-*`,
+  `DSI-*`; Hyprland mueve sus workspaces y el foco a la externa) tras guardar su
+  regla (modo, posición, escala, transform y color) en
+  `$XDG_RUNTIME_DIR/cortetsu-display-lid.json`.
+- Tapa abierta, ajuste desactivado o ninguna salida externa activa (se ignora la
+  salida virtual `FALLBACK` de Hyprland): la reactiva con esa regla y
+  `disabled = false`, y borra el estado.
+- Sin salida externa no toca nada: suspender es cosa de logind. Si logind no
+  responde o la tapa figura abierta, tampoco toca nada.
+
+Se vuelve a pedir al iniciar el shell, al cambiar `LidClosed`, al reanudar y
+cuando cambia la lista de salidas (hotplug), así que quitar el HDMI con la tapa
+cerrada devuelve la interna. Ajuste: `lidInternalOffWithExternal` (por defecto
+activado, «Apagar la pantalla interna con la tapa cerrada»). El estado vive en
+el directorio de runtime: un reinicio de Hyprland o de la sesión lo descarta y
+la configuración vuelve a mandar.
+
+Límite: la regla se restaura tal como era al apagarla. Si mientras la tapa
+estaba cerrada se cambió la distribución del monitor externo, al abrir puede
+quedar un solape que Hyprland avisa; se corrige en Pantallas.
+
+Hyprland 0.56 (Lua): `hl.monitor({ output, disabled = true })` apaga; una regla
+normal posterior no reactiva, hace falta `disabled = false` explícito (el nombre
+`disable`, que usaba el plan de pantallas, lo rechaza). Ambas formas están
+cubiertas en `test-display-lid-nested.py`.
+
 ## Este equipo
 
 Solo hay zram como swap y ninguna configuración `resume=`, así que logind

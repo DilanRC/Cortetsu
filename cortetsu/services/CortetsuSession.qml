@@ -9,6 +9,8 @@ Singleton {
 
     signal aboutToSleep
     signal resumed
+    // logind's LidClosed changed (the lid moved, or the dock state did).
+    signal lidChanged
 
     // logind's answer per sleep mode: yes, no, challenge, inhibited or na.
     // "" is unknown (not probed yet, or the probe failed); requests are then
@@ -220,6 +222,31 @@ Singleton {
         id: restart
         interval: 1000
         onTriggered: monitor.running = true
+    }
+
+    // Its own watcher: PropertiesChanged prints "boolean true" for values that
+    // have nothing to do with sleeping, and the sleep monitor above reads that
+    // very text as «about to sleep».
+    // startup inventory: cortetsu:session-lid-monitor
+    Process {
+        id: lidMonitor
+        command: ["dbus-monitor", "--system",
+            "type='signal',interface='org.freedesktop.DBus.Properties',member='PropertiesChanged',path='/org/freedesktop/login1'"]
+        stdout: SplitParser {
+            // The changed names come one per line: string "LidClosed".
+            onRead: line => {
+                if (line.includes('string "LidClosed"'))
+                    root.lidChanged();
+            }
+        }
+        onExited: lidRestart.running = true
+        Component.onCompleted: running = true
+    }
+
+    Timer {
+        id: lidRestart
+        interval: 1000
+        onTriggered: lidMonitor.running = true
     }
 
     Component.onCompleted: refreshCapabilities()

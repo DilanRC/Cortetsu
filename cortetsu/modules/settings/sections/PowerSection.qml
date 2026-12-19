@@ -187,6 +187,7 @@ SettingsFlow {
 
         Connections {
             target: CortetsuSession
+            function onLidChanged(): void { CortetsuSession.refreshLid(); }
             function onResumed(): void { CortetsuSession.refreshLid(); }
         }
 
@@ -242,6 +243,15 @@ SettingsFlow {
                 value: modelData.mode === "block" ? qsTr("%1 · bloquea").arg(modelData.what)
                     : qsTr("%1 · retrasa").arg(modelData.what)
             }
+        }
+
+        SettingToggleRow {
+            objectName: "lidInternalOff"
+            title: qsTr("Apagar la pantalla interna con la tapa cerrada")
+            detail: qsTr("Solo con otra pantalla activa: el foco y las ventanas pasan a la externa, y al abrir vuelve igual. Sin pantalla externa decide logind")
+            checked: CortetsuConfig.lidInternalOffWithExternal
+            preference: "lidInternalOffWithExternal"
+            onToggled: value => { CortetsuConfig.lidInternalOffWithExternal = value; CortetsuConfig.save(); }
         }
     }
 

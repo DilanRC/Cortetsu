@@ -656,6 +656,32 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:session-lid-monitor",
+    "name": "Lid watcher",
+    "source": "services/CortetsuSession.qml",
+    "qmlId": "lidMonitor",
+    "startupPhase": "on-demand",
+    "condition": "Cuando se instancia CortetsuSession; escucha PropertiesChanged de logind",
+    "command": [
+      "dbus-monitor",
+      "--system"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:display-lid-sync",
+    "name": "Lid and internal panel sync",
+    "source": "modules/LidMonitor.qml",
+    "qmlId": "lidSync",
+    "startupPhase": "conditional",
+    "condition": "Al iniciar el shell y ante un cambio de tapa, reanudación, salida de vídeo o del ajuste; dura una llamada",
+    "command": [
+      "cortetsu-display-transaction",
+      "lid"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:session-sleep-monitor",
     "name": "Sleep/wake monitor",
     "source": "services/CortetsuSession.qml",

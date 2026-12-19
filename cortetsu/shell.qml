@@ -83,4 +83,5 @@ ShellRoot {
     DesktopWidgetsController {}
     DisplayController {}
     IdleMonitors { lock: lock }
+    LidMonitor {}
 }
