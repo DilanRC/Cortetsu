@@ -6,6 +6,7 @@ mod owner;
 mod power;
 mod util;
 mod vibrance;
+mod volumes;
 fn main() {
     if let Err(error) = util::init_signals() {
         eprintln!("{error}");

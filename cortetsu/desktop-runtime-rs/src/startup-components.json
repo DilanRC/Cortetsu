@@ -539,6 +539,47 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:hardware-volumes-list",
+    "name": "Removable volumes list",
+    "source": "modules/hardware/VolumesPanel.qml",
+    "qmlId": "lister",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir E/S de Hardware Center, tras cada acción y con un evento udev; sin sondeo en reposo",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--volumes"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:hardware-volumes-action",
+    "name": "Removable volume action",
+    "source": "modules/hardware/VolumesPanel.qml",
+    "qmlId": "actor",
+    "startupPhase": "on-demand",
+    "condition": "Al montar, desmontar o expulsar una unidad desde E/S",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--volume"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:hardware-volumes-watch",
+    "name": "Removable volumes udev watch",
+    "source": "modules/hardware/VolumesPanel.qml",
+    "qmlId": "watcher",
+    "startupPhase": "conditional",
+    "condition": "Mientras E/S de Hardware Center está abierta; en reposo no hace nada",
+    "command": [
+      "udevadm",
+      "monitor",
+      "--udev",
+      "--subsystem-match=block"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:hardware-power-automation-status",
     "name": "Power automation status query",
     "source": "modules/hardware/PowerAutomationPage.qml",
