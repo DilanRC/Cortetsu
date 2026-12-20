@@ -360,7 +360,7 @@ fn wake() {
 /// Sends one tick after `seconds` of CLOCK_BOOTTIME, which keeps counting
 /// while the machine is suspended: a phase that ends during s2idle is settled
 /// right after resume instead of after the rest of a monotonic wait.
-fn boottime_tick(tx: mpsc::Sender<()>, seconds: f64) {
+pub(crate) fn boottime_tick(tx: mpsc::Sender<()>, seconds: f64) {
     thread::spawn(move || {
         let t = TimeSpec::from_duration(Duration::from_secs_f64(seconds.max(0.0)));
         let _ = clock_nanosleep(ClockId::CLOCK_BOOTTIME, ClockNanosleepFlags::empty(), &t);
@@ -370,7 +370,7 @@ fn boottime_tick(tx: mpsc::Sender<()>, seconds: f64) {
 /// True when the installed helper now resolves into another helpers
 /// generation than the running binary. The helper is a wrapper script next to
 /// the multicall binary, so the generation directories are compared.
-fn replaced(running: &std::path::Path, installed: &std::path::Path) -> bool {
+pub(crate) fn replaced(running: &std::path::Path, installed: &std::path::Path) -> bool {
     let dir = |p: &std::path::Path| {
         p.canonicalize()
             .ok()

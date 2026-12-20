@@ -1,4 +1,5 @@
 mod agents;
+mod alarm;
 mod calendar;
 mod common;
 mod connectivity;
@@ -48,6 +49,7 @@ fn main() {
     let result = match helper.as_str() {
         "cortetsu-orbital" => orbital::main(&args),
         "cortetsu-pomodoro" => pomodoro::main(&args),
+        "cortetsu-alarm" => alarm::main(&args),
         "cortetsu-calendar" => calendar::main(&args),
         "cortetsu-lyrics" => lyrics::main(&args),
         "cortetsu-scheme" => palette::scheme(&args),

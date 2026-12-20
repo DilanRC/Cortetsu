@@ -17,6 +17,7 @@ cortetsu-power-auto-control	cortetsu-hardware-runtime	cortetsu-power-auto-contro
 cortetsu-calendar	cortetsu-desktop-runtime	cortetsu-calendar
 cortetsu-orbital	cortetsu-desktop-runtime	cortetsu-orbital
 cortetsu-pomodoro	cortetsu-desktop-runtime	cortetsu-pomodoro
+cortetsu-alarm	cortetsu-desktop-runtime	cortetsu-alarm
 cortetsu-emoji	cortetsu-desktop-runtime	cortetsu-emoji
 cortetsu-startup	cortetsu-desktop-runtime	cortetsu-startup
 cortetsu-area-capture	cortetsu-desktop-runtime	cortetsu-area-capture

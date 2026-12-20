@@ -181,9 +181,10 @@ if systemctl --user is-enabled --quiet cortetsu-power-auto.service 2>/dev/null \
     printf 'Power automation: unchanged; restart explicitly to adopt the new generation (systemctl --user restart cortetsu-power-auto.service)\n'
 fi
 
-# A running Pomodoro daemon re-executes itself into the promoted helpers when
+# A running Pomodoro or alarm daemon re-executes itself into the promoted helpers when
 # woken; wake it now instead of waiting for the next Pomodoro command.
 "$helpers_generation/cortetsu-pomodoro" wake >/dev/null 2>&1 || true
+"$helpers_generation/cortetsu-alarm" wake >/dev/null 2>&1 || true
 
 # Installation never deletes generations. The report below is computed after
 # promotion, so it names exactly what an explicit `cortetsu gc --apply` would
