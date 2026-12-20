@@ -58,4 +58,18 @@ TestCase {
         compare(list.length, 20);
         compare(list[0].expression, "0*1");
     }
+
+    function test_qalc_errors_and_warnings_are_not_kept() {
+        const base = CalcHistory.remember([], "1+1", "2");
+        compare(CalcHistory.remember(base, "1/0", "error: division by zero").length, 1);
+        compare(CalcHistory.remember(base, "5 apples", "warning: unknown unit\n5").length, 1);
+        compare(CalcHistory.parse(JSON.stringify([{ expression: "1/0", result: "error: x" }])).length, 0);
+    }
+
+    function test_same_top_entry_returns_the_same_list() {
+        const base = CalcHistory.remember(CalcHistory.remember([], "1+1", "2"), "2+2", "4");
+        verify(CalcHistory.remember(base, "2+2", "4") === base);
+        verify(CalcHistory.remember(base, "1+1", "2") !== base);
+        verify(CalcHistory.remember(base, "2+2", "5") !== base);
+    }
 }

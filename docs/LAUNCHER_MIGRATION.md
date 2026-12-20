@@ -170,7 +170,7 @@ is dropped.
   to `launcher-recent.json`): newest first, one entry per expression (a repeat
   moves to the top with the latest result), twenty at most, expressions and
   results up to 512 characters. A failed or empty result is not remembered; a
-  missing or damaged file is an empty history. «Abrir en qalc» (Shift+Enter)
+  missing or damaged file is an empty history. A result qalc marks `error: ` or `warning: ` is not remembered; the one already on top is not rewritten; the file is written atomically, and a result copied before the file was read is merged on load. «Abrir en qalc» (Shift+Enter)
   does not record. With nothing typed after `>calc `, the list shows the saved
   calculations: Enter puts the expression back in the search box (it evaluates
   again) and Shift+Enter copies its result. The policy is the pure
@@ -183,7 +183,12 @@ is dropped.
   by `fooBar` changes and at the end of an acronym (`XMLHttp` → `XML`,
   `Http`); the identifier cases drop their row when the text has no words. The
   mode belongs to the `actions` provider: switching it off turns `>caso` off.
-  A quick command «Cambiar mayúsculas» leads to it.
+  A quick command «Cambiar mayúsculas» leads to it. A text over 8192 characters gives no rows, only a message.
+- **Límites conocidos.** Words are split by letters and digits as the JS engine
+  classifies them: scripts without case (CJK) count as letters but keep their
+  form, and an apostrophe splits a word (`it's` → `it`, `s`). The history is
+  plain text in the user's state directory (expressions may be private); delete
+  the file to clear it.
 
 Tests: `cortetsu/tests/qml/launcher/tst_CalcHistory.qml` and `tst_TextCase.qml`
 (policy; `build-regressions.sh` now runs the `launcher` suite) and the history

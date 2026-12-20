@@ -24,7 +24,15 @@ QtObject {
         path: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/launcher-calc-history.json`
         blockLoading: false
         printErrors: false
-        onLoaded: root.history = History.parse(text())
+        atomicWrites: true
+        // A result copied before the file was read stays on top of it.
+        onLoaded: {
+            const loaded = History.parse(text());
+            const early = root.history;
+            root.history = early.slice().reverse().reduce((list, entry) => History.remember(list, entry.expression, entry.result), loaded);
+            if (early.length > 0)
+                historyStore.setText(JSON.stringify(root.history));
+        }
         onLoadFailed: root.history = []
     }
 

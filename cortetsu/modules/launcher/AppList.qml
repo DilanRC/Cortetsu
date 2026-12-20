@@ -134,10 +134,7 @@ GridView {
                 desc: row.label,
                 icon: "match_case",
                 dangerous: false,
-                onClicked: list => {
-                    Quickshell.execDetached(["wl-copy", "--", row.value]);
-                    list.screenState.launcher = false;
-                }
+                onClicked: list => list.copyAndClose(row.value)
             }));
         case "files":
             return Files.results;
@@ -253,6 +250,12 @@ GridView {
     function updateProbes(): void {
         Files.update(Providers.on(providersOff, "files") ? search.text : "");
         Calc.update(Providers.on(providersOff, "calc") ? search.text : "");
+    }
+
+    // wl-copy by argv (no shell), then the launcher closes.
+    function copyAndClose(value: string): void {
+        Quickshell.execDetached(["wl-copy", "--", value]);
+        root.screenState.launcher = false;
     }
 
     // The one secondary action of a result (Mayús+Intro): { label, run },
@@ -688,7 +691,10 @@ GridView {
                 radius: CortetsuDesign.radiusLarge
 
                 onEntered: root.currentIndex = index
-                onClicked: action.modelData?.onClicked(root)
+                onClicked: {
+                    if (typeof action.modelData?.onClicked === "function")
+                        action.modelData.onClicked(root);
+                }
             }
 
             CortetsuIcon {
@@ -760,12 +766,10 @@ GridView {
                 if (calc.math.length > 0 && (!Calc.result || Calc.failed))
                     return;
                 if (calc.math.length > 0) {
-                    Quickshell.execDetached([
-                        "wl-copy",
-                        "--",
-                        Calc.result
-                    ]);
+                    // Before closing: the launcher's close clears the expression.
                     Calc.remember();
+                    root.copyAndClose(Calc.result);
+                    return;
                 }
 
                 root.screenState.launcher = false;

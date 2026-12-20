@@ -13,6 +13,7 @@ import "../../components"
 import "../../utils"
 import "services"
 import "services/LauncherProviders.js" as Providers
+import "services/TextCase.js" as TextCase
 
 Item {
     id: root
@@ -138,8 +139,10 @@ Item {
         width: 360
         icon: root.state === "wallpapers" ? "wallpaper_slideshow" : "manage_search"
         readonly property bool files: root.search.text.startsWith(Files.prefixFor())
+        readonly property bool longCase: TextCase.tooLong(root.search.text.slice(`${CortetsuConfig.actionPrefix}caso `.length))
         readonly property bool textCase: root.search.text.startsWith(`${CortetsuConfig.actionPrefix}caso `)
         title: root.providerOff ? qsTr("Esta búsqueda está apagada")
+            : textCase && longCase ? qsTr("El texto es demasiado largo")
             : textCase ? qsTr("Escribe el texto a transformar")
             : root.state === "wallpapers" ? qsTr("No se encontraron fondos")
             : files && Files.status === "unavailable" ? qsTr("El índice de archivos no está disponible")
@@ -149,6 +152,7 @@ Item {
         detail: root.providerOff ? qsTr("Vuelve a encenderla en Ajustes › Lanzador › Proveedores")
             : root.state === "wallpapers" && CortetsuWallpapers.list.length === 0
             ? qsTr("Coloca algunos fondos en %1").arg(Paths.shortenHome(CortetsuWallpapers.wallsdir))
+            : textCase && longCase ? qsTr("Acorta el texto a menos de 8 000 caracteres para ver sus variantes")
             : textCase ? qsTr("Intro copia la variante elegida: mayúsculas, camelCase, snake_case…")
             : files && Files.status === "unavailable" ? qsTr("plocate no pudo leer su base; la crea el temporizador plocate-updatedb")
             : files ? qsTr("Busca por nombre en tu carpeta personal, sin carpetas ocultas; el índice se actualiza una vez al día")

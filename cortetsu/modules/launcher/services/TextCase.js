@@ -49,9 +49,14 @@ function capitalized(word) {
 
 // [{ id, label, value }] for the rows worth showing: the empty text, and the
 // identifier cases of a text without words, have none.
+// Texts over maxText give no rows: eight copies of a huge text would stall the
+// list and go past the argument limit of a process.
+var maxText = 8192;
+function tooLong(text) { return (text || "").trim().length > maxText; }
+
 function variants(text) {
     var source = (text || "").trim();
-    if (!source)
+    if (!source || source.length > maxText)
         return [];
     var list = words(source);
     var low = list.map(lower);

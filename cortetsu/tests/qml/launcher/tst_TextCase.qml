@@ -62,4 +62,11 @@ TestCase {
         // Symbols have a case-less spelling only: no identifier rows.
         compare(TextCase.variants("-- ?!").map(row => row.id), ["upper", "lower"]);
     }
+
+    function test_huge_text_gives_no_rows() {
+        compare(TextCase.variants("a".repeat(8192)).length, 8);
+        compare(TextCase.variants("a".repeat(8193)).length, 0);
+        verify(TextCase.tooLong(" " + "a".repeat(8193)));
+        verify(!TextCase.tooLong("hola"));
+    }
 }
