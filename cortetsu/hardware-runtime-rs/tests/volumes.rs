@@ -21,8 +21,9 @@ fn setup_volumes() -> tempfile::TempDir {
     exe(
         &t.path().join("bin/udisksctl"),
         &format!(
-            "#!/bin/sh\necho \"$@\" >> '{log}'\nverb=\"$1\"\ncase \"$DOUBLE_FAIL\" in \"$verb|\"*) echo \"${{DOUBLE_FAIL#*|}}\" >&2; exit 1;; esac\n[ \"$verb\" = mount ] && echo \"Mounted $3 at /run/media/user/FOTOS.\"\nexit 0\n",
-            log = t.path().join("udisks.log").display()
+            "#!/bin/sh\necho \"$@\" >> '{log}'\nverb=\"$1\"\ncase \"$DOUBLE_FAIL\" in \"$verb|\"*) echo \"${{DOUBLE_FAIL#*|}}\" >&2; exit 1;; esac\n[ \"$verb\" = unmount ] && [ -e '{dir}/lsblk2.json' ] && cp '{dir}/lsblk2.json' '{dir}/lsblk.json'\n[ \"$verb\" = mount ] && echo \"Mounted $3 at /run/media/user/FOTOS.\"\nexit 0\n",
+            log = t.path().join("udisks.log").display(),
+            dir = t.path().display()
         ),
     );
     t
@@ -68,7 +69,9 @@ fn the_list_is_the_classified_removable_volumes() {
             "/dev/sdb1",
             "/dev/sdc1",
             "/dev/mmcblk0",
-            "/dev/mapper/luks-5a1c"
+            "/dev/mapper/luks-5a1c",
+            "/dev/sdj1",
+            "/dev/sdk1"
         ]
     );
     assert!(calls(&t).is_empty(), "listing never calls udisksctl");
@@ -182,4 +185,75 @@ fn a_drive_that_cannot_power_off_is_reported_as_unmounted() {
         "power-off|...Error.NotSupported: cannot be powered off",
     );
     assert_eq!(r["outcome"], "unmounted");
+}
+
+#[test]
+fn a_multi_slot_reader_is_not_powered_off_under_a_mounted_slot() {
+    let t = setup_volumes();
+    // Ejecting the empty slot would power the whole reader off, SLOT0 included.
+    let r = probe(&t, &["--volume", "eject:/dev/sdk1"], "");
+    assert_eq!(r["outcome"], "siblings-mounted");
+    assert_eq!(r["detail"], "SLOT0");
+    assert!(calls(&t).is_empty());
+    // The mounted slot may go: the other slot has nothing mounted.
+    let r = probe(&t, &["--volume", "eject:/dev/sdj1"], "");
+    assert_eq!(r["outcome"], "ok");
+    assert_eq!(
+        calls(&t),
+        [
+            "unmount -b /dev/sdj1 --no-user-interaction",
+            "power-off -b /dev/sdj --no-user-interaction"
+        ]
+    );
+}
+
+#[test]
+fn eject_locks_the_luks_container_before_powering_off() {
+    let t = setup_volumes();
+    let r = probe(&t, &["--volume", "eject:/dev/mapper/luks-5a1c"], "");
+    assert_eq!(r["outcome"], "ok");
+    assert_eq!(
+        calls(&t),
+        [
+            "lock -b /dev/sdd1 --no-user-interaction",
+            "power-off -b /dev/sdd --no-user-interaction"
+        ]
+    );
+}
+
+#[test]
+fn a_failed_lock_stops_before_the_power_off() {
+    let t = setup_volumes();
+    let r = probe(
+        &t,
+        &["--volume", "eject:/dev/mapper/luks-5a1c"],
+        "lock|...DeviceBusy: target is busy",
+    );
+    assert_eq!(r["outcome"], "lock-failed");
+    assert_eq!(r["blocked"], "/dev/sdd1");
+    assert_eq!(calls(&t), ["lock -b /dev/sdd1 --no-user-interaction"]);
+}
+
+#[test]
+fn a_partial_eject_names_what_was_already_unmounted() {
+    let t = setup_volumes();
+    let r = probe(
+        &t,
+        &["--volume", "eject:/dev/sdb1"],
+        "power-off|...DeviceBusy: target is busy",
+    );
+    assert_eq!(r["outcome"], "busy");
+    assert_eq!(r["unmounted"], serde_json::json!(["/dev/sdb1"]));
+}
+
+#[test]
+fn a_drive_that_changed_during_the_unmount_is_never_powered_off() {
+    let t = setup_volumes();
+    // While the unmount runs, /dev/sdb becomes another stick (new serial).
+    let swapped = include_str!("fixtures/lsblk-volumes.json").replace("AA01", "ZZ99");
+    fs::write(t.path().join("lsblk2.json"), swapped).unwrap();
+    let r = probe(&t, &["--volume", "eject:/dev/sdb1"], "");
+    assert_eq!(r["outcome"], "not-removable");
+    assert_eq!(r["unmounted"], serde_json::json!(["/dev/sdb1"]));
+    assert_eq!(calls(&t), ["unmount -b /dev/sdb1 --no-user-interaction"]);
 }

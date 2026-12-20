@@ -44,6 +44,7 @@ Panel {
             refreshQueued = true;
             return;
         }
+        lastRefresh = Date.now();
         lister.running = true;
     }
 
@@ -121,15 +122,28 @@ Panel {
         // Exit code and stdout arrive in either order (null = not yet).
         property var exitCode: null
         property var output: null
+        property bool answered: true
         stdout: StdioCollector {
             onStreamFinished: { lister.output = text; lister.report(); }
         }
-        onRunningChanged: if (running) { exitCode = null; output = null; }
+        onRunningChanged: if (running) { exitCode = null; output = null; answered = false; } else guard.restart()
         onExited: code => { lister.exitCode = code; lister.report(); }
+        // A process that never started (or died without a word) leaves neither
+        // an exit code nor output: that is an error, not an endless "loading".
+        property Timer guard: Timer {
+            interval: 1500
+            onTriggered: if (!lister.answered) {
+                lister.exitCode = null;
+                lister.output = null;
+                lister.answered = true;
+                root.applyList(Volumes.parseList(1, ""));
+            }
+        }
         function report(): void {
             if (exitCode === null || output === null)
                 return;
             const result = Volumes.parseList(exitCode, output);
+            answered = true;
             exitCode = null;
             output = null;
             root.applyList(result);
@@ -151,6 +165,16 @@ Panel {
             onStreamFinished: { actor.output = text; actor.report(); }
         }
         onExited: code => { actor.exitCode = code; actor.report(); }
+        onRunningChanged: if (!running) lost.restart()
+        // busyDevice is released even when the probe never started.
+        property Timer lost: Timer {
+            interval: 1500
+            onTriggered: if (root.busyDevice !== "") {
+                actor.exitCode = 1;
+                actor.output = "";
+                actor.report();
+            }
+        }
         function report(): void {
             // Exit code and stdout arrive in either order.
             if (exitCode === null || output === null)
@@ -159,8 +183,13 @@ Panel {
             const title = root.titleOf(volume);
             exitCode = null;
             output = null;
+            lost.stop();
             root.busyDevice = "";
-            root.status = Volumes.message(action, result.outcome, title, result.mountpoint);
+            const named = d => root.titleOf(root.volumes.find(v => v.device === d) ?? { device: d });
+            root.status = Volumes.message(action, result.outcome, title, result.mountpoint, result.detail);
+            const partial = Volumes.partial(result.unmounted, result.blocked, named, result.outcome);
+            if (partial !== "" && result.outcome !== "ok")
+                root.status = `${partial}. ${root.status}`;
             root.refresh();
         }
     }
@@ -174,14 +203,22 @@ Panel {
         command: ["udevadm", "monitor", "--udev", "--subsystem-match=block"]
         running: true
         stdout: SplitParser {
-            onRead: line => { if (line.startsWith("UDEV")) settle.restart(); }
+            onRead: line => { if (line.startsWith("UDEV")) root.scheduleRefresh(); }
         }
     }
 
     // One plug makes several events (disk, partitions): one refresh for them.
+    // Events that keep arriving never push the refresh back, and refreshes
+    // are at least two seconds apart.
+    property double lastRefresh: 0
+    function scheduleRefresh(): void {
+        if (settle.running)
+            return;
+        settle.interval = Math.max(500, 2000 - (Date.now() - lastRefresh));
+        settle.start();
+    }
     Timer {
         id: settle
-        interval: 500
         onTriggered: root.refresh()
     }
 
@@ -238,6 +275,14 @@ Panel {
             Keys.onPressed: event => {
                 if (event.modifiers !== Qt.NoModifier)
                     return;
+                // A held key must not mount, unmount or eject again; only
+                // moving may repeat.
+                const moves = event.key === Qt.Key_Down || event.key === Qt.Key_Up
+                    || event.key === Qt.Key_J || event.key === Qt.Key_K;
+                if (event.isAutoRepeat && !moves) {
+                    event.accepted = true;
+                    return;
+                }
                 if (event.key === Qt.Key_Down || event.key === Qt.Key_J) {
                     root.move(1);
                 } else if (event.key === Qt.Key_Up || event.key === Qt.Key_K) {

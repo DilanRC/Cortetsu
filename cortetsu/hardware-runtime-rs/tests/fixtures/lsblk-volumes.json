@@ -61,7 +61,10 @@
           "vendor": null,
           "tran": "usb"
         }
-      ]
+      ],
+      "hctl": "6:0:0:0",
+      "serial": "AA01",
+      "maj:min": "8:16"
     },
     {
       "name": "nvme0n1",
@@ -167,7 +170,10 @@
           "vendor": null,
           "tran": "sata"
         }
-      ]
+      ],
+      "hctl": "1:0:0:0",
+      "serial": "DD04",
+      "maj:min": "8:80"
     },
     {
       "name": "sdc",
@@ -207,7 +213,10 @@
           "vendor": null,
           "tran": "usb"
         }
-      ]
+      ],
+      "hctl": "5:0:0:0",
+      "serial": "BB02",
+      "maj:min": "8:32"
     },
     {
       "name": "mmcblk0",
@@ -287,7 +296,10 @@
             }
           ]
         }
-      ]
+      ],
+      "hctl": "4:0:0:0",
+      "serial": "CC03",
+      "maj:min": "8:48"
     },
     {
       "name": "sda",
@@ -344,6 +356,253 @@
           "pkname": "sde",
           "model": null,
           "vendor": null,
+          "tran": "usb"
+        }
+      ],
+      "hctl": "3:0:0:0",
+      "serial": "EE05",
+      "maj:min": "8:64"
+    },
+    {
+      "name": "sdg",
+      "path": "/dev/sdg",
+      "label": null,
+      "partlabel": null,
+      "size": 8004304896,
+      "fstype": null,
+      "mountpoints": [],
+      "rm": true,
+      "hotplug": true,
+      "type": "disk",
+      "fsused": null,
+      "fsavail": null,
+      "ro": false,
+      "pkname": null,
+      "model": "USB DISK",
+      "vendor": "Generic ",
+      "tran": "usb",
+      "hctl": "8:0:0:0",
+      "serial": "GG07",
+      "maj:min": "8:96",
+      "children": [
+        {
+          "name": "sdg1",
+          "path": "/dev/sdg1",
+          "label": "docker",
+          "partlabel": null,
+          "size": 8003256320,
+          "fstype": "ext4",
+          "mountpoints": [
+            "/var/lib/docker"
+          ],
+          "rm": true,
+          "hotplug": true,
+          "type": "part",
+          "fsused": null,
+          "fsavail": null,
+          "ro": false,
+          "pkname": "sdg",
+          "model": "USB DISK",
+          "vendor": "Generic ",
+          "tran": "usb"
+        }
+      ]
+    },
+    {
+      "name": "sdh",
+      "path": "/dev/sdh",
+      "label": null,
+      "partlabel": null,
+      "size": 8004304896,
+      "fstype": null,
+      "mountpoints": [],
+      "rm": true,
+      "hotplug": true,
+      "type": "disk",
+      "fsused": null,
+      "fsavail": null,
+      "ro": false,
+      "pkname": null,
+      "model": "USB DISK",
+      "vendor": "Generic ",
+      "tran": "usb",
+      "hctl": "9:0:0:0",
+      "serial": "HH08",
+      "maj:min": "8:112",
+      "children": [
+        {
+          "name": "sdh1",
+          "path": "/dev/sdh1",
+          "label": "ARCH_202612",
+          "partlabel": null,
+          "size": 8003256320,
+          "fstype": "iso9660",
+          "mountpoints": [
+            "/run/archiso/bootmnt"
+          ],
+          "rm": true,
+          "hotplug": true,
+          "type": "part",
+          "fsused": null,
+          "fsavail": null,
+          "ro": true,
+          "pkname": "sdh",
+          "model": "USB DISK",
+          "vendor": "Generic ",
+          "tran": "usb"
+        }
+      ]
+    },
+    {
+      "name": "sdi",
+      "path": "/dev/sdi",
+      "label": null,
+      "partlabel": null,
+      "size": 8004304896,
+      "fstype": null,
+      "mountpoints": [],
+      "rm": true,
+      "hotplug": true,
+      "type": "disk",
+      "fsused": null,
+      "fsavail": null,
+      "ro": false,
+      "pkname": null,
+      "model": "USB DISK",
+      "vendor": "Generic ",
+      "tran": "usb",
+      "hctl": "10:0:0:0",
+      "serial": "II09",
+      "maj:min": "8:128",
+      "children": [
+        {
+          "name": "sdi1",
+          "path": "/dev/sdi1",
+          "label": null,
+          "partlabel": null,
+          "size": 8003256320,
+          "fstype": "LVM2_member",
+          "mountpoints": [],
+          "rm": true,
+          "hotplug": true,
+          "type": "part",
+          "fsused": null,
+          "fsavail": null,
+          "ro": false,
+          "pkname": "sdi",
+          "model": "USB DISK",
+          "vendor": "Generic ",
+          "tran": "usb",
+          "children": [
+            {
+              "name": "vg-data",
+              "path": "/dev/mapper/vg-data",
+              "label": "LVMDATA",
+              "partlabel": null,
+              "size": 7000000000,
+              "fstype": "ext4",
+              "mountpoints": [
+                "/run/media/user/LVMDATA"
+              ],
+              "rm": true,
+              "hotplug": true,
+              "type": "lvm",
+              "fsused": null,
+              "fsavail": null,
+              "ro": false,
+              "pkname": "sdi1",
+              "model": "USB DISK",
+              "vendor": "Generic ",
+              "tran": "usb"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "sdj",
+      "path": "/dev/sdj",
+      "label": null,
+      "partlabel": null,
+      "size": 8004304896,
+      "fstype": null,
+      "mountpoints": [],
+      "rm": true,
+      "hotplug": true,
+      "type": "disk",
+      "fsused": null,
+      "fsavail": null,
+      "ro": false,
+      "pkname": null,
+      "model": "Card Reader",
+      "vendor": "Generic ",
+      "tran": "usb",
+      "hctl": "7:0:0:0",
+      "serial": "JJ10",
+      "maj:min": "8:144",
+      "children": [
+        {
+          "name": "sdj1",
+          "path": "/dev/sdj1",
+          "label": "SLOT0",
+          "partlabel": null,
+          "size": 8003256320,
+          "fstype": "vfat",
+          "mountpoints": [
+            "/run/media/user/SLOT0"
+          ],
+          "rm": true,
+          "hotplug": true,
+          "type": "part",
+          "fsused": 1000,
+          "fsavail": 7000,
+          "ro": false,
+          "pkname": "sdj",
+          "model": "USB DISK",
+          "vendor": "Generic ",
+          "tran": "usb"
+        }
+      ]
+    },
+    {
+      "name": "sdk",
+      "path": "/dev/sdk",
+      "label": null,
+      "partlabel": null,
+      "size": 8004304896,
+      "fstype": null,
+      "mountpoints": [],
+      "rm": true,
+      "hotplug": true,
+      "type": "disk",
+      "fsused": null,
+      "fsavail": null,
+      "ro": false,
+      "pkname": null,
+      "model": "Card Reader",
+      "vendor": "Generic ",
+      "tran": "usb",
+      "hctl": "7:0:0:1",
+      "serial": "KK11",
+      "maj:min": "8:160",
+      "children": [
+        {
+          "name": "sdk1",
+          "path": "/dev/sdk1",
+          "label": "SLOT1",
+          "partlabel": null,
+          "size": 8003256320,
+          "fstype": "vfat",
+          "mountpoints": [],
+          "rm": true,
+          "hotplug": true,
+          "type": "part",
+          "fsused": null,
+          "fsavail": null,
+          "ro": false,
+          "pkname": "sdk",
+          "model": "USB DISK",
+          "vendor": "Generic ",
           "tran": "usb"
         }
       ]

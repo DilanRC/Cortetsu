@@ -66,4 +66,23 @@ TestCase {
         compare(Volumes.indexOf([stick], "/dev/sdc1"), -1);
         compare(Volumes.indexOf([], ""), -1);
     }
+
+    function test_a_partial_eject_says_what_was_done() {
+        const name = d => ({ "/dev/sdb1": "FOTOS", "/dev/sdb2": "Backup" })[d] ?? d;
+        compare(Volumes.partial(["/dev/sdb1"], "/dev/sdb2", name, "busy"), "FOTOS desmontado; Backup sigue en uso");
+        compare(Volumes.partial(["/dev/sdb1"], "/dev/sdd1", name, "lock-failed"), "FOTOS desmontado; /dev/sdd1 no se pudo cerrar");
+        compare(Volumes.partial(["/dev/sdb1"], "", name, "busy"), "FOTOS desmontado; la unidad no se apagó");
+        compare(Volumes.partial([], "/dev/sdb2", name, "busy"), "");
+    }
+
+    function test_new_outcomes_and_their_extras() {
+        const r = Volumes.parseAction(0, '{"outcome":"lock-failed","unmounted":["/dev/sdb1"],"blocked":"/dev/sdd1"}');
+        compare(r.outcome, "lock-failed");
+        compare(r.unmounted.length, 1);
+        compare(r.blocked, "/dev/sdd1");
+        compare(Volumes.parseAction(0, '{"outcome":"siblings-mounted","detail":"SLOT0"}').outcome, "siblings-mounted");
+        compare(Volumes.parseAction(0, '{"outcome":"ok"}').unmounted.length, 0);
+        verify(Volumes.message("eject", "siblings-mounted", "SLOT1", "", "SLOT0").indexOf("Desmonta las otras ranuras primero (SLOT0)") === 0);
+        verify(Volumes.message("eject", "lock-failed", "SECRETOS", "", "").indexOf("cifrado") >= 0);
+    }
 }

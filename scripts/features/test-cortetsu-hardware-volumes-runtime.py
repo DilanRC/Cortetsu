@@ -79,7 +79,7 @@ ShellRoot {
         () => CortetsuConfig.loaded && panel.loadState === "ready",
         () => {
             const list = named("volumesList");
-            verify(list !== null && list.count === 4, `four removable volumes are listed (${list?.count})`);
+            verify(list !== null && list.count === 6, `six removable volumes are listed (${list?.count})`);
             verify(panel.selectedDevice === "/dev/sdb1", "the first volume is chosen");
             verify(!named("volumesState").visible, "no empty message while there are volumes");
             snap("volumes-list");
@@ -284,9 +284,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-volumes-") as temporary:
     assert calls == expected, calls
     assert "/dev/sdf" not in " ".join(calls) and "nvme" not in " ".join(calls), calls
 
-    # open (1) + 3 actions (mount, eject, refused unmount) x (revalidate + refresh) + the udev refresh + two presses of A.
+    # open (1) + the eject rereads lsblk before powering off (+1) + 3 actions (mount, eject, refused unmount) x (revalidate + refresh) + the udev refresh + two presses of A.
     reads = len((state / "lsblk.log").read_text().splitlines())
-    assert reads == 1 + 3 * 2 + 1 + 2, f"lsblk was read {reads} times"
+    assert reads == 1 + 3 * 2 + 1 + 1 + 2, f"lsblk was read {reads} times"
 
     pid_file = state / "udevadm.pid"
     if pid_file.exists():

@@ -23,9 +23,9 @@ function parseList(code, stdout) {
 }
 
 const OUTCOMES = ["ok", "denied", "busy", "already-mounted", "not-mounted", "unsupported",
-    "unmounted", "unavailable", "not-removable", "failed"];
+    "unmounted", "unavailable", "not-removable", "siblings-mounted", "lock-failed", "failed"];
 
-// { outcome, mountpoint, detail } from the exit code and stdout of `--volume`.
+// { outcome, mountpoint, detail, unmounted, blocked } from the exit code and stdout of `--volume`.
 function parseAction(code, stdout) {
     let parsed = null;
     try {
@@ -35,12 +35,19 @@ function parseAction(code, stdout) {
     }
     const outcome = parsed && typeof parsed === "object" ? parsed.outcome : null;
     if (code !== 0 || OUTCOMES.indexOf(outcome) < 0)
-        return { outcome: "failed", mountpoint: "", detail: "" };
-    return { outcome, mountpoint: String(parsed.mountpoint ?? ""), detail: String(parsed.detail ?? "") };
+        return { outcome: "failed", mountpoint: "", detail: "", unmounted: [], blocked: "" };
+    return {
+        outcome,
+        mountpoint: String(parsed.mountpoint ?? ""),
+        detail: String(parsed.detail ?? ""),
+        // Devices an eject had already unmounted, and the one it stopped at.
+        unmounted: Array.isArray(parsed.unmounted) ? parsed.unmounted.map(String) : [],
+        blocked: String(parsed.blocked ?? "")
+    };
 }
 
 // The sentence for the status line. `title` names the volume.
-function message(action, outcome, title, mountpoint) {
+function message(action, outcome, title, mountpoint, detail) {
     const mount = action === "mount";
     const eject = action === "eject";
     switch (outcome) {
@@ -62,11 +69,28 @@ function message(action, outcome, title, mountpoint) {
         return qsTr("%1 no admite esta operación").arg(title);
     case "unavailable":
         return qsTr("Falta udisksctl: instala udisks2 para montar y expulsar");
+    case "siblings-mounted":
+        return qsTr("Desmonta las otras ranuras primero (%1): apagar el lector las apagaría todas").arg(detail || "");
+    case "lock-failed":
+        return qsTr("No se pudo cerrar el volumen cifrado de %1; la unidad no se apagó").arg(title);
     case "not-removable":
         return qsTr("%1 ya no está conectado como unidad extraíble; no se hizo nada").arg(title);
     default:
         return qsTr("No se pudo completar la operación sobre %1").arg(title);
     }
+}
+
+// A stopped eject says what it already did: "A desmontado; B sigue en uso".
+// `unmounted` and `blocked` are device paths; `titleOf` names one.
+function partial(unmounted, blocked, titleOf, outcome) {
+    if (!unmounted || unmounted.length === 0)
+        return "";
+    const done = unmounted.map(titleOf).join(", ");
+    const rest = blocked ? titleOf(blocked) : "";
+    if (outcome === "busy" && rest)
+        return qsTr("%1 desmontado; %2 sigue en uso").arg(done).arg(rest);
+    return rest ? qsTr("%1 desmontado; %2 no se pudo cerrar").arg(done).arg(rest)
+        : qsTr("%1 desmontado; la unidad no se apagó").arg(done);
 }
 
 function icon(volume) {

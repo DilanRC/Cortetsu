@@ -13,20 +13,38 @@
 use crate::util::*;
 use regex::Regex;
 use serde_json::{Value, json};
+use std::sync::LazyLock;
 
 // A tree with any of these mounted (or a swap) is the running system, whatever
 // bus it hangs from: a root on a USB disk must never be offered for ejection.
-const SYSTEM_MOUNTS: [&str; 9] = [
+// Matched as a path prefix on a boundary (`/var` and `/var/lib/docker`, not
+// `/variety`). `/` itself only matches exactly, or nothing could be removable;
+// `/run/media/...` is where udisks mounts a stick and stays legitimate.
+const SYSTEM_MOUNTS: [&str; 14] = [
     "/",
     "/boot",
-    "/boot/efi",
     "/efi",
     "/home",
     "/usr",
     "/var",
     "/etc",
     "/nix",
+    "/opt",
+    "/srv",
+    "/root",
+    "/run/archiso",
+    "/run/initramfs",
+    "/sysroot",
 ];
+static DEVICE_PATH: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"^/dev/(mapper/)?[A-Za-z0-9._+-]+$").expect("device regex"));
+
+fn is_system_mount(point: &str) -> bool {
+    point == "[SWAP]"
+        || SYSTEM_MOUNTS.iter().any(|m| {
+            point == *m || (*m != "/" && point.strip_prefix(m).is_some_and(|r| r.starts_with('/')))
+        })
+}
 // Filesystem signatures that are not something udisks can mount directly.
 // A locked LUKS partition only becomes a volume once unlocked, and then its
 // `crypt` child is the one listed.
@@ -78,10 +96,16 @@ fn mountpoints(node: &Value) -> Vec<String> {
 }
 fn tree_is_system(node: &Value) -> bool {
     let own = mountpoints(node);
-    if own
-        .iter()
-        .any(|p| SYSTEM_MOUNTS.contains(&p.as_str()) || p == "[SWAP]")
+    // A volume group or a RAID set can span several disks and carry the system
+    // on another one: its whole tree stays out, whatever is mounted on it now.
+    let kind = str_of(node, "type");
+    if own.iter().any(|p| is_system_mount(p))
         || str_of(node, "fstype") == "swap"
+        || kind.starts_with("lvm")
+        || kind.starts_with("raid")
+        || kind == "md"
+        || str_of(node, "fstype") == "LVM2_member"
+        || str_of(node, "fstype").ends_with("_raid_member")
     {
         return true;
     }
@@ -99,6 +123,27 @@ fn removable_drive(disk: &Value) -> bool {
     let name = str_of(disk, "name");
     let transport = str_of(disk, "tran");
     on(&disk["rm"]) || transport == "usb" || (name.starts_with("mmcblk") && on(&disk["hotplug"]))
+}
+// Drives that share one physical USB device (a multi-slot reader shows each
+// slot as its own disk on one SCSI host) share a group; powering one off
+// powers all of them. Anything else is its own group.
+fn group_of(disk: &Value) -> String {
+    let host = str_of(disk, "hctl").split(':').next().unwrap_or("");
+    if str_of(disk, "tran") == "usb" && !host.is_empty() {
+        format!("usb-host-{host}")
+    } else {
+        str_of(disk, "path").to_string()
+    }
+}
+// What a drive is, to notice a different one at the same /dev name.
+fn drive_identity(disk: &Value) -> String {
+    format!(
+        "{}|{}|{}|{}",
+        str_of(disk, "maj:min"),
+        str_of(disk, "serial"),
+        str_of(disk, "model"),
+        str_of(disk, "size")
+    )
 }
 fn volume(node: &Value, disk: &Value, encrypted: bool) -> Option<Value> {
     let fstype = str_of(node, "fstype");
@@ -124,6 +169,8 @@ fn volume(node: &Value, disk: &Value, encrypted: bool) -> Option<Value> {
         "disk"
     };
     let label = str_of(node, "label");
+    let crypt = str_of(node, "type") == "crypt";
+    let pkname = str_of(node, "pkname");
     let model = [str_of(disk, "vendor"), str_of(disk, "model")]
         .iter()
         .filter(|s| !s.is_empty())
@@ -151,6 +198,10 @@ fn volume(node: &Value, disk: &Value, encrypted: bool) -> Option<Value> {
         "kind": kind,
         "drive": str_of(disk, "path"),
         "drive_model": model,
+        "crypt": crypt,
+        // The LUKS container that closing this device needs `lock` on.
+        "parent": if crypt && !pkname.is_empty() { format!("/dev/{pkname}") } else { String::new() },
+        "group": group_of(disk),
     }))
 }
 fn collect(node: &Value, disk: &Value, encrypted: bool, out: &mut Vec<Value>) {
@@ -158,8 +209,12 @@ fn collect(node: &Value, disk: &Value, encrypted: bool, out: &mut Vec<Value>) {
     let is_crypt = str_of(node, "type") == "crypt";
     // A partitioned disk is its partitions; a bare disk with a filesystem
     // (a card formatted without a table) is itself.
-    if (str_of(node, "type") != "disk" || kids.is_empty())
+    let kind = str_of(node, "type");
+    if ["disk", "part", "crypt"].contains(&kind)
+        && (kind != "disk" || kids.is_empty())
         && let Some(v) = volume(node, disk, encrypted || is_crypt)
+        // Multipath and similar show one device under several parents.
+        && !out.iter().any(|o| o["device"] == v["device"])
     {
         out.push(v);
     }
@@ -176,10 +231,7 @@ pub fn classify(lsblk: &Value) -> Vec<Value> {
         .into_iter()
         .flatten()
     {
-        if str_of(disk, "type") != "disk" && str_of(disk, "type") != "loop" {
-            continue;
-        }
-        if str_of(disk, "type") == "loop" || !removable_drive(disk) || tree_is_system(disk) {
+        if str_of(disk, "type") != "disk" || !removable_drive(disk) || tree_is_system(disk) {
             continue;
         }
         collect(disk, disk, false, &mut out);
@@ -194,7 +246,7 @@ fn read_lsblk() -> Result<Value> {
             "--json",
             "-b",
             "-o",
-            "NAME,PATH,LABEL,PARTLABEL,SIZE,FSTYPE,MOUNTPOINTS,RM,HOTPLUG,TYPE,FSUSED,FSAVAIL,RO,PKNAME,MODEL,VENDOR,TRAN",
+            "NAME,PATH,LABEL,PARTLABEL,SIZE,FSTYPE,MOUNTPOINTS,RM,HOTPLUG,TYPE,FSUSED,FSAVAIL,RO,PKNAME,MODEL,VENDOR,TRAN,HCTL,SERIAL,MAJ:MIN",
         ],
         10.0,
     )
@@ -246,8 +298,7 @@ fn udisks(args: &[&str]) -> (&'static str, String) {
 }
 fn device_arg(arg: &str) -> Option<(&str, &str)> {
     let (action, device) = arg.split_once(':')?;
-    let pattern = Regex::new(r"^/dev/(mapper/)?[A-Za-z0-9._+-]+$").ok()?;
-    (["mount", "unmount", "eject"].contains(&action) && pattern.is_match(device))
+    (["mount", "unmount", "eject"].contains(&action) && DEVICE_PATH.is_match(device))
         .then_some((action, device))
 }
 pub fn act(arg: &str) -> (Value, i32) {
@@ -261,10 +312,11 @@ pub fn act(arg: &str) -> (Value, i32) {
             0,
         )
     };
-    let volumes = match read_lsblk() {
-        Ok(v) => classify(&v),
+    let raw = match read_lsblk() {
+        Ok(v) => v,
         Err(e) => return reply("failed", e, ""),
     };
+    let volumes = classify(&raw);
     // The view's list may be old: the device must still be a removable volume now.
     let Some(target) = volumes.iter().find(|v| v["device"] == device) else {
         return reply("not-removable", String::new(), "");
@@ -283,27 +335,90 @@ pub fn act(arg: &str) -> (Value, i32) {
             let (outcome, detail) = udisks(&["unmount", "-b", device, "--no-user-interaction"]);
             reply(outcome, detail, "")
         }
-        _ => {
-            // Eject: every mounted volume of the same drive first, then the drive.
-            let drive = target["drive"].as_str().unwrap_or("").to_string();
-            for v in volumes
-                .iter()
-                .filter(|v| v["drive"] == drive.as_str() && v["mounted"] == true)
-            {
-                let part = v["device"].as_str().unwrap_or("");
-                let (outcome, detail) = udisks(&["unmount", "-b", part, "--no-user-interaction"]);
-                if outcome != "ok" && outcome != "not-mounted" {
-                    return reply(outcome, detail, "");
-                }
-            }
-            let (outcome, detail) = udisks(&["power-off", "-b", &drive, "--no-user-interaction"]);
-            // A card reader or a drive udisks cannot power down is still safe to pull.
-            match outcome {
-                "unsupported" => reply("unmounted", detail, ""),
-                other => reply(other, detail, ""),
-            }
+        _ => eject(&raw, &volumes, target, &reply),
+    }
+}
+
+// Eject one drive: the volumes mounted on it, then its open LUKS containers,
+// then the drive. Stops at the first failure and says what was already done.
+fn eject(
+    raw: &Value,
+    volumes: &[Value],
+    target: &Value,
+    reply: &dyn Fn(&str, String, &str) -> (Value, i32),
+) -> (Value, i32) {
+    let drive = target["drive"].as_str().unwrap_or("").to_string();
+    let group = target["group"].as_str().unwrap_or("").to_string();
+    let title = |v: &Value| v["title"].as_str().unwrap_or("").to_string();
+    // Powering off a multi-slot reader powers off every slot: another slot with
+    // something mounted could lose data, so that eject is refused outright
+    // (the safest choice; the view tells the person to unmount those first).
+    let siblings: Vec<String> = volumes
+        .iter()
+        .filter(|v| {
+            v["group"] == group.as_str() && v["drive"] != drive.as_str() && v["mounted"] == true
+        })
+        .map(title)
+        .collect();
+    if !siblings.is_empty() {
+        return reply("siblings-mounted", siblings.join(", "), "");
+    }
+    let identity = raw_drive(raw, &drive).map(drive_identity);
+    let mut done: Vec<String> = vec![];
+    let partial = |(mut v, c): (Value, i32), blocked: &str, done: &[String]| {
+        v["unmounted"] = json!(done);
+        v["blocked"] = json!(blocked);
+        (v, c)
+    };
+    for v in volumes
+        .iter()
+        .filter(|v| v["drive"] == drive.as_str() && v["mounted"] == true)
+    {
+        let part = v["device"].as_str().unwrap_or("");
+        let (outcome, detail) = udisks(&["unmount", "-b", part, "--no-user-interaction"]);
+        if outcome != "ok" && outcome != "not-mounted" {
+            return partial(reply(outcome, detail, ""), part, &done);
+        }
+        done.push(part.to_string());
+    }
+    let mut parents: Vec<&str> = volumes
+        .iter()
+        .filter(|v| v["drive"] == drive.as_str() && v["crypt"] == true)
+        .filter_map(|v| v["parent"].as_str().filter(|p| !p.is_empty()))
+        .collect();
+    parents.sort();
+    parents.dedup();
+    for parent in parents {
+        let (outcome, detail) = udisks(&["lock", "-b", parent, "--no-user-interaction"]);
+        if outcome != "ok" {
+            return partial(reply("lock-failed", detail, ""), parent, &done);
         }
     }
+    // The unmounts took time: the same /dev name must still be the same drive,
+    // still removable and still not the system, before it is powered off.
+    let still = read_lsblk().ok().and_then(|now| {
+        let disk = raw_drive(&now, &drive)?;
+        (removable_drive(disk) && !tree_is_system(disk) && Some(drive_identity(disk)) == identity)
+            .then_some(())
+    });
+    if still.is_none() {
+        return partial(reply("not-removable", String::new(), ""), "", &done);
+    }
+    let (outcome, detail) = udisks(&["power-off", "-b", &drive, "--no-user-interaction"]);
+    // A card reader or a drive udisks cannot power down is still safe to pull.
+    let outcome = if outcome == "unsupported" {
+        "unmounted"
+    } else {
+        outcome
+    };
+    partial(reply(outcome, detail, ""), "", &done)
+}
+fn raw_drive<'a>(lsblk: &'a Value, path: &str) -> Option<&'a Value> {
+    lsblk
+        .get("blockdevices")?
+        .as_array()?
+        .iter()
+        .find(|d| str_of(d, "path") == path && str_of(d, "type") == "disk")
 }
 
 #[cfg(test)]
@@ -329,7 +444,9 @@ mod tests {
                 "/dev/sdb1",
                 "/dev/sdc1",
                 "/dev/mmcblk0",
-                "/dev/mapper/luks-5a1c"
+                "/dev/mapper/luks-5a1c",
+                "/dev/sdj1",
+                "/dev/sdk1"
             ]
         );
     }
@@ -397,6 +514,70 @@ mod tests {
         assert_eq!(devices(&volumes), ["/dev/sdz"]);
         assert_eq!(volumes[0]["mounted"], true);
         assert_eq!(volumes[0]["usage"], 25.0);
+    }
+    #[test]
+    fn system_mounts_match_on_a_path_boundary() {
+        for p in [
+            "/",
+            "/var",
+            "/var/lib/docker",
+            "/run/archiso/bootmnt",
+            "/opt/x",
+            "[SWAP]",
+            "/boot/efi",
+        ] {
+            assert!(is_system_mount(p), "{p}");
+        }
+        for p in [
+            "/run/media/u/X",
+            "/variety",
+            "/mnt/usb",
+            "/homework",
+            "/rootfs-copy",
+        ] {
+            assert!(!is_system_mount(p), "{p}");
+        }
+    }
+    #[test]
+    fn docker_live_usb_and_lvm_trees_are_excluded_but_a_slot_is_not() {
+        let listed = devices_owned();
+        for gone in ["/dev/sdg1", "/dev/sdh1", "/dev/sdi1", "/dev/mapper/vg-data"] {
+            assert!(!listed.contains(&gone.to_string()), "{gone}");
+        }
+        assert!(listed.contains(&"/dev/sdj1".to_string()));
+    }
+    fn devices_owned() -> Vec<String> {
+        classify(&fixture())
+            .iter()
+            .map(|v| v["device"].as_str().unwrap().to_string())
+            .collect()
+    }
+    #[test]
+    fn slots_of_one_reader_share_a_group_and_other_sticks_do_not() {
+        let v = classify(&fixture());
+        let group = |d: &str| v.iter().find(|x| x["device"] == d).unwrap()["group"].clone();
+        assert_eq!(group("/dev/sdj1"), group("/dev/sdk1"));
+        assert_ne!(group("/dev/sdj1"), group("/dev/sdb1"));
+    }
+    #[test]
+    fn a_device_listed_twice_is_listed_once() {
+        let mut v = fixture();
+        let dup = v["blockdevices"][1]["children"][0].clone();
+        v["blockdevices"][1]["children"]
+            .as_array_mut()
+            .unwrap()
+            .push(dup);
+        assert_eq!(devices_owned().len(), classify(&v).len());
+    }
+    #[test]
+    fn crypt_devices_name_their_luks_container() {
+        let v = classify(&fixture());
+        let c = v
+            .iter()
+            .find(|x| x["device"] == "/dev/mapper/luks-5a1c")
+            .unwrap();
+        assert_eq!(c["crypt"], true);
+        assert_eq!(c["parent"], "/dev/sdd1");
     }
     #[test]
     fn udisks_errors_become_stable_outcomes() {
