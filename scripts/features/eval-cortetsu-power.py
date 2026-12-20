@@ -38,7 +38,8 @@ checks = {
     )),
     "surfaces use one value source": all("CortetsuPower" in text for text in (dashboard, settings, lock, popup)),
     "monitor starts and reacts through service": all(marker in monitor for marker in (
-        "target: CortetsuPower",
+        "property var power: CortetsuPower",
+        "target: root.power",
         "onPercentChanged",
         "Component.onCompleted: root.inspect()",
     )),

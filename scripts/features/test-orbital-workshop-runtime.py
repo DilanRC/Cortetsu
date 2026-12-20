@@ -184,6 +184,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-orbital-workshop-") as tempora
     opener.parent.mkdir()
     opener.write_text('#!/bin/sh\necho "open $1" >> "$WORKSHOP_LOG"\n')
     opener.chmod(0o755)
+    # CortetsuProcessLauncher.openUri runs xdg-open through
+    # cortetsu-launch-persistent; the double drops its options and runs the command.
+    persistent = folder / "bin/cortetsu-launch-persistent"
+    persistent.write_text('#!/bin/sh\nwhile [ $# -gt 0 ] && [ "$1" != "--" ]; do shift; done\nshift\nexec "$@"\n')
+    persistent.chmod(0o755)
     log = folder / "log.txt"
     log.write_text("")
     thumb = folder / "thumb.img"

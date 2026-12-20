@@ -28,6 +28,14 @@ QtObject {
     property string wallpaperDirectory: "/nonexistent"
     property bool smartScheme: false
     property bool useFuzzyWallpapers: false
+    // The rotation (W-2) reads these through CortetsuWallpapers, and its
+    // lock-key and fullscreen context pulls CortetsuHypr in with them.
+    property bool loaded: true
+    property bool toastCapsLockChanged: false
+    property bool toastNumLockChanged: false
+    property bool wallpaperEnabled: true
+    property int wallpaperDim: 0
+    property string wallpaperRotation: "off"
     // Mirrors CortetsuConfig: per-screen values fall back to the global one
     // and text keeps its role size (ADR-010, text scale by role).
     function forScreen(screen, path) { return path.split(".").reduce((o, k) => o?.[k], this); }

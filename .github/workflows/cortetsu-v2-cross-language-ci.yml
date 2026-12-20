@@ -5,16 +5,18 @@ on:
 permissions:
   contents: read
 jobs:
+  # The bundle includes the system updater, which links libalpm (16 or newer):
+  # Ubuntu runners do not have it, so the job runs in an Arch container, like
+  # the system-update job of native-runtime-ci.yml.
   ipc-e2e:
     runs-on: ubuntu-latest
+    container: archlinux:latest
+    env:
+      GOTOOLCHAIN: local
     steps:
+      - name: Install the toolchains and libalpm
+        run: pacman -Syu --noconfirm --needed base-devel git go rust python
       - uses: actions/checkout@v6
-      - uses: actions/setup-go@v6
-        with:
-          go-version: stable
-          cache-dependency-path: cortetsu/protocol/go.sum
-      - name: Install Rust
-        run: rustup toolchain install stable --profile minimal && rustup default stable
       - uses: actions/cache@v5
         with:
           path: |

@@ -52,7 +52,7 @@ assert "completedSessions" in focus and "Pomodoro.state" in focus
 for command in ('return state?.phase === "PAUSED" ? "resume" : "start";', 'return "pause";'):
     assert command in pomodoro_model, command
 assert "Pomodoro.run(root.command)" in focus
-assert 'Pomodoro.run(Model.isBreak(root.pomodoro.phase) ? "skip" : "reset")' in focus
+assert 'Pomodoro.run(Model.isBreak(root.pomodoro.phase) ? "skip" : Model.isTimer(root.pomodoro) ? "cancel" : "reset")' in focus
 assert "FileView" not in focus and "function runPomodoro" not in focus
 
 # Battery and network: their own facts, never the SSID as a battery subtitle.

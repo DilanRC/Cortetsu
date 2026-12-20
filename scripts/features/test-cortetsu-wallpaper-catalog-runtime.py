@@ -18,8 +18,20 @@ QtObject {
     property string wallpaperDirectory: "/nonexistent"
     property bool smartScheme: false
     property bool useFuzzyWallpapers: false
+    property bool wallpaperEnabled: true
+    property int wallpaperDim: 0
+    property string wallpaperRotation: "off"
+    function integrationEnabled(id: string): bool { return false; }
 }
 """
+
+# The rotation (W-2) reads the lock, game mode, fullscreen and Orbital state;
+# the catalog test has none of them, so each is a singleton at rest.
+STUBS = {
+    "services/Orbital.qml": "pragma Singleton\nimport QtQuick\nQtObject {\n    property bool locked: false\n    property bool anyRunning: false\n}\n",
+    "services/GameMode.qml": "pragma Singleton\nimport QtQuick\nQtObject {\n    property bool enabled: false\n}\n",
+    "modules/CortetsuHypr.qml": "pragma Singleton\nimport QtQuick\nQtObject {\n    property bool anyFullscreen: false\n}\n",
+}
 
 COLOURS = """pragma Singleton
 import QtQuick
@@ -82,6 +94,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-wallpaper-catalog-") as tempor
     shutil.copytree(ROOT / "theme", folder / "theme")
     for name in ("CortetsuWallpapers.qml", "CortetsuWallpaperSearch.js"):
         shutil.copy(ROOT / "modules" / name, folder / "modules" / name)
+    (folder / "modules/wallpaper").mkdir()
+    for name in ("WallpaperRotation.qml", "WallpaperRotation.js"):
+        shutil.copy(ROOT / "modules/wallpaper" / name, folder / "modules/wallpaper" / name)
+    for relative, text in STUBS.items():
+        (folder / relative).write_text(text)
     (folder / "modules/CortetsuConfig.qml").write_text(CONFIG)
     (folder / "services/CortetsuColours.qml").write_text(COLOURS)
     (folder / "shell.qml").write_text(SHELL)

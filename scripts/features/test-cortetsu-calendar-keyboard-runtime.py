@@ -74,12 +74,15 @@ ShellRoot {
         },
         () => {
             // Tab from the surface reaches the calendar chips in order.
-            const chips = [];
+            const stops = [];
             let item = content;
             for (let i = 0; i < 30; ++i) {
                 item = item.nextItemInFocusChain(true);
-                if (item?.Accessible?.role === Accessible.CheckBox && !chips.includes(item)) chips.push(item);
+                if (item?.Accessible?.role === Accessible.CheckBox && !stops.includes(item)) stops.push(item);
             }
+            // The Google Tasks switch (INT-PROD-02) follows the calendar chips.
+            const chips = stops.filter(stop => stop.Accessible.name !== "Google Tasks");
+            verify(stops.length - chips.length === 1, `the Google Tasks switch is in the Tab order (${stops.length - chips.length})`);
             verify(chips.length === 2, `both calendars are in the Tab order (${chips.length})`);
             verify(chips[0].Accessible.name === "Personal" && chips[0].Accessible.checked, "the chip names its calendar and state");
             chips[1].forceActiveFocus();

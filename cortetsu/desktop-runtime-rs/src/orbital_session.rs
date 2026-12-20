@@ -1955,14 +1955,18 @@ mod tests {
     fn quality_switches_reach_the_engine_and_stay_out_of_saved_defaults() {
         let mut s = Selection::default();
         let a = args(&s, &entry(json!({}))).unwrap();
-        assert!(!a.contains(&"--disable-particles".into()) && !a.contains(&"--disable-parallax".into()));
+        assert!(
+            !a.contains(&"--disable-particles".into()) && !a.contains(&"--disable-parallax".into())
+        );
         // Older generations read orbital.json with deny_unknown_fields.
         let saved = serde_json::to_value(&s).unwrap();
         assert!(saved.get("particles").is_none() && saved.get("parallax").is_none());
         s.particles = false;
         s.parallax = false;
         let a = args(&s, &entry(json!({}))).unwrap();
-        assert!(a.contains(&"--disable-particles".into()) && a.contains(&"--disable-parallax".into()));
+        assert!(
+            a.contains(&"--disable-particles".into()) && a.contains(&"--disable-parallax".into())
+        );
         assert!(!s.same_renderer(&Selection::default()));
         let back: Selection = serde_json::from_value(serde_json::to_value(&s).unwrap()).unwrap();
         assert!(!back.particles && !back.parallax);

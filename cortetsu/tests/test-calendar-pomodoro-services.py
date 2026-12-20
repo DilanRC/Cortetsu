@@ -28,6 +28,15 @@ RUNTIME_FILES = (
     "modules/pomodoro/PomodoroModel.js",
     "services/CortetsuToaster.qml",
 )
+# CalendarService reads the Google Tasks switch from CortetsuConfig (INT-PROD-02);
+# the real singleton drags in the whole shell, so the test gets one at rest.
+CONFIG_STUB = """pragma Singleton
+import QtQuick
+QtObject {
+    function integrationEnabled(id: string): bool { return false; }
+    function setIntegrationEnabled(id: string, enabled: bool): void {}
+}
+"""
 CALENDAR_STUB = """#!/bin/sh
 python3 - "$XDG_CACHE_HOME/cortetsu/calendar-events.json" <<'PY'
 import json, sys
@@ -84,6 +93,7 @@ def main() -> int:
         for relative in RUNTIME_FILES:
             (runtime / relative).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(REPO / "cortetsu" / relative, runtime / relative)
+        (runtime / "modules/CortetsuConfig.qml").write_text(CONFIG_STUB)
         shutil.copyfile(FIXTURE, runtime / "shell.qml")
         shell = subprocess.Popen(["qs", "-p", str(runtime), "--no-color"], env=env, stdout=subprocess.PIPE,
                                  stderr=subprocess.STDOUT, text=True)

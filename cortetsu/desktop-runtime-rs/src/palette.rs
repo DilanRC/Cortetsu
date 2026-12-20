@@ -919,7 +919,11 @@ mod tests {
         let root = env::temp_dir().join(format!("cortetsu-proc-{}", std::process::id()));
         let _ = fs::remove_dir_all(&root);
         fs::create_dir_all(root.join("4242")).unwrap();
-        fs::write(root.join("4242/cmdline"), b"linux-wallpaperengine\0--screen-root\0").unwrap();
+        fs::write(
+            root.join("4242/cmdline"),
+            b"linux-wallpaperengine\0--screen-root\0",
+        )
+        .unwrap();
         fs::create_dir_all(root.join("7")).unwrap();
         fs::write(root.join("7/cmdline"), b"bash\0").unwrap();
         let uid = nix::unistd::getuid().as_raw();

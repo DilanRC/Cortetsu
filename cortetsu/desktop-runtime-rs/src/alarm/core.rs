@@ -949,7 +949,11 @@ mod tests {
         assert_eq!(ids, vec![3, 4], "bad and duplicate ids are dropped");
         assert_eq!(s.alarms[0].label, "ab");
         // `days` that cannot be read: kept, off and flagged, not guessed as one-time.
-        assert!(s.alarms[0].days.is_empty() && !s.alarms[0].enabled && s.alarms[0].damaged, "{:?}", s.alarms[0]);
+        assert!(
+            s.alarms[0].days.is_empty() && !s.alarms[0].enabled && s.alarms[0].damaged,
+            "{:?}",
+            s.alarms[0]
+        );
         assert!(
             !s.alarms[1].enabled && s.alarms[1].damaged,
             "a missing `days` is damaged too"

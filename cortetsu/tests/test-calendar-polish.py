@@ -28,7 +28,7 @@ for expected in (
     'implicitWidth: chipRow.implicitWidth',
     'icon: "skip_next"',
     'icon: "restart_alt"',
-    'Pomodoro.run("reset")',
+    'Pomodoro.run(Model.isTimer(card.pomodoroState) ? "cancel" : "reset")',
     'qsTr("Descanso largo")',
     'CalendarModel.eventsOn(CalendarService.events, selectedDate)',
     'CalendarModel.eventsByDay(CalendarService.events, year, month)',
