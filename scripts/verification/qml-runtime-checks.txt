@@ -74,3 +74,6 @@ test-cortetsu-alarm-card-runtime.py
 
 # World clock (F5 T-3): the real helper from dist/native too.
 test-cortetsu-worldclock-card-runtime.py
+
+# Removable volumes (F5 H-1): the real probe, doubles for lsblk/udisksctl/udevadm.
+test-cortetsu-hardware-volumes-runtime.py

@@ -174,60 +174,73 @@ Item {
             }
         }
 
-        Panel {
+        Column {
+            id: side
             width: parent.width - storage.width - parent.spacing
-            height: link.implicitHeight + padding * 2
+            spacing: CortetsuDesign.spacingStandard
 
-            Column {
-                id: link
+            Panel {
+                id: linkPanel
                 width: parent.width
-                spacing: CortetsuDesign.spacingUnit
-
-                SummaryLabel {
-                    icon: root.online ? "lan" : "signal_disconnected"
-                    text: qsTr("Red")
-                    detail: root.network?.interface ?? ""
-                }
-
-                Item {
-                    width: parent.width
-                    height: 40
-
-                    CortetsuText {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        text: root.online ? (root.network.ssid || root.network.interface) : qsTr("Sin conexión")
-                        textSize: CortetsuTypography.titleLargePx
-                        font.weight: Font.DemiBold
-                        elide: Text.ElideRight
-                    }
-                }
-
-                Item { width: 1; height: CortetsuDesign.spacingCompact }
-
-                CortetsuText {
-                    visible: !root.online
-                    width: parent.width
-                    wrapMode: Text.WordWrap
-                    text: qsTr("Ninguna interfaz tiene ruta de salida. Las conexiones se gestionan desde el indicador de red de la barra.")
-                    color: CortetsuDesign.colorOnSurfaceVariant
-                    textSize: CortetsuTypography.bodySmallPx
-                }
+                height: link.implicitHeight + padding * 2
 
                 Column {
-                    visible: root.online
+                    id: link
                     width: parent.width
+                    spacing: CortetsuDesign.spacingUnit
 
-                    FactRow { width: parent.width; label: qsTr("Bajada"); value: root.rate(root.network?.rx_mbps, "Mb/s"); emphasized: true }
-                    FactRow { width: parent.width; label: qsTr("Subida"); value: root.rate(root.network?.tx_mbps, "Mb/s"); emphasized: true }
-                    FactRow { width: parent.width; label: qsTr("Recibido desde el arranque"); value: Format.withUnit(root.network?.rx_total_gb, 2, "GB") }
-                    FactRow { width: parent.width; label: qsTr("Enviado desde el arranque"); value: Format.withUnit(root.network?.tx_total_gb, 2, "GB") }
-                    FactRow { visible: !!root.network?.ssid; width: parent.width; label: qsTr("Señal"); value: Format.withUnit(root.network?.signal_dbm, 0, "dBm") }
-                    FactRow { visible: !!root.network?.ssid; width: parent.width; label: qsTr("Velocidad de enlace"); value: Format.withUnit(root.network?.bitrate_mbps, 0, "Mb/s") }
-                    FactRow { width: parent.width; label: qsTr("IPv4"); value: root.network?.ipv4 ?? "" }
-                    FactRow { width: parent.width; label: qsTr("MAC"); value: root.network?.mac ?? "" }
+                    SummaryLabel {
+                        icon: root.online ? "lan" : "signal_disconnected"
+                        text: qsTr("Red")
+                        detail: root.network?.interface ?? ""
+                    }
+
+                    Item {
+                        width: parent.width
+                        height: 40
+
+                        CortetsuText {
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            text: root.online ? (root.network.ssid || root.network.interface) : qsTr("Sin conexión")
+                            textSize: CortetsuTypography.titleLargePx
+                            font.weight: Font.DemiBold
+                            elide: Text.ElideRight
+                        }
+                    }
+
+                    Item { width: 1; height: CortetsuDesign.spacingCompact }
+
+                    CortetsuText {
+                        visible: !root.online
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        text: qsTr("Ninguna interfaz tiene ruta de salida. Las conexiones se gestionan desde el indicador de red de la barra.")
+                        color: CortetsuDesign.colorOnSurfaceVariant
+                        textSize: CortetsuTypography.bodySmallPx
+                    }
+
+                    Column {
+                        visible: root.online
+                        width: parent.width
+
+                        FactRow { width: parent.width; label: qsTr("Bajada"); value: root.rate(root.network?.rx_mbps, "Mb/s"); emphasized: true }
+                        FactRow { width: parent.width; label: qsTr("Subida"); value: root.rate(root.network?.tx_mbps, "Mb/s"); emphasized: true }
+                        FactRow { width: parent.width; label: qsTr("Recibido desde el arranque"); value: Format.withUnit(root.network?.rx_total_gb, 2, "GB") }
+                        FactRow { width: parent.width; label: qsTr("Enviado desde el arranque"); value: Format.withUnit(root.network?.tx_total_gb, 2, "GB") }
+                        FactRow { visible: !!root.network?.ssid; width: parent.width; label: qsTr("Señal"); value: Format.withUnit(root.network?.signal_dbm, 0, "dBm") }
+                        FactRow { visible: !!root.network?.ssid; width: parent.width; label: qsTr("Velocidad de enlace"); value: Format.withUnit(root.network?.bitrate_mbps, 0, "Mb/s") }
+                        FactRow { width: parent.width; label: qsTr("IPv4"); value: root.network?.ipv4 ?? "" }
+                        FactRow { width: parent.width; label: qsTr("MAC"); value: root.network?.mac ?? "" }
+                    }
                 }
+            }
+
+            // Sticks and cards: the panel takes what the link leaves.
+            VolumesPanel {
+                width: parent.width
+                availableHeight: Math.max(0, root.height - linkPanel.height - side.spacing)
             }
         }
     }
