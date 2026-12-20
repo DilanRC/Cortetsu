@@ -6,6 +6,7 @@ import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "summary"
 import "Format.js" as Format
+import Quickshell
 
 // Storage and network: how full the root disk is, what each device is moving
 // now, and the link this machine is on.
@@ -20,8 +21,17 @@ Item {
     readonly property var disks: snapshot?.disks_io ?? []
     readonly property bool online: !!network?.interface
 
+    // Open this PID in the Procesos page (the owner of a listening port).
+    signal processRequested(int pid)
+
     function rate(value, unit): string {
         return Format.withUnit(value, 1, unit);
+    }
+
+    PortsProbe {
+        id: portsProbe
+        // Reads only while this page is on screen.
+        active: root.visible
     }
 
     Row {
@@ -34,6 +44,7 @@ Item {
             spacing: CortetsuDesign.spacingStandard
 
             Panel {
+                id: diskPanel
                 width: parent.width
                 height: rootDisk.implicitHeight + padding * 2
 
@@ -99,6 +110,7 @@ Item {
             }
 
             Panel {
+                id: devicesPanel
                 width: parent.width
                 height: devices.implicitHeight + padding * 2
 
@@ -172,6 +184,12 @@ Item {
                     }
                 }
             }
+
+            // F5 H-1: sticks and cards; the panel takes what the disks leave.
+            VolumesPanel {
+                width: parent.width
+                availableHeight: Math.max(0, root.height - diskPanel.height - devicesPanel.height - storage.spacing * 2)
+            }
         }
 
         Column {
@@ -237,10 +255,19 @@ Item {
                 }
             }
 
-            // Sticks and cards: the panel takes what the link leaves.
-            VolumesPanel {
+            // F5 H-3: what listens on the network; it takes what the link leaves.
+            PortsPanel {
+                id: portsPanel
                 width: parent.width
                 availableHeight: Math.max(0, root.height - linkPanel.height - side.spacing)
+                loadState: portsProbe.loadState
+                errorText: portsProbe.error
+                ports: portsProbe.ports
+                stale: portsProbe.stale
+                truncated: portsProbe.truncated
+                onRefreshRequested: portsProbe.refresh()
+                onCopyRequested: text => Quickshell.clipboardText = text
+                onProcessRequested: pid => root.processRequested(pid)
             }
         }
     }

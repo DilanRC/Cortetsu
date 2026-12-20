@@ -34,6 +34,10 @@ Item {
     property bool numericMode: true
     property var frozenProcesses: []
     property int selectedPid: -1
+    // A process another page asked to see (the owner of a listening port). It
+    // is selected as soon as the list has it; a PID that never shows up (it
+    // exited) is dropped after a few seconds and the default choice stands.
+    property int wantedPid: -1
     property string actionStatus: ""
     // A forced close needs a second press within a few seconds.
     property bool killArmed: false
@@ -248,9 +252,35 @@ Item {
         return Format.bytes(root.processDetail[field]);
     }
 
+    Timer {
+        id: wantedExpiry
+        interval: 4000
+        running: root.wantedPid > 0
+        onTriggered: root.wantedPid = -1
+    }
+
+    // Reveals the wanted process once the list holds it.
+    function selectWanted(): void {
+        if (root.wantedPid <= 0)
+            return;
+        const at = visibleProcesses.findIndex(p => Number(p?.pid) === root.wantedPid);
+        if (at < 0)
+            return;
+        selectedPid = root.wantedPid;
+        wantedPid = -1;
+        Qt.callLater(() => processList.positionViewAtIndex(at, ListView.Center));
+    }
+
+    onWantedPidChanged: selectWanted()
+    Component.onCompleted: selectWanted()
+
     onVisibleProcessesChanged: {
         if (visibleProcesses.length === 0) {
             selectedPid = -1;
+            return;
+        }
+        if (root.wantedPid > 0 && visibleProcesses.some(p => Number(p?.pid) === root.wantedPid)) {
+            root.selectWanted();
             return;
         }
         if (!visibleProcesses.some(p => Number(p?.pid) === selectedPid))

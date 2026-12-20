@@ -123,6 +123,9 @@ for required in \
     modules/hardware/Volumes.js \
     modules/hardware/HardwareHealthProbe.qml \
     modules/hardware/summary/FailedUnits.qml \
+    modules/hardware/Ports.js \
+    modules/hardware/PortsProbe.qml \
+    modules/hardware/PortsPanel.qml \
     modules/worldclock/WorldClock.qml \
     modules/worldclock/WorldClockCall.qml \
     modules/worldclock/WorldClockCard.qml \

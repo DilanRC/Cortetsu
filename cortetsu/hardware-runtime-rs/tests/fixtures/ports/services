@@ -1,0 +1,10 @@
+# /etc/services subset
+ssh                22/tcp
+ssh                22/udp
+domain             53/tcp
+domain             53/udp
+http               80/tcp
+dhcpc              68/udp
+mdns             5353/udp   # Multicast DNS
+ipp               631/tcp   ipp-alt
+netbios-ns        137/udp
