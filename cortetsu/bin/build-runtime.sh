@@ -119,6 +119,10 @@ for required in \
     modules/alarm/AlarmModel.js \
     modules/alarm/AlarmCard.qml \
     modules/alarm/AlarmField.qml \
+    modules/worldclock/WorldClock.qml \
+    modules/worldclock/WorldClockCall.qml \
+    modules/worldclock/WorldClockCard.qml \
+    modules/worldclock/WorldClockModel.js \
     modules/CortetsuScreenState.qml \
     modules/CortetsuOverlayPolicy.js \
     modules/OverlayPolicy.js \

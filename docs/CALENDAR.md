@@ -225,6 +225,54 @@ Pruebas: `cargo test` en `desktop-runtime-rs` (unitarias de `alarm.rs`, `desktop
 `python3 scripts/features/test-cortetsu-alarm-card-runtime.py` (tarjeta real, teclado y helper reales). Las dos
 últimas piden `dist/native` (`scripts/build-native.sh`).
 
+## Reloj mundial
+
+Tercera tarjeta del hueco inferior derecho del Calendario (Pomodoro, alarmas, reloj mundial): el botón del globo en la
+cabecera de Alarmas la abre y el del temporizador vuelve al Pomodoro. Es la superficie de tiempo que ya existe, sin
+tarjeta nueva en el Dashboard. La primera fila es «Aquí» (la zona de la máquina) y siguen las zonas elegidas, cada una
+con su hora, la diferencia con la local (`+5 h`, `−1 h 30`, `+12 h 45`, «Misma hora») y el día relativo («Ayer», «Hoy»,
+«Mañana», «Pasado mañana»). Respeta el reloj de 12 horas de las preferencias.
+
+- **Elegir zonas**: el campo «Ciudad o zona» busca sin red por ciudad, región, país o nombre en español («Nueva York»,
+  «Londres», «Bombay») y muestra las coincidencias en la lista; Intro añade la primera, y cada fila tiene su botón
+  «Añadir». Escape borra la búsqueda. Máximo 12 zonas; cada fila tiene «Quitar».
+- **Comparar**: la hora local escrita como `HH:MM` (Intro o el botón) sustituye las horas por su equivalente en cada zona
+  («14:00 aquí, allí») hasta pulsar «Volver a la hora actual». Usa el día de hoy; un hueco de verano se mueve hacia
+  delante y una hora repetida toma la primera.
+- **Persistencia**: `worldClockZones` (lista de nombres IANA) en `preferences.json`, junto a las demás preferencias
+  (`CortetsuConfig`); los nombres no válidos se descartan al leerlos.
+
+El cálculo vive en `cortetsu-worldclock` (`desktop-runtime-rs/src/worldclock.rs`), no en QML, que solo conoce la zona de la
+máquina. Lee los archivos TZif de `/usr/share/zoneinfo` (v1 a v3, también la regla POSIX del pie que los archivos
+«slim» usan para toda fecha posterior a su último cambio) y no añade dependencias.
+
+```text
+cortetsu-worldclock search CONSULTA...                       {"results":[{zone,city,region,country,detail}]}
+cortetsu-worldclock now [--at ÉPOCA] ZONA...                 {"epoch","local":{...},"zones":[{zone,city,offset,abbr,dst,
+                                                              year..second,weekday,nextChange,diffMinutes,dayDelta}]}
+cortetsu-worldclock convert [--at ÉPOCA] [--date AAAA-MM-DD] HH:MM ZONA...   lo mismo para esa hora local
+```
+
+Una zona desconocida sale como `{"zone","error":"zona desconocida"}` en su lugar; los nombres se validan (`Area/Ciudad`
+de letras, cifras y `_+-`) y no pueden salir del árbol de zonas. La CLI devuelve 2 ante un uso o una hora no válidos.
+`CORTETSU_ZONEINFO` y `CORTETSU_LOCALTIME` sustituyen el directorio de zonas y la zona local (pruebas).
+
+Sin sondeo: el shell pide el informe al abrir la tarjeta y al cambiar la lista, y solo lo repite cuando llega el
+`nextChange` más próximo (cambio de horario de verano). Entre medias suma el desfase de cada zona al reloj local, con
+un temporizador alineado al minuto que existe solo mientras la tarjeta está a la vista. Una búsqueda o una comparación
+es una llamada al helper, sin solapes (la última petición gana).
+
+Límites: la búsqueda cubre `zone.tab` (zonas canónicas con país) más UTC y 30 nombres españoles; una zona que solo
+existe como enlace se escribe con su nombre canónico. Un cambio de horario más allá de 800 días no se anuncia
+(`nextChange` nulo) y se resuelve en el siguiente informe. Sin `tzdata` instalado la lista de zonas queda vacía y
+las pruebas que dependen de él se omiten.
+
+Pruebas: `cargo test worldclock` y `cargo test --test contracts worldclock` en `desktop-runtime-rs` (reglas POSIX, DST
+en ambos hemisferios, `America/Costa_Rica`, `Europe/Madrid`, `Asia/Kolkata`, `Pacific/Chatham` con archivos TZif
+construidos en la prueba y con los del sistema), `qmltestrunner -input cortetsu/tests/qml/calendar`
+(`tst_WorldClockModel.qml`) y `python3 scripts/features/test-cortetsu-worldclock-card-runtime.py` (tarjeta real,
+teclado y helper reales; pide `dist/native`).
+
 ## Pruebas
 
 ```bash
@@ -235,6 +283,7 @@ python3 cortetsu/tests/test-calendar-polish.py
 python3 cortetsu/tests/test-pomodoro.py                          # helper y daemon, reloj simulado, estado privado
 python3 cortetsu/tests/test-calendar-pomodoro-services.py        # servicios reales en Quickshell, HOME privado
 python3 cortetsu/tests/test-alarm-service.py                     # servicio de alarmas y su daemon
+python3 scripts/features/test-cortetsu-worldclock-card-runtime.py # reloj mundial: tarjeta, teclado y helper reales
 QT_QPA_PLATFORM=offscreen qmltestrunner -input cortetsu/tests/qml/calendar
 QT_QPA_PLATFORM=offscreen qmltestrunner -input cortetsu/tests/qml/pomodoro
 ```

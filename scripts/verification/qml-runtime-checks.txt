@@ -71,3 +71,6 @@ test-cortetsu-kblayout-switch-runtime.py
 # Alarms (F5 T-2): need dist/native, as the runtime job builds it.
 cortetsu/tests/test-alarm-service.py
 test-cortetsu-alarm-card-runtime.py
+
+# World clock (F5 T-3): the real helper from dist/native too.
+test-cortetsu-worldclock-card-runtime.py

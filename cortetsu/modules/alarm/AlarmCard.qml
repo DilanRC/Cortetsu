@@ -17,6 +17,8 @@ CortetsuInkWell {
 
     // The user asked to go back to the Pomodoro.
     signal pomodoroRequested()
+    // The user asked for the world clock, which takes this card's place.
+    signal worldRequested()
 
     property double nowMs: Date.now()
     property bool adding: false
@@ -106,6 +108,14 @@ CortetsuInkWell {
                 tooltipText: qsTr("Descartar")
                 disabled: Alarm.busy
                 onClicked: Alarm.dismiss()
+            }
+            CortetsuButton {
+                visible: !card.hasRinging
+                compact: true
+                icon: "public"
+                label: ""
+                tooltipText: qsTr("Reloj mundial")
+                onClicked: card.worldRequested()
             }
             CortetsuButton {
                 // Answer first: the room is for what rings.
