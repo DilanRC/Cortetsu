@@ -9,9 +9,9 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-20: `origin/main` en `51cd56c6` (fusión de 4.0 F5 W-1 y W-2). Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | Última anotada: shell `20261205-194021-101037`, revisión `fa40bb40` (selector Alt+Tab y selector de archivos activos); `cortetsu install` y `verify` PASS el 2026-12-05, adoptada con `hyprctl reload` y reinicio de `cortetsu-shell`. Los incrementos de 4.0 F4 y F5 se instalaron uno a uno (ver [F4-triaje](roadmap/4.0-borrador/F4-triaje.md) y [F5-triaje](roadmap/4.0-borrador/F5-triaje.md)); W-2 no consta como instalado. Esta actualización no ejecutó `cortetsu verify`: anotar aquí la generación actual en la próxima instalación |
-| Rollback | De la generación del 5-dic: `cortetsu rollback` vuelve a `20261205-135859-176905` (`8d822996`), y después `hyprctl reload`. Solo el selector: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
-| Código posterior a la generación | los incrementos de 4.0 F4 y F5 y la fusión `51cd56c6`; comprobar con `git log` |
+| Generación instalada | shell `20261220-020904-1517893`, dotfiles `20261220-080913-1518343-898434471-51cd56c6` y sistema `20261220-080913-1518358-945230055`; revisión `51cd56c6` (4.0 F5 completa, con W-1 y W-2). `cortetsu verify` PASS el 2026-12-20: integridad del runtime, generación actual y anterior, salidas del tema nativo contra `ui.toml`, dotfiles y sistema |
+| Rollback | `cortetsu rollback` vuelve a `20261220-004337-1366112` (verificada como generación anterior el 2026-12-20), y después `hyprctl reload`. Solo el selector de archivos: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
+| Código posterior a la generación | ninguno en `main` salvo documentación (`4aa7d8c2` y posteriores, sin efecto en el runtime) |
 | CI remoto | Dato del 5-dic, sin recomprobar el 20-dic: `fa40bb40` (selector Alt+Tab): los cinco workflows en verde, como antes `1e3d7f4a` (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run list` el 2026-12-05). `0d68e6bf`, `8d822996` y `9d2da657` fallaron en «QML and native installation»: la prueba del selector de archivos pulsaba Retroceso como root y salía de la carpeta de prueba; `1e3d7f4a` la corrige |
 
 ## Misiones recientes
@@ -60,7 +60,7 @@ misión; se hacen cuando llegue la condición.
 | Wi-Fi entre dos redes guardadas | un segundo perfil de red | el cambio y el estado en el Hub |
 | Micrófono en caliente | un micrófono USB o Bluetooth | aparece, se elige y el OSD lo refleja |
 | Suscripción en Steam de punta a punta | que Dilan se suscriba en el cliente | Orbital detecta la descarga y reescanea (cubierto por `test-orbital-workshop-runtime.py`) |
-| Atenuar el fondo y rotación de fondos (4.0 F5 W-1, W-2) | uso diario tras instalar W-2 | el deslizador de atenuación cubre también Orbital; la rotación espera con bloqueo, modo juego, pantalla completa, Orbital o clima activos |
+| Atenuar el fondo y rotación de fondos (4.0 F5 W-1, W-2) | uso diario (instalados con la generación del 2026-12-20) | el deslizador de atenuación cubre también Orbital; la rotación espera con bloqueo, modo juego, pantalla completa, Orbital o clima activos |
 | Launcher, Tiempo y Hardware Center (4.0 F5) | uso diario | `>proy` abre un IDE con Intro; botones de la tarjeta de alarmas, suspensión y cambio de hora; un USB real en «Unidades extraíbles»; QA visual de «Puertos en escucha» |
 | Integraciones 4.0 | una cuenta o sesión real por integración | pasar cada una de `IMPLEMENTED_UNVERIFIED` a `VERIFIED` (GitHub, Vercel, Google Tasks, Noticias de Arch, Fondos según clima, Sincronización de configuraciones, Wallhaven) |
 
