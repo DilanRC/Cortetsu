@@ -975,6 +975,12 @@ pub fn main(args: &[String]) -> (Value, i32) {
     {
         return crate::volumes::act(target);
     }
+    // F5 H-2: SMART/hwmon disk health and failed systemd units.
+    if let [option] = args
+        && option == "--health"
+    {
+        return crate::health::probe();
+    }
     let (mut top, mut only_gpus, mut only_cpu_temp) = (0_i64, false, false);
     let mut detail = None;
     let mut options = args.iter();
@@ -998,7 +1004,7 @@ pub fn main(args: &[String]) -> (Value, i32) {
             },
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: cortetsu-hardware-probe [--gpus | --cpu-temp | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME] [--top-processes N]"
+                    "usage: cortetsu-hardware-probe [--gpus | --cpu-temp | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME | --health] [--top-processes N]"
                 );
                 return (Value::Null, 0);
             }

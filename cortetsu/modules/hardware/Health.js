@@ -33,10 +33,78 @@ function hasReading(snapshot) {
     return !!snapshot && typeof snapshot === "object" && !!snapshot.cpu;
 }
 
+// F5 H-2: the answer of `cortetsu-hardware-probe --health`, or null when it is
+// not one. The probe classifies (it knows the device's own limits); this file
+// only turns its alerts into issues. Anything that is not the expected shape is
+// null, never "no problems": a broken probe must not read as a healthy disk.
+function parseProbe(stdout) {
+    let parsed = null;
+    try {
+        parsed = typeof stdout === "string" ? JSON.parse(stdout.trim()) : null;
+    } catch (error) {
+        parsed = null;
+    }
+    if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.disks)
+            || !parsed.units || !Array.isArray(parsed.units.system) || !Array.isArray(parsed.units.user))
+        return null;
+    const named = list => list.filter(u => u && typeof u.unit === "string" && u.unit !== "");
+    return {
+        disks: parsed.disks.filter(d => d && typeof d === "object" && Array.isArray(d.alerts)),
+        units: { system: named(parsed.units.system), user: named(parsed.units.user), ignored: Number(parsed.units.ignored) || 0 },
+        errors: parsed.errors && typeof parsed.errors === "object" ? parsed.errors : {}
+    };
+}
+
+// Failed units of both scopes, system first.
+function failedUnits(extra) {
+    return extra && extra.units ? extra.units.system.concat(extra.units.user) : [];
+}
+
+// argv for "show the journal of this unit" (the caller puts the terminal in
+// front). The probe only passes names in systemd's alphabet, and the name is
+// checked again here so it can never be read as an option (no leading dash).
+function logCommand(unit, scope) {
+    const name = String(unit ?? "");
+    if (!/^[A-Za-z0-9_:.@\\][A-Za-z0-9_:.@\\-]*$/.test(name))
+        return [];
+    return ["journalctl"].concat(scope === "user" ? ["--user"] : [], ["-e", "-u", name]);
+}
+
+function diskIssues(extra) {
+    const issues = [];
+    const disks = extra && Array.isArray(extra.disks) ? extra.disks : [];
+    for (const disk of disks) {
+        for (const alert of disk.alerts) {
+            if (alert.severity !== "warning" && alert.severity !== "critical")
+                continue;
+            const flags = Array.isArray(alert.value) ? alert.value : [];
+            issues.push({
+                id: `disk-smart-${disk.id}-${alert.kind}`,
+                kind: "disk-smart",
+                sub: String(alert.kind),
+                severity: alert.severity,
+                value: flags.length > 0 ? flags.length : Number(alert.value),
+                limit: alert.limit === null || alert.limit === undefined ? null : Number(alert.limit),
+                flags: flags,
+                target: "io",
+                label: String(disk.model || disk.id || "")
+            });
+        }
+    }
+    return issues;
+}
+
+function unitIssue(extra) {
+    const units = failedUnits(extra);
+    if (units.length === 0)
+        return [];
+    return [{ id: "units", kind: "units", severity: "warning", value: units.length, target: "system", label: "", units: units }];
+}
+
 // Returns { level, issues }. `level` is "unknown" without a reading, otherwise
 // "ok", "attention" or "critical". Each issue names the metric, its value and
 // the page that explains it; the view owns the wording.
-function evaluate(snapshot) {
+function evaluate(snapshot, extra) {
     if (!hasReading(snapshot))
         return { level: "unknown", issues: [] };
 
@@ -63,6 +131,9 @@ function evaluate(snapshot) {
     const battery = snapshot.battery || {};
     if (battery.present && battery.status === "Discharging")
         add("battery", "battery", falling(battery.percent, limits.batteryPct), battery.percent, "power");
+
+    for (const issue of diskIssues(extra).concat(unitIssue(extra)))
+        issues.push(issue);
 
     issues.sort((a, b) => (a.severity === b.severity ? 0 : a.severity === "critical" ? -1 : 1));
     const level = issues.length === 0 ? "ok" : issues[0].severity === "critical" ? "critical" : "attention";

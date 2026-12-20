@@ -121,6 +121,8 @@ for required in \
     modules/alarm/AlarmField.qml \
     modules/hardware/VolumesPanel.qml \
     modules/hardware/Volumes.js \
+    modules/hardware/HardwareHealthProbe.qml \
+    modules/hardware/summary/FailedUnits.qml \
     modules/worldclock/WorldClock.qml \
     modules/worldclock/WorldClockCall.qml \
     modules/worldclock/WorldClockCard.qml \

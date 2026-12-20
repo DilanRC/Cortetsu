@@ -21,6 +21,24 @@ Item {
 
     signal pageRequested(string target)
     signal retryRequested()
+    // F5 H-2: read-only actions on a failed unit.
+    signal unitCopyRequested(string unit)
+    signal unitLogRequested(string unit, string scope)
+
+    // The failed-unit list is open while its row is toggled on.
+    property bool unitsOpen: false
+    readonly property var unitIssue: {
+        for (const issue of root.issues) {
+            if (issue.kind === "units")
+                return issue;
+        }
+        return null;
+    }
+    // Only a list that exists can stay open.
+    readonly property bool unitsShown: root.unitsOpen && root.unitIssue !== null
+    function noteCopied(unit): void {
+        unitList.noteCopied(unit);
+    }
 
     readonly property bool stale: root.status === "stale"
     readonly property var issues: root.health?.issues ?? []
@@ -55,6 +73,37 @@ Item {
         case "memory": return qsTr("Memoria al %1 %").arg(value);
         case "disk": return qsTr("Disco al %1 %").arg(value);
         case "battery": return qsTr("Batería al %1 %").arg(value);
+        case "disk-smart": return diskTitle(issue);
+        case "units": return Number(issue.value) === 1
+            ? qsTr("1 servicio fallido")
+            : qsTr("%1 servicios fallidos").arg(value);
+        }
+        return "";
+    }
+
+    function diskTitle(issue): string {
+        const name = issue.label || qsTr("sin nombre");
+        const value = Format.fixed(issue.value, 0);
+        switch (issue.sub) {
+        case "smart-warning": return qsTr("Disco %1: aviso crítico de SMART").arg(name);
+        case "smart-failing": return qsTr("Disco %1: SMART anuncia un fallo").arg(name);
+        case "wear": return qsTr("Disco %1 desgastado al %2 %").arg(name).arg(value);
+        case "media-errors": return qsTr("Disco %1: %2 errores de medio").arg(name).arg(value);
+        case "bad-sectors": return qsTr("Disco %1: %2 sectores defectuosos").arg(name).arg(value);
+        case "temperature": return qsTr("Disco %1 a %2 °C").arg(name).arg(value);
+        }
+        return qsTr("Disco %1: revisar SMART").arg(name);
+    }
+
+    function diskDetail(issue): string {
+        const limit = issue.limit === null || issue.limit === undefined ? "" : Format.fixed(issue.limit, 0);
+        switch (issue.sub) {
+        case "smart-warning": return issue.flags.join(" · ");
+        case "smart-failing": return qsTr("El propio disco dice que va a fallar: copia lo importante");
+        case "wear": return qsTr("Vida útil gastada; el aviso salta desde el %1 %").arg(limit);
+        case "media-errors": return qsTr("El disco no pudo leer o escribir datos");
+        case "bad-sectors": return qsTr("Sectores que el disco ya no usa");
+        case "temperature": return limit ? qsTr("Por encima de %1 °C, el límite del disco").arg(limit) : "";
         }
         return "";
     }
@@ -73,6 +122,9 @@ Item {
             return free ? qsTr("%1 libres").arg(free) : "";
         }
         case "battery": return qsTr("Sin cargador conectado");
+        case "disk-smart": return diskDetail(issue);
+        case "units": return issue.units.slice(0, 2).map(unit => unit.unit).join(" · ")
+            + (issue.units.length > 2 ? "…" : "");
         }
         return "";
     }
@@ -173,9 +225,14 @@ Item {
                     compact: true
                     padding: CortetsuDesign.spacingComfortable
                     radiusValue: CortetsuDesign.radiusMedium
-                    destination: root.pageLabels[row.issue.target] ?? ""
+                    // The failed-unit row opens its list in place; every other
+                    // row goes to the page that explains it.
+                    readonly property bool opensUnits: row.issue.kind === "units"
+                    destination: row.opensUnits
+                        ? (root.unitsShown ? qsTr("Ocultar") : qsTr("Ver servicios"))
+                        : root.pageLabels[row.issue.target] ?? ""
                     accessibleName: `${root.issueTitle(row.issue)}. ${root.issueDetail(row.issue)}`
-                    onActivated: root.pageRequested(row.issue.target)
+                    onActivated: row.opensUnits ? root.unitsOpen = !root.unitsOpen : root.pageRequested(row.issue.target)
 
                     SeverityIcon {
                         id: issueIcon
@@ -209,6 +266,17 @@ Item {
                     }
                 }
             }
+        }
+
+        FailedUnits {
+            id: unitList
+            objectName: "failedUnits"
+            width: parent.width
+            visible: root.unitsShown
+            height: root.unitsShown ? implicitHeight : 0
+            units: root.unitIssue?.units ?? []
+            onCopyRequested: unit => root.unitCopyRequested(unit)
+            onLogRequested: (unit, scope) => root.unitLogRequested(unit, scope)
         }
 
         Item {

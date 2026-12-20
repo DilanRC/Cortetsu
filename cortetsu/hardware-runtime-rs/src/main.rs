@@ -1,6 +1,7 @@
 mod display;
 mod gamemode;
 mod hardware;
+mod health;
 mod nvibrant;
 mod owner;
 mod power;

@@ -128,6 +128,10 @@ Limits, as `[warning, critical]`:
 | Root disk in use | 90 / 96 % | E/S |
 | Battery while discharging | 20 / 10 % | Energía |
 
+Two more kinds of issue come from `cortetsu-hardware-probe --health`, see
+[Disk health and failed services](#disk-health-and-failed-services). They are
+not fixed limits: the drive's own SMART verdict and thresholds decide.
+
 They sit above what this laptop reaches under ordinary load. A missing sensor is
 never an issue, and a missing reading is never drawn as zero: the figure is left
 out and the rest of the line closes up.
@@ -279,3 +283,31 @@ The E/S page lists what a person can pull out and acts on it, with no root.
 - **Limits.** An SD slot that reports neither `RM` nor hotplug is not offered (safe default; widen `removable_drive` if a laptop needs it). Locking a LUKS device after ejecting is left to udisks.
 
 Tests: `cargo test` in `cortetsu/hardware-runtime-rs` (classifier on real lsblk shapes, outcomes, argv, refusal of non-removable devices, eject order; `lsblk` and `udisksctl` are doubles), `cortetsu/tests/qml/hardware/tst_Volumes.qml` (parsers and texts) and `scripts/features/test-cortetsu-hardware-volumes-runtime.py` (the real panel and probe in Quickshell, offscreen, with `lsblk`, `udisksctl` and `udevadm` doubles; no real device is touched).
+
+## Disk health and failed services
+
+The summary banner also flags a disk that SMART says is in trouble and systemd
+units that failed (F5 H-2). Nothing needs root and nothing changes system state.
+
+- **Probe.** `cortetsu-hardware-probe --health` (`cortetsu/hardware-runtime-rs/src/health.rs`) prints `{disks, units, errors}` and always exits 0; a source that failed is named in `errors` and the rest still answers. It takes about 60 ms here. `HardwareHealthProbe.qml` runs it when the summary page opens, then every 10 minutes while it stays open, never more than once a minute, never with the page closed. A failed run keeps the previous answer, so a hiccup does not hide a real alert; an answer that is not the expected shape is an error, never "no problems" (`Health.parseProbe`).
+- **NVMe through UDisks2 on the system bus.** The probe uses `busctl` (no D-Bus client crate): `NVMe.Controller` properties `SmartCriticalWarning`, `SmartTemperature`, `SmartPowerOnHours`, and the method `SmartGetAttributes` (`percent_used`, `media_errors`, `wctemp`, `cctemp`). Measured on this machine as an ordinary user: all of it answers without polkit and without enabling anything. `SmartUpdate` and the self-test methods are never called (they need authorisation and wake the drive). `SmartGetAttributes` does read the drive live, which is why the cadence above is slow.
+- **SATA through `Drive.Ata`.** `SmartFailing`, `SmartNumAttributesFailing` and `SmartNumBadSectors` when SMART is supported and enabled. UDisks2 publishes no temperature limit for ATA, so ATA temperature raises nothing. Not measurable here (the only other disk is a USB stick without SMART): the ATA path is covered by fixtures only.
+- **Degradation.** If UDisks2 or `busctl` is missing, each NVMe controller still reports its hwmon temperature against the limits the device declares (`temp1_max`, `temp1_crit`) and `errors.disks` says why. hwmon is matched to the UDisks2 drive by serial, so a disk is never listed twice. Drives with no SMART (USB sticks, card readers) are not listed.
+- **Alerts and where the limit comes from.**
+
+| Alert | Level | Rule |
+| --- | --- | --- |
+| `smart-warning` | critical | `SmartCriticalWarning` has any flag (spare, temperature, degraded, read-only, volatile memory) |
+| `wear` | warning / critical | `percent_used` ≥ 90 / ≥ 100 |
+| `media-errors` | warning | `media_errors` > 0 (a count that never drops: a drive with one old error stays flagged; revisit if that turns noisy) |
+| `temperature` | warning / critical | current ≥ `wctemp` / ≥ `cctemp` of the drive, else hwmon `temp1_max` / `temp1_crit`; a limit of 0 means "not declared" and never flags |
+| `smart-failing` (ATA) | critical | `SmartFailing` or any failing attribute |
+| `bad-sectors` (ATA) | warning | `SmartNumBadSectors` > 0 |
+
+  Temperatures are compared in hundredths of a degree (the Samsung here declares 84.85 °C, and hwmon reads millidegrees). The live temperature is hwmon's when there is one, since `SmartTemperature` is only as fresh as `SmartUpdated`. The issue opens the E/S page.
+- **Failed services.** `systemctl --failed --output=json --no-pager` for the system and for `--user`, with unit name and description. One issue, «N servicios fallidos» (warning), lists the first names; activating the row opens the list in place (it does not navigate), four rows at a time with «y N más · systemctl --failed los lista todos». A row can only be read: **copy the name** to the clipboard, or **open its journal** (`journalctl [--user] -e -u NAME`) in the configured terminal by argv through `wrap_term_launch.sh` and `cortetsu-launch-persistent`. Nothing restarts, stops or resets a unit. Names are checked twice (the probe and `Health.logCommand`) against systemd's alphabet with no leading dash, so a name can never be read as an option.
+- **Ignored on purpose** (counted in `units.ignored`, not shown): `run-r…`/`run-u…` (systemd-run), `app-*.service`/`app-*.scope` (an application of the session that crashed), any `*.scope` (sessions, terminals) and `dbus-:…@N.service` (broker activations). They fail whenever a program crashes and would teach the user to ignore the strip. Widen `NOISY_UNIT` in `health.rs` if a unit of that shape matters.
+- **Limits.** Without UDisks2 there is no wear, media-error or SMART verdict, only temperature. A unit that is `failed` stays in the list until it is reset or restarted by hand; this panel will not do it. The first reading appears with the first probe run, a fraction of a second after the summary opens.
+- **Startup inventory.** `cortetsu:hardware-health` (conditional; on demand while the summary page is open).
+
+Tests: `cargo test --test health` in `cortetsu/hardware-runtime-rs` (captured UDisks2 replies of the real NVMe with the serial replaced, `systemctl` output shapes, thresholds at both sides of every limit, degradation, the ATA path; `busctl` and `systemctl` are doubles), `cortetsu/tests/qml/hardware/tst_HardwareHealth.qml` (parser, issues, `logCommand`) and `tst_HealthBanner.qml` (the banner with a captured answer: texts, list toggling by keyboard, copy and journal requests as signals only).

@@ -5,7 +5,7 @@ interfaces for these eleven helpers:
 
 - `cortetsu-display-probe`, `cortetsu-display-plan`, `cortetsu-display-persist`,
   `cortetsu-display-transaction`, `cortetsu-display-workspaces`;
-- `cortetsu-hardware-probe` (also `--volumes` and `--volume ACTION:/dev/NAME`, removable volumes through `lsblk` and `udisksctl`), `cortetsu-hardware-power`;
+- `cortetsu-hardware-probe` (also `--volumes` and `--volume ACTION:/dev/NAME`, removable volumes through `lsblk` and `udisksctl`; also `--health`, SMART/hwmon disk health and failed systemd units), `cortetsu-hardware-power`;
 - `cortetsu-gamemode`, `cortetsu-nvibrant`, `cortetsu-power-auto`,
   `cortetsu-power-auto-control`.
 
