@@ -6,6 +6,8 @@
 - `cortetsu-pomodoro`: state, configuration, controls and the session-owned daemon.
 - `cortetsu-alarm`: alarms at a local time with weekday repeat and snooze, plus the session-owned daemon that
   announces them through the notification server (see docs/CALENDAR.md).
+- `cortetsu-worldclock`: time of any IANA zone from the system tz files (search, now, convert); no daemon and no
+  network (see docs/CALENDAR.md).
 - `cortetsu-emoji`: picker, dump and Unicode catalog download.
 - `cortetsu-startup`: process/XDG/systemd inventory and explicit startup controls.
 - `cortetsu-area-capture` and `cortetsu-record`: capture and recorder lifecycle.

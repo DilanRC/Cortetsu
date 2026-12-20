@@ -23,6 +23,7 @@ mod theme_profile;
 mod theme_sync;
 mod toolkit_settings;
 mod utilities;
+mod worldclock;
 
 /// cortetsu-shell.service runs qs with MemoryTHP=disable (half its
 /// anonymous memory was 2 MiB huge-page padding), and prctl's flag is
@@ -50,6 +51,7 @@ fn main() {
         "cortetsu-orbital" => orbital::main(&args),
         "cortetsu-pomodoro" => pomodoro::main(&args),
         "cortetsu-alarm" => alarm::main(&args),
+        "cortetsu-worldclock" => worldclock::main(&args),
         "cortetsu-calendar" => calendar::main(&args),
         "cortetsu-lyrics" => lyrics::main(&args),
         "cortetsu-scheme" => palette::scheme(&args),

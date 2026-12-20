@@ -7,6 +7,7 @@ import ".."
 import "../../components"
 import "../../theme"
 import "../alarm"
+import "../worldclock"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "CalendarModel.js" as CalendarModel
 
@@ -21,8 +22,10 @@ Item {
 
     readonly property bool shown: screenState?.cortetsuState?.calendar ?? false
     property date selectedDate: new Date()
-    // The lower right card: false the Pomodoro, true the alarms.
+    // The lower right card: false the Pomodoro, true the alarms. The world
+    // clock takes the place of either while showWorld is on.
     property bool showAlarms: false
+    property bool showWorld: false
     // Start of the current day; follows midnight while the calendar is open.
     property date today: CalendarModel.dayStart(new Date())
     readonly property int year: selectedDate.getFullYear()
@@ -208,15 +211,24 @@ Item {
                     }
 
                     // One card at a time in the same 204 px: the Pomodoro, or the
-                    // alarms (the Pomodoro card's button shows the next one).
+                    // alarms, or the world clock (each card's button shows the next one).
                     StackLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 204
                         Layout.minimumHeight: 204
                         Layout.maximumHeight: 204
-                        currentIndex: root.showAlarms ? 1 : 0
+                        currentIndex: root.showWorld ? 2 : root.showAlarms ? 1 : 0
                         PomodoroCard { onAlarmsRequested: root.showAlarms = true }
-                        AlarmCard { onPomodoroRequested: root.showAlarms = false }
+                        AlarmCard {
+                            onPomodoroRequested: root.showAlarms = false
+                            onWorldRequested: root.showWorld = true
+                        }
+                        WorldClockCard {
+                            onPomodoroRequested: {
+                                root.showWorld = false;
+                                root.showAlarms = false;
+                            }
+                        }
                     }
                 }
             }

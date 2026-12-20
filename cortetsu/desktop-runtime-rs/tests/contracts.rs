@@ -1963,3 +1963,37 @@ fn alarm_daemon_is_a_singleton_that_idles() {
             .success()
     );
 }
+
+// ---- cortetsu-worldclock --------------------------------------------------
+
+#[test]
+fn worldclock_cli_reports_zones_and_rejects_bad_input() {
+    let home = TempDir::new().unwrap();
+    let zones = std::path::Path::new("/usr/share/zoneinfo");
+    if !zones.join("Europe/Madrid").exists() {
+        eprintln!("sin tzdata: se omite");
+        return;
+    }
+    let run = |args: &[&str]| {
+        let mut c = command(&home, "cortetsu-worldclock", args);
+        c.env("TZ", "America/Costa_Rica").env("CORTETSU_ZONEINFO", zones);
+        c
+    };
+    // 2026-07-01 18:00 in Costa Rica: 02:00 the next day in Madrid (summer).
+    let report = payload(run(&["now", "--at", "1782950400", "Europe/Madrid", "No/Existe"]));
+    assert_eq!(report["local"]["zone"], "America/Costa_Rica");
+    assert_eq!(report["zones"][0]["hour"], 2);
+    assert_eq!(report["zones"][0]["diffMinutes"], 480);
+    assert_eq!(report["zones"][0]["dayDelta"], 1);
+    assert!(report["zones"][0]["nextChange"].is_i64());
+    assert_eq!(report["zones"][1]["error"], "zona desconocida");
+    // 14:00 here on the 2nd is 22:00 in Madrid.
+    let converted = payload(run(&["convert", "--at", "1782950400", "14:00", "Europe/Madrid"]));
+    assert_eq!(converted["zones"][0]["hour"], 22);
+    let found = payload(run(&["search", "kolkata"]));
+    assert_eq!(found["results"][0]["zone"], "Asia/Kolkata");
+    assert_eq!(found["query"], "kolkata");
+    for bad in [&["convert", "25:00", "UTC"][..], &["now", "--at", "x"], &[]] {
+        assert_eq!(run(bad).output().unwrap().status.code(), Some(2), "{bad:?}");
+    }
+}
