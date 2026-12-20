@@ -12,6 +12,8 @@ Item {
     property int percent: 0
     // False while there is no wallpaper of Cortetsu to dim.
     property bool available: true
+    // One constant for the fade and for the timer that frees the layer.
+    readonly property real fadeMs: CortetsuDesign.motionStandardMs
     readonly property Item dimItem: loader.item
     // From the first value above 0 until the fade to 0 is over.
     property bool held: false
@@ -32,7 +34,7 @@ Item {
         id: unload
         // The length of the fade (0 under reduced motion) plus a margin; this
         // only decides when to free the layer, never when a result is due.
-        interval: CortetsuDesign.motionStandardMs + 50
+        interval: root.fadeMs + 50
         onTriggered: root.held = false
     }
 
@@ -40,6 +42,6 @@ Item {
         id: loader
         anchors.fill: parent
         active: root.held && root.available
-        sourceComponent: WallpaperDim { percent: root.percent }
+        sourceComponent: WallpaperDim { percent: root.percent; fadeMs: root.fadeMs }
     }
 }

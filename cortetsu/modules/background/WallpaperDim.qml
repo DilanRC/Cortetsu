@@ -11,6 +11,9 @@ Rectangle {
     id: root
 
     property int percent: 0
+    // The length of the fade: the host passes the same value to its unload
+    // timer, so the layer is never freed mid-fade. 0 (no fade) until given.
+    property real fadeMs: 0
     // False for the first frame so a new layer fades in instead of appearing.
     property bool shown: false
     readonly property real target: Math.max(0, Math.min(80, percent)) / 100
@@ -24,7 +27,7 @@ Rectangle {
 
     Behavior on opacity {
         NumberAnimation {
-            duration: CortetsuDesign.motionStandardMs
+            duration: root.fadeMs
             easing.type: Easing.OutCubic
         }
     }

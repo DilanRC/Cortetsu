@@ -11,11 +11,17 @@ import "modules/wallpaper"
 ShellRoot {
     id: shell
 
+    readonly property string walls: Quickshell.env("WALLS_DIR")
+    function w(name: string): string { return `${walls}/${name}`; }
+    property real roll: 0
+    property bool disabled: false
+    property var failing: []
     readonly property string stateFile: `${Quickshell.env("XDG_STATE_HOME")}/cortetsu/wallpaper/rotation.json`
+    property var extra: []
     readonly property var wallpapers: [
-        "/walls/a.png", "/walls/b.png", "/walls/c.png", "/walls/d.webp", "/walls/sub/e.jpg",
-        "/walls/clima/lluvia.png", "/walls/notes.txt"
-    ]
+        w("a.png"), w("b.png"), w("c.png"), w("d.webp"), w("sub/e.jpg"),
+        w("clima/lluvia.png"), w("notes.txt")
+    ].concat(extra)
     property real now: 1000000
     property bool locked: false
     property bool gameMode: false
@@ -41,10 +47,15 @@ ShellRoot {
     QtObject {
         id: applier
         property bool applying: false
-        // The real service confirms through path.txt; the double does it at once.
+        signal wallpaperApplyFailed(string path, int generation)
+        // The real service confirms through path.txt; the double does it at
+        // once, or reports a failure for the paths listed in shell.failing.
         function apply(path: string): bool {
             shell.applied = shell.applied.concat([path]);
-            rotation.current = path;
+            if (shell.failing.includes(path))
+                Qt.callLater(() => applier.wallpaperApplyFailed(path, 1));
+            else
+                rotation.current = path;
             return true;
         }
     }
@@ -53,14 +64,15 @@ ShellRoot {
         id: rotation
         interval: "15m"
         paths: shell.wallpapers
-        wallsdir: "/walls"
-        current: "/walls/a.png"
+        wallsdir: shell.walls
+        current: shell.walls + "/a.png"
+        fallback: "/fallback.webp"
         applier: applier
         statePath: shell.stateFile
         tickMs: 30
         clock: shell.now
-        random: () => 0
-        context: ({ locked: shell.locked, gameMode: shell.gameMode, fullscreen: shell.fullscreen,
+        random: () => shell.roll
+        context: ({ disabled: shell.disabled, locked: shell.locked, gameMode: shell.gameMode, fullscreen: shell.fullscreen,
                     animated: shell.animated, weather: false })
     }
 
@@ -69,7 +81,7 @@ ShellRoot {
     FileView { id: probe; path: shell.stateFile; blockAllReads: true; printErrors: false }
     FileView { id: writer; path: shell.stateFile; printErrors: false }
 
-    readonly property var round: ["/walls/b.png", "/walls/c.png", "/walls/d.webp", "/walls/sub/e.jpg"]
+    readonly property var round: [w("b.png"), w("c.png"), w("d.webp"), w("sub/e.jpg")]
 
     // [name, action, condition]
     readonly property var steps: [
@@ -78,13 +90,13 @@ ShellRoot {
         ["one second short of 15 minutes does nothing", () => shell.at(899),
             () => shell.settled() && shell.applied.length === 0],
         ["at 15 minutes it applies the first image of the round", () => shell.at(900),
-            () => shell.applied.length === 1 && shell.applied[0] === "/walls/b.png"
-                && JSON.stringify(shell.saved()?.played) === JSON.stringify(["/walls/a.png", "/walls/b.png"])
+            () => shell.applied.length === 1 && shell.applied[0] === w("b.png")
+                && JSON.stringify(shell.saved()?.played) === JSON.stringify([w("a.png"), w("b.png")])
                 && shell.saved()?.last === 1000900],
         ["a locked desktop waits and says why", () => { shell.locked = true; shell.at(1800); },
             () => shell.settled() && shell.applied.length === 1 && rotation.reason === "Escritorio bloqueado"],
         ["unlocking applies at once, not an interval later", () => { shell.locked = false; },
-            () => shell.applied.length === 2 && shell.applied[1] === "/walls/c.png" && rotation.reason === ""],
+            () => shell.applied.length === 2 && shell.applied[1] === w("c.png") && rotation.reason === ""],
         ["game mode, fullscreen and an animated wallpaper wait too", () => { shell.gameMode = true; shell.at(2700); },
             () => shell.settled() && shell.applied.length === 2 && rotation.reason === "Modo juego activo"],
         ["fullscreen waits", () => { shell.gameMode = false; shell.fullscreen = true; },
@@ -94,19 +106,19 @@ ShellRoot {
         ["an apply in flight waits", () => { shell.animated = false; applier.applying = true; },
             () => shell.settled() && shell.applied.length === 2 && rotation.reason === "Aplicando otro fondo"],
         ["when everything clears it applies the next one", () => { applier.applying = false; },
-            () => shell.applied.length === 3 && shell.applied[2] === "/walls/d.webp"],
+            () => shell.applied.length === 3 && shell.applied[2] === w("d.webp")],
         ["the last image of the round", () => shell.at(3600),
-            () => shell.applied.length === 4 && shell.applied[3] === "/walls/sub/e.jpg"],
+            () => shell.applied.length === 4 && shell.applied[3] === w("sub/e.jpg")],
         ["no image repeats inside a round and the weather folder and files that are not images stay out",
             () => {},
             () => JSON.stringify(shell.applied) === JSON.stringify(shell.round)
                 && rotation.progress.seen === 5 && rotation.progress.total === 5],
         ["an exhausted round starts another without repeating the current image", () => shell.at(4500),
-            () => shell.applied.length === 5 && shell.applied[4] === "/walls/a.png"
-                && JSON.stringify(shell.saved()?.played) === JSON.stringify(["/walls/sub/e.jpg", "/walls/a.png"])],
+            () => shell.applied.length === 5 && shell.applied[4] === w("a.png")
+                && JSON.stringify(shell.saved()?.played) === JSON.stringify([w("sub/e.jpg"), w("a.png")])],
         ["a second instance reads the saved index", () => { shell.second = secondComponent.createObject(shell); },
             () => shell.second.loaded && shell.second.last === 1004500
-                && JSON.stringify(shell.second.played) === JSON.stringify(["/walls/sub/e.jpg", "/walls/a.png"])],
+                && JSON.stringify(shell.second.played) === JSON.stringify([w("sub/e.jpg"), w("a.png")])],
         ["switching it off forgets the clock and never applies", () => { rotation.interval = "off"; shell.at(100000); },
             () => shell.settled() && shell.applied.length === 5 && shell.saved()?.last === 0],
         ["switching it on again re-arms instead of applying", () => { rotation.interval = "1h"; },
@@ -117,6 +129,40 @@ ShellRoot {
             () => shell.saved() === null],
         ["a damaged file reads as an empty state", () => { shell.third = secondComponent.createObject(shell); },
             () => shell.third.loaded && shell.third.played.length === 0 && shell.third.last === 0]
+        ,
+        ["back on, with an empty and a damaged file among the candidates; the clock only arms", () => {
+                shell.extra = [shell.w("zbad.png"), shell.w("zempty.png")];
+                shell.roll = 0.99;
+                rotation.interval = "15m";
+                shell.at(200000);
+            },
+            () => shell.settled() && shell.applied.length === 5 && rotation.last === 1200000],
+        ["a tick tries at most maxAttempts images and the bad ones never reach the applier", () => {
+                rotation.tickMs = 600;
+                rotation.maxAttempts = 2;
+                shell.at(201000);
+            },
+            () => shell.applied.length === 5 && rotation.probing === "" && rotation.reason.indexOf("Imagen no válida") === 0
+                && rotation.last === 1200000],
+        ["the next tick goes on with another image", () => {},
+            () => shell.applied.length === 6 && shell.applied[5] === shell.w("d.webp")
+                && rotation.last === 1201000
+                && shell.saved()?.played.includes(shell.w("zempty.png")) && shell.saved()?.played.includes(shell.w("zbad.png"))],
+        ["when the applier fails the next image is tried at once and the clock is kept", () => {
+                rotation.tickMs = 30;
+                rotation.maxAttempts = 3;
+                shell.roll = 0;
+                shell.failing = [shell.w("b.png")];
+                shell.at(202000);
+            },
+            () => shell.applied.length === 8 && shell.applied[6] === shell.w("b.png") && shell.applied[7] === shell.w("c.png")
+                && rotation.current === shell.w("c.png") && shell.settled() && shell.saved()?.last === 1202000],
+        ["a wallpaper chosen by hand starts the interval over", () => { shell.at(202300); rotation.current = shell.w("a.png"); },
+            () => shell.saved()?.last === 1202300 && rotation.last === 1202300],
+        ["a rotation stays quiet while Cortetsu is not putting the wallpaper", () => { shell.failing = []; shell.disabled = true; shell.at(210000); },
+            () => shell.settled() && shell.applied.length === 8 && rotation.reason === "Fondo desactivado"],
+        ["and goes on when it does", () => { shell.disabled = false; },
+            () => shell.applied.length === 9]
     ]
 
     Timer {

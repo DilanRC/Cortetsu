@@ -44,7 +44,10 @@ TestCase {
         verify(Rotation.due(state, 99999, 900));
         verify(!Rotation.due(state, 99999, 0), "off is never due");
         verify(!Rotation.due({ played: [], last: 0 }, 99999, 900), "never armed is never due");
-        verify(Rotation.due(state, 500, 900), "a clock that went back must not freeze it");
+        verify(Rotation.due(state, 500, 900), "a clock that went back a lot must not freeze it");
+        verify(!Rotation.due(state, 941, 900), "a step back of under a minute is not a reason to change");
+        verify(!Rotation.due(state, 1000, 900));
+        verify(Rotation.due(state, 940, 900), "a minute back or more counts");
     }
 
     function test_arming_starts_the_clock_once() {
@@ -56,6 +59,7 @@ TestCase {
 
     function test_why_it_waits() {
         compare(Rotation.pauseReason({}), "");
+        compare(Rotation.pauseReason({ disabled: true, locked: true }), "Fondo desactivado");
         compare(Rotation.pauseReason({ locked: true }), "Escritorio bloqueado");
         compare(Rotation.pauseReason({ gameMode: true }), "Modo juego activo");
         compare(Rotation.pauseReason({ fullscreen: true }), "Pantalla completa");
@@ -70,6 +74,34 @@ TestCase {
         compare(JSON.stringify(Rotation.pool(paths, "/w")), JSON.stringify(["/w/a.JPG", "/w/b.png", "/w/c.tiff"]));
         compare(Rotation.pool(paths, "/w").length, 3);
         compare(Rotation.pool(undefined, "/w").length, 0);
+    }
+
+    function test_a_trailing_slash_does_not_let_the_weather_folder_in() {
+        const paths = ["/w/a.png", "/w/clima/lluvia.png", "/w/clima/sol.png"];
+        for (const dir of ["/w", "/w/", "/w//"])
+            compare(JSON.stringify(Rotation.pool(paths, dir)), JSON.stringify(["/w/a.png"]), dir);
+    }
+
+    function test_a_symlinked_folder_compares_by_its_real_path() {
+        // The scan lists /home/u/Img/walls; select writes /data/walls.
+        compare(Rotation.canonical("/home/u/Img/walls/a.png", "/home/u/Img/walls", "/data/walls"), "/data/walls/a.png");
+        compare(Rotation.canonical("/home/u/Img/walls/sub/b.png", "/home/u/Img/walls/", "/data/walls/"), "/data/walls/sub/b.png");
+        compare(Rotation.canonical("/data/walls/a.png", "/home/u/Img/walls", "/data/walls"), "/data/walls/a.png");
+        compare(Rotation.canonical("/home/u/Img/walls2/a.png", "/home/u/Img/walls", "/data/walls"), "/home/u/Img/walls2/a.png");
+        compare(Rotation.canonical("/x/a.png", "/home/u/walls", ""), "/x/a.png", "unknown real folder: as it is");
+        compare(Rotation.canonical("/x/a.png", "/x", "/x"), "/x/a.png");
+    }
+
+    function test_a_big_pool_is_handled_without_quadratic_work() {
+        const many = [];
+        for (let i = 0; i < 20000; i++)
+            many.push("/w/img" + i + ".png");
+        const start = Date.now();
+        const ready = Rotation.pool(many, "/w");
+        compare(ready.length, 20000);
+        const next = Rotation.pick(ready, ready.slice(0, 4000), ready[0], () => 0.5);
+        verify(next !== null && !ready.slice(0, 4000).includes(next.path));
+        verify(Date.now() - start < 2000, "20000 images took " + (Date.now() - start) + " ms");
     }
 
     function test_a_round_never_repeats_and_then_starts_again() {

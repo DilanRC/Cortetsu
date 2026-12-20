@@ -50,7 +50,8 @@ ShellRoot {
         ["a preference set while the wallpaper is off makes no layer", () => { shell.dimPreference = 50; },
             () => shell.layer === null],
         ["with motion the layer fades in", () => { CortetsuDesign.reducedMotion = false; shell.wallpaperActive = true; },
-            () => shell.layer !== null && Math.abs(shell.layer.opacity - 0.5) < 1e-6 && CortetsuDesign.motionStandardMs > 0],
+            () => shell.layer !== null && Math.abs(shell.layer.opacity - 0.5) < 1e-6 && host.fadeMs > 0
+                && shell.layer.fadeMs === host.fadeMs && host.fadeMs === CortetsuDesign.motionStandardMs],
         ["and out, and is unloaded when the fade ends", () => { shell.dimPreference = 0; },
             () => shell.layer === null]
     ]

@@ -20,15 +20,20 @@ QtObject {
     property var paths: []
     property string wallsdir: ""
     property string current: ""
+    // What CortetsuWallpapers shows when there is no wallpaper yet.
+    property string fallback: ""
     // { locked, gameMode, fullscreen, animated, weather } as booleans.
     property var context: ({})
-    // Something with `applying` and `apply(path): bool`.
+    // Something with `applying`, `apply(path): bool` and the signal
+    // `wallpaperApplyFailed(path, generation)`.
     property var applier: null
     property string statePath: ""
     property int tickMs: 30000
     // Tests inject a clock (seconds) and a random source.
     property real clock: 0
     property var random: null
+    // How many images one tick may try when the one it picked cannot be used.
+    property int maxAttempts: 3
 
     // What Settings shows.
     readonly property bool enabled: Policy.intervalSeconds(interval) > 0
@@ -39,6 +44,14 @@ QtObject {
     readonly property var progress: Policy.progress(pool, played)
     property bool loaded: false
 
+    // The image being checked, the one the applier is working on, and the
+    // clock it had before (a failure gives it back, so the next tick retries).
+    property string probing: ""
+    property string asked: ""
+    property real askedLast: 0
+    property int attempts: 0
+    property string seenCurrent: ""
+
     function now(): real { return clock > 0 ? clock : Math.floor(Date.now() / 1000); }
 
     function save(): void {
@@ -46,8 +59,9 @@ QtObject {
             store.setText(JSON.stringify({ played: played, last: last }));
     }
 
-    // One decision. Returns "applied", "waiting" (not due or paused) or
-    // "empty" (nothing else to show).
+    // One decision. Returns "probing" (an image was picked; the applier is
+    // asked once it loads), "waiting" (not due, paused or busy) or "empty"
+    // (nothing else to show).
     function evaluate(): string {
         if (!enabled || !loaded)
             return "waiting";
@@ -65,19 +79,52 @@ QtObject {
         reason = Policy.pauseReason(ctx);
         if (reason.length > 0)
             return "waiting";
+        if (probing.length > 0 || asked.length > 0)
+            return "waiting";
+        attempts = 0;
+        return attempt();
+    }
+
+    // Picks the next image and checks that it loads before the applier is
+    // asked: an empty or damaged file never reaches path.txt.
+    function attempt(): string {
         const next = Policy.pick(pool, played, current, random);
         if (next === null) {
             reason = "No hay otro fondo en la carpeta";
             return "empty";
         }
-        if (!applier || applier.apply(next.path) !== true)
-            return "waiting";
-        // Counted when asked, not when confirmed: a failing image must not be
-        // retried every tick.
+        // Counted as shown now: an image that fails is not offered again in
+        // this round.
         played = next.played;
-        last = now();
         save();
-        return "applied";
+        attempts += 1;
+        probing = next.path;
+        probe.source = "";
+        probe.source = "file://" + next.path.split("/").map(encodeURIComponent).join("/");
+        return "probing";
+    }
+
+    // The candidate did not work: try the next one, up to `maxAttempts` per
+    // tick. The clock stays due, so the following tick tries again.
+    function failed(why: string): void {
+        probing = "";
+        reason = why;
+        if (attempts < maxAttempts)
+            attempt();
+    }
+
+    function commit(path: string): void {
+        probing = "";
+        askedLast = last;
+        asked = path;
+        last = now();
+        if (!applier || applier.apply(path) !== true) {
+            asked = "";
+            last = askedLast;
+            failed("No se pudo aplicar el fondo");
+            return;
+        }
+        save();
     }
 
     onIntervalChanged: {
@@ -88,6 +135,56 @@ QtObject {
             if (last !== 0) { last = 0; save(); }
         }
         Qt.callLater(evaluate);
+    }
+
+    // Loads a thumbnail of the candidate: Error is a missing, empty or
+    // damaged file.
+    readonly property Image probe: Image {
+        asynchronous: true
+        cache: false
+        visible: false
+        sourceSize: Qt.size(32, 32)
+        onStatusChanged: {
+            if (root.probing.length === 0 || source.toString().length === 0)
+                return;
+            if (status === Image.Ready)
+                root.commit(root.probing);
+            else if (status === Image.Error)
+                root.failed("Imagen no válida: " + root.probing.split("/").pop());
+        }
+    }
+
+    // The applier gave up on the image the rotation asked for.
+    readonly property Connections applierEvents: Connections {
+        target: root.applier
+        ignoreUnknownSignals: true
+        function onWallpaperApplyFailed(path: string): void {
+            if (root.asked.length === 0 || path !== root.asked)
+                return;
+            root.asked = "";
+            root.last = root.askedLast;
+            root.save();
+            root.failed("No se pudo aplicar el fondo");
+        }
+    }
+
+    // A wallpaper that the rotation did not ask for (a person chose it, or
+    // Aleatorio did) starts the interval over.
+    onCurrentChanged: {
+        const previous = seenCurrent;
+        seenCurrent = current;
+        if (!loaded || !enabled)
+            return;
+        if (asked.length > 0 && current === asked) {
+            asked = "";
+            return;
+        }
+        if (previous.length === 0 || previous === fallback || previous === current)
+            return;
+        if (last > 0) {
+            last = now();
+            save();
+        }
     }
 
     readonly property FileView store: FileView {
