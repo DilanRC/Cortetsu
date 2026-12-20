@@ -43,6 +43,8 @@ Panel {
     signal revealRequested()
 
     // Height of everything in the panel but the list: label, messages, buttons and the gaps.
+    // What the panel would take with room to spare: its chrome plus every row.
+    readonly property real naturalHeight: padding * 2 + chrome + (list.visible ? list.contentHeight : -body.spacing)
     readonly property real chrome: {
         let total = 0;
         let count = 0;

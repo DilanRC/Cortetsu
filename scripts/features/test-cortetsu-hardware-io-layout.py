@@ -24,6 +24,8 @@ REPO = Path(__file__).resolve().parents[2]
 ROOT = REPO / "cortetsu"
 RENDER_DIR = os.environ.get("CORTETSU_RENDER_DIR", "")
 LSBLK = ROOT / "hardware-runtime-rs/tests/fixtures/lsblk-volumes.json"
+EMPTY = Path(tempfile.gettempdir()) / "cortetsu-io-layout-empty-lsblk.json"
+EMPTY.write_text('{"blockdevices":[]}')
 PORTS = ROOT / "hardware-runtime-rs/tests/fixtures/ports"
 
 candidates = [
@@ -51,7 +53,9 @@ ShellRoot {
     readonly property string renderDir: Quickshell.env("CORTETSU_RENDER_DIR")
     readonly property int pageHeight: parseInt(Quickshell.env("PAGE_HEIGHT"))
     readonly property int pageWidth: parseInt(Quickshell.env("PAGE_WIDTH"))
-    readonly property real minPanel: 200
+    readonly property real minPanel: 220
+    readonly property bool volumesEmpty: Quickshell.env("VOLUMES_EMPTY") === "1"
+    readonly property string expectScroll: Quickshell.env("EXPECT_SCROLL")
     readonly property var snapshot: ({
         disk: { usage: 61, used_gb: 300, total_gb: 500, free_gb: 200 },
         disk_io: { device: "nvme0n1", model: "Test", read_mib_s: 1, write_mib_s: 2 },
@@ -97,7 +101,8 @@ ShellRoot {
 
     readonly property var steps: [
         () => CortetsuConfig.loaded && named("volumesList") !== null && named("portsList") !== null
-            && named("volumesList").count > 0 && named("portsList").count > 0,
+            && (root.volumesEmpty || named("volumesList").count > 0) && named("portsList").count > 0
+            && (!root.volumesEmpty || named("volumesState").visible),
         () => true,
         () => {
             const scroller = named("ioScroller");
@@ -119,11 +124,16 @@ ShellRoot {
                 const buttonBottom = refresh.mapToItem(panel, 0, refresh.height).y;
                 check(listBottom <= panel.height + 0.5, `${panel.objectName} list is clipped (${listBottom} > ${panel.height})`);
                 check(buttonBottom <= panel.height + 0.5, `${panel.objectName} buttons are clipped (${buttonBottom} > ${panel.height})`);
-                check(panel.height >= root.minPanel - 0.5, `${panel.objectName} is too short (${panel.height})`);
+                check(panel.height >= Math.min(root.minPanel, panel.naturalHeight) - 0.5, `${panel.objectName} is too short (${panel.height})`);
             }
             // A page taller than the window scrolls; one that fits does not.
             check(scroller.interactive === (scroller.contentHeight > scroller.height), "scrolling follows the overflow");
             console.log("LAYOUT scrolls", scroller.interactive);
+            if (root.expectScroll === "no")
+                check(!scroller.interactive, "this height needs no scrolling");
+            // With no volumes the ports take the room the volumes would have had.
+            if (root.volumesEmpty && root.expectScroll === "no")
+                check(panels[1].height > panels[0].height + 40, `ports take the empty volumes' room (${panels[1].height} vs ${panels[0].height})`);
             // A list that takes the focus is brought into view.
             if (scroller.interactive) {
                 scroller.contentY = 0;
@@ -196,7 +206,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-iolayout-") as temporary:
         (doubles / name).chmod(0o755)
     state = folder / "state"
     state.mkdir()
-    shutil.copy(LSBLK, state / "lsblk.json")
     proc = folder / "proc"
     (proc / "net").mkdir(parents=True)
     uid = str(os.getuid())
@@ -209,7 +218,12 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-iolayout-") as temporary:
     run = home / "run"
     run.mkdir()
     run.chmod(0o700)
-    for label, (screen_w, screen_h) in {"1080": (1920, 1080), "768": (1366, 768), "600": (1024, 600)}.items():
+    # (label, screen, volumes listed, scrolling must not be needed)
+    scenarios = [("1080", (1920, 1080), True, True), ("768", (1366, 768), True, False),
+                 ("600", (1024, 600), True, False), ("768 sin unidades", (1366, 768), False, False),
+                 ("1080 sin unidades", (1920, 1080), False, True)]
+    for label, (screen_w, screen_h), with_volumes, fits in scenarios:
+        shutil.copy(LSBLK if with_volumes else EMPTY, state / "lsblk.json")
         width, height = page_size(screen_w, screen_h)
         env = {**os.environ, "LANG": "es_MX.UTF-8", "LC_ALL": "", "QT_QPA_PLATFORM": "offscreen",
                "HOME": str(home), "XDG_CACHE_HOME": str(home / ".cache"),
@@ -217,7 +231,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-iolayout-") as temporary:
                "XDG_RUNTIME_DIR": str(run), "DBUS_SESSION_BUS_ADDRESS": "unix:path=/nonexistent",
                "PATH": f"{doubles}:{os.environ['PATH']}", "LAYOUT_STATE": str(state),
                "CORTETSU_PROCFS_ROOT": str(proc), "CORTETSU_SERVICES_FILE": str(PORTS / "services"),
-               "CORTETSU_RENDER_DIR": RENDER_DIR, "PAGE_HEIGHT": str(height), "PAGE_WIDTH": str(width)}
+               "CORTETSU_RENDER_DIR": RENDER_DIR, "PAGE_HEIGHT": str(height), "PAGE_WIDTH": str(width),
+               "VOLUMES_EMPTY": "" if with_volumes else "1", "EXPECT_SCROLL": "no" if fits else ""}
         env.pop("WAYLAND_DISPLAY", None)
         result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                                 capture_output=True, text=True, timeout=120)
@@ -230,5 +245,6 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-iolayout-") as temporary:
         if "LAYOUT_PASS" not in output:
             failures.append(f"{label}: layout")
 
+EMPTY.unlink(missing_ok=True)
 assert not failures, failures
 print("PASS: the E/S page fits its window at 1080, 768 and 600 px of screen height")

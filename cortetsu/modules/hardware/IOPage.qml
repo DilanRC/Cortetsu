@@ -37,7 +37,35 @@ Item {
     // F5 H-1/H-3: a window too short for both columns scrolls instead of
     // letting a panel draw past the page. The two lists keep at least this
     // much height (header, a few rows, the buttons) and the page makes room.
-    readonly property real minListPanel: 300
+    readonly property real minListPanel: 220
+    // Below this page height the network card keeps only its essentials, so
+    // the two lists under it still get their minimum (the full card is 336 px).
+    readonly property bool compactLink: root.height < 760
+    // Space under the network card for Puertos and Volúmenes, and how it is
+    // shared: each list takes its natural height when both fit; otherwise one
+    // that needs less than half keeps its natural height and the other takes
+    // the rest; otherwise the space splits in proportion to what each needs.
+    // Neither goes below the minimum (the page then scrolls); a list with
+    // little to show (empty, loading) leaves its place to the other.
+    readonly property real listSpace: root.height - linkPanel.height - side.spacing * 2
+    readonly property real portsNeed: portsPanel.naturalHeight
+    readonly property real volumesNeed: volumesPanel.naturalHeight
+    function share(need, other): real {
+        const space = root.listSpace;
+        let result;
+        if (need + other <= space)
+            result = need;
+        else if (other <= space / 2)
+            result = space - Math.max(other, root.minListPanel);
+        else if (need <= space / 2)
+            result = need;
+        else
+            result = space * need / (need + other);
+        // Each list keeps its minimum and leaves the other its own.
+        return Math.min(Math.max(root.minListPanel, result), Math.max(root.minListPanel, space - root.minListPanel));
+    }
+    readonly property real portsShare: share(portsNeed, volumesNeed)
+    readonly property real volumesShare: share(volumesNeed, portsNeed)
 
     // Brings a panel into view when its list takes the keyboard focus.
     function reveal(panel): void {
@@ -209,15 +237,6 @@ Item {
                         }
                     }
                 }
-
-                // F5 H-1: sticks and cards; the panel takes what the disks leave.
-                VolumesPanel {
-                    id: volumesPanel
-                    objectName: "volumesPanel"
-                    width: parent.width
-                    availableHeight: Math.max(root.minListPanel, root.height - diskPanel.height - devicesPanel.height - storage.spacing * 2)
-                    onRevealRequested: root.reveal(volumesPanel)
-                }
             }
 
             Column {
@@ -238,10 +257,11 @@ Item {
                         SummaryLabel {
                             icon: root.online ? "lan" : "signal_disconnected"
                             text: qsTr("Red")
-                            detail: root.network?.interface ?? ""
+                            detail: root.compactLink && root.online ? (root.network.ssid || root.network.interface) : (root.network?.interface ?? "")
                         }
 
                         Item {
+                            visible: !root.compactLink
                             width: parent.width
                             height: 40
 
@@ -256,7 +276,7 @@ Item {
                             }
                         }
 
-                        Item { width: 1; height: CortetsuDesign.spacingCompact }
+                        Item { visible: !root.compactLink; width: 1; height: CortetsuDesign.spacingCompact }
 
                         CortetsuText {
                             visible: !root.online
@@ -273,12 +293,12 @@ Item {
 
                             FactRow { width: parent.width; label: qsTr("Bajada"); value: root.rate(root.network?.rx_mbps, "Mb/s"); emphasized: true }
                             FactRow { width: parent.width; label: qsTr("Subida"); value: root.rate(root.network?.tx_mbps, "Mb/s"); emphasized: true }
-                            FactRow { width: parent.width; label: qsTr("Recibido desde el arranque"); value: Format.withUnit(root.network?.rx_total_gb, 2, "GB") }
-                            FactRow { width: parent.width; label: qsTr("Enviado desde el arranque"); value: Format.withUnit(root.network?.tx_total_gb, 2, "GB") }
+                            FactRow { visible: !root.compactLink; width: parent.width; label: qsTr("Recibido desde el arranque"); value: Format.withUnit(root.network?.rx_total_gb, 2, "GB") }
+                            FactRow { visible: !root.compactLink; width: parent.width; label: qsTr("Enviado desde el arranque"); value: Format.withUnit(root.network?.tx_total_gb, 2, "GB") }
                             FactRow { visible: !!root.network?.ssid; width: parent.width; label: qsTr("Señal"); value: Format.withUnit(root.network?.signal_dbm, 0, "dBm") }
-                            FactRow { visible: !!root.network?.ssid; width: parent.width; label: qsTr("Velocidad de enlace"); value: Format.withUnit(root.network?.bitrate_mbps, 0, "Mb/s") }
+                            FactRow { visible: !root.compactLink && !!root.network?.ssid; width: parent.width; label: qsTr("Velocidad de enlace"); value: Format.withUnit(root.network?.bitrate_mbps, 0, "Mb/s") }
                             FactRow { width: parent.width; label: qsTr("IPv4"); value: root.network?.ipv4 ?? "" }
-                            FactRow { width: parent.width; label: qsTr("MAC"); value: root.network?.mac ?? "" }
+                            FactRow { visible: !root.compactLink; width: parent.width; label: qsTr("MAC"); value: root.network?.mac ?? "" }
                         }
                     }
                 }
@@ -288,7 +308,7 @@ Item {
                     id: portsPanel
                     objectName: "portsPanel"
                     width: parent.width
-                    availableHeight: Math.max(root.minListPanel, root.height - linkPanel.height - side.spacing)
+                    availableHeight: root.portsShare
                     onRevealRequested: root.reveal(portsPanel)
                     loadState: portsProbe.loadState
                     errorText: portsProbe.error
@@ -298,6 +318,15 @@ Item {
                     onRefreshRequested: portsProbe.refresh()
                     onCopyRequested: text => Quickshell.clipboardText = text
                     onProcessRequested: (pid, startTicks) => root.processRequested(pid, startTicks)
+                }
+
+                // F5 H-1: sticks and cards share the space under the network card.
+                VolumesPanel {
+                    id: volumesPanel
+                    objectName: "volumesPanel"
+                    width: parent.width
+                    availableHeight: root.volumesShare
+                    onRevealRequested: root.reveal(volumesPanel)
                 }
             }
         }

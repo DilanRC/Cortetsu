@@ -13,6 +13,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
@@ -45,7 +46,8 @@ case "$mode" in
     fail) exit 3 ;;
     garbage) echo "not json" ;;
     hang) exec sleep 30 ;;
-    *) all="$*"; case "$all" in *--process-detail*) target=${all##*--process-detail }; target=${target%%:*} ;; *) target="" ;; esac
+    *) all="$*"; case "$all" in *--health*) cat "$HARDWARE_FIXTURES/health.json"; exit 0 ;; esac
+       case "$all" in *--process-detail*) target=${all##*--process-detail }; target=${target%%:*} ;; *) target="" ;; esac
        if [ -n "$target" ]; then cat "$HARDWARE_FIXTURES/$mode.detail-$target.json"
        elif [ "$1" = "--top-processes" ]; then cat "$HARDWARE_FIXTURES/$mode.json"; else cat "$HARDWARE_FIXTURES/$mode.full.json"; fi ;;
 esac
@@ -158,7 +160,9 @@ ShellRoot {
             retained.hardware = true;
             content.openHardware();
         }],
-        [() => telemetry.status === "live", () => {
+        // The banner waits for the health probe too: without it the headline
+        // is «Sin avisos en lo comprobado», never «Todo en orden».
+        [() => telemetry.status === "live" && text("healthHeadline") === "Todo en orden", () => {
             verify(text("healthHeadline") === "Todo en orden", "an ordinary reading is reported as fine");
             verify(text("cpuUsage") === "32 %", "the CPU figure comes from the reading");
             verify(find(content, "gpuRows").count === 2, "one row per detected GPU");
@@ -382,7 +386,7 @@ ShellRoot {
             const page = processesPage();
             // A jump from the listening ports names PID and start time: the
             // same PID with another start is a different process.
-            const target = processRow("kitty");
+            const target = processRow("pipewire");
             page.wantedStart = Number(target.start_ticks) + 7;
             page.wantedPid = Number(target.pid);
             verify(page.actionStatus === "El proceso ya no existe" && page.wantedPid === -1 && page.selectedPid !== Number(target.pid),
@@ -532,7 +536,10 @@ def run(folder: Path, scenario: str, start_mode: str, with_probe: bool = True, t
                    "Binding loop", "Cannot anchor", "is not defined"):
         assert marker not in output, output
     calls = fixtures / "calls.log"
-    return output, calls.read_text().splitlines() if calls.exists() else []
+    # The summary also asks for --health (disk health and failed units); these
+    # assertions are about the telemetry reads, so that call is counted apart.
+    lines = calls.read_text().splitlines() if calls.exists() else []
+    return output, [c for c in lines if c != "--health"]
 
 
 with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
@@ -545,6 +552,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
 
     fixtures = folder / "fixtures"
     fixtures.mkdir()
+    # What --health answers when one NVMe was checked just now, nothing failed
+    # and nothing could not be read: only then does the banner say all is fine.
+    (fixtures / "health.json").write_text(json.dumps({
+        "disks": [{"id": "TEST_NVME", "model": "Test NVMe", "alerts": [], "partial": False,
+                   "smart_stale": False, "smart_updated": int(time.time())}],
+        "units": {"system": [], "user": [], "ignored": 0},
+        "errors": {}}))
     readings = {
         "ok": reading(),
         "attention": reading(cpu={"usage": 71.0}, disk={"usage": 93.1, "free_gb": 32.8},
@@ -578,11 +592,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
     assert calls[-1] == "--top-processes 5", "leaving Processes returns to the trimmed reading"
 
     output, calls = run(folder, "processes", "ok")
-    assert "HARDWARE_RUNTIME_PASS 35" in output, output
+    assert "HARDWARE_RUNTIME_PASS 37" in output, output
     # The selection bar exists for light paper: prove it there and on steel.
     for theme in ("washi", "kurogane"):
         themed, _ = run(folder, "processes", "ok", theme=theme)
-        assert "HARDWARE_RUNTIME_PASS 35" in themed, (theme, themed)
+        assert "HARDWARE_RUNTIME_PASS 37" in themed, (theme, themed)
     detail_calls = [c for c in calls if "--process-detail" in c]
     assert detail_calls and all(c.split()[-1] in ("101:5001", "102:5002", "103:5003") for c in detail_calls), calls
     assert all("--process-detail" not in c for c in calls if c.startswith("--top-processes")), \

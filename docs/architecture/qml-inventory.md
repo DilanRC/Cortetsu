@@ -234,11 +234,11 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/hardware/HardwareHealthProbe.qml` | owned-first-party | modules/hardware | 101 | 1 | - | - | - | 0 |
 | `modules/hardware/HardwareTelemetry.qml` | owned-first-party | modules/hardware | 197 | 1 | - | - | - | 2 |
 | `modules/hardware/HistoryGraph.qml` | owned-first-party | modules/hardware | 328 | 2 | - | ratón | deshabilitado | 0 |
-| `modules/hardware/IOPage.qml` | owned-first-party | modules/hardware | 306 | 2 | - | - | - | 1 |
+| `modules/hardware/IOPage.qml` | owned-first-party | modules/hardware | 335 | 2 | - | - | - | 1 |
 | `modules/hardware/OverviewPage.qml` | owned-first-party | modules/hardware | 314 | 1 | - | ratón | vacío/error, deshabilitado | 1 |
 | `modules/hardware/Panel.qml` | owned-first-party | modules/hardware | 27 | 16 | - | - | - | 3 |
 | `modules/hardware/PerformancePage.qml` | owned-first-party | modules/hardware | 174 | 1 | - | - | - | 0 |
-| `modules/hardware/PortsPanel.qml` | owned-first-party | modules/hardware | 293 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 2 |
+| `modules/hardware/PortsPanel.qml` | owned-first-party | modules/hardware | 295 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 2 |
 | `modules/hardware/PortsProbe.qml` | owned-first-party | modules/hardware | 119 | 1 | - | - | - | 0 |
 | `modules/hardware/PowerAutomationPage.qml` | owned-first-party | modules/hardware | 514 | 1 | - | ratón | deshabilitado | 1 |
 | `modules/hardware/PowerPage.qml` | owned-first-party | modules/hardware | 294 | 1 | - | - | deshabilitado | 1 |
@@ -247,7 +247,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/hardware/SensorsPage.qml` | owned-first-party | modules/hardware | 319 | 1 | - | - | - | 0 |
 | `modules/hardware/StartupPage.qml` | owned-first-party | modules/hardware | 490 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 3 |
 | `modules/hardware/SystemPage.qml` | owned-first-party | modules/hardware | 189 | 1 | - | ratón | - | 0 |
-| `modules/hardware/VolumesPanel.qml` | owned-first-party | modules/hardware | 449 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 2 |
+| `modules/hardware/VolumesPanel.qml` | owned-first-party | modules/hardware | 451 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 2 |
 | `modules/hardware/Wrapper.qml` | owned-first-party | modules/hardware | 53 | 5 | - | - | movimiento | 56 |
 | `modules/hardware/summary/CapacityBlock.qml` | owned-first-party | modules/hardware | 80 | 1 | - | - | - | 1 |
 | `modules/hardware/summary/ContextLink.qml` | owned-first-party | modules/hardware | 53 | 1 | - | - | - | 0 |
