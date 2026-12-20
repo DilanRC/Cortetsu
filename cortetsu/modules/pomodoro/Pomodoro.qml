@@ -72,11 +72,12 @@ QtObject {
                     root.state = next;
             }
         }
-        stderr: StdioCollector { id: failure }
-        onExited: code => {
-            root.error = code === 0 ? "" : failure.text.trim();
-            root.stateFile.reload();
+        // The error is read when stderr closes, not at exit: the two can
+        // arrive in either order and the message would be empty.
+        stderr: StdioCollector {
+            onStreamFinished: root.error = text.trim()
         }
+        onExited: root.stateFile.reload()
     }
 
     // startup inventory: cortetsu:pomodoro

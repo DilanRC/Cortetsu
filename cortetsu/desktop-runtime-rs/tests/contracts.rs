@@ -79,6 +79,16 @@ fn free_timer_starts_cancels_and_rejects_bad_input() {
     let cancelled = payload(command(&home, "cortetsu-pomodoro", &["cancel"]));
     assert_eq!(cancelled["phase"], "IDLE");
     assert_eq!(cancelled["timerTotalMs"], 0);
+    payload(command(&home, "cortetsu-pomodoro", &["start"]));
+    let o = command(&home, "cortetsu-pomodoro", &["timer", "5m"])
+        .output()
+        .unwrap();
+    assert_eq!(o.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("pomodoro en curso"));
+    assert_eq!(
+        payload(command(&home, "cortetsu-pomodoro", &["status"]))["phase"],
+        "FOCUS"
+    );
 }
 
 #[test]

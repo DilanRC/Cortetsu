@@ -88,7 +88,7 @@ CortetsuInkWell {
                 compact: true
                 icon: "restart_alt"
                 label: qsTr("Reiniciar")
-                onClicked: Pomodoro.run("reset")
+                onClicked: Pomodoro.run(Model.isTimer(card.pomodoroState) ? "cancel" : "reset")
             }
         }
         TimerEntry { Layout.fillWidth: true }

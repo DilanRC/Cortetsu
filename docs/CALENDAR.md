@@ -102,7 +102,8 @@ Contrato de `cortetsu-pomodoro`:
 descansos ni sesiones, con `timerTotalMs` en el estado (campo opcional: un estado anterior se lee igual con 0). Pausar,
 reanudar (`pause`, `resume`) y cancelar (`cancel`, que conserva ajustes y sesiones; `reset` también lo borra) usan
 las mismas órdenes. Al terminar vuelve a `IDLE` y escribe el aviso «Temporizador terminado» por el canal de los
-demás. Iniciar un temporizador sustituye a lo que corriera; `skip` no lo afecta.
+demás. Iniciar un temporizador sustituye a otro temporizador (en marcha o en pausa); con un pomodoro en curso o en pausa se
+rechaza («Hay un pomodoro en curso; deténlo antes», código 2). `skip` no lo afecta.
 
 Formatos de duración (sin distinguir mayúsculas; mínimo 1 s, máximo 24 h):
 
@@ -112,7 +113,7 @@ Formatos de duración (sin distinguir mayúsculas; mínimo 1 s, máximo 24 h):
 | Reloj `m:ss` o `h:mm:ss` | `1:30` = 1 min 30 s, `90:00`, `1:05:00` |
 | Solo dígitos, alineados a la derecha como `HHMMSS` | `130` = 1:30, `5` = 5 s, `10000` = 1 h |
 
-En las formas con dígitos o reloj, minutos y segundos deben ser menores que 60: `90` se rechaza (usa `90s`). Una
+No se admiten espacios dentro de un número (`1 5m`). En las formas con dígitos o reloj, minutos y segundos deben ser menores que 60: `90` se rechaza (usa `90s`). Una
 entrada inválida sale por stderr con un mensaje en español y código 2, sin tocar el estado; la tarjeta lo muestra
 bajo el campo. El parser es `parse_timer` en `desktop-runtime-rs/src/pomodoro.rs`, el único que valida.
 

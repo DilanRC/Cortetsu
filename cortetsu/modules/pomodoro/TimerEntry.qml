@@ -43,8 +43,9 @@ ColumnLayout {
             Layout.fillWidth: true
             implicitHeight: 32
             visible: !Pomodoro.timerActive
-            enabled: !Pomodoro.busy
-            placeholderText: qsTr("Temporizador: 5m, 1h30m, 90s…")
+            // readOnly, not disabled: a disabled field loses the focus on submit.
+            readOnly: Pomodoro.busy
+            placeholderText: qsTr("Temporizador: 5m, 1h30m, 1:30")
             maximumLength: 16
             font.family: CortetsuDesign.fontUi
             font.pixelSize: CortetsuTypography.bodyPx
@@ -59,7 +60,7 @@ ColumnLayout {
             onAccepted: root.submit()
             onTextChanged: if (Pomodoro.error.length > 0) Pomodoro.error = ""
             // The surface's arrows and Home would move the selected day while
-            // the caret is here; left, right and Home stay with the text.
+            // the caret is here; Home and the modified arrows stay with the text.
             Keys.onPressed: event => {
                 if ([Qt.Key_Up, Qt.Key_Down, Qt.Key_PageUp, Qt.Key_PageDown].includes(event.key))
                     event.accepted = true;

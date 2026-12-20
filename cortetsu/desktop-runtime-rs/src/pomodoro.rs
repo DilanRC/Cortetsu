@@ -54,6 +54,16 @@ pub fn parse_timer(input: &str) -> std::result::Result<u64, String> {
     if t.is_empty() {
         return Err(format!("Escribe una duración. {TIMER_HELP}"));
     }
+    let chars: Vec<char> = t.chars().collect();
+    if chars
+        .windows(3)
+        .any(|w| w[0].is_ascii_digit() && w[1].is_whitespace() && w[2].is_ascii_digit())
+    {
+        return Err(format!(
+            "«{}»: no separes las cifras de un número. {TIMER_HELP}",
+            input.trim()
+        ));
+    }
     let bad = |what: &str| format!("«{what}» no es una duración válida. {TIMER_HELP}");
     let sexagesimal = |what: &str, v: u64| {
         if v < 60 {
@@ -277,16 +287,22 @@ pub fn apply(raw: Value, command: &str, now: f64) -> Result<Value> {
     }
     Ok(normalize(s))
 }
-/// Starts the free timer, replacing whatever was running. The pomodoro
-/// settings and session count are kept.
-pub fn start_timer(raw: Value, seconds: u64, now: f64) -> Value {
+/// Starts the free timer; from IDLE or another timer. A pomodoro phase, running
+/// or paused, is refused rather than silently dropped. The pomodoro settings
+/// and session count are kept.
+pub fn start_timer(raw: Value, seconds: u64, now: f64) -> std::result::Result<Value, String> {
     let mut s = advance(raw, now);
+    let phase = text(&s["phase"]);
+    let pomodoro_paused = phase == "PAUSED" && text(&s["pausedPhase"]) != "TIMER";
+    if matches!(phase, "FOCUS" | "BREAK" | "LONG_BREAK") || pomodoro_paused {
+        return Err("Hay un pomodoro en curso; deténlo antes".to_owned());
+    }
     s["phase"] = json!("TIMER");
     s["timerTotalMs"] = json!(seconds * 1000);
     s["targetEndTimestamp"] = json!(now + seconds as f64);
     s["pausedRemainingMs"] = json!(0);
     s["pausedPhase"] = json!("TIMER");
-    normalize(s)
+    Ok(normalize(s))
 }
 fn path() -> PathBuf {
     env::var("CORTETSU_POMODORO_STATE")
@@ -450,7 +466,13 @@ pub fn main(args: &[String]) -> Result<i32> {
         let time = now();
         let current = settle(time)?;
         let next = match seconds {
-            Some(v) => start_timer(current.clone(), v, time),
+            Some(v) => match start_timer(current.clone(), v, time) {
+                Ok(v) => v,
+                Err(message) => {
+                    eprintln!("{message}");
+                    return Ok(2);
+                }
+            },
             None => apply(current.clone(), command, time)?,
         };
         let changed = next != current;
@@ -572,6 +594,9 @@ mod tests {
             "1:",
             ":30",
             "99999999999999999999s",
+            "1 5m",
+            "1 30",
+            "1h 3 0m",
         ] {
             let e = parse_timer(input).expect_err(input);
             assert!(!e.is_empty(), "{input}");
@@ -583,7 +608,7 @@ mod tests {
         let n = 1_000_000.;
         let mut base = defaults();
         base["completedSessions"] = json!(3);
-        let t = start_timer(base, 130, n);
+        let t = start_timer(base, 130, n).unwrap();
         assert_eq!(t["phase"], "TIMER");
         assert_eq!(t["targetEndTimestamp"], n + 130.);
         assert_eq!(t["timerTotalMs"], 130_000);
@@ -614,6 +639,24 @@ mod tests {
         assert_eq!(c["phase"], "IDLE");
         assert_eq!(c["completedSessions"], 3);
         assert_eq!(c["focusMinutes"], 25);
+    }
+    #[test]
+    fn timer_refuses_a_pomodoro_in_progress() {
+        let n = 1_000_000.;
+        for phase in ["FOCUS", "BREAK", "LONG_BREAK"] {
+            let mut s = defaults();
+            s["phase"] = json!(phase);
+            s["targetEndTimestamp"] = json!(n + 600.);
+            let e = start_timer(s.clone(), 60, n).unwrap_err();
+            assert!(e.contains("pomodoro en curso"));
+            let paused = apply(s, "pause", n).unwrap();
+            assert!(start_timer(paused, 60, n).is_err(), "{phase} paused");
+        }
+        // IDLE and another timer (running or paused) are replaced
+        let t = start_timer(defaults(), 60, n).unwrap();
+        assert!(start_timer(t.clone(), 90, n + 1.).is_ok());
+        let p = apply(t, "pause", n + 2.).unwrap();
+        assert_eq!(start_timer(p, 90, n + 3.).unwrap()["timerTotalMs"], 90_000);
     }
     #[test]
     fn cancel_leaves_a_pomodoro_alone_and_old_state_still_loads() {
