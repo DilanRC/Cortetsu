@@ -16,8 +16,8 @@ Rectangle {
     readonly property real target: Math.max(0, Math.min(80, percent)) / 100
     Component.onCompleted: shown = true
 
-    // design-lint: allow token-literal-color: dimming is toward black in every theme; a themed colour would tint the picture
-    color: "black"
+    // design-lint: allow color-untinted-neutral: dimming is toward black in every theme; a themed colour would tint the picture
+    color: "black" // design-lint: allow token-literal-color: same reason, a literal on purpose
     opacity: shown ? target : 0
     // The layer takes no input: widgets and the desktop keep their events.
     enabled: false
