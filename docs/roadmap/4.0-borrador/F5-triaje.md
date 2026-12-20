@@ -42,4 +42,5 @@ Orden y un commit por incremento; cada uno con prueba propia, control rojo y rev
 |---|---|
 | L-1 | Hecho (`98d8b68c`): historial de 20 cuentas en `>calc ` vacío y modo `>caso`; Thermos corregido (errores de qalc no se guardan, escritura atómica, límite de 8 KB). Instalado; layoutAudit 0. Teclado solo en el arnés. |
 | L-2 | Hecho (`15ea91e9`): `>proy` lista recientes de VS Code (state.vscdb y storage.json) y JetBrains, solo con editor en PATH y ruta existente; cuelga del interruptor «Archivos y proyectos». Thermos corregido (timeout de sqlite3, tope por fuente, symlinks, XDG_CONFIG_HOME, Code - OSS). Instalado; sin probar abrir un IDE con Intro. |
-| T-1 … W-2 | Pendientes |
+| T-1 | Hecho (`79c0327a`): fase `TIMER` en `pomodoro.rs` (1 s–24 h; `5m`, `1h30m`, `1:30`, `130`), campo en la tarjeta del Calendario y «Cancelar» en el Dashboard; se rechaza con un pomodoro en curso. Thermos corregido. Instalado; CLI comprobada en vivo; interfaz solo en el arnés. Sin `>timer` en el launcher. Fallo previo ajeno: `test-calendar-pomodoro-services.py` da `ReferenceError: CortetsuConfig` en `CalendarService.qml` (también en `9b114cc8`). |
+| T-2 … W-2 | Pendientes |
