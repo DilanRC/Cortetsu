@@ -35,9 +35,26 @@ Panel {
 
     signal refreshRequested()
     signal copyRequested(string text)
-    signal processRequested(int pid)
+    // The start time (clock ticks, -1 when unknown) with the PID names one process.
+    signal processRequested(int pid, real startTicks)
 
     height: Math.min(availableHeight, body.implicitHeight + padding * 2)
+    // What the panel draws never leaves it: the list takes the budget below.
+    clip: true
+    signal revealRequested()
+
+    // Height of everything in the panel but the list: label, messages, buttons and the gaps.
+    readonly property real chrome: {
+        let total = 0;
+        let count = 0;
+        for (const child of body.children) {
+            if (child === list || !child.visible)
+                continue;
+            total += child.height;
+            count += 1;
+        }
+        return total + body.spacing * count;
+    }
 
     onPortsChanged: {
         // The choice follows the endpoint, not the row: it survives a
@@ -66,7 +83,7 @@ Panel {
 
     function jump(): void {
         if (root.canJump)
-            root.processRequested(Number(selected.pid));
+            root.processRequested(Number(selected.pid), Number(selected.start_ticks ?? -1));
     }
 
     Timer {
@@ -114,13 +131,14 @@ Panel {
             id: list
             objectName: "portsList"
             width: parent.width
-            height: Math.min(contentHeight, Math.max(CortetsuDesign.twoLineRowHeight, root.availableHeight - 150))
+            height: Math.min(contentHeight, Math.max(CortetsuDesign.twoLineRowHeight, root.availableHeight - root.padding * 2 - root.chrome))
             visible: root.loadState === "ready" && root.ports.length > 0
             clip: true
             interactive: contentHeight > height
             model: root.ports
             currentIndex: root.selectedIndex
             activeFocusOnTab: true
+            onActiveFocusChanged: if (activeFocus) root.revealRequested()
             keyNavigationEnabled: false
             boundsBehavior: Flickable.StopAtBounds
 

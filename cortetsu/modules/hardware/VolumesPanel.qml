@@ -38,6 +38,22 @@ Panel {
     readonly property bool working: busyDevice !== ""
 
     height: Math.min(availableHeight, body.implicitHeight + padding * 2)
+    // What the panel draws never leaves it: the list takes the budget below.
+    clip: true
+    signal revealRequested()
+
+    // Height of everything in the panel but the list: label, messages, buttons and the gaps.
+    readonly property real chrome: {
+        let total = 0;
+        let count = 0;
+        for (const child of body.children) {
+            if (child === list || !child.visible)
+                continue;
+            total += child.height;
+            count += 1;
+        }
+        return total + body.spacing * count;
+    }
 
     function refresh(): void {
         if (lister.running) {
@@ -259,13 +275,14 @@ Panel {
             id: list
             objectName: "volumesList"
             width: parent.width
-            height: Math.min(contentHeight, Math.max(CortetsuDesign.twoLineRowHeight, root.availableHeight - 220))
+            height: Math.min(contentHeight, Math.max(CortetsuDesign.twoLineRowHeight, root.availableHeight - root.padding * 2 - root.chrome))
             visible: root.loadState === "ready" && root.volumes.length > 0
             clip: true
             interactive: contentHeight > height
             model: root.volumes
             currentIndex: root.selectedIndex
             activeFocusOnTab: true
+            onActiveFocusChanged: if (activeFocus) root.revealRequested()
             keyNavigationEnabled: false
             boundsBehavior: Flickable.StopAtBounds
 

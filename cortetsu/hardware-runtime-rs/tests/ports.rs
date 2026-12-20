@@ -38,10 +38,16 @@ fn tree(t: &tempfile::TempDir, tables: &[&str]) -> std::path::PathBuf {
     }
     proc
 }
-fn hold(proc: &Path, pid: u32, comm: &str, inodes: &[u64]) {
+fn hold(proc: &Path, pid: u32, comm: &str, start: u64, inodes: &[u64]) {
     let fd = proc.join(pid.to_string()).join("fd");
     fs::create_dir_all(&fd).unwrap();
     fs::write(proc.join(pid.to_string()).join("comm"), format!("{comm}\n")).unwrap();
+    // proc(5): after "(comm)" the state is field 0 and the start time field 19.
+    fs::write(
+        proc.join(pid.to_string()).join("stat"),
+        format!("{pid} ({comm}) S{} {start} 0 0 0\n", " 0".repeat(18)),
+    )
+    .unwrap();
     for (i, inode) in inodes.iter().enumerate() {
         symlink(format!("socket:[{inode}]"), fd.join((i + 3).to_string())).unwrap();
     }
@@ -66,8 +72,8 @@ fn probe(t: &tempfile::TempDir, proc: &Path) -> (Value, i32) {
 fn lists_every_family_exposed_first_with_my_processes_named() {
     let t = setup();
     let proc = tree(&t, &["tcp", "tcp6", "udp", "udp6"]);
-    hold(&proc, 4242, "python3", &[50001, 50021]);
-    hold(&proc, 4300, "node", &[50003]);
+    hold(&proc, 4242, "python3", 987654, &[50001, 50021]);
+    hold(&proc, 4300, "node", 123, &[50003]);
     let (v, code) = probe(&t, &proc);
     assert_eq!(code, 0);
     let ports = v["ports"].as_array().unwrap();
@@ -85,6 +91,9 @@ fn lists_every_family_exposed_first_with_my_processes_named() {
     let web = by("127.0.0.1:8080", "tcp");
     assert_eq!((web["owner"].as_str(), web["pid"].as_u64(), web["process"].as_str()), (Some("self"), Some(4242), Some("python3")));
     assert_eq!(by("192.168.1.5:8000", "tcp")["process"], "node");
+    // PID and start time name one process; a reused PID has a later start.
+    assert_eq!(web["start_ticks"], 987654);
+    assert_eq!(by("192.168.1.5:8000", "tcp")["start_ticks"], 123);
     assert_eq!(by("0.0.0.0:22", "tcp")["service"], "ssh");
     assert_eq!(by("0.0.0.0:22", "tcp")["owner"], "system");
     assert_eq!(by("0.0.0.0:5353", "udp")["service"], "mdns");

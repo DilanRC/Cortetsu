@@ -34,10 +34,13 @@ Item {
     property bool numericMode: true
     property var frozenProcesses: []
     property int selectedPid: -1
-    // A process another page asked to see (the owner of a listening port). It
-    // is selected as soon as the list has it; a PID that never shows up (it
-    // exited) is dropped after a few seconds and the default choice stands.
+    // A process another page asked to see (the owner of a listening port):
+    // PID and start time (-1 when unknown) name it. It is selected as soon as
+    // the list has it. A PID that shows up with another start time is a
+    // different process; one that never shows up exited. Both say so.
     property int wantedPid: -1
+    property real wantedStart: -1
+    readonly property string goneText: qsTr("El proceso ya no existe")
     property string actionStatus: ""
     // A forced close needs a second press within a few seconds.
     property bool killArmed: false
@@ -256,7 +259,14 @@ Item {
         id: wantedExpiry
         interval: 4000
         running: root.wantedPid > 0
-        onTriggered: root.wantedPid = -1
+        onTriggered: root.dropWanted(root.goneText)
+    }
+
+    function dropWanted(message): void {
+        wantedPid = -1;
+        wantedStart = -1;
+        if (message !== "")
+            actionStatus = message;
     }
 
     // Reveals the wanted process once the list holds it.
@@ -266,8 +276,13 @@ Item {
         const at = visibleProcesses.findIndex(p => Number(p?.pid) === root.wantedPid);
         if (at < 0)
             return;
+        const start = Number(visibleProcesses[at]?.start_ticks ?? -1);
+        if (root.wantedStart >= 0 && start >= 0 && start !== root.wantedStart) {
+            root.dropWanted(root.goneText);
+            return;
+        }
         selectedPid = root.wantedPid;
-        wantedPid = -1;
+        dropWanted("");
         Qt.callLater(() => processList.positionViewAtIndex(at, ListView.Center));
     }
 
@@ -279,10 +294,7 @@ Item {
             selectedPid = -1;
             return;
         }
-        if (root.wantedPid > 0 && visibleProcesses.some(p => Number(p?.pid) === root.wantedPid)) {
-            root.selectWanted();
-            return;
-        }
+        root.selectWanted();
         if (!visibleProcesses.some(p => Number(p?.pid) === selectedPid))
             selectedPid = Number(visibleProcesses[0]?.pid ?? -1);
     }

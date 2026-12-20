@@ -380,6 +380,18 @@ ShellRoot {
             // A zombie has already exited: signals reach nothing, so the
             // actions are off and the inspector says why.
             const page = processesPage();
+            // A jump from the listening ports names PID and start time: the
+            // same PID with another start is a different process.
+            const target = processRow("kitty");
+            page.wantedStart = Number(target.start_ticks) + 7;
+            page.wantedPid = Number(target.pid);
+            verify(page.actionStatus === "El proceso ya no existe" && page.wantedPid === -1 && page.selectedPid !== Number(target.pid),
+                `a reused PID is not selected (${page.actionStatus}, ${page.selectedPid})`);
+            page.actionStatus = "";
+            page.wantedStart = Number(target.start_ticks);
+            page.wantedPid = Number(target.pid);
+            verify(page.selectedPid === Number(target.pid) && page.wantedPid === -1 && page.actionStatus === "",
+                "the process with the same PID and start is selected");
             page.selectedPid = 108;
             verify(page.selectedZombie, "state Z is a zombie");
             // The fill alone all but vanished on Washi's paper (1.1:1): the

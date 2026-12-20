@@ -13,7 +13,7 @@ TestCase {
     height: 700
 
     readonly property var web: ({ proto: "tcp", family: "ipv4", address: "127.0.0.1", port: 8080, endpoint: "127.0.0.1:8080",
-        scope: "loopback", service: "http-alt", owner: "self", pid: 4242, process: "python3", uid: 1000 })
+        scope: "loopback", service: "http-alt", owner: "self", pid: 4242, process: "python3", start_ticks: 987654, uid: 1000 })
     readonly property var ssh: ({ proto: "tcp", family: "ipv6", address: "::", port: 22, endpoint: "[::]:22",
         scope: "all", service: "ssh", owner: "system", pid: null, process: null, uid: 0 })
     readonly property var lan: ({ proto: "tcp", family: "ipv4", address: "192.168.1.5", port: 8000, endpoint: "192.168.1.5:8000",
@@ -28,7 +28,7 @@ TestCase {
             availableHeight: 520
             onRefreshRequested: requests.push(["refresh"])
             onCopyRequested: text => requests.push(["copy", text])
-            onProcessRequested: pid => requests.push(["process", pid])
+            onProcessRequested: (pid, start) => requests.push(["process", pid, start])
         }
     }
 
@@ -98,6 +98,7 @@ TestCase {
         compare(panel.requests.length, 1);
         compare(panel.requests[0][0], "process");
         compare(panel.requests[0][1], 4242);
+        compare(panel.requests[0][2], 987654);
     }
 
     function test_keys_move_copy_jump_and_refresh() {
@@ -114,7 +115,7 @@ TestCase {
         keyClick(Qt.Key_Return);
         keyClick(Qt.Key_C);
         keyClick(Qt.Key_A);
-        compare(JSON.stringify(panel.requests), JSON.stringify([["process", 4242], ["copy", "127.0.0.1:8080"], ["refresh"]]));
+        compare(JSON.stringify(panel.requests), JSON.stringify([["process", 4242, 987654], ["copy", "127.0.0.1:8080"], ["refresh"]]));
     }
 
     function test_a_failed_refresh_keeps_the_list_and_says_so() {

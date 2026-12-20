@@ -22,6 +22,7 @@ FocusScope {
     property int currentPage: CortetsuShellState.hardwarePage
     // PID that another page wants to see in Procesos; read once by that page.
     property int processJumpPid: -1
+    property real processJumpStart: -1
 
     readonly property var pageTabs: [
         { label: qsTr("Resumen"), icon: "dashboard" },
@@ -375,8 +376,10 @@ FocusScope {
             // A jump from another page (the owner of a listening port) is
             // taken once, so opening the page by its tab later starts clean.
             Component.onCompleted: {
+                processesPage.wantedStart = root.processJumpStart;
                 processesPage.wantedPid = root.processJumpPid;
                 root.processJumpPid = -1;
+                root.processJumpStart = -1;
             }
             Binding { target: telemetry; property: "detailKey"; value: processesPage.selectedKey }
             Component.onDestruction: telemetry.detailKey = ""
@@ -389,8 +392,9 @@ FocusScope {
         IOPage {
             snapshot: telemetry.snapshot
             // A listening port's owner: open it in Procesos, selected.
-            onProcessRequested: pid => {
+            onProcessRequested: (pid, startTicks) => {
                 root.processJumpPid = pid;
+                root.processJumpStart = startTicks;
                 root.currentPage = HardwareNavigation.pages.processes;
             }
         }

@@ -749,7 +749,10 @@ fn processes(
 // Start time in clock ticks since boot (field 22 of stat). With the PID it
 // names one process: a reused PID gets a later start.
 fn start_ticks(pid: u32) -> Option<i64> {
-    let stat = read(&procfs().join(pid.to_string()).join("stat"));
+    start_ticks_in(&procfs(), pid)
+}
+pub fn start_ticks_in(proc: &Path, pid: u32) -> Option<i64> {
+    let stat = read(&proc.join(pid.to_string()).join("stat"));
     stat_fields(&stat)?[STAT_START].parse().ok()
 }
 // Fields of /proc/PID/stat after the command name, which may itself hold
