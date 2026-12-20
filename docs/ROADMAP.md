@@ -16,12 +16,17 @@ Las comprobaciones de las misiones cerradas están en el
 
 Ninguno de estos puntos está aprobado como misión.
 
-- Fase 7 de rendimiento: van tres lotes hechos; lo que falte está en «Orden de
-  trabajo» de [fase7-rendimiento.md](roadmap/4.0-borrador/fase7-rendimiento.md).
-- QML Next Generation (propuesta del 2026-12-07): Foundation de tokens y
-  componentes, Component Registry de variantes y superficies «Next». Es una
-  propuesta; antes de empezar hay que reconciliarla con lo que ya existe
-  ([qml-next-f1-auditoria.md](roadmap/4.0-borrador/qml-next-f1-auditoria.md)).
+- Fase 7 de rendimiento: cerrada el 2026-12-17. Quedan dos seguimientos
+  opcionales en [fase7-rendimiento.md](roadmap/4.0-borrador/fase7-rendimiento.md):
+  medir en vivo el cielo del bloqueo y un helper nativo para sustituir `df` y la
+  sonda de temperatura (`Storage` y `Cpu` a cero lanzamientos).
+- QML Next Generation: las fases 1 a 3 están hechas y la fase 4 está
+  reconciliada por superficie en
+  [qml-next-f1-auditoria.md](roadmap/4.0-borrador/qml-next-f1-auditoria.md).
+  Constan como hechos Tray 2.0 y Hub Next; el resto (Launcher 2.0, Lockscreen 2.0,
+  Notifications 2.0, Widget System 2.0 y Settings Next) se ordena en olas en
+  «Orden y paralelismo». Son cambios visuales de riesgo alto que exigen QA en
+  vivo y reinstalar; no se empiezan sin tu aprobación.
 - Retirar el anclaje del snapshot de Arch cuando se cumpla la condición de
   [TESTING.md](TESTING.md#snapshot-de-arch-linux).
 
