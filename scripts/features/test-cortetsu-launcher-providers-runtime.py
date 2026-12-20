@@ -9,7 +9,9 @@ so the test sees which probes start. Two runs, each in its own home:
   second run); an answer that arrives after the user changed the query is
   dropped, for files and for the calculator (TR-04: the doubles ignore SIGTERM
   and answer late on purpose); Mayús+Intro runs the result's secondary action
-  and Intro keeps the primary one; the order buttons move the palette sections
+  and Intro keeps the primary one; a copied result enters the calculator history
+  (listed by an empty «calc », Intro recovers it, Mayús+Intro copies it, and it
+  persists in the state file); «caso» copies one spelling of a text; the order buttons move the palette sections
   and the quick commands, and both choices persist.
 - «off», with every provider switched off: no probe starts, no prefix gives a
   result, the palette is empty and the rows that lead to a mode are gone.
@@ -220,6 +222,41 @@ ShellRoot {
                 verify(argv.includes(part), `qalc runs isolated: ${part} (${argv})`);
             return true;
         },
+        // The calculator history: Intro copies and remembers; an empty «calc » lists it.
+        () => type("calc 2+3"),
+        () => Calc.result === "5" && grid().currentItem,
+        () => { enter(Qt.NoModifier); return true; },
+        () => ran("wl-copy -- 5") && Calc.history.length === 1,
+        () => {
+            verify(Calc.history[0].expression === "2+3" && Calc.history[0].result === "5", `history entry (${JSON.stringify(Calc.history)})`);
+            return type("calc ");
+        },
+        () => grid().state === "calc" && grid().calcHistoryShown && grid().count === 1 && grid().currentItem,
+        () => {
+            verify(grid().currentItem.modelData.desc === "2+3" && grid().currentItem.modelData.name === "5", "the row shows expression and result");
+            verify(hint().text === "Mayús+Intro · Copiar resultado", `history hint (${hint().text})`);
+            enter(Qt.ShiftModifier);
+            verify(Quickshell.clipboardText === "5", `copied history result (${Quickshell.clipboardText})`);
+            return true;
+        },
+        () => type("calc "),
+        () => grid().calcHistoryShown && grid().currentItem,
+        () => { enter(Qt.NoModifier); return true; },
+        () => search().text === `${CortetsuConfig.actionPrefix}calc 2+3` && !grid().calcHistoryShown && Calc.expression === "2+3",
+        () => { verify(state.launcher, "recovering an entry keeps the launcher open"); return true; },
+        // Text case: eight spellings, Intro copies the chosen one by argv.
+        () => type("caso hola mundo"),
+        () => grid().state === "caso" && grid().count === 8 && grid().currentItem,
+        () => {
+            verify(grid().currentItem.modelData.name === "HOLA MUNDO", `first spelling (${grid().currentItem.modelData.name})`);
+            grid().currentIndex = 3;
+            return true;
+        },
+        () => grid().currentItem?.modelData?.desc === "camelCase",
+        () => { enter(Qt.NoModifier); return true; },
+        () => ran("wl-copy -- holaMundo"),
+        () => { verify(!state.launcher, "copying a spelling closes the launcher"); return type("caso "); },
+        () => grid().state === "caso" && grid().count === 0,
         // A wallpaper opens its folder.
         () => type("wallpaper "),
         () => find(launcher, "launcherWallpaperList")?.currentItem?.modelData?.path,
@@ -307,7 +344,7 @@ ShellRoot {
             return true;
         }
     ].concat(silent("files fast"), silent("calc 2+3"), silent("emoji cohete"), silent("scheme "),
-             silent("variant "), silent("wallpaper "), silent("Captura"), [
+             silent("variant "), silent("caso hola"), silent("wallpaper "), silent("Captura"), [
         () => {
             for (const probe of ["plocate", "qalc", "cortetsu-emoji", "cortetsu-scheme"])
                 verify(!ran(probe), `${probe} never started`);
@@ -367,6 +404,9 @@ echo "🚀 cohete espacio"
 echo "cortetsu-scheme $*" >> "$PROBE_LOG"
 echo '{}'
 ''',
+    "wl-copy": '''#!/bin/sh
+echo "wl-copy $*" >> "$PROBE_LOG"
+''',
     "cortetsu-launch-persistent": '''#!/bin/sh
 while [ "$1" != -- ]; do shift; done
 shift
@@ -392,6 +432,9 @@ def scenario(folder: Path, name: str, preferences: dict) -> tuple[dict, str]:
     assert not failures and "SETTINGS_RUNTIME_PASS" in output, failures or output[-3000:]
     for marker in ("TypeError", "ReferenceError", "Binding loop"):
         assert marker not in output, output
+    if name == "on":
+        saved = json.loads((home / "state/cortetsu/launcher-calc-history.json").read_text(encoding="utf-8"))
+        assert saved == [{"expression": "2+3", "result": "5"}], saved
     return json.loads((home / ".config/cortetsu/preferences.json").read_text(encoding="utf-8")), log.read_text()
 
 
@@ -418,7 +461,7 @@ def main():
         _, probes = scenario(folder, "off", {"schema": 1, "launcherProvidersOff": everything})
         assert probes == "", probes
     print("PASS: launcher providers switch off with their probes and reorder; Mayús+Intro runs the secondary action; "
-          "late answers for files and the calculator are dropped")
+          "late answers for files and the calculator are dropped; the calculator history and «caso» copy by argv")
 
 
 if __name__ == "__main__":

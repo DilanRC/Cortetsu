@@ -80,6 +80,7 @@ ColumnLayout {
             model: Providers.sorted([
                 { provider: "actions", icon: "terminal", title: qsTr("Comandos"), subtitle: qsTr("Capturas, fondos, superficies…"), text: CortetsuConfig.actionPrefix },
                 { provider: "calc", icon: "calculate", title: qsTr("Calculadora"), subtitle: qsTr("Ej. «%1calc 2^10»").arg(CortetsuConfig.actionPrefix), text: `${CortetsuConfig.actionPrefix}calc ` },
+                { provider: "actions", icon: "match_case", title: qsTr("Cambiar mayúsculas"), subtitle: qsTr("Ej. «%1caso hola mundo»").arg(CortetsuConfig.actionPrefix), text: `${CortetsuConfig.actionPrefix}caso ` },
                 { provider: "files", icon: "folder_open", title: qsTr("Buscar archivos"), subtitle: qsTr("En tu carpeta personal"), text: `${CortetsuConfig.actionPrefix}files ` },
                 { provider: "pages", icon: "settings", title: qsTr("Ajustes"), subtitle: qsTr("Cortetsu y el sistema"), opensSettings: true }
             ], CortetsuConfig.launcherProviderOrder, row => row.provider)

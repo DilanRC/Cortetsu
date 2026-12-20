@@ -163,4 +163,30 @@ that the launcher no longer imports, and never showed a result. `Calc` and
 `Files` share the TR-04 contract: an answer for a query the user already left
 is dropped.
 
+### Calculator history and text case (4.0 F5, L-1)
+
+- **Historial.** Enter on a calculation copies the result and remembers the pair
+  in `~/.local/state/cortetsu/launcher-calc-history.json` (runtime state, next
+  to `launcher-recent.json`): newest first, one entry per expression (a repeat
+  moves to the top with the latest result), twenty at most, expressions and
+  results up to 512 characters. A failed or empty result is not remembered; a
+  missing or damaged file is an empty history. «Abrir en qalc» (Shift+Enter)
+  does not record. With nothing typed after `>calc `, the list shows the saved
+  calculations: Enter puts the expression back in the search box (it evaluates
+  again) and Shift+Enter copies its result. The policy is the pure
+  `services/CalcHistory.js`; `Calc.qml` owns the file.
+- **`>caso texto`.** Offers the text as MAYÚSCULAS, minúsculas, Título,
+  camelCase, PascalCase, snake_case, kebab-case and CONSTANT_CASE; Enter copies
+  the selected spelling with `wl-copy -- <valor>` (argv, no shell). The logic is
+  the pure `services/TextCase.js`: words are runs of letters and digits (accents
+  and ñ included, decomposed accents rejoined), split by any other character,
+  by `fooBar` changes and at the end of an acronym (`XMLHttp` → `XML`,
+  `Http`); the identifier cases drop their row when the text has no words. The
+  mode belongs to the `actions` provider: switching it off turns `>caso` off.
+  A quick command «Cambiar mayúsculas» leads to it.
+
+Tests: `cortetsu/tests/qml/launcher/tst_CalcHistory.qml` and `tst_TextCase.qml`
+(policy; `build-regressions.sh` now runs the `launcher` suite) and the history
+and `caso` steps of the runtime regression below.
+
 Regression: `scripts/features/test-cortetsu-launcher-providers-runtime.py`.

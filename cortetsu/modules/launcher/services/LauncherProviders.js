@@ -6,7 +6,8 @@
 var ids = Object.freeze(["wallpapers", "actions", "calc", "files", "emoji", "schemes", "pages", "windows", "apps"]);
 
 // First word after the action prefix → the provider that owns the mode.
-var modes = Object.freeze({ wallpaper: "wallpapers", calc: "calc", files: "files", emoji: "emoji", scheme: "schemes", variant: "schemes" });
+// `caso` (text-case transforms) is one more command, so it follows "actions".
+var modes = Object.freeze({ wallpaper: "wallpapers", calc: "calc", caso: "actions", files: "files", emoji: "emoji", scheme: "schemes", variant: "schemes" });
 
 function known(list) {
     var result = [];
