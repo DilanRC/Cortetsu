@@ -87,7 +87,7 @@ SettingsFlow {
                 wallpapers: [qsTr("Fondos"), qsTr("%1wallpaper y los favoritos en la paleta").arg(p)],
                 actions: [qsTr("Acciones"), qsTr("Los comandos tras %1 y en la paleta").arg(p)],
                 calc: [qsTr("Calculadora"), qsTr("%1calc expresión").arg(p)],
-                files: [qsTr("Archivos"), qsTr("%1files nombre").arg(p)],
+                files: [qsTr("Archivos y proyectos"), qsTr("%1files nombre y %1proy nombre").arg(p)],
                 emoji: [qsTr("Emojis"), qsTr("%1emoji nombre").arg(p)],
                 schemes: [qsTr("Esquemas de color"), qsTr("%1scheme y %1variant").arg(p)],
                 pages: [qsTr("Páginas de Ajustes"), qsTr("En la paleta")],

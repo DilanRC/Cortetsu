@@ -956,6 +956,21 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:launcher-projects",
+    "name": "Launcher recent projects",
+    "source": "modules/launcher/services/Projects.qml",
+    "qmlId": "job",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al escribir >proy en el lanzador",
+    "command": [
+      "which",
+      "find",
+      "sqlite3",
+      "tail"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:launcher-app-info",
     "name": "Launcher application details",
     "source": "modules/launcher/AppList.qml",

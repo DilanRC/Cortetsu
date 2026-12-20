@@ -7,8 +7,8 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | Clase | Archivos |
 | --- | --- |
 | generated | 1 |
-| harness/test | 90 |
-| owned-first-party | 494 |
+| harness/test | 91 |
+| owned-first-party | 495 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -19,6 +19,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `KbLayoutSwitchFixture.qml` | harness/test | (raíz) | 59 | 0 | CortetsuToaster | - | - | 1 |
 | `LauncherAppsFixture.qml` | harness/test | (raíz) | 39 | 0 | Apps, CortetsuToaster | - | - | 0 |
 | `LauncherFilesFixture.qml` | harness/test | (raíz) | 34 | 0 | Files | - | - | 0 |
+| `LauncherProjectsFixture.qml` | harness/test | (raíz) | 58 | 0 | Projects | - | - | 1 |
 | `ScreenShareFixture.qml` | harness/test | (raíz) | 101 | 0 | - | - | deshabilitado | 0 |
 | `SecretPromptFixture.qml` | harness/test | (raíz) | 148 | 0 | - | - | - | 1 |
 | `StartupPageFixture.qml` | harness/test | (raíz) | 54 | 0 | - | - | deshabilitado | 0 |
@@ -77,7 +78,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuBottomHubHoverTarget.qml` | owned-first-party | modules | 21 | 2 | - | ratón | deshabilitado | 1 |
 | `modules/CortetsuBottomHubView.qml` | owned-first-party | modules | 465 | 3 | - | ratón | deshabilitado, movimiento | 10 |
 | `modules/CortetsuBottomHubVisibility.qml` | owned-first-party | modules | 73 | 1 | - | - | - | 1 |
-| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1391 | 127 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 78 |
+| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1391 | 128 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 78 |
 | `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 143 | 2 | - | - | - | 6 |
 | `modules/CortetsuHypr.qml` | owned-first-party | modules | 508 | 40 | CortetsuToaster | - | - | 21 |
 | `modules/CortetsuHyprEventStream.qml` | owned-first-party | modules | 85 | 1 | - | - | - | 2 |
@@ -261,9 +262,9 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/keyboards/ProbeBar.qml` | owned-first-party | modules/keyboards | 78 | 1 | - | ratón | deshabilitado | 0 |
 | `modules/keyboards/SelectableRow.qml` | owned-first-party | modules/keyboards | 117 | 1 | - | teclado, ratón | - | 1 |
 | `modules/keyboards/Wrapper.qml` | owned-first-party | modules/keyboards | 46 | 5 | - | - | movimiento | 56 |
-| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 1147 | 4 | Actions, Apps, Calc, CortetsuProcessLauncher, Emojis, Files, M3Variants, Schemes | ratón | deshabilitado | 12 |
+| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 1152 | 4 | Actions, Apps, Calc, CortetsuProcessLauncher, Emojis, Files, M3Variants, Projects, Schemes | ratón | deshabilitado | 12 |
 | `modules/launcher/Content.qml` | owned-first-party | modules/launcher | 483 | 26 | Actions, Apps, CortetsuProcessLauncher | teclado, ratón | - | 75 |
-| `modules/launcher/ContentList.qml` | owned-first-party | modules/launcher | 182 | 1 | Files | - | vacío/error, movimiento | 8 |
+| `modules/launcher/ContentList.qml` | owned-first-party | modules/launcher | 189 | 1 | Files, Projects | - | vacío/error, movimiento | 8 |
 | `modules/launcher/LauncherAppDialog.qml` | owned-first-party | modules/launcher | 24 | 1 | - | - | - | 0 |
 | `modules/launcher/LauncherFavourites.qml` | owned-first-party | modules/launcher | 106 | 1 | - | teclado, ratón | - | 0 |
 | `modules/launcher/LauncherNav.qml` | owned-first-party | modules/launcher | 80 | 1 | - | teclado, ratón | - | 0 |
@@ -271,12 +272,13 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/launcher/WallpaperItem.qml` | owned-first-party | modules/launcher | 91 | 1 | - | ratón | deshabilitado, movimiento | 4 |
 | `modules/launcher/WallpaperList.qml` | owned-first-party | modules/launcher | 90 | 1 | - | - | - | 5 |
 | `modules/launcher/Wrapper.qml` | owned-first-party | modules/launcher | 64 | 5 | - | - | movimiento | 56 |
-| `modules/launcher/services/Actions.qml` | owned-first-party | modules/launcher | 222 | 4 | Apps, CortetsuContexts, CortetsuProcessLauncher, CortetsuSession, Orbital | ratón | deshabilitado | 8 |
+| `modules/launcher/services/Actions.qml` | owned-first-party | modules/launcher | 223 | 4 | Apps, CortetsuContexts, CortetsuProcessLauncher, CortetsuSession, Orbital | ratón | deshabilitado | 8 |
 | `modules/launcher/services/Apps.qml` | owned-first-party | modules/launcher | 217 | 9 | CortetsuProcessLauncher, CortetsuToaster | - | - | 6 |
 | `modules/launcher/services/Calc.qml` | owned-first-party | modules/launcher | 114 | 1 | Files | - | - | 5 |
 | `modules/launcher/services/Emojis.qml` | owned-first-party | modules/launcher | 55 | 2 | CortetsuToaster | ratón | - | 0 |
 | `modules/launcher/services/Files.qml` | owned-first-party | modules/launcher | 143 | 4 | CortetsuProcessLauncher | ratón | - | 6 |
 | `modules/launcher/services/M3Variants.qml` | owned-first-party | modules/launcher | 93 | 3 | CortetsuColours | ratón | - | 4 |
+| `modules/launcher/services/Projects.qml` | owned-first-party | modules/launcher | 188 | 2 | CortetsuProcessLauncher | ratón | - | 1 |
 | `modules/launcher/services/Schemes.qml` | owned-first-party | modules/launcher | 240 | 3 | CortetsuColours, CortetsuThemes, M3Variants | ratón | - | 4 |
 | `modules/lock/Lock.qml` | owned-first-party | modules/lock | 121 | 9 | - | - | - | 11 |
 | `modules/lock/LockBlackHole.qml` | owned-first-party | modules/lock | 77 | 1 | - | - | - | 1 |
@@ -474,7 +476,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/CortetsuContexts.qml` | owned-first-party | services | 403 | 6 | CortetsuPower, CortetsuToaster, GameMode, Notifs, Orbital, ShellState | - | - | 1 |
 | `services/CortetsuEqualizer.qml` | owned-first-party | services | 120 | 3 | - | - | deshabilitado | 1 |
 | `services/CortetsuPower.qml` | owned-first-party | services | 40 | 16 | - | - | - | 21 |
-| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 28 | 10 | - | - | - | 1 |
+| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 28 | 11 | - | - | - | 1 |
 | `services/CortetsuSession.qml` | owned-first-party | services | 254 | 7 | - | - | - | 9 |
 | `services/CortetsuSettingsNetwork.qml` | owned-first-party | services | 168 | 4 | ConnectivityWifi | - | - | 2 |
 | `services/CortetsuSpectrum.qml` | owned-first-party | services | 94 | 4 | - | - | deshabilitado | 5 |

@@ -3,8 +3,8 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **257** se ejecutan en CI en cada push y pull request.
-- **30** solo se ejecutan en suites locales o en workflows manuales.
+- **258** se ejecutan en CI en cada push y pull request.
+- **31** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
 
@@ -240,6 +240,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-performance-baseline.py` | CI: Cortetsu static validation |
 | `test-polkit-cancel-faillock.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-power-auto-install-lifecycle.py` | CI: Cortetsu static validation |
+| `cortetsu/tests/test-project-recents.node.js` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-qml-compile-check.sh` | CI: Cortetsu QML and native installation; cortetsu test |
 | `test-qml-design-lint.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-qml-icon-image-thread.py` | CI: Cortetsu static validation |
@@ -287,6 +288,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-cortetsu-hub-fullscreen-nested.py` | nested-regressions.py |
 | `test-cortetsu-idle-runtime.py` | nested-regressions.py |
 | `test-cortetsu-keyboard-state-runtime.py` | build-regressions.sh |
+| `test-cortetsu-launcher-projects.py` | build-regressions.sh |
 | `test-cortetsu-launcher-providers-runtime.py` | build-regressions.sh |
 | `test-cortetsu-lock-runtime.py` | nested-regressions.py |
 | `test-cortetsu-notification-groups-runtime.py` | build-regressions.sh |

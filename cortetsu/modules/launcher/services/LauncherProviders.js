@@ -7,7 +7,9 @@ var ids = Object.freeze(["wallpapers", "actions", "calc", "files", "emoji", "sch
 
 // First word after the action prefix → the provider that owns the mode.
 // `caso` (text-case transforms) is one more command, so it follows "actions".
-var modes = Object.freeze({ wallpaper: "wallpapers", calc: "calc", caso: "actions", files: "files", emoji: "emoji", scheme: "schemes", variant: "schemes" });
+// ">proy" (recent projects) hangs from "files": a new id would need its own
+// row in Ajustes and in the saved order, and both are local file lookups.
+var modes = Object.freeze({ wallpaper: "wallpapers", calc: "calc", caso: "actions", files: "files", proy: "files", emoji: "emoji", scheme: "schemes", variant: "schemes" });
 
 function known(list) {
     var result = [];
