@@ -1,6 +1,6 @@
-# Calendar, Google Calendar y Focus/Pomodoro
+# Calendar, Google Calendar, Focus/Pomodoro y alarmas
 
-Cortetsu integra calendario mensual de solo lectura, agenda diaria y Pomodoro persistente. OAuth y HTTP viven en `cortetsu/bin/cortetsu-calendar`; QML consume JSON estructurado y ejecuta acciones explícitas del helper.
+Cortetsu integra calendario mensual de solo lectura, agenda diaria, Pomodoro persistente y alarmas a una hora local. OAuth y HTTP viven en `cortetsu/bin/cortetsu-calendar`; QML consume JSON estructurado y ejecuta acciones explícitas del helper.
 
 ## Google Calendar: solo lectura
 
@@ -52,6 +52,8 @@ configuración regional («Domingo, 11 de octubre»). Prueba: `scripts/features/
 | `modules/pomodoro/Pomodoro.qml` (singleton) | estado leído del archivo del helper, órdenes, el daemon y el aviso de fin de fase |
 | `modules/pomodoro/PomodoroModel.js` | lo que se muestra: tiempo restante (`h:mm:ss` desde una hora), progreso, botón principal y si un aviso es nuevo |
 | `modules/pomodoro/TimerEntry.qml` | campo del temporizador libre en la tarjeta del Calendario: Intro inicia, el mismo botón cancela, el error del helper se muestra bajo el campo |
+| `modules/alarm/Alarm.qml` (singleton) | estado leído de `alarms.json`, órdenes y el daemon de alarmas (`cortetsu:alarm`) |
+| `modules/alarm/AlarmModel.js`, `AlarmCard.qml`, `AlarmField.qml` | lo que se muestra (días, «Hoy/Mañana», hora de la próxima) y la tarjeta con su formulario |
 | `modules/dashboard/Today.qml`, `Focus.qml` | tarjetas del Dashboard sobre los mismos servicios |
 
 Hay una instancia de cada servicio por shell. Antes, cada vista (dos por pantalla, contando una copia oculta en
@@ -123,6 +125,106 @@ campo del Calendario y la orden `cortetsu-pomodoro timer 5m` (una acción de usu
 
 El shell muestra un aviso por cada fin de fase escrito después de arrancar; uno anterior no se repite al recargar.
 
+## Alarmas
+
+Alarmas a una hora local, con repetición por días de la semana y posponer. Motor, CLI y daemon:
+`cortetsu-alarm` (`desktop-runtime-rs/src/alarm/` (`core`, `notifier`, `daemon`), el mismo binario multicall que `cortetsu-pomodoro`).
+
+```text
+$XDG_STATE_HOME/cortetsu/alarms.json         estado (schema 1), modo 0600
+$XDG_STATE_HOME/cortetsu/alarm-state.lock    lock del estado
+$XDG_STATE_HOME/cortetsu/alarm-daemon.lock   daemon único (contiene su PID)
+$XDG_STATE_HOME/cortetsu/alarms.json.corrupt-<hora> archivo que no es JSON, apartado (nunca se pisa uno anterior)
+```
+
+### CLI
+
+Cada orden imprime el estado en JSON (`add` añade `"added": ID`). Un error de validación sale por stderr en
+español con código 2 y no toca el estado.
+
+| Orden | Efecto |
+|---|---|
+| `add HH:MM [--days lun,mar,...\|--once] [--label texto]` | alta. Sin `--days` ni `--once`: todos los días. `--once`: suena una vez y se apaga |
+| `list` | estado (también liquida lo vencido) |
+| `remove ID` | borra |
+| `enable ID` / `disable ID` | activa (desde ahora: una hora ya pasada hoy no suena tarde) / apaga y cancela un posponer |
+| `snooze [min]` | pospone lo que suena `min` minutos (1 a 120, por defecto 9). Sin nada sonando es un error |
+| `dismiss` | para lo que suena y olvida las perdidas. Siempre acaba bien: el botón de la notificación y la orden pueden coincidir |
+| `daemon`, `wake` | internos: el shell arranca el daemon, `cortetsu install` lo despierta |
+
+La hora es `HH:MM` o `H:MM` (00:00 a 23:59). Días: `lun,mar,mie,jue,vie,sab,dom` (también con nombre completo y
+acentos), o `diario`, `laborables`, `finde`; un día repetido se rechaza. Etiqueta: hasta 60 caracteres, sin
+caracteres de control. Máximo 32 alarmas. Los ID no se reutilizan.
+
+### Cómo se decide cuándo suena
+
+- Una alarma es una **hora de pared local**. La próxima vez se calcula desde `armedAt` (el último alta, activación,
+  disparo o posponer) con la zona vigente, y se recalcula en cada lectura: un cambio de zona horaria o de reglas de
+  horario de verano mueve la alarma, no deja un instante UTC viejo.
+- **Horario de verano.** Una hora que no existe (02:15, 02:30 o 02:45 el día que 02:00 salta a 03:00) suena en el
+  primer minuto que sí existe, el final real del salto (03:00), también si el salto es de 30 minutos. Una hora que ocurre dos veces suena en su **primera** ocurrencia, una vez.
+- **Suspensión o equipo apagado.** El daemon duerme sobre `CLOCK_BOOTTIME` en tramos de hasta 30 s, así que al
+  despertar de `s2idle` se revisa casi al instante. Una alarma que venció hace **10 minutos o menos** suena al
+  despertar; con más retraso **no suena**: pasa a `missed` y se avisa como «Alarma perdida» (sin botones). Una
+  repetitiva queda armada para su próxima vez; una de una sola vez se apaga. Tras una parada larga suena la
+  **última** ocurrencia que cae en la gracia y las anteriores cuentan como una sola entrada perdida (un diario de las
+  07:00 con el equipo apagado del día 0 a las 22:00 al día 2 a las 07:05: suena la del día 2 y se pierde la del
+  día 1), no una por día.
+- Si el reloj retrocede, `armedAt` se recorta al ahora: una alarma nunca se retrasa por una corrección de reloj. Un
+  posponer a más de 2 h en el futuro (reloj corregido hacia atrás) se descarta.
+- Lo que suena y nadie contesta deja de contar como sonando a la hora (`ringing` caduca); `snooze` y `dismiss` lo
+  contestan antes.
+- Un posponer de una alarma de una sola vez funciona aunque ya esté apagada; su siguiente vencimiento es el posponer.
+- Un archivo que no es JSON se aparta a `alarms.json.corrupt-<hora>` (con sufijo si ya existe) y se sigue con una
+  lista vacía (son datos del usuario). Un error de lectura distinto (permisos, E/S) **aborta** sin escribir nada: la
+  orden falla con «no se pudo leer», y el daemon lo registra y reintenta a los 30 s. Un archivo de forma antigua o
+  parcial se lee tolerante (alarma a alarma, `nextId` y `armedAt` por defecto) y se reescribe completo una vez.
+- Una alarma cuyo `days` no se puede leer (falta, no es una lista o trae un valor fuera de 1 a 7) no se adivina como
+  «una vez» ni «diaria»: se conserva apagada con `damaged: true`, la tarjeta dice «Días dañados», no se puede activar
+  (error, código 2) y sí borrar.
+
+### Aviso y botones
+
+Cualquier proceso (daemon u orden) liquida lo vencido y lo deja en `ringing` del estado; **solo el daemon** habla
+con el servidor de notificaciones. Envía `org.freedesktop.Notifications.Notify` con urgencia crítica (la tarjeta del
+centro de notificaciones queda en pantalla con sus acciones) y las acciones `Posponer 9 min` y `Descartar`; la
+alarma perdida va sin acciones y con urgencia normal. Pulsar un botón aplica `snooze` o `dismiss` con el lock del
+estado. Si se contesta por la tarjeta del Calendario o por la CLI, el daemon cierra la tarjeta de notificación.
+
+- Un aviso se marca `notified` solo cuando el servidor lo aceptó; un reinicio del daemon no lo repite. Si falla
+  (sin servidor, bus caído) se reintenta con espera creciente (2, 4, 8 … 60 s) mientras la entrada siga vigente
+  (una hora) y la conexión se reconstruye tras un error; entre tanto la alarma queda en `ringing` y se ve en la
+  tarjeta del Calendario.
+- Las tarjetas se siguen por alarma: si una deja de sonar (contestada, desactivada o eliminada) su tarjeta se
+  cierra aunque otra siga sonando. Cerrar una tarjeta con un clic en el cuerpo solo la cierra (el servidor avisa con
+  `NotificationClosed`): la alarma **sigue sonando** en el estado y en la tarjeta del Calendario hasta que se conteste
+  con un botón o con la CLI. Un botón de una tarjeta ya cerrada se ignora.
+- Si el daemon muere con la tarjeta abierta, sus botones dejan de funcionar (solo el daemon escucha
+  `ActionInvoked`); la tarjeta del Calendario y la CLI siguen contestando.
+- Un segundo `daemon` espera hasta 5 s el lock antes de salir (la CLI lo toma compartido un instante en `wake`, y
+  una generación saliente lo suelta con retraso); `Alarm.qml` relanza el daemon hasta 5 veces seguidas, a 2 s, si
+  termina (un minuto estable reinicia la cuenta).
+- Los despertares del daemon (y del de Pomodoro) pasan por `common::Ticker`: armar de nuevo reemplaza el plazo
+  anterior y un durmiente viejo no envía nada. Antes cada señal dejaba un durmiente que enviaba su propio tick.
+- **Sin sonido.** Cortetsu no tiene un mecanismo de sonido para notificaciones (el servidor no reproduce nada),
+  así que no se añadió uno aquí. Cuando exista, el daemon es el punto donde engancharlo.
+
+### Tarjeta del Calendario
+
+La tarjeta de alarmas ocupa el lugar del Pomodoro (los mismos 204 px): el botón del reloj en la cabecera del
+Pomodoro la abre y muestra la hora de la próxima alarma (resaltado mientras suena); el botón del temporizador la
+cierra. Lista con interruptor y «Eliminar» por fila, y un formulario de tres campos (hora, días, etiqueta). Intro en
+cualquier campo añade; un rechazo del helper se ve bajo el formulario y conserva el texto. En «Días» vacío es todos
+los días y `una vez` es `--once`. Mientras suena, la cabecera muestra la alarma con Posponer y Descartar y espera
+a que se conteste antes de ofrecer volver al Pomodoro. Es la única UI; el Dashboard no muestra alarmas.
+
+Pruebas: `cargo test` en `desktop-runtime-rs` (unitarias de `alarm.rs`, `desktop-runtime-rs/tests/contracts.rs` para la CLI,
+`desktop-runtime-rs/tests/alarm_dbus.rs` con un bus privado y un servidor de notificaciones falso),
+`qmltestrunner -input cortetsu/tests/qml/pomodoro` (`tst_AlarmModel.qml`),
+`python3 cortetsu/tests/test-alarm-service.py` (servicio real y un solo daemon) y
+`python3 scripts/features/test-cortetsu-alarm-card-runtime.py` (tarjeta real, teclado y helper reales). Las dos
+últimas piden `dist/native` (`scripts/build-native.sh`).
+
 ## Pruebas
 
 ```bash
@@ -132,6 +234,7 @@ python3 cortetsu/tests/test-calendar-credentials.py
 python3 cortetsu/tests/test-calendar-polish.py
 python3 cortetsu/tests/test-pomodoro.py                          # helper y daemon, reloj simulado, estado privado
 python3 cortetsu/tests/test-calendar-pomodoro-services.py        # servicios reales en Quickshell, HOME privado
+python3 cortetsu/tests/test-alarm-service.py                     # servicio de alarmas y su daemon
 QT_QPA_PLATFORM=offscreen qmltestrunner -input cortetsu/tests/qml/calendar
 QT_QPA_PLATFORM=offscreen qmltestrunner -input cortetsu/tests/qml/pomodoro
 ```

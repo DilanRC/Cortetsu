@@ -193,6 +193,13 @@ and game-mode toasts (`toastDndChanged`, `toastGameModeChanged`). One toast
 channel, confirmed by reading both call sites; no duplicate toast pipeline
 was introduced.
 
+## Alarms use the notification server
+
+Unlike Pomodoro, `cortetsu-alarm daemon` does call `org.freedesktop.Notifications.Notify` (on the session bus, with
+a critical urgency and the actions `snooze` and `dismiss`) because a toast has no buttons. The shell's own `Notifs`
+server (`actionsSupported: true`) draws the card; the daemon listens for `ActionInvoked` for the notifications it
+opened and answers through the alarm state. See docs/CALENDAR.md, section Alarmas.
+
 H-45 connects `toastDndChanged` to DND state changes, `toastNowPlaying` to
 MPRIS track/playback changes, and the keyboard toast preferences to the
 existing `hyprctl -j devices` state watcher. Keyboard state is polled while a

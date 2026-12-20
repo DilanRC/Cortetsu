@@ -6,11 +6,12 @@ import Quickshell
 import ".."
 import "../../components"
 import "../../theme"
+import "../alarm"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "CalendarModel.js" as CalendarModel
 
 // Calendar surface: month grid, agenda of the selected day and the Pomodoro
-// card. Presentation only: the data and its sync live in CalendarService, the
+// or alarms card. Presentation only: the data and its sync live in CalendarService, the
 // date logic in CalendarModel.js and Pomodoro in its own service. Escape is
 // handled by RetainedSurfacesHost for every retained surface.
 Item {
@@ -20,6 +21,8 @@ Item {
 
     readonly property bool shown: screenState?.cortetsuState?.calendar ?? false
     property date selectedDate: new Date()
+    // The lower right card: false the Pomodoro, true the alarms.
+    property bool showAlarms: false
     // Start of the current day; follows midnight while the calendar is open.
     property date today: CalendarModel.dayStart(new Date())
     readonly property int year: selectedDate.getFullYear()
@@ -204,9 +207,16 @@ Item {
                         }
                     }
 
-                    PomodoroCard {
+                    // One card at a time in the same 204 px: the Pomodoro, or the
+                    // alarms (the Pomodoro card's button shows the next one).
+                    StackLayout {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 204
+                        Layout.minimumHeight: 204
+                        Layout.maximumHeight: 204
+                        currentIndex: root.showAlarms ? 1 : 0
+                        PomodoroCard { onAlarmsRequested: root.showAlarms = true }
+                        AlarmCard { onPomodoroRequested: root.showAlarms = false }
                     }
                 }
             }

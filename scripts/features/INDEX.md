@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **258** se ejecutan en CI en cada push y pull request.
+- **260** se ejecutan en CI en cada push y pull request.
 - **31** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -54,6 +54,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `eval-super-e-dolphin.py` | CI: Cortetsu static validation |
 | `eval-wallpaper-orbital.py` | CI: Cortetsu static validation |
 | `scripts/verification/test-active-policy.py` | CI: Cortetsu native end-to-end |
+| `cortetsu/tests/test-alarm-service.py` | CI: Cortetsu QML and native installation |
 | `test-ascension-motion.js` | CI: Cortetsu static validation; cortetsu test |
 | `cortetsu/tests/test-battery-policy.node.js` | CI: Cortetsu static validation |
 | `test-bottom-hub-target.py` | CI: Cortetsu static validation |
@@ -73,6 +74,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-contentwindow-overview-base.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-context-model.node.js` | CI: Cortetsu static validation; cortetsu test |
 | `test-controller-boundaries.py` | CI: Cortetsu static validation |
+| `test-cortetsu-alarm-card-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-audio.py` | CI: Cortetsu static validation |
 | `test-cortetsu-bar-variants-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-cortetsu-branding.py` | CI: Cortetsu static validation |

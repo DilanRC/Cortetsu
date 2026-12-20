@@ -2,8 +2,6 @@ use crate::common::*;
 use fs2::FileExt;
 use nix::{
     sys::signal::{Signal, kill},
-    sys::time::TimeSpec,
-    time::{ClockId, ClockNanosleepFlags, clock_nanosleep},
     unistd::Pid,
 };
 use serde_json::{Value, json};
@@ -14,7 +12,6 @@ use std::{
     path::PathBuf,
     sync::mpsc,
     thread,
-    time::Duration,
 };
 
 const CONFIG: [&str; 4] = [
@@ -357,20 +354,10 @@ fn wake() {
         }
     }
 }
-/// Sends one tick after `seconds` of CLOCK_BOOTTIME, which keeps counting
-/// while the machine is suspended: a phase that ends during s2idle is settled
-/// right after resume instead of after the rest of a monotonic wait.
-fn boottime_tick(tx: mpsc::Sender<()>, seconds: f64) {
-    thread::spawn(move || {
-        let t = TimeSpec::from_duration(Duration::from_secs_f64(seconds.max(0.0)));
-        let _ = clock_nanosleep(ClockId::CLOCK_BOOTTIME, ClockNanosleepFlags::empty(), &t);
-        let _ = tx.send(());
-    });
-}
 /// True when the installed helper now resolves into another helpers
 /// generation than the running binary. The helper is a wrapper script next to
 /// the multicall binary, so the generation directories are compared.
-fn replaced(running: &std::path::Path, installed: &std::path::Path) -> bool {
+pub(crate) fn replaced(running: &std::path::Path, installed: &std::path::Path) -> bool {
     let dir = |p: &std::path::Path| {
         p.canonicalize()
             .ok()
@@ -396,6 +383,7 @@ fn daemon() -> Result<i32> {
     };
     let mut signals = signal_hook::iterator::Signals::new([signal_hook::consts::SIGUSR1])?;
     let (tx, rx) = mpsc::channel();
+    let ticker = Ticker::new(tx.clone());
     let signal_tx = tx.clone();
     thread::spawn(move || {
         for _ in signals.forever() {
@@ -415,7 +403,7 @@ fn daemon() -> Result<i32> {
         };
         if active(text(&current["phase"])) {
             let seconds = (number(&current["targetEndTimestamp"]) - now()).clamp(0.0, 30.0);
-            boottime_tick(tx.clone(), seconds);
+            ticker.arm(seconds);
         }
         if rx.recv().is_err() {
             break;
@@ -491,12 +479,6 @@ pub fn main(args: &[String]) -> Result<i32> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    #[test]
-    fn boottime_tick_wakes_the_loop() {
-        let (tx, rx) = mpsc::channel();
-        boottime_tick(tx, 0.05);
-        assert!(rx.recv_timeout(Duration::from_secs(2)).is_ok());
-    }
     #[test]
     fn replaced_compares_resolved_binaries() {
         // helpers-old/{binary,wrapper}, helpers-new/{binary,wrapper}; the

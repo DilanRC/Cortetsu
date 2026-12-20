@@ -11,6 +11,7 @@ import "modules/background"
 import "modules/areapicker"
 import "modules/screenshare"
 import "modules/lock"
+import "modules/alarm"
 import "modules/pomodoro"
 import "services"
 
@@ -29,6 +30,8 @@ ShellRoot {
     readonly property var colours: CortetsuColours
     // Owns the Pomodoro daemon and its phase-end toasts from startup.
     readonly property var pomodoro: Pomodoro
+    // Owns the alarm daemon from startup, so an alarm rings with the Calendar closed.
+    readonly property var alarm: Alarm
     // Owns the lyrics bridge from startup, so the spicetify extension's
     // answer for the current song is there before the dashboard opens.
     readonly property var lyrics: Lyrics

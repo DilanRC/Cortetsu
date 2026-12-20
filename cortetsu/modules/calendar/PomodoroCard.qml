@@ -6,6 +6,7 @@ import Quickshell
 import ".."
 import "../../components"
 import "../../theme"
+import "../alarm"
 import "../pomodoro"
 import "../pomodoro/PomodoroModel.js" as Model
 import "../CortetsuTypography.js" as CortetsuTypography
@@ -15,6 +16,9 @@ import "../CortetsuTypography.js" as CortetsuTypography
 // screen and a phase is running.
 CortetsuInkWell {
     id: card
+
+    // The user asked for the alarms, which take this card's place.
+    signal alarmsRequested()
 
     readonly property var pomodoroState: Pomodoro.state
     readonly property string phase: Pomodoro.phase
@@ -50,6 +54,15 @@ CortetsuInkWell {
             Layout.fillWidth: true
             CortetsuText { Layout.fillWidth: true; text: card.phaseLabel(); color: CortetsuDesign.colorOnSurface; textSize: CortetsuTypography.labelLargePx }
             CortetsuText { text: card.sessionsLabel(Number(card.pomodoroState.completedSessions || 0)); color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.labelSmallPx }
+            // The next alarm's time, only when one is set; highlighted while one rings.
+            CortetsuButton {
+                compact: true
+                icon: "alarm"
+                label: Alarm.indicator
+                active: Alarm.ringing.length > 0
+                tooltipText: Alarm.ringing.length > 0 ? qsTr("Alarma sonando") : qsTr("Alarmas")
+                onClicked: card.alarmsRequested()
+            }
         }
         CortetsuText {
             Layout.fillWidth: true

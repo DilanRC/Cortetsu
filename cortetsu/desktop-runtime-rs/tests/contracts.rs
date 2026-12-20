@@ -1508,3 +1508,458 @@ fn wallpaper_updates_keep_theme_archive_and_restore_wallpaper_origin() {
     assert_eq!(restored["colours"]["primary"], "123456");
     assert_eq!(restored["themeId"], "ink");
 }
+
+// ---- cortetsu-alarm ------------------------------------------------------
+
+fn alarm(home: &TempDir, args: &[&str]) -> std::process::Output {
+    command(home, "cortetsu-alarm", args).output().unwrap()
+}
+fn alarm_ok(home: &TempDir, args: &[&str]) -> Value {
+    payload(command(home, "cortetsu-alarm", args))
+}
+fn alarm_state_path(home: &TempDir) -> PathBuf {
+    home.path().join("state/cortetsu/alarms.json")
+}
+fn unix_now() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs_f64()
+}
+/// An alarm whose local time passed `seconds_ago` seconds before now, armed
+/// two minutes earlier than that, so one settle makes it due.
+fn due_alarm(id: u32, seconds_ago: i64, days: Value) -> Value {
+    let now = unix_now();
+    let at = chrono::DateTime::from_timestamp((now as i64) - seconds_ago, 0)
+        .unwrap()
+        .with_timezone(&chrono::Local);
+    json!({"id":id,"time":at.format("%H:%M").to_string(),"days":days,"label":format!("a{id}"),
+        "enabled":true,"armedAt":now - seconds_ago as f64 - 120.0})
+}
+
+#[test]
+fn alarm_add_list_enable_disable_remove() {
+    let home = TempDir::new().unwrap();
+    let empty = alarm_ok(&home, &["list"]);
+    assert_eq!(empty["alarms"], json!([]));
+    assert_eq!(empty["schema"], 1);
+    let a = alarm_ok(
+        &home,
+        &["add", "7:30", "--days", "lun,vie", "--label", "Gimnasio"],
+    );
+    assert_eq!(a["added"], 1);
+    assert_eq!(a["alarms"][0]["time"], "07:30");
+    assert_eq!(a["alarms"][0]["days"], json!([1, 5]));
+    assert_eq!(a["alarms"][0]["label"], "Gimnasio");
+    assert!(a["alarms"][0]["nextFire"].as_f64().unwrap() > unix_now());
+    let b = alarm_ok(&home, &["add", "06:00", "--once"]);
+    assert_eq!(b["added"], 2);
+    assert_eq!(b["alarms"][0]["time"], "06:00", "sorted by time");
+    assert_eq!(b["alarms"][0]["days"], json!([]));
+    let c = alarm_ok(&home, &["add", "22:15"]);
+    assert_eq!(
+        c["alarms"][2]["days"],
+        json!([1, 2, 3, 4, 5, 6, 7]),
+        "every day by default"
+    );
+    let off = alarm_ok(&home, &["disable", "1"]);
+    let one = off["alarms"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == 1)
+        .unwrap();
+    assert_eq!(
+        (one["enabled"].clone(), one["nextFire"].clone()),
+        (json!(false), json!(0.0))
+    );
+    let on = alarm_ok(&home, &["enable", "1"]);
+    assert!(
+        on["alarms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["id"] == 1)
+            .unwrap()["nextFire"]
+            .as_f64()
+            .unwrap()
+            > 0.0
+    );
+    let rest = alarm_ok(&home, &["remove", "2"]);
+    assert_eq!(rest["alarms"].as_array().unwrap().len(), 2);
+    // ids do not come back
+    assert_eq!(alarm_ok(&home, &["add", "09:00"])["added"], 4);
+    // the state file is private and equals what list prints
+    assert_eq!(
+        fs::metadata(alarm_state_path(&home))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777,
+        0o600
+    );
+    let listed = alarm_ok(&home, &["list"]);
+    let stored: Value =
+        serde_json::from_slice(&fs::read(alarm_state_path(&home)).unwrap()).unwrap();
+    assert_eq!(listed, stored);
+}
+
+#[test]
+fn alarm_rejects_bad_input_with_exit_2_and_a_spanish_message() {
+    let home = TempDir::new().unwrap();
+    alarm_ok(&home, &["add", "07:00"]);
+    let before = fs::read(alarm_state_path(&home)).unwrap();
+    for (args, needle) in [
+        (&["add", "25:00"][..], "HH:MM"),
+        (&["add", "7"], "HH:MM"),
+        (&["add"], "Falta la hora"),
+        (&["add", "07:00", "--days", "lun,lun"], "repetido"),
+        (&["add", "07:00", "--days", "otroDia"], "día válido"),
+        (
+            &["add", "07:00", "--once", "--days", "lun"],
+            "no se pueden combinar",
+        ),
+        (&["add", "07:00", "--label"], "necesita un valor"),
+        (&["add", "07:00", "--ruido"], "Opción desconocida"),
+        (&["add", "07:00", "08:00"], "Sobra"),
+        (&["remove", "9"], "No existe la alarma 9"),
+        (&["remove", "x"], "número de alarma"),
+        (&["remove"], "Indica el número"),
+        (&["enable", "0"], "número de alarma"),
+        (&["disable", "9"], "No existe"),
+        (&["snooze"], "ninguna alarma sonando"),
+        (&["snooze", "0"], "minutos de 1 a 120"),
+        (&["snooze", "999"], "minutos de 1 a 120"),
+        (&["snooze", "1", "2"], "Sobran"),
+        (&["dismiss", "1"], "no admite"),
+        (&["list", "x"], "no admite"),
+        (&["explota"], "Orden desconocida"),
+    ] {
+        let o = alarm(&home, args);
+        assert_eq!(o.status.code(), Some(2), "{args:?}");
+        let message = String::from_utf8_lossy(&o.stderr).to_string();
+        assert!(message.contains(needle), "{args:?}: {message}");
+        assert!(o.stdout.is_empty(), "{args:?}");
+    }
+    assert_eq!(
+        fs::read(alarm_state_path(&home)).unwrap(),
+        before,
+        "a rejected command changes nothing"
+    );
+    let long = "x".repeat(61);
+    assert_eq!(
+        alarm(&home, &["add", "07:00", "--label", &long])
+            .status
+            .code(),
+        Some(2)
+    );
+}
+
+#[test]
+fn alarm_due_rings_once_and_snooze_and_dismiss_answer_it() {
+    let home = TempDir::new().unwrap();
+    let dir = alarm_state_path(&home);
+    fs::create_dir_all(dir.parent().unwrap()).unwrap();
+    let all = json!([1, 2, 3, 4, 5, 6, 7]);
+    fs::write(
+        &dir,
+        json!({"alarms":[due_alarm(1, 20, all.clone()), due_alarm(2, 20, json!([]))]}).to_string(),
+    )
+    .unwrap();
+    let s = alarm_ok(&home, &["list"]);
+    assert_eq!(s["ringing"].as_array().unwrap().len(), 2);
+    assert_eq!(s["ringing"][0]["notified"], false);
+    let by_id = |s: &Value, id: u64| {
+        s["alarms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|a| a["id"] == id)
+            .unwrap()
+            .clone()
+    };
+    assert_eq!(
+        by_id(&s, 2)["enabled"],
+        false,
+        "a one-time alarm turns off when it rings"
+    );
+    assert_eq!(by_id(&s, 1)["enabled"], true);
+    // ringing once: a second look changes nothing
+    assert_eq!(alarm_ok(&home, &["list"]), s);
+    let snoozed = alarm_ok(&home, &["snooze", "5"]);
+    assert_eq!(snoozed["ringing"], json!([]));
+    let until = by_id(&snoozed, 1)["snoozeUntil"].as_f64().unwrap();
+    assert!((until - unix_now() - 300.0).abs() < 5.0, "{until}");
+    assert_eq!(
+        by_id(&snoozed, 2)["nextFire"],
+        by_id(&snoozed, 2)["snoozeUntil"],
+        "a one-time alarm can be snoozed"
+    );
+    // disabling a snoozed alarm cancels the snooze
+    let cancelled = alarm_ok(&home, &["disable", "1"]);
+    assert_eq!(by_id(&cancelled, 1)["snoozeUntil"], 0.0);
+    // dismiss with nothing ringing is not an error
+    assert!(alarm(&home, &["dismiss"]).status.success());
+    // the default snooze is nine minutes
+    fs::write(&dir, json!({"alarms":[due_alarm(3, 5, all)]}).to_string()).unwrap();
+    alarm_ok(&home, &["list"]);
+    let nine = alarm_ok(&home, &["snooze"]);
+    let until = by_id(&nine, 3)["snoozeUntil"].as_f64().unwrap();
+    assert!((until - unix_now() - 540.0).abs() < 5.0, "{until}");
+    // dismiss stops what rings
+    fs::write(
+        &dir,
+        json!({"alarms":[due_alarm(4, 5, json!([1,2,3,4,5,6,7]))]}).to_string(),
+    )
+    .unwrap();
+    assert_eq!(
+        alarm_ok(&home, &["list"])["ringing"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert_eq!(alarm_ok(&home, &["dismiss"])["ringing"], json!([]));
+}
+
+#[test]
+fn alarm_late_after_suspension_is_missed_not_ringing() {
+    let home = TempDir::new().unwrap();
+    let path = alarm_state_path(&home);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let all = json!([1, 2, 3, 4, 5, 6, 7]);
+    // One alarm 9 minutes late (rings), one 11 minutes late (lost). Their times differ.
+    fs::write(
+        &path,
+        json!({"alarms":[due_alarm(1, 9 * 60, all.clone()), due_alarm(2, 11 * 60, all)]})
+            .to_string(),
+    )
+    .unwrap();
+    let s = alarm_ok(&home, &["list"]);
+    let ids = |v: &Value| {
+        v.as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["id"].as_u64().unwrap())
+            .collect::<Vec<_>>()
+    };
+    // Minute rounding can move an alarm by under a minute, never across the 10 minute line.
+    assert_eq!(ids(&s["ringing"]), vec![1]);
+    assert_eq!(ids(&s["missed"]), vec![2]);
+    assert_eq!(alarm_ok(&home, &["dismiss"])["missed"], json!([]));
+}
+
+#[test]
+fn alarm_state_old_shape_loads_and_corrupt_file_is_set_aside() {
+    let home = TempDir::new().unwrap();
+    let path = alarm_state_path(&home);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(
+        &path,
+        r#"{"alarms":[{"id":5,"time":"6:05","days":[5,1]},{"id":"x"}]}"#,
+    )
+    .unwrap();
+    let s = alarm_ok(&home, &["list"]);
+    assert_eq!(s["alarms"].as_array().unwrap().len(), 1);
+    assert_eq!(s["alarms"][0]["time"], "06:05");
+    assert_eq!(s["alarms"][0]["days"], json!([1, 5]));
+    assert_eq!(s["nextId"], 6);
+    assert_eq!(alarm_ok(&home, &["add", "07:00"])["added"], 6);
+    // not JSON at all: kept for the user, work goes on from an empty list
+    let kept = |dir: &std::path::Path| {
+        let mut v: Vec<_> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| {
+                p.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("alarms.json.corrupt-")
+            })
+            .collect();
+        v.sort();
+        v
+    };
+    fs::write(&path, b"{ this is not json").unwrap();
+    let fresh = alarm_ok(&home, &["list"]);
+    assert_eq!(fresh["alarms"], json!([]));
+    let first = kept(path.parent().unwrap());
+    assert_eq!(first.len(), 1);
+    assert_eq!(fs::read(&first[0]).unwrap(), b"{ this is not json");
+    // an array (valid JSON, wrong shape) is also set aside, without
+    // overwriting the first one even inside the same second
+    fs::write(&path, b"[1,2]").unwrap();
+    assert_eq!(alarm_ok(&home, &["list"])["alarms"], json!([]));
+    let both = kept(path.parent().unwrap());
+    assert_eq!(both.len(), 2);
+    let contents: Vec<Vec<u8>> = both.iter().map(|p| fs::read(p).unwrap()).collect();
+    assert!(
+        contents.contains(&b"{ this is not json".to_vec()) && contents.contains(&b"[1,2]".to_vec())
+    );
+}
+
+#[test]
+fn alarm_unreadable_state_is_never_overwritten() {
+    let home = TempDir::new().unwrap();
+    alarm_ok(&home, &["add", "07:00", "--label", "mia"]);
+    let path = alarm_state_path(&home);
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+    // root reads anything: nothing to check there
+    if fs::read(&path).is_ok() {
+        return;
+    }
+    let o = alarm(&home, &["list"]);
+    assert!(
+        !o.status.success(),
+        "an unreadable file is an error, not an empty list"
+    );
+    assert!(String::from_utf8_lossy(&o.stderr).contains("no se pudo leer"));
+    assert!(!alarm(&home, &["add", "08:00"]).status.success());
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+    let back = alarm_ok(&home, &["list"]);
+    assert_eq!(
+        back["alarms"].as_array().unwrap().len(),
+        1,
+        "the alarm survived"
+    );
+    assert_eq!(back["alarms"][0]["label"], "mia");
+    let stray = fs::read_dir(path.parent().unwrap())
+        .unwrap()
+        .any(|e| e.unwrap().file_name().to_string_lossy().contains("corrupt"));
+    assert!(!stray, "no .corrupt copy was made");
+}
+
+#[test]
+fn alarm_with_unreadable_days_is_kept_off_and_cannot_be_enabled() {
+    let home = TempDir::new().unwrap();
+    let path = alarm_state_path(&home);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(
+        &path,
+        json!({"alarms":[{"id":1,"time":"07:00","days":"lun","label":"x"},{"id":2,"time":"08:00","days":[1]}]}).to_string(),
+    )
+    .unwrap();
+    let s = alarm_ok(&home, &["list"]);
+    let one = &s["alarms"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == 1)
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (
+            one["enabled"].clone(),
+            one["damaged"].clone(),
+            one["nextFire"].clone()
+        ),
+        (json!(false), json!(true), json!(0.0))
+    );
+    let o = alarm(&home, &["enable", "1"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("dañados"));
+    // the healthy one is untouched and the damaged one survives a rewrite
+    let again = alarm_ok(&home, &["add", "09:00"]);
+    assert_eq!(again["alarms"].as_array().unwrap().len(), 3);
+    assert!(
+        again["alarms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|a| a["id"] == 1 && a["damaged"] == true)
+    );
+    assert!(
+        alarm(&home, &["remove", "1"]).status.success(),
+        "it can be removed"
+    );
+}
+
+#[test]
+fn alarm_daemon_waits_for_a_lock_that_is_about_to_be_released() {
+    let home = TempDir::new().unwrap();
+    let dir = home.path().join("state/cortetsu");
+    fs::create_dir_all(&dir).unwrap();
+    // What `wake` does for an instant, here for a second: hold the lock.
+    let holder = fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(dir.join("alarm-daemon.lock"))
+        .unwrap();
+    holder.lock_exclusive().unwrap();
+    let daemon = ChildGuard(
+        command(&home, "cortetsu-alarm", &["daemon"])
+            .spawn()
+            .unwrap(),
+    );
+    std::thread::sleep(Duration::from_millis(700));
+    let mut daemon = daemon;
+    assert!(
+        daemon.0.try_wait().unwrap().is_none(),
+        "the daemon waits instead of exiting"
+    );
+    holder.unlock().unwrap();
+    wait_until(|| {
+        fs::read_to_string(dir.join("alarm-daemon.lock"))
+            .is_ok_and(|v| v.trim() == daemon.0.id().to_string())
+    });
+    // a daemon that really loses (the first one still runs) gives up after the wait
+    let started = Instant::now();
+    assert!(
+        command(&home, "cortetsu-alarm", &["daemon"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        started.elapsed() >= Duration::from_secs(4),
+        "{:?}",
+        started.elapsed()
+    );
+}
+
+#[test]
+fn alarm_daemon_is_a_singleton_that_idles() {
+    let home = TempDir::new().unwrap();
+    let dir = home.path().join("state/cortetsu");
+    let daemon = ChildGuard(
+        command(&home, "cortetsu-alarm", &["daemon"])
+            .spawn()
+            .unwrap(),
+    );
+    wait_until(|| {
+        fs::read_to_string(dir.join("alarm-daemon.lock"))
+            .is_ok_and(|v| v.trim() == daemon.0.id().to_string())
+    });
+    // the second one exits at once, quietly
+    assert!(
+        command(&home, "cortetsu-alarm", &["daemon"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let switches = || {
+        fs::read_to_string(format!("/proc/{}/status", daemon.0.id()))
+            .unwrap()
+            .lines()
+            .find(|l| l.starts_with("voluntary_ctxt_switches:"))
+            .unwrap()
+            .split_whitespace()
+            .last()
+            .unwrap()
+            .parse::<u64>()
+            .unwrap()
+    };
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    let before = switches();
+    std::thread::sleep(std::time::Duration::from_millis(500));
+    assert!(switches() - before <= 1, "idle daemon polls");
+    // wake reaches it and it settles a new alarm into the file without a CLI settle
+    alarm_ok(&home, &["add", "07:00"]);
+    assert!(
+        command(&home, "cortetsu-alarm", &["wake"])
+            .status()
+            .unwrap()
+            .success()
+    );
+}

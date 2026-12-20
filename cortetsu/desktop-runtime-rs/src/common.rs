@@ -300,3 +300,64 @@ mod wait_tests {
         assert_eq!(slow.unwrap_err().kind(), io::ErrorKind::TimedOut);
     }
 }
+
+/// One pending wake-up for a daemon loop, on CLOCK_BOOTTIME (which counts the
+/// time the machine is suspended, so a deadline that passes in s2idle fires
+/// right after resume).
+///
+/// `arm` replaces the previous wake-up: a sleeper armed earlier finds a newer
+/// generation when it wakes and sends nothing. Without that, every signal that
+/// re-armed the loop left its own sleeper behind, and each of them sent a tick
+/// when its time came: N signals meant N extra loop passes.
+pub struct Ticker {
+    tx: std::sync::mpsc::Sender<()>,
+    generation: std::sync::Arc<std::sync::atomic::AtomicU64>,
+}
+impl Ticker {
+    pub fn new(tx: std::sync::mpsc::Sender<()>) -> Self {
+        Ticker {
+            tx,
+            generation: Default::default(),
+        }
+    }
+    pub fn arm(&self, seconds: f64) {
+        use std::sync::atomic::Ordering::SeqCst;
+        let mine = self.generation.fetch_add(1, SeqCst) + 1;
+        let generation = self.generation.clone();
+        let tx = self.tx.clone();
+        thread::spawn(move || {
+            let t =
+                nix::sys::time::TimeSpec::from_duration(Duration::from_secs_f64(seconds.max(0.0)));
+            let _ = nix::time::clock_nanosleep(
+                nix::time::ClockId::CLOCK_BOOTTIME,
+                nix::time::ClockNanosleepFlags::empty(),
+                &t,
+            );
+            if generation.load(SeqCst) == mine {
+                let _ = tx.send(());
+            }
+        });
+    }
+}
+
+#[cfg(test)]
+mod ticker_tests {
+    use super::*;
+    #[test]
+    fn ticker_wakes_the_loop() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        Ticker::new(tx).arm(0.05);
+        assert!(rx.recv_timeout(Duration::from_secs(2)).is_ok());
+    }
+    #[test]
+    fn rearming_leaves_one_wakeup_not_one_per_signal() {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let ticker = Ticker::new(tx);
+        for _ in 0..25 {
+            ticker.arm(0.1);
+        }
+        assert!(rx.recv_timeout(Duration::from_secs(2)).is_ok());
+        thread::sleep(Duration::from_millis(300));
+        assert_eq!(rx.try_iter().count(), 0, "stale sleepers must stay quiet");
+    }
+}

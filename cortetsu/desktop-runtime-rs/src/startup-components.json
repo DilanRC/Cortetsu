@@ -13,6 +13,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:alarm",
+    "name": "Alarm daemon",
+    "source": "modules/alarm/Alarm.qml",
+    "qmlId": "alarmOwner",
+    "startupPhase": "always-on",
+    "condition": "Se inicia con el shell; espera sin despertar hasta la próxima alarma (como mucho 30 s)",
+    "command": [
+      "cortetsu-alarm",
+      "daemon"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:gamemode-control",
     "name": "Game mode state and control",
     "source": "services/GameMode.qml",
