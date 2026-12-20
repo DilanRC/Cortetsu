@@ -63,8 +63,9 @@ Una fuente por tema, listada en el [índice](README.md). Al cambiar algo:
 
 ## Reglas para agentes
 
-Estas reglas son el contrato del repositorio para asistentes de código; no hay
-otros archivos de instrucciones en el repositorio.
+Estas reglas son el contrato del repositorio para asistentes de código. El
+[AGENTS.md](../AGENTS.md) de la raíz solo enruta hacia la documentación y no
+repite estas reglas; no hay otros archivos de instrucciones en el repositorio.
 
 - Responder y documentar en español; conservar identificadores y citas.
 - Comprobar el estado real (rama, HEAD, diff, generación instalada) antes de

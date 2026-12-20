@@ -1,18 +1,18 @@
 # Continuación
 
 Estado para retomar sin historial de conversación. Solo hechos vigentes; las
-narrativas de sesión están en [history/](history/). Actualizado el 5 de
+narrativas de sesión están en [history/](history/). Actualizado el 20 de
 diciembre de 2026.
 
 ## Estado actual
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada: `origin/main` contiene `fa40bb40` (selector Alt+Tab) y este registro. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261205-194021-101037`, revisión `fa40bb40` (selector Alt+Tab y selector de archivos activos); `cortetsu install` y `verify` PASS el 2026-12-05, adoptada con `hyprctl reload` y reinicio de `cortetsu-shell` |
-| Rollback | `cortetsu rollback` vuelve a `20261205-135859-176905` (`8d822996`), y después `hyprctl reload`. Solo el selector: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
-| Código posterior a la generación | ninguno |
-| CI remoto | `fa40bb40` (selector Alt+Tab): los cinco workflows en verde, como antes `1e3d7f4a` (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run list` el 2026-12-05). `0d68e6bf`, `8d822996` y `9d2da657` fallaron en «QML and native installation»: la prueba del selector de archivos pulsaba Retroceso como root y salía de la carpeta de prueba; `1e3d7f4a` la corrige |
+| Rama y publicación | `main`, publicada el 2026-12-20: `origin/main` en `51cd56c6` (fusión de 4.0 F5 W-1 y W-2). Todo push nuevo requiere autorización expresa de Dilan |
+| Generación instalada | Última anotada: shell `20261205-194021-101037`, revisión `fa40bb40` (selector Alt+Tab y selector de archivos activos); `cortetsu install` y `verify` PASS el 2026-12-05, adoptada con `hyprctl reload` y reinicio de `cortetsu-shell`. Los incrementos de 4.0 F4 y F5 se instalaron uno a uno (ver [F4-triaje](roadmap/4.0-borrador/F4-triaje.md) y [F5-triaje](roadmap/4.0-borrador/F5-triaje.md)); W-2 no consta como instalado. Esta actualización no ejecutó `cortetsu verify`: anotar aquí la generación actual en la próxima instalación |
+| Rollback | De la generación del 5-dic: `cortetsu rollback` vuelve a `20261205-135859-176905` (`8d822996`), y después `hyprctl reload`. Solo el selector: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
+| Código posterior a la generación | los incrementos de 4.0 F4 y F5 y la fusión `51cd56c6`; comprobar con `git log` |
+| CI remoto | Dato del 5-dic, sin recomprobar el 20-dic: `fa40bb40` (selector Alt+Tab): los cinco workflows en verde, como antes `1e3d7f4a` (static validation, native owners, native end-to-end, coordinator and IPC, QML and native installation; comprobado con `gh run list` el 2026-12-05). `0d68e6bf`, `8d822996` y `9d2da657` fallaron en «QML and native installation»: la prueba del selector de archivos pulsaba Retroceso como root y salía de la carpeta de prueba; `1e3d7f4a` la corrige |
 
 ## Misiones recientes
 
@@ -35,6 +35,10 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 | Pulido de temas Ink, Washi y Kurogane; bloqueo en pantallas bajas | `DONE`: instalado (`ecfea287`); QA en la sesión real: el filo de Washi es claro (≈(240,234,224) sobre el papel) y el icono de éxito contrasta 4,81:1. El bloqueo a 1280×720 ya no tapa el campo | [THEMING.md](THEMING.md#pulido-visual-2026-12-04) |
 | Calendar: el token de Google se conserva salvo `invalid_grant` | `DONE`: `calendar-auth.json` registra la emisión; el token del 2026-12-04 no trae caducidad (`refreshTokenExpiresIn` nulo) | [CALENDAR.md](CALENDAR.md) |
 | Saneamiento de documentación, CI y registro de pruebas | `DONE`: CI 5/5 en verde sobre `14222f06` (hoy, sobre `1e3d7f4a`) | [TESTING.md](TESTING.md) |
+| Cortetsu 4.0 F0 a F3: inventario, IPC v1 de solo lectura, motor de migración por formato y lote de integración P0/P1 | `DONE`: F0 y F1 con sus condiciones de salida probadas; F2 como motor y contrato con fixtures (ningún owner usa aún un formato schema 2); F3 con las 31 filas «Revisar» releídas y los 6 incrementos del lote 9 | [roadmap/4.0-borrador/README.md](roadmap/4.0-borrador/README.md), [F3-triaje](roadmap/4.0-borrador/F3-triaje.md) |
+| Cortetsu 4.0 F4: escalado mixto, energía y experimentos | `DONE` por decisión de Dilan (2026-12-20). I-1 a I-4 y I-6 hechos; QA física el 2026-12-19 con HDMI-A-1 real (escalas 1,25 y 1,5, hotplug, tapa cerrada). I-5 (vatios de Orbital) dio «no concluyente» y no se repite | [F4-triaje](roadmap/4.0-borrador/F4-triaje.md) |
+| Cortetsu 4.0 F5: launcher, tiempo, Hardware Center y fondo | `DONE` por decisión de Dilan (2026-12-20): L-1, L-2, T-1 a T-3, H-1 a H-3, W-1 y W-2 hechos. Las reservas de QA están en el seguimiento | [F5-triaje](roadmap/4.0-borrador/F5-triaje.md) |
+| Cortetsu 4.0: integraciones autorizadas (30 de 75) | `DONE_WITH_CONCERNS`: 7 `IMPLEMENTED_UNVERIFIED`, 9 `ALREADY_COVERED` y 14 `AUTHORIZED_NOT_JUSTIFIED`; ninguna en `VERIFIED` | [integraciones.md](roadmap/4.0-borrador/integraciones.md) |
 
 La QA física de estas misiones está hecha; no repetirla.
 
@@ -56,8 +60,9 @@ misión; se hacen cuando llegue la condición.
 | Wi-Fi entre dos redes guardadas | un segundo perfil de red | el cambio y el estado en el Hub |
 | Micrófono en caliente | un micrófono USB o Bluetooth | aparece, se elige y el OSD lo refleja |
 | Suscripción en Steam de punta a punta | que Dilan se suscriba en el cliente | Orbital detecta la descarga y reescanea (cubierto por `test-orbital-workshop-runtime.py`) |
-
-Escalado mixto y energía: F4 reabierta por Dilan el 2026-12-18; triaje en [F4-triaje.md](roadmap/4.0-borrador/F4-triaje.md).
+| Atenuar el fondo y rotación de fondos (4.0 F5 W-1, W-2) | uso diario tras instalar W-2 | el deslizador de atenuación cubre también Orbital; la rotación espera con bloqueo, modo juego, pantalla completa, Orbital o clima activos |
+| Launcher, Tiempo y Hardware Center (4.0 F5) | uso diario | `>proy` abre un IDE con Intro; botones de la tarjeta de alarmas, suspensión y cambio de hora; un USB real en «Unidades extraíbles»; QA visual de «Puertos en escucha» |
+| Integraciones 4.0 | una cuenta o sesión real por integración | pasar cada una de `IMPLEMENTED_UNVERIFIED` a `VERIFIED` (GitHub, Vercel, Google Tasks, Noticias de Arch, Fondos según clima, Sincronización de configuraciones, Wallhaven) |
 
 ## Bloqueos
 
