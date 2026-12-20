@@ -56,3 +56,20 @@ for script in scripts/features/test-*.py scripts/features/validate-*.py scripts/
 done
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input cortetsu/modules/wallpaper/tests
 ```
+
+## Atenuación del fondo (F5 W-1)
+
+Ajuste de Ajustes › Fondo y widgets (`WallpaperSection.qml`), guardado en `preferences.json`.
+
+`wallpaperDim` (entero 0 a 80, por defecto 0). Una capa negra de `background/WallpaperDim.qml` por salida, dentro de la ventana `cortetsu-background` y por debajo de los widgets del escritorio.
+
+- **Coste cero a 0 %.** `Background.qml` usa `WallpaperDimLayer.qml`, que carga la capa (un `Loader`) con el primer valor por encima de 0 y la descarga con un temporizador cuando acaba el fundido hacia 0. Sin capa no hay nodo en la escena. El temporizador, y no la opacidad de la propia capa, decide la descarga: leer `item` en `active` del `Loader` crea un bucle de enlaces.
+- **Fondos animados.** Orbital es un proceso aparte que dibuja en la capa `background` de Wayland. La ventana de Cortetsu queda en `bottom`, encima, y su capa es traslúcida: atenúa también ese renderizador sin tocar Orbital. Medido en fuente: el supervisor no ve ni cambia nada.
+- **Bloqueo y capturas.** La capa vive en la ventana del fondo. El bloqueo de sesión es otra superficie por encima de todo, y las capturas de otras superficies (ventanas, hub, lanzador) no incluyen esta capa porque son otras superficies.
+- **Movimiento.** El fundido usa `motionStandardMs`, que vale 0 con movimiento reducido: el valor cambia de golpe.
+- **Control rápido.** El deslizador de Ajustes (con teclado: flechas, pasos de 5), `qs ipc call cortetsu-wallpaper dim 40` y la acción del lanzador «Atenuar el fondo», que recorre 0, 20, 40, 60 y 80 (`ipc call cortetsu-wallpaper dimStep`).
+- **Si falla.** Un valor fuera de rango o no numérico en `preferences.json` se recorta a 0 a 80 o se ignora. Con «Cortetsu pone el fondo» apagado y sin Orbital no hay capa, porque no hay nada que atenuar.
+
+### Pruebas
+
+`scripts/features/test-wallpaper-dim-runtime.py` con `tests/qml/wallpaper/fixture_WallpaperDim.qml`: sin capa a 0 %, recorte a 80 %, sin entrada, inmediato con movimiento reducido y descarga tras el fundido, en un HOME privado.

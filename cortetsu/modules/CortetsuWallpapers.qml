@@ -121,6 +121,16 @@ Singleton {
 
     function setRandom(): void { applyRandom(); }
 
+    // Dim steps for the launcher action and `ipc call cortetsu-wallpaper dimStep`.
+    readonly property var dimSteps: [0, 20, 40, 60, 80]
+    function setDim(percent: int): void {
+        CortetsuConfig.wallpaperDim = Math.max(0, Math.min(80, Math.round(percent)));
+    }
+    function nextDim(): int {
+        const next = dimSteps.find(step => step > CortetsuConfig.wallpaperDim);
+        return next === undefined ? 0 : next;
+    }
+
     function setWallpaper(path: string): void { apply(path); }
 
     function cancelApply(): void {
@@ -232,6 +242,8 @@ Singleton {
         function set(path: string): void { root.setWallpaper(path); }
         function list(): string { return root.list.map(w => w.path).join("\n"); }
         function random(): void { root.applyRandom(); }
+        function dim(percent: int): void { root.setDim(percent); }
+        function dimStep(): int { root.setDim(root.nextDim()); return CortetsuConfig.wallpaperDim; }
     }
 
     QtObject {

@@ -130,6 +130,8 @@ for required in \
     modules/worldclock/WorldClockCall.qml \
     modules/worldclock/WorldClockCard.qml \
     modules/worldclock/WorldClockModel.js \
+    modules/background/WallpaperDim.qml \
+    modules/background/WallpaperDimLayer.qml \
     modules/CortetsuScreenState.qml \
     modules/CortetsuOverlayPolicy.js \
     modules/OverlayPolicy.js \

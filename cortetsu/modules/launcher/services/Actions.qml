@@ -125,6 +125,7 @@ Searcher {
             { name: CortetsuRecorder.running ? qsTr("Detener grabación") : qsTr("Grabar pantalla"), icon: CortetsuRecorder.running ? "stop_circle" : "radio_button_checked", description: CortetsuRecorder.running ? qsTr("Termina y guarda la grabación en curso") : qsTr("Graba la pantalla completa"), command: ["cortetsu-record", CortetsuRecorder.running ? "stop" : "start"] },
             { name: qsTr("Selector de color"), icon: "colorize", description: qsTr("Elige un color de la pantalla y lo copia"), command: ["hyprpicker", "--autocopy"] },
             { name: qsTr("Fondo aleatorio"), icon: "shuffle", description: qsTr("Aplica un fondo al azar de tu carpeta"), command: ipc("cortetsu-wallpaper", "random") },
+            { name: qsTr("Atenuar el fondo"), icon: "brightness_6", description: qsTr("Oscurece el fondo en pasos de 20 % (ahora %1 %); tras 80 % vuelve a 0").arg(CortetsuConfig.wallpaperDim), command: ipc("cortetsu-wallpaper", "dimStep") },
             { name: qsTr("Fondos de pantalla"), icon: "wallpaper", description: qsTr("Abre el selector de fondos"), command: surface("wallpaperManager") },
             { name: qsTr("Fondos animados de Steam"), icon: "animation", description: qsTr("Wallpaper Engine en Orbital: aplicar, detener y perfiles por monitor"), command: ["orbital-steam"] },
             { name: qsTr("Fondos favoritos"), icon: "star", description: qsTr("Abre los favoritos guardados en Orbital"), command: ["orbital-favorites"] },

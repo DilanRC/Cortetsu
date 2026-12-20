@@ -79,6 +79,14 @@ Variants {
                 sourceComponent: Wallpaper {}
             }
 
+            // No layer at 0 %: an undimmed desktop pays nothing for it.
+            WallpaperDimLayer {
+                objectName: "wallpaperDim"
+                anchors.fill: parent
+                percent: CortetsuConfig.wallpaperDim
+                available: wallpaper.active
+            }
+
             Visualiser {
                 anchors.fill: parent
                 screen: win.modelData

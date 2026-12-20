@@ -156,6 +156,21 @@ ColumnLayout {
             onToggled: value => { CortetsuConfig.wallpaperEnabled = value; CortetsuConfig.save(); }
         }
 
+        // The dim layer: 0 % has no layer at all. It also darkens an Orbital
+        // wallpaper; the lock screen and the windows are not touched.
+        SettingSliderRow {
+            objectName: "wallpaperDim"
+            title: qsTr("Atenuar el fondo")
+            detail: qsTr("Oscurece el fondo del escritorio para que los widgets y el reloj se lean mejor; no afecta al bloqueo ni a las ventanas")
+            from: 0
+            to: 80
+            step: 5
+            value: CortetsuConfig.wallpaperDim
+            defaultValue: 0
+            valueText: value > 0 ? qsTr("%1 %").arg(Math.round(value)) : qsTr("Sin atenuar")
+            onMoved: next => { CortetsuConfig.wallpaperDim = Math.round(next); }
+        }
+
         // INT-PERS-01, opt-in: off means no Wallhaven button and no request.
         SettingToggleRow {
             objectName: "wallhavenToggle"
