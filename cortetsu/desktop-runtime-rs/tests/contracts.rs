@@ -1992,6 +1992,7 @@ fn worldclock_cli_reports_zones_and_rejects_bad_input() {
     assert_eq!(converted["zones"][0]["hour"], 22);
     let found = payload(run(&["search", "kolkata"]));
     assert_eq!(found["results"][0]["zone"], "Asia/Kolkata");
+    assert_eq!(found["query"], "kolkata");
     for bad in [&["convert", "25:00", "UTC"][..], &["now", "--at", "x"], &[]] {
         assert_eq!(run(bad).output().unwrap().status.code(), Some(2), "{bad:?}");
     }

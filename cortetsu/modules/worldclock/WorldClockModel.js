@@ -32,6 +32,22 @@ function add(list, zone) {
     return current.concat([zone]);
 }
 
+// What add() would do: "added", "duplicate", "full" or "invalid".
+function addOutcome(list, zone) {
+    const current = sanitise(list);
+    if (!validZone(zone))
+        return "invalid";
+    if (current.includes(zone))
+        return "duplicate";
+    return current.length >= MAX_ZONES ? "full" : "added";
+}
+
+// The local calendar day of an instant, to notice midnight.
+function dayKey(ms) {
+    const date = new Date(ms);
+    return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
+}
+
 function remove(list, zone) {
     return sanitise(list).filter(name => name !== zone);
 }
@@ -175,6 +191,12 @@ function parseReport(text) {
 function parseResults(text) {
     const value = parseReport(text);
     return Array.isArray(value?.results) ? value.results.filter(r => validZone(r?.zone)) : [];
+}
+
+// The query a search answer belongs to ("" when it does not say).
+function parseQuery(text) {
+    const value = parseReport(text);
+    return typeof value?.query === "string" ? value.query.trim() : "";
 }
 
 // Second line of a search result: "Spain · Europe".

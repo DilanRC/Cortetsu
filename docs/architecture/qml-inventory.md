@@ -470,9 +470,9 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/wallpaper/WorkshopQuery.qml` | owned-first-party | modules/wallpaper | 82 | 2 | - | - | - | 0 |
 | `modules/wallpaper/Wrapper.qml` | owned-first-party | modules/wallpaper | 71 | 5 | - | - | movimiento | 56 |
 | `modules/wallpaper/tests/tst_Orbit.qml` | harness/test | modules/wallpaper | 158 | 0 | - | - | - | 1 |
-| `modules/worldclock/WorldClock.qml` | owned-first-party | modules/worldclock | 147 | 1 | - | - | - | 1 |
+| `modules/worldclock/WorldClock.qml` | owned-first-party | modules/worldclock | 193 | 1 | - | - | - | 1 |
 | `modules/worldclock/WorldClockCall.qml` | owned-first-party | modules/worldclock | 43 | 1 | - | - | - | 0 |
-| `modules/worldclock/WorldClockCard.qml` | owned-first-party | modules/worldclock | 245 | 1 | - | teclado, ratón | deshabilitado | 1 |
+| `modules/worldclock/WorldClockCard.qml` | owned-first-party | modules/worldclock | 254 | 1 | - | teclado, ratón | deshabilitado | 1 |
 | `services/Audio.qml` | owned-first-party | services | 33 | 10 | - | - | - | 8 |
 | `services/Brightness.qml` | owned-first-party | services | 270 | 5 | - | - | - | 6 |
 | `services/Connectivity.qml` | owned-first-party | services | 32 | 6 | CortetsuToaster | - | - | 7 |
@@ -538,7 +538,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/bottomhub/tst_TrayStackOwnership.qml` | harness/test | tests | 77 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_WindowPreview.qml` | harness/test | tests | 84 | 0 | - | - | - | 0 |
 | `tests/qml/calendar/tst_CalendarModel.qml` | harness/test | tests | 123 | 0 | - | - | - | 0 |
-| `tests/qml/calendar/tst_WorldClockModel.qml` | harness/test | tests | 139 | 0 | - | - | - | 0 |
+| `tests/qml/calendar/tst_WorldClockModel.qml` | harness/test | tests | 157 | 0 | - | - | - | 0 |
 | `tests/qml/components/tst_AccessibleControls.qml` | harness/test | tests | 159 | 0 | - | teclado, ratón | deshabilitado | 0 |
 | `tests/qml/components/tst_ChoiceCardPreview.qml` | harness/test | tests | 44 | 0 | - | - | - | 0 |
 | `tests/qml/components/tst_CortetsuMediaCard.qml` | harness/test | tests | 155 | 0 | - | teclado | deshabilitado | 0 |

@@ -242,8 +242,10 @@ impl Posix {
         let Some((dst, start, end)) = &self.dst else {
             return pick(&self.std);
         };
-        let Some(year) =
-            DateTime::from_timestamp(t + i64::from(self.std.offset), 0).map(|d| d.year())
+        let Some(year) = t
+            .checked_add(i64::from(self.std.offset))
+            .and_then(|local| DateTime::from_timestamp(local, 0))
+            .map(|d| d.year())
         else {
             return pick(&self.std);
         };
@@ -458,8 +460,11 @@ fn env_text(name: &str) -> Option<String> {
 
 /// `Area/City` made of letters, digits and `_+-`; never a path out of the tree.
 pub fn valid_name(name: &str) -> bool {
+    // `posix/` and `right/` repeat the whole tree (the latter with leap
+    // seconds, which would shift every time): never a user's zone.
     !name.is_empty()
         && name.len() <= 64
+        && !matches!(name.split('/').next(), Some("posix" | "right"))
         && name.split('/').all(|part| {
             !part.is_empty()
                 && part != "."
@@ -514,8 +519,14 @@ fn city_of(name: &str) -> String {
 }
 
 fn wall(epoch: i64, offset: i32) -> Option<NaiveDateTime> {
-    DateTime::from_timestamp(epoch + i64::from(offset), 0).map(|d| d.naive_utc())
+    DateTime::from_timestamp(epoch.checked_add(i64::from(offset))?, 0).map(|d| d.naive_utc())
 }
+
+// 1900 to 2200: far wider than any use, far inside every integer limit.
+const MIN_EPOCH: i64 = -2_208_988_800;
+const MAX_EPOCH: i64 = 7_258_118_400;
+const MIN_YEAR: i32 = 1900;
+const MAX_YEAR: i32 = 2200;
 
 fn describe(name: &str, zone: &Zone, epoch: i64, local: Option<(&Zone, i64)>) -> Value {
     let info = zone.info_at(epoch);
@@ -743,14 +754,20 @@ fn options(args: &[&str]) -> std::result::Result<Options, String> {
         match *arg {
             "--at" => {
                 let value = it.next().ok_or("--at necesita una época")?;
-                out.at = Some(value.parse().map_err(|_| "--at: época no válida")?);
+                let epoch: i64 = value.parse().map_err(|_| "--at: época no válida")?;
+                if !(MIN_EPOCH..=MAX_EPOCH).contains(&epoch) {
+                    return Err("--at: fuera del rango 1900-2200".into());
+                }
+                out.at = Some(epoch);
             }
             "--date" => {
                 let value = it.next().ok_or("--date necesita AAAA-MM-DD")?;
-                out.date = Some(
-                    NaiveDate::parse_from_str(value, "%Y-%m-%d")
-                        .map_err(|_| "--date: usa AAAA-MM-DD")?,
-                );
+                let date = NaiveDate::parse_from_str(value, "%Y-%m-%d")
+                    .map_err(|_| "--date: usa AAAA-MM-DD")?;
+                if !(MIN_YEAR..=MAX_YEAR).contains(&date.year()) {
+                    return Err("--date: fuera del rango 1900-2200".into());
+                }
+                out.date = Some(date);
             }
             other => out.rest.push(other.to_string()),
         }
@@ -784,7 +801,13 @@ pub fn main(args: &[String]) -> Result<i32> {
     };
     match command {
         "search" => {
-            println!("{}", json!({"results": search(&dir, &rest.join(" "))}));
+            // The query comes back with its answer, so a caller can tell a
+            // late answer to an older query from the one it waits for.
+            let query = rest.join(" ");
+            println!(
+                "{}",
+                json!({"query": query, "results": search(&dir, &query)})
+            );
             Ok(0)
         }
         "now" => {
@@ -1053,6 +1076,9 @@ mod tests {
     #[test]
     fn names_cannot_leave_the_zone_tree() {
         for bad in [
+            "posix/Europe/Madrid",
+            "right/UTC",
+            "posix",
             "",
             "..",
             "../etc/passwd",
@@ -1137,6 +1163,64 @@ mod tests {
             (49500, 45900)
         );
         assert_eq!(load(&dir, "UTC").unwrap().info_at(jan).offset, 0);
+    }
+
+    /// Every TZif v2+ file with a footer on this machine parses, footer
+    /// included: a rule the parser cannot read would silently fall back to
+    /// the last listed change.
+    #[test]
+    fn every_system_zone_with_a_footer_parses() {
+        fn walk(dir: &Path, seen: &mut (usize, usize)) {
+            let Ok(entries) = fs::read_dir(dir) else {
+                return;
+            };
+            for entry in entries.flatten() {
+                let path = entry.path();
+                if path.is_dir() {
+                    walk(&path, seen);
+                    continue;
+                }
+                let Ok(data) = fs::read(&path) else { continue };
+                if data.len() < 5 || &data[..4] != b"TZif" || data[4] < b'2' {
+                    continue;
+                }
+                let body = data.strip_suffix(b"\n").unwrap_or(&data);
+                let footer = body.rsplit(|b| *b == b'\n').next().unwrap_or(&[]);
+                let zone = Zone::parse(&data).unwrap_or_else(|| panic!("{}", path.display()));
+                seen.0 += 1;
+                if !footer.is_empty() {
+                    seen.1 += 1;
+                    assert!(
+                        zone.footer.is_some(),
+                        "{}: footer {:?}",
+                        path.display(),
+                        String::from_utf8_lossy(footer)
+                    );
+                }
+            }
+        }
+        let dir = zoneinfo_dir();
+        if !Path::new(&dir).join("Europe/Madrid").exists() {
+            eprintln!("sin tzdata: se omite");
+            return;
+        }
+        let mut seen = (0, 0);
+        walk(Path::new(&dir), &mut seen);
+        assert!(seen.0 > 100 && seen.1 > 100, "{seen:?}");
+    }
+
+    #[test]
+    fn instants_and_dates_are_bounded() {
+        let run = |args: &[&str]| options(args).map(|o| o.at.is_some() || o.date.is_some());
+        assert!(run(&["--at", "1782950400"]).unwrap());
+        assert!(run(&["--at", "9223372036854775807"]).is_err());
+        assert!(run(&["--at", "-9223372036854775808"]).is_err());
+        assert!(run(&["--date", "2026-07-01"]).unwrap());
+        assert!(run(&["--date", "+262000-01-01"]).is_err());
+        assert!(run(&["--date", "1800-01-01"]).is_err());
+        // An extreme instant that slips through is still handled, not a panic.
+        assert!(wall(i64::MAX, 3600).is_none());
+        assert_eq!(madrid().info_at(i64::MAX).offset, 3600);
     }
 
     #[test]

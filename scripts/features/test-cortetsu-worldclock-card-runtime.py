@@ -43,6 +43,8 @@ ShellRoot {
     property int checks: 0
     property int step: 0
     property bool busy: false
+    property var kept: null
+    property string timeBefore: ""
     readonly property string renderDir: Quickshell.env("CORTETSU_RENDER_DIR")
     function verify(value, reason) { if (!value) console.log("WORLDCARD_FAIL", reason); else checks++; }
     function find(item, test) {
@@ -130,6 +132,25 @@ ShellRoot {
         () => { events.keyClick(Qt.Key_Return, Qt.NoModifier, -1); return true; },
         () => WorldClock.zones.length === 3 && WorldClock.rows.length === 3,
         () => {
+            // The minute tick must not rebuild the rows: focus and scroll stay.
+            const del = button("Quitar Kolkata");
+            verify(del !== null, "Kolkata's delete button exists");
+            root.kept = del;
+            root.timeBefore = WorldClock.rows.find(r => r.zone === "Asia/Kolkata").time;
+            del.forceActiveFocus();
+            verify(del.activeFocus, "the delete button takes the focus");
+            WorldClock.nowEpoch += 60;
+            return true;
+        },
+        () => {
+            const del = button("Quitar Kolkata");
+            const after = WorldClock.rows.find(r => r.zone === "Asia/Kolkata").time;
+            verify(after !== root.timeBefore, `the minute moved the clock (${root.timeBefore} -> ${after})`);
+            verify(del === root.kept, "the row is the same item after the tick");
+            verify(del !== null && del.activeFocus, "the focus on the button survives the tick");
+            return true;
+        },
+        () => {
             const chatham = detailOf("Pacific/Chatham");
             verify(/\\+(18|19) h 45$/.test(chatham), `Chatham is a quarter before the hour (${chatham})`);
             // Tab reaches each zone's delete button and the compare field.
@@ -180,12 +201,49 @@ ShellRoot {
         () => WorldClock.zones.length === 2 && WorldClock.rows.length === 2,
         () => CortetsuConfig.saveState === "saved",
         () => {
+            // Enter before the answer to what was typed arrives adds nothing.
+            const search = field("Buscar zona horaria");
+            search.forceActiveFocus();
+            type("madr");
+            events.keyClick(Qt.Key_Return, Qt.NoModifier, -1);
+            verify(WorldClock.zones.length === 2, "Enter with no current answer adds nothing");
+            return true;
+        },
+        () => WorldClock.resultsCurrent && WorldClock.results[0]?.zone === "Europe/Madrid",
+        () => {
+            // The text moves on: the answer for "madr" is now an old one.
+            type("r");
+            verify(!WorldClock.resultsCurrent, "an answer to an older query is not current");
+            events.keyClick(Qt.Key_Return, Qt.NoModifier, -1);
+            verify(WorldClock.zones.length === 2, "Enter does not add the result of an older query");
+            field("Buscar zona horaria").clear();
+            type("londres");
+            return true;
+        },
+        () => WorldClock.resultsCurrent && WorldClock.results[0]?.zone === "Europe/London",
+        () => {
+            // Already there: a notice, no assignment, so no save.
+            events.keyClick(Qt.Key_Return, Qt.NoModifier, -1);
+            verify(WorldClock.zones.length === 2, "a duplicate is not added");
+            verify(WorldClock.notice === "Ya está en la lista", `the duplicate is explained (${WorldClock.notice})`);
+            verify(CortetsuConfig.saveState === "saved", `a refused add does not save (${CortetsuConfig.saveState})`);
+            verify(text("Ya está en la lista") !== null, "the notice is on the card");
+            field("Buscar zona horaria").clear();
+            verify(WorldClock.notice === "", "typing clears the notice");
+            field("Hora local a comparar").forceActiveFocus();
+            type("09:15");
+            events.keyClick(Qt.Key_Return, Qt.NoModifier, -1);
+            return true;
+        },
+        () => WorldClock.comparing,
+        () => {
             button("Volver al Pomodoro").clicked();
             return true;
         },
         () => {
             verify(!content.showWorld && !content.showAlarms, "the back button returns to the Pomodoro");
             verify(WorldClock.consumers === 0, `no card on screen, no clock tick (${WorldClock.consumers})`);
+            verify(!WorldClock.comparing && WorldClock.comparisonTime === "", "hiding the card drops the comparison");
             return true;
         }
     ]

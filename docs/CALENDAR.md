@@ -235,9 +235,12 @@ con su hora, la diferencia con la local (`+5 h`, `−1 h 30`, `+12 h 45`, «Mism
 
 - **Elegir zonas**: el campo «Ciudad o zona» busca sin red por ciudad, región, país o nombre en español («Nueva York»,
   «Londres», «Bombay») y muestra las coincidencias en la lista; Intro añade la primera, y cada fila tiene su botón
-  «Añadir». Escape borra la búsqueda. Máximo 12 zonas; cada fila tiene «Quitar».
+  «Añadir». Escape borra la búsqueda. Intro solo añade la respuesta a lo que hay escrito ahora (la respuesta de una
+  consulta anterior se descarta). Máximo 12 zonas; una repetida o con la lista llena avisa («Ya está en la lista»,
+  «Máximo 12 zonas…») y no guarda nada. Cada fila tiene «Quitar»; las filas se identifican por zona, así que el tic
+  del minuto no les quita el foco ni el desplazamiento.
 - **Comparar**: la hora local escrita como `HH:MM` (Intro o el botón) sustituye las horas por su equivalente en cada zona
-  («14:00 aquí, allí») hasta pulsar «Volver a la hora actual». Usa el día de hoy; un hueco de verano se mueve hacia
+  («14:00 aquí, allí») hasta pulsar «Volver a la hora actual». Se descarta al ocultar la tarjeta y al cambiar de día. Usa el día de hoy; un hueco de verano se mueve hacia
   delante y una hora repetida toma la primera.
 - **Persistencia**: `worldClockZones` (lista de nombres IANA) en `preferences.json`, junto a las demás preferencias
   (`CortetsuConfig`); los nombres no válidos se descartan al leerlos.
@@ -247,14 +250,14 @@ máquina. Lee los archivos TZif de `/usr/share/zoneinfo` (v1 a v3, también la r
 «slim» usan para toda fecha posterior a su último cambio) y no añade dependencias.
 
 ```text
-cortetsu-worldclock search CONSULTA...                       {"results":[{zone,city,region,country,detail}]}
+cortetsu-worldclock search CONSULTA...                       {"query","results":[{zone,city,region,country,detail}]}
 cortetsu-worldclock now [--at ÉPOCA] ZONA...                 {"epoch","local":{...},"zones":[{zone,city,offset,abbr,dst,
                                                               year..second,weekday,nextChange,diffMinutes,dayDelta}]}
 cortetsu-worldclock convert [--at ÉPOCA] [--date AAAA-MM-DD] HH:MM ZONA...   lo mismo para esa hora local
 ```
 
 Una zona desconocida sale como `{"zone","error":"zona desconocida"}` en su lugar; los nombres se validan (`Area/Ciudad`
-de letras, cifras y `_+-`) y no pueden salir del árbol de zonas. La CLI devuelve 2 ante un uso o una hora no válidos.
+de letras, cifras y `_+-`) y no pueden salir del árbol de zonas (se rechazan también `posix/` y `right/`). `--at` y `--date` se limitan a 1900-2200. La CLI devuelve 2 ante un uso o una hora no válidos.
 `CORTETSU_ZONEINFO` y `CORTETSU_LOCALTIME` sustituyen el directorio de zonas y la zona local (pruebas).
 
 Sin sondeo: el shell pide el informe al abrir la tarjeta y al cambiar la lista, y solo lo repite cuando llega el
@@ -270,7 +273,7 @@ las pruebas que dependen de él se omiten.
 Pruebas: `cargo test worldclock` y `cargo test --test contracts worldclock` en `desktop-runtime-rs` (reglas POSIX, DST
 en ambos hemisferios, `America/Costa_Rica`, `Europe/Madrid`, `Asia/Kolkata`, `Pacific/Chatham` con archivos TZif
 construidos en la prueba y con los del sistema), `qmltestrunner -input cortetsu/tests/qml/calendar`
-(`tst_WorldClockModel.qml`) y `python3 scripts/features/test-cortetsu-worldclock-card-runtime.py` (tarjeta real,
+(`tst_WorldClockModel.qml`; otra prueba recorre todo `/usr/share/zoneinfo` y exige que cada archivo con pie se lea) y `python3 scripts/features/test-cortetsu-worldclock-card-runtime.py` (tarjeta real,
 teclado y helper reales; pide `dist/native`).
 
 ## Pruebas

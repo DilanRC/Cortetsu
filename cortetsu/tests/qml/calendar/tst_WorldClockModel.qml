@@ -116,6 +116,21 @@ TestCase {
         compare(Model.add(many.slice(0, 12), "Europe/Madrid").length, 12);
     }
 
+    function test_add_outcomes_say_why() {
+        compare(Model.addOutcome(["A/B"], "C/D"), "added");
+        compare(Model.addOutcome(["A/B"], "A/B"), "duplicate");
+        compare(Model.addOutcome(["A/B"], "../x"), "invalid");
+        const many = Array.from({ length: 12 }, (_, i) => `Etc/GMT+${i}`);
+        compare(Model.addOutcome(many, "Europe/Madrid"), "full");
+        compare(Model.addOutcome(many, many[0]), "duplicate");
+    }
+
+    function test_day_key_follows_local_midnight() {
+        compare(Model.dayKey(new Date(2026, 11, 19, 23, 59).getTime()), "2026-12-19");
+        compare(Model.dayKey(new Date(2026, 11, 20, 0, 0).getTime()), "2026-12-20");
+        verify(Model.dayKey(new Date(2026, 0, 5).getTime()) !== Model.dayKey(new Date(2026, 1, 5).getTime()));
+    }
+
     function test_helper_arguments() {
         compare(Model.searchArguments("  madrid ").join("|"), "search|madrid");
         compare(Model.searchArguments("  ").length, 0);
@@ -134,5 +149,8 @@ TestCase {
         compare(found.length, 1);
         compare(Model.resultDetail(found[0]), "Spain · Europe");
         compare(Model.parseResults("nope").length, 0);
+        compare(Model.parseQuery('{"query":" madrid ","results":[]}'), "madrid");
+        compare(Model.parseQuery('{"results":[]}'), "");
+        compare(Model.parseQuery("nope"), "");
     }
 }

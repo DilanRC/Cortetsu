@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import "../../components"
 import "../../theme"
 import "../alarm"
@@ -48,8 +49,11 @@ CortetsuInkWell {
     }
 
     function addFirst(): void {
-        if (WorldClock.results.length > 0 && !WorldClock.full) {
-            WorldClock.addZone(WorldClock.results[0].zone);
+        // Only the answer to what is typed now: an older one could add a
+        // zone the user already typed past.
+        if (!WorldClock.resultsCurrent || WorldClock.results.length === 0)
+            return;
+        if (WorldClock.addZone(WorldClock.results[0].zone)) {
             searchField.clear();
             WorldClock.setQuery("");
         }
@@ -107,7 +111,12 @@ CortetsuInkWell {
             // At most 13 rows: all of them stay alive, so Tab can reach one
             // that is scrolled out of view.
             cacheBuffer: 13 * 40
-            model: card.entries
+            // Keyed by zone: the minute tick replaces the texts of the rows, not
+            // the rows, so the focus on a button and the scroll survive it.
+            model: ScriptModel {
+                values: card.entries
+                objectProp: "zone"
+            }
             boundsBehavior: Flickable.StopAtBounds
 
             CortetsuText {
@@ -166,11 +175,11 @@ CortetsuInkWell {
                     icon: "add"
                     label: ""
                     tooltipText: qsTr("Añadir %1").arg(row.modelData.city)
-                    disabled: WorldClock.full
                     onClicked: {
-                        WorldClock.addZone(row.modelData.zone);
-                        searchField.clear();
-                        WorldClock.setQuery("");
+                        if (WorldClock.addZone(row.modelData.zone)) {
+                            searchField.clear();
+                            WorldClock.setQuery("");
+                        }
                     }
                     onActiveFocusChanged: if (activeFocus) list.positionViewAtIndex(row.index, ListView.Contain)
                 }
@@ -232,12 +241,12 @@ CortetsuInkWell {
         // the fields explain themselves to a screen reader.
         CortetsuText {
             Layout.fillWidth: true
-            visible: WorldClock.error.length > 0 || WorldClock.full
-            text: WorldClock.error.length > 0 ? WorldClock.error : qsTr("Máximo de zonas alcanzado: quita una para añadir otra")
-            color: WorldClock.error.length > 0 ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+            visible: WorldClock.error.length > 0 || WorldClock.notice.length > 0
+            text: WorldClock.error.length > 0 ? WorldClock.error : WorldClock.notice
+            color: CortetsuDesign.colorVermillion
             textSize: CortetsuTypography.labelSmallPx
             elide: Text.ElideRight
-            Accessible.role: WorldClock.error.length > 0 ? Accessible.AlertMessage : Accessible.StaticText
+            Accessible.role: Accessible.AlertMessage
             Accessible.name: text
         }
     }
