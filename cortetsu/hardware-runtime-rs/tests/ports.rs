@@ -59,7 +59,10 @@ fn probe(t: &tempfile::TempDir, proc: &Path) -> (Value, i32) {
         .args(["cortetsu-hardware-probe", "--ports"])
         .env("HOME", t.path())
         .env("CORTETSU_PROCFS_ROOT", proc)
-        .env("CORTETSU_SERVICES_FILE", Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ports/services"))
+        .env(
+            "CORTETSU_SERVICES_FILE",
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/ports/services"),
+        )
         .output()
         .unwrap();
     (
@@ -77,19 +80,50 @@ fn lists_every_family_exposed_first_with_my_processes_named() {
     let (v, code) = probe(&t, &proc);
     assert_eq!(code, 0);
     let ports = v["ports"].as_array().unwrap();
-    let endpoints: Vec<&str> = ports.iter().map(|p| p["endpoint"].as_str().unwrap()).collect();
-    assert_eq!(endpoints[0], "0.0.0.0:22", "all-interface listeners come first: {endpoints:?}");
-    for must in ["[::]:22", "[::1]:631", "[::ffff:192.168.1.5]:9000", "[2001:db8::5]:7088", "192.168.1.5:8000", "[fe80::1]:546"] {
-        assert!(endpoints.contains(&must), "{must} missing from {endpoints:?}");
+    let endpoints: Vec<&str> = ports
+        .iter()
+        .map(|p| p["endpoint"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        endpoints[0], "0.0.0.0:22",
+        "all-interface listeners come first: {endpoints:?}"
+    );
+    for must in [
+        "[::]:22",
+        "[::1]:631",
+        "[::ffff:192.168.1.5]:9000",
+        "[2001:db8::5]:7088",
+        "192.168.1.5:8000",
+        "[fe80::1]:546",
+    ] {
+        assert!(
+            endpoints.contains(&must),
+            "{must} missing from {endpoints:?}"
+        );
     }
     // Established TCP and connected UDP are not listeners.
     assert!(!endpoints.contains(&"192.168.1.5:44"), "{endpoints:?}");
-    let last_exposed = ports.iter().rposition(|p| p["scope"] != "loopback").unwrap();
+    let last_exposed = ports
+        .iter()
+        .rposition(|p| p["scope"] != "loopback")
+        .unwrap();
     let first_loop = ports.iter().position(|p| p["scope"] == "loopback").unwrap();
     assert!(last_exposed < first_loop);
-    let by = |e: &str, proto: &str| ports.iter().find(|p| p["endpoint"] == e && p["proto"] == proto).unwrap();
+    let by = |e: &str, proto: &str| {
+        ports
+            .iter()
+            .find(|p| p["endpoint"] == e && p["proto"] == proto)
+            .unwrap()
+    };
     let web = by("127.0.0.1:8080", "tcp");
-    assert_eq!((web["owner"].as_str(), web["pid"].as_u64(), web["process"].as_str()), (Some("self"), Some(4242), Some("python3")));
+    assert_eq!(
+        (
+            web["owner"].as_str(),
+            web["pid"].as_u64(),
+            web["process"].as_str()
+        ),
+        (Some("self"), Some(4242), Some("python3"))
+    );
     assert_eq!(by("192.168.1.5:8000", "tcp")["process"], "node");
     // PID and start time name one process; a reused PID has a later start.
     assert_eq!(web["start_ticks"], 987654);
@@ -109,7 +143,13 @@ fn a_missing_ipv6_table_is_fine_and_no_table_is_an_error() {
     let proc = tree(&t, &["tcp", "udp"]);
     let (v, code) = probe(&t, &proc);
     assert_eq!(code, 0);
-    assert!(v["ports"].as_array().unwrap().iter().all(|p| p["family"] == "ipv4"));
+    assert!(
+        v["ports"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| p["family"] == "ipv4")
+    );
     let empty = t.path().join("empty");
     fs::create_dir_all(&empty).unwrap();
     let (v, code) = probe(&t, &empty);
@@ -131,5 +171,11 @@ fn a_missing_services_file_only_drops_the_names() {
         .unwrap();
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(out.status.success());
-    assert!(v["ports"].as_array().unwrap().iter().all(|p| p["service"].is_null()));
+    assert!(
+        v["ports"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| p["service"].is_null())
+    );
 }

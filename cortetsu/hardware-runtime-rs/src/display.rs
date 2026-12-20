@@ -110,8 +110,7 @@ fn blocks(text: &str) -> Vec<Block> {
 fn configured() -> HashMap<String, Value> {
     let mut out = HashMap::new();
     let re_cm = Regex::new(r#"(?m)^\s*cm\s*=\s*"([^"]+)"\s*,?"#).unwrap();
-    let re_position =
-        Regex::new(r#"(?m)^\s*position\s*=\s*"(-?\d+)x(-?\d+)"\s*,?"#).unwrap();
+    let re_position = Regex::new(r#"(?m)^\s*position\s*=\s*"(-?\d+)x(-?\d+)"\s*,?"#).unwrap();
     for b in blocks(&fs::read_to_string(cfg()).unwrap_or_default()) {
         let mut m = Map::new();
         for key in ["bitdepth", "vrr"] {
@@ -147,7 +146,11 @@ fn mirror_source(listing: &[Value], m: &Value) -> String {
     }
     listing
         .iter()
-        .find(|o| o["id"].to_string() == id)
+        .find(|o| match &o["id"] {
+            Value::Number(n) => n.to_string() == id,
+            Value::String(s) => *s == id,
+            _ => false,
+        })
         .map(|o| crate::util::text(o, "name", ""))
         .unwrap_or_default()
 }
@@ -161,7 +164,12 @@ fn mirror_state() -> PathBuf {
 // Where the rule of a duplicating output puts it: what execute() kept, else the
 // `position` of its block in hypr-user.lua (after a session restart there is no
 // kept state, but a saved duplicate has its position in the file). Pure.
-fn kept_position(state: &Value, configs: &HashMap<String, Value>, name: &str, mirror: &str) -> Option<(Value, Value)> {
+fn kept_position(
+    state: &Value,
+    configs: &HashMap<String, Value>,
+    name: &str,
+    mirror: &str,
+) -> Option<(Value, Value)> {
     let kept = &state["outputs"][name];
     if state.get("instance").is_none_or(|i| i == &session()) && kept["mirror"] == mirror {
         return Some((kept["x"].clone(), kept["y"].clone()));
@@ -177,7 +185,9 @@ fn mirror_overlay(outputs: &mut [Value], state: &Value, configs: &HashMap<String
         if mirror.is_empty() {
             continue;
         }
-        if let Some((x, y)) = kept_position(state, configs, &crate::util::text(m, "name", ""), &mirror) {
+        if let Some((x, y)) =
+            kept_position(state, configs, &crate::util::text(m, "name", ""), &mirror)
+        {
             m["x"] = x;
             m["y"] = y;
         }
@@ -193,7 +203,11 @@ fn remember_mirrors(plan: &Value) -> Result<()> {
     } else {
         Map::new()
     };
-    for m in plan["candidate"]["outputs"].as_array().into_iter().flatten() {
+    for m in plan["candidate"]["outputs"]
+        .as_array()
+        .into_iter()
+        .flatten()
+    {
         let name = crate::util::text(m, "name", "");
         match m["mirror"].as_str().filter(|s| !s.is_empty()) {
             Some(src) => {
@@ -207,7 +221,10 @@ fn remember_mirrors(plan: &Value) -> Result<()> {
     if kept.is_empty() {
         remove(&mirror_state())
     } else {
-        atomic_json(&mirror_state(), &json!({"instance":session(),"outputs":kept}))
+        atomic_json(
+            &mirror_state(),
+            &json!({"instance":session(),"outputs":kept}),
+        )
     }
 }
 pub fn probe() -> Value {
@@ -348,7 +365,9 @@ pub fn plan(candidate: &Value, snapshot: &Value) -> Result<Value> {
         }
         if !raw.get("enabled").map(truth).unwrap_or(true) {
             if raw.get("mirror").is_some() && !mirror.is_empty() {
-                errors.push(format!("{name}: an output that is off cannot mirror {mirror}"));
+                errors.push(format!(
+                    "{name}: an output that is off cannot mirror {mirror}"
+                ));
             }
             normalized.push(json!({"name":name,"enabled":false}));
             continue;
@@ -581,18 +600,28 @@ fn mirror_errors(normalized: &[Value], current: &[Value]) -> Vec<String> {
         current
             .iter()
             .find(|m| m["name"] == name)
-            .map(|m| (!truth(&m["disabled"]), crate::util::text(m, "mirror_of", "")))
+            .map(|m| {
+                (
+                    !truth(&m["disabled"]),
+                    crate::util::text(m, "mirror_of", ""),
+                )
+            })
             .unwrap_or((false, String::new()))
     };
     for m in normalized {
-        let (name, src) = (crate::util::text(m, "name", ""), crate::util::text(m, "mirror", ""));
+        let (name, src) = (
+            crate::util::text(m, "name", ""),
+            crate::util::text(m, "mirror", ""),
+        );
         if src.is_empty() {
             continue;
         }
         if src == name {
             errors.push(format!("{name}: an output cannot duplicate itself"));
         } else if !current.iter().any(|c| c["name"] == src.as_str()) {
-            errors.push(format!("{name}: mirror source {src} is not currently known to Hyprland"));
+            errors.push(format!(
+                "{name}: mirror source {src} is not currently known to Hyprland"
+            ));
         } else {
             let (on, chained) = state(&src);
             if !on {
@@ -613,7 +642,9 @@ fn mirror_errors(normalized: &[Value], current: &[Value]) -> Vec<String> {
         if !on {
             errors.push(format!("{name}: mirror source {src} is off"));
         } else if !chained.is_empty() {
-            errors.push(format!("{name}: mirror source {src} already duplicates {chained}; chains are not allowed"));
+            errors.push(format!(
+                "{name}: mirror source {src} already duplicates {chained}; chains are not allowed"
+            ));
         }
     }
     errors
@@ -676,7 +707,11 @@ fn candidate_from_snapshot(snap: &Value) -> Value {
             "observed_vrr":m["vrr"]});
             // Always explicit: restoring this snapshot must clear a duplicate made since.
             let mirror = text(m, "mirror_of", "");
-            item["mirror"] = json!(if truth(&m["disabled"]) { String::new() } else { mirror });
+            item["mirror"] = json!(if truth(&m["disabled"]) {
+                String::new()
+            } else {
+                mirror
+            });
             item
         })
         .collect::<Vec<_>>();
@@ -1571,12 +1606,17 @@ fn lid_state() -> PathBuf {
 }
 // ponytail: the same internal-panel test as IdleMonitors.hasExternalScreen.
 fn internal_output(name: &str) -> bool {
-    ["eDP-", "LVDS-", "DSI-"].iter().any(|p| name.starts_with(p))
+    ["eDP-", "LVDS-", "DSI-"]
+        .iter()
+        .any(|p| name.starts_with(p))
 }
 // Outputs nobody looks at: Hyprland's own FALLBACK, headless and nested
 // (Wayland, X11) ones. They never count as a monitor that takes over.
 fn virtual_output(name: &str) -> bool {
-    name == "FALLBACK" || ["HEADLESS-", "WL-", "X11-", "WAYLAND-"].iter().any(|p| name.starts_with(p))
+    name == "FALLBACK"
+        || ["HEADLESS-", "WL-", "X11-", "WAYLAND-"]
+            .iter()
+            .any(|p| name.starts_with(p))
 }
 // None when logind does not answer: nothing is disabled on a guess.
 fn lid_closed() -> Option<bool> {
@@ -1600,9 +1640,19 @@ fn lid_closed() -> Option<bool> {
 // What it takes to wake the output as it was, from Hyprland's own listing and
 // the colour policy kept in hypr-user.lua.
 fn lid_rule(m: &Value, listing: &[Value]) -> Value {
-    lid_rule_with(m, listing, &json_file(&mirror_state(), json!({})), &configured())
+    lid_rule_with(
+        m,
+        listing,
+        &json_file(&mirror_state(), json!({})),
+        &configured(),
+    )
 }
-fn lid_rule_with(m: &Value, listing: &[Value], mirrors: &Value, configs: &HashMap<String, Value>) -> Value {
+fn lid_rule_with(
+    m: &Value,
+    listing: &[Value],
+    mirrors: &Value,
+    configs: &HashMap<String, Value>,
+) -> Value {
     let name = crate::util::text(m, "name", "");
     let (w, h, r) = (i(m, "width", 0), i(m, "height", 0), f(m, "refreshRate", 0.));
     let mode = if w > 0 && h > 0 && r > 0. {
@@ -1656,7 +1706,12 @@ fn lid_enable_lua(rule: &Value) -> Result<String> {
     lua_command(&json!(["hyprctl", "keyword", "monitor", fields]))
 }
 fn lid_disable_lua(name: &str) -> Result<String> {
-    lua_command(&json!(["hyprctl", "keyword", "monitor", format!("{name},disable")]))
+    lua_command(&json!([
+        "hyprctl",
+        "keyword",
+        "monitor",
+        format!("{name},disable")
+    ]))
 }
 #[derive(Debug, PartialEq)]
 enum LidAction {
@@ -1674,11 +1729,24 @@ fn decide(listing: &[Value], closed: bool, state: &Value) -> LidAction {
         .any(|m| !internal_output(&name(m)) && !virtual_output(&name(m)));
     if closed && external {
         // An output that duplicates the panel would be left showing nothing.
-        let panel_names = listing.iter().filter(live).filter(|m| internal_output(&name(m))).map(name).collect::<Vec<_>>();
-        if listing.iter().filter(live).any(|m| panel_names.contains(&mirror_source(listing, m))) {
+        let panel_names = listing
+            .iter()
+            .filter(live)
+            .filter(|m| internal_output(&name(m)))
+            .map(name)
+            .collect::<Vec<_>>();
+        if listing
+            .iter()
+            .filter(live)
+            .any(|m| panel_names.contains(&mirror_source(listing, m)))
+        {
             return LidAction::None("an output duplicates the internal panel");
         }
-        return match listing.iter().filter(live).find(|m| internal_output(&name(m))) {
+        return match listing
+            .iter()
+            .filter(live)
+            .find(|m| internal_output(&name(m)))
+        {
             Some(panel) => LidAction::Disable(name(panel)),
             None => LidAction::None("internal output already off"),
         };
@@ -1686,7 +1754,11 @@ fn decide(listing: &[Value], closed: bool, state: &Value) -> LidAction {
     if state["output"].is_string() {
         return LidAction::Wake;
     }
-    LidAction::None(if closed { "no external output" } else { "lid open or policy off" })
+    LidAction::None(if closed {
+        "no external output"
+    } else {
+        "lid open or policy off"
+    })
 }
 // The saved internal panel as the probe reports it: still on, with its rule.
 // Without this a display change made while the lid is closed would read the
@@ -1696,7 +1768,10 @@ fn lid_overlay(outputs: &mut [Value], state: &Value) {
         return;
     }
     let rule = &state["rule"];
-    for m in outputs.iter_mut().filter(|m| m["name"] == state["output"] && truth(&m["disabled"])) {
+    for m in outputs
+        .iter_mut()
+        .filter(|m| m["name"] == state["output"] && truth(&m["disabled"]))
+    {
         let mode = crate::util::text(rule, "mode", "");
         if let Some((w, h)) = dimensions(&mode) {
             m["width"] = json!(w as i64);
@@ -1744,7 +1819,8 @@ fn lid_wake(state: &Value) -> (Value, i32) {
     let mut rule = state["rule"].clone();
     // The panel duplicated an output that may be gone by now: wake it on its own.
     if let Some(src) = rule["mirror"].as_str() {
-        let alive = lid_listing().is_ok_and(|l| l.iter().any(|m| m["name"] == src && !truth(&m["disabled"])));
+        let alive = lid_listing()
+            .is_ok_and(|l| l.iter().any(|m| m["name"] == src && !truth(&m["disabled"])));
         if !alive {
             rule["mirror"] = json!("");
         }
@@ -1785,7 +1861,10 @@ fn lid(args: &[String]) -> (Value, i32) {
         LidAction::Disable(name) => {
             match load_preview() {
                 Ok(v) if v["active"] == true => {
-                    return (json!({"ok":true,"action":"none","reason":"display preview active"}), 0);
+                    return (
+                        json!({"ok":true,"action":"none","reason":"display preview active"}),
+                        0,
+                    );
                 }
                 Err(e) => return json_error(e),
                 _ => {}
@@ -1852,13 +1931,18 @@ mod tests {
     }
     #[test]
     fn lid_wakes_the_internal_panel_with_an_explicit_enable() {
-        assert!(internal_output("eDP-1") && internal_output("LVDS-1") && !internal_output("HDMI-A-1"));
+        assert!(
+            internal_output("eDP-1") && internal_output("LVDS-1") && !internal_output("HDMI-A-1")
+        );
         let rule = json!({"name":"eDP-1","mode":"1920x1080@60.00Hz","x":0,"y":0,"scale":1.0,"transform":0,"bitdepth":10,"cm":"srgb"});
         assert_eq!(
             lid_enable_lua(&rule).unwrap(),
             r#"hl.monitor({output = "eDP-1", disabled = false, mode = "1920x1080@60.00Hz", position = "0x0", scale = 1, transform = 0, bitdepth = 10, cm = "srgb"})"#
         );
-        assert_eq!(lid_disable_lua("eDP-1").unwrap(), r#"hl.monitor({ output = "eDP-1", disabled = true, mirror = "" })"#);
+        assert_eq!(
+            lid_disable_lua("eDP-1").unwrap(),
+            r#"hl.monitor({ output = "eDP-1", disabled = true, mirror = "" })"#
+        );
     }
     fn out(name: &str, disabled: bool) -> Value {
         json!({"name":name,"disabled":disabled,"width":1920,"height":1080,"refresh_hz":60.0,"x":0,"y":0,"scale":1.0,"transform":0})
@@ -1868,12 +1952,24 @@ mod tests {
         let saved = json!({"output":"eDP-1"});
         let none = json!({});
         let both = [out("eDP-1", false), out("HDMI-A-1", false)];
-        assert_eq!(decide(&both, true, &none), LidAction::Disable("eDP-1".into()));
-        assert_eq!(decide(&both, false, &none), LidAction::None("lid open or policy off"));
+        assert_eq!(
+            decide(&both, true, &none),
+            LidAction::Disable("eDP-1".into())
+        );
+        assert_eq!(
+            decide(&both, false, &none),
+            LidAction::None("lid open or policy off")
+        );
         assert_eq!(decide(&both, false, &saved), LidAction::Wake);
         // The external one left while the panel is off: wake, whatever else is going on.
-        assert_eq!(decide(&[out("eDP-1", true), out("FALLBACK", false)], true, &saved), LidAction::Wake);
-        assert_eq!(decide(&[out("eDP-1", true), out("HDMI-A-1", true)], true, &saved), LidAction::Wake);
+        assert_eq!(
+            decide(&[out("eDP-1", true), out("FALLBACK", false)], true, &saved),
+            LidAction::Wake
+        );
+        assert_eq!(
+            decide(&[out("eDP-1", true), out("HDMI-A-1", true)], true, &saved),
+            LidAction::Wake
+        );
         // Not outputs anybody looks at.
         for name in ["HEADLESS-1", "WL-1", "X11-1", "WAYLAND-1", "FALLBACK"] {
             assert_eq!(
@@ -1887,7 +1983,10 @@ mod tests {
             decide(&[out("eDP-1", true), out("HDMI-A-1", false)], true, &saved),
             LidAction::None("internal output already off")
         );
-        assert_eq!(decide(&[out("eDP-1", false)], true, &none), LidAction::None("no external output"));
+        assert_eq!(
+            decide(&[out("eDP-1", false)], true, &none),
+            LidAction::None("no external output")
+        );
     }
     #[test]
     fn a_panel_the_lid_turned_off_is_never_persisted_as_disabled() {
@@ -1897,13 +1996,22 @@ mod tests {
         let candidate = candidate_from_snapshot(&json!({"hyprland":listing}));
         let panel = &candidate["outputs"][0];
         assert_eq!(panel["enabled"], true, "{panel}");
-        assert_eq!((panel["scale"].as_f64(), panel["bitdepth"].as_i64()), (Some(1.25), Some(10)));
+        assert_eq!(
+            (panel["scale"].as_f64(), panel["bitdepth"].as_i64()),
+            (Some(1.25), Some(10))
+        );
         assert_eq!(panel["mode"], "2560x1600@165.00Hz");
         // A user's own disabled output (no lid state) stays disabled; another instance's state is ignored.
         let mut own = vec![out("eDP-1", true)];
         lid_overlay(&mut own, &json!({}));
-        assert_eq!(candidate_from_snapshot(&json!({"hyprland":own}))["outputs"][0]["enabled"], false);
-        lid_overlay(&mut own, &json!({"instance":"another","output":"eDP-1","rule":state["rule"]}));
+        assert_eq!(
+            candidate_from_snapshot(&json!({"hyprland":own}))["outputs"][0]["enabled"],
+            false
+        );
+        lid_overlay(
+            &mut own,
+            &json!({"instance":"another","output":"eDP-1","rule":state["rule"]}),
+        );
         assert_eq!(own[0]["disabled"], true);
     }
     // ---- Explicit duplicate (I-3) ----
@@ -1930,18 +2038,35 @@ mod tests {
     #[test]
     fn an_explicit_duplicate_is_planned_in_one_batch_without_an_overlap_warning() {
         // eDP-1 shows HDMI-A-1: the rule carries `mirror`, at the same position as the source.
-        let p = plan(&dup(json!({"mirror":"HDMI-A-1","x":0}), json!({})), &two("")).unwrap();
+        let p = plan(
+            &dup(json!({"mirror":"HDMI-A-1","x":0}), json!({})),
+            &two(""),
+        )
+        .unwrap();
         assert_eq!(p["ok"], true, "{p}");
         assert!(p["warnings"].as_array().unwrap().is_empty(), "{p}");
         assert_eq!(p["candidate"]["outputs"][0]["mirror"], "HDMI-A-1");
         assert!(p["candidate"]["outputs"][1].get("mirror").is_none());
         let batches = eval_batches(&p).unwrap();
         assert_eq!(batches.len(), 1);
-        assert!(batches[0].contains(r#"output = "eDP-1", disabled = false"#) && batches[0].contains(r#"mirror = "HDMI-A-1""#), "{}", batches[0]);
-        assert_eq!(batches[0].matches("mirror").count(), 1, "the source carries no mirror key: {}", batches[0]);
+        assert!(
+            batches[0].contains(r#"output = "eDP-1", disabled = false"#)
+                && batches[0].contains(r#"mirror = "HDMI-A-1""#),
+            "{}",
+            batches[0]
+        );
+        assert_eq!(
+            batches[0].matches("mirror").count(),
+            1,
+            "the source carries no mirror key: {}",
+            batches[0]
+        );
         // The same overlap without saying so stays a warning.
         let accidental = plan(&dup(json!({"x":0}), json!({})), &two("")).unwrap();
-        assert!(errors(&accidental).len() == 2 && accidental["warnings"].as_array().unwrap().len() == 1, "{accidental}");
+        assert!(
+            errors(&accidental).len() == 2 && accidental["warnings"].as_array().unwrap().len() == 1,
+            "{accidental}"
+        );
     }
     #[test]
     fn stopping_a_duplicate_sends_an_explicit_empty_mirror() {
@@ -1949,7 +2074,10 @@ mod tests {
         let p = plan(&dup(json!({"mirror":""}), json!({})), &two("HDMI-A-1")).unwrap();
         assert_eq!(p["ok"], true, "{p}");
         let lua = eval_batches(&p).unwrap().join("\n");
-        assert!(lua.contains(r#"output = "eDP-1", disabled = false"#) && lua.contains(r#"mirror = """#), "{lua}");
+        assert!(
+            lua.contains(r#"output = "eDP-1", disabled = false"#) && lua.contains(r#"mirror = """#),
+            "{lua}"
+        );
         assert_eq!(lua.matches("mirror").count(), 1, "{lua}");
         // Nothing mirrors and nothing is asked: no mirror key at all (the legacy shape).
         let plain = plan(&dup(json!({}), json!({})), &two("")).unwrap();
@@ -1958,12 +2086,30 @@ mod tests {
     #[test]
     fn a_duplicate_that_cannot_work_is_rejected_before_applying() {
         let cases = [
-            (dup(json!({"mirror":"HDMI-9"}), json!({})), "not currently known"),
-            (dup(json!({"mirror":"eDP-1"}), json!({})), "cannot duplicate itself"),
-            (dup(json!({"mirror":"HDMI-A-1"}), json!({"mirror":"eDP-1"})), "chains are not allowed"),
-            (dup(json!({"mirror":"HDMI-A-1"}), json!({"enabled":false})), "is off"),
-            (dup(json!({"mirror":"HDMI-A-1,x"}), json!({})), "invalid mirror source"),
-            (dup(json!({"enabled":false,"mirror":"HDMI-A-1"}), json!({})), "cannot mirror"),
+            (
+                dup(json!({"mirror":"HDMI-9"}), json!({})),
+                "not currently known",
+            ),
+            (
+                dup(json!({"mirror":"eDP-1"}), json!({})),
+                "cannot duplicate itself",
+            ),
+            (
+                dup(json!({"mirror":"HDMI-A-1"}), json!({"mirror":"eDP-1"})),
+                "chains are not allowed",
+            ),
+            (
+                dup(json!({"mirror":"HDMI-A-1"}), json!({"enabled":false})),
+                "is off",
+            ),
+            (
+                dup(json!({"mirror":"HDMI-A-1,x"}), json!({})),
+                "invalid mirror source",
+            ),
+            (
+                dup(json!({"enabled":false,"mirror":"HDMI-A-1"}), json!({})),
+                "cannot mirror",
+            ),
         ];
         for (candidate, expected) in cases {
             let p = plan(&candidate, &two("")).unwrap();
@@ -1984,15 +2130,28 @@ mod tests {
         assert_eq!(candidate["outputs"][0]["mirror"], "HDMI-A-1");
         assert_eq!(candidate["outputs"][1]["mirror"], "");
         // hyprctl reports the source's id; the probe turns it into the name.
-        let listing = [json!({"id":0,"name":"eDP-1","mirrorOf":"none"}), json!({"id":3,"name":"HDMI-A-1","mirrorOf":"none"})];
-        assert_eq!(mirror_source(&listing, &json!({"name":"eDP-1","mirrorOf":"3"})), "HDMI-A-1");
+        let listing = [
+            json!({"id":0,"name":"eDP-1","mirrorOf":"none"}),
+            json!({"id":3,"name":"HDMI-A-1","mirrorOf":"none"}),
+        ];
+        assert_eq!(
+            mirror_source(&listing, &json!({"name":"eDP-1","mirrorOf":"3"})),
+            "HDMI-A-1"
+        );
         assert_eq!(mirror_source(&listing, &listing[0]), "");
         assert_eq!(mirror_source(&listing, &json!({"mirrorOf":"9"})), "");
         // The output reports its source's position (0,0); the saved rule position wins.
-        let mut shown = vec![json!({"name":"eDP-1","x":0,"y":0,"mirror_of":"HDMI-A-1"}), json!({"name":"HDMI-A-1","x":0,"y":0,"mirror_of":""})];
-        let state = json!({"instance":session(),"outputs":{"eDP-1":{"mirror":"HDMI-A-1","x":1920,"y":0}}});
+        let mut shown = vec![
+            json!({"name":"eDP-1","x":0,"y":0,"mirror_of":"HDMI-A-1"}),
+            json!({"name":"HDMI-A-1","x":0,"y":0,"mirror_of":""}),
+        ];
+        let state =
+            json!({"instance":session(),"outputs":{"eDP-1":{"mirror":"HDMI-A-1","x":1920,"y":0}}});
         mirror_overlay(&mut shown, &state, &HashMap::new());
-        assert_eq!((shown[0]["x"].as_i64(), shown[1]["x"].as_i64()), (Some(1920), Some(0)));
+        assert_eq!(
+            (shown[0]["x"].as_i64(), shown[1]["x"].as_i64()),
+            (Some(1920), Some(0))
+        );
         // A rule that no longer matches what Hyprland reports is ignored.
         let mut stale = vec![json!({"name":"eDP-1","x":0,"y":0,"mirror_of":""})];
         mirror_overlay(&mut stale, &state, &HashMap::new());
@@ -2000,20 +2159,42 @@ mod tests {
     }
     #[test]
     fn an_output_that_duplicates_the_panel_keeps_the_panel_on_when_the_lid_closes() {
-        let mut listing = vec![json!({"id":0,"name":"eDP-1","disabled":false,"mirrorOf":"none"}), json!({"id":1,"name":"HDMI-A-1","disabled":false,"mirrorOf":"0"})];
-        assert_eq!(decide(&listing, true, &json!({})), LidAction::None("an output duplicates the internal panel"));
+        let mut listing = vec![
+            json!({"id":0,"name":"eDP-1","disabled":false,"mirrorOf":"none"}),
+            json!({"id":1,"name":"HDMI-A-1","disabled":false,"mirrorOf":"0"}),
+        ];
+        assert_eq!(
+            decide(&listing, true, &json!({})),
+            LidAction::None("an output duplicates the internal panel")
+        );
         // The panel duplicating the external one (the usual direction) is switched off as before.
-        listing = vec![json!({"id":0,"name":"eDP-1","disabled":false,"mirrorOf":"1"}), json!({"id":1,"name":"HDMI-A-1","disabled":false,"mirrorOf":"none"})];
-        assert_eq!(decide(&listing, true, &json!({})), LidAction::Disable("eDP-1".into()));
+        listing = vec![
+            json!({"id":0,"name":"eDP-1","disabled":false,"mirrorOf":"1"}),
+            json!({"id":1,"name":"HDMI-A-1","disabled":false,"mirrorOf":"none"}),
+        ];
+        assert_eq!(
+            decide(&listing, true, &json!({})),
+            LidAction::Disable("eDP-1".into())
+        );
         // Waking the panel brings its duplicate back.
         let rule = lid_rule(&listing[0], &listing);
         assert_eq!(rule["mirror"], "HDMI-A-1");
-        assert!(lid_enable_lua(&rule).unwrap().ends_with(r#"mirror = "HDMI-A-1"})"#));
+        assert!(
+            lid_enable_lua(&rule)
+                .unwrap()
+                .ends_with(r#"mirror = "HDMI-A-1"})"#)
+        );
     }
     #[test]
     fn the_mirror_key_is_written_to_the_rule_and_saved_with_the_layout() {
         assert_eq!(
-            lua_command(&json!(["hyprctl", "keyword", "monitor", "eDP-1,1920x1080@60Hz,0x0,1,transform,0,bitdepth,8,cm,srgb,vrr,0,mirror,HDMI-A-1"])).unwrap(),
+            lua_command(&json!([
+                "hyprctl",
+                "keyword",
+                "monitor",
+                "eDP-1,1920x1080@60Hz,0x0,1,transform,0,bitdepth,8,cm,srgb,vrr,0,mirror,HDMI-A-1"
+            ]))
+            .unwrap(),
             r#"hl.monitor({output = "eDP-1", disabled = false, mode = "1920x1080@60Hz", position = "0x0", scale = 1, transform = 0, bitdepth = 8, cm = "srgb", vrr = 0, mirror = "HDMI-A-1"})"#
         );
         let item = json!({"name":"eDP-1","enabled":true,"mode":"1920x1080@60Hz","x":1920,"y":0,"scale":1.0,"transform":0,"mirror":"HDMI-A-1"});
@@ -2028,7 +2209,10 @@ mod tests {
         let on = json!({"outputs":[{"name":"eDP-1","enabled":true,"mode":"1920x1080@60Hz","x":1920,"y":0,"scale":1.0,"transform":0,"mirror":"HDMI-A-1"}]});
         let (saved, managed) = rewrite_config(file, &on).unwrap();
         assert_eq!(managed, ["eDP-1"]);
-        assert!(saved.contains(r#"mirror = "HDMI-A-1","#) && saved.contains(r#"position = "1920x0""#), "{saved}");
+        assert!(
+            saved.contains(r#"mirror = "HDMI-A-1","#) && saved.contains(r#"position = "1920x0""#),
+            "{saved}"
+        );
         let off = json!({"outputs":[{"name":"eDP-1","enabled":true,"mode":"1920x1080@60Hz","x":1920,"y":0,"scale":1.0,"transform":0}]});
         let (cleared, _) = rewrite_config(&saved, &off).unwrap();
         assert!(!cleared.contains("mirror"), "{cleared}");
@@ -2036,61 +2220,128 @@ mod tests {
     #[test]
     fn a_candidate_without_the_mirror_key_keeps_the_live_duplicate() {
         // A colour profile or a partial preview names no mirror: it must not cut it.
-        let partial = json!({"outputs":[{"name":"eDP-1","mode":"1920x1080@60Hz","x":1920,"cm":"srgb"}]});
+        let partial =
+            json!({"outputs":[{"name":"eDP-1","mode":"1920x1080@60Hz","x":1920,"cm":"srgb"}]});
         let p = plan(&partial, &two("HDMI-A-1")).unwrap();
         assert_eq!(p["ok"], true, "{p}");
         assert_eq!(p["candidate"]["outputs"][0]["mirror"], "HDMI-A-1");
         let lua = eval_batches(&p).unwrap().join("\n");
-        assert!(lua.contains(r#"mirror = "HDMI-A-1""#) && !lua.contains(r#"mirror = """#), "{lua}");
+        assert!(
+            lua.contains(r#"mirror = "HDMI-A-1""#) && !lua.contains(r#"mirror = """#),
+            "{lua}"
+        );
         // Saying so explicitly is what stops it.
-        let stop = plan(&json!({"outputs":[{"name":"eDP-1","mode":"1920x1080@60Hz","mirror":""}]}), &two("HDMI-A-1")).unwrap();
+        let stop = plan(
+            &json!({"outputs":[{"name":"eDP-1","mode":"1920x1080@60Hz","mirror":""}]}),
+            &two("HDMI-A-1"),
+        )
+        .unwrap();
         assert!(stop["candidate"]["outputs"][0].get("mirror").is_none());
-        assert!(eval_batches(&stop).unwrap().join("").contains(r#"mirror = """#));
+        assert!(
+            eval_batches(&stop)
+                .unwrap()
+                .join("")
+                .contains(r#"mirror = """#)
+        );
         // A snapshot is always explicit, so restoring it clears a duplicate made since.
         let snap = candidate_from_snapshot(&two(""));
         assert_eq!(snap["outputs"][0]["mirror"], "");
         let back = plan(&snap, &two("HDMI-A-1")).unwrap();
-        assert!(eval_batches(&back).unwrap().join("").contains(r#"mirror = """#), "{back}");
+        assert!(
+            eval_batches(&back)
+                .unwrap()
+                .join("")
+                .contains(r#"mirror = """#),
+            "{back}"
+        );
     }
     #[test]
     fn turning_an_output_off_clears_its_duplicate_and_a_dead_source_is_refused() {
         let off = plan(&dup(json!({"enabled":false}), json!({})), &two("HDMI-A-1")).unwrap();
         assert_eq!(off["ok"], true, "{off}");
-        assert_eq!(off["commands"][0][3], "eDP-1,disable", "the command keeps the legacy shape");
-        assert!(eval_batches(&off).unwrap()[0].contains(r#"output = "eDP-1", disabled = true, mirror = """#));
+        assert_eq!(
+            off["commands"][0][3], "eDP-1,disable",
+            "the command keeps the legacy shape"
+        );
+        assert!(
+            eval_batches(&off).unwrap()[0]
+                .contains(r#"output = "eDP-1", disabled = true, mirror = """#)
+        );
         // Persisted: the rule of an output that is off carries no mirror.
         let block = "hl.monitor({\n    output = \"eDP-1\",\n    mirror = \"HDMI-A-1\",\n})";
         let saved = render_block(&json!({"name":"eDP-1","enabled":false}), Some(block)).unwrap();
-        assert!(saved.contains("disabled = true") && !saved.contains("mirror"), "{saved}");
+        assert!(
+            saved.contains("disabled = true") && !saved.contains("mirror"),
+            "{saved}"
+        );
         // An output the candidate leaves alone that duplicates an output it turns off.
         let p = plan(&json!({"outputs":[{"name":"HDMI-A-1","enabled":false},{"name":"eDP-1","enabled":true,"mode":"1920x1080@60Hz","mirror":""}]}), &two("")).unwrap();
         assert_eq!(p["ok"], true);
         let mut live = two("HDMI-A-1");
         live["hyprland"][1]["mirror_of"] = json!("");
-        let p = plan(&json!({"outputs":[{"name":"HDMI-A-1","enabled":false}]}), &live).unwrap();
+        let p = plan(
+            &json!({"outputs":[{"name":"HDMI-A-1","enabled":false}]}),
+            &live,
+        )
+        .unwrap();
         assert!(errors(&p).contains("is off"), "{p}");
     }
     #[test]
     fn a_duplicate_keeps_its_rule_position_from_the_state_or_the_saved_file() {
-        let state = json!({"instance":session(),"outputs":{"eDP-1":{"mirror":"HDMI-A-1","x":1920,"y":0}}});
+        let state =
+            json!({"instance":session(),"outputs":{"eDP-1":{"mirror":"HDMI-A-1","x":1920,"y":0}}});
         let saved = HashMap::from([("eDP-1".to_string(), json!({"position":[300,40]}))]);
         let none = HashMap::new();
-        let at = |s: &Value, c: &HashMap<String, Value>, m: &str| kept_position(s, c, "eDP-1", m).map(|(x, y)| (x.as_i64().unwrap(), y.as_i64().unwrap()));
+        let at = |s: &Value, c: &HashMap<String, Value>, m: &str| {
+            kept_position(s, c, "eDP-1", m).map(|(x, y)| (x.as_i64().unwrap(), y.as_i64().unwrap()))
+        };
         assert_eq!(at(&state, &none, "HDMI-A-1"), Some((1920, 0)));
         // After a restart there is no state: hypr-user.lua says where the rule puts it.
         assert_eq!(at(&json!({}), &saved, "HDMI-A-1"), Some((300, 40)));
-        assert_eq!(at(&state, &none, "DP-1"), None, "a state for another source is not used");
-        assert_eq!(at(&json!({"instance":"another","outputs":state["outputs"]}), &none, "HDMI-A-1"), None);
+        assert_eq!(
+            at(&state, &none, "DP-1"),
+            None,
+            "a state for another source is not used"
+        );
+        assert_eq!(
+            at(
+                &json!({"instance":"another","outputs":state["outputs"]}),
+                &none,
+                "HDMI-A-1"
+            ),
+            None
+        );
         // The panel the lid saves for waking has the rule's place, not the source's.
-        let listing = [json!({"id":0,"name":"eDP-1","mirrorOf":"1","x":0,"y":0,"width":1920,"height":1080,"refreshRate":60.0,"scale":1.0,"transform":0}), json!({"id":1,"name":"HDMI-A-1","mirrorOf":"none"})];
+        let listing = [
+            json!({"id":0,"name":"eDP-1","mirrorOf":"1","x":0,"y":0,"width":1920,"height":1080,"refreshRate":60.0,"scale":1.0,"transform":0}),
+            json!({"id":1,"name":"HDMI-A-1","mirrorOf":"none"}),
+        ];
         let rule = lid_rule_with(&listing[0], &listing, &json!({}), &saved);
-        assert_eq!((rule["x"].as_i64(), rule["y"].as_i64(), rule["mirror"].as_str()), (Some(300), Some(40), Some("HDMI-A-1")));
+        assert_eq!(
+            (
+                rule["x"].as_i64(),
+                rule["y"].as_i64(),
+                rule["mirror"].as_str()
+            ),
+            (Some(300), Some(40), Some("HDMI-A-1"))
+        );
         let rule = lid_rule_with(&listing[0], &listing, &state, &none);
-        assert_eq!((rule["x"].as_i64(), rule["y"].as_i64()), (Some(1920), Some(0)));
-        assert_eq!(lid_enable_lua(&rule).unwrap().contains(r#"position = "1920x0""#), true);
+        assert_eq!(
+            (rule["x"].as_i64(), rule["y"].as_i64()),
+            (Some(1920), Some(0))
+        );
+        assert!(
+            lid_enable_lua(&rule)
+                .unwrap()
+                .contains(r#"position = "1920x0""#)
+        );
         let text = "hl.monitor({\n    output = \"eDP-1\",\n    position = \"-1920x40\",\n})";
         assert_eq!(blocks(text).len(), 1);
-        assert!(Regex::new(r#"(?m)^\s*position\s*=\s*"(-?\d+)x(-?\d+)""#).unwrap().is_match(text));
+        assert!(
+            Regex::new(r#"(?m)^\s*position\s*=\s*"(-?\d+)x(-?\d+)""#)
+                .unwrap()
+                .is_match(text)
+        );
     }
     // Layout Hyprland holds after each eval: (name, x, y, logical w, logical h).
     fn after_batches(start: &[(&str, f64, f64, f64, f64)], batches: &[String]) -> Vec<Vec<String>> {

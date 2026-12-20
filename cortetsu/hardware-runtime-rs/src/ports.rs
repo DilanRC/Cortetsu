@@ -142,11 +142,7 @@ pub fn parse_services(text: &str) -> HashMap<(u16, String), String> {
 // lowest PID wins when a socket is shared (a fork). Other users' /proc/<pid>/fd
 // are not readable, and are not tried. `wanted` holds only inodes this user can
 // own, so the scan stops as soon as every one is resolved.
-pub fn socket_owners(
-    proc: &Path,
-    my_uid: u32,
-    wanted: &BTreeSet<u64>,
-) -> HashMap<u64, Owner> {
+pub fn socket_owners(proc: &Path, my_uid: u32, wanted: &BTreeSet<u64>) -> HashMap<u64, Owner> {
     let mut out: HashMap<u64, Owner> = HashMap::new();
     if wanted.is_empty() {
         return out;
@@ -318,7 +314,12 @@ mod tests {
         let t = parse_table(TCP, "tcp", false);
         assert_eq!(
             ep(&t),
-            ["127.0.0.1:8080", "0.0.0.0:22", "192.168.1.5:8000", "127.0.0.1:80"]
+            [
+                "127.0.0.1:8080",
+                "0.0.0.0:22",
+                "192.168.1.5:8000",
+                "127.0.0.1:80"
+            ]
         );
         assert_eq!(t[1].uid, 0);
         assert_eq!(t[0].inode, 50001);
@@ -338,7 +339,10 @@ mod tests {
             ]
         );
         let scopes: Vec<_> = t.iter().map(|s| scope(&s.ip)).collect();
-        assert_eq!(scopes, ["all", "loopback", "specific", "loopback", "specific"]);
+        assert_eq!(
+            scopes,
+            ["all", "loopback", "specific", "loopback", "specific"]
+        );
     }
 
     #[test]
@@ -392,11 +396,17 @@ mod tests {
                 .clone()
         };
         let web = by("127.0.0.1:8080", "tcp");
-        assert_eq!((web["owner"].as_str(), web["pid"].as_u64()), (Some("self"), Some(4242)));
+        assert_eq!(
+            (web["owner"].as_str(), web["pid"].as_u64()),
+            (Some("self"), Some(4242))
+        );
         assert_eq!(web["process"], "python3");
         assert_eq!(web["start_ticks"], 777);
         let ssh = by("0.0.0.0:22", "tcp");
-        assert_eq!((ssh["owner"].as_str(), ssh["service"].as_str()), (Some("system"), Some("ssh")));
+        assert_eq!(
+            (ssh["owner"].as_str(), ssh["service"].as_str()),
+            (Some("system"), Some("ssh"))
+        );
         assert!(ssh["pid"].is_null());
         // Mine by uid but nobody of mine holds it: not guessed.
         assert_eq!(by("127.0.0.1:80", "tcp")["owner"], "unknown");
@@ -414,7 +424,8 @@ mod tests {
             std::fs::create_dir_all(&fd).unwrap();
             std::fs::write(dir.path().join(pid.to_string()).join("comm"), "p\n").unwrap();
             for (i, inode) in inodes.iter().enumerate() {
-                std::os::unix::fs::symlink(format!("socket:[{inode}]"), fd.join(i.to_string())).unwrap();
+                std::os::unix::fs::symlink(format!("socket:[{inode}]"), fd.join(i.to_string()))
+                    .unwrap();
             }
         }
         let wanted: BTreeSet<u64> = [1, 2].into();
@@ -428,7 +439,13 @@ mod tests {
     }
 
     fn rows_for_uid(uid: u32) -> (String, bool) {
-        let s = Socket { proto: "tcp", ip: "0.0.0.0".parse().unwrap(), port: 1, uid, inode: 9 };
+        let s = Socket {
+            proto: "tcp",
+            ip: "0.0.0.0".parse().unwrap(),
+            port: 1,
+            uid,
+            inode: 9,
+        };
         let (r, t) = rows(&[s], &HashMap::new(), &HashMap::new(), 1000);
         (r[0]["owner"].as_str().unwrap().to_string(), t)
     }
@@ -439,16 +456,32 @@ mod tests {
         // The two reuse-port sockets of fixtures udp (50021, 50022), one process.
         owners.insert(50021, (7, "avahi".to_string(), None));
         owners.insert(50022, (7, "avahi".to_string(), None));
-        let (r, _) = rows(&parse_table(UDP, "udp", false), &owners, &HashMap::new(), 1000);
+        let (r, _) = rows(
+            &parse_table(UDP, "udp", false),
+            &owners,
+            &HashMap::new(),
+            1000,
+        );
         assert_eq!(r.iter().filter(|r| r["port"] == 5353).count(), 1);
-        let (r, _) = rows(&parse_table(UDP, "udp", false), &HashMap::new(), &HashMap::new(), 1000);
+        let (r, _) = rows(
+            &parse_table(UDP, "udp", false),
+            &HashMap::new(),
+            &HashMap::new(),
+            1000,
+        );
         assert_eq!(r.iter().filter(|r| r["port"] == 5353).count(), 1);
     }
 
     #[test]
     fn the_list_is_capped() {
         let many: Vec<Socket> = (1..=600u16)
-            .map(|port| Socket { proto: "tcp", ip: "0.0.0.0".parse().unwrap(), port, uid: 0, inode: port as u64 })
+            .map(|port| Socket {
+                proto: "tcp",
+                ip: "0.0.0.0".parse().unwrap(),
+                port,
+                uid: 0,
+                inode: port as u64,
+            })
             .collect();
         let (r, truncated) = rows(&many, &HashMap::new(), &HashMap::new(), 1000);
         assert_eq!((r.len(), truncated), (MAX_PORTS, true));
