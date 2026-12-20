@@ -1013,6 +1013,15 @@ ShellRoot {
         }],
         [() => content.pageId === "background" && !!page("wallpaperFile"), () => {
             verify(value("wallpaperFile") === "montaña.png" && get("nexus-personalization").value.includes("montaña.png"), "the wallpaper shown is the one applied");
+            // The rotation and dim controls are on this page, with every interval and the 0 to 80 % range.
+            const rotation = page("wallpaperRotation");
+            verify(!!rotation && rotation.options.map(option => option.value).join() === "off,15m,30m,1h,3h,1d"
+                && rotation.options.map(option => option.label).join("|") === "Apagada|Cada 15 minutos|Cada 30 minutos|Cada hora|Cada 3 horas|Una vez al día"
+                && rotation.current === "off", "the wallpaper page offers the six rotation intervals, off by default");
+            verify(!page("wallpaperRotationStatus").visible, "and says nothing about the rotation while it is off");
+            const dim = page("wallpaperDim");
+            verify(!!dim && dim.from === 0 && dim.to === 80 && dim.step === 5 && dim.value === 0 && find(dim, "sliderValue").text === "Sin atenuar",
+                "the dim slider runs 0 to 80 % and starts undimmed");
             CortetsuWallpapers.applyStatusPath = "/home/prueba/Fondos/nuevo.png";
             CortetsuWallpapers.applyStatus = "applying";
         }],
@@ -3139,7 +3148,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # pages 257 -> 260: Inicio, Wi-Fi and Bluetooth assert their column count.
     # Appearance and Desktop merged 12 pages into 7 (fewer destinations to lay out)
     # and Reloj y unidades joined Sistema (more rows for the keyboard walk).
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 67, 74, 3, 228), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 67, 77, 3, 228), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

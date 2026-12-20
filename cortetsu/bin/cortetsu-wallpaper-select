@@ -13,6 +13,8 @@ set_wallpaper() {
     local path tmp
     path="$(realpath "$1")"
     valid_image "$path" || { echo "not a supported wallpaper: $1" >&2; return 1; }
+    # An empty file cannot be a picture: never let it reach path.txt.
+    [[ -s "$path" ]] || { echo "empty wallpaper file: $1" >&2; return 1; }
     mkdir -p "$(dirname "$state")"
     tmp="$(mktemp "${state}.tmp.XXXXXX")"
     trap 'rm -f "$tmp"' RETURN

@@ -8,7 +8,7 @@ python3 "$REPO/scripts/verification/test-native-source.py"
 python3 "$REPO/cortetsu/tests/test-startup-inventory.py"
 python3 "$REPO/scripts/verification/test-staged-assets.py" "$STAGING"
 python3 "$REPO/scripts/features/test-cortetsu-ink-material.py"
-for suite in hardware hypr surfaces switcher calendar pomodoro policy polkit prompt services launcher; do
+for suite in hardware hypr surfaces switcher calendar pomodoro policy polkit prompt services launcher wallpaper; do
     QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input "$REPO/cortetsu/tests/qml/$suite"
 done
 for test in CortetsuMeter CortetsuMediaCard InteractionShapes; do
@@ -28,6 +28,8 @@ python3 "$REPO/scripts/features/test-cortetsu-hub-shape-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-launcher-variants-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-launcher-providers-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-launcher-projects.py"
+python3 "$REPO/scripts/features/test-wallpaper-dim-runtime.py"
+python3 "$REPO/scripts/features/test-wallpaper-rotation-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-service-popouts-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-telemetry-cost-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-requests-cancel-runtime.py"

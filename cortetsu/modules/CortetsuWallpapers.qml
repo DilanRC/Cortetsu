@@ -7,6 +7,8 @@ import "."
 import "../services"
 import "../theme"
 import "CortetsuWallpaperSearch.js" as WallpaperSearch
+import "wallpaper"
+import "wallpaper/WallpaperRotation.js" as Rotation
 
 Singleton {
     id: root
@@ -15,6 +17,10 @@ Singleton {
     readonly property string stateRoot: Quickshell.env("XDG_STATE_HOME") || `${home}/.local/state`
     readonly property string currentNamePath: `${stateRoot}/cortetsu/wallpaper/path.txt`
     readonly property string wallsdir: Quickshell.env("CORTETSU_WALLPAPERS_DIR") || CortetsuConfig.wallpaperDirectory.replace(/^~/, home)
+    // The wallpaper folder as `realpath` sees it: cortetsu-wallpaper-select
+    // writes real paths, and the scan lists the folder under the name it was
+    // given. Empty until resolved.
+    property string wallsReal: ""
     readonly property string fallback: Quickshell.shellPath("assets/wallpaper.webp")
 
     property var list: []
@@ -41,10 +47,16 @@ Singleton {
     readonly property bool scanning: scan.running
     readonly property string applyStatusPath: applying ? pendingApplyPath : lastApplyPath
     property bool randomApply: false
+    // Automatic rotation (W-2): its clock and state live in WallpaperRotation;
+    // the change goes through apply() below, like a manual one.
+    readonly property var rotation: rotator
+    readonly property string rotationStatePath: `${stateRoot}/cortetsu/wallpaper/rotation.json`
     property int applyGeneration: 0
 
     signal wallpaperApplySucceeded(string path, int generation)
     signal wallpaperApplyFailed(string path, int generation)
+
+    function canonical(path: string): string { return Rotation.canonical(path, wallsdir, wallsReal); }
 
     function entry(path: string): var {
         const slash = path.lastIndexOf("/");
@@ -88,9 +100,11 @@ Singleton {
 
     function apply(path: string): bool {
         const target = String(path ?? "").trim();
-        if (!target || applying || target === actualCurrent)
+        if (!target || applying || canonical(target) === canonical(actualCurrent))
             return false;
         stopPreview();
+        if (wallsReal.length === 0 && !realWalls.running)
+            resolveWalls();
         applyGeneration += 1;
         applyState.pendingPath = target;
         randomApply = false;
@@ -120,6 +134,16 @@ Singleton {
     }
 
     function setRandom(): void { applyRandom(); }
+
+    // Dim steps for the launcher action and `ipc call cortetsu-wallpaper dimStep`.
+    readonly property var dimSteps: [0, 20, 40, 60, 80]
+    function setDim(percent: int): void {
+        CortetsuConfig.wallpaperDim = Math.max(0, Math.min(80, Math.round(percent)));
+    }
+    function nextDim(): int {
+        const next = dimSteps.find(step => step > CortetsuConfig.wallpaperDim);
+        return next === undefined ? 0 : next;
+    }
 
     function setWallpaper(path: string): void { apply(path); }
 
@@ -157,7 +181,7 @@ Singleton {
         actualCurrent = next;
         if (!applying)
             return;
-        const confirmed = randomApply ? next !== pendingApplyPath : next === pendingApplyPath;
+        const confirmed = randomApply ? canonical(next) !== canonical(pendingApplyPath) : canonical(next) === canonical(pendingApplyPath);
         if (!confirmed)
             return;
         const generation = applyGeneration;
@@ -224,7 +248,16 @@ Singleton {
     }
 
     Component.onCompleted: reload()
-    onWallsdirChanged: reload()
+    // Resolved when the folder changes (the preference loads after the
+    // singleton exists) and before an apply that finds it unknown.
+    onWallsdirChanged: { resolveWalls(); reload(); }
+
+    function resolveWalls(): void {
+        wallsReal = "";
+        realWalls.command = ["realpath", "--", wallsdir];
+        realWalls.running = false;
+        realWalls.running = true;
+    }
 
     IpcHandler {
         target: "cortetsu-wallpaper"
@@ -232,6 +265,27 @@ Singleton {
         function set(path: string): void { root.setWallpaper(path); }
         function list(): string { return root.list.map(w => w.path).join("\n"); }
         function random(): void { root.applyRandom(); }
+        function dim(percent: int): void { root.setDim(percent); }
+        function dimStep(): int { root.setDim(root.nextDim()); return CortetsuConfig.wallpaperDim; }
+    }
+
+    WallpaperRotation {
+        id: rotator
+        interval: CortetsuConfig.wallpaperRotation
+        paths: root.list.map(item => root.canonical(item.path))
+        wallsdir: root.wallsReal.length > 0 ? root.wallsReal : root.wallsdir
+        current: root.canonical(root.actualCurrent)
+        fallback: root.fallback
+        applier: root
+        statePath: root.rotationStatePath
+        context: ({
+            disabled: !CortetsuConfig.wallpaperEnabled,
+            locked: Orbital.locked,
+            gameMode: GameMode.enabled,
+            fullscreen: CortetsuHypr.anyFullscreen,
+            animated: Orbital.anyRunning,
+            weather: CortetsuConfig.integrationEnabled("INT-PERS-03")
+        })
     }
 
     QtObject {
@@ -271,6 +325,13 @@ Singleton {
                 root.failApply(selectorStderr.text.trim() || qsTr("No se pudo seleccionar el fondo"));
             else if (!currentFile.present)
                 currentFile.reload();
+        }
+    }
+
+    Process {
+        id: realWalls
+        stdout: StdioCollector {
+            onStreamFinished: root.wallsReal = text.trim()
         }
     }
 

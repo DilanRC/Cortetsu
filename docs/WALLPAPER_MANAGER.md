@@ -56,3 +56,44 @@ for script in scripts/features/test-*.py scripts/features/validate-*.py scripts/
 done
 QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input cortetsu/modules/wallpaper/tests
 ```
+
+## Atenuación del fondo (F5 W-1)
+
+Ajuste de Ajustes › Fondo y widgets (`WallpaperSection.qml`), guardado en `preferences.json`.
+
+`wallpaperDim` (entero 0 a 80, por defecto 0). Una capa negra de `background/WallpaperDim.qml` por salida, dentro de la ventana `cortetsu-background` y por debajo de los widgets del escritorio.
+
+- **Coste cero a 0 %.** `Background.qml` usa `WallpaperDimLayer.qml`, que carga la capa (un `Loader`) con el primer valor por encima de 0 y la descarga con un temporizador cuando acaba el fundido hacia 0. Sin capa no hay nodo en la escena. El temporizador, que usa la misma constante que el fundido (`fadeMs`, que la capa recibe de `WallpaperDimLayer`) más 50 ms de margen, y no la opacidad de la propia capa, decide la descarga: leer `item` en `active` del `Loader` crea un bucle de enlaces.
+- **Fondos animados.** Orbital es un proceso aparte que dibuja en la capa `background` de Wayland. La ventana de Cortetsu queda en `bottom`, encima, y su capa es traslúcida: atenúa también ese renderizador sin tocar Orbital. Medido en fuente: el supervisor no ve ni cambia nada.
+- **Bloqueo y capturas.** La capa vive en la ventana del fondo. El bloqueo de sesión es otra superficie por encima de todo, y las capturas de otras superficies (ventanas, hub, lanzador) no incluyen esta capa porque son otras superficies.
+- **Movimiento.** El fundido usa `motionStandardMs`, que vale 0 con movimiento reducido: el valor cambia de golpe.
+- **Control rápido.** El deslizador de Ajustes (con teclado: flechas, pasos de 5), `qs ipc call cortetsu-wallpaper dim 40` y la acción del lanzador «Atenuar el fondo», que recorre 0, 20, 40, 60 y 80 (`ipc call cortetsu-wallpaper dimStep`).
+- **Si falla.** Un valor fuera de rango o no numérico en `preferences.json` se recorta a 0 a 80 o se ignora. Con «Cortetsu pone el fondo» apagado y sin Orbital no hay capa, porque no hay nada que atenuar.
+
+### Pruebas
+
+`scripts/features/test-wallpaper-dim-runtime.py` con `tests/qml/wallpaper/fixture_WallpaperDim.qml`: sin capa a 0 %, recorte a 80 %, sin entrada, inmediato con movimiento reducido y descarga tras el fundido, en un HOME privado.
+
+## Rotación automática del fondo (F5 W-2)
+
+Ajuste de Ajustes › Fondo y widgets, en la misma página que la atenuación.
+
+`wallpaperRotation`: `off` (por defecto), `15m`, `30m`, `1h`, `3h` o `1d`.
+
+- **Política pura** en `modules/wallpaper/WallpaperRotation.js` (con pruebas en `tests/qml/wallpaper/tst_WallpaperRotation.qml`); el reloj, el estado y el temporizador en `WallpaperRotation.qml`, que `CortetsuWallpapers` crea una sola vez. El gestor sigue teniendo **un fondo común** (`path.txt`), así que la rotación es común a todas las salidas.
+- **Fuente.** Las imágenes de la carpeta de fondos (la misma de «Aleatorio»), sin la subcarpeta `clima/`, que pertenece a «Fondo según el clima». Los favoritos de Orbital son proyectos animados, no imágenes, y no se rotan.
+- **Orden.** Aleatorio sin repetir hasta agotar la carpeta: la imagen puesta (también si la eligió una persona) cuenta como mostrada, y al agotarse empieza otra ronda sin repetir la que está en pantalla. Con una sola imagen no hace nada.
+- **Aplicar.** Llama a `CortetsuWallpapers.apply(path)`: la misma ruta que un cambio manual (`cortetsu-wallpaper-select`, confirmación por `path.txt`, y, con «Esquema según el fondo», `cortetsu-apply-wallpaper-colors`). La regeneración de la paleta cuesta unos segundos por cambio, una vez cada 15 minutos como mínimo; no hay opción propia para saltarla. Quien no quiera que la paleta siga al fondo apaga «Esquema según el fondo» (Ajustes › Temas) o elige un esquema manual, y el demonio de colores también lo respeta.
+- **Pausa.** Espera, y rota en cuanto termina la pausa, con el escritorio bloqueado (`Orbital.locked`), el modo juego activo (`GameMode.enabled`), una ventana en pantalla completa en cualquier monitor (`CortetsuHypr.anyFullscreen`, no solo el espacio enfocado), «Cortetsu pone el fondo» apagado («Fondo desactivado»), un fondo animado de Orbital en cualquier salida (`Orbital.anyRunning`, no los rota), «Fondo según el clima» activado o un cambio de fondo en curso. Ajustes muestra «En pausa: motivo» y «N de M fondos mostrados en esta ronda».
+- **Imágenes que no sirven.** Antes de pedir el cambio, la rotación carga una miniatura de la candidata: un archivo vacío o dañado no llega nunca a `path.txt` y se descarta para el resto de la ronda. Si el aplicador falla (el ayudante sale con error o vence el plazo), reintenta con la siguiente imagen al instante. Hasta 3 imágenes por comprobación; si se agotan, el reloj sigue vencido y la siguiente comprobación (30 s) lo vuelve a intentar. `cortetsu-wallpaper-select` rechaza además los archivos de 0 bytes. El escritorio nunca se queda en negro: `Wallpaper.qml` ya cae al fondo de Cortetsu si una imagen no carga.
+- **Cambio manual.** Elegir un fondo a mano (o «Aleatorio», o escribir `path.txt` con la CLI) reinicia el intervalo.
+- **Rutas reales.** `cortetsu-wallpaper-select` escribe `realpath`. Si la carpeta de fondos se alcanza por un enlace simbólico, el escaneo la lista con otro nombre; `CortetsuWallpapers.canonical()` traduce al nombre real (resuelto una vez con `realpath`) para confirmar el cambio y para excluir la imagen actual. Antes, con una carpeta enlazada, la confirmación vencía y el cambio se daba por fallido.
+- **Retrocesos del reloj.** Un retroceso menor de 60 s no cambia el fondo; uno mayor cuenta como vencido.
+- **Coste.** La lista se prepara una vez por cambio de carpeta y las búsquedas son diccionarios, no `Set`: el `Set` del motor QML tarda unos 30 µs por entrada (20 000 imágenes, 1,3 s), un objeto simple unos 0,3.
+- **Estado.** `~/.local/state/cortetsu/wallpaper/rotation.json`: `{played: [rutas de la ronda], last: segundos}`. Es estado, no preferencia: `preferences.json` no se toca al rotar. Un archivo dañado equivale a empezar de cero. Al activar la rotación el reloj arranca entonces (no cambia al instante); al apagarla se olvida.
+- **Reloj.** Una comprobación cada 30 s compara hora de pared con `last` (un `Timer` largo no cuenta la suspensión). Solo corre con la rotación activada. Si el reloj retrocede, se considera vencida.
+- **Revertir.** Poner `wallpaperRotation` en `off` y/o borrar `rotation.json`; `wallpaperDim` en 0. `git revert` del commit quita todo sin migraciones.
+
+### Pruebas
+
+`tests/qml/wallpaper/tst_WallpaperRotation.qml` (política pura) y `scripts/features/test-wallpaper-rotation-runtime.py` con `fixture_WallpaperRotation.qml` (reloj, archivo, pausas y ronda sin repetir con un doble del aplicador, en un HOME privado).

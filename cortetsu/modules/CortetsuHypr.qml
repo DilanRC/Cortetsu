@@ -38,6 +38,9 @@ Singleton {
     // focusedWorkspace: with Hyprland 0.56 (Lua) HyprlandMonitor.focused stays
     // false, so never look for the focused monitor through that property.
     readonly property bool focusedFullscreen: Fullscreen.hasFullscreen(focusedWorkspace?.toplevels.values.map(t => t.lastIpcObject))
+    // A fullscreen window on any monitor: for work that should not run behind
+    // a game or a video wherever it is (the wallpaper rotation).
+    readonly property bool anyFullscreen: Fullscreen.hasFullscreen(Hyprland.toplevels.values.map(t => t.lastIpcObject))
 
     // Keyboard state has one reader. The layout follows Hyprland's
     // `activelayout` event; Caps Lock and Num Lock have no event, so they are

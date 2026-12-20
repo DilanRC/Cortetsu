@@ -118,6 +118,8 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `set(path: string): void`
   - `list(): string`
   - `random(): void`
+  - `dim(percent: int): void`
+  - `dimStep(): int`
 
 ## `customDock`
 
