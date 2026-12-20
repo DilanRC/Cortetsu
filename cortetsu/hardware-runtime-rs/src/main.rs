@@ -4,6 +4,7 @@ mod hardware;
 mod health;
 mod nvibrant;
 mod owner;
+mod ports;
 mod power;
 mod util;
 mod vibrance;

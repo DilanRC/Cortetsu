@@ -116,7 +116,11 @@ function unchecked(extra, status) {
         out.push({ kind: "disks", label: "" });
     if (errors.units_system || errors.units_user)
         out.push({ kind: "units", label: "" });
-    for (const disk of extra.disks) {
+    // Indexed: through a `var` property the list is a QML sequence, and
+    // for...of over it throws a type error.
+    const disks = extra.disks || [];
+    for (let index = 0; index < disks.length; ++index) {
+        const disk = disks[index];
         const label = String(disk.model || disk.id || "");
         if (disk.smart_stale)
             out.push({ kind: "smart-stale", label: label });

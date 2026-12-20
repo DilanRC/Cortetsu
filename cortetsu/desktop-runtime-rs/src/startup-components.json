@@ -593,6 +593,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:hardware-ports",
+    "name": "Listening ports probe",
+    "source": "modules/hardware/PortsProbe.qml",
+    "qmlId": "probe",
+    "startupPhase": "conditional",
+    "condition": "Al abrir E/S de Hardware Center, con Actualizar y cada 5 segundos mientras la página siga visible; en reposo no hace nada",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--ports"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:hardware-power-automation-status",
     "name": "Power automation status query",
     "source": "modules/hardware/PowerAutomationPage.qml",

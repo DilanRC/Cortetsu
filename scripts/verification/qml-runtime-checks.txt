@@ -77,3 +77,4 @@ test-cortetsu-worldclock-card-runtime.py
 
 # Removable volumes (F5 H-1): the real probe, doubles for lsblk/udisksctl/udevadm.
 test-cortetsu-hardware-volumes-runtime.py
+test-cortetsu-hardware-io-layout.py
