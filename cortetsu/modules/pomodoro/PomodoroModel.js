@@ -11,10 +11,17 @@ function isBreak(phase) {
 }
 
 function isRunning(phase) {
-    return phase === "FOCUS" || isBreak(phase);
+    return phase === "FOCUS" || phase === "TIMER" || isBreak(phase);
+}
+
+// The free timer: one countdown with no breaks (the helper's TIMER phase).
+function isTimer(state) {
+    return state?.phase === "TIMER" || (state?.phase === "PAUSED" && state?.pausedPhase === "TIMER");
 }
 
 function phaseDurationMs(state, phase) {
+    if (phase === "TIMER")
+        return Math.max(1000, Number(state?.timerTotalMs) || 1000);
     const minutes = phase === "LONG_BREAK" ? state?.longBreakMinutes
         : phase === "BREAK" ? state?.shortBreakMinutes : state?.focusMinutes;
     return Math.max(1, Number(minutes) || DEFAULT_MINUTES[phase] || DEFAULT_MINUTES.FOCUS) * 60000;
@@ -33,10 +40,22 @@ function remainingMs(state, nowMs) {
     return phaseDurationMs(state, "FOCUS");
 }
 
-// mm:ss, rounded up so the display reaches 00:00 when the phase ends.
+function two(value) {
+    return String(value).padStart(2, "0");
+}
+
+// mm:ss, or h:mm:ss from one hour on; rounded up so the display reaches 00:00
+// when the phase ends.
+function clock(totalSeconds) {
+    const seconds = Math.max(0, Math.ceil(totalSeconds));
+    const hours = Math.floor(seconds / 3600);
+    const rest = seconds % 3600;
+    return hours > 0 ? `${hours}:${two(Math.floor(rest / 60))}:${two(rest % 60)}`
+        : `${two(Math.floor(rest / 60))}:${two(rest % 60)}`;
+}
+
 function timeLeft(state, nowMs) {
-    const seconds = Math.ceil(remainingMs(state, nowMs) / 1000);
-    return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    return clock(remainingMs(state, nowMs) / 1000);
 }
 
 function progress(state, nowMs) {

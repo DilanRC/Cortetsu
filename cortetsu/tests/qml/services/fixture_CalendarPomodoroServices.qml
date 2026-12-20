@@ -52,7 +52,13 @@ ShellRoot {
         ["a sync reloads the cache and reports its status", () => CalendarService.requestSync(true),
             () => CalendarService.events.length === 3 && CalendarService.syncStatus === "Actualizado" && !CalendarService.syncing],
         ["reset keeps the user's durations", () => Pomodoro.run("reset"),
-            () => Pomodoro.phase === "IDLE" && Pomodoro.state.focusMinutes === 50]
+            () => Pomodoro.phase === "IDLE" && Pomodoro.state.focusMinutes === 50],
+        ["the free timer starts from text", () => Pomodoro.timer("90s"),
+            () => Pomodoro.phase === "TIMER" && Pomodoro.running && Pomodoro.state.timerTotalMs === 90000 && Pomodoro.error === ""],
+        ["a rejected duration says why and leaves the timer alone", () => Pomodoro.timer("25h"),
+            () => Pomodoro.error.indexOf("24 h") >= 0 && Pomodoro.phase === "TIMER"],
+        ["cancel drops the timer", () => Pomodoro.run("cancel"),
+            () => Pomodoro.phase === "IDLE" && Pomodoro.state.timerTotalMs === 0 && Pomodoro.error === ""]
     ]
 
     FileView { id: stateWriter; path: `${shell.stateDir}/pomodoro.json`; printErrors: false }

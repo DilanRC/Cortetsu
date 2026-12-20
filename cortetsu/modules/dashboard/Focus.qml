@@ -30,8 +30,10 @@ Item {
             return qsTr("Descanso corto");
         if (pomodoro.phase === "LONG_BREAK")
             return qsTr("Descanso largo");
+        if (pomodoro.phase === "TIMER")
+            return qsTr("Temporizador");
         if (pomodoro.phase === "PAUSED")
-            return qsTr("En pausa");
+            return Model.isTimer(pomodoro) ? qsTr("Temporizador en pausa") : qsTr("En pausa");
         return qsTr("Listo para concentrarse");
     }
 
@@ -131,9 +133,9 @@ Item {
             CortetsuButton {
                 compact: true
                 icon: Model.isBreak(root.pomodoro.phase) ? "skip_next" : "restart_alt"
-                label: Model.isBreak(root.pomodoro.phase) ? qsTr("Saltar") : qsTr("Reiniciar")
+                label: Model.isBreak(root.pomodoro.phase) ? qsTr("Saltar") : Model.isTimer(root.pomodoro) ? qsTr("Cancelar") : qsTr("Reiniciar")
                 disabled: Pomodoro.busy
-                onClicked: Pomodoro.run(Model.isBreak(root.pomodoro.phase) ? "skip" : "reset")
+                onClicked: Pomodoro.run(Model.isBreak(root.pomodoro.phase) ? "skip" : Model.isTimer(root.pomodoro) ? "cancel" : "reset")
             }
         }
     }

@@ -24,7 +24,8 @@ CortetsuInkWell {
         if (phase === "FOCUS") return qsTr("Concentración");
         if (phase === "BREAK") return qsTr("Descanso corto");
         if (phase === "LONG_BREAK") return qsTr("Descanso largo");
-        if (phase === "PAUSED") return qsTr("En pausa");
+        if (phase === "TIMER") return qsTr("Temporizador");
+        if (phase === "PAUSED") return Model.isTimer(pomodoroState) ? qsTr("Temporizador en pausa") : qsTr("En pausa");
         return qsTr("Listo para concentrarse");
     }
 
@@ -87,8 +88,9 @@ CortetsuInkWell {
                 compact: true
                 icon: "restart_alt"
                 label: qsTr("Reiniciar")
-                onClicked: Pomodoro.run("reset")
+                onClicked: Pomodoro.run(Model.isTimer(card.pomodoroState) ? "cancel" : "reset")
             }
         }
+        TimerEntry { Layout.fillWidth: true }
     }
 }

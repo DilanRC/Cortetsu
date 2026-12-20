@@ -55,6 +55,28 @@ TestCase {
         compare(Model.timeLeft({ phase: "PAUSED", pausedRemainingMs: -5 }, now), "00:00");
     }
 
+    function test_free_timer_counts_one_run_and_shows_hours() {
+        const total = 90 * 60000 + 5000;
+        const running = { phase: "TIMER", timerTotalMs: total, targetEndTimestamp: (now + total) / 1000 };
+        verify(Model.isRunning("TIMER") && Model.isTimer(running) && !Model.isBreak("TIMER"));
+        compare(Model.timeLeft(running, now), "1:30:05");
+        compare(Model.timeLeft(running, now + 5000), "1:30:00");
+        compare(Model.timeLeft(running, now + 30 * 60000 + 5000), "1:00:00");
+        compare(Model.timeLeft(running, now + 30 * 60000 + 6000), "59:59");
+        compare(Model.timeLeft(running, now + total), "00:00");
+        compare(Model.progress(running, now + total / 2), 0.5);
+        compare(Model.primaryCommand(running), "pause");
+        const paused = { phase: "PAUSED", pausedPhase: "TIMER", timerTotalMs: 130000, pausedRemainingMs: 65000 };
+        verify(Model.isTimer(paused));
+        compare(Model.timeLeft(paused, now), "01:05");
+        compare(Model.progress(paused, now), 0.5);
+        compare(Model.primaryCommand(paused), "resume");
+        verify(!Model.isTimer({ phase: "FOCUS" }) && !Model.isTimer({ phase: "PAUSED", pausedPhase: "FOCUS" }) && !Model.isTimer(undefined));
+        compare(Model.timeLeft({ phase: "TIMER", timerTotalMs: "x", targetEndTimestamp: "x" }, now), "00:00");
+        compare(Model.clock(86400), "24:00:00");
+        compare(Model.clock(3599.2), "1:00:00");
+    }
+
     // Announcements: one toast per phase end, none for what a previous shell
     // already showed (the old reader toasted the last event on every reload).
     function test_announcements_are_shown_once() {

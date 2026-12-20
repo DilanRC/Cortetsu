@@ -21,6 +21,10 @@ QtObject {
     readonly property string phase: state.phase ?? "IDLE"
     readonly property bool running: Model.isRunning(phase)
     readonly property bool busy: command.running
+    readonly property bool timerActive: Model.isTimer(state)
+    // Why the last timer was rejected, in the user's language; empty after
+    // any command that worked. The helper validates the text (one parser).
+    property string error: ""
 
     readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu`
     readonly property string helperPath: `${Quickshell.env("HOME")}/.local/bin/cortetsu-pomodoro`
@@ -34,12 +38,20 @@ QtObject {
         }
     }
 
-    // start, pause, resume, skip or reset. A click while the previous command
-    // runs is dropped: the state it acts on is about to change.
+    // start, pause, resume, skip, reset or cancel. A click while the previous
+    // command runs is dropped: the state it acts on is about to change.
     function run(name: string): void {
         if (command.running)
             return;
         command.command = [helperPath, name];
+        command.running = true;
+    }
+
+    // Starts the free timer from what the user typed ("5m", "1h30m", "130").
+    function timer(spec: string): void {
+        if (command.running)
+            return;
+        command.command = [helperPath, "timer", spec];
         command.running = true;
     }
 
@@ -59,6 +71,11 @@ QtObject {
                 if (next)
                     root.state = next;
             }
+        }
+        // The error is read when stderr closes, not at exit: the two can
+        // arrive in either order and the message would be empty.
+        stderr: StdioCollector {
+            onStreamFinished: root.error = text.trim()
         }
         onExited: root.stateFile.reload()
     }

@@ -206,7 +206,7 @@ Item {
 
                     PomodoroCard {
                         Layout.fillWidth: true
-                        Layout.preferredHeight: 154
+                        Layout.preferredHeight: 204
                     }
                 }
             }
