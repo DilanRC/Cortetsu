@@ -54,6 +54,57 @@ fn pomodoro_default_reset_and_state_mode() {
 }
 
 #[test]
+fn free_timer_starts_cancels_and_rejects_bad_input() {
+    let home = TempDir::new().unwrap();
+    let started = payload(command(&home, "cortetsu-pomodoro", &["timer", "1h5m"]));
+    assert_eq!(started["phase"], "TIMER");
+    assert_eq!(started["timerTotalMs"], 3_900_000);
+    let paused = payload(command(&home, "cortetsu-pomodoro", &["pause"]));
+    assert_eq!(paused["phase"], "PAUSED");
+    assert_eq!(paused["pausedPhase"], "TIMER");
+    let resumed = payload(command(&home, "cortetsu-pomodoro", &["resume"]));
+    assert_eq!(resumed["phase"], "TIMER");
+    for bad in ["", "0", "abc", "25h", "175"] {
+        let o = command(&home, "cortetsu-pomodoro", &["timer", bad])
+            .output()
+            .unwrap();
+        assert_eq!(o.status.code(), Some(2), "{bad}");
+        assert!(o.stdout.is_empty() && !o.stderr.is_empty(), "{bad}");
+    }
+    // the rejected input left the running timer alone
+    assert_eq!(
+        payload(command(&home, "cortetsu-pomodoro", &["status"]))["phase"],
+        "TIMER"
+    );
+    let cancelled = payload(command(&home, "cortetsu-pomodoro", &["cancel"]));
+    assert_eq!(cancelled["phase"], "IDLE");
+    assert_eq!(cancelled["timerTotalMs"], 0);
+}
+
+#[test]
+fn expired_timer_ends_idle_and_announces_once() {
+    let home = TempDir::new().unwrap();
+    let dir = home.path().join("state/cortetsu");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(
+        dir.join("pomodoro.json"),
+        json!({"phase":"TIMER","timerTotalMs":60000,"targetEndTimestamp":1.0}).to_string(),
+    )
+    .unwrap();
+    let s = payload(command(&home, "cortetsu-pomodoro", &["status"]));
+    assert_eq!(s["phase"], "IDLE");
+    let event: Value =
+        serde_json::from_slice(&fs::read(dir.join("pomodoro-notification.json")).unwrap()).unwrap();
+    assert_eq!(event["title"], "Temporizador terminado");
+    let raw = fs::read(dir.join("pomodoro-notification.json")).unwrap();
+    payload(command(&home, "cortetsu-pomodoro", &["status"]));
+    assert_eq!(
+        raw,
+        fs::read(dir.join("pomodoro-notification.json")).unwrap()
+    );
+}
+
+#[test]
 fn expired_pomodoro_announces_only_once() {
     let home = TempDir::new().unwrap();
     let dir = home.path().join("state/cortetsu");

@@ -50,7 +50,8 @@ configuración regional («Domingo, 11 de octubre»). Prueba: `scripts/features/
 | `modules/calendar/CalendarModel.js` | reglas de fecha puras: rejilla del mes (lunes primero), eventos por día en una pasada, fin exclusivo de los eventos de día completo, movimientos de teclado (`dayForKey`, `addMonths`) |
 | `modules/calendar/Content.qml`, `PomodoroCard.qml` | presentación; `SystemClock` por minutos solo con el panel abierto para que «hoy» cambie a medianoche |
 | `modules/pomodoro/Pomodoro.qml` (singleton) | estado leído del archivo del helper, órdenes, el daemon y el aviso de fin de fase |
-| `modules/pomodoro/PomodoroModel.js` | lo que se muestra: tiempo restante, progreso, botón principal y si un aviso es nuevo |
+| `modules/pomodoro/PomodoroModel.js` | lo que se muestra: tiempo restante (`h:mm:ss` desde una hora), progreso, botón principal y si un aviso es nuevo |
+| `modules/pomodoro/TimerEntry.qml` | campo del temporizador libre en la tarjeta del Calendario: Intro inicia, el mismo botón cancela, el error del helper se muestra bajo el campo |
 | `modules/dashboard/Today.qml`, `Focus.qml` | tarjetas del Dashboard sobre los mismos servicios |
 
 Hay una instancia de cada servicio por shell. Antes, cada vista (dos por pantalla, contando una copia oculta en
@@ -60,7 +61,7 @@ Pomodoro, y releía los archivos con `text()` tras `fileChanged` sin `reload()`,
 ## Focus/Pomodoro
 
 ```text
-$XDG_STATE_HOME/cortetsu/pomodoro.json                 estado (schema 2, sin cambios de formato)
+$XDG_STATE_HOME/cortetsu/pomodoro.json                 estado (schema 2; `timerTotalMs` es opcional)
 $XDG_STATE_HOME/cortetsu/pomodoro-notification.json    último aviso de fin de fase
 ```
 
@@ -74,7 +75,7 @@ BREAK/LONG_BREAK -> FOCUS
 
 Contrato de `cortetsu-pomodoro`:
 
-- `status|start|pause|resume|skip|reset` imprimen el estado en JSON; solo escriben el archivo si cambia.
+- `status|start|pause|resume|skip|reset|cancel|timer <duración>` imprimen el estado en JSON; solo escriben el archivo si cambia.
 - El helper es el único que calcula transiciones. Una fase termina en un instante de reloj de pared
   (`targetEndTimestamp`, segundos UTC), así que el tiempo sobrevive a reinicios del shell y a la suspensión, y un
   cambio de zona horaria no lo mueve. La fase siguiente empieza cuando se detecta el final (tras suspender, al
@@ -94,6 +95,30 @@ Contrato de `cortetsu-pomodoro`:
   `cortetsu-pomodoro wake`. Antes
   leía el archivo cada 0,5 s para siempre (en una sesión real: 118 827 despertares y 58 s de CPU en 16,5 h).
 - Escrituras atómicas con `fsync`, modo `0600`.
+
+### Temporizador libre
+
+`cortetsu-pomodoro timer <duración>` inicia una cuenta atrás única sobre el mismo motor: fase `TIMER`, sin
+descansos ni sesiones, con `timerTotalMs` en el estado (campo opcional: un estado anterior se lee igual con 0). Pausar,
+reanudar (`pause`, `resume`) y cancelar (`cancel`, que conserva ajustes y sesiones; `reset` también lo borra) usan
+las mismas órdenes. Al terminar vuelve a `IDLE` y escribe el aviso «Temporizador terminado» por el canal de los
+demás. Iniciar un temporizador sustituye a lo que corriera; `skip` no lo afecta.
+
+Formatos de duración (sin distinguir mayúsculas; mínimo 1 s, máximo 24 h):
+
+| Forma | Ejemplos |
+|---|---|
+| Unidades `h`, `m`, `s` en ese orden, una vez cada una | `5m`, `1h30m`, `90s`, `1h 5m 10s`, `90m` |
+| Reloj `m:ss` o `h:mm:ss` | `1:30` = 1 min 30 s, `90:00`, `1:05:00` |
+| Solo dígitos, alineados a la derecha como `HHMMSS` | `130` = 1:30, `5` = 5 s, `10000` = 1 h |
+
+En las formas con dígitos o reloj, minutos y segundos deben ser menores que 60: `90` se rechaza (usa `90s`). Una
+entrada inválida sale por stderr con un mensaje en español y código 2, sin tocar el estado; la tarjeta lo muestra
+bajo el campo. El parser es `parse_timer` en `desktop-runtime-rs/src/pomodoro.rs`, el único que valida.
+
+La tarjeta del Calendario trae el campo; el panel de Foco del Dashboard muestra el temporizador y «Cancelar». No hay
+prefijo `>timer` en el launcher: un modo nuevo exige un proveedor, una fila de Ajustes y su orden guardado, y el
+campo del Calendario y la orden `cortetsu-pomodoro timer 5m` (una acción de usuario del launcher) ya lo cubren.
 
 El shell muestra un aviso por cada fin de fase escrito después de arrancar; uno anterior no se repite al recargar.
 
