@@ -59,6 +59,11 @@ def main() -> None:
             (options / "recentProjects.xml").write_text(
                 f'<application><component name="RecentProjectsManager"><option name="additionalInfo"><map>{rows}'
                 "</map></option></component></application>", encoding="utf-8")
+        # Dotfile managers link the files: DataGrip's list is a symlink.
+        linked = config / "JetBrains/DataGrip2026.2/options/recentProjects.xml"
+        target = Path(temporary) / "dotfiles-recentProjects.xml"
+        linked.rename(target)
+        linked.symlink_to(target)
         bin_dir = Path(temporary) / "bin"
         bin_dir.mkdir()
         for editor in ("code", "datagrip"):
@@ -66,7 +71,7 @@ def main() -> None:
             (bin_dir / editor).chmod(0o755)
 
         def run(expect: dict, path: str) -> str:
-            environment = {**{k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"}, "HOME": str(home), "XDG_RUNTIME_DIR": str(runtime),
+            environment = {**{k: v for k, v in os.environ.items() if k != "WAYLAND_DISPLAY"}, "HOME": str(home), "XDG_CONFIG_HOME": str(config), "XDG_RUNTIME_DIR": str(runtime),
                            "PATH": path, "PROJECTS_EXPECT": json.dumps(expect), "QT_QPA_PLATFORM": "offscreen"}
             return subprocess.run([shutil.which("qs"), "-p", str(ROOT / "LauncherProjectsFixture.qml"), "--no-color"],
                                   env=environment, capture_output=True, text=True, timeout=30).stdout

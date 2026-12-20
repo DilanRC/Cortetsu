@@ -1,4 +1,3 @@
-//@ pragma Env XDG_CONFIG_HOME=/nonexistent/cortetsu-launcher-projects-fixture
 import QtQuick
 import Quickshell
 import "modules/launcher/services"

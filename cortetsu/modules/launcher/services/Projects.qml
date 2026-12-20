@@ -18,6 +18,11 @@ QtObject {
     id: root
 
     readonly property string home: Quickshell.env("HOME") || ""
+    // XDG_CONFIG_HOME when it is an absolute path, else ~/.config.
+    readonly property string configDir: (Quickshell.env("XDG_CONFIG_HOME") || "").startsWith("/")
+        ? Quickshell.env("XDG_CONFIG_HOME") : `${home}/.config`
+    // Why the list may be incomplete, shown when it is empty.
+    property string note: ""
     readonly property int maxResults: 30
     readonly property int cacheMs: 30000
     // idle | loading | ready
@@ -94,6 +99,7 @@ QtObject {
         root.installed = {};
         root.found = [];
         root.gathered = [];
+        root.note = "";
         root.jobs = [{ stage: "which", command: ["which", ...Recents.candidateNames()] }];
         root.advance();
     }
@@ -125,20 +131,23 @@ QtObject {
     function received(code: int, text: string): void {
         if (root.stage === "which") {
             root.installed = Recents.executables(text);
-            const roots = [`${root.home}/.config/JetBrains`];
+            const roots = [`${root.configDir}/JetBrains`];
             for (const name of ["Code", "Code - Insiders", "Code - OSS", "VSCodium", "Cursor"])
-                roots.push(`${root.home}/.config/${name}/User/globalStorage`);
-            root.jobs = [{ stage: "find", command: ["find", ...roots, "-maxdepth", "3", "-type", "f",
+                roots.push(`${root.configDir}/${name}/User/globalStorage`);
+            root.jobs = [{ stage: "find", command: ["find", "-L", ...roots, "-maxdepth", "3", "-type", "f",
                 "(", "-name", "recentProjects.xml", "-o", "-name", "storage.json", "-o", "-name", "state.vscdb", ")"] }];
         } else if (root.stage === "find") {
-            root.found = Recents.sources(text, root.home);
+            root.found = Recents.sources(text, root.configDir);
             const readable = root.found.filter(s => s.kind !== "vscode-db");
             // The editors' own history first, so the list keeps source order.
             const queue = [];
+            const databases = root.found.filter(s => s.kind === "vscode-db");
+            if (databases.length > 0 && !root.installed.sqlite3)
+                root.note = qsTr("Falta sqlite3: no se puede leer el historial de VS Code");
             if (root.installed.sqlite3)
                 for (const source of root.found.filter(s => s.kind === "vscode-db"))
                     queue.push({ stage: `db:${source.file}`,
-                                 command: [root.installed.sqlite3, "-readonly", source.file, Recents.DB_QUERY] });
+                                 command: [root.installed.sqlite3, "-cmd", ".timeout 500", "-readonly", source.file, Recents.DB_QUERY] });
             if (readable.length > 0)
                 queue.push({ stage: "tail", wanted: readable.map(s => s.file),
                              command: ["tail", "-v", "-n", "+1", "--", ...readable.map(s => s.file)] });
@@ -153,6 +162,8 @@ QtObject {
             const source = root.found.find(s => s.file === file);
             if (source && code === 0)
                 root.collect(source, Recents.parseVscodeHistory(text));
+            else if (source)
+                root.note = qsTr("sqlite3 no pudo leer el historial de %1 (¿base bloqueada?)").arg(source.ide);
         } else if (root.stage === "exist") {
             root.gathered = Recents.existing(root.gathered, text);
         }
@@ -164,6 +175,7 @@ QtObject {
         root.advance();
     }
 
+    // startup inventory: cortetsu:launcher-projects (on query only)
     // On demand only: the first read starts when ">proy " is typed, never
     // at startup, and the reads are one short argv command at a time.
     property Process job: Process {

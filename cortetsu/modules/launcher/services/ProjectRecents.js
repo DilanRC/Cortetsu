@@ -5,14 +5,15 @@
 // in, plain data out. A missing or corrupt source is an empty list, never an
 // error, and only absolute local paths survive.
 
-var MAX_PATHS = 200;
+var MAX_PATHS = 400;
+var MAX_PER_SOURCE = 30;
 
 // ~/.config directory name → label and the executables that open it, the
 // first one found on PATH wins.
 var vscode = Object.freeze({
     "Code": { label: "VS Code", exes: ["code"] },
     "Code - Insiders": { label: "VS Code Insiders", exes: ["code-insiders"] },
-    "Code - OSS": { label: "Code - OSS", exes: ["code-oss", "code"] },
+    "Code - OSS": { label: "Code - OSS", exes: ["code-oss"] },
     "VSCodium": { label: "VSCodium", exes: ["codium", "vscodium"] },
     "Cursor": { label: "Cursor", exes: ["cursor"] }
 });
@@ -32,8 +33,7 @@ var jetbrains = Object.freeze({
     "RubyMine": { label: "RubyMine", exes: ["rubymine"] },
     "DataGrip": { label: "DataGrip", exes: ["datagrip"] },
     "DataSpell": { label: "DataSpell", exes: ["dataspell"] },
-    "Aqua": { label: "Aqua", exes: ["aqua"] },
-    "AndroidStudio": { label: "Android Studio", exes: ["android-studio", "studio"] }
+    "Aqua": { label: "Aqua", exes: ["aqua"] }
 });
 
 var DB_QUERY = "select value from ItemTable where key='history.recentlyOpenedPathsList'";
@@ -167,10 +167,10 @@ function parseJetbrains(text, home) {
         .map(function (wrapped) { return wrapped.entry.path; });
 }
 
-// `find` output over ~/.config roots → the sources worth reading:
+// `find` output over the config roots (XDG_CONFIG_HOME or ~/.config) → the sources worth reading:
 // { file, kind: "vscode-json" | "vscode-db" | "jetbrains", ide: label, exes }.
-function sources(text, home) {
-    var config = (home || "") + "/.config/";
+function sources(text, configDir) {
+    var config = (configDir || "") + "/";
     var out = [];
     String(text || "").split("\n").forEach(function (line) {
         if (line.indexOf(config) !== 0)
@@ -182,9 +182,10 @@ function sources(text, home) {
         else if (vs && parts[3] === "state.vscdb")
             out.push({ file: line, kind: "vscode-db", ide: vscode[parts[0]].label, exes: vscode[parts[0]].exes });
         else if (parts.length === 4 && parts[0] === "JetBrains" && parts[2] === "options" && parts[3] === "recentProjects.xml") {
+            // A product without a known launcher could never be opened.
             var known = jetbrains[product(parts[1])];
-            var name = known ? known.label : product(parts[1]);
-            out.push({ file: line, kind: "jetbrains", ide: name, exes: known ? known.exes : [product(parts[1]).toLowerCase()] });
+            if (known)
+                out.push({ file: line, kind: "jetbrains", ide: known.label, exes: known.exes });
         }
     });
     // `find` lists in directory order: the editors' own history first, then
@@ -222,7 +223,8 @@ function candidates(source, paths, installed) {
         exe = installed[source.exes[i]] || "";
     if (!exe)
         return [];
-    return paths.map(function (path) { return { path: path, ide: source.ide, exe: exe }; });
+    // Per source, so a long VS Code history cannot push JetBrains out.
+    return paths.slice(0, MAX_PER_SOURCE).map(function (path) { return { path: path, ide: source.ide, exe: exe }; });
 }
 
 // One entry per (editor, path), in source order, capped for the argv of the

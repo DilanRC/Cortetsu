@@ -64,9 +64,10 @@ const found = [
     "/home/u/.config/JetBrains/PhpStorm2026.2/options/other.xml",
     "/etc/Code/User/globalStorage/storage.json"
 ].join("\n");
-const listed = P.sources(found, "/home/u");
-same(listed.map(s => [s.kind, s.ide]), [["vscode-db", "VS Code"], ["vscode-json", "VS Code"], ["jetbrains", "Mystery"], ["jetbrains", "PhpStorm"]]);
-same(listed[2].exes, ["mystery"]);
+const listed = P.sources(found, "/home/u/.config");
+same(listed.map(s => [s.kind, s.ide]), [["vscode-db", "VS Code"], ["vscode-json", "VS Code"], ["jetbrains", "PhpStorm"]]);
+same(P.sources("/x/cfg/Code/User/globalStorage/storage.json", "/x/cfg").length, 1, "XDG config dir");
+same(P.sources("/home/u/.config/Code/User/globalStorage/storage.json", "/x/cfg").length, 0);
 assert.strictEqual(P.product("DataGrip2026.2"), "DataGrip");
 
 // tail -v output: a header-looking line inside a file is content, not a source.
@@ -78,9 +79,11 @@ same(P.splitTail("", ["/a"]), {});
 const installed = P.executables("/usr/bin/code\n/home/u/.local/bin/datagrip\nnot-absolute\n");
 same(installed, { code: "/usr/bin/code", datagrip: "/home/u/.local/bin/datagrip" });
 assert.ok(P.candidateNames().includes("sqlite3") && P.candidateNames().includes("codium") && P.candidateNames().includes("webstorm"));
-const vs = P.sources("/home/u/.config/Code - OSS/User/globalStorage/storage.json", "/home/u")[0];
-same(P.candidates(vs, ["/p/a"], installed), [{ path: "/p/a", ide: "Code - OSS", exe: "/usr/bin/code" }]);
-const cursor = P.sources("/home/u/.config/Cursor/User/globalStorage/storage.json", "/home/u")[0];
+const vs = P.sources("/home/u/.config/Code - OSS/User/globalStorage/storage.json", "/home/u/.config")[0];
+same(P.candidates(vs, ["/p/a"], installed), [], "Code - OSS never falls back to code");
+same(P.candidates(vs, ["/p/a"], { "code-oss": "/usr/bin/code-oss" }).length, 1);
+assert.strictEqual(P.candidates(vs, Array.from({ length: 90 }, (_, i) => `/p/${i}`), { "code-oss": "/x" }).length, 30, "per-source cap");
+const cursor = P.sources("/home/u/.config/Cursor/User/globalStorage/storage.json", "/home/u/.config")[0];
 same(P.candidates(cursor, ["/p/a"], installed), []);
 
 // Duplicates collapse per editor, not across editors; existence filters.
@@ -88,8 +91,8 @@ const merged = P.unique([{ path: "/p/a", ide: "VS Code" }, { path: "/p/a", ide: 
 assert.strictEqual(merged.length, 3);
 same(P.existing(merged, "/p/a\n").map(i => i.ide), ["VS Code", "DataGrip"]);
 same(P.existing(merged, ""), []);
-const big = Array.from({ length: 500 }, (_, i) => ({ path: `/p/${i}`, ide: "x" }));
-assert.strictEqual(P.unique(big).length, 200);
+const big = Array.from({ length: 900 }, (_, i) => ({ path: `/p/${i}`, ide: "x" }));
+assert.strictEqual(P.unique(big).length, 400);
 
 // Filter: every word, in name, path or editor, case-insensitive.
 const list = [{ path: "/p/Cortetsu", ide: "VS Code" }, { path: "/p/web/site", ide: "WebStorm" }];

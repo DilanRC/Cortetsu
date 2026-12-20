@@ -180,14 +180,16 @@ Sources, read-only, all local:
 
 | Editor | File | What is read |
 | --- | --- | --- |
-| VS Code variants | `~/.config/<Code\|Code - Insiders\|Code - OSS\|VSCodium\|Cursor>/User/globalStorage/state.vscdb` | `history.recentlyOpenedPathsList` (folders and `.code-workspace`), through `sqlite3 -readonly` when it is on PATH |
+| VS Code variants | `$XDG_CONFIG_HOME/<Code\|Code - Insiders\|Code - OSS\|VSCodium\|Cursor>/User/globalStorage/state.vscdb` | `history.recentlyOpenedPathsList` (folders and `.code-workspace`), through `sqlite3 -readonly` when it is on PATH |
 | VS Code variants | `.../globalStorage/storage.json` | `openedPathsList`, `windowsState`, `backupWorkspaces.folders` (older builds; this machine's file keeps no list, the DB does) |
-| JetBrains | `~/.config/JetBrains/<Producto><versión>/options/recentProjects.xml` | the `<entry key>` projects by newest `activationTimestamp`, and the older `recentPaths` list |
+| JetBrains | `$XDG_CONFIG_HOME/JetBrains/<Producto><versión>/options/recentProjects.xml` | the `<entry key>` projects by newest `activationTimestamp`, and the older `recentPaths` list |
+
+`$XDG_CONFIG_HOME` is honoured when absolute, else `~/.config`. Files that are symlinks (`find -L`) are read.
 
 Rules: only `file://` URIs and absolute paths (remote URIs, relative paths and
 paths with line breaks are dropped); only editors with an executable on PATH
-(`code`, `datagrip`, `phpstorm`, `codium`, `cursor`, ...), found with one
-`which`; only paths that still exist (one `find p… -maxdepth 0`). A missing or
+(`code`, `code-oss`, `datagrip`, `phpstorm`, `codium`, `cursor`, ...; Code - OSS never falls back to `code`), found with one
+`which`; at most 30 paths per source (so a long VS Code history cannot hide JetBrains); only paths that still exist (one `find p… -maxdepth 0`). A missing or
 corrupt file contributes nothing. The parsers are pure functions in
 `services/ProjectRecents.js`; `services/Projects.qml` chains the argv reads one
 at a time (`which`, `find`, `sqlite3`, `tail -v`, `find`) and keeps the result
@@ -196,7 +198,7 @@ filters the cached list) and never while the mode is off.
 
 Where it can fail: a VS Code build that moves its history out of
 `state.vscdb` or renames the key lists nothing from that editor (storage.json
-still helps); `sqlite3` missing skips the DB; a JetBrains product without a
+still helps); `sqlite3` missing skips the DB; `sqlite3` runs with a 500 ms busy timeout and, if it fails or is missing, the empty list says so; a JetBrains product without a
 launcher on PATH (Toolbox scripts live elsewhere) is not listed; a stale
 `state.vscdb` WAL can lag a few seconds behind the editor.
 

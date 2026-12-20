@@ -145,12 +145,15 @@ Item {
             : files && Files.status === "searching" ? qsTr("Buscando archivos…")
             : files && Files.status === "idle" ? qsTr("Escribe al menos dos letras del nombre")
             : projects && Projects.status === "loading" ? qsTr("Leyendo proyectos recientes…")
+            : projects && Projects.all.length > 0 ? qsTr("Sin resultados")
             : projects ? qsTr("No hay proyectos recientes")
             : qsTr("Sin resultados")
         detail: root.providerOff ? qsTr("Vuelve a encenderla en Ajustes › Lanzador › Proveedores")
             : root.state === "wallpapers" && CortetsuWallpapers.list.length === 0
             ? qsTr("Coloca algunos fondos en %1").arg(Paths.shortenHome(CortetsuWallpapers.wallsdir))
             : files && Files.status === "unavailable" ? qsTr("plocate no pudo leer su base; la crea el temporizador plocate-updatedb")
+            : projects && Projects.all.length > 0 ? qsTr("Prueba con otra búsqueda")
+            : projects && Projects.note ? Projects.note
             : projects ? qsTr("Se leen de VS Code y de JetBrains; solo se listan los editores que están en el PATH y las carpetas que aún existen")
             : files ? qsTr("Busca por nombre en tu carpeta personal, sin carpetas ocultas; el índice se actualiza una vez al día")
             : qsTr("Prueba con otra búsqueda")
