@@ -139,7 +139,7 @@ from before this change. Ajustes › Lanzador › Proveedores edits them.
 | `wallpapers` | `>wallpaper` does nothing; no favourites in the palette |
 | `actions` | no command rows after `>`; no actions in the palette |
 | `calc` | `>calc` does nothing and `qalc` never starts |
-| `files` | `>files` does nothing and `plocate` never starts; its action row goes |
+| `files` | `>files` and `>proy` do nothing, `plocate` and the project readers never start; the action rows go |
 | `emoji` | `>emoji` does nothing and `cortetsu-emoji` never starts |
 | `schemes` | `>scheme` and `>variant` do nothing and `cortetsu-scheme` never starts |
 | `pages`, `windows` | that section leaves the palette |
@@ -164,3 +164,44 @@ that the launcher no longer imports, and never showed a result. `Calc` and
 is dropped.
 
 Regression: `scripts/features/test-cortetsu-launcher-providers-runtime.py`.
+
+## Recent projects (`>proy`, F5 L-2)
+
+`>proy texto` lists the folders and workspaces that VS Code (and Code -
+Insiders, Code - OSS, VSCodium, Cursor) and the JetBrains IDEs remember, each
+row with the name, the shortened path and the editor. Enter opens the project
+with that editor by argv through `cortetsu-launch-persistent` (never `sh -c`);
+Shift+Enter opens the folder. It hangs from the `files` provider on purpose:
+a new provider id would need its own row in Ajustes and in the saved order, and
+both modes are local lookups, so one switch turns both off (the row is named
+«Archivos y proyectos»). `Proyectos recientes` is also a command row.
+
+Sources, read-only, all local:
+
+| Editor | File | What is read |
+| --- | --- | --- |
+| VS Code variants | `~/.config/<Code\|Code - Insiders\|Code - OSS\|VSCodium\|Cursor>/User/globalStorage/state.vscdb` | `history.recentlyOpenedPathsList` (folders and `.code-workspace`), through `sqlite3 -readonly` when it is on PATH |
+| VS Code variants | `.../globalStorage/storage.json` | `openedPathsList`, `windowsState`, `backupWorkspaces.folders` (older builds; this machine's file keeps no list, the DB does) |
+| JetBrains | `~/.config/JetBrains/<Producto><versión>/options/recentProjects.xml` | the `<entry key>` projects by newest `activationTimestamp`, and the older `recentPaths` list |
+
+Rules: only `file://` URIs and absolute paths (remote URIs, relative paths and
+paths with line breaks are dropped); only editors with an executable on PATH
+(`code`, `datagrip`, `phpstorm`, `codium`, `cursor`, ...), found with one
+`which`; only paths that still exist (one `find p… -maxdepth 0`). A missing or
+corrupt file contributes nothing. The parsers are pure functions in
+`services/ProjectRecents.js`; `services/Projects.qml` chains the argv reads one
+at a time (`which`, `find`, `sqlite3`, `tail -v`, `find`) and keeps the result
+for 30 s: the files are read when `>proy ` is typed, never per key (typing
+filters the cached list) and never while the mode is off.
+
+Where it can fail: a VS Code build that moves its history out of
+`state.vscdb` or renames the key lists nothing from that editor (storage.json
+still helps); `sqlite3` missing skips the DB; a JetBrains product without a
+launcher on PATH (Toolbox scripts live elsewhere) is not listed; a stale
+`state.vscdb` WAL can lag a few seconds behind the editor.
+
+Regressions: `cortetsu/tests/test-project-recents.node.js` (parsers, corrupt
+and hostile input, a red control for remote URIs) and
+`scripts/features/test-cortetsu-launcher-projects.py` (the real service in
+Quickshell over a temporary home with a real SQLite history, a corrupt file,
+a missing editor and a vanished folder).

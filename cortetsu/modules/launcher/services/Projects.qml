@@ -1,0 +1,175 @@
+pragma Singleton
+
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import "../.."
+import "../../../services"
+import "ProjectRecents.js" as Recents
+
+// Recent projects of the launcher (">proy texto"): the folders and workspaces
+// VS Code and its variants and the JetBrains IDEs remember, read from their
+// own files and shown with the editor that opens them. The files are read
+// once when the mode is entered (and again only if the last read is older
+// than `cacheMs`); typing filters the cached list. Nothing is read while the
+// mode is off. Only editors with an executable on PATH are listed, and only
+// paths that still exist.
+QtObject {
+    id: root
+
+    readonly property string home: Quickshell.env("HOME") || ""
+    readonly property int maxResults: 30
+    readonly property int cacheMs: 30000
+    // idle | loading | ready
+    property string status: "idle"
+    property string query: ""
+    property var results: []
+    property bool active: false
+
+    property var all: []
+    property double loadedAt: 0
+
+    function prefixFor(): string {
+        return `${CortetsuConfig.actionPrefix}proy `;
+    }
+
+    // Called by the launcher on every edit of the search text.
+    function update(text: string): void {
+        const on = text.startsWith(prefixFor());
+        root.query = on ? text.slice(prefixFor().length).trim() : "";
+        if (!on) {
+            root.active = false;
+            return;
+        }
+        if (!root.active) {
+            root.active = true;
+            if (Date.now() - root.loadedAt > root.cacheMs && !job.running)
+                root.load();
+        }
+        root.shape();
+    }
+
+    function shorten(path: string): string {
+        return root.home && path.startsWith(`${root.home}/`) ? `~${path.slice(root.home.length)}` : path;
+    }
+
+    function shape(): void {
+        if (root.status === "loading" && root.all.length === 0) {
+            root.results = [];
+            return;
+        }
+        root.results = Recents.filter(root.all, root.query, root.maxResults).map(item => {
+            const name = Recents.baseName(item.path);
+            const folder = item.path.endsWith(".code-workspace") ? Recents.parentOf(item.path) : item.path;
+            return {
+                id: `${item.ide}:${item.path}`,
+                name,
+                desc: `${root.shorten(item.path)} · ${item.ide}`,
+                icon: "code",
+                dangerous: false,
+                secondary: { label: qsTr("Abrir la carpeta"), run: list => {
+                    list.screenState.launcher = false;
+                    CortetsuProcessLauncher.openUri(folder);
+                } },
+                onClicked: list => {
+                    list.screenState.launcher = false;
+                    CortetsuProcessLauncher.launchPersistent([item.exe, item.path], "", item.ide);
+                }
+            };
+        });
+    }
+
+    // The reading is a short chain of argv commands, one at a time:
+    // which → find → sqlite3 per state.vscdb → tail → find (existence).
+    property var jobs: []
+    property string stage: ""
+    property var installed: ({})
+    property var found: []
+    property var wanted: []
+    property var gathered: []
+    property var nextPaths: ({})
+
+    function load(): void {
+        root.status = "loading";
+        root.installed = {};
+        root.found = [];
+        root.gathered = [];
+        root.jobs = [{ stage: "which", command: ["which", ...Recents.candidateNames()] }];
+        root.advance();
+    }
+
+    function advance(): void {
+        if (root.jobs.length === 0) {
+            root.finish();
+            return;
+        }
+        const next = root.jobs[0];
+        root.jobs = root.jobs.slice(1);
+        root.stage = next.stage;
+        root.wanted = next.wanted ?? [];
+        job.command = next.command;
+        job.running = true;
+    }
+
+    function finish(): void {
+        root.all = root.gathered;
+        root.loadedAt = Date.now();
+        root.status = "ready";
+        root.shape();
+    }
+
+    function collect(source: var, paths: var): void {
+        root.gathered = root.gathered.concat(Recents.candidates(source, paths, root.installed));
+    }
+
+    function received(code: int, text: string): void {
+        if (root.stage === "which") {
+            root.installed = Recents.executables(text);
+            const roots = [`${root.home}/.config/JetBrains`];
+            for (const name of ["Code", "Code - Insiders", "Code - OSS", "VSCodium", "Cursor"])
+                roots.push(`${root.home}/.config/${name}/User/globalStorage`);
+            root.jobs = [{ stage: "find", command: ["find", ...roots, "-maxdepth", "3", "-type", "f",
+                "(", "-name", "recentProjects.xml", "-o", "-name", "storage.json", "-o", "-name", "state.vscdb", ")"] }];
+        } else if (root.stage === "find") {
+            root.found = Recents.sources(text, root.home);
+            const readable = root.found.filter(s => s.kind !== "vscode-db");
+            // The editors' own history first, so the list keeps source order.
+            const queue = [];
+            if (root.installed.sqlite3)
+                for (const source of root.found.filter(s => s.kind === "vscode-db"))
+                    queue.push({ stage: `db:${source.file}`,
+                                 command: [root.installed.sqlite3, "-readonly", source.file, Recents.DB_QUERY] });
+            if (readable.length > 0)
+                queue.push({ stage: "tail", wanted: readable.map(s => s.file),
+                             command: ["tail", "-v", "-n", "+1", "--", ...readable.map(s => s.file)] });
+            root.jobs = queue;
+        } else if (root.stage === "tail") {
+            const files = Recents.splitTail(text, root.wanted);
+            for (const source of root.found.filter(s => s.kind !== "vscode-db" && files.hasOwnProperty(s.file)))
+                root.collect(source, source.kind === "jetbrains" ? Recents.parseJetbrains(files[source.file], root.home)
+                                                               : Recents.parseVscodeStorage(files[source.file]));
+        } else if (root.stage.startsWith("db:")) {
+            const file = root.stage.slice(3);
+            const source = root.found.find(s => s.file === file);
+            if (source && code === 0)
+                root.collect(source, Recents.parseVscodeHistory(text));
+        } else if (root.stage === "exist") {
+            root.gathered = Recents.existing(root.gathered, text);
+        }
+        if (root.jobs.length === 0 && root.stage !== "exist") {
+            root.gathered = Recents.unique(root.gathered);
+            if (root.gathered.length > 0)
+                root.jobs = [{ stage: "exist", command: ["find", ...root.gathered.map(item => item.path), "-maxdepth", "0"] }];
+        }
+        root.advance();
+    }
+
+    // On demand only: the first read starts when ">proy " is typed, never
+    // at startup, and the reads are one short argv command at a time.
+    property Process job: Process {
+        stdout: StdioCollector { id: output }
+        // Failing commands are normal here (find on a missing root, find on
+        // a vanished project): the answer is whatever they printed.
+        onExited: code => root.received(code, output.text)
+    }
+}

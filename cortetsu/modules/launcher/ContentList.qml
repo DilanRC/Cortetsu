@@ -138,16 +138,20 @@ Item {
         width: 360
         icon: root.state === "wallpapers" ? "wallpaper_slideshow" : "manage_search"
         readonly property bool files: root.search.text.startsWith(Files.prefixFor())
+        readonly property bool projects: root.search.text.startsWith(Projects.prefixFor())
         title: root.providerOff ? qsTr("Esta búsqueda está apagada")
             : root.state === "wallpapers" ? qsTr("No se encontraron fondos")
             : files && Files.status === "unavailable" ? qsTr("El índice de archivos no está disponible")
             : files && Files.status === "searching" ? qsTr("Buscando archivos…")
             : files && Files.status === "idle" ? qsTr("Escribe al menos dos letras del nombre")
+            : projects && Projects.status === "loading" ? qsTr("Leyendo proyectos recientes…")
+            : projects ? qsTr("No hay proyectos recientes")
             : qsTr("Sin resultados")
         detail: root.providerOff ? qsTr("Vuelve a encenderla en Ajustes › Lanzador › Proveedores")
             : root.state === "wallpapers" && CortetsuWallpapers.list.length === 0
             ? qsTr("Coloca algunos fondos en %1").arg(Paths.shortenHome(CortetsuWallpapers.wallsdir))
             : files && Files.status === "unavailable" ? qsTr("plocate no pudo leer su base; la crea el temporizador plocate-updatedb")
+            : projects ? qsTr("Se leen de VS Code y de JetBrains; solo se listan los editores que están en el PATH y las carpetas que aún existen")
             : files ? qsTr("Busca por nombre en tu carpeta personal, sin carpetas ocultas; el índice se actualiza una vez al día")
             : qsTr("Prueba con otra búsqueda")
 

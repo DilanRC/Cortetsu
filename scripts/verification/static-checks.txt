@@ -31,6 +31,7 @@ test-notification-reconcile.mjs
 cortetsu/tests/test-battery-policy.node.js
 cortetsu/tests/test-calendar-polish.py
 cortetsu/tests/test-regional.node.js
+cortetsu/tests/test-project-recents.node.js
 eval-cortetsu-calendar-controls.py
 eval-cortetsu-config.py
 eval-cortetsu-dashboard.py

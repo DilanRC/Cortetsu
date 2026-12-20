@@ -54,6 +54,7 @@ GridView {
         case "actions":
         case "palette":
         case "files":
+        case "proy":
             return root.classic ? 1 : 2;
         case "calc":
             return 1;
@@ -68,10 +69,10 @@ GridView {
     }
 
     // List view (03-launcher's «Ver»): two columns of rows, icon beside name.
-    readonly property bool listView: (classic || CortetsuConfig.launcherListView) && state !== "actions" && state !== "palette" && state !== "files"
+    readonly property bool listView: (classic || CortetsuConfig.launcherListView) && state !== "actions" && state !== "palette" && state !== "files" && state !== "proy"
         && state !== "calc" && state !== "emoji" && state !== "scheme" && state !== "variant"
-    // The rows that are an icon and two lines: actions, palette and files.
-    readonly property bool commandRows: state === "actions" || state === "palette" || state === "files"
+    // The rows that are an icon and two lines: actions, palette, files and projects.
+    readonly property bool commandRows: state === "actions" || state === "palette" || state === "files" || state === "proy"
     readonly property int visibleRows: {
         if (state === "calc")
             return 1;
@@ -88,7 +89,7 @@ GridView {
         if (text.startsWith(prefix)) {
             if (text.startsWith(`${prefix}paleta `))
                 return "palette";
-            for (const action of ["calc", "emoji", "scheme", "variant", "files"])
+            for (const action of ["calc", "emoji", "scheme", "variant", "files", "proy"])
                 if (text.startsWith(`${prefix}${action} `))
                     return action;
 
@@ -110,6 +111,8 @@ GridView {
             return [0];
         case "files":
             return Files.results;
+        case "proy":
+            return Projects.results;
         case "emoji":
             return Emojis.query(text);
         case "scheme":
@@ -221,6 +224,7 @@ GridView {
     onProvidersOffChanged: updateProbes()
     function updateProbes(): void {
         Files.update(Providers.on(providersOff, "files") ? search.text : "");
+        Projects.update(Providers.on(providersOff, "files") ? search.text : "");
         Calc.update(Providers.on(providersOff, "calc") ? search.text : "");
     }
 
@@ -296,6 +300,7 @@ GridView {
         case "actions":
         case "palette":
         case "files":
+        case "proy":
             return root.classic ? 56 : 88;
         case "calc":
             return 118;
@@ -329,7 +334,7 @@ GridView {
     // on modelData, GridView.isCurrentItem or the live list settings.
     reuseItems: true
 
-    delegate: root.state === "actions" || root.state === "palette" || root.state === "files"
+    delegate: root.state === "actions" || root.state === "palette" || root.state === "files" || root.state === "proy"
         ? actionDelegate
         : root.state === "calc"
             ? calcDelegate

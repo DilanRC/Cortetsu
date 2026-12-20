@@ -6,7 +6,9 @@
 var ids = Object.freeze(["wallpapers", "actions", "calc", "files", "emoji", "schemes", "pages", "windows", "apps"]);
 
 // First word after the action prefix → the provider that owns the mode.
-var modes = Object.freeze({ wallpaper: "wallpapers", calc: "calc", files: "files", emoji: "emoji", scheme: "schemes", variant: "schemes" });
+// ">proy" (recent projects) hangs from "files": a new id would need its own
+// row in Ajustes and in the saved order, and both are local file lookups.
+var modes = Object.freeze({ wallpaper: "wallpapers", calc: "calc", files: "files", proy: "files", emoji: "emoji", scheme: "schemes", variant: "schemes" });
 
 function known(list) {
     var result = [];
