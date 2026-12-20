@@ -186,7 +186,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-calendar-keys-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "CALENDAR_RUNTIME_PASS 13" in output, output
+    assert "CALENDAR_RUNTIME_PASS 14" in output, output
     for marker in ("CALENDAR_FAIL", "TypeError", "ReferenceError", "Binding loop", "Unable to assign", "is not a type"):
         assert marker not in output, output
 
