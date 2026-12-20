@@ -1,0 +1,27 @@
+{
+ "type": "a{sv}",
+ "data": [
+  {
+   "Model": {
+    "type": "s",
+    "data": "SAMSUNG MZVL8512HFLU-00BH1"
+   },
+   "Serial": {
+    "type": "s",
+    "data": "TESTSERIAL0001"
+   },
+   "Id": {
+    "type": "s",
+    "data": "SAMSUNG-MZVL8512HFLU-00BH1-TESTSERIAL0001"
+   },
+   "Size": {
+    "type": "t",
+    "data": 512110190592
+   },
+   "SortKey": {
+    "type": "s",
+    "data": "00coldplug/00fixed/nvme0"
+   }
+  }
+ ]
+}

@@ -1,0 +1,9 @@
+[
+ {"unit":"bluetooth-mesh.service","load":"loaded","active":"failed","sub":"failed","description":"Bluetooth mesh service"},
+ {"unit":"run-r5f3a1c2d.service","load":"loaded","active":"failed","sub":"failed","description":"/usr/bin/true --probe"},
+ {"unit":"session-3.scope","load":"loaded","active":"failed","sub":"failed","description":"Session 3 of User dilan"},
+ {"unit":"systemd-networkd-wait-online.service","load":"loaded","active":"failed","sub":"failed","description":"Wait for Network to be Configured"},
+ {"unit":"--evil.service","load":"loaded","active":"failed","sub":"failed","description":"starts with a dash"},
+ {"unit":"not a unit","load":"loaded","active":"failed","sub":"failed","description":"bad name"},
+ {"unit":"cups.service","load":"loaded","active":"active","sub":"running","description":"CUPS Scheduler"}
+]

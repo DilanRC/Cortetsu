@@ -92,4 +92,127 @@ TestCase {
         compare(result.issues[0].id, "disk");
         compare(result.issues[1].id, "cpu-temp");
     }
+
+    // ---- F5 H-2: disk health and failed units ----
+
+    readonly property string probeOk: JSON.stringify({
+        time: 1,
+        disks: [{ id: "NVME_1", model: "SAMSUNG MZVL8512HFLU-00BH1", kind: "nvme", severity: "ok", alerts: [] }],
+        units: { system: [], user: [], ignored: 0 },
+        errors: {}
+    })
+
+    function probe(overrides) {
+        return Health.parseProbe(JSON.stringify(Object.assign(JSON.parse(probeOk), overrides || {})));
+    }
+
+    function test_a_probe_answer_that_is_not_one_is_null_never_healthy() {
+        verify(Health.parseProbe(probeOk) !== null);
+        compare(Health.parseProbe(""), null);
+        compare(Health.parseProbe("not json"), null);
+        compare(Health.parseProbe("null"), null);
+        compare(Health.parseProbe(null), null);
+        compare(Health.parseProbe('{"disks":[]}'), null);
+        compare(Health.parseProbe('{"disks":"x","units":{"system":[],"user":[]}}'), null);
+    }
+
+    function test_a_healthy_disk_and_no_failed_units_add_nothing() {
+        const result = Health.evaluate(reading(), probe());
+        compare(result.level, "ok");
+        compare(result.issues.length, 0);
+    }
+
+    function test_without_a_reading_the_extra_does_not_invent_a_verdict() {
+        compare(Health.evaluate({}, probe({ units: { system: [{ unit: "a.service" }], user: [], ignored: 0 } })).level, "unknown");
+    }
+
+    function test_each_disk_alert_is_an_issue_on_the_io_page() {
+        const extra = probe({ disks: [{ id: "NVME_1", model: "SAMSUNG", alerts: [
+            { kind: "smart-warning", severity: "critical", value: ["spare", "temperature"], limit: null },
+            { kind: "wear", severity: "warning", value: 93, limit: 90 },
+            { kind: "media-errors", severity: "warning", value: 3, limit: 0 },
+            { kind: "temperature", severity: "critical", value: 91.5, limit: 84.85 }
+        ] }] });
+        const result = Health.evaluate(reading(), extra);
+        compare(result.level, "critical");
+        compare(result.issues.length, 4);
+        for (const issue of result.issues) {
+            compare(issue.kind, "disk-smart");
+            compare(issue.target, "io");
+            compare(issue.label, "SAMSUNG");
+            verify(HardwareNavigation.pages[issue.target] !== undefined);
+        }
+        compare(result.issues[0].severity, "critical");
+        const wear = result.issues.find(i => i.sub === "wear");
+        compare(wear.value, 93);
+        compare(wear.limit, 90);
+        compare(result.issues.find(i => i.sub === "smart-warning").flags.length, 2);
+        compare(result.issues.find(i => i.sub === "smart-warning").value, 2);
+    }
+
+    function test_alerts_with_an_unknown_severity_are_ignored() {
+        const extra = probe({ disks: [{ id: "x", alerts: [{ kind: "wear", severity: "ok", value: 1 }, { kind: "wear", severity: "bogus", value: 99 }] }] });
+        compare(Health.evaluate(reading(), extra).issues.length, 0);
+    }
+
+    function test_failed_units_are_one_warning_issue_with_the_list() {
+        const extra = probe({ units: {
+            system: [{ unit: "bluetooth-mesh.service", description: "Mesh", scope: "system" }],
+            user: [{ unit: "ydotool.service", description: "", scope: "user" }], ignored: 3 } });
+        const result = Health.evaluate(reading(), extra);
+        compare(result.level, "attention");
+        compare(result.issues.length, 1);
+        const issue = result.issues[0];
+        compare(issue.kind, "units");
+        compare(issue.severity, "warning");
+        compare(issue.value, 2);
+        compare(issue.units.map(u => u.unit), ["bluetooth-mesh.service", "ydotool.service"]);
+        verify(HardwareNavigation.pages[issue.target] !== undefined);
+    }
+
+    function test_units_without_a_name_are_dropped() {
+        const extra = probe({ units: { system: [{ unit: "" }, null, { description: "x" }], user: [], ignored: 0 } });
+        compare(extra.units.system.length, 0);
+    }
+
+    function test_log_command_is_argv_and_refuses_anything_that_could_be_an_option() {
+        compare(Health.logCommand("cups.service", "system"), ["journalctl", "-e", "-u", "cups.service"]);
+        compare(Health.logCommand("ydotool.service", "user"), ["journalctl", "--user", "-e", "-u", "ydotool.service"]);
+        compare(Health.logCommand("app@1.service", "bogus"), ["journalctl", "-e", "-u", "app@1.service"]);
+        compare(Health.logCommand("--vacuum-size=1K", "system"), []);
+        compare(Health.logCommand("-u", "system"), []);
+        compare(Health.logCommand("", "system"), []);
+        compare(Health.logCommand(null, "system"), []);
+        compare(Health.logCommand("a b.service", "system"), []);
+    }
+
+    function test_unchecked_names_what_the_probe_could_not_vouch_for() {
+        compare(Health.unchecked(null, ""), [], "not used: nothing to say");
+        compare(Health.unchecked(null, "error").map(u => u.kind), ["disks", "units"]);
+        compare(Health.unchecked(probe(), "live"), []);
+        compare(Health.unchecked(probe({ errors: { units_system: "x" } }), "live").map(u => u.kind), ["units"]);
+        compare(Health.unchecked(probe({ errors: { disks: "x" } }), "live").map(u => u.kind), ["disks"]);
+        compare(Health.unchecked(probe(), "error").map(u => u.kind), ["old"]);
+        const stale = probe({ disks: [{ id: "a", model: "M", alerts: [], smart_stale: true }] });
+        compare(Health.unchecked(stale, "live"), [{ kind: "smart-stale", label: "M" }]);
+        const partial = probe({ disks: [{ id: "a", alerts: [], partial: true }] });
+        compare(Health.unchecked(partial, "live"), [{ kind: "smart-partial", label: "a" }]);
+        // hwmon-only disks are partial too, but the udisks error already says so
+        const both = probe({ errors: { disks: "x" }, disks: [{ id: "a", alerts: [], partial: true }] });
+        compare(Health.unchecked(both, "live").map(u => u.kind), ["disks"]);
+    }
+
+    function test_smart_time_is_the_newest_fresh_reading() {
+        const extra = probe({ disks: [
+            { id: "a", alerts: [], smart_updated: 100, smart_stale: false },
+            { id: "b", alerts: [], smart_updated: 300, smart_stale: false },
+            { id: "c", alerts: [], smart_updated: 900, smart_stale: true }] });
+        compare(Health.smartTime(extra), 300);
+        compare(Health.smartTime(null), 0);
+    }
+
+    function test_info_alerts_are_not_issues() {
+        const extra = probe({ disks: [{ id: "a", model: "M", alerts: [{ kind: "media-errors", severity: "info", value: 3, limit: 3 }] }] });
+        compare(Health.evaluate(reading(), extra).issues.length, 0);
+    }
 }

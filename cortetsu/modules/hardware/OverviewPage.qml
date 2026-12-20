@@ -21,12 +21,23 @@ Item {
     required property int historySeconds
     required property string powerProfile
     required property var pageLabels
+    // F5 H-2: the answer of the health probe (disks, failed units); null until
+    // it has run, and the page works the same without it.
+    property var healthExtra: null
+    property string healthStatus: ""
+    property var healthTime: null
 
     signal pageRequested(string target)
     signal retryRequested()
+    signal unitCopyRequested(string unit)
+    signal unitLogRequested(string unit, string scope)
+
+    function noteCopied(unit): void {
+        banner.noteCopied(unit);
+    }
 
     readonly property bool hasReading: Health.hasReading(root.snapshot)
-    readonly property var health: Health.evaluate(root.snapshot)
+    readonly property var health: Health.evaluate(root.snapshot, root.healthExtra)
     readonly property var memory: root.snapshot?.memory ?? ({})
     readonly property var disk: root.snapshot?.disk ?? ({})
     readonly property var battery: root.snapshot?.battery ?? ({})
@@ -121,14 +132,21 @@ Item {
 
         HealthBanner {
             id: banner
+            objectName: "healthBanner"
             width: parent.width
             health: root.health
+            extra: root.healthExtra
+            budget: root.height * 0.40
+            healthStatus: root.healthStatus
+            healthTime: root.healthTime
             snapshot: root.snapshot
             status: root.status
             sampleTime: root.sampleTime
             pageLabels: root.pageLabels
             onPageRequested: target => root.pageRequested(target)
             onRetryRequested: root.retryRequested()
+            onUnitCopyRequested: unit => root.unitCopyRequested(unit)
+            onUnitLogRequested: (unit, scope) => root.unitLogRequested(unit, scope)
         }
 
         Row {

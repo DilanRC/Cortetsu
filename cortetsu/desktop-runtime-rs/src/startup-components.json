@@ -580,6 +580,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:hardware-health",
+    "name": "Disk health and failed units probe",
+    "source": "modules/hardware/HardwareHealthProbe.qml",
+    "qmlId": "probe",
+    "startupPhase": "conditional",
+    "condition": "Al abrir el Resumen de Hardware Center y cada 10 minutos mientras siga abierto; no más de una vez por minuto; en reposo no hace nada",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--health"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:hardware-power-automation-status",
     "name": "Power automation status query",
     "source": "modules/hardware/PowerAutomationPage.qml",

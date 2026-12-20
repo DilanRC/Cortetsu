@@ -1,0 +1,76 @@
+{
+ "type": "a{sv}",
+ "data": [
+  {
+   "avail_spare": {
+    "type": "y",
+    "data": 100
+   },
+   "spare_thresh": {
+    "type": "y",
+    "data": 5
+   },
+   "percent_used": {
+    "type": "y",
+    "data": 2
+   },
+   "total_data_read": {
+    "type": "t",
+    "data": 40662511616000
+   },
+   "total_data_written": {
+    "type": "t",
+    "data": 16275068416000
+   },
+   "ctrl_busy_time": {
+    "type": "t",
+    "data": 2896
+   },
+   "power_cycles": {
+    "type": "t",
+    "data": 1119
+   },
+   "unsafe_shutdowns": {
+    "type": "t",
+    "data": 68
+   },
+   "media_errors": {
+    "type": "t",
+    "data": 0
+   },
+   "num_err_log_entries": {
+    "type": "t",
+    "data": 0
+   },
+   "temp_sensors": {
+    "type": "aq",
+    "data": [
+     312,
+     318,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   "wctemp": {
+    "type": "q",
+    "data": 358
+   },
+   "cctemp": {
+    "type": "q",
+    "data": 358
+   },
+   "warning_temp_time": {
+    "type": "u",
+    "data": 0
+   },
+   "critical_temp_time": {
+    "type": "u",
+    "data": 0
+   }
+  }
+ ]
+}

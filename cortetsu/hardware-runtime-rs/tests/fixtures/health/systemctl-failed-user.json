@@ -1,0 +1,7 @@
+[
+ {"unit":"ydotool.service","load":"loaded","active":"failed","sub":"failed","description":"Starts ydotoold service"},
+ {"unit":"app-firefox@a1b2c3d4.service","load":"loaded","active":"failed","sub":"failed","description":"Firefox"},
+ {"unit":"app-org.kde.dolphin-1234.scope","load":"loaded","active":"failed","sub":"failed","description":"Dolphin"},
+ {"unit":"dbus-:1.2-org.freedesktop.Notifications@0.service","load":"loaded","active":"failed","sub":"failed","description":"Notifications"},
+ {"unit":"dev-disk-by\\x2dlabel-DATOS.device","load":"loaded","active":"failed","sub":"failed","description":"missing device"}
+]

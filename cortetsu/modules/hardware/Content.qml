@@ -6,6 +6,8 @@ import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "Navigation.js" as HardwareNavigation
 import "Format.js" as Format
+import "Health.js" as Health
+import "../../services"
 import Quickshell
 import Quickshell.Services.UPower
 import "../../components"
@@ -109,6 +111,11 @@ FocusScope {
         id: telemetry
         active: root.hardwareVisible
         fullProcessList: root.currentPage === HardwareNavigation.pages.processes
+    }
+
+    HardwareHealthProbe {
+        id: healthProbe
+        active: root.hardwareVisible && root.currentPage === HardwareNavigation.pages.summary
     }
 
     MouseArea {
@@ -311,8 +318,26 @@ FocusScope {
             historySeconds: telemetry.historySeconds
             powerProfile: root.powerProfile
             pageLabels: root.pageLabels
+            healthExtra: healthProbe.data
+            healthStatus: healthProbe.status === "idle" ? "loading" : healthProbe.status
+            healthTime: healthProbe.dataTime
             onPageRequested: target => root.currentPage = HardwareNavigation.pages[target]
             onRetryRequested: telemetry.refresh()
+            onUnitCopyRequested: unit => {
+                Quickshell.clipboardText = unit;
+                noteCopied(unit);
+            }
+            // The journal opens in the configured terminal, by argv: the unit
+            // name never goes through a shell.
+            onUnitLogRequested: (unit, scope) => {
+                const command = Health.logCommand(unit, scope);
+                if (command.length > 0) {
+                    CortetsuProcessLauncher.launchPersistent([
+                        ...CortetsuConfig.terminalCommand,
+                        `${Quickshell.shellDir}/assets/wrap_term_launch.sh`, ...command
+                    ], "", qsTr("Registro de %1").arg(unit));
+                }
+            }
         }
     }
 
