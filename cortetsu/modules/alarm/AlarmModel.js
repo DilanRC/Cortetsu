@@ -70,6 +70,8 @@ function whenLabel(alarm, nowMs) {
 
 // One line under the time: "Laborables · Despertar".
 function detail(alarm) {
+    if (alarm?.damaged === true)
+        return "Días dañados: elimínala y créala de nuevo";
     const label = String(alarm?.label ?? "").trim();
     return label.length > 0 ? `${daysLabel(alarm?.days)} · ${label}` : daysLabel(alarm?.days);
 }

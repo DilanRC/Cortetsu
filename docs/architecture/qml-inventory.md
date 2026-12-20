@@ -140,7 +140,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/SwitcherController.qml` | owned-first-party | modules | 379 | 3 | - | - | deshabilitado | 3 |
 | `modules/VariantsController.qml` | owned-first-party | modules | 36 | 2 | - | - | - | 1 |
 | `modules/WallpaperController.qml` | owned-first-party | modules | 14 | 5 | - | - | - | 10 |
-| `modules/alarm/Alarm.qml` | owned-first-party | modules/alarm | 101 | 3 | - | - | - | 3 |
+| `modules/alarm/Alarm.qml` | owned-first-party | modules/alarm | 121 | 3 | - | - | - | 3 |
 | `modules/alarm/AlarmCard.qml` | owned-first-party | modules/alarm | 253 | 1 | - | ratón | deshabilitado | 1 |
 | `modules/alarm/AlarmField.qml` | owned-first-party | modules/alarm | 44 | 1 | - | teclado | - | 0 |
 | `modules/areapicker/AreaPicker.qml` | owned-first-party | modules/areapicker | 258 | 3 | CortetsuToaster | - | - | 3 |
@@ -572,7 +572,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/policy/tst_NotificationGroups.qml` | harness/test | tests | 63 | 0 | - | - | - | 0 |
 | `tests/qml/policy/tst_PolicyModel.qml` | harness/test | tests | 48 | 0 | - | - | deshabilitado | 0 |
 | `tests/qml/polkit/tst_PolkitDialog.qml` | harness/test | tests | 179 | 0 | - | - | deshabilitado | 0 |
-| `tests/qml/pomodoro/tst_AlarmModel.qml` | harness/test | tests | 77 | 0 | - | - | deshabilitado | 0 |
+| `tests/qml/pomodoro/tst_AlarmModel.qml` | harness/test | tests | 78 | 0 | - | - | deshabilitado | 0 |
 | `tests/qml/pomodoro/tst_PomodoroModel.qml` | harness/test | tests | 100 | 0 | - | - | - | 0 |
 | `tests/qml/prompt/tst_SecretPrompt.qml` | harness/test | tests | 253 | 0 | - | teclado | deshabilitado | 0 |
 | `tests/qml/services/fixture_AlarmService.qml` | harness/test | tests | 89 | 0 | - | - | deshabilitado | 1 |

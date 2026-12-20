@@ -74,11 +74,32 @@ struct Fixture {
     _bus: Guard,
     address: String,
     log: Arc<Mutex<Log>>,
-    server: zbus::blocking::Connection,
+    server: Option<zbus::blocking::Connection>,
 }
-fn fixture() -> Fixture {
+/// No service directories: the stock session config would auto-start any
+/// installed notification daemon (mako, dunst) on this private bus, which
+/// could draw on the real desktop.
+const BUS_CONFIG: &str = r#"<!DOCTYPE busconfig PUBLIC "-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
+<busconfig>
+  <type>session</type>
+  <listen>unix:tmpdir=/tmp</listen>
+  <auth>EXTERNAL</auth>
+  <policy context="default">
+    <allow send_destination="*" eavesdrop="true"/>
+    <allow eavesdrop="true"/>
+    <allow own="*"/>
+  </policy>
+</busconfig>
+"#;
+fn bare_fixture() -> Fixture {
+    let home = TempDir::new().unwrap();
+    let config = home.path().join("bus.conf");
+    fs::write(&config, BUS_CONFIG).unwrap();
     let mut child = Command::new("dbus-daemon")
-        .args(["--session", "--nofork", "--nopidfile", "--print-address=1"])
+        .arg("--config-file")
+        .arg(&config)
+        .args(["--nofork", "--nopidfile", "--print-address=1"])
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
@@ -88,25 +109,48 @@ fn fixture() -> Fixture {
     BufReader::new(child.stdout.take().unwrap())
         .read_line(&mut address)
         .unwrap();
-    let address = address.trim().to_owned();
-    let log = Arc::new(Mutex::new(Log::default()));
-    let server = Builder::address(address.as_str())
-        .unwrap()
-        .name("org.freedesktop.Notifications")
-        .unwrap()
-        .serve_at("/org/freedesktop/Notifications", Server(log.clone()))
-        .unwrap()
-        .build()
-        .unwrap();
     Fixture {
-        home: TempDir::new().unwrap(),
+        home,
         _bus: Guard(child),
-        address,
-        log,
-        server,
+        address: address.trim().to_owned(),
+        log: Arc::new(Mutex::new(Log::default())),
+        server: None,
     }
 }
+fn fixture() -> Fixture {
+    let mut f = bare_fixture();
+    f.start_server();
+    f
+}
 impl Fixture {
+    fn start_server(&mut self) {
+        self.server = Some(
+            Builder::address(self.address.as_str())
+                .unwrap()
+                .name("org.freedesktop.Notifications")
+                .unwrap()
+                .serve_at("/org/freedesktop/Notifications", Server(self.log.clone()))
+                .unwrap()
+                .build()
+                .unwrap(),
+        );
+    }
+    fn emit<B>(&self, member: &str, body: &B)
+    where
+        B: serde::Serialize + zbus::zvariant::DynamicType,
+    {
+        self.server
+            .as_ref()
+            .unwrap()
+            .emit_signal(
+                None::<&str>,
+                "/org/freedesktop/Notifications",
+                "org.freedesktop.Notifications",
+                member,
+                body,
+            )
+            .unwrap();
+    }
     fn command(&self, args: &[&str], bus: &str) -> Command {
         let mut c = Command::new(env!("CARGO_BIN_EXE_cortetsu-desktop-runtime"));
         c.arg("cortetsu-alarm")
@@ -177,15 +221,7 @@ fn ringing_alarm_is_announced_with_buttons_and_snooze_button_snoozes() {
     thread::sleep(Duration::from_millis(400));
     assert_eq!(f.sent().len(), 1);
     // the button
-    f.server
-        .emit_signal(
-            None::<&str>,
-            "/org/freedesktop/Notifications",
-            "org.freedesktop.Notifications",
-            "ActionInvoked",
-            &(n.id, "snooze"),
-        )
-        .unwrap();
+    f.emit("ActionInvoked", &(n.id, "snooze"));
     wait(
         || {
             f.state()["ringing"] == json!([])
@@ -212,26 +248,10 @@ fn dismiss_button_and_an_action_for_someone_elses_notification() {
     wait(|| !f.sent().is_empty(), "notification sent");
     assert_eq!(f.sent()[0].body, "Es la hora");
     // another application's notification with the same key must be ignored
-    f.server
-        .emit_signal(
-            None::<&str>,
-            "/org/freedesktop/Notifications",
-            "org.freedesktop.Notifications",
-            "ActionInvoked",
-            &(9999u32, "dismiss"),
-        )
-        .unwrap();
+    f.emit("ActionInvoked", &(9999u32, "dismiss"));
     thread::sleep(Duration::from_millis(300));
     assert_eq!(f.state()["ringing"].as_array().unwrap().len(), 1);
-    f.server
-        .emit_signal(
-            None::<&str>,
-            "/org/freedesktop/Notifications",
-            "org.freedesktop.Notifications",
-            "ActionInvoked",
-            &(f.sent()[0].id, "dismiss"),
-        )
-        .unwrap();
+    f.emit("ActionInvoked", &(f.sent()[0].id, "dismiss"));
     wait(|| f.state()["ringing"] == json!([]), "dismissed");
     assert_eq!(f.state()["alarms"][0]["snoozeUntil"], 0.0);
 }
@@ -298,4 +318,74 @@ fn no_notification_server_leaves_the_alarm_ringing_in_the_state() {
     );
     assert_eq!(f.state()["ringing"][0]["notified"], false);
     assert!(f.sent().is_empty());
+}
+
+#[test]
+fn delivery_is_retried_until_a_server_appears() {
+    let mut f = bare_fixture();
+    f.write(json!([due(1, 20, "tarde")]));
+    let _daemon = Guard(f.command(&["daemon"], &f.address).spawn().unwrap());
+    // The bus is up, nobody owns the notification name: the call fails.
+    wait(
+        || {
+            f.state()["ringing"]
+                .as_array()
+                .is_some_and(|r| r.len() == 1)
+        },
+        "rings in the state",
+    );
+    thread::sleep(Duration::from_millis(700));
+    assert_eq!(
+        f.state()["ringing"][0]["notified"],
+        false,
+        "not marked without delivery"
+    );
+    f.start_server();
+    // the backoff (2 s, then 4 s) brings it, with no help
+    wait(
+        || !f.sent().is_empty(),
+        "delivered after the server appeared",
+    );
+    wait(
+        || f.state()["ringing"][0]["notified"] == true,
+        "marked once delivered",
+    );
+    assert_eq!(f.sent().len(), 1);
+}
+
+#[test]
+fn a_closed_card_is_forgotten_and_a_stale_one_is_closed_alone() {
+    let f = fixture();
+    // two alarms ring: ids 1 ("uno") and 2 ("dos")
+    f.write(json!([due(1, 20, "uno"), due(2, 20, "dos")]));
+    let _daemon = Guard(f.command(&["daemon"], &f.address).spawn().unwrap());
+    wait(|| f.sent().len() == 2, "both announced");
+    let card = |label: &str| f.sent().into_iter().find(|n| n.body == label).unwrap().id;
+    let (one, two) = (card("uno"), card("dos"));
+    // 1. a card closed by the user (reason 2) no longer answers buttons
+    f.emit("NotificationClosed", &(two, 2u32));
+    thread::sleep(Duration::from_millis(300));
+    f.emit("ActionInvoked", &(two, "dismiss"));
+    thread::sleep(Duration::from_millis(500));
+    assert_eq!(
+        f.state()["ringing"].as_array().unwrap().len(),
+        2,
+        "a closed card's button is ignored"
+    );
+    // 2. disabling one alarm closes its card while the other keeps ringing
+    assert!(
+        f.command(&["disable", "1"], &f.address)
+            .status()
+            .unwrap()
+            .success()
+    );
+    wait(
+        || f.log.lock().unwrap().closed.contains(&one),
+        "the disabled alarm's card is closed",
+    );
+    assert!(
+        !f.log.lock().unwrap().closed.contains(&two),
+        "the other card stays"
+    );
+    assert_eq!(f.state()["ringing"].as_array().unwrap().len(), 1);
 }

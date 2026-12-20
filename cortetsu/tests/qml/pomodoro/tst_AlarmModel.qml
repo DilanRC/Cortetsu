@@ -60,6 +60,7 @@ TestCase {
         compare(Model.detail({ days: [1, 2, 3, 4, 5], label: " Despertar " }), "Laborables · Despertar");
         compare(Model.detail({ days: [], label: "" }), "Una vez");
         compare(Model.detail({ days: [] }), "Una vez");
+        verify(Model.detail({ days: [], damaged: true }).indexOf("dañados") >= 0);
         compare(Model.ringingTitle({ time: "07:00", label: "Tren" }), "07:00 · Tren");
         compare(Model.ringingTitle({ time: "07:00", label: "" }), "07:00");
     }

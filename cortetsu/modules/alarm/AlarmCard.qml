@@ -174,7 +174,7 @@ CortetsuInkWell {
                 }
                 CortetsuToggle {
                     checked: row.modelData.enabled === true
-                    disabled: Alarm.busy
+                    disabled: Alarm.busy || row.modelData.damaged === true
                     accessibleName: qsTr("Alarma de las %1: %2").arg(row.modelData.time).arg(Model.detail(row.modelData))
                     onToggled: on => Alarm.setEnabled(row.modelData.id, on)
                     onActiveFocusChanged: if (activeFocus) list.positionViewAtIndex(row.index, ListView.Contain)

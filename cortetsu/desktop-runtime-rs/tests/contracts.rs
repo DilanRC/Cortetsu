@@ -1766,19 +1766,155 @@ fn alarm_state_old_shape_loads_and_corrupt_file_is_set_aside() {
     assert_eq!(s["nextId"], 6);
     assert_eq!(alarm_ok(&home, &["add", "07:00"])["added"], 6);
     // not JSON at all: kept for the user, work goes on from an empty list
+    let kept = |dir: &std::path::Path| {
+        let mut v: Vec<_> = fs::read_dir(dir)
+            .unwrap()
+            .map(|e| e.unwrap().path())
+            .filter(|p| {
+                p.file_name()
+                    .unwrap()
+                    .to_string_lossy()
+                    .starts_with("alarms.json.corrupt-")
+            })
+            .collect();
+        v.sort();
+        v
+    };
     fs::write(&path, b"{ this is not json").unwrap();
     let fresh = alarm_ok(&home, &["list"]);
     assert_eq!(fresh["alarms"], json!([]));
-    assert_eq!(
-        fs::read(path.with_extension("json.corrupt")).unwrap(),
-        b"{ this is not json"
-    );
-    // an array (valid JSON, wrong shape) is also set aside
+    let first = kept(path.parent().unwrap());
+    assert_eq!(first.len(), 1);
+    assert_eq!(fs::read(&first[0]).unwrap(), b"{ this is not json");
+    // an array (valid JSON, wrong shape) is also set aside, without
+    // overwriting the first one even inside the same second
     fs::write(&path, b"[1,2]").unwrap();
     assert_eq!(alarm_ok(&home, &["list"])["alarms"], json!([]));
+    let both = kept(path.parent().unwrap());
+    assert_eq!(both.len(), 2);
+    let contents: Vec<Vec<u8>> = both.iter().map(|p| fs::read(p).unwrap()).collect();
+    assert!(
+        contents.contains(&b"{ this is not json".to_vec()) && contents.contains(&b"[1,2]".to_vec())
+    );
+}
+
+#[test]
+fn alarm_unreadable_state_is_never_overwritten() {
+    let home = TempDir::new().unwrap();
+    alarm_ok(&home, &["add", "07:00", "--label", "mia"]);
+    let path = alarm_state_path(&home);
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o000)).unwrap();
+    // root reads anything: nothing to check there
+    if fs::read(&path).is_ok() {
+        return;
+    }
+    let o = alarm(&home, &["list"]);
+    assert!(
+        !o.status.success(),
+        "an unreadable file is an error, not an empty list"
+    );
+    assert!(String::from_utf8_lossy(&o.stderr).contains("no se pudo leer"));
+    assert!(!alarm(&home, &["add", "08:00"]).status.success());
+    fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
+    let back = alarm_ok(&home, &["list"]);
     assert_eq!(
-        fs::read(path.with_extension("json.corrupt")).unwrap(),
-        b"[1,2]"
+        back["alarms"].as_array().unwrap().len(),
+        1,
+        "the alarm survived"
+    );
+    assert_eq!(back["alarms"][0]["label"], "mia");
+    let stray = fs::read_dir(path.parent().unwrap())
+        .unwrap()
+        .any(|e| e.unwrap().file_name().to_string_lossy().contains("corrupt"));
+    assert!(!stray, "no .corrupt copy was made");
+}
+
+#[test]
+fn alarm_with_unreadable_days_is_kept_off_and_cannot_be_enabled() {
+    let home = TempDir::new().unwrap();
+    let path = alarm_state_path(&home);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(
+        &path,
+        json!({"alarms":[{"id":1,"time":"07:00","days":"lun","label":"x"},{"id":2,"time":"08:00","days":[1]}]}).to_string(),
+    )
+    .unwrap();
+    let s = alarm_ok(&home, &["list"]);
+    let one = &s["alarms"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|a| a["id"] == 1)
+        .unwrap()
+        .clone();
+    assert_eq!(
+        (
+            one["enabled"].clone(),
+            one["damaged"].clone(),
+            one["nextFire"].clone()
+        ),
+        (json!(false), json!(true), json!(0.0))
+    );
+    let o = alarm(&home, &["enable", "1"]);
+    assert_eq!(o.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("dañados"));
+    // the healthy one is untouched and the damaged one survives a rewrite
+    let again = alarm_ok(&home, &["add", "09:00"]);
+    assert_eq!(again["alarms"].as_array().unwrap().len(), 3);
+    assert!(
+        again["alarms"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|a| a["id"] == 1 && a["damaged"] == true)
+    );
+    assert!(
+        alarm(&home, &["remove", "1"]).status.success(),
+        "it can be removed"
+    );
+}
+
+#[test]
+fn alarm_daemon_waits_for_a_lock_that_is_about_to_be_released() {
+    let home = TempDir::new().unwrap();
+    let dir = home.path().join("state/cortetsu");
+    fs::create_dir_all(&dir).unwrap();
+    // What `wake` does for an instant, here for a second: hold the lock.
+    let holder = fs::OpenOptions::new()
+        .create(true)
+        .write(true)
+        .truncate(false)
+        .open(dir.join("alarm-daemon.lock"))
+        .unwrap();
+    holder.lock_exclusive().unwrap();
+    let daemon = ChildGuard(
+        command(&home, "cortetsu-alarm", &["daemon"])
+            .spawn()
+            .unwrap(),
+    );
+    std::thread::sleep(Duration::from_millis(700));
+    let mut daemon = daemon;
+    assert!(
+        daemon.0.try_wait().unwrap().is_none(),
+        "the daemon waits instead of exiting"
+    );
+    holder.unlock().unwrap();
+    wait_until(|| {
+        fs::read_to_string(dir.join("alarm-daemon.lock"))
+            .is_ok_and(|v| v.trim() == daemon.0.id().to_string())
+    });
+    // a daemon that really loses (the first one still runs) gives up after the wait
+    let started = Instant::now();
+    assert!(
+        command(&home, "cortetsu-alarm", &["daemon"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    assert!(
+        started.elapsed() >= Duration::from_secs(4),
+        "{:?}",
+        started.elapsed()
     );
 }
 

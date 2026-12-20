@@ -92,9 +92,29 @@ QtObject {
         onExited: root.stateFile.reload()
     }
 
+    // The daemon is meant to run for the whole session. If it exits (a crash,
+    // or it lost the lock for good) it is started again a few times, two
+    // seconds apart; staying up for a minute forgets the count.
+    property int restarts: 0
     // startup inventory: cortetsu:alarm
     property Process alarmOwner: Process {
         command: [root.helperPath, "daemon"]
         running: true
+        onStarted: stable.restart()
+        onExited: {
+            stable.stop();
+            if (root.restarts < 5) {
+                root.restarts += 1;
+                restart.start();
+            }
+        }
+    }
+    property Timer restart: Timer {
+        interval: 2000
+        onTriggered: root.alarmOwner.running = true
+    }
+    property Timer stable: Timer {
+        interval: 60000
+        onTriggered: root.restarts = 0
     }
 }
