@@ -290,6 +290,8 @@ QtObject {
     property string applyStatus: "idle"
     property string applyStatusPath: ""
     property string applyError: ""
+    // The rotation as Settings reads it: off, nothing waiting, no round yet.
+    property var rotation: ({ enabled: false, reason: "", progress: { seen: 0, total: 0 } })
 }
 """
 

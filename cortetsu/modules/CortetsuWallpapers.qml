@@ -7,6 +7,7 @@ import "."
 import "../services"
 import "../theme"
 import "CortetsuWallpaperSearch.js" as WallpaperSearch
+import "wallpaper"
 
 Singleton {
     id: root
@@ -41,6 +42,10 @@ Singleton {
     readonly property bool scanning: scan.running
     readonly property string applyStatusPath: applying ? pendingApplyPath : lastApplyPath
     property bool randomApply: false
+    // Automatic rotation (W-2): its clock and state live in WallpaperRotation;
+    // the change goes through apply() below, like a manual one.
+    readonly property var rotation: rotator
+    readonly property string rotationStatePath: `${stateRoot}/cortetsu/wallpaper/rotation.json`
     property int applyGeneration: 0
 
     signal wallpaperApplySucceeded(string path, int generation)
@@ -244,6 +249,23 @@ Singleton {
         function random(): void { root.applyRandom(); }
         function dim(percent: int): void { root.setDim(percent); }
         function dimStep(): int { root.setDim(root.nextDim()); return CortetsuConfig.wallpaperDim; }
+    }
+
+    WallpaperRotation {
+        id: rotator
+        interval: CortetsuConfig.wallpaperRotation
+        paths: root.list.map(item => item.path)
+        wallsdir: root.wallsdir
+        current: root.actualCurrent
+        applier: root
+        statePath: root.rotationStatePath
+        context: ({
+            locked: Orbital.locked,
+            gameMode: GameMode.enabled,
+            fullscreen: CortetsuHypr.focusedFullscreen,
+            animated: Orbital.anyRunning,
+            weather: CortetsuConfig.integrationEnabled("INT-PERS-03")
+        })
     }
 
     QtObject {

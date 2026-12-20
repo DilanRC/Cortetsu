@@ -8,6 +8,7 @@ import "../../../services"
 import "../../../theme"
 import "../.."
 import "../../CortetsuTypography.js" as CortetsuTypography
+import "../../wallpaper/WallpaperRotation.js" as Rotation
 import ".."
 import "../controls"
 
@@ -169,6 +170,30 @@ ColumnLayout {
             defaultValue: 0
             valueText: value > 0 ? qsTr("%1 %").arg(Math.round(value)) : qsTr("Sin atenuar")
             onMoved: next => { CortetsuConfig.wallpaperDim = Math.round(next); }
+        }
+
+        // Automatic rotation of the static wallpaper from the wallpaper folder
+        // (the same one as "Aleatorio"), without repeating until the round ends.
+        SettingSelectRow {
+            objectName: "wallpaperRotation"
+            leadingIcon: "autorenew"
+            presentation: "dropdown"
+            title: qsTr("Cambiar el fondo solo")
+            detail: qsTr("Pone un fondo de tu carpeta sin repetir hasta agotarla, con el mismo camino que un cambio manual: el esquema de color sigue «Esquema según el fondo» (Ajustes › Esquema). Espera si el escritorio está bloqueado, en pantalla completa o en modo juego, y no toca los fondos animados")
+            options: Rotation.INTERVALS.map(item => ({ value: item.id, label: item.label }))
+            current: CortetsuConfig.wallpaperRotation
+            defaultValue: "off"
+            onChosen: value => { CortetsuConfig.wallpaperRotation = Rotation.sanitiseInterval(value); }
+        }
+
+        SettingValueRow {
+            objectName: "wallpaperRotationStatus"
+            visible: CortetsuWallpapers.rotation.enabled
+            title: qsTr("Estado de la rotación")
+            detail: CortetsuWallpapers.rotation.reason.length > 0
+                ? qsTr("En pausa: %1").arg(CortetsuWallpapers.rotation.reason)
+                : qsTr("%1 de %2 fondos mostrados en esta ronda").arg(CortetsuWallpapers.rotation.progress.seen).arg(CortetsuWallpapers.rotation.progress.total)
+            value: CortetsuWallpapers.rotation.reason.length > 0 ? qsTr("En pausa") : qsTr("Activa")
         }
 
         // INT-PERS-01, opt-in: off means no Wallhaven button and no request.

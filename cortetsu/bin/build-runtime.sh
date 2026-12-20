@@ -132,6 +132,8 @@ for required in \
     modules/worldclock/WorldClockModel.js \
     modules/background/WallpaperDim.qml \
     modules/background/WallpaperDimLayer.qml \
+    modules/wallpaper/WallpaperRotation.qml \
+    modules/wallpaper/WallpaperRotation.js \
     modules/CortetsuScreenState.qml \
     modules/CortetsuOverlayPolicy.js \
     modules/OverlayPolicy.js \
