@@ -41,4 +41,5 @@ Orden y un commit por incremento; cada uno con prueba propia, control rojo y rev
 | Inc. | Estado |
 |---|---|
 | L-1 | Hecho (`98d8b68c`): historial de 20 cuentas en `>calc ` vacío y modo `>caso`; Thermos corregido (errores de qalc no se guardan, escritura atómica, límite de 8 KB). Instalado; layoutAudit 0. Teclado solo en el arnés. |
-| L-2 … W-2 | Pendientes |
+| L-2 | Hecho (`15ea91e9`): `>proy` lista recientes de VS Code (state.vscdb y storage.json) y JetBrains, solo con editor en PATH y ruta existente; cuelga del interruptor «Archivos y proyectos». Thermos corregido (timeout de sqlite3, tope por fuente, symlinks, XDG_CONFIG_HOME, Code - OSS). Instalado; sin probar abrir un IDE con Intro. |
+| T-1 … W-2 | Pendientes |
