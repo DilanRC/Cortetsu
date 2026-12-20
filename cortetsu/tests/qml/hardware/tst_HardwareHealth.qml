@@ -185,4 +185,34 @@ TestCase {
         compare(Health.logCommand(null, "system"), []);
         compare(Health.logCommand("a b.service", "system"), []);
     }
+
+    function test_unchecked_names_what_the_probe_could_not_vouch_for() {
+        compare(Health.unchecked(null, ""), [], "not used: nothing to say");
+        compare(Health.unchecked(null, "error").map(u => u.kind), ["disks", "units"]);
+        compare(Health.unchecked(probe(), "live"), []);
+        compare(Health.unchecked(probe({ errors: { units_system: "x" } }), "live").map(u => u.kind), ["units"]);
+        compare(Health.unchecked(probe({ errors: { disks: "x" } }), "live").map(u => u.kind), ["disks"]);
+        compare(Health.unchecked(probe(), "error").map(u => u.kind), ["old"]);
+        const stale = probe({ disks: [{ id: "a", model: "M", alerts: [], smart_stale: true }] });
+        compare(Health.unchecked(stale, "live"), [{ kind: "smart-stale", label: "M" }]);
+        const partial = probe({ disks: [{ id: "a", alerts: [], partial: true }] });
+        compare(Health.unchecked(partial, "live"), [{ kind: "smart-partial", label: "a" }]);
+        // hwmon-only disks are partial too, but the udisks error already says so
+        const both = probe({ errors: { disks: "x" }, disks: [{ id: "a", alerts: [], partial: true }] });
+        compare(Health.unchecked(both, "live").map(u => u.kind), ["disks"]);
+    }
+
+    function test_smart_time_is_the_newest_fresh_reading() {
+        const extra = probe({ disks: [
+            { id: "a", alerts: [], smart_updated: 100, smart_stale: false },
+            { id: "b", alerts: [], smart_updated: 300, smart_stale: false },
+            { id: "c", alerts: [], smart_updated: 900, smart_stale: true }] });
+        compare(Health.smartTime(extra), 300);
+        compare(Health.smartTime(null), 0);
+    }
+
+    function test_info_alerts_are_not_issues() {
+        const extra = probe({ disks: [{ id: "a", model: "M", alerts: [{ kind: "media-errors", severity: "info", value: 3, limit: 3 }] }] });
+        compare(Health.evaluate(reading(), extra).issues.length, 0);
+    }
 }

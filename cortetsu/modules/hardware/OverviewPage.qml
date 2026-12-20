@@ -24,6 +24,8 @@ Item {
     // F5 H-2: the answer of the health probe (disks, failed units); null until
     // it has run, and the page works the same without it.
     property var healthExtra: null
+    property string healthStatus: ""
+    property var healthTime: null
 
     signal pageRequested(string target)
     signal retryRequested()
@@ -130,8 +132,13 @@ Item {
 
         HealthBanner {
             id: banner
+            objectName: "healthBanner"
             width: parent.width
             health: root.health
+            extra: root.healthExtra
+            budget: root.height * 0.40
+            healthStatus: root.healthStatus
+            healthTime: root.healthTime
             snapshot: root.snapshot
             status: root.status
             sampleTime: root.sampleTime

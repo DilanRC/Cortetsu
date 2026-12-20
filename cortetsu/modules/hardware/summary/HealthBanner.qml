@@ -18,6 +18,17 @@ Item {
     required property string status
     required property var sampleTime
     required property var pageLabels
+    // F5 H-2: the health probe's answer, its status ("" = this view does not
+    // use it) and when that answer was taken.
+    // The most height this strip may take (0 = no limit). The open list of
+    // failed units gives up rows before the meters below lose their room.
+    property real budget: 0
+    readonly property int listRows: root.budget <= 0
+        ? 4
+        : Math.max(1, Math.min(4, Math.floor((root.budget - 68 - issueFlow.height - CortetsuDesign.spacingCompact * 2 - 20) / CortetsuDesign.tabHeight)))
+    property var extra: null
+    property string healthStatus: ""
+    property var healthTime: null
 
     signal pageRequested(string target)
     signal retryRequested()
@@ -54,14 +65,36 @@ Item {
         ? qsTr("Lecturas detenidas")
         : root.tone === "critical"
             ? qsTr("Requiere atención ahora")
-            : root.tone === "warning" ? qsTr("Conviene revisar") : qsTr("Todo en orden")
+            : root.tone === "warning" ? qsTr("Conviene revisar")
+            : root.unchecked.length > 0 ? qsTr("Sin avisos en lo comprobado") : qsTr("Todo en orden")
     // A probe reading a simulated sysfs tree must never pass for this machine.
     readonly property string detail: Format.join([root.snapshot?.simulated === true ? qsTr("Datos simulados") : "", root.baseDetail])
+    readonly property var unchecked: Health.unchecked(root.extra, root.healthStatus)
+    readonly property string uncheckedDetail: Format.join(root.unchecked.map(item => root.uncheckedText(item)))
+    readonly property string smartText: {
+        const at = Health.smartTime(root.extra);
+        return at > 0 ? qsTr("SMART de las %1").arg(Format.clock(new Date(at * 1000), CortetsuConfig.useTwelveHourClock)) : "";
+    }
     readonly property string baseDetail: root.stale
         ? qsTr("La sonda no responde. Los datos son de las %1.").arg(root.timeText)
         : root.tone === "ok"
-            ? qsTr("Temperaturas, memoria, disco y batería dentro de lo normal · Lectura de las %1").arg(root.timeText)
-            : qsTr("Lectura de las %1").arg(root.timeText)
+            ? (root.unchecked.length > 0
+                ? Format.join([root.uncheckedDetail, qsTr("Lectura de las %1").arg(root.timeText)])
+                : Format.join([qsTr("Temperaturas, memoria, disco y batería dentro de lo normal"), root.smartText, qsTr("Lectura de las %1").arg(root.timeText)]))
+            : Format.join([qsTr("Lectura de las %1").arg(root.timeText), root.uncheckedDetail])
+
+    function uncheckedText(item): string {
+        switch (item.kind) {
+        case "disks": return qsTr("Salud del disco no comprobada");
+        case "units": return qsTr("Servicios no comprobados");
+        case "smart-stale": return qsTr("SMART sin lectura reciente (%1)").arg(item.label);
+        case "smart-partial": return qsTr("Desgaste y errores de %1 no comprobados").arg(item.label);
+        case "old": return root.healthTime
+            ? qsTr("Salud del disco y servicios: datos de las %1").arg(Format.clock(root.healthTime, CortetsuConfig.useTwelveHourClock))
+            : qsTr("Salud del disco y servicios: datos antiguos");
+        }
+        return "";
+    }
 
     function issueTitle(issue): string {
         const value = Format.fixed(issue.value, 0);
@@ -154,7 +187,7 @@ Item {
                 anchors.left: parent.left
                 anchors.leftMargin: CortetsuDesign.spacingComfortable
                 anchors.verticalCenter: parent.verticalCenter
-                text: root.stale ? "sync_problem" : root.tone === "critical" ? "error" : root.tone === "warning" ? "warning" : "check_circle"
+                text: root.stale ? "sync_problem" : root.tone === "critical" ? "error" : root.tone === "warning" ? "warning" : root.unchecked.length > 0 ? "info" : "check_circle"
                 color: root.toneColor
                 iconSize: CortetsuTypography.iconLargePx
                 fill: 1
@@ -275,6 +308,7 @@ Item {
             visible: root.unitsShown
             height: root.unitsShown ? implicitHeight : 0
             units: root.unitIssue?.units ?? []
+            visibleLimit: root.listRows
             onCopyRequested: unit => root.unitCopyRequested(unit)
             onLogRequested: (unit, scope) => root.unitLogRequested(unit, scope)
         }

@@ -18,6 +18,8 @@ Item {
     property bool active: false
     // The last good answer (see Health.parseProbe), or null before the first.
     property var data: null
+    // When `data` was taken (a Date), for the banner to mark old answers.
+    property var dataTime: null
     // "idle" before the first run, "loading", "live" or "error". A failed run
     // keeps the previous `data`, so a hiccup does not hide a real alert.
     property string status: "idle"
@@ -37,6 +39,7 @@ Item {
             return;
         root.lastRunAt = Date.now();
         root.status = "loading";
+        watchdog.restart();
         probe.running = true;
     }
 
@@ -44,10 +47,13 @@ Item {
         const parsed = Health.parseProbe(text);
         if (parsed === null) {
             root.status = "error";
+            watchdog.stop();
             return;
         }
         root.data = parsed;
+        root.dataTime = new Date();
         root.status = "live";
+        watchdog.stop();
     }
 
     onActiveChanged: root.refresh(false)
@@ -71,6 +77,19 @@ Item {
         // A run that ended without a word (not started, killed) is an error,
         // not an endless "loading".
         onRunningChanged: if (!running && root.status === "loading") guard.restart()
+    }
+
+    // The probe has its own 20 s budget; a run past 30 s is hung. The answer
+    // on screen stays and is marked as old.
+    Timer {
+        id: watchdog
+        interval: 30000
+        onTriggered: {
+            if (root.status === "loading") {
+                root.status = "error";
+                probe.running = false;
+            }
+        }
     }
 
     Timer {

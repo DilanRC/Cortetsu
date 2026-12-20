@@ -28,6 +28,10 @@ const DRIVE_IFACE: &str = "org.freedesktop.UDisks2.Drive";
 pub const WEAR_WARNING_PCT: u64 = 90;
 pub const WEAR_CRITICAL_PCT: u64 = 100;
 const MAX_UNITS_PER_SCOPE: usize = 50;
+// SmartUpdated older than this (or 0) is not a current reading.
+pub const SMART_STALE_SECS: f64 = 7.0 * 86400.0;
+// The whole probe, as owner.rs does for its requests.
+const PROBE_DEADLINE_MS: u64 = 20_000;
 
 static DRIVE_ID: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z0-9_]+$").unwrap());
 // What journalctl -u receives: systemd's own unit-name alphabet, never a
@@ -104,6 +108,10 @@ fn properties(path: &str, iface: &str) -> Option<Map<String, Value>> {
     ])
     .ok()
     .map(|v| flatten_dict(&v))
+    // An interface the drive does not implement is an error; one that answers
+    // with nothing is not a controller either. Only a non-empty answer says
+    // "this drive is an NVMe / ATA one".
+    .filter(|m| !m.is_empty())
 }
 
 // ---- disks ----
@@ -142,6 +150,31 @@ fn get_f(map: &Map<String, Value>, key: &str) -> Option<f64> {
     map.get(key).and_then(Value::as_f64)
 }
 
+// A counter that only grows over the drive's life (media errors, bad
+// sectors). The first non-zero value seen warns once; after that it is
+// information until it rises again. `prev` is the last value this user saw.
+// "info" is not a level the banner shows: it is kept for the record.
+pub fn lifetime_alert(kind: &str, value: u64, prev: Option<u64>) -> Option<Value> {
+    if value == 0 {
+        return None;
+    }
+    let severity = if prev.is_none_or(|p| value > p) {
+        "warning"
+    } else {
+        "info"
+    };
+    Some(alert(
+        kind,
+        severity,
+        json!(value),
+        Some(prev.unwrap_or(0) as f64),
+    ))
+}
+// 0 or older than a week: SMART has not been read, whatever it last said.
+pub fn smart_stale(updated: Option<u64>, now: f64) -> bool {
+    updated.is_none_or(|u| u == 0 || now - u as f64 > SMART_STALE_SECS)
+}
+
 // What hwmon says about one NVMe controller: the live temperature and the
 // limits the device itself declares, in degrees Celsius.
 #[derive(Default, Clone, Debug)]
@@ -158,6 +191,8 @@ pub fn classify_nvme(
     props: &Map<String, Value>,
     attrs: Option<&Map<String, Value>>,
     hwmon: Option<&Hwmon>,
+    prev_media_errors: Option<u64>,
+    now: f64,
 ) -> Value {
     let mut alerts = vec![];
     let warnings: Vec<String> = props
@@ -193,8 +228,9 @@ pub fn classify_nvme(
         }
     }
     let media_errors = attrs.and_then(|a| get_u(a, "media_errors"));
-    if let Some(errors) = media_errors.filter(|n| *n > 0) {
-        alerts.push(alert("media-errors", "warning", json!(errors), Some(0.0)));
+    if let Some(a) = media_errors.and_then(|n| lifetime_alert("media-errors", n, prev_media_errors))
+    {
+        alerts.push(a);
     }
     // hwmon is live and free; SmartTemperature is as old as SmartUpdated.
     let temperature_c = hwmon.and_then(|h| h.temp_c).or_else(|| {
@@ -219,8 +255,12 @@ pub fn classify_nvme(
         }
     }
     let severity = worst(&alerts);
+    let updated = get_u(props, "SmartUpdated");
     json!({
         "kind": "nvme",
+        "smart_updated": updated,
+        // Without UDisks2 there is no SMART claim to be stale.
+        "smart_stale": !props.is_empty() && smart_stale(updated, now),
         "severity": severity,
         "alerts": alerts,
         "temperature_c": temperature_c,
@@ -233,7 +273,7 @@ pub fn classify_nvme(
 
 // SATA/ATA through UDisks2's own SMART verdict. It publishes no temperature
 // limit for ATA, so temperature raises nothing here.
-pub fn classify_ata(props: &Map<String, Value>) -> Value {
+pub fn classify_ata(props: &Map<String, Value>, prev_bad_sectors: Option<u64>, now: f64) -> Value {
     let mut alerts = vec![];
     let supported = props.get("SmartSupported").and_then(Value::as_bool) == Some(true);
     let enabled = props.get("SmartEnabled").and_then(Value::as_bool) == Some(true);
@@ -244,7 +284,8 @@ pub fn classify_ata(props: &Map<String, Value>) -> Value {
     let bad_sectors = props
         .get("SmartNumBadSectors")
         .and_then(Value::as_i64)
-        .unwrap_or(0);
+        .unwrap_or(0)
+        .max(0) as u64;
     if supported && enabled {
         if failing || attributes > 0 {
             alerts.push(alert(
@@ -254,18 +295,17 @@ pub fn classify_ata(props: &Map<String, Value>) -> Value {
                 None,
             ));
         }
-        if bad_sectors > 0 {
-            alerts.push(alert(
-                "bad-sectors",
-                "warning",
-                json!(bad_sectors),
-                Some(0.0),
-            ));
+        if let Some(a) = lifetime_alert("bad-sectors", bad_sectors, prev_bad_sectors) {
+            alerts.push(a);
         }
     }
     let severity = worst(&alerts);
+    let updated = get_u(props, "SmartUpdated");
     json!({
         "kind": "ata",
+        "smart_updated": updated,
+        "smart_stale": supported && enabled && smart_stale(updated, now),
+        "bad_sectors": bad_sectors,
         "severity": severity,
         "alerts": alerts,
         "temperature_c": get_f(props, "SmartTemperature").filter(|k| *k > 0.0).map(kelvin_to_c),
@@ -309,10 +349,47 @@ fn with_identity(mut disk: Value, id: &str, drive: &Map<String, Value>) -> Value
     disk
 }
 
-fn collect_disks(errors: &mut Map<String, Value>) -> Vec<Value> {
+// The last lifetime counters this user was told about, per drive. State, not
+// configuration: it lives under XDG_STATE_HOME.
+fn state_path() -> std::path::PathBuf {
+    state_home().join("cortetsu/hardware-health.json")
+}
+fn seen(state: &Value, id: &str, key: &str) -> Option<u64> {
+    state["disks"][id][key].as_u64()
+}
+fn remember(state: &mut Value, id: &str, key: &str, value: Option<u64>) {
+    if let Some(v) = value {
+        state["disks"][id][key] = json!(v);
+    }
+}
+// The controller a UDisks2 drive is. By serial when both sides have one;
+// otherwise by the controller name UDisks2 puts last in SortKey
+// ("00coldplug/00fixed/nvme0"), so a drive that reports no serial is not
+// listed a second time from hwmon.
+fn find_controller<'a>(
+    controllers: &'a [std::path::PathBuf],
+    drive: &Map<String, Value>,
+) -> Option<&'a std::path::PathBuf> {
+    let text = |key: &str| drive.get(key).and_then(Value::as_str).unwrap_or("").trim();
+    let serial = text("Serial");
+    if !serial.is_empty()
+        && let Some(c) = controllers
+            .iter()
+            .find(|c| read(&c.join("serial")).trim() == serial)
+    {
+        return Some(c);
+    }
+    let name = text("SortKey").rsplit('/').next().unwrap_or("");
+    controllers
+        .iter()
+        .find(|c| !name.is_empty() && basename(c) == name)
+}
+
+fn collect_disks(errors: &mut Map<String, Value>, state: &mut Value) -> Vec<Value> {
     let controllers = nvme_controllers();
     let mut seen_controllers: BTreeSet<String> = BTreeSet::new();
     let mut disks = vec![];
+    let now = now();
     match drive_paths() {
         Err(e) => {
             errors.insert("disks".into(), json!(format!("udisks2: {e}")));
@@ -321,19 +398,14 @@ fn collect_disks(errors: &mut Map<String, Value>) -> Vec<Value> {
             for path in paths {
                 let id = path.trim_start_matches(DRIVE_PREFIX).to_string();
                 let drive = properties(&path, DRIVE_IFACE).unwrap_or_default();
-                if let Some(props) = properties(&path, NVME_IFACE) {
-                    let serial = drive
-                        .get("Serial")
-                        .and_then(Value::as_str)
-                        .unwrap_or("")
-                        .trim();
-                    let controller = controllers
-                        .iter()
-                        .find(|c| !serial.is_empty() && read(&c.join("serial")).trim() == serial);
+                if let Some(first) = properties(&path, NVME_IFACE) {
+                    let controller = find_controller(&controllers, &drive);
                     if let Some(c) = controller {
                         seen_controllers.insert(basename(c));
                     }
                     let hwmon = controller.map(|c| read_hwmon(c));
+                    // The live read first: it refreshes SmartUpdated, which the
+                    // properties then report.
                     let attrs = busctl(&[
                         "call",
                         UDISKS,
@@ -346,13 +418,21 @@ fn collect_disks(errors: &mut Map<String, Value>) -> Vec<Value> {
                     .ok()
                     .map(|v| flatten_dict(&v))
                     .filter(|a| !a.is_empty());
-                    disks.push(with_identity(
-                        classify_nvme(&props, attrs.as_ref(), hwmon.as_ref()),
-                        &id,
-                        &drive,
-                    ));
+                    let props = properties(&path, NVME_IFACE).unwrap_or(first);
+                    let mut disk = classify_nvme(
+                        &props,
+                        attrs.as_ref(),
+                        hwmon.as_ref(),
+                        seen(state, &id, "media_errors"),
+                        now,
+                    );
+                    disk["partial"] = json!(attrs.is_none());
+                    remember(state, &id, "media_errors", disk["media_errors"].as_u64());
+                    disks.push(with_identity(disk, &id, &drive));
                 } else if let Some(props) = properties(&path, ATA_IFACE) {
-                    disks.push(with_identity(classify_ata(&props), &id, &drive));
+                    let disk = classify_ata(&props, seen(state, &id, "bad_sectors"), now);
+                    remember(state, &id, "bad_sectors", disk["bad_sectors"].as_u64());
+                    disks.push(with_identity(disk, &id, &drive));
                 }
                 // Anything else (a USB stick, a card reader) has no SMART.
             }
@@ -368,10 +448,11 @@ fn collect_disks(errors: &mut Map<String, Value>) -> Vec<Value> {
         if hwmon.temp_c.is_none() {
             continue;
         }
-        let mut disk = classify_nvme(&Map::new(), None, Some(&hwmon));
+        let mut disk = classify_nvme(&Map::new(), None, Some(&hwmon), None, now);
         disk["id"] = json!(name);
         disk["model"] = json!(read(&c.join("model")).trim());
         disk["size_bytes"] = Value::Null;
+        disk["partial"] = json!(true);
         disks.push(disk);
     }
     disks
@@ -437,8 +518,27 @@ fn failed_units(scope: &str, errors: &mut Map<String, Value>) -> (Vec<Value>, us
 }
 
 pub fn probe() -> (Value, i32) {
+    // One budget for every command below: a hung bus ends the probe with
+    // errors, not with a process that outlives the page.
+    set_deadline(
+        std::env::var("CORTETSU_HEALTH_DEADLINE_MS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+            .unwrap_or(PROBE_DEADLINE_MS),
+    );
     let mut errors = Map::new();
-    let disks = collect_disks(&mut errors);
+    let path = state_path();
+    let before = json_file(&path, json!({}));
+    let mut state = before.clone();
+    let disks = collect_disks(&mut errors, &mut state);
+    if state != before {
+        if let Some(dir) = path.parent() {
+            let _ = std::fs::create_dir_all(dir);
+        }
+        if let Err(e) = atomic_json(&path, &state) {
+            errors.insert("state".into(), json!(e));
+        }
+    }
     let (system, ignored_system) = failed_units("system", &mut errors);
     let (user, ignored_user) = failed_units("user", &mut errors);
     (

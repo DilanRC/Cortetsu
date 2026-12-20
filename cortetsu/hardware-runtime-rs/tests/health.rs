@@ -73,6 +73,7 @@ fn probe(t: &tempfile::TempDir) -> Value {
         Command::new(env!("CARGO_BIN_EXE_cortetsu-hardware-runtime"))
             .args(["cortetsu-hardware-probe", "--health"])
             .env("HOME", t.path())
+            .env("XDG_STATE_HOME", t.path().join(".local/state"))
             .env("XDG_RUNTIME_DIR", t.path().join("run"))
             .env("CORTETSU_SYSFS_ROOT", t.path().join("sys"))
             .env(
@@ -334,4 +335,162 @@ fn no_failed_units_is_an_empty_list_and_a_broken_systemctl_is_an_error() {
     fs::write(t.path().join("fx/systemctl-fails"), "").unwrap();
     let v = probe(&t);
     assert!(v["errors"]["units_system"].is_string() && v["errors"]["units_user"].is_string());
+}
+
+fn epoch() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+}
+fn fresh(t: &tempfile::TempDir, age_secs: u64) {
+    put(
+        t,
+        "nvme.json",
+        &tweak(
+            &fixture("nvme-props.json"),
+            "SmartUpdated",
+            json!(epoch() - age_secs),
+        ),
+    );
+}
+
+#[test]
+fn smart_updated_is_reported_and_old_or_zero_is_stale() {
+    let t = setup_health();
+    hwmon(&t, 44850, 84850, 84850);
+    fresh(&t, 60);
+    let d = probe(&t)["disks"][0].clone();
+    assert_eq!(d["smart_stale"], false);
+    assert!(d["smart_updated"].as_u64().unwrap() > epoch() - 120);
+    fresh(&t, 6 * 86400);
+    assert_eq!(
+        probe(&t)["disks"][0]["smart_stale"],
+        false,
+        "six days is still current"
+    );
+    fresh(&t, 8 * 86400);
+    assert_eq!(probe(&t)["disks"][0]["smart_stale"], true);
+    put(
+        &t,
+        "nvme.json",
+        &tweak(&fixture("nvme-props.json"), "SmartUpdated", json!(0)),
+    );
+    let d = probe(&t)["disks"][0].clone();
+    assert_eq!(d["smart_stale"], true);
+    assert_eq!(d["severity"], "ok", "stale is not a verdict about the disk");
+}
+
+#[test]
+fn a_lifetime_counter_warns_once_then_only_when_it_rises() {
+    let t = setup_health();
+    hwmon(&t, 44850, 84850, 84850);
+    let with = |n: u64| {
+        put(
+            &t,
+            "attrs.json",
+            &tweak(&fixture("nvme-attrs.json"), "media_errors", json!(n)),
+        )
+    };
+    with(3);
+    assert_eq!(
+        kinds(&probe(&t)["disks"][0]),
+        ["media-errors:warning"],
+        "first sight"
+    );
+    let d = probe(&t)["disks"][0].clone();
+    assert_eq!(
+        kinds(&d),
+        ["media-errors:info"],
+        "same value: information only"
+    );
+    assert_eq!(d["severity"], "ok");
+    with(4);
+    assert_eq!(
+        kinds(&probe(&t)["disks"][0]),
+        ["media-errors:warning"],
+        "it rose"
+    );
+    with(2);
+    assert_eq!(
+        kinds(&probe(&t)["disks"][0]),
+        ["media-errors:info"],
+        "a lower value (replaced drive) never warns"
+    );
+    with(0);
+    assert!(kinds(&probe(&t)["disks"][0]).is_empty());
+    let state =
+        fs::read_to_string(t.path().join(".local/state/cortetsu/hardware-health.json")).unwrap();
+    assert!(state.contains("\"media_errors\":0"), "{state}");
+}
+
+#[test]
+fn an_interface_that_answers_with_nothing_is_not_an_nvme() {
+    let t = setup_health();
+    put(&t, "nvme.json", r#"{"type":"a{sv}","data":[{}]}"#);
+    let v = probe(&t);
+    assert!(v["disks"].as_array().unwrap().is_empty(), "{v}");
+    // ...and then the ATA interface decides.
+    put(
+        &t,
+        "ata.json",
+        &json!({"type":"a{sv}","data":[{
+        "SmartSupported":{"type":"b","data":true},"SmartEnabled":{"type":"b","data":true},
+        "SmartFailing":{"type":"b","data":false},"SmartUpdated":{"type":"t","data":epoch()}}]})
+        .to_string(),
+    );
+    let d = probe(&t)["disks"][0].clone();
+    assert_eq!(d["kind"], "ata");
+    assert_eq!(d["smart_stale"], false);
+}
+
+#[test]
+fn a_drive_without_a_serial_is_paired_with_hwmon_by_controller_name() {
+    let t = setup_health();
+    hwmon(&t, 44850, 84850, 84850);
+    let mut drive: Value = serde_json::from_str(&fixture("nvme-drive.json")).unwrap();
+    drive["data"][0]["Serial"]["data"] = json!("");
+    put(&t, "drive.json", &drive.to_string());
+    let v = probe(&t);
+    assert_eq!(
+        v["disks"].as_array().unwrap().len(),
+        1,
+        "no second entry from hwmon: {v}"
+    );
+    assert_eq!(v["disks"][0]["source"], "udisks");
+}
+
+#[test]
+fn a_missing_live_read_is_marked_partial_and_a_complete_one_is_not() {
+    let t = setup_health();
+    assert_eq!(probe(&t)["disks"][0]["partial"], false);
+    fs::remove_file(t.path().join("fx/attrs.json")).unwrap();
+    assert_eq!(probe(&t)["disks"][0]["partial"], true);
+}
+
+#[test]
+fn a_hung_bus_ends_the_probe_at_its_deadline_with_the_error_kept() {
+    let t = setup_health();
+    exe(&t.path().join("bin/busctl"), "#!/bin/sh\nsleep 20\n");
+    let started = std::time::Instant::now();
+    let out = Command::new(env!("CARGO_BIN_EXE_cortetsu-hardware-runtime"))
+        .args(["cortetsu-hardware-probe", "--health"])
+        .env("HOME", t.path())
+        .env("XDG_STATE_HOME", t.path().join(".local/state"))
+        .env("CORTETSU_HEALTH_DEADLINE_MS", "600")
+        .env("CORTETSU_SYSFS_ROOT", t.path().join("sys"))
+        .env(
+            "PATH",
+            format!("{}:/usr/bin:/bin", t.path().join("bin").display()),
+        )
+        .output()
+        .unwrap();
+    let v = output(out);
+    assert!(
+        started.elapsed().as_secs() < 8,
+        "took {:?}",
+        started.elapsed()
+    );
+    assert!(v["errors"]["disks"].is_string());
+    assert!(v["disks"].as_array().unwrap().is_empty());
 }

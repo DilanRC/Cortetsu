@@ -227,15 +227,15 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/filechooser/FileChooserCycle.qml` | owned-first-party | modules/filechooser | 88 | 1 | - | teclado, ratón | - | 0 |
 | `modules/filechooser/FileChooserDialog.qml` | owned-first-party | modules/filechooser | 1056 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 1 |
 | `modules/filechooser/FileChooserRow.qml` | owned-first-party | modules/filechooser | 100 | 1 | - | ratón | - | 0 |
-| `modules/hardware/Content.qml` | owned-first-party | modules/hardware | 384 | 26 | CortetsuProcessLauncher | teclado, ratón | - | 77 |
+| `modules/hardware/Content.qml` | owned-first-party | modules/hardware | 386 | 26 | CortetsuProcessLauncher | teclado, ratón | - | 77 |
 | `modules/hardware/EnergyPage.qml` | owned-first-party | modules/hardware | 269 | 1 | - | - | - | 1 |
 | `modules/hardware/FactRow.qml` | owned-first-party | modules/hardware | 54 | 6 | - | ratón | deshabilitado | 0 |
 | `modules/hardware/GamingPage.qml` | owned-first-party | modules/hardware | 167 | 1 | CortetsuContexts, GameMode, Orbital | ratón | deshabilitado | 1 |
-| `modules/hardware/HardwareHealthProbe.qml` | owned-first-party | modules/hardware | 82 | 1 | - | - | - | 0 |
+| `modules/hardware/HardwareHealthProbe.qml` | owned-first-party | modules/hardware | 101 | 1 | - | - | - | 0 |
 | `modules/hardware/HardwareTelemetry.qml` | owned-first-party | modules/hardware | 197 | 1 | - | - | - | 2 |
 | `modules/hardware/HistoryGraph.qml` | owned-first-party | modules/hardware | 328 | 2 | - | ratón | deshabilitado | 0 |
 | `modules/hardware/IOPage.qml` | owned-first-party | modules/hardware | 248 | 1 | - | - | - | 0 |
-| `modules/hardware/OverviewPage.qml` | owned-first-party | modules/hardware | 307 | 1 | - | ratón | vacío/error, deshabilitado | 0 |
+| `modules/hardware/OverviewPage.qml` | owned-first-party | modules/hardware | 314 | 1 | - | ratón | vacío/error, deshabilitado | 1 |
 | `modules/hardware/Panel.qml` | owned-first-party | modules/hardware | 27 | 15 | - | - | - | 3 |
 | `modules/hardware/PerformancePage.qml` | owned-first-party | modules/hardware | 174 | 1 | - | - | - | 0 |
 | `modules/hardware/PowerAutomationPage.qml` | owned-first-party | modules/hardware | 514 | 1 | - | ratón | deshabilitado | 1 |
@@ -252,7 +252,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/hardware/summary/CpuBlock.qml` | owned-first-party | modules/hardware | 89 | 1 | - | - | - | 0 |
 | `modules/hardware/summary/FailedUnits.qml` | owned-first-party | modules/hardware | 114 | 1 | - | ratón | - | 0 |
 | `modules/hardware/summary/GpuRow.qml` | owned-first-party | modules/hardware | 72 | 1 | - | - | - | 0 |
-| `modules/hardware/summary/HealthBanner.qml` | owned-first-party | modules/hardware | 288 | 1 | - | ratón | deshabilitado | 1 |
+| `modules/hardware/summary/HealthBanner.qml` | owned-first-party | modules/hardware | 322 | 1 | - | ratón | deshabilitado | 1 |
 | `modules/hardware/summary/NavBlock.qml` | owned-first-party | modules/hardware | 94 | 6 | - | teclado, ratón | movimiento | 1 |
 | `modules/hardware/summary/ProcessBlock.qml` | owned-first-party | modules/hardware | 124 | 1 | - | - | - | 0 |
 | `modules/hardware/summary/SeverityIcon.qml` | owned-first-party | modules/hardware | 16 | 4 | - | - | - | 0 |
@@ -557,9 +557,9 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/components/tst_StateLayer.qml` | harness/test | tests | 60 | 0 | - | ratón | deshabilitado | 0 |
 | `tests/qml/components/tst_StateMessage.qml` | harness/test | tests | 60 | 0 | - | - | vacío/error | 0 |
 | `tests/qml/focus/tst_DisabledControlFocus.qml` | harness/test | tests | 104 | 0 | - | teclado | deshabilitado | 0 |
-| `tests/qml/hardware/tst_HardwareHealth.qml` | harness/test | tests | 189 | 0 | - | - | - | 0 |
+| `tests/qml/hardware/tst_HardwareHealth.qml` | harness/test | tests | 219 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_HardwareNavigation.qml` | harness/test | tests | 42 | 0 | - | - | - | 0 |
-| `tests/qml/hardware/tst_HealthBanner.qml` | harness/test | tests | 191 | 0 | - | teclado | - | 0 |
+| `tests/qml/hardware/tst_HealthBanner.qml` | harness/test | tests | 334 | 0 | - | teclado | - | 0 |
 | `tests/qml/hardware/tst_NavBlock.qml` | harness/test | tests | 78 | 0 | - | teclado | - | 0 |
 | `tests/qml/hardware/tst_OmenFullscreen.qml` | harness/test | tests | 33 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_ProcessSignal.qml` | harness/test | tests | 24 | 0 | - | - | - | 0 |

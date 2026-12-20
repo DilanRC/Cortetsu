@@ -1,6 +1,7 @@
 import QtQuick
 import QtTest
 import "../../../modules/hardware/Health.js" as Health
+import "../../../modules/hardware"
 import "../../../modules/hardware/summary"
 
 // F5 H-2: the banner with a captured health answer. The probe, the clipboard
@@ -42,8 +43,13 @@ TestCase {
         }
     }
 
-    function make(extraValue) {
-        const banner = createTemporaryObject(bannerComponent, testCase, { health: Health.evaluate(testCase.base, extraValue) });
+    function make(extraValue, status, time) {
+        const banner = createTemporaryObject(bannerComponent, testCase, {
+            health: Health.evaluate(testCase.base, extraValue),
+            extra: extraValue,
+            healthStatus: status ?? "",
+            healthTime: time ?? null
+        });
         verify(banner);
         return banner;
     }
@@ -186,5 +192,142 @@ TestCase {
         banner.health = Health.evaluate(testCase.base, extra([], []));
         verify(!banner.unitsShown);
         verify(!child(banner, "failedUnits").visible);
+    }
+
+    // ---- a probe that did not check must not read as "all fine" ----
+
+    function healthy(overrides) {
+        return Health.parseProbe(JSON.stringify(Object.assign({
+            disks: [{ id: "a", model: "SAMSUNG", alerts: [], smart_updated: Math.floor(Date.now() / 1000), smart_stale: false, partial: false }],
+            units: { system: [], user: [], ignored: 0 },
+            errors: {}
+        }, overrides || {})));
+    }
+
+    function test_a_checked_machine_is_all_fine_and_shows_the_smart_time() {
+        const banner = make(healthy(), "live");
+        compare(child(banner, "healthHeadline").text, "Todo en orden");
+        verify(banner.detail.indexOf("SMART de las") >= 0, banner.detail);
+        compare(banner.unchecked.length, 0);
+    }
+
+    function test_without_the_probe_the_banner_works_as_before() {
+        const banner = make(null);
+        compare(child(banner, "healthHeadline").text, "Todo en orden");
+        compare(banner.unchecked.length, 0);
+    }
+
+    function test_no_answer_yet_says_what_was_not_checked() {
+        for (const status of ["error", "loading"]) {
+            const banner = make(null, status);
+            compare(child(banner, "healthHeadline").text, "Sin avisos en lo comprobado", status);
+            verify(banner.detail.indexOf("Salud del disco no comprobada") >= 0, banner.detail);
+            verify(banner.detail.indexOf("Servicios no comprobados") >= 0, banner.detail);
+        }
+    }
+
+    function test_a_partial_answer_names_only_the_part_that_failed() {
+        const units = make(healthy({ errors: { units_user: "systemctl: boom" } }), "live");
+        compare(child(units, "healthHeadline").text, "Sin avisos en lo comprobado");
+        verify(units.detail.indexOf("Servicios no comprobados") >= 0);
+        verify(units.detail.indexOf("Salud del disco") < 0);
+        const disks = make(healthy({ errors: { disks: "udisks2: boom" } }), "live");
+        verify(disks.detail.indexOf("Salud del disco no comprobada") >= 0);
+        verify(disks.detail.indexOf("Servicios") < 0);
+    }
+
+    function test_stale_smart_and_missing_live_attributes_are_not_called_healthy() {
+        const stale = make(healthy({ disks: [{ id: "a", model: "SAMSUNG", alerts: [], smart_updated: 0, smart_stale: true }] }), "live");
+        compare(child(stale, "healthHeadline").text, "Sin avisos en lo comprobado");
+        verify(stale.detail.indexOf("SMART sin lectura reciente (SAMSUNG)") >= 0, stale.detail);
+        verify(stale.detail.indexOf("SMART de las") < 0, "a stale reading is not shown as a time");
+        const partial = make(healthy({ disks: [{ id: "a", model: "SAMSUNG", alerts: [], partial: true, smart_stale: false }] }), "live");
+        verify(partial.detail.indexOf("Desgaste y errores de SAMSUNG no comprobados") >= 0, partial.detail);
+    }
+
+    function test_a_failed_run_keeps_the_old_answer_and_marks_it_old() {
+        const banner = make(healthy(), "error", new Date(2026, 11, 19, 9, 5, 0));
+        verify(banner.detail.indexOf("datos de las 09:05") >= 0, banner.detail);
+        compare(child(banner, "healthHeadline").text, "Sin avisos en lo comprobado");
+    }
+
+    function test_an_issue_still_wins_over_an_unchecked_part() {
+        const banner = make(healthy({ errors: { disks: "x" }, units: { system: [{ unit: "a.service", scope: "system" }], user: [], ignored: 0 } }), "live");
+        compare(child(banner, "healthHeadline").text, "Conviene revisar");
+        verify(banner.detail.indexOf("Salud del disco no comprobada") >= 0);
+    }
+
+    // ---- the strip in the smallest window ----
+
+    Component {
+        id: pageComponent
+
+        OverviewPage {
+            snapshot: ({ cpu: { usage: 5, temp_c: 50, per_core: [1, 2] }, memory: { usage: 40 }, disk: { usage: 50 }, gpus: [{ vendor: "AMD", temp_c: 50 }], battery: { present: false }, processes: [], timestamp: 1 })
+            status: "live"
+            sampleTime: new Date(2026, 11, 19, 12, 0, 0)
+            cpuHistory: []
+            historyLength: 80
+            historySeconds: 160
+            powerProfile: "balanced"
+            pageLabels: testCase.labels
+        }
+    }
+
+    // The worst strip: six disk and unit issues in two columns plus the open
+    // list of four units and its "y N más" line.
+    function test_the_worst_strip_leaves_the_meters_room_in_the_smallest_window() {
+        const units = [];
+        for (let i = 0; i < 9; ++i)
+            units.push(unit(`servicio-largo-numero-${i}.service`, i % 2 ? "user" : "system", "Descripción larga del servicio fallido número " + i));
+        const disks = [{ id: "a", model: "SAMSUNG MZVL8512HFLU-00BH1", alerts: [
+            { kind: "smart-warning", severity: "critical", value: ["spare", "temperature"], limit: null },
+            { kind: "wear", severity: "warning", value: 93, limit: 90 },
+            { kind: "media-errors", severity: "warning", value: 3, limit: 0 },
+            { kind: "temperature", severity: "critical", value: 91.5, limit: 84.85 }
+        ], smart_updated: 1, smart_stale: false }];
+        // 1280x720 leaves a 648 px panel; the page gets about 500 below the
+        // header and tabs.
+        const sizes = [[1000, 500], [1120, 600]];
+        for (const [width, height] of sizes) {
+            const page = createTemporaryObject(pageComponent, testCase, { width: width, height: height, healthExtra: extra(disks, units.slice(0, 5), units.slice(5)), healthStatus: "live" });
+            verify(page);
+            const banner = child(page, "healthBanner");
+            verify(banner.unitIssue !== null);
+            banner.unitsOpen = true;
+            wait(50);
+            const list = child(banner, "failedUnits");
+            const rows = all(list, "failedUnitName").length;
+            compare(rows, banner.listRows);
+            verify(rows >= 1 && rows <= 4);
+            verify(child(list, "failedUnitsMore").visible, "the rest is counted, never clipped");
+            // Nothing is clipped at the right or the bottom...
+            verify(list.height === list.implicitHeight && list.implicitHeight > 0);
+            verify(banner.y + banner.height <= page.height, `banner ${banner.height} in ${height}`);
+            // ...and the meters keep a usable block.
+            const meters = child(page, "cpuBlock");
+            // (six simultaneous issues plus the open list is the extreme case:
+            // the block shrinks but stays a readable gauge, never negative.)
+            verify(meters.height >= 60, `cpu block ${meters.height} px in ${width}x${height}`);
+            console.log(`strip ${width}x${height}: ${rows} rows, banner ${banner.height}, cpu block ${meters.height}`);
+        }
+    }
+
+    // The usual case: failed units only, list open, smallest window.
+    function test_the_usual_open_list_keeps_the_meters_usable_in_the_smallest_window() {
+        const units = [];
+        for (let i = 0; i < 7; ++i)
+            units.push(unit(`servicio-${i}.service`, "system", "Descripción " + i));
+        const page = createTemporaryObject(pageComponent, testCase, { width: 1000, height: 500, healthExtra: extra([], units), healthStatus: "live" });
+        const banner = child(page, "healthBanner");
+        const closed = child(page, "cpuBlock").height;
+        banner.unitsOpen = true;
+        wait(50);
+        const rows = all(child(banner, "failedUnits"), "failedUnitName").length;
+        const open = child(page, "cpuBlock").height;
+        console.log(`usual 1000x500: ${rows} rows, cpu block ${closed} closed, ${open} open`);
+        verify(rows >= 1, `${rows} rows`);
+        verify(open >= 120, `cpu block ${open} px`);
+        verify(banner.y + banner.height <= page.height);
     }
 }

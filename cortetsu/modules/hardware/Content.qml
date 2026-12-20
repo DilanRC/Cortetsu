@@ -319,6 +319,8 @@ FocusScope {
             powerProfile: root.powerProfile
             pageLabels: root.pageLabels
             healthExtra: healthProbe.data
+            healthStatus: healthProbe.status === "idle" ? "loading" : healthProbe.status
+            healthTime: healthProbe.dataTime
             onPageRequested: target => root.currentPage = HardwareNavigation.pages[target]
             onRetryRequested: telemetry.refresh()
             onUnitCopyRequested: unit => {

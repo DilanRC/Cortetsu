@@ -72,7 +72,8 @@ function logCommand(unit, scope) {
 
 function diskIssues(extra) {
     const issues = [];
-    const disks = extra && Array.isArray(extra.disks) ? extra.disks : [];
+    // Not Array.isArray: through a `var` property the list is a QML sequence.
+    const disks = extra && extra.disks ? extra.disks : [];
     for (const disk of disks) {
         for (const alert of disk.alerts) {
             if (alert.severity !== "warning" && alert.severity !== "critical")
@@ -92,6 +93,50 @@ function diskIssues(extra) {
         }
     }
     return issues;
+}
+
+// What the probe could not vouch for, so the banner never says "all fine"
+// about something it did not check. `status` is the probe's own ("" when the
+// page does not use the probe at all). Each entry: { kind, label }.
+//   disks         UDisks2 could not be read
+//   units         systemctl failed for a scope
+//   smart-stale   SmartUpdated is 0 or older than a week
+//   smart-partial the live attributes (wear, media errors) could not be read
+//   old           the last run failed; what is shown is the previous answer
+function unchecked(extra, status) {
+    if (status === undefined || status === null || status === "")
+        return [];
+    if (!extra)
+        return [{ kind: "disks", label: "" }, { kind: "units", label: "" }];
+    const out = [];
+    const errors = extra.errors || {};
+    if (status === "error")
+        out.push({ kind: "old", label: "" });
+    if (errors.disks)
+        out.push({ kind: "disks", label: "" });
+    if (errors.units_system || errors.units_user)
+        out.push({ kind: "units", label: "" });
+    for (const disk of extra.disks) {
+        const label = String(disk.model || disk.id || "");
+        if (disk.smart_stale)
+            out.push({ kind: "smart-stale", label: label });
+        else if (disk.partial && !errors.disks)
+            out.push({ kind: "smart-partial", label: label });
+    }
+    return out;
+}
+
+// Unix seconds of the newest SMART reading among the disks, or 0.
+function smartTime(extra) {
+    // Not Array.isArray: through a `var` property the list is a QML sequence.
+    const disks = extra && extra.disks ? extra.disks : [];
+    let newest = 0;
+    for (let index = 0; index < disks.length; ++index) {
+        const at = Number(disks[index].smart_updated);
+        if (!disks[index].smart_stale && at > newest)
+            newest = at;
+    }
+    return newest;
 }
 
 function unitIssue(extra) {

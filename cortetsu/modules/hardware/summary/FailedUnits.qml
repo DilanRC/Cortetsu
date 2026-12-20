@@ -14,8 +14,8 @@ Column {
 
     property var units: []
     // Past this many rows the rest is a count: the strip never grows into the
-    // meters below it.
-    readonly property int visibleLimit: 4
+    // meters below it. The banner lowers it in a small window.
+    property int visibleLimit: 4
     readonly property int shown: Math.min(root.units.length, root.visibleLimit)
     // The unit whose name was just copied, for the check mark.
     property string copiedUnit: ""

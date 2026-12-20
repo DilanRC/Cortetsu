@@ -17,6 +17,10 @@
    "Size": {
     "type": "t",
     "data": 512110190592
+   },
+   "SortKey": {
+    "type": "s",
+    "data": "00coldplug/00fixed/nvme0"
    }
   }
  ]
