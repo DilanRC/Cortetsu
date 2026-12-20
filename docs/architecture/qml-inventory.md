@@ -7,7 +7,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | Clase | Archivos |
 | --- | --- |
 | generated | 1 |
-| harness/test | 88 |
+| harness/test | 90 |
 | owned-first-party | 494 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
@@ -261,19 +261,19 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/keyboards/ProbeBar.qml` | owned-first-party | modules/keyboards | 78 | 1 | - | ratón | deshabilitado | 0 |
 | `modules/keyboards/SelectableRow.qml` | owned-first-party | modules/keyboards | 117 | 1 | - | teclado, ratón | - | 1 |
 | `modules/keyboards/Wrapper.qml` | owned-first-party | modules/keyboards | 46 | 5 | - | - | movimiento | 56 |
-| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 1102 | 4 | Actions, Apps, Calc, CortetsuProcessLauncher, Emojis, Files, M3Variants, Schemes | ratón | deshabilitado | 12 |
+| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 1147 | 4 | Actions, Apps, Calc, CortetsuProcessLauncher, Emojis, Files, M3Variants, Schemes | ratón | deshabilitado | 12 |
 | `modules/launcher/Content.qml` | owned-first-party | modules/launcher | 483 | 26 | Actions, Apps, CortetsuProcessLauncher | teclado, ratón | - | 75 |
-| `modules/launcher/ContentList.qml` | owned-first-party | modules/launcher | 175 | 1 | Files | - | vacío/error, movimiento | 8 |
+| `modules/launcher/ContentList.qml` | owned-first-party | modules/launcher | 182 | 1 | Files | - | vacío/error, movimiento | 8 |
 | `modules/launcher/LauncherAppDialog.qml` | owned-first-party | modules/launcher | 24 | 1 | - | - | - | 0 |
 | `modules/launcher/LauncherFavourites.qml` | owned-first-party | modules/launcher | 106 | 1 | - | teclado, ratón | - | 0 |
 | `modules/launcher/LauncherNav.qml` | owned-first-party | modules/launcher | 80 | 1 | - | teclado, ratón | - | 0 |
-| `modules/launcher/LauncherSide.qml` | owned-first-party | modules/launcher | 190 | 1 | Apps, Cpu, Memory, Storage | teclado, ratón | - | 0 |
+| `modules/launcher/LauncherSide.qml` | owned-first-party | modules/launcher | 191 | 1 | Apps, Cpu, Memory, Storage | teclado, ratón | - | 0 |
 | `modules/launcher/WallpaperItem.qml` | owned-first-party | modules/launcher | 91 | 1 | - | ratón | deshabilitado, movimiento | 4 |
 | `modules/launcher/WallpaperList.qml` | owned-first-party | modules/launcher | 90 | 1 | - | - | - | 5 |
 | `modules/launcher/Wrapper.qml` | owned-first-party | modules/launcher | 64 | 5 | - | - | movimiento | 56 |
 | `modules/launcher/services/Actions.qml` | owned-first-party | modules/launcher | 222 | 4 | Apps, CortetsuContexts, CortetsuProcessLauncher, CortetsuSession, Orbital | ratón | deshabilitado | 8 |
 | `modules/launcher/services/Apps.qml` | owned-first-party | modules/launcher | 217 | 9 | CortetsuProcessLauncher, CortetsuToaster | - | - | 6 |
-| `modules/launcher/services/Calc.qml` | owned-first-party | modules/launcher | 84 | 1 | Files | - | - | 5 |
+| `modules/launcher/services/Calc.qml` | owned-first-party | modules/launcher | 114 | 1 | Files | - | - | 5 |
 | `modules/launcher/services/Emojis.qml` | owned-first-party | modules/launcher | 55 | 2 | CortetsuToaster | ratón | - | 0 |
 | `modules/launcher/services/Files.qml` | owned-first-party | modules/launcher | 143 | 4 | CortetsuProcessLauncher | ratón | - | 6 |
 | `modules/launcher/services/M3Variants.qml` | owned-first-party | modules/launcher | 93 | 3 | CortetsuColours | ratón | - | 4 |
@@ -513,7 +513,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/VercelDeployments.qml` | owned-first-party | services | 74 | 2 | GitHubNotifications | - | deshabilitado | 0 |
 | `services/Weather.qml` | owned-first-party | services | 134 | 8 | Requests | - | - | 11 |
 | `services/WeatherWallpaper.qml` | owned-first-party | services | 66 | 1 | Orbital, Weather | - | deshabilitado | 0 |
-| `shell.qml` | owned-first-party | (raíz) | 88 | 53 | - | - | deshabilitado | 179 |
+| `shell.qml` | owned-first-party | (raíz) | 88 | 54 | - | - | deshabilitado | 179 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |
@@ -558,7 +558,9 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/keyboards/tst_CaptureFlow.qml` | harness/test | tests | 149 | 0 | - | - | - | 0 |
 | `tests/qml/keyboards/tst_KeyCapture.qml` | harness/test | tests | 58 | 0 | - | - | - | 0 |
 | `tests/qml/keyboards/tst_Model.qml` | harness/test | tests | 103 | 0 | - | - | - | 0 |
+| `tests/qml/launcher/tst_CalcHistory.qml` | harness/test | tests | 76 | 0 | - | - | - | 0 |
 | `tests/qml/launcher/tst_EmojiSearch.qml` | harness/test | tests | 44 | 0 | - | - | - | 0 |
+| `tests/qml/launcher/tst_TextCase.qml` | harness/test | tests | 73 | 0 | - | - | - | 0 |
 | `tests/qml/policy/tst_AudioProtection.qml` | harness/test | tests | 22 | 0 | - | - | - | 0 |
 | `tests/qml/policy/tst_BatteryPolicy.qml` | harness/test | tests | 26 | 0 | - | - | - | 0 |
 | `tests/qml/policy/tst_NotificationGroups.qml` | harness/test | tests | 63 | 0 | - | - | - | 0 |

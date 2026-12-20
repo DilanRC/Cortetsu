@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../.."
+import "CalcHistory.js" as History
 
 // Calculator of the launcher (">calc expresión"): one `qalc` run per settled
 // expression. Same contract as Files.qml: an answer for an expression the
@@ -14,6 +15,35 @@ QtObject {
     property string expression: ""
     property string result: ""
     property bool failed: false
+
+    // History of copied results: runtime state, so it lives in the state
+    // directory beside launcher-recent.json. Newest first, twenty at most
+    // (the policy is CalcHistory.js); a missing or damaged file is empty.
+    property var history: []
+    readonly property FileView historyStore: FileView {
+        path: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/launcher-calc-history.json`
+        blockLoading: false
+        printErrors: false
+        atomicWrites: true
+        // A result copied before the file was read stays on top of it.
+        onLoaded: {
+            const loaded = History.parse(text());
+            const early = root.history;
+            root.history = early.slice().reverse().reduce((list, entry) => History.remember(list, entry.expression, entry.result), loaded);
+            if (early.length > 0)
+                historyStore.setText(JSON.stringify(root.history));
+        }
+        onLoadFailed: root.history = []
+    }
+
+    // Called when the result of the current expression is copied.
+    function remember(): void {
+        const next = History.remember(root.history, root.expression, root.result);
+        if (next === root.history)
+            return;
+        root.history = next;
+        historyStore.setText(JSON.stringify(next));
+    }
 
     // Called by the launcher on every edit of the search text; outside the
     // mode there is no expression.

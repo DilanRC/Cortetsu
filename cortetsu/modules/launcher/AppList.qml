@@ -17,6 +17,7 @@ import "../../services"
 import "services"
 import "../../components" as Components
 import "services/LauncherProviders.js" as Providers
+import "services/TextCase.js" as TextCase
 
 GridView {
     id: root
@@ -55,6 +56,8 @@ GridView {
         case "palette":
         case "files":
             return root.classic ? 1 : 2;
+        case "caso":
+            return 1;
         case "calc":
             return 1;
         case "emoji":
@@ -69,12 +72,20 @@ GridView {
 
     // List view (03-launcher's «Ver»): two columns of rows, icon beside name.
     readonly property bool listView: (classic || CortetsuConfig.launcherListView) && state !== "actions" && state !== "palette" && state !== "files"
-        && state !== "calc" && state !== "emoji" && state !== "scheme" && state !== "variant"
+        && state !== "calc" && state !== "caso" && state !== "emoji" && state !== "scheme" && state !== "variant"
     // The rows that are an icon and two lines: actions, palette and files.
     readonly property bool commandRows: state === "actions" || state === "palette" || state === "files"
+    // «calc » with nothing typed lists the saved calculations.
+    function historyFor(text: string): bool {
+        return Calc.history.length > 0 && stateForText(text) === "calc"
+            && text.slice(`${CortetsuConfig.actionPrefix}calc `.length).trim() === "";
+    }
+    readonly property bool calcHistoryShown: historyFor(search.text)
     readonly property int visibleRows: {
-        if (state === "calc")
-            return 1;
+        if (calcHistoryShown)
+            return 5;
+        if (state === "calc" || state === "caso")
+            return state === "caso" ? 5 : 1;
         if (root.listView)
             return root.classic ? 10 : 8;
         return root.classic && commandRows ? 5 : 4;
@@ -88,7 +99,7 @@ GridView {
         if (text.startsWith(prefix)) {
             if (text.startsWith(`${prefix}paleta `))
                 return "palette";
-            for (const action of ["calc", "emoji", "scheme", "variant", "files"])
+            for (const action of ["calc", "caso", "emoji", "scheme", "variant", "files"])
                 if (text.startsWith(`${prefix}${action} `))
                     return action;
 
@@ -107,7 +118,24 @@ GridView {
         case "palette":
             return Actions.palette(text.slice(CortetsuConfig.actionPrefix.length + "paleta ".length));
         case "calc":
-            return [0];
+            return historyFor(text) ? Calc.history.map(entry => ({
+                id: entry.expression,
+                name: entry.result,
+                desc: entry.expression,
+                icon: "history",
+                dangerous: false,
+                result: entry.result,
+                onClicked: list => { list.search.text = `${CortetsuConfig.actionPrefix}calc ${entry.expression}`; }
+            })) : [0];
+        case "caso":
+            return TextCase.variants(text.slice(`${CortetsuConfig.actionPrefix}caso `.length)).map(row => ({
+                id: row.id,
+                name: row.value,
+                desc: row.label,
+                icon: "match_case",
+                dangerous: false,
+                onClicked: list => list.copyAndClose(row.value)
+            }));
         case "files":
             return Files.results;
         case "emoji":
@@ -224,6 +252,12 @@ GridView {
         Calc.update(Providers.on(providersOff, "calc") ? search.text : "");
     }
 
+    // wl-copy by argv (no shell), then the launcher closes.
+    function copyAndClose(value: string): void {
+        Quickshell.execDetached(["wl-copy", "--", value]);
+        root.screenState.launcher = false;
+    }
+
     // The one secondary action of a result (Mayús+Intro): { label, run },
     // or null when the selection has none.
     readonly property var secondary: {
@@ -237,7 +271,11 @@ GridView {
         switch (state) {
         case "apps":
             return { label: Apps.newWindowAction(item).label, run: () => Apps.newWindowAction(item).run(root) };
+        case "caso":
+            return null;
         case "calc":
+            if (calcHistoryShown)
+                return copy(qsTr("Copiar resultado"), item.result);
             return Calc.expression ? { label: qsTr("Abrir en qalc"), run: () => currentItem.openTerminal() } : null;
         case "scheme":
             return copy(qsTr("Copiar nombre"), `${item.name} ${item.flavour}`);
@@ -292,7 +330,11 @@ GridView {
     cellWidth: width / Math.max(1, columns)
 
     cellHeight: {
+        if (calcHistoryShown)
+            return root.classic ? 56 : 88;
         switch (state) {
+        case "caso":
+            return root.classic ? 56 : 88;
         case "actions":
         case "palette":
         case "files":
@@ -329,7 +371,7 @@ GridView {
     // on modelData, GridView.isCurrentItem or the live list settings.
     reuseItems: true
 
-    delegate: root.state === "actions" || root.state === "palette" || root.state === "files"
+    delegate: root.state === "actions" || root.state === "palette" || root.state === "files" || root.state === "caso" || root.calcHistoryShown
         ? actionDelegate
         : root.state === "calc"
             ? calcDelegate
@@ -649,7 +691,10 @@ GridView {
                 radius: CortetsuDesign.radiusLarge
 
                 onEntered: root.currentIndex = index
-                onClicked: action.modelData?.onClicked(root)
+                onClicked: {
+                    if (typeof action.modelData?.onClicked === "function")
+                        action.modelData.onClicked(root);
+                }
             }
 
             CortetsuIcon {
@@ -720,12 +765,12 @@ GridView {
             function onClicked(): void {
                 if (calc.math.length > 0 && (!Calc.result || Calc.failed))
                     return;
-                if (calc.math.length > 0)
-                    Quickshell.execDetached([
-                        "wl-copy",
-                        "--",
-                        Calc.result
-                    ]);
+                if (calc.math.length > 0) {
+                    // Before closing: the launcher's close clears the expression.
+                    Calc.remember();
+                    root.copyAndClose(Calc.result);
+                    return;
+                }
 
                 root.screenState.launcher = false;
             }

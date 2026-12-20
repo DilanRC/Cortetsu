@@ -139,7 +139,7 @@ Item {
                 if (list.showWallpapers) {
                     root.requestWallpaper(currentItem.modelData.path);
                 } else if (text.startsWith(CortetsuConfig.actionPrefix)) {
-                    if (text.startsWith(`${CortetsuConfig.actionPrefix}calc `))
+                    if (text.startsWith(`${CortetsuConfig.actionPrefix}calc `) && !list.currentList?.calcHistoryShown)
                         currentItem.onClicked();
                     else
                         currentItem.modelData.onClicked(list.currentList);
