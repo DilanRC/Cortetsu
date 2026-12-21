@@ -24,6 +24,7 @@ for compatibility. Subsequent arguments retain the original command structure.
 | `migrate_legacy_processes` | Legacy ownership audit and configuration migration |
 | `normalize-shell-24`, `normalize-contentwindow-overview-24` | Idempotent source normalization with required-anchor checks |
 | `compose-panels`, `migrate-bottom-hub-from-main`, `check-bottom-hub-target` | Native build composition and compatibility checks |
+| `compose-loader` | Splits `shell.qml` into a stub and `main.qml` loaded by `file:` URL so Qt caches the compiled QML, and writes each directory's `qmldir` |
 | `wire_sad_shell`, `retire_legacy_theme` | Controlled shell wiring and obsolete-theme cleanup |
 | `build-metadata`, `metadata`, `show-generation`, `verify-shell-metadata` | Build and status metadata without inline interpreter scripts |
 | `seal-runtime`, `validate-runtime` | File inventory, digest sealing and runtime contract verification |

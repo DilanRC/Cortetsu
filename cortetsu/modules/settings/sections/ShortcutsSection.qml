@@ -6,7 +6,6 @@ import Quickshell.Io
 import "../../../components"
 import "../../../theme"
 import "../.."
-import "../../CortetsuSearchBar.qml"
 import "../../CortetsuTypography.js" as CortetsuTypography
 import "../controls"
 import "../Navigation.js" as Navigation

@@ -3,8 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import qs.modules
-import qs.services
+import "../modules"
 
 // VPN provider control: one selected provider is driven through its own CLI,
 // and its state is read back by polling. No shell is ever involved; every

@@ -5,7 +5,6 @@ import QtQuick.Layouts
 import "../../components"
 import "../../theme"
 import ".."
-import "../CortetsuSearchBar.qml"
 import "../CortetsuTypography.js" as CortetsuTypography
 
 // The map of Settings: search on top, then every category with its full name,

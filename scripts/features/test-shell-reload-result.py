@@ -22,6 +22,7 @@ STUBS = {
 case "$*" in
   *"show cortetsu-shell.service -p MainPID --value"*) echo 4242 ;;
   *"is-active --quiet cortetsu-shell.service"*) exit 0 ;;
+  "--user restart cortetsu-shell.service") echo restart >> "$RESTARTS" ;;
   *) echo "systemctl inesperado: $*" >&2; exit 9 ;;
 esac
 """,
@@ -47,7 +48,7 @@ def run(tmp: Path, reload_log: str, no_cursor: bool = False) -> subprocess.Compl
     # must not count.
     journal.write_text("")
     env = dict(os.environ, PATH=f"{tmp / 'stubs'}:{os.environ['PATH']}", CORTETSU_REPO_ROOT=str(REPO),
-               JOURNAL=str(journal), RELOAD_LOG=reload_log, NO_CURSOR="1" if no_cursor else "0")
+               JOURNAL=str(journal), RESTARTS=str(tmp / "restarts"), RELOAD_LOG=reload_log, NO_CURSOR="1" if no_cursor else "0")
     return subprocess.run([str(tmp / "bin/cortetsu"), "shell", "reload"], env=env, capture_output=True, text=True,
                           timeout=30)
 
@@ -76,6 +77,14 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-shell-reload-") as t:
     assert "rechazó la generación nueva" in failed.stderr, failed.stderr
     assert "Lean is not a type" in failed.stderr, failed.stderr
     assert "\033[" not in failed.stderr, "los códigos de color del journal llegan al usuario"
+
+    assert not (tmp / "restarts").exists(), "una carga rechazada conserva el shell anterior: no se reinicia"
+
+    empty = run(tmp, r"  INFO: Reloading configuration...\n  WARN: Lean is not a type\n"
+                     r"  INFO: Configuration Loaded\n ERROR qml: CORTETSU_SHELL_EMPTY\n")
+    assert empty.returncode != 0, empty.stdout
+    assert "recarga suave completada" not in empty.stdout and "Lean is not a type" in empty.stderr, empty
+    assert (tmp / "restarts").read_text() == "restart\n", "un shell vacío se recupera con un proceso nuevo"
 
     blind = run(tmp, r"  INFO: Configuration Loaded\n", no_cursor=True)
     assert blind.returncode != 0 and "no se puede leer el journal" in blind.stderr, blind

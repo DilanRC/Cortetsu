@@ -29,4 +29,18 @@ grep -q 'Late.qml.*Property value set multiple times' <<<"$output" \
     || { printf 'FAIL: unexpected Loader diagnostic:\n%s\n' "$output" >&2; exit 1; }
 printf 'import QtQuick\nItem { y: 1 }\n' > "$WORK/dynamic/modules/Late.qml"
 "$CHECK" "$WORK/dynamic" >/dev/null
+
+# A composed generation loads main.qml by file: URL. An import of a single
+# file only resolves through qs:, so the check has to try both routes.
+mkdir -p "$WORK/cached/modules"
+printf 'import QtQuick\nimport Quickshell\nShellRoot { LazyLoader { source: "file://" + Quickshell.shellDir + "/main.qml"; active: true } }\n' \
+    > "$WORK/cached/shell.qml"
+printf 'import QtQuick\nItem { y: 1 }\n' > "$WORK/cached/modules/Card.qml"
+printf 'import QtQuick\nimport Quickshell\nimport "modules"\nimport "modules/Card.qml"\nShellRoot { Card {} }\n' > "$WORK/cached/main.qml"
+if output="$("$CHECK" "$WORK/cached" 2>&1)"; then
+    printf 'FAIL: main.qml that only loads through qs: compiled\n' >&2; exit 1
+fi
+grep -q 'caused by @main.qml' <<<"$output" || { printf 'FAIL: unexpected diagnostic:\n%s\n' "$output" >&2; exit 1; }
+sed -i '/Card.qml/d' "$WORK/cached/main.qml"
+"$CHECK" "$WORK/cached" >/dev/null
 printf 'QML compile check: PASS\n'

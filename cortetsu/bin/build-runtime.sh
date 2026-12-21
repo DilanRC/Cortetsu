@@ -75,6 +75,7 @@ cp -a "$REPO/cortetsu/data/." "$STAGING/data/"
 mkdir -p "$STAGING/assets"
 cp -a "$REPO/cortetsu/assets/." "$STAGING/assets/"
 "$PLATFORM" compose-panels "$STAGING"
+"$PLATFORM" compose-loader "$STAGING"
 install -m 0644 "$PROVENANCE" "$STAGING/provenance.json"
 install -m 0644 "$REPO/cortetsu/contracts/composition.json" "$STAGING/composition.json"
 install -m 0644 "$WALL_UTILITY_CONTRACT" "$STAGING/wall-utility.json"
@@ -88,6 +89,8 @@ done
 
 for required in \
     shell.qml \
+    main.qml \
+    modules/qmldir \
     modules/bar/SystemTrayIdentity.js \
     modules/lock/Pam.qml \
     services/VPN.qml \

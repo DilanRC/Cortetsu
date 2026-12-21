@@ -13,6 +13,11 @@ Las decisiones están en los ADR de [`architecture/`](architecture/).
   promueve una generación inmutable. No hay base vendorizada; los archivos
   derivados de Caelestia Shell `v2.4.0` están listados en
   [PROVENANCE.md](PROVENANCE.md).
+- `cortetsu-platform compose-loader` separa en staging `shell.qml` (un cargador)
+  de `main.qml` (el shell) y escribe el `qmldir` de cada carpeta. El shell se
+  carga por `file:` para usar la caché de QML de Qt, así que los imports son
+  siempre de carpeta y relativos: `import qs.…` y `import "Archivo.qml"`
+  detienen el build.
 - `cortetsu/modules`, `cortetsu/components`, `cortetsu/services`: superficies,
   componentes y servicios QML de primera parte.
 - Crates Rust en las carpetas `*-rs`, `cortetsu/keyboards`,

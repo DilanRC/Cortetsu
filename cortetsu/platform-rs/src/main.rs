@@ -4,6 +4,7 @@ mod formats;
 mod gc;
 mod imports;
 mod install;
+mod loader;
 mod metadata;
 mod migrations;
 mod runtime;
@@ -24,6 +25,7 @@ fn run() -> Result<i32> {
         "metadata" | "build-metadata" | "show-generation" | "verify-shell-metadata" => {
             metadata::run(cmd, &args)
         }
+        "compose-loader" => loader::run(&args),
         "install-transaction" => install::run(&args),
         "dotfiles" => dotfiles::run(&args),
         "system" => system::run(&args),

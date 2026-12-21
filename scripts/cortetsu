@@ -177,6 +177,18 @@ shell_reload() {
     systemctl --user is-active --quiet "$SHELL_UNIT" || fail "$SHELL_UNIT dejó de estar activo después de la recarga suave"
     after="$(systemctl --user show "$SHELL_UNIT" -p MainPID --value 2>/dev/null || true)"
     [[ "$after" == "$pid" ]] || fail "la recarga suave cambió el proceso de Quickshell: antes=$pid después=$after"
+    # The root only loads the shell (cortetsu-platform compose-loader), so
+    # Quickshell accepts it even when the shell inside failed and the old one
+    # is already gone. A new process starts from the sealed generation.
+    if [[ "$result" == "Configuration Loaded" ]]; then
+        sleep 0.2
+        log="$(journalctl --user -u "$SHELL_UNIT" --after-cursor="$cursor" -o cat --no-pager 2>/dev/null || true)"
+        if grep -q CORTETSU_SHELL_EMPTY <<<"$log"; then
+            grep -E 'WARN|ERROR' <<<"$log" | sed 's/\x1b\[[0-9;]*m//g' >&2 || true
+            systemctl --user restart "$SHELL_UNIT" || fail "la recarga dejó el shell vacío y $SHELL_UNIT no reinició"
+            fail "la recarga suave dejó el shell vacío; se reinició $SHELL_UNIT con la generación actual"
+        fi
+    fi
     if [[ "$result" != "Configuration Loaded" ]]; then
         grep -E 'ERROR' <<<"$log" | sed 's/\x1b\[[0-9;]*m//g' >&2 || true
         [[ -n "$result" ]] || fail "Quickshell no confirmó la carga en 15 s; revisa: cortetsu shell logs"

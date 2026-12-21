@@ -37,8 +37,17 @@ mkdir -m 700 "$WORK/run"
 # shell.qml is not a valid type name, so expose it under one. Static
 # references make Quickshell scan and compile the whole tree while loading
 # the shim; no Component is ever created, so no service or process starts.
-# Files shell.qml loads by `source:` string are referenced here as well.
-cp "$WORK/root/shell.qml" "$WORK/root/CortetsuCompileTarget.qml"
+# Files the shell loads by `source:` string are referenced here as well.
+# A composed generation keeps the shell in main.qml and loads it through a
+# file: URL (cortetsu-platform compose-loader); check both routes, since the
+# qs: one is its fallback.
+shell="$WORK/root/shell.qml"
+cached='[]'
+if [[ -f "$WORK/root/main.qml" ]]; then
+    shell="$WORK/root/main.qml"
+    cached='["main.qml"'
+fi
+cp "$shell" "$WORK/root/CortetsuCompileTarget.qml"
 imports="" references="" n=0
 while IFS= read -r path; do
     [[ -f "$WORK/root/$path" ]] || { printf 'ERROR: shell.qml carga un archivo ausente: %s\n' "$path" >&2; exit 1; }
@@ -47,14 +56,27 @@ while IFS= read -r path; do
     type="${path##*/}"; type="${type%.qml}"
     imports+="import \"$directory\" as Dynamic$n"$'\n'
     references+="    property Component dynamic$n: Component { Dynamic$n.$type {} }"$'\n'
-done < <(grep -oE 'source: *"[^"]+\.qml"' "$WORK/root/shell.qml" | sed -E 's/^source: *"(.*)"$/\1/' || true)
+    [[ "$cached" == '[]' ]] || cached+=", \"$path\""
+done < <(grep -oE 'source: *"[^"]+\.qml"' "$shell" | sed -E 's/^source: *"(.*)"$/\1/' || true)
+[[ "$cached" == '[]' ]] || cached+=']'
 cat > "$WORK/root/__cortetsu_compile_check.qml" <<QML
 import QtQuick
 import Quickshell
 $imports
 ShellRoot {
     property Component target: Component { CortetsuCompileTarget {} }
-$references    Component.onCompleted: console.info("CORTETSU_COMPILE_OK")
+$references    Component.onCompleted: {
+        for (const path of $cached) {
+            const component = Qt.createComponent("file://$WORK/root/" + path, Component.PreferSynchronous);
+            if (component.status !== Component.Ready) {
+                console.error("Failed to load configuration");
+                for (const line of component.errorString().trim().split("\n"))
+                    console.error("caused by @" + line.replace("file://$WORK/root/", "").replace(/:(\d+)/, "[\$1]"));
+                return;
+            }
+        }
+        console.info("CORTETSU_COMPILE_OK");
+    }
 }
 QML
 
@@ -66,7 +88,9 @@ for (( i = 0; i < 100; i++ )); do [[ -S "$WORK/run/cortetsu-qmlc" ]] && break; s
 
 # Quickshell ignores Qt.quit(), so wait for the verdict in its log and stop
 # only the process started here.
-env -i HOME="$HOME" PATH="$PATH" XDG_RUNTIME_DIR="$WORK/run" \
+# Qt caches what it compiles from file: URLs, and this copy's path is unique,
+# so its cache goes away with it.
+env -i HOME="$HOME" PATH="$PATH" XDG_RUNTIME_DIR="$WORK/run" XDG_CACHE_HOME="$WORK/cache" \
     WAYLAND_DISPLAY=cortetsu-qmlc QT_QPA_PLATFORM=wayland "$QS" --no-color -p "$WORK/root/__cortetsu_compile_check.qml" >/dev/null 2>&1 &
 pid=$!
 

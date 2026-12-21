@@ -10,7 +10,6 @@ import "../../services"
 import "../../theme"
 import "../CortetsuOverlayPolicy.js" as SurfacePolicy
 import "../CortetsuTypography.js" as CortetsuTypography
-import "../CortetsuSearchBar.qml"
 import "services"
 
 Item {

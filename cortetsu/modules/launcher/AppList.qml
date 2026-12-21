@@ -9,10 +9,6 @@ import "../../utils"
 import ".."
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
-import "../CortetsuSurface.qml"
-import "../CortetsuText.qml"
-import "../CortetsuIcon.qml"
-import "../CortetsuStateLayer.qml"
 import "../../services"
 import "services"
 import "../../components" as Components

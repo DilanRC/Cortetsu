@@ -713,6 +713,21 @@ fn repository_runtime_can_be_composed_sealed_and_detects_drift() {
         .unwrap();
     }
     ok(s.run(&["compose-panels", runtime.to_str().unwrap()]));
+    ok(s.run(&["compose-loader", runtime.to_str().unwrap()]));
+    let stub = fs::read_to_string(runtime.join("shell.qml")).unwrap();
+    assert!(stub.starts_with("//@ pragma DefaultEnv"));
+    assert!(stub.contains("\"file://\" + encodeURI(Quickshell.shellDir) + \"/main.qml\""));
+    let main = fs::read_to_string(runtime.join("main.qml")).unwrap();
+    assert!(main.contains("RetainedSurfacesHost {}") && !main.contains("//@ pragma"));
+    let services = fs::read_to_string(runtime.join("services/qmldir")).unwrap();
+    assert!(services.contains("singleton Notifs 1.0 Notifs.qml\n"));
+    assert!(services.contains("\nNotifData 1.0 NotifData.qml\n"));
+    // Composing twice would nest the stub inside itself.
+    assert!(
+        !s.run(&["compose-loader", runtime.to_str().unwrap()])
+            .status
+            .success()
+    );
     fs::write(runtime.join("BUILD_ID"), "staged").unwrap();
     ok(s.run(&[
         "build-metadata",
@@ -728,6 +743,26 @@ fn repository_runtime_can_be_composed_sealed_and_detects_drift() {
             .status
             .success()
     );
+}
+#[test]
+fn compose_loader_rejects_imports_that_break_through_file_urls() {
+    for import in [
+        "import qs.services",
+        "import qs.modules as M",
+        "import \"../Card.qml\"",
+        "import \"root:/services\"",
+    ] {
+        let s = Sandbox::new();
+        s.put("r/shell.qml", "ShellRoot {}\n");
+        s.put(
+            "r/modules/Bad.qml",
+            &format!("import QtQuick\n{import}\nItem {{}}\n"),
+        );
+        let out = s.run(&["compose-loader", "r"]);
+        assert!(!out.status.success(), "{import}");
+        assert!(String::from_utf8_lossy(&out.stderr).contains("modules/Bad.qml:2"));
+        assert!(!s.0.join("r/main.qml").exists());
+    }
 }
 #[test]
 fn interrupted_install_refuses_redirected_parent_before_recovery() {

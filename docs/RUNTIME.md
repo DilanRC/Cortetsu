@@ -43,6 +43,8 @@ cortetsu shell reload                         # recarga QML en el mismo proceso
 systemctl --user restart cortetsu-shell.service  # proceso nuevo, cgroup limpio
 ```
 
+El `shell.qml` de una generación solo carga `main.qml`, el shell, por una URL `file:`. Así Qt guarda el QML compilado en `~/.cache/quickshell/qmlcache` y lo reutiliza; por las URL `qs:` de Quickshell lo compilaba entero en cada arranque. La caché se valida por la fecha de cada archivo y la versión de Qt, y se puede borrar sin riesgo: el arranque siguiente tarda unos 1,5 s más y la rehace. Si `main.qml` no carga por esa vía, el journal muestra `CORTETSU_SHELL_UNCACHED` y el shell arranca por `qs:`. Si tampoco carga, muestra `CORTETSU_SHELL_EMPTY` y `cortetsu shell reload` reinicia la unidad.
+
 La unidad arranca Quickshell con `QS_DISABLE_CRASH_HANDLER=1` y `Restart=on-failure`. El gestor de fallos de Quickshell reinicia con `execve` dentro del mismo PID, así que los helpers de la imagen anterior (`nmcli monitor`, el inhibidor de suspensión) seguían vivos sin dueño y el fork del volcado quedaba zombi. Sin él, un fallo termina la unidad, systemd mata el cgroup entero y la relanza en un segundo. La evidencia queda en `coredumpctl list qs` y `journalctl --user -u cortetsu-shell`.
 
 Comprobación tras un fallo: `systemctl --user status cortetsu-shell` debe mostrar un único `qs` y sus helpers bajo el cgroup de la unidad, y `ps -eo stat,ppid,comm | awk '$1 ~ /Z/'` no debe listar hijos de `qs`. `scripts/features/test-shell-lifecycle.py` fija el contrato de la unidad.

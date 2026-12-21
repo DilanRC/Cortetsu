@@ -8,7 +8,6 @@ import "../../../theme"
 import "../../../services"
 import "../.."
 import "../../launcher/services"
-import "../../CortetsuSearchBar.qml"
 import "../../CortetsuTypography.js" as CortetsuTypography
 import "../controls"
 import "../Navigation.js" as Navigation
