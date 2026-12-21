@@ -172,12 +172,6 @@ GridView {
         positionViewAtBeginning();
     }
 
-    function clampIndex(index: int): int {
-        if (count <= 0)
-            return -1;
-        return Math.max(0, Math.min(index, count - 1));
-    }
-
     function moveGridLeft(): void {
         if (count <= 0)
             return;

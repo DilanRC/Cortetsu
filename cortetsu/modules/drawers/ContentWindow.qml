@@ -55,10 +55,7 @@ StyledWindow {
     }
 
     property real fsTransitionProg: hasFullscreen ? 1 : 0
-    readonly property real sdfBorderOffset: 2 * fsTransitionProg // SDFs joins are not exact, so offset by 2px to ensure nothing shows
     readonly property real borderThickness: CortetsuOverlayConfig.border.thickness * (1 - fsTransitionProg)
-    readonly property real borderRounding: CortetsuOverlayConfig.border.rounding * (1 - fsTransitionProg)
-    readonly property real shadowOpacity: 0.7 * (1 - fsTransitionProg)
     readonly property real borderLayoutThickness: hasFullscreen ? 0 : CortetsuOverlayConfig.border.thickness
 
     property color surfaceColour: CortetsuDesign.colorSurface
@@ -94,7 +91,7 @@ StyledWindow {
     // A notification, the OSD or any opened panel maps it again.
     readonly property bool hasVisibleContent: panels.notifications.visible || panels.osd.visible
         || panels.popouts.hasCurrent || panels.popouts.detachedMode !== ""
-        || panels.utilities.visible || panels.sidebar.visible || focusGrab.active
+        || panels.sidebar.visible || focusGrab.active
         || (screenState?.cortetsuState?.overview ?? false)
     visible: fsTransitionProg < 1 || hasVisibleContent
 
@@ -131,7 +128,6 @@ StyledWindow {
             SurfacePolicy.closeOn(root.screenState, "launcher");
             SurfacePolicy.closeOn(root.screenState, "session");
             root.screenState.sidebar = false;
-            root.screenState.utilities = false;
             SurfacePolicy.closeOn(root.screenState, "dashboard");
             root.screenState.cortetsuState?.closeRetainedOverlays();
             panels.popouts.close();
@@ -173,7 +169,7 @@ StyledWindow {
             return true;
         if (s.cortetsuState?.retainedOverlayOpen)
             return false;
-        if ((s.sidebar && conf.sidebar.enabled) || (s.utilities && conf.utilities.enabled))
+        if (s.sidebar && conf.sidebar.enabled)
             return true;
         // The dashboard is its own full-screen layer (DashboardHost) that
         // closes on Escape and on a click outside: a drawer grab would not
@@ -195,7 +191,6 @@ StyledWindow {
             SurfacePolicy.closeOn(root.screenState, "launcher");
             SurfacePolicy.closeOn(root.screenState, "session");
             root.screenState.sidebar = false;
-            root.screenState.utilities = false;
             SurfacePolicy.closeOn(root.screenState, "dashboard");
             root.screenState.cortetsuState?.closeRetainedOverlays();
             panels.popouts.close();
@@ -251,7 +246,6 @@ StyledWindow {
         }
         PanelBg { id: sidebarBg; panel: panels.sidebar; deformAmount: 0.03; ink: true }
         PanelBg { id: notifsBg; panel: panels.notifications; ink: true }
-        PanelBg { id: utilsBg; panel: panels.utilities; deformAmount: 0.12 }
     }
 
     Interactions {

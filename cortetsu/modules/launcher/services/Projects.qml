@@ -92,7 +92,6 @@ QtObject {
     property var found: []
     property var wanted: []
     property var gathered: []
-    property var nextPaths: ({})
 
     function load(): void {
         root.status = "loading";

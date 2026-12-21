@@ -25,7 +25,7 @@ Scope {
             if (root.hasFullscreen) return;
             const state = CortetsuShellState.forActive();
             if (!state) return;
-            const open = !(state.launcher || state.dashboard || state.osd || state.utilities);
+            const open = !(state.launcher || state.dashboard || state.osd);
             // Shows three panels together on purpose; they still close
             // whatever exclusive surface is open on any screen.
             if (open)
@@ -33,7 +33,6 @@ Scope {
             state.launcher = open && CortetsuConfig.launcher.enabled;
             state.dashboard = open && CortetsuConfig.dashboard.enabled && CortetsuConfig.dashboard.showDashboard;
             state.osd = open;
-            state.utilities = false;
         }
     }
     CustomShortcut {

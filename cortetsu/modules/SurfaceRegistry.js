@@ -28,7 +28,6 @@ const surfaces = Object.freeze([
     { name: "launcher", kind: "transient", exclusive: true, ownsKeyboard: true, fullscreenGuard: true, previewable: true },
     { name: "session", kind: "transient", exclusive: true, ownsKeyboard: true, fullscreenGuard: true, previewable: true },
     { name: "dashboard", kind: "transient", exclusive: true, ownsKeyboard: false, fullscreenGuard: true, previewable: true },
-    { name: "utilities", kind: "transient", exclusive: true, ownsKeyboard: false, fullscreenGuard: true },
     { name: "settings", kind: "transient", exclusive: true, ownsKeyboard: false, fullscreenGuard: true },
     { name: "sidebar", kind: "transient", exclusive: true, ownsKeyboard: false, fullscreenGuard: true },
     { name: "overview", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },

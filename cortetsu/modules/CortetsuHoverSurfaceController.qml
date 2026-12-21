@@ -96,10 +96,6 @@ Item {
         CortetsuShellState.enterAttachedPopup(root);
     }
 
-    function leavePopup(): void {
-        CortetsuShellState.leaveAttachedPopup(root);
-    }
-
     function scheduleClose(): void {
         if (!pinned && !triggerHovered && !popupHovered)
             closeTimer.restart();
@@ -108,11 +104,6 @@ Item {
     function pin(): void {
         pinned = true;
         closeTimer.stop();
-    }
-
-    function unpin(): void {
-        pinned = false;
-        scheduleClose();
     }
 
     onPopupHoveredChanged: {

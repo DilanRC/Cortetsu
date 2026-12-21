@@ -8,7 +8,6 @@ QtObject {
         property real rounding: 8
         property real minThickness: 1
         property real thickness: CortetsuConfig.borderThickness
-        property bool smoothing: CortetsuConfig.borderSmoothing
     }
     property QtObject general: QtObject { property bool showOverFullscreen: true }
     property QtObject appearance: QtObject { property real deformScale: 100 }
@@ -33,5 +32,4 @@ QtObject {
         property real dragThreshold: CortetsuConfig.sidebar.dragThreshold
         property real minHoverThreshold: CortetsuConfig.sidebar.minHoverThreshold
     }
-    property QtObject utilities: QtObject { property bool enabled: CortetsuConfig.utilities.enabled }
 }

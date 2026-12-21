@@ -21,13 +21,11 @@ Singleton {
     readonly property string cache: `${Quickshell.env("XDG_CACHE_HOME") || `${home}/.cache`}/cortetsu`
     readonly property string config: `${Quickshell.env("XDG_CONFIG_HOME") || `${home}/.config`}/cortetsu`
     readonly property string imagecache: `${cache}/imagecache`
-    readonly property string notifimagecache: `${imagecache}/notifs`
     readonly property string wallsdir: Quickshell.env("CORTETSU_WALLPAPERS_DIR") || absolutePath(CortetsuConfig.wallpaperDirectory)
     readonly property string recsdir: Quickshell.env("CORTETSU_RECORDINGS_DIR")
         || (CortetsuConfig.screenRecordSavePath.trim()
             ? absolutePath(CortetsuConfig.screenRecordSavePath)
             : `${videos}/Recordings`)
-    readonly property string libdir: `${data}/lib`
 
     function userDirectory(name: string): string {
         switch (name) {

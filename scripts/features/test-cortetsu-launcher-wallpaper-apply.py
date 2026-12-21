@@ -71,7 +71,6 @@ assert "panels: null" in launcher_host
 assert "property var panels: null" in wallpaper_list
 assert "panels?.bar?.implicitWidth ?? 0" in wallpaper_list
 assert "const popouts = panels?.popouts" in wallpaper_list
-assert "panels?.utilities?.implicitWidth ?? 0" in wallpaper_list
 assert "import Quickshell" in wallpaper_item
 assert "PathView.view?.moving ?? false" in wallpaper_item
 

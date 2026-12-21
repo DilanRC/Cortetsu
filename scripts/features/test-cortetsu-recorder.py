@@ -22,8 +22,8 @@ assert '"cortetsu-record", "pause"' in module
 assert '"cortetsu-record", "stop"' in module
 assert 'watchChanges: false' in module and 'stateFile.reload()' in module
 assert 'command: ["cortetsu-record", "status"]' in module
-# The recording card lives in the first-party utilities panel now.
-card = (repo / "cortetsu/modules/utilities/Content.qml").read_text(encoding="utf-8")
+# The recording tile lives in the full OSD.
+card = (repo / "cortetsu/modules/osd/FullContent.qml").read_text(encoding="utf-8")
 assert not re.search(r"(?<!Cortetsu)Recorder\.(running|paused)", card)
 assert "CortetsuRecorder." in card
 assert 'Timer { interval: 2000' not in module

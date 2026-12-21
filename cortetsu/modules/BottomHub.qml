@@ -76,12 +76,6 @@ Scope {
         }
     }
 
-    function toggleClipboardFor(screen): void {
-        closeAllPopouts();
-        toggleSurfaceOn(screen, "clipboard");
-        setShown(true);
-    }
-
     function setShown(value): void {
         if (value) {
             hideTimer.stop();
@@ -151,12 +145,6 @@ Scope {
         closeAllPanels();
         closeAllPopouts();
         toggleSurfaceOn(screen, "osd");
-        setShown(true);
-    }
-
-    function openWallpaperFor(screen): void {
-        closeAllPopouts();
-        WallpaperController.open(screen);
         setShown(true);
     }
 

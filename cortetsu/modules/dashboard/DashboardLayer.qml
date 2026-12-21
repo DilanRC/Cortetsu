@@ -13,7 +13,6 @@ FocusScope {
     property bool open: false
     property var facePicker: null
     readonly property alias panel: dash
-    readonly property alias pointerOnPanel: panelHover.hovered
 
     function close(): void {
         if (root.screenState)

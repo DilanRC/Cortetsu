@@ -28,7 +28,8 @@ assert "CortetsuHypr" in service
 assert "import Caelestia" not in service
 assert "import Caelestia.Config" not in service
 assert "import Caelestia.Services" not in service
-assert "Hyprland.dispatch(message)" in service
+assert "CortetsuHypr.dispatch(request)" in service
+assert "Quickshell.Hyprland\n" not in service, "one owner of the compositor connection"
 
 for path in modules.rglob("*.qml"):
     if path.name in {"CortetsuHypr.qml", "CortetsuScreens.qml"}:

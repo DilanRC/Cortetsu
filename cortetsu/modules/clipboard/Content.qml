@@ -36,7 +36,6 @@ FocusScope {
     readonly property bool lightGround: CortetsuDesign.luminance(CortetsuDesign.colorTetsu) > 0.5
     readonly property color elevatedSurface: lightGround ? Qt.darker(panelSurface, 1.04) : Qt.lighter(panelSurface, 1.08)
     readonly property color cardSurface: CortetsuDesign.colorSurface
-    readonly property color hoverSurface: lightGround ? Qt.darker(cardSurface, 1.06) : Qt.lighter(cardSurface, 1.12)
     readonly property color textPrimary: CortetsuDesign.colorOnSurface
     readonly property color textMuted: CortetsuDesign.colorOnSurfaceVariant
     readonly property color accent: CortetsuDesign.colorPrimary

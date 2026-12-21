@@ -16,10 +16,6 @@ function inRange(minute, from, to) {
     return start < end ? minute >= start && minute < end : minute >= start || minute < end;
 }
 
-function activeAt(date, from, to) {
-    return inRange(date.getHours() * 60 + date.getMinutes(), from, to);
-}
-
 // The next moment the schedule changes state after `date`: a manual choice
 // holds until then, as a light switch does until the timer's next turn.
 function nextBoundary(date, from, to) {

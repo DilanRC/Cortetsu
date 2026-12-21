@@ -83,7 +83,7 @@ Scope {
                 const trayMenu = popup?.current ?? null;
                 const popupWindow = panels?.popoutsWrapper ?? null;
                 return { screen: screen.name, launcher: state?.launcher ?? false,
-                    utilities: state?.utilities ?? false, sidebar: state?.sidebar ?? false,
+                    utilities: false, sidebar: state?.sidebar ?? false,
                     popup: popup?.currentName ?? "", open: popup?.hasCurrent ?? false,
                     closing: popup?.closing ?? false, detached: popup?.detachedMode ?? "",
                     anchor: popup?.bottomAnchorCenter ?? -1, focus: popup?.activeFocus ?? false,

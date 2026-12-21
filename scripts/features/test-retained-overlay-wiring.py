@@ -146,7 +146,7 @@ def main() -> None:
     wrapper = (MODULES / "wallpaper/Wrapper.qml").read_text(encoding="utf-8")
     controller = (MODULES / "WallpaperController.qml").read_text(encoding="utf-8")
     competing = surface_registry.group("competingWithWallpaper")
-    for flag in ("launcher", "session", "dashboard", "utilities", "sidebar", "overview", "clipboard", "hardware", "displayManager"):
+    for flag in ("launcher", "session", "dashboard", "sidebar", "overview", "clipboard", "hardware", "displayManager"):
         assert flag in competing, flag
     assert "wallpaperManager" not in competing
     assert "Surfaces.competingWithWallpaper" in policy
@@ -182,7 +182,6 @@ def main() -> None:
         "session/Wrapper.qml": ("screenState?.session === true",),
         "dashboard/Wrapper.qml": ("screenState?.dashboard === true",),
         "sidebar/Wrapper.qml": ("screenState?.sidebar ?? false",),
-        "utilities/Wrapper.qml": ("readonly property bool shouldBeActive: false",),
         "wallpaper/Wrapper.qml": ("screenState?.cortetsuState",),
     }
     for relative, markers in null_safe.items():

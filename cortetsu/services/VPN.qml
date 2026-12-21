@@ -22,13 +22,6 @@ Singleton {
     // Id (not name) of the selected provider, so renames keep the selection.
     readonly property string selectedProvider: CortetsuConfig.vpn.selectedProvider
 
-    // Per-connection details, refreshed on demand through refreshStats().
-    property double connectedSince: 0
-    property string bytesIn: ""
-    property string bytesOut: ""
-    property int pingMs: -1
-    property string serverLocation: ""
-
     // Providers as plain data, one entry per configured provider.
     readonly property var providerConfigs: {
         const out = [];
@@ -59,8 +52,6 @@ Singleton {
 
     property bool connectPending: false
     property bool disconnectPending: false
-    // Provider id waiting for the current connection to drop before switching.
-    property string switchTarget: ""
     // Set by the process handlers: false when a command never started.
     property bool connectRan: false
     property bool disconnectRan: false
@@ -84,9 +75,7 @@ Singleton {
                 disconnect: () => ["warp-cli", "disconnect"],
                 statusCmd: ["warp-cli", "status"],
                 parse: out => parseWarp(out),
-                registerCmd: ["warp-cli", "registration", "new"],
-                serverCmd: ["warp-cli", "tunnel", "stats"],
-                parseServer: out => (out.match(/Endpoint[^\d\n]*([\d.]+)/i) ?? [])[1] ?? ""
+                registerCmd: ["warp-cli", "registration", "new"]
             },
             netbird: {
                 display: () => "NetBird",
@@ -126,9 +115,7 @@ Singleton {
             parse: known.parse ?? (out => parseInterface(out, iface)),
             service: known.service ?? `${name}d`,
             hint: known.hint ?? null,
-            registerCmd: known.registerCmd ?? null,
-            serverCmd: known.serverCmd ?? null,
-            parseServer: known.parseServer ?? null
+            registerCmd: known.registerCmd ?? null
         };
     }
 
@@ -161,87 +148,10 @@ Singleton {
             statusProc.running = true;
     }
 
-    function formatBytes(bytes: var): string {
-        if (!bytes || bytes <= 0)
-            return "0 B";
-        const units = ["B", "KB", "MB", "GB", "TB"];
-        let unit = 0;
-        let value = bytes;
-        while (value >= 1024 && unit < units.length - 1) {
-            value /= 1024;
-            unit++;
-        }
-        return `${value.toFixed(value < 10 && unit > 0 ? 1 : 0)} ${units[unit]}`;
-    }
-
-    // Byte counters, tunnel latency and (where the provider has one) server.
-    function refreshStats(): void {
-        if (!connected)
-            return;
-        const iface = active.interface;
-        // The interface becomes a path segment and an argument: only plain names.
-        if (/^[A-Za-z0-9_][A-Za-z0-9_.:-]{0,14}$/.test(iface)) {
-            statsProc.command = ["cat", `/sys/class/net/${iface}/statistics/rx_bytes`, `/sys/class/net/${iface}/statistics/tx_bytes`];
-            statsProc.running = true;
-            if (!pingTunnel.running && !pingDirect.running) {
-                pingTunnel.command = ["ping", "-c1", "-W2", "-I", iface, "1.1.1.1"];
-                pingTunnel.running = true;
-            }
-        }
-        if (active.serverCmd && serverLocation.length === 0)
-            serverProc.exec(active.serverCmd);
-    }
-
-    // ---- Provider list editing -------------------------------------------
+    // ---- Provider selection ----------------------------------------------
 
     function newId(): string {
         return `vpn-${Date.now().toString(36)}-${Math.floor(Math.random() * 0x1000000).toString(36)}`;
-    }
-
-    function idAt(index: int): string {
-        const entry = CortetsuConfig.vpn.providers[index];
-        return entry && typeof entry === "object" ? (entry.id || "") : "";
-    }
-
-    function entryFor(id: string, data: var): var {
-        const entry = {
-            id: id,
-            name: data.name,
-            displayName: data.displayName,
-            interface: data.interface
-        };
-        if (data.connectCmd?.length > 0)
-            entry.connectCmd = data.connectCmd;
-        if (data.disconnectCmd?.length > 0)
-            entry.disconnectCmd = data.disconnectCmd;
-        return entry;
-    }
-
-    function addProvider(data: var): void {
-        CortetsuConfig.vpn.providers = CortetsuConfig.vpn.providers.concat([entryFor(newId(), data)]);
-    }
-
-    // Keeps the entry's id so the selection survives a rename.
-    function updateProvider(index: int, data: var): void {
-        const id = idAt(index) || newId();
-        CortetsuConfig.vpn.providers = CortetsuConfig.vpn.providers.map((entry, i) => i === index ? entryFor(id, data) : entry);
-    }
-
-    function deleteProvider(index: int): void {
-        CortetsuConfig.vpn.providers = CortetsuConfig.vpn.providers.filter((entry, i) => i !== index);
-    }
-
-    // A live connection is dropped first; onConnectedChanged completes the switch.
-    function setActiveProvider(index: int): void {
-        const id = idAt(index);
-        if (id.length === 0)
-            return;
-        if (connected) {
-            switchTarget = id;
-            disconnect();
-        } else {
-            CortetsuConfig.vpn.selectedProvider = id;
-        }
     }
 
     // While any provider exists the selection points at one of them.
@@ -370,8 +280,6 @@ Singleton {
         // A fresh status settles any connect/disconnect still being awaited.
         connectPending = false;
         disconnectPending = false;
-        if (next.connected && next.server)
-            serverLocation = next.server;
         if (previous !== next.state)
             toastState(next, previous);
         if (autoConnectPending) {
@@ -410,35 +318,10 @@ Singleton {
             CortetsuToaster.toast(qsTr("VPN error"), qsTr("%1: %2").arg(name).arg(next.reason || "Unknown error"), "error");
     }
 
-    function parsePing(out: string): int {
-        const m = out.match(/time[=<]\s*([\d.]+)\s*ms/i);
-        return m ? Math.round(parseFloat(m[1])) : -1;
-    }
-
     onConnectedChanged: {
-        if (connected) {
-            if (connectedSince === 0)
-                connectedSince = Date.now();
-        } else {
-            connectedSince = 0;
-            bytesIn = "";
-            bytesOut = "";
-            serverLocation = "";
-            pingMs = -1;
-        }
-
-        // The persisted flag follows the connection, except while switching.
-        if (switchTarget.length === 0 && CortetsuConfig.vpn.enabled !== connected)
+        // The persisted flag follows the connection.
+        if (CortetsuConfig.vpn.enabled !== connected)
             CortetsuConfig.vpn.enabled = connected;
-
-        if (!connected && switchTarget.length > 0) {
-            const id = switchTarget;
-            switchTarget = "";
-            Qt.callLater(() => {
-                CortetsuConfig.vpn.selectedProvider = id;
-                connect();
-            });
-        }
     }
 
     onStatusChanged: {
@@ -454,10 +337,6 @@ Singleton {
         connected = false;
         connectPending = false;
         disconnectPending = false;
-        serverLocation = "";
-        bytesIn = "";
-        bytesOut = "";
-        pingMs = -1;
         statusTimer.start();
     }
 
@@ -591,57 +470,6 @@ Singleton {
         onExited: exitCode => { // qmllint disable signal-handler-parameters
             if (exitCode === 0)
                 statusTimer.start();
-        }
-    }
-
-    // Cumulative rx then tx byte counters of the tunnel interface.
-    Process {
-        id: statsProc
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const counts = text.split("\n").map(s => parseInt(s, 10)).filter(n => !isNaN(n));
-                if (counts.length >= 2) {
-                    root.bytesIn = root.formatBytes(counts[0]);
-                    root.bytesOut = root.formatBytes(counts[1]);
-                }
-            }
-        }
-    }
-
-    // Latency over the tunnel (-I); when that fails, over the default route.
-    Process {
-        id: pingTunnel
-
-        onExited: exitCode => { // qmllint disable signal-handler-parameters
-            if (exitCode !== 0) {
-                pingDirect.command = ["ping", "-c1", "-W2", "1.1.1.1"];
-                pingDirect.running = true;
-            }
-        }
-        stdout: StdioCollector {
-            onStreamFinished: if (text.length > 0)
-                root.pingMs = root.parsePing(text)
-        }
-    }
-
-    Process {
-        id: pingDirect
-
-        stdout: StdioCollector {
-            onStreamFinished: root.pingMs = root.parsePing(text)
-        }
-    }
-
-    Process {
-        id: serverProc
-
-        stdout: StdioCollector {
-            onStreamFinished: {
-                const server = root.active.parseServer ? root.active.parseServer(text) : "";
-                if (server)
-                    root.serverLocation = server;
-            }
         }
     }
 

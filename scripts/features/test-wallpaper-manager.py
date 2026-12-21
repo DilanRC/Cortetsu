@@ -82,7 +82,7 @@ assert "for (const candidate of CortetsuScreens.screens)" in wrapper
 assert "OverlayPolicy.hasCompetingPanel" in wrapper and "closeCompetingPanels();" in wrapper
 
 # One policy covers both orders, including notification/sidebar and all retained overlays.
-for other in ("launcher", "session", "dashboard", "utilities", "sidebar", "overview", "clipboard", "hardware", "displayManager", "wallpaperManager"):
+for other in ("launcher", "session", "dashboard", "sidebar", "overview", "clipboard", "hardware", "displayManager", "wallpaperManager"):
     assert other in surface_registry.group("exclusive"), f"policy does not exclude {other}"
 assert "closeFlags(state, Surfaces.exclusive)" in policy
 # Every opener goes through CortetsuOverlayPolicy.open, which closes the
@@ -103,7 +103,7 @@ assert "CortetsuShellState.forScreen(screen) : CortetsuShellState.forActive()" i
 assert "open(null);" in shared
 assert "CortetsuShellState.forActive()?.modelData" not in wallpaper_controller + shared
 assert "function open(): void { root.openActive(); }" in shared
-assert "WallpaperController.open(screen);" in hub
+assert "WallpaperController.open(root.screen);" in (ROOT / "cortetsu/modules/osd/FullContent.qml").read_text(encoding="utf-8")
 assert "candidate === screen" not in hub
 
 # V2 visual and native-service contracts.

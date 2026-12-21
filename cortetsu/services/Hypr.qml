@@ -2,7 +2,6 @@ pragma Singleton
 
 import QtQuick
 import Quickshell
-import Quickshell.Hyprland
 import "../modules"
 
 // Compatibility surface for upstream modules while migration continues.
@@ -21,17 +20,8 @@ Singleton {
     readonly property bool keyboardKnown: CortetsuHypr.keyboardKnown
     readonly property bool capsLock: CortetsuHypr.capsLock
     readonly property bool numLock: CortetsuHypr.numLock
-    readonly property string defaultKbLayout: "??"
     readonly property string kbLayoutFull: CortetsuHypr.kbLayoutFull
     readonly property string kbLayout: CortetsuHypr.kbLayout
-    readonly property var options: ({})
-    readonly property var extras: QtObject {
-        function batchMessage(messages): void {
-            for (const message of messages)
-                Hyprland.dispatch(message);
-        }
-        function refreshOptions(): void {}
-    }
 
     function dispatch(request: string): void { CortetsuHypr.dispatch(request); }
     function focusWorkspace(workspace: var): bool { return CortetsuHypr.focusWorkspace(workspace); }
@@ -46,9 +36,5 @@ Singleton {
     function setDpms(on: bool): bool { return CortetsuHypr.setDpms(on); }
     function exitHyprland(): bool { return CortetsuHypr.exitHyprland(); }
     function monitorFor(screen): var { return CortetsuHypr.monitorFor(screen); }
-    function toplevelsForWs(ws: int): list<var> {
-        return toplevels.values.filter(t => t.workspace && t.workspace.id === ws && isTaskbarToplevel(t));
-    }
     function isTaskbarToplevel(client): bool { return CortetsuHypr.isTaskbarToplevel(client); }
-    function isToplevelIgnored(toplevel): bool { return !toplevel?.lastIpcObject?.mapped; }
 }

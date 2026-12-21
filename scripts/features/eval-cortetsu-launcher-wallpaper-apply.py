@@ -37,7 +37,6 @@ checks = {
     "wallpaper list accepts dedicated host": "property var panels: null" in wallpaper_list,
     "bar geometry is null-safe": "panels?.bar?.implicitWidth ?? 0" in wallpaper_list,
     "popout geometry is null-safe": "const popouts = panels?.popouts" in wallpaper_list,
-    "utility geometry is null-safe": "panels?.utilities?.implicitWidth ?? 0" in wallpaper_list,
     "wallpaper delegate imports Quickshell": "import Quickshell" in item,
     "delegate movement state is null-safe": "PathView.view?.moving ?? false" in item,
 }

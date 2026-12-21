@@ -8,7 +8,6 @@ MouseArea {
     property bool showHoverBackground: true
     property bool manualPressOverride: false
     property bool manualHoverOverride: false
-    property bool shapeMorph: false
     property real hoverOpacity: 0.08
     property real pressedOpacity: 0.08
     // Both the legacy module and first-party component now share one state

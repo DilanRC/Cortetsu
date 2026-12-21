@@ -3,8 +3,6 @@
 // Chord capture rules for the shortcut editor. Pure functions so the listening
 // state can be tested without a keyboard.
 
-var MODIFIER_ORDER = ["CTRL", "ALT", "SHIFT", "SUPER"];
-
 var NAMED_KEYS = (function () {
     var names = {};
     names[Qt.Key_Space] = "Space";

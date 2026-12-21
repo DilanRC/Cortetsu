@@ -13,7 +13,6 @@
 // ejecutable, así que los tonos se midieron sobre capturas a 1878x988.
 var bgTop = "#15192c";         // «opal»: azul marino arriba
 var bg = "#15161c";            // y casi negro abajo; también el pie
-var headerTop = "#15192c";
 var panel = "#0e1a22";         // panel de detalle de la derecha
 var gap = "#101218";           // hueco bajo las tarjetas
 var accent = "#1976d2";        // primario, selección, slider, casilla, estrellas, línea
@@ -53,7 +52,6 @@ var margin = 20;
 var headerHeight = 160;        // la rejilla empieza aquí
 var tabHeight = 30;
 var controlHeight = 30;
-var toolbarTop = 120;
 var tileTarget = 185;          // paso de la rejilla (miniatura + hueco)
 var tileGap = 7;
 var sidebarWidth = 210;

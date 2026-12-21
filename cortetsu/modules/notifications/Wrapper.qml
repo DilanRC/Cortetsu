@@ -19,7 +19,6 @@ Item {
     required property Item sidebarPanel
     property Item osdPanel
     property Item sessionPanel
-    property Item utilitiesPanel
 
     // One slot per app, or per notification when it cannot group
     // (NotificationModel.popupSlots). Each notification keeps its own expiry.

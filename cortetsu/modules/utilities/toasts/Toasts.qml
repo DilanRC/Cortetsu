@@ -8,7 +8,6 @@ Item {
 
     readonly property int spacing: CortetsuDesign.spacingCompact
     readonly property var visibleToasts: CortetsuToaster.toasts.slice(0, 5)
-    readonly property alias repeater: toastRepeater
     implicitWidth: 368
     implicitHeight: column.childrenRect.height
     width: implicitWidth

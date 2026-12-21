@@ -9,7 +9,6 @@ TextField {
     font.family: CortetsuDesign.fontUi
 
     property alias searchIcon: root
-    property alias clearIcon: root
     property alias bg: root
     property bool compact: false
 

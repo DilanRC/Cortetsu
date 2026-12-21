@@ -17,7 +17,6 @@ checks = {
     "quick settings closes popouts": "closeAllPopouts();" in body("toggleUtilitiesFor"),
     "session closes popouts": "hubRoot.closeAllPopouts();" in body("toggleSession"),
     "calendar closes popouts": "closeAllPopouts();" in body("openCalendarFor"),
-    "wallpaper closes popouts": "closeAllPopouts();" in body("openWallpaperFor"),
     "overview closes popouts": "function closeAllPopouts(): void" in overview and "closeAllPopouts();" in overview,
 }
 

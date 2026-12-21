@@ -9,8 +9,8 @@ import "../.."
 import "../controls"
 
 // The panels that open from the screen's edges: the Dashboard at the top,
-// the notification panel and the utilities. Each reads these preferences
-// directly; nothing here keeps a copy.
+// and the notification panel. Each reads these preferences directly; nothing
+// here keeps a copy.
 SettingsColumns {
     id: root
 
@@ -67,15 +67,6 @@ SettingsColumns {
             preference: "sidebar.showOnHover"
             disabled: !CortetsuConfig.sidebar.enabled
             onToggled: value => { CortetsuConfig.sidebar.showOnHover = value; CortetsuConfig.save(); }
-        }
-
-        SettingToggleRow {
-            objectName: "utilitiesEnabled"
-            title: qsTr("Panel de utilidades")
-            detail: qsTr("Mantener despierto, grabador y conmutadores rápidos")
-            checked: CortetsuConfig.utilities.enabled
-            preference: "utilities.enabled"
-            onToggled: value => { CortetsuConfig.utilities.enabled = value; CortetsuConfig.save(); }
         }
     }
 

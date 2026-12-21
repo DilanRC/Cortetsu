@@ -16,10 +16,6 @@ Singleton {
     // "" is unknown (not probed yet, or the probe failed); requests are then
     // allowed and logind has the last word.
     readonly property string canSuspend: suspendProbe.answer
-    readonly property string canHibernate: hibernateProbe.answer
-    readonly property string canSuspendThenHibernate: suspendThenHibernateProbe.answer
-    readonly property bool suspendAvailable: available("suspend")
-    readonly property bool hibernateAvailable: available("hibernate")
 
     readonly property var modes: ({
         suspend: { probe: suspendProbe, verb: "suspend" },

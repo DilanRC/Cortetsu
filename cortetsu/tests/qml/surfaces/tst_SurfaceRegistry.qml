@@ -17,7 +17,6 @@ TestCase {
         property bool session
         property bool launcher
         property bool dashboard
-        property bool utilities
         property bool settings
         property bool sidebar
         property bool overview
@@ -44,7 +43,7 @@ TestCase {
         function setFlag(flag, value) { writes = writes.concat([flag + "=" + value]); return true; }
     }
 
-    readonly property var transientPanels: ["launcher", "session", "dashboard", "utilities", "settings", "sidebar"]
+    readonly property var transientPanels: ["launcher", "session", "dashboard", "settings", "sidebar"]
     readonly property var retainedSurfaces: ["overview", "calendar", "clipboard", "hardware", "displayManager", "wallpaperManager", "keyboards", "cheatsheet", "desktopWidgets"]
 
     function init() {
@@ -59,13 +58,13 @@ TestCase {
     }
 
     function test_inventory_is_complete_and_unique() {
-        compare(Surfaces.names.length, 17);
+        compare(Surfaces.names.length, 16);
         compare(new Set(Surfaces.names).size, Surfaces.names.length);
         compare(Surfaces.retained.slice().sort(), retainedSurfaces.slice().sort());
         compare(Surfaces.transient.slice().sort(), transientPanels.concat(["osd"]).sort());
         compare(Surfaces.exclusive.slice().sort(), transientPanels.concat(retainedSurfaces).sort());
         compare(Surfaces.keyboardOwners.slice().sort(), ["launcher", "session", "osd"].concat(retainedSurfaces).sort());
-        compare(Surfaces.fullscreenGuarded.slice().sort(), ["dashboard", "launcher", "osd", "session", "settings", "sidebar", "utilities"]);
+        compare(Surfaces.fullscreenGuarded.slice().sort(), ["dashboard", "launcher", "osd", "session", "settings", "sidebar"]);
         verify(Surfaces.competingWithWallpaper.indexOf("wallpaperManager") < 0);
         compare(Surfaces.competingWithWallpaper.length, Surfaces.exclusive.length - 1);
         for (const flag of Surfaces.names)
@@ -133,7 +132,7 @@ TestCase {
             screenA[flag] = false;
         }
         // These panels never claim the drawer window's keyboard.
-        for (const flag of ["dashboard", "utilities", "settings", "sidebar", "bar"]) {
+        for (const flag of ["dashboard", "settings", "sidebar", "bar"]) {
             screenA[flag] = true;
             verify(!typed.requiresWindowKeyboardFocus && !typed.requiresFullInputMask, flag);
             screenA[flag] = false;

@@ -111,16 +111,6 @@ Singleton {
         else network.connect();
         observe();
     }
-    function connectProfile(uuid, deviceName) {
-        const profile = profiles.find(item => item.uuid === uuid);
-        if (!profile) return;
-        const candidates = devices.filter(item => item.type === (profile.type === "802-3-ethernet" ? DeviceType.Wired : DeviceType.Wifi));
-        const device = Policy.profileDevice(candidates, profile, deviceName || "");
-        if (!begin("connect", { uuid: uuid, ssid: profile.ssid, device: device?.name || "" }, "connecting", null)) return;
-        if (!device) { fail("device-unavailable", qsTr("El dispositivo del perfil no está disponible"), true); return; }
-        if (profile.type === "802-11-wireless" && (!wifiEnabled || !hardwareEnabled)) { fail("wifi-disabled", qsTr("Activa Wi-Fi antes de conectar"), true); return; }
-        adapter.mutate(operation.id, "connect", uuid, false, device?.name || "");
-    }
     function connectHidden(ssid, device, password, security) {
         const selected = wifiDevices.find(item => item.name === device) || (!device ? wifiDevice : null);
         const existing = Policy.hiddenRetryProfile(operation, profiles, ssid, selected?.name || "", security);

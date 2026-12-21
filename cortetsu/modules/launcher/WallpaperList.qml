@@ -32,9 +32,6 @@ PathView {
         const popouts = panels?.popouts;
         if (popouts?.hasCurrent && popouts.currentCenter + popouts.nonAnimHeight / 2 > screen.height - content.implicitHeight - CortetsuOverlayConfig.border.thickness * 2)
             outerMargins = popouts.nonAnimWidth;
-        const utilitiesWidth = panels?.utilities?.implicitWidth ?? 0;
-        if ((screenState.utilities || screenState.sidebar) && utilitiesWidth > outerMargins)
-            outerMargins = utilitiesWidth;
         const maxWidth = screen.width - CortetsuOverlayConfig.border.rounding * 4 - (barMargins + outerMargins) * 2;
         if (maxWidth <= 0)
             return 0;

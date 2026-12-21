@@ -20,7 +20,7 @@ Each entry has a name, a kind and three policy attributes:
 | Kind | Flags | Meaning |
 |---|---|---|
 | `retained` | overview, calendar, wallpaperManager, clipboard, hardware, displayManager, keyboards | hosted by `RetainedSurfacesHost`: full input mask, keyboard focus, scrim, closed together by Escape, focus-grab clear and fullscreen |
-| `transient` | launcher, session, dashboard, utilities, settings, sidebar, osd | upstream drawers owned by `ContentWindow` and their hosts |
+| `transient` | launcher, session, dashboard, settings, sidebar, osd | upstream drawers owned by `ContentWindow` and their hosts |
 | `chrome` | bar | bar reveal; reset with the session, outside the overlay policy, not writable through `setFlag` |
 
 | Attribute | Flags | Used by |
@@ -28,7 +28,7 @@ Each entry has a name, a kind and three policy attributes:
 | `exclusive` | every retained and transient flag except `osd` | `OverlayPolicy.closeOtherPanels`, `CortetsuOverlayPolicy.closeExclusiveEverywhere` / `open` |
 | exclusive minus `wallpaperManager` | (derived: `competingWithWallpaper`) | `OverlayPolicy.closeForWallpaper`, `hasCompetingPanel` |
 | `ownsKeyboard` | the retained flags, launcher, session | `CortetsuScreenState.requiresOverlayLayer` / `requiresWindowKeyboardFocus` |
-| `fullscreenGuard` | every transient flag (launcher, session, dashboard, utilities, settings, sidebar, osd) | shortcuts and `drawers toggle` do not open it over a fullscreen window; closing still works (`CortetsuOverlayPolicy.toggleGuarded`) |
+| `fullscreenGuard` | every transient flag (launcher, session, dashboard, settings, sidebar, osd) | shortcuts and `drawers toggle` do not open it over a fullscreen window; closing still works (`CortetsuOverlayPolicy.toggleGuarded`) |
 
 Derived groups are frozen arrays exported by the registry (`names`,
 `retained`, `transient`, `exclusive`, `competingWithWallpaper`,
@@ -135,7 +135,7 @@ its own file: it follows the focused screen on toggle and closes Bottom Hub
 popouts before opening.
 
 The policy accepts either `cortetsuState` or the legacy `ScreenState`: it
-writes through `cortetsuState.setFlag` in both cases, because launcher, session, dashboard, utilities, settings and sidebar
+writes through `cortetsuState.setFlag` in both cases, because launcher, session, dashboard, settings and sidebar
 still live in the upstream state object. Upstream drawers still write their
 own transient flags directly on `ScreenState` (see
 `docs/migration/F1a/README.md`, §3).

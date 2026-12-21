@@ -175,7 +175,6 @@ Singleton {
     }
     function setEnabled(value) { return start("power", adapter, value); }
     function setDiscoverable(value) { return start("discoverable", adapter, value); }
-    function setPairable(value) { return start("pairable", adapter, value); }
     function connectDevice(device) { return start("connect", device); }
     function disconnectDevice(device) { return start("disconnect", device); }
     function pairDevice(device) { return start("pair", device); }

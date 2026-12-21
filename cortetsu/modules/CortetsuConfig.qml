@@ -684,6 +684,7 @@ QtObject {
         onMinHoverThresholdChanged: if (root.loaded) root.save()
     }
 
+    // Its panel is retired; still stored so an older generation reads its choice.
     readonly property QtObject utilities: QtObject {
         property bool enabled: true
         onEnabledChanged: if (root.loaded) root.save()
@@ -795,23 +796,6 @@ QtObject {
             node = node[part];
         }
         return node;
-    }
-
-    // Sets a dotted path back to its default; returns false for an unknown path.
-    function resetPreference(path: string): bool {
-        const value = defaultOf(path);
-        if (value === undefined)
-            return false;
-        const parts = path.split(".");
-        let owner = root;
-        for (const part of parts.slice(0, -1))
-            owner = owner?.[part];
-        const leaf = parts[parts.length - 1];
-        if (!owner || !(leaf in owner))
-            return false;
-        owner[leaf] = Array.isArray(value) ? value.slice() : value;
-        save();
-        return true;
     }
 
     function load(raw: string): void {
@@ -1300,62 +1284,6 @@ QtObject {
 
     function setFavouriteApps(values: list<string>): void {
         favouriteApps = values.filter(value => typeof value === "string");
-        save();
-    }
-
-    function moveStatusIcon(from: int, to: int): void {
-        const values = statusIcons.slice();
-        if (from < 0 || from >= values.length || to < 0 || to >= values.length)
-            return;
-        values.splice(to, 0, values.splice(from, 1)[0]);
-        statusIcons = values;
-        save();
-    }
-
-    function removeStatusIcon(index: int): void {
-        const values = statusIcons.slice();
-        if (index < 0 || index >= values.length)
-            return;
-        values.splice(index, 1);
-        statusIcons = values;
-        save();
-    }
-
-    function setStatusIconEnabled(index: int, enabled: bool): void {
-        const values = statusIcons.slice();
-        if (index < 0 || index >= values.length)
-            return;
-        values[index] = { id: values[index].id, enabled };
-        statusIcons = values;
-        save();
-    }
-
-    function insertStatusIcon(id: string): void {
-        if (!id || statusIcons.some(item => item.id === id))
-            return;
-        statusIcons = statusIcons.concat([{ id, enabled: true }]);
-        save();
-    }
-
-    function setQuickToggleEnabled(id: string, enabled: bool): void {
-        const values = quickToggles.slice();
-        const index = values.findIndex(item => item.id === id);
-        if (index < 0) {
-            values.push({ id, enabled });
-        } else {
-            values[index] = { id, enabled };
-        }
-        quickToggles = values;
-        save();
-    }
-
-    function setHiddenTrayIcons(values: list<string>): void {
-        hiddenTrayIcons = values.filter(value => typeof value === "string");
-        save();
-    }
-
-    function setHiddenApps(values: list<string>): void {
-        hiddenApps = values.filter(value => typeof value === "string");
         save();
     }
 

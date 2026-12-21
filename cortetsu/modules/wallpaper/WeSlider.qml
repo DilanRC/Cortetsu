@@ -18,7 +18,6 @@ Item {
     signal moved(real value)
 
     readonly property real fraction: root.to > root.from ? Math.max(0, Math.min(1, (root.value - root.from) / (root.to - root.from))) : 0
-    readonly property real trackWidth: track.width
 
     implicitWidth: 170
     implicitHeight: 36

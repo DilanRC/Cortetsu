@@ -19,7 +19,6 @@ TestCase {
         property bool session
         property bool launcher
         property bool dashboard
-        property bool utilities
         property bool settings
         property bool sidebar
         property bool overview
@@ -38,7 +37,7 @@ TestCase {
     LegacyState { id: screenB }
 
     readonly property var states: [screenA, screenB]
-    readonly property var transientPanels: ["launcher", "session", "dashboard", "utilities", "settings", "sidebar"]
+    readonly property var transientPanels: ["launcher", "session", "dashboard", "settings", "sidebar"]
 
     function init() {
         for (const state of states)

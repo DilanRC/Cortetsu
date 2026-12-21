@@ -49,7 +49,6 @@ Scope {
                 bottomHub: {
                     shown: typed?.bottomHub?.hubShown === true,
                     sidebar: state?.sidebar === true,
-                    utilities: state?.utilities === true,
                     launcher: state?.launcher === true,
                     popup: popup?.currentName ?? "",
                     open: popup?.hasCurrent === true,

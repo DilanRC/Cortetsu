@@ -55,7 +55,7 @@ for rel in ("modules/dashboard/Dash.qml", "modules/SessionHost.qml", "modules/Se
             "modules/clipboard/Content.qml", "modules/wallpaper/Content.qml", "modules/calendar/Content.qml",
             "modules/drawers/ContentWindow.qml"):
     assert "CortetsuInkPanel" in (QML / rel).read_text(encoding="utf-8"), rel
-for rel in ("modules/osd/Content.qml", "modules/launcher/Content.qml", "modules/utilities/Content.qml",
+for rel in ("modules/osd/Content.qml", "modules/launcher/Content.qml",
             "modules/bar/popouts/CortetsuAudioPopup.qml", "modules/bar/popouts/CortetsuTrayMenu.qml",
             "modules/bar/popouts/CortetsuNetworkPopup.qml", "modules/bar/popouts/CortetsuBluetoothPopup.qml",
             "modules/bar/popouts/CortetsuBatteryPopup.qml", "modules/polkit/PolkitDialog.qml",

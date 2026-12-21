@@ -122,7 +122,8 @@ function buildSnapshot(input) {
                 monitor,
                 shown: screen.bottomHub.shown === true,
                 sidebar: screen.bottomHub.sidebar === true,
-                utilities: screen.bottomHub.utilities === true,
+                // The utilities panel is gone; the field stays for readers.
+                utilities: false,
                 launcher: screen.bottomHub.launcher === true,
                 popup: String(screen.bottomHub.popup ?? ""),
                 open: screen.bottomHub.open === true,

@@ -12,7 +12,6 @@ assert "unregisterComponents(root.screen, root)" in panels_patch
 shell_state = (repo / "cortetsu/modules/CortetsuShellState.qml").read_text(encoding="utf-8")
 shell_service = (repo / "cortetsu/services/ShellState.qml").read_text(encoding="utf-8")
 screen_component = (repo / "cortetsu/components/ScreenState.qml").read_text(encoding="utf-8")
-screens_service = (repo / "cortetsu/services/Screens.qml").read_text(encoding="utf-8")
 background = (repo / "cortetsu/modules/background/Background.qml").read_text(encoding="utf-8")
 content_window_patch = (repo / "cortetsu/modules/drawers/ContentWindow.qml").read_text(encoding="utf-8")
 interactions = (repo / "cortetsu/modules/drawers/Interactions.qml").read_text(encoding="utf-8")
@@ -58,9 +57,6 @@ assert 'import "../modules"' in screen_component
 assert "import QtQml" in screen_component
 assert "cortetsuState" in screen_component
 assert "CortetsuShellState.registerState(modelData, root)" in screen_component
-assert "CortetsuScreens.screens" in screens_service
-assert "import Caelestia" not in screens_service
-assert "GlobalConfig" not in screens_service
 assert "model: CortetsuScreens.screens" in background
 assert "PanelWindow" in background
 assert "Caelestia.Config" not in background
@@ -80,12 +76,10 @@ assert "CortetsuOverlayCortetsuOverlayConfig" not in interactions
 assert "CortetsuOverlayConfig.border" in interactions
 overlay_config = (repo / "cortetsu/modules/CortetsuOverlayConfig.qml").read_text(encoding="utf-8")
 for marker in (
-    "CortetsuConfig.borderSmoothing",
     "CortetsuConfig.bar.showOnHover",
     "CortetsuConfig.launcher.enabled",
     "CortetsuConfig.dashboard.showOnHover",
     "CortetsuConfig.sidebar.minHoverThreshold",
-    "CortetsuConfig.utilities.enabled",
 ):
     assert marker in overlay_config, marker
 assert "CortetsuShellState.registerState(modelData, root)" in screen_component
@@ -122,7 +116,7 @@ for flag, controller in controllers.items():
     assert ".legacyState" not in controller, flag
     assert "setRetained(" not in controller, f"{flag}: writes go through the policy"
 assert 'toggleSurfaceOn(screen, "calendar")' in hub
-assert "WallpaperController.open(screen);" in hub
+assert "WallpaperController.open(root.screen);" in (repo / "cortetsu/modules/osd/FullContent.qml").read_text(encoding="utf-8")
 assert 'state.setRetained("wallpaperManager"' not in hub
 assert "OverlayPolicy.closeExclusiveEverywhere(CortetsuShellState.allStates());" in hub
 assert "readonly property var cortetsuState" in hub

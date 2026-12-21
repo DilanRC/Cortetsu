@@ -9,7 +9,6 @@ import "../session" as Session
 import "../sidebar" as Sidebar
 import ".."
 import "../../components"
-import "../utilities" as Utilities
 import "../bar/popouts" as BarPopouts
 import "../../theme"
 import "../HubAnchor.js" as HubAnchor
@@ -32,7 +31,6 @@ Item {
     readonly property alias dashboard: dashboard
     readonly property alias popouts: popoutsWrapper.content
     readonly property alias popoutsWrapper: popoutsWrapper
-    readonly property alias utilities: utilities
     readonly property alias sidebar: sidebar
 
     // What the Hub takes from each edge of this screen. The panels that
@@ -48,7 +46,7 @@ Item {
 
     // The panels on the right a reading there keeps clear of: pushed down by
     // a top-right one, stepped aside from by the others (MiniPlacement.pushesPanels).
-    readonly property var rightPanels: [sidebar, notifications, utilities]
+    readonly property var rightPanels: [sidebar, notifications]
 
     function panelRects(panels: var): var {
         return panels.filter(panel => panel.visible && panel.width > 0 && panel.height > 0)
@@ -220,7 +218,6 @@ Item {
         sidebarPanel: sidebar
         osdPanel: osdWrapper
         sessionPanel: sessionWrapper
-        utilitiesPanel: utilities
         anchors.top: parent.top
         anchors.right: parent.right
         // The same inset as the notification drawer on this edge
@@ -275,13 +272,6 @@ Item {
         visible: popoutsWrapper.content.detachedMode === "winfo"
         anchors.centerIn: parent
         z: 100
-    }
-    Utilities.Wrapper {
-        id: utilities
-        screenState: root.screenState
-        popouts: popoutsWrapper.content
-        anchors.bottom: parent.bottom
-        anchors.right: parent.right
     }
     // The notification center: as tall as its content, opening out of the
     // Hub's system island towards the middle of the screen, wherever the Hub

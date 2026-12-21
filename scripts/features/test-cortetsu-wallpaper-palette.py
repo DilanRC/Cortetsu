@@ -4,6 +4,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 colours = (ROOT / "cortetsu/services/CortetsuColours.qml").read_text(encoding="utf-8")
+design = (ROOT / "cortetsu/theme/CortetsuDesign.qml").read_text(encoding="utf-8")
 wallpapers = (ROOT / "cortetsu/modules/CortetsuWallpapers.qml").read_text(encoding="utf-8")
 
 for marker in (
@@ -22,12 +23,18 @@ for marker in (
     "function clearPreview(): void",
     "previewColours = ({})",
     "m3primary: root.schemeColour(\"primary\", Defaults.colorPrimary)",
-    "m3surface: root.schemeColour(\"surface\", Defaults.colorSurface)",
-    "m3error: Defaults.colorVermillion",
+):
+    assert marker in colours, marker
+
+# Surface, danger and contrast fallbacks belong to the design tokens. Danger
+# takes no scheme role, so a wallpaper can never recolour it.
+for marker in (
+    'role("surface", Defaults.colorSurface)',
+    'colorVermillion: token("colorVermillion", readable(Defaults.colorVermillion',
     "Defaults.colorWashi",
     "Defaults.colorTetsu",
 ):
-    assert marker in colours, marker
+    assert marker in design, marker
 
 for marker in (
     'import "../services"',

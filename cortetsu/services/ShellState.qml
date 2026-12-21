@@ -61,13 +61,6 @@ Singleton {
             ?? CortetsuShellState.componentsFor(screen);
     }
 
-    function componentsForActive(): var {
-        const monitor = CortetsuHypr.focusedMonitor;
-        return legacyComponents.instances.find(component => CortetsuHypr.monitorFor(component.modelData) === monitor)
-            ?? legacyComponents.instances[0]
-            ?? null;
-    }
-
     function compatibilityComponentsFor(screen): var {
         return legacyComponents.instances.find(component => component.modelData === screen) ?? null;
     }

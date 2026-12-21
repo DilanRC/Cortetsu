@@ -156,7 +156,6 @@ Singleton {
     Component.onDestruction: { cancelPasswordCopy(); releaseSecretClipboard(); }
     function refresh() { ConnectivityWifi.refresh(); }
     function refreshAll() { ConnectivityWifi.refresh(); }
-    function refreshNetworks() { ConnectivityWifi.refresh(); }
     function refreshProfiles() { ConnectivityWifi.refreshProfiles(); }
     function refreshDetails(device) { ConnectivityWifi.refreshDetails(device); }
     function setWifi(enabled) { ConnectivityWifi.setEnabled(enabled); }

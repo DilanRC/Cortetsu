@@ -80,7 +80,7 @@ FAMILIES = {
         keep="Ya opaca, con acciones reales y estados urgentes (ola 1)", deps="Notifs", risks="—", qa="Regresión"),
     "modules/utilities/": dict(
         surface="Utilidades y toasts", refs=[CA], deficiency="—",
-        keep="Toasts corregidos en la ola 1; el panel de utilidades conserva sus tarjetas y no tiene host visual propio",
+        keep="Toasts corregidos en la ola 1; el panel de utilidades se retiró y sus acciones viven en el OSD completo",
         deps="CortetsuToaster", risks="—", qa="Regresión de toasts"),
     "modules/launcher/": dict(
         surface="Lanzador", refs=[E4, CA, NE], deficiency="Sin búsqueda de archivos",

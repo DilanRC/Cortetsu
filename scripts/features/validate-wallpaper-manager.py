@@ -43,7 +43,6 @@ def main() -> None:
     assert "Qt.alpha(CortetsuDesign.colorScrim, 0.18)" in wrapper_text
     require(ROOT / "cortetsu/modules/WallpaperController.qml", "wallpaperManager", "RetainedSurfaceController {", 'shortcutName: "wallpapermanager"')
     require(ROOT / "cortetsu/modules/RetainedSurfaceController.qml", "CortetsuShortcut", "name: root.shortcutName")
-    require(ROOT / "cortetsu/modules/BottomHub.qml", "openWallpaperFor")
     require(ROOT / "config/hypr-user.lua", "SUPER + W", "cortetsu:wallpapermanager")
     service = ROOT / "cortetsu/modules/CortetsuWallpapers.qml"
     require(service, "pragma Singleton", "cortetsu-wallpaper-select", "previewGeneration", "requestGeneration", "cortetsu/wallpaper/path.txt")

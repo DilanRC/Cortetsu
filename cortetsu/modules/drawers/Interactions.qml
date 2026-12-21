@@ -22,7 +22,6 @@ CustomMouseArea {
 
     property point dragStart
     property bool osdShortcutActive
-    property bool utilitiesShortcutActive
     // Right edge: resting the pointer there for 180 ms opens the
     // notification drawer. One opened this way closes when the pointer
     // leaves it; one opened by click or shortcut stays.
@@ -69,11 +68,6 @@ CustomMouseArea {
 
     function inRightPanel(panel: Item, x: real, y: real): bool {
         return x > Math.min(width - CortetsuOverlayConfig.border.minThickness, bar.implicitWidth + panel.x) && withinPanelHeight(panel, x, y);
-    }
-
-    function inTopPanel(panel: Item, x: real, y: real): bool {
-        const panelHeight = panel.height * (1 - (panel.offsetScale ?? 0)); // qmllint disable missing-property
-        return HoverEdges.containsTop(y, CortetsuOverlayConfig.border.minThickness, CortetsuOverlayConfig.border.thickness, panelHeight) && withinPanelWidth(panel, x, y);
     }
 
     function inBottomPanel(panel: Item, x: real, y: real, isCorner = false): bool {
@@ -128,9 +122,6 @@ CustomMouseArea {
                 screenState.osd = false;
                 root.panels.osd.hovered = false;
             }
-
-            if (!utilitiesShortcutActive)
-                screenState.utilities = false;
 
             // An attached BottomHub popout is owned by the trigger window
             // until the shared hover controller closes it. Losing the full
@@ -260,11 +251,10 @@ CustomMouseArea {
     // Monitor individual visibility changes
     Connections {
         function onLauncherChanged() {
-            // If launcher is hidden, clear shortcut flags for OSD and utilities.
+            // If launcher is hidden, clear the OSD shortcut flag.
             // The dashboard opens only by shortcut or click and owns its close.
             if (!root.screenState.launcher) {
                 root.osdShortcutActive = false;
-                root.utilitiesShortcutActive = false;
 
                 // Also hide the OSD if it is not being hovered
                 const inOsdArea = root.inRightPanel(root.panels.osdWrapper, root.mouseX, root.mouseY);
@@ -296,19 +286,6 @@ CustomMouseArea {
             } else {
                 // OSD hidden, clear shortcut flag
                 root.osdShortcutActive = false;
-            }
-        }
-
-        function onUtilitiesChanged() {
-            if (root.screenState.utilities) {
-                // Utilities became visible, immediately check if this should be shortcut mode
-                const inUtilitiesArea = root.inBottomPanel(root.panels.utilities, root.mouseX, root.mouseY);
-                if (!inUtilitiesArea) {
-                    root.utilitiesShortcutActive = true;
-                }
-            } else {
-                // Utilities hidden, clear shortcut flag
-                root.utilitiesShortcutActive = false;
             }
         }
 

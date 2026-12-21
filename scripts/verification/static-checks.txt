@@ -127,7 +127,6 @@ test-retained-surfaces-host.py
 test-shell-normalizer.py
 test-shell-state-screens.py
 test-super-e-dolphin.py
-test-utilities-content.py
 test-v2-migration-unreadable.sh
 test-wallpaper-service.py
 

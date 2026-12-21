@@ -133,8 +133,6 @@ Singleton {
         return true;
     }
 
-    function setRandom(): void { applyRandom(); }
-
     // Dim steps for the launcher action and `ipc call cortetsu-wallpaper dimStep`.
     readonly property var dimSteps: [0, 20, 40, 60, 80]
     function setDim(percent: int): void {

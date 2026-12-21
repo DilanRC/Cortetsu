@@ -78,13 +78,6 @@ Region {
     RegionCutout {
         originX: root.bar.implicitWidth
         originY: root.borderThickness
-        panel: root.panels.utilities
-        height: (panel?.height ?? 0) * (1 - (root.panels.utilities?.offsetScale ?? 1)) + root.borderThickness
-    }
-
-    RegionCutout {
-        originX: root.bar.implicitWidth
-        originY: root.borderThickness
         panel: root.panels.popoutsWrapper
         width: (panel?.width ?? 0) * (1 - (root.panels.popoutsWrapper?.offsetScale ?? 1))
     }

@@ -69,9 +69,3 @@ function withValue(overrides, key, next) {
     out[key] = next;
     return sanitise(out);
 }
-
-function withoutKey(overrides, key) {
-    var out = Object.assign({}, overrides);
-    delete out[key];
-    return out;
-}

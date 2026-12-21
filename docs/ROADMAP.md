@@ -16,22 +16,19 @@ Las comprobaciones de las misiones cerradas están en el
 
 Ninguno de estos puntos está aprobado como misión.
 
-- Fase 7 de rendimiento: cerrada el 2026-12-17. Quedan dos seguimientos
-  opcionales en [fase7-rendimiento.md](roadmap/4.0-borrador/fase7-rendimiento.md):
-  medir en vivo el cielo del bloqueo y un helper nativo para sustituir `df` y la
-  sonda de temperatura (`Storage` y `Cpu` a cero lanzamientos).
-- QML Next Generation: las fases 1 a 3 están hechas y la fase 4 está
-  reconciliada por superficie en
+- Fase 7 de rendimiento y QML Next (fases 1 a 4): cerradas, también sus
+  seguimientos. Detalle en
+  [fase7-rendimiento.md](roadmap/4.0-borrador/fase7-rendimiento.md) y
   [qml-next-f1-auditoria.md](roadmap/4.0-borrador/qml-next-f1-auditoria.md).
-  Constan como hechos Tray 2.0 y Hub Next; el resto (Launcher 2.0, Lockscreen 2.0,
-  Notifications 2.0, Widget System 2.0 y Settings Next) se ordena en olas en
-  «Orden y paralelismo». Son cambios visuales de riesgo alto que exigen QA en
-  vivo y reinstalar; no se empiezan sin tu aprobación.
 - Retirar el anclaje del snapshot de Arch cuando se cumpla la condición de
   [TESTING.md](TESTING.md#snapshot-de-arch-linux).
 
 ## Fuera de alcance
 
+- Biblioteca de juegos en el lanzador (`GL-01` a `GL-03`): descartada el
+  2026-12-20. Steam crea una entrada de escritorio por juego y el proveedor de
+  aplicaciones ya las encuentra; los 7 títulos instalados salen así. Un segundo
+  buscador los duplicaría. Revisar si se usa una tienda que no cree entradas.
 - Servicios con API externa no autorizados: la lista cerrada de integraciones
   está en [integraciones.md](roadmap/4.0-borrador/integraciones.md) (30
   autorizadas, 45 rechazadas).
