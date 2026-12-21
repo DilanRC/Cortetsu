@@ -31,7 +31,8 @@ escritorio en las dos pantallas, sin errores en
 `journalctl --user -u cortetsu-shell`).
 
 Desde el 2026-12-21 el menú de sesión también se cierra con un clic fuera de su
-panel (`test-session-dismiss-nested.py`).
+panel (`test-session-dismiss-nested.py`). Comprobado con puntero real en
+eDP-1 (generación `20261221-115228-34417`).
 
 ## Revisión de despliegue 2.2 (2026-11-06)
 

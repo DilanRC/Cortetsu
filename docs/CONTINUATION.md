@@ -1,7 +1,7 @@
 # Continuación
 
 Estado para retomar sin historial de conversación. Solo hechos vigentes; las
-narrativas de sesión están en [history/](history/). Actualizado el 20 de
+narrativas de sesión están en [history/](history/). Actualizado el 21 de
 diciembre de 2026.
 
 ## Estado actual
@@ -9,10 +9,10 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-20. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261220-221730-3367458`, dotfiles `20261221-041741-3367902-104951180-a15f876f` y sistema `20261221-041741-3367917-158043435`; revisión `a15f876f`. `cortetsu verify` PASS el 2026-12-20 |
-| Rollback | `cortetsu rollback` vuelve a `20261220-212332-3257361` (revisión `cd5a1f33`, verificada mientras fue la actual), y después `hyprctl reload`. El rollback se probó de ida y vuelta el 2026-12-20 con la generación anterior a esa. Solo el selector de archivos: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
+| Generación instalada | shell `20261221-115228-34417`, dotfiles `20261221-175238-34909-788392832-7ebe3f44` y sistema `20261221-175238-34924-833660751`; revisión `7ebe3f44`. `cortetsu verify` PASS el 2026-12-21 |
+| Rollback | `cortetsu rollback` vuelve a `20261220-221730-3367458` (revisión `a15f876f`, verificada mientras fue la actual), y después `hyprctl reload`. El rollback se probó de ida y vuelta el 2026-12-20 con `20261220-212332-3257361`. Solo el selector de archivos: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
 | Código posterior a la generación | ninguno en `main` salvo documentación |
-| CI remoto | `DONE`: los 5 workflows en verde sobre `a15f876f` (2026-12-20). `alarm_dbus` es intermitente: el 2026-12-20 falló en varias ejecuciones y pasó al relanzar el job; si vuelve a fallar solo ella, `gh run rerun --failed`. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
+| CI remoto | `DONE`: los 5 workflows en verde sobre `7ebe3f44` (2026-12-21). `alarm_dbus` es intermitente: el 2026-12-20 falló en varias ejecuciones y pasó al relanzar el job; si vuelve a fallar solo ella, `gh run rerun --failed`. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
 
