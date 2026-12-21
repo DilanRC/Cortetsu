@@ -13,7 +13,7 @@ import "../CortetsuTypography.js" as CortetsuTypography
 ColumnLayout {
     id: root
 
-    spacing: 2
+    spacing: CortetsuDesign.spacingUnit
 
     function submit(): void {
         if (Pomodoro.timerActive) {

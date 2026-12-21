@@ -218,7 +218,7 @@ Panel {
                     anchors.right: parent.right
                     anchors.rightMargin: CortetsuDesign.spacingStandard
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: 2
+                    spacing: CortetsuDesign.spacingUnit
 
                     CortetsuText {
                         width: parent.width

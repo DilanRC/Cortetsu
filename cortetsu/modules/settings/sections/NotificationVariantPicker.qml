@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import "../../../theme"
 import "../../notifications" as Notifications
 import "../controls"
 
@@ -56,7 +57,7 @@ VariantPicker {
         id: stack
         property bool compact: false
         width: 320
-        spacing: 6
+        spacing: CortetsuDesign.spacingCompact
         Accessible.ignored: true
         Repeater {
             model: [message, download]

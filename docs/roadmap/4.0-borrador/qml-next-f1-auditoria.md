@@ -194,7 +194,9 @@ Reconciliación del 2026-12-14 sobre `main` en `db8c1a3c`, solo diagnóstico. Fu
 
 **Reconciliación de nombres.** «Bar Next» y «Hub 2.0» son la misma superficie: la barra de Cortetsu es el Hub (fase 3, quinta variante), y «Hub 2.0» ya es una generación cerrada (`DONE`, 2026-12-04). Las dos filas se trabajan juntas como **Hub Next**. «Settings 2.0» también está cerrado; lo que queda del objetivo pasa a **Settings Next**. El resto de nombres no choca con nada.
 
-**Deuda de geometría hoy** (`qml-geometry-debt.py`): 400 literales en 129 archivos, el 29 % frente al 43 % de la fase 1. Por módulo: settings 64, lock 33, bar 20, launcher 18, osd 17, notifications 3, desktop 2. `qml-design-lint.py --strict` da 0 hallazgos en 446 archivos.
+**Cierre (2026-12-20).** Las siete superficies de la fase 4 están implementadas en `main` y sus pruebas corren en el gate y en la CI. La geometría queda en 331 literales (26 %): son casi todos medidas propias de cada caja, sin token que les corresponda. `qml-geometry-debt.py` cuenta aparte los 131 de la copia medida de Wallpaper Engine (archivos que importan `WeTheme.js`) y los 21 ornamentales (márgenes negativos o de hasta 3 px); la mayor parte de la bajada desde 498 viene de esa separación y solo 8 literales cambiaron de valor. La superficie `utilities`, que nunca se dibujaba, se retiró: sus acciones viven en el OSD completo. La biblioteca de juegos quedó descartada ([ROADMAP.md](../../ROADMAP.md#fuera-de-alcance)).
+
+**Deuda de geometría el 2026-12-14** (`qml-geometry-debt.py`): 400 literales en 129 archivos, el 29 % frente al 43 % de la fase 1. Por módulo: settings 64, lock 33, bar 20, launcher 18, osd 17, notifications 3, desktop 2. `qml-design-lint.py --strict` da 0 hallazgos en 446 archivos.
 
 ### Barra/islas y Hub → Hub Next
 

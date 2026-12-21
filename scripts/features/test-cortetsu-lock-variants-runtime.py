@@ -302,7 +302,8 @@ def geometry_contract() -> None:
     spec = importlib.util.spec_from_file_location("qml_geometry_debt", path)
     debt = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(debt)
-    literals = debt.scan(ROOT / "modules/lock")["literals"]
+    report = debt.scan(ROOT / "modules/lock")
+    literals = report["literals"] + report["ornamental"]
     assert literals == 0, f"{literals} geometry literals in modules/lock: use CortetsuDesign tokens"
 
 

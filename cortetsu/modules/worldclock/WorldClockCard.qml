@@ -107,7 +107,7 @@ CortetsuInkWell {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
-            spacing: 2
+            spacing: CortetsuDesign.spacingUnit
             // At most 13 rows: all of them stay alive, so Tab can reach one
             // that is scrolled out of view.
             cacheBuffer: 13 * 40

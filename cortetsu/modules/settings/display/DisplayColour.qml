@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../../components"
 import "../../../services"
+import "../../../theme"
 import "../.."
 import "../controls"
 
@@ -14,7 +15,7 @@ ColumnLayout {
     id: root
     objectName: "displayColour"
     Layout.fillWidth: true
-    spacing: 4
+    spacing: CortetsuDesign.spacingUnit
     required property var context
     // The output selected in the arrangement and what the probe knows of it.
     required property var selected

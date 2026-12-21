@@ -8,6 +8,11 @@ CortetsuDesign token. 0, 1 and -1 are not counted (hairlines, resets).
 
 Only one binding per line, at its start: `Item { width: 24; height: 24 }`
 and expressions like `24 * 2` are not counted, so the figure is a floor.
+Two kinds of literal are right as they are and are reported apart, not as debt:
+files that import WeTheme.js (Orbital's copy of Wallpaper Engine, measured from
+its window) and ornamental insets (negative, or up to 3 px: accent bars,
+shadows, corner badges).
+
 It is a progress metric (a gate only for modules/lock, in the lock variants test): some literals are right (an icon glyph
 box, a one-pixel rule). Phase 2 tracks the share going down.
 
@@ -29,11 +34,16 @@ PROPERTY = re.compile(
     r"Layout\.(?:preferred|minimum|maximum)(?:Width|Height))"
     r"\s*:\s*(.+?)\s*;?\s*(?://.*)?$")
 NUMBER = re.compile(r"^-?\d+(?:\.\d+)?$")
+MEASURED_COPY = re.compile(r'^import\s+"[^"]*WeTheme\.js"', re.M)
+
+
+def ornamental(name, value):
+    return name.lower().endswith(("margin", "margins")) and float(value) <= 3
 
 
 def scan(root=QML_ROOT):
     by_property, by_module, files = collections.Counter(), collections.Counter(), set()
-    tokens = 0
+    tokens = measured = ornaments = 0
     for path in sorted(root.rglob("*.qml")):
         relative = path.relative_to(root)
         if any(part in SKIP_DIRS for part in relative.parts[:-1]):
@@ -45,12 +55,19 @@ def scan(root=QML_ROOT):
             continue
         # Blank block comments, keeping line breaks.
         text = BLOCK_COMMENT.sub(lambda m: "\n" * m.group().count("\n"), text)
+        copy = bool(MEASURED_COPY.search(text))
         for line in text.splitlines():
             match = PROPERTY.match(line)
             if not match:
                 continue
             value = match.group(2)
             if NUMBER.match(value) and value not in ("0", "1", "-1"):
+                if copy:
+                    measured += 1
+                    continue
+                if ornamental(match.group(1), value):
+                    ornaments += 1
+                    continue
                 by_property[match.group(1)] += 1
                 by_module[module] += 1
                 files.add(relative)
@@ -61,6 +78,8 @@ def scan(root=QML_ROOT):
         "literals": literals,
         "files": len(files),
         "token_bindings": tokens,
+        "measured_copy": measured,
+        "ornamental": ornaments,
         "literal_share": round(literals / (literals + tokens), 3) if literals + tokens else 0.0,
         "by_property": dict(by_property.most_common()),
         "by_module": dict(by_module.most_common()),
@@ -77,6 +96,7 @@ def main():
         return
     print(f"{report['literals']} geometry literals in {report['files']} files; "
           f"{report['token_bindings']} token bindings ({report['literal_share']:.0%} literal)")
+    print(f"apart: {report['measured_copy']} in the Wallpaper Engine copy, {report['ornamental']} ornamental insets")
     for module, count in list(report["by_module"].items())[:10]:
         print(f"  {count:4d}  {module}")
 

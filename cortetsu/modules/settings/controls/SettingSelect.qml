@@ -227,7 +227,7 @@ Item {
                 RowLayout {
                     id: line
                     anchors.fill: parent
-                    anchors.leftMargin: 14
+                    anchors.leftMargin: CortetsuDesign.spacingComfortable
                     anchors.rightMargin: CortetsuDesign.spacingStandard
                     spacing: CortetsuDesign.spacingCompact
 
