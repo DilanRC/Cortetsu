@@ -8,11 +8,11 @@ diciembre de 2026.
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada el 2026-12-20: `origin/main` en `51cd56c6` (fusión de 4.0 F5 W-1 y W-2). Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261220-020904-1517893`, dotfiles `20261220-080913-1518343-898434471-51cd56c6` y sistema `20261220-080913-1518358-945230055`; revisión `51cd56c6` (4.0 F5 completa, con W-1 y W-2). `cortetsu verify` PASS el 2026-12-20: integridad del runtime, generación actual y anterior, salidas del tema nativo contra `ui.toml`, dotfiles y sistema |
-| Rollback | `cortetsu rollback` vuelve a `20261220-004337-1366112` (verificada como generación anterior el 2026-12-20), y después `hyprctl reload`. Solo el selector de archivos: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
-| Código posterior a la generación | ninguno en `main` salvo documentación (`4aa7d8c2` y posteriores, sin efecto en el runtime) |
-| CI remoto | `DONE`: los 5 workflows en verde sobre `1c84104e` (2026-12-20). Se corrigieron `cargo fmt` y clippy de `desktop-runtime-rs` y `hardware-runtime-rs`, el `ipc-e2e` (pasa al contenedor Arch por `libalpm`, más `safe.directory`), tres pruebas estáticas atrasadas (T-1/T-3/I-2) y cuatro fixtures QML que no conocían T-3 ni W-2 (calendario, teclado del calendario, catálogo y Orbital de fondos, taller). Observación: la prueba `alarm_dbus` (`ringing_alarm_is_announced_with_buttons_and_snooze_button_snoozes`, espera de 8 s) falló una vez sobre `1c84104e` y pasó al relanzar el job; es intermitente. Los fallos de las pruebas `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible), no en CI |
+| Rama y publicación | `main`, publicada el 2026-12-20. Todo push nuevo requiere autorización expresa de Dilan |
+| Generación instalada | shell `20261220-221730-3367458`, dotfiles `20261221-041741-3367902-104951180-a15f876f` y sistema `20261221-041741-3367917-158043435`; revisión `a15f876f`. `cortetsu verify` PASS el 2026-12-20 |
+| Rollback | `cortetsu rollback` vuelve a `20261220-212332-3257361` (revisión `cd5a1f33`, verificada mientras fue la actual), y después `hyprctl reload`. El rollback se probó de ida y vuelta el 2026-12-20 con la generación anterior a esa. Solo el selector de archivos: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
+| Código posterior a la generación | ninguno en `main` salvo documentación |
+| CI remoto | `DONE`: los 5 workflows en verde sobre `a15f876f` (2026-12-20). `alarm_dbus` es intermitente: el 2026-12-20 falló en varias ejecuciones y pasó al relanzar el job; si vuelve a fallar solo ella, `gh run rerun --failed`. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
 
@@ -39,6 +39,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 | Cortetsu 4.0 F4: escalado mixto, energía y experimentos | `DONE` por decisión de Dilan (2026-12-20). I-1 a I-4 y I-6 hechos; QA física el 2026-12-19 con HDMI-A-1 real (escalas 1,25 y 1,5, hotplug, tapa cerrada). I-5 (vatios de Orbital) dio «no concluyente» y no se repite | [F4-triaje](roadmap/4.0-borrador/F4-triaje.md) |
 | Cortetsu 4.0 F5: launcher, tiempo, Hardware Center y fondo | `DONE` por decisión de Dilan (2026-12-20): L-1, L-2, T-1 a T-3, H-1 a H-3, W-1 y W-2 hechos. Las reservas de QA están en el seguimiento | [F5-triaje](roadmap/4.0-borrador/F5-triaje.md) |
 | Cortetsu 4.0: integraciones autorizadas (30 de 75) | `DONE_WITH_CONCERNS`: 7 `IMPLEMENTED_UNVERIFIED`, 9 `ALREADY_COVERED` y 14 `AUTHORIZED_NOT_JUSTIFIED`; ninguna en `VERIFIED` | [integraciones.md](roadmap/4.0-borrador/integraciones.md) |
+| Cierre de QML Next fase 4, telemetría de la fase 7 y limpieza | `DONE_WITH_CONCERNS`: `Storage` y `Cpu` usan un proceso por vista abierta en vez de uno por lectura; literales de geometría de 498 a 331; código muerto fuera; corregidos `SUPER+SHIFT+O`, la insignia del selector Alt+Tab y la auditoría de layout. La biblioteca de juegos se descarta: los siete títulos ya tienen lanzador. Reserva: bloqueo real con contraseña | [fase7-rendimiento.md](roadmap/4.0-borrador/fase7-rendimiento.md), [PHYSICAL_QA.md](PHYSICAL_QA.md) |
 
 La QA física de estas misiones está hecha; no repetirla.
 
@@ -63,6 +64,8 @@ misión; se hacen cuando llegue la condición.
 | Atenuar el fondo y rotación de fondos (4.0 F5 W-1, W-2) | uso diario (instalados con la generación del 2026-12-20) | el deslizador de atenuación cubre también Orbital; la rotación espera con bloqueo, modo juego, pantalla completa, Orbital o clima activos |
 | Launcher, Tiempo y Hardware Center (4.0 F5) | uso diario | `>proy` abre un IDE con Intro; botones de la tarjeta de alarmas, suspensión y cambio de hora; un USB real en «Unidades extraíbles»; QA visual de «Puertos en escucha» |
 | Integraciones 4.0 | una cuenta o sesión real por integración | pasar cada una de `IMPLEMENTED_UNVERIFIED` a `VERIFIED` (GitHub, Vercel, Google Tasks, Noticias de Arch, Fondos según clima, Sincronización de configuraciones, Wallhaven) |
+| Bloqueo real tras el 2026-12-20 | Dilan, con su contraseña | contraseña errónea y correcta; procedimiento en [PHYSICAL_QA.md](PHYSICAL_QA.md) |
+| Cerrar el menú de sesión con un clic fuera | decisión de Dilan | hoy dos pruebas lo prohíben (`test-session-host.py`, `eval-cortetsu-session-actions.py`) y el sistema de diseño lo pide para los popups |
 
 ## Bloqueos
 
@@ -97,6 +100,7 @@ Ninguno.
 adoptado con reinicio de `cortetsu-shell` (`ec10720b`); QA física con puntero
 real hecha (18/18); copia previa de preferencias en
 `~/.config/cortetsu/preferences.json.pre-hub20`. El cambio de puerto de un monitor físico está en
-Seguimiento. `ydotoold` no arranca (uinput «No such device»); para QA
-física usar `scripts/integration/vinput.c` contra la sesión real.
+Seguimiento. Para el puntero de la QA física,
+`scripts/integration/vinput.c`; las demás vías, en
+[TESTING.md](TESTING.md#entrada-simulada).
 

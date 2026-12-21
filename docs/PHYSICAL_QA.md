@@ -10,6 +10,29 @@ Equipo de referencia: eDP-1 (BOE, 1920×1080 @ 144 Hz) en la Radeon integrada
 (`0000:01:00.0`, nvidia, `card1`). Hyprland 0.56.2 en las pasadas del
 2026-11-02; 0.57.0 desde la revisión 2.1. Driver NVIDIA open 615.78.08.
 
+## Pasada del 2026-12-20 (generaciones `20261220-212332-3257361` y `20261220-221730-3367458`)
+
+Sesión real con eDP-1 y HDMI-A-1, Hyprland 0.57.2. Las superficies se abren por
+IPC y las capturas se hacen solo en espacios de trabajo vacíos.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Superficies y popouts en las dos pantallas, con auditoría de layout | Ink 97 de 101; Kurogane y Washi 189 de 189. Los 4 fallos eran el gestor de pantallas (abajo) |
+| `SUPER+SHIFT+O` / `display open` | FAIL al empezar: abría una de cada tres veces. Corregido en `78dc2740`; PASS 5 de 5 en la segunda generación, sin avisos de bucle en el journal |
+| Puntero real (`vinput`) en el Hub de eDP-1 | PASS: el hover abre bandeja, audio, red, Bluetooth y batería; al salir se cierran; el clic abre el menú de sesión |
+| Brillo de eDP-1, volumen con OSD, No molestar, Mantener activo y Modo juego | PASS, cada uno restaurado a su valor |
+| Sondas `--watch` | PASS: mismo PID 12 s después con el launcher abierto y ninguna al cerrarlo |
+| Rollback a la generación anterior y vuelta | PASS con la primera generación: `verify` correcto y el shell responde en las dos. No repetido con la segunda |
+| Bloqueo real | NOT_TESTED: exige la contraseña de Dilan y `loginctl unlock-session` no lo abre. En el compositor anidado pasa |
+
+Procedimiento pendiente del bloqueo: bloquear con `SUPER+L`, escribir una
+contraseña errónea (aviso de error, el campo se vacía) y la correcta (vuelve el
+escritorio en las dos pantallas, sin errores en
+`journalctl --user -u cortetsu-shell`).
+
+El menú de sesión se cierra con Escape o volviendo a pulsar su atajo, no con un
+clic fuera: `test-session-host.py` prohíbe un `MouseArea` en su host.
+
 ## Revisión de despliegue 2.2 (2026-11-06)
 
 La generación activa se construyó desde el commit certificado

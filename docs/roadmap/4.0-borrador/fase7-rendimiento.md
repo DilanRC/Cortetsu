@@ -163,6 +163,8 @@ procesos lanzados en 60 s de reposo.
 - El cielo del bloqueo se midió en vivo el 2026-12-17 (arriba: de 15 a 5,6 s/min con el bloqueo a la vista a 144 Hz). Repetir solo si cambia el bloqueo.
 - `Storage` y `Cpu` ya no lanzan un proceso por lectura (2026-12-20). `cortetsu-hardware-probe` acepta `--watch SEGUNDOS` con `--gpus`, `--cpu-temp` o el nuevo `--disk` (raíz, por `statvfs`): un proceso imprime una línea JSON por periodo y termina cuando su lector se va. `services/WatchProcess.qml` lo aloja mientras alguien mira la lectura y lo relanza a los 5 s si muere; `df` deja de usarse. `test-cortetsu-telemetry-cost-runtime.py` cuenta un lanzamiento por modo durante toda la vista (antes 5 de `--cpu-temp` y 3 de `df` en 40 s reales, y uno de `--gpus` cada 3 s) y ninguno al soltarla.
 
+Línea base de reposo antes y después de ese lote (2026-12-20, 5 × 60 s, `idle-baseline.py`): CPU mediana de 100 a 101 ms/min, despertares de 39,2 a 39,1 por segundo, heap propio igual (246 MiB), PSS de 332 a 341 MiB (páginas de archivo compartidas) y 0 procesos lanzados en ambos casos. En reposo no hay mejora ni regresión: el ahorro es de lanzamientos con una vista abierta. En vivo, las dos sondas del launcher conservan su PID 12 s después y no queda ninguna al cerrarlo.
+
 ## 32–34, detalle original (2026-12-17)
 
 - 32: sin cambios, a propósito. Los iconos monocromos de `CortetsuWorkspaceDots` y `CortetsuTraySegment` ya son condicionales y están desactivados en el equipo.
