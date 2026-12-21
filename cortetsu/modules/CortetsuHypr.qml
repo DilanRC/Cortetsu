@@ -185,6 +185,9 @@ Singleton {
     // the lack of any event is checked once against j/activeworkspace. No
     // polling: the check only follows user actions.
     property double lastEventAt: 0
+    // Once per event. lastEventAt has millisecond steps, so the second event
+    // of a burst may leave it unchanged.
+    signal eventHandled()
     // XWAY-02/SPWS-03: each full resnapshot gets a new epoch and time, and
     // each monitor keeps the time of the last event naming it (focus, add,
     // workspace moved to it) or of the last resnapshot. Epoch 0 and no
@@ -445,6 +448,7 @@ Singleton {
 
     function handleEvent(name: string, data: string, selfParsed: bool): void {
         root.lastEventAt = Date.now();
+        root.eventHandled();
         const monitor = HyprEventPolicy.monitorOf(name, data);
         if (monitor) {
             const stamps = Object.assign({}, root.monitorEventAt);

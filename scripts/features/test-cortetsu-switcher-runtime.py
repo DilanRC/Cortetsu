@@ -332,7 +332,13 @@ def main() -> int:
             target = state["entries"][state["index"]]
             before_ws = {c["address"]: c["workspace"]["id"] for c in t.clients()}[target["address"]]
             session.tap(KEY_5)
-            H.wait_for(lambda: (t.inspect()["entries"][t.inspect()["index"]]["workspace"] % 10) == 5, "insignia al workspace 5", timeout=5)
+            try:
+                H.wait_for(lambda: (t.inspect()["entries"][t.inspect()["index"]]["workspace"] % 10) == 5, "insignia al workspace 5", timeout=5)
+            except AssertionError:
+                state = t.inspect()
+                raise AssertionError(f"insignia al workspace 5: hyprctl={[(c['address'], c['workspace']['id']) for c in t.clients()]} "
+                                     f"objetivo={target['address']} antes={before_ws} abierto={state['open']} índice={state['index']} "
+                                     f"insignias={[(e['address'], e['workspace']) for e in state['entries']]}") from None
             moved = t.inspect()
             entry = moved["entries"][moved["index"]]
             now = {c["address"]: c["workspace"]["id"] for c in t.clients()}

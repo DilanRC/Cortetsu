@@ -297,7 +297,8 @@ Scope {
     Connections {
         target: CortetsuHypr
         enabled: root.open && root.movesPending
-        function onLastEventAtChanged(): void { root.reconcileBadges(); }
+        // After the burst: the window model has then taken every event in it.
+        function onEventHandled(): void { Qt.callLater(root.reconcileBadges); }
     }
 
     Connections {
