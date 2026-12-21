@@ -314,6 +314,36 @@ ShellRoot {
             },
             () => Notifs.list.length === 0 && wrapper.slots.length === 0,
 
+            // A fullscreen window on another screen: the popup leaves that one
+            // at the fullscreen deadline, or never shows there, and stays here.
+            () => { otherScreen.active = true; return otherScreen.item !== null; },
+            () => { otherScreen.item.fullscreen = true; add("Slack").fullscreenTimeout = 700; return true; },
+            () => wrapper.slots.length === 1 && otherScreen.item.slots.length === 1,
+            // The first card takes the focus of this window, which holds it.
+            () => { elsewhere.forceActiveFocus(); return Notifs.list.every(item => !item.interactionActive); },
+            () => otherScreen.item.slots.length === 0,
+            () => {
+                verify(wrapper.slots.length === 1 && Notifs.popups().length === 1, "the fullscreen deadline is that screen's alone");
+                CortetsuConfig.suppressNotificationsInFullscreen = true;
+                add("Mail");
+                return true;
+            },
+            () => wrapper.slots.length === 2,
+            () => {
+                verify(otherScreen.item.slots.length === 0, "hidden over a fullscreen window, shown on the free screen");
+                otherScreen.item.fullscreen = false;
+                return true;
+            },
+            () => otherScreen.item.slots.length === 2,
+            () => {
+                verify(true, "and back when the fullscreen window leaves");
+                CortetsuConfig.suppressNotificationsInFullscreen = false;
+                otherScreen.active = false;
+                reset();
+                return true;
+            },
+            () => Notifs.list.length === 0 && wrapper.slots.length === 0,
+
             // A second app moves the first card down while it fades in.
             () => { add("Slack"); return true; },
             () => { add("Mail"); return true; },

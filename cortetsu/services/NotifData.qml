@@ -39,6 +39,16 @@ QtObject {
         onTriggered: root.popup = false
     }
 
+    // Its shorter time on a screen with a fullscreen window, 0 when it has
+    // none; the other screens keep it until expireTimeout.
+    property real fullscreenTimeout: 0
+    property bool fullscreenDone: false
+    readonly property Timer fullscreenTimer: Timer {
+        running: root.popup && root.fullscreenTimeout > 0 && !root.fullscreenDone && !root.interactionActive
+        interval: root.fullscreenTimeout
+        onTriggered: { root.fullscreenDone = true; Notifs.revision += 1; }
+    }
+
     // The sender closed it: an action that is not resident was invoked, or the
     // app called CloseNotification. Our own dismissals arrive here too and
     // find it already closed.
@@ -108,10 +118,14 @@ QtObject {
     function refreshLiveContent(): void {
         if (root.closed || !root.liveContent) return;
         Object.assign(root, root.liveContent.fields);
-        root.expireTimeout = NotificationModel.popupTimeout(root.liveContent.sentTimeout,
+        const timeouts = NotificationModel.popupTimeouts(root.liveContent.sentTimeout,
             CortetsuConfig.notificationDefaultExpireTimeout, CortetsuConfig.notificationExpire,
-            Notifs.hasFullscreen() ? CortetsuConfig.notificationFullscreenExpireTimeout : undefined);
+            CortetsuConfig.notificationFullscreenExpireTimeout, Notifs.fullscreenEverywhere());
+        root.expireTimeout = timeouts.expire;
+        root.fullscreenTimeout = timeouts.fullscreen;
+        root.fullscreenDone = false;
         if (timer.running) timer.restart();
+        if (fullscreenTimer.running) fullscreenTimer.restart();
         Notifs.noteChanged(root);
     }
 

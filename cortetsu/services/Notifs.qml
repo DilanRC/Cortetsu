@@ -61,11 +61,15 @@ Singleton {
             CortetsuToaster.toast(qsTr("No molestar"), dnd ? qsTr("Activado") : qsTr("Desactivado"), "notifications_paused");
     }
 
-    function hasFullscreen(): bool {
-        return CortetsuHypr.monitors.values.some(m => m?.activeWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1));
+    // Every screen that shows popups has a fullscreen window. With one left
+    // free the notification pops up there; each screen decides what it draws
+    // (NotificationModel.popupsOn).
+    function fullscreenEverywhere(): bool {
+        const screens = Quickshell.screens.filter(screen => CortetsuConfig.forScreen(screen, "notifications.popups") !== false);
+        return screens.length > 0 && screens.every(screen => CortetsuHypr.fullscreenOn(screen));
     }
     function shouldShowPopup(): bool {
-        return dndLoaded && dndStorageReady && !dnd && !CortetsuShellState.anySidebarOpen() && !(CortetsuConfig.suppressNotificationsInFullscreen && hasFullscreen());
+        return dndLoaded && dndStorageReady && !dnd && !CortetsuShellState.anySidebarOpen() && !(CortetsuConfig.suppressNotificationsInFullscreen && fullscreenEverywhere());
     }
     function pruneHistory(): void {
         if (list.length > historyLimit)

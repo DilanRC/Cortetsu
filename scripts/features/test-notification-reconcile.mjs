@@ -96,6 +96,20 @@ test('popup timeout: -1 means the server default, 0 never expires, positive valu
     assert.equal(model.popupTimeout(-1, 5000, true), 5000);
 });
 
+test('a fullscreen window shortens or hides a popup on its own screen only', () => {
+    const times = (...args) => plain(model.popupTimeouts(...args));
+    assert.deepEqual(times(-1, 5000, true, 2000, false), {expire: 5000, fullscreen: 2000});
+    assert.deepEqual(times(-1, 5000, true, 2000, true), {expire: 2000, fullscreen: 0});
+    assert.deepEqual(times(7000, 5000, true, 2000, false), {expire: 7000, fullscreen: 0});
+    assert.deepEqual(times(0, 5000, true, 2000, false), {expire: 0, fullscreen: 0});
+    assert.deepEqual(times(-1, 5000, false, 2000, false), {expire: 0, fullscreen: 0});
+    assert.deepEqual(times(-1, 1000, true, 2000, false), {expire: 1000, fullscreen: 0});
+    const done = {id: 1, fullscreenDone: true}, live = {id: 2, fullscreenDone: false};
+    assert.deepEqual(plain(model.popupsOn([done, live], false, true)), [done, live]);
+    assert.deepEqual(plain(model.popupsOn([done, live], true, false)), [live]);
+    assert.deepEqual(plain(model.popupsOn([done, live], true, true)), []);
+});
+
 test('popup timeout over fullscreen: the fullscreen default replaces only the server default', () => {
     assert.equal(model.popupTimeout(-1, 5000, true, 2000), 2000);
     assert.equal(model.popupTimeout(-1, 5000, true, undefined), 5000);

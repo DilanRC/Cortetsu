@@ -106,10 +106,16 @@ row.
 The backend popup timeout follows the freedesktop `expire_timeout`: a positive
 value is used as sent, `0` keeps the popup until it is dismissed, and `-1` (what
 `notify-send` and most clients send) uses `notificationDefaultExpireTimeout`
-(5000 ms by default; `notificationFullscreenExpireTimeout`, 2000 ms, while a window is
-fullscreen), or never expires when `notificationExpire` is off.
+(5000 ms by default), or never expires when `notificationExpire` is off.
 `CortetsuNotificationModel.popupTimeout` holds the rule;
 before it, `-1` popups never expired. An expired popup stays in the history.
+
+Fullscreen is decided by screen. One that shows a fullscreen window drops a
+`-1` popup after `notificationFullscreenExpireTimeout` (2000 ms), or draws none
+with «Ocultar en pantalla completa»; the other screens keep it for its whole
+time (`popupTimeouts`, `popupsOn`). When every screen that shows popups is
+fullscreen, the shorter time is the popup's own, and with that option on the
+notification goes straight to the history.
 
 ## Popup density
 

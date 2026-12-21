@@ -41,6 +41,11 @@ Singleton {
     // a game or a video wherever it is (the wallpaper rotation).
     readonly property bool anyFullscreen: Fullscreen.hasFullscreen(Hyprland.toplevels.values.map(t => t.lastIpcObject))
 
+    // The same for one screen: what it shows, whichever has the focus.
+    function fullscreenOn(screen: var): bool {
+        return Fullscreen.hasFullscreen(monitorFor(screen)?.activeWorkspace?.toplevels.values.map(t => t.lastIpcObject));
+    }
+
     // Keyboard state has one reader and no polling. The layout follows
     // Hyprland's `activelayout` event; Caps Lock and Num Lock have no event, so
     // keybinds.lua binds both keys, without consuming them, to `lockKeys`.

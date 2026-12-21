@@ -16,6 +16,11 @@ Item {
     // False on a screen that turned popups off; the notification still
     // goes to the history and to the popups of the other screens.
     property bool popupsHere: true
+    // This screen shows a fullscreen window.
+    property bool fullscreen: false
+    readonly property bool suppressed: CortetsuConfig.suppressNotificationsInFullscreen
+    onFullscreenChanged: refreshSlots()
+    onSuppressedChanged: refreshSlots()
     required property Item sidebarPanel
     property Item osdPanel
     property Item sessionPanel
@@ -29,7 +34,7 @@ Item {
     readonly property int openLimit: 5
 
     function refreshSlots(): void {
-        const next = NotificationModel.popupSlots(Notifs.popups());
+        const next = NotificationModel.popupSlots(NotificationModel.popupsOn(Notifs.popups(), fullscreen, suppressed));
         // A group that shrank to one card starts closed the next time.
         const kept = opened.filter(key => next.some(slot => slot.key === key && slot.items.length > 1));
         if (kept.length !== opened.length)
@@ -53,7 +58,7 @@ Item {
     implicitHeight: list.implicitHeight
     // With the sidebar open the same notification is listed there; a popup
     // on top of it would cover its header (clear all, DND).
-    visible: popupsHere && Notifs.popups().length > 0 && !(screenState?.sidebar ?? false)
+    visible: popupsHere && slots.length > 0 && !(screenState?.sidebar ?? false)
 
     Column {
         id: list

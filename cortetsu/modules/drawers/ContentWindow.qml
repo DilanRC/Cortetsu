@@ -266,8 +266,7 @@ StyledWindow {
             screenState: root.screenState
             bar: bar
             borderThickness: root.borderThickness
-
-
+            fullscreen: root.hasFullscreen
         }
 
         Bar.BarWrapper {

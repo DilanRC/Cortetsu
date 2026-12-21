@@ -117,6 +117,24 @@ function popupTimeout(requested, defaultMs, expire, fullscreenMs) {
     return Number.isInteger(defaultMs) && defaultMs >= 0 ? defaultMs : 5000;
 }
 
+// Both deadlines of a popup: `expire` for every screen, and `fullscreen` for
+// one with a fullscreen window when that is sooner (0 when it is not). With
+// every screen fullscreen the sooner one is the popup's own.
+function popupTimeouts(requested, defaultMs, expire, fullscreenMs, everywhere) {
+    const normal = popupTimeout(requested, defaultMs, expire);
+    const sooner = popupTimeout(requested, defaultMs, expire, fullscreenMs);
+    if (everywhere)
+        return {expire: sooner, fullscreen: 0};
+    return {expire: normal, fullscreen: sooner > 0 && (normal === 0 || sooner < normal) ? sooner : 0};
+}
+
+// The popups one screen draws.
+function popupsOn(items, fullscreen, suppressed) {
+    if (!fullscreen)
+        return items;
+    return suppressed ? [] : items.filter(item => !item.fullscreenDone);
+}
+
 // Popups as the slots of the stack. `items` come newest first, as Notifs keeps
 // them. The popups of one app share a slot, placed where its newest one is and
 // ordered newest first. A critical notification never groups, nor does one

@@ -4,7 +4,7 @@ repo = Path(__file__).resolve().parents[2]
 services = (repo / "cortetsu/services/Notifs.qml").read_text(encoding="utf-8")
 
 assert "import Quickshell.Services.Notifications" in services
-assert "CortetsuHypr.monitors.values" in services
+assert "CortetsuHypr.fullscreenOn(screen)" in services
 assert "CortetsuShellState.anySidebarOpen()" in services
 # One relative-time clock for the whole list: a repeating Timer per NotifData
 # woke the shell once per stored notification, history included.

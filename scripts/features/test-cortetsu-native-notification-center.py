@@ -59,7 +59,7 @@ assert "function notClosed(): var" in service
 assert "function popups(): var" in service
 assert "root.revision;" in service
 wrapper = (ROOT / "cortetsu/modules/notifications/Wrapper.qml").read_text(encoding="utf-8")
-assert "NotificationModel.popupSlots(Notifs.popups())" in wrapper
+assert "NotificationModel.popupsOn(Notifs.popups(), fullscreen, suppressed)" in wrapper
 assert "visibleNotifications" not in wrapper
 assert "property var activeNotifications: []" in content
 assert "function refreshActiveNotifications()" in content

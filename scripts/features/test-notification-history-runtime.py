@@ -53,8 +53,8 @@ ShellRoot {
 '''
 
 STUBS = {
-    "modules/CortetsuConfig.qml": "pragma Singleton\nimport Quickshell\nSingleton { property bool suppressNotificationsInFullscreen: false; property int notificationDefaultExpireTimeout: 2500; property bool notificationExpire: true; property list<string> mutedNotificationApps: []; property int notificationHistoryLimit: 0; property int notificationHistoryAppLimit: 0; property bool toastDndChanged: false }\n",
-    "modules/CortetsuHypr.qml": "pragma Singleton\nimport Quickshell\nSingleton { readonly property var monitors: ({ values: [] }) }\n",
+    "modules/CortetsuConfig.qml": "pragma Singleton\nimport Quickshell\nSingleton { function forScreen(screen, path) { return undefined } property int notificationFullscreenExpireTimeout: 2000; property bool suppressNotificationsInFullscreen: false; property int notificationDefaultExpireTimeout: 2500; property bool notificationExpire: true; property list<string> mutedNotificationApps: []; property int notificationHistoryLimit: 0; property int notificationHistoryAppLimit: 0; property bool toastDndChanged: false }\n",
+    "modules/CortetsuHypr.qml": "pragma Singleton\nimport Quickshell\nSingleton { function fullscreenOn(screen): bool { return false } }\n",
     "modules/CortetsuShellState.qml": "pragma Singleton\nimport Quickshell\nSingleton { function anySidebarOpen(): bool { return false } }\n",
     # Global compositor shortcuts are unrelated to the private D-Bus server.
     "modules/CortetsuShortcut.qml": "import QtQuick\nQtObject { property string name; property string description; signal pressed() }\n",
