@@ -20,9 +20,8 @@ ColumnLayout {
         return active ? qsTr("Activado") : qsTr("Desactivado");
     }
 
-    // Lock keys have no compositor event; poll only while this popup exists.
-    Component.onCompleted: CortetsuHypr.watchKeyboard()
-    Component.onDestruction: CortetsuHypr.unwatchKeyboard()
+    // CortetsuHypr follows the keys; this covers a change made without them.
+    Component.onCompleted: CortetsuHypr.refreshKeyboard()
 
     CortetsuPopoutHeader {
         Layout.fillWidth: true

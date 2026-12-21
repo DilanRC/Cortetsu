@@ -88,6 +88,13 @@ create_bind(
     hl.dsp.global("cortetsu:osd")
 )
 create_bind("SUPER + I", hl.dsp.global("cortetsu:settings"))
+-- The compositor has no event for lock keys: tell the shell to read their state.
+-- The key still reaches the focused window and toggles its LED as usual.
+create_bind(
+    { "Caps_Lock", "Num_Lock" },
+    hl.dsp.global("cortetsu:lockKeys"),
+    { locked = true, non_consuming = true, ignore_mods = true }
+)
 -- «Atajos y teclados»: opens or closes the surface.
 create_bind(vars.kbKeyboards, hl.dsp.global("cortetsu:keyboards"))
 -- Restore lock

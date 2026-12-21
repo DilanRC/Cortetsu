@@ -50,6 +50,8 @@ CHECKS = (
     "test-display-shortcut-nested.py",
     # A click outside the session menu closes it; one on its panel does not.
     "test-session-dismiss-nested.py",
+    # Caps Lock and Num Lock reach the shell as an event and still reach the window.
+    "test-lock-keys-nested.py",
     "bench-osd-lock-latency.py",
 )
 

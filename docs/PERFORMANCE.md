@@ -98,8 +98,9 @@ durante 60 s; procesos nuevos: muestreo de `cgroup.procs` cada 0,2 s; PSS de
 2.1 no añade temporizadores, procesos ni capas; las diferencias se deben al
 estado del Bottom Hub y a la recarga, no a los cambios. Los temporizadores
 siempre activos siguen siendo de baja frecuencia y sin evento nativo
-equivalente: LED de Bloq Mayús/Num (sysfs, 1 s, solo con avisos de teclado
-activados), uptime (15 s) y clima (1 h). La latencia hasta el primer
+equivalente: uptime (15 s) y clima (1 h). El de los LED de Bloq Mayús/Num
+(sysfs, 1 s) se retiró el 2026-12-21: un atajo que no consume la tecla
+(`cortetsu:lockKeys`) avisa al shell. La latencia hasta el primer
 fotograma no se midió: el IPC del realm añade ~100 ms por llamada y medirla
 exigiría instrumentar el shell.
 

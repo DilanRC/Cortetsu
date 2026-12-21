@@ -102,7 +102,7 @@ esac
             ["quickshell", "-p", str(folder / "shell.qml")],
             env={**isolated, "QT_QPA_PLATFORM": "offscreen", "PATH": f"{folder / 'bin'}:{os.environ['PATH']}",
                  "XDG_CONFIG_HOME": str(outside / "config"), "CORTETSU_TEST_CALLS": str(calls),
-                 "CORTETSU_TEST_MODE": mode, "CORTETSU_SYSFS_ROOT": str(outside / "no-sysfs")},
+                 "CORTETSU_TEST_MODE": mode},
             capture_output=True, text=True, timeout=30)
         output = result.stdout + result.stderr
         assert result.returncode == 0, output

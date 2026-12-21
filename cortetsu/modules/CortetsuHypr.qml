@@ -4,7 +4,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import Qt.labs.folderlistmodel
 import "."
 import "../services"
 import "CortetsuToplevels.js" as CortetsuToplevels
@@ -42,28 +41,28 @@ Singleton {
     // a game or a video wherever it is (the wallpaper rotation).
     readonly property bool anyFullscreen: Fullscreen.hasFullscreen(Hyprland.toplevels.values.map(t => t.lastIpcObject))
 
-    // Keyboard state has one reader. The layout follows Hyprland's
-    // `activelayout` event; Caps Lock and Num Lock have no event, so they are
-    // polled only while a visible consumer holds a watch.
+    // Keyboard state has one reader and no polling. The layout follows
+    // Hyprland's `activelayout` event; Caps Lock and Num Lock have no event, so
+    // keybinds.lua binds both keys, without consuming them, to `lockKeys`.
     property bool keyboardKnown: false
     property bool capsLock: false
     property bool numLock: false
     property string kbLayout: ""
     property string kbLayoutFull: ""
     property string keyboardName: ""
-    property int keyboardWatchers: 0
-    // Layout changes arrive as the `activelayout` event. Lock keys have no event,
-    // so their LEDs are read in-process; hyprctl runs only when one changes.
-    readonly property bool lockToastsEnabled: CortetsuConfig.loaded
-        && (CortetsuConfig.toastCapsLockChanged || CortetsuConfig.toastNumLockChanged)
+    property bool keyboardStale: false
 
-    function watchKeyboard(): void { keyboardWatchers += 1; refreshKeyboard(); }
-    function unwatchKeyboard(): void { keyboardWatchers = Math.max(0, keyboardWatchers - 1); }
-
+    // A change during a probe may be missing from its answer: ask again after it.
     function refreshKeyboard(): void {
-        if (!keyboardProbe.running)
+        if (keyboardProbe.running)
+            keyboardStale = true;
+        else
             keyboardProbe.running = true;
     }
+
+    // Caps Lock turns on when pressed and off when released, so both count. The
+    // short wait lets the compositor apply the key before it is asked.
+    function lockKeyUsed(): void { lockKeyDelay.restart(); }
 
     function acceptKeyboardState(raw: string): void {
         let keyboard = null;
@@ -111,59 +110,26 @@ Singleton {
         id: keyboardProbe
         command: ["hyprctl", "-j", "devices"]
         stdout: StdioCollector { onStreamFinished: root.acceptKeyboardState(text) }
+        onExited: {
+            if (!root.keyboardStale)
+                return;
+            root.keyboardStale = false;
+            lockKeyDelay.restart();
+        }
     }
 
     Timer {
-        interval: 1000
-        repeat: true
-        running: root.keyboardWatchers > 0
+        id: lockKeyDelay
+        interval: 50
         onTriggered: root.refreshKeyboard()
     }
 
-    FolderListModel {
-        id: leds
-        folder: `file://${Quickshell.env("CORTETSU_SYSFS_ROOT") || "/sys"}/class/leds`
-        showFiles: false
-        // nameFilters do not apply to directories.
-        function first(suffix: string): string {
-            for (let i = 0; i < count; ++i)
-                if (get(i, "fileName").endsWith(suffix))
-                    return `${get(i, "filePath")}/brightness`;
-            return "";
-        }
-    }
-
-    // One reader per LED: reusing a FileView across paths returns stale text.
-    // The first LED of each kind is read; the compositor mirrors lock state
-    // to every keyboard, and hyprctl then reports the main one.
-    FileView { id: capsLed; property string asked: ""; path: leds.count > 0 ? leds.first("::capslock") : ""; blockLoading: true; printErrors: false }
-    FileView { id: numLed; property string asked: ""; path: leds.count > 0 ? leds.first("::numlock") : ""; blockLoading: true; printErrors: false }
-
-    Timer {
-        interval: 1000
-        repeat: true
-        running: root.lockToastsEnabled && (capsLed.path !== "" || numLed.path !== "")
-        onTriggered: {
-            // Ask the compositor only when a LED disagrees with the known state,
-            // so no baseline is needed and a key without a LED is ignored.
-            // A persistent disagreement (another keyboard's LED) asks once per
-            // LED value, never every second.
-            const differs = (led, known) => {
-                if (led.path === "")
-                    return false;
-                led.reload();
-                const text = led.text().trim();
-                const asked = led.asked === text;
-                led.asked = text;
-                return text !== "" && !asked && (text !== "0") !== known;
-            };
-            if (!root.keyboardKnown)
-                return;
-            const capsDiffers = differs(capsLed, root.capsLock);
-            const numDiffers = differs(numLed, root.numLock);
-            if (capsDiffers || numDiffers)
-                root.refreshKeyboard();
-        }
+    GlobalShortcut {
+        appid: "cortetsu"
+        name: "lockKeys"
+        description: "Caps Lock or Num Lock was used"
+        onPressed: root.lockKeyUsed()
+        onReleased: root.lockKeyUsed()
     }
 
     // Quickshell never removes closed toplevels, and late events recreate them,

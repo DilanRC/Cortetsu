@@ -75,7 +75,8 @@ for preference in ("toastCapsLockChanged", "toastNumLockChanged", "toastKbLayout
 assert "CortetsuToaster.toast(qsTr(\"Caps Lock\")" in hypr
 assert "CortetsuToaster.toast(qsTr(\"Num Lock\")" in hypr
 assert "CortetsuToaster.toast(qsTr(\"Distribución del teclado\")" in hypr
-assert "running: root.keyboardWatchers > 0\n" in hypr and "led.reload()" in hypr  # LEDs in-process, no idle hyprctl
+# Lock keys arrive as a global shortcut: nothing polls their state.
+assert 'name: "lockKeys"' in hypr and "/class/leds" not in hypr
 assert "CortetsuConfig.toastDndChanged" in notifs
 assert "CortetsuToaster.toast(qsTr(\"No molestar\")" in notifs
 assert "CortetsuConfig.toastNowPlaying" in players
@@ -84,6 +85,9 @@ assert 'name: "focusToast"' in (repo / "cortetsu/modules/Shortcuts.qml").read_te
 keybinds = (repo / "dotfiles/home/.config/hypr/hyprland/keybinds.lua").read_text(encoding="utf-8")
 variables = (repo / "dotfiles/home/.config/hypr/variables.lua").read_text(encoding="utf-8")
 assert 'kbFocusToast               = "SUPER + ALT + N"' in variables
+lock_keys = keybinds.split('hl.dsp.global("cortetsu:lockKeys")')
+assert len(lock_keys) == 2 and '{ "Caps_Lock", "Num_Lock" }' in lock_keys[0][-60:], "both lock keys reach the shell"
+assert "{ locked = true, non_consuming = true, ignore_mods = true }" in lock_keys[1][:80], "and the focused window"
 assert 'create_bind(vars.kbFocusToast, hl.dsp.global("cortetsu:focusToast"))' in keybinds
 assert "hubRoot.shown || toasts.visibleToasts.length > 0" in bottom_hub, "toasts stay visible while the Hub hides"
 assert 'import "../utilities/toasts" as Toasts' not in panels

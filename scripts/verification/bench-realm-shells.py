@@ -31,7 +31,7 @@ notify CPU per notification (cgroup, notify-send included) with 64, 300 and
        1000 already received, and the shell's memory.
 cli    wall time of common commands, processes and syscalls.
 """
-import argparse, glob, json, os, re, shutil, signal, socket, statistics, subprocess, sys, threading, time
+import argparse, collections, glob, json, os, re, shutil, signal, socket, statistics, subprocess, sys, threading, time
 from pathlib import Path
 
 KINDS = {
@@ -101,12 +101,15 @@ def procs(exclude=()):
 
 
 def switches():
-    total = 0
+    """Context switches of every thread, by process and thread name."""
+    total = collections.Counter()
     for path in glob.glob('/proc/[0-9]*/task/*/status'):
         if path.split('/')[2] in ('1', str(os.getpid())):
             continue
         try:
-            total += sum(int(x) for x in re.findall(r'ctxt_switches:\s+(\d+)', Path(path).read_text()))
+            status = Path(path).read_text()
+            name = Path(path).parents[2].joinpath('comm').read_text().strip() + '/' + status.split('\n', 1)[0][6:]
+            total[name] += sum(int(x) for x in re.findall(r'ctxt_switches:\s+(\d+)', status))
         except OSError:
             pass
     return total
@@ -261,8 +264,10 @@ def inside(a):
             dt = time.monotonic() - t0
             own = (time.process_time() - self0) * 1000
             mean = lambda i: statistics.mean([x[i] for x in g if x[i] is not None] or [0])
+            woken = switches() - w0
             runs.append({'cpu_ms_per_min': ((cpu_usec(cg) - u0) / 1000 - own) * 60 / dt,
-                         'wakeups_per_s': (switches() - w0) / dt, **rollup(sh.p.pid),
+                         'wakeups_per_s': woken.total() / dt,
+                         'threads': {k: round(v / dt, 2) for k, v in woken.most_common(12)}, **rollup(sh.p.pid),
                          'procs': len(before), 'spawned': len(seen - before),
                          'igpu_busy_pct': mean(0), 'dgpu_awake_pct': mean(1)})
     elif a.mode == 'notify':
@@ -409,6 +414,8 @@ def main():
         for row in entry['runs'] if a.mode in ('cli', 'notify') else []:
             print(f"  {row['name']:<22} {row['median']:>8} p95 {row['p95']:>8} sd {row['stdev']:>6}  "
                   + (f"exec {row['execs']:>3}  sys {row['syscalls']:>6}  rc {row['rc']}" if a.mode == 'cli' else f"PSS {row['pss_mib']:.0f} MiB"))
+        if a.mode == 'idle':
+            print('  despertares/s por hilo:', entry['runs'][-1]['threads'])
         for key, s in entry.get('summary', {}).items():
             print(f"  {key:<18} {s['median']:>8} p95 {s['p95']:>8} sd {s['stdev']:>6} ({s['min']}–{s['max']})")
 

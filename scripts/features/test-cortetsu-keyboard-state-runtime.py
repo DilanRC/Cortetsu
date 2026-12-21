@@ -43,7 +43,6 @@ ShellRoot {
                 root.verify(CortetsuHypr.capsLock && !CortetsuHypr.numLock, "lock keys come from the main keyboard");
                 root.verify(CortetsuHypr.kbLayout === "us" && CortetsuHypr.kbLayoutFull === "English (US)",
                             "the active layout follows active_layout_index");
-                root.verify(CortetsuHypr.keyboardWatchers === 0, "there is no explicit keyboard-state consumer");
                 CortetsuConfig.load(JSON.stringify({ bar: { persistent: true,
                     scrollActions: { brightness: false, workspaces: false },
                     tray: { compact: true }, activeWindow: { compact: false },
@@ -74,14 +73,15 @@ ShellRoot {
                 CortetsuHypr.acceptKeyboardState(JSON.stringify(@CHANGED_DEVICES@));
                 root.verify(CortetsuToaster.toasts.length === 3, "lock and layout changes create three toasts " + JSON.stringify(CortetsuToaster.toasts.map(t => t.title + ":" + t.message)));
                 enableChangedDevice.running = true;
-                CortetsuHypr.watchKeyboard();
+                // Three keys in a row are one question, asked after the last.
+                CortetsuHypr.lockKeyUsed();
+                CortetsuHypr.lockKeyUsed();
+                CortetsuHypr.lockKeyUsed();
             } else if (root.step === 4) {
                 root.verify(CortetsuHypr.keyboardKnown && !CortetsuHypr.capsLock
                     && CortetsuHypr.numLock && CortetsuHypr.kbLayoutFull === "Spanish",
-                    "the keyboard poll accepts changed lock and layout state");
+                    "a lock key re-reads lock and layout state");
                 root.verify(CortetsuToaster.toasts.length === 3, "lock and layout changes create three toasts " + JSON.stringify(CortetsuToaster.toasts.map(t => t.title + ":" + t.message)));
-                CortetsuHypr.unwatchKeyboard();
-                root.verify(CortetsuHypr.keyboardWatchers === 0, "releasing the explicit watch is balanced");
                 console.log("KEYBOARD_RUNTIME_PASS", root.checks);
                 Qt.quit();
             }
@@ -152,44 +152,37 @@ fi
     result = subprocess.run(
         ["quickshell", "-p", str(folder / "shell.qml")],
         env={**isolated, "QT_QPA_PLATFORM": "offscreen", "PATH": f"{folder / 'bin'}:{os.environ['PATH']}",
-             "XDG_CONFIG_HOME": str(folder / "config"), "CORTETSU_TEST_TRIGGER_FILE": str(folder / "changed-device"),
-             "CORTETSU_SYSFS_ROOT": str(folder / "no-sysfs")},
+             "XDG_CONFIG_HOME": str(folder / "config"), "CORTETSU_TEST_TRIGGER_FILE": str(folder / "changed-device")},
         capture_output=True, text=True, timeout=20,
     )
     output = result.stdout + result.stderr
     assert result.returncode == 0, output
     assert "KEYBOARD_FAIL" not in output, output
-    assert "KEYBOARD_RUNTIME_PASS 13" in output, output
+    assert "KEYBOARD_RUNTIME_PASS 11" in output, output
     for marker in ("TypeError", "ReferenceError"):
         assert marker not in output, output
 
-    # With lock-key toasts on and no keyboard watcher, hyprctl runs once at startup
-    # and once when a LED changes: LEDs are read in-process, layouts come as events.
+    assert (folder / "changed-device.calls").read_text().count("devices") == 2, "startup and one burst of lock keys"
+
+    # With lock-key toasts on and nobody typing, hyprctl runs once, at startup:
+    # lock keys and layouts come as events and nothing polls.
     # Outside the shell folder: Quickshell reloads when files inside it change.
     outside = Path(tempfile.mkdtemp(prefix="cortetsu-keyboard-calls-"))
     (outside / "config/cortetsu").mkdir(parents=True)
     (outside / "config/cortetsu/preferences.json").write_text(json.dumps({
         "toastCapsLockChanged": True, "toastNumLockChanged": True, "toastKbLayoutChanged": True}))
     calls = outside / "idle.calls"
-    leds = outside / "sys/class/leds"
-    for name, value in (("input9::capslock", "1"), ("input9::numlock", "0")):
-        (leds / name).mkdir(parents=True)
-        (leds / name / "brightness").write_text(value + "\n")
     (folder / "idle.qml").write_text('import QtQuick\nimport Quickshell\nimport "modules"\n'
         'ShellRoot { readonly property var a: CortetsuHypr\n'
         '  Timer { interval: 3500; running: true; onTriggered: Qt.quit() } }\n')
-    # Caps Lock LED turns off halfway: exactly one extra hyprctl, not one per second.
-    flip = subprocess.Popen(["sh", "-c", f"sleep 2; echo 0 > '{leds}/input9::capslock/brightness'"])
     # Detached from any running compositor, so no live Hyprland event refreshes it.
     idle = subprocess.run(["quickshell", "-p", str(folder / "idle.qml")],
         env={**isolated, "QT_QPA_PLATFORM": "offscreen", "PATH": f"{folder / 'bin'}:{os.environ['PATH']}",
-             "XDG_CONFIG_HOME": str(outside / "config"), "CORTETSU_TEST_TRIGGER_FILE": str(outside / "idle"),
-             "CORTETSU_SYSFS_ROOT": str(outside / "sys")},
+             "XDG_CONFIG_HOME": str(outside / "config"), "CORTETSU_TEST_TRIGGER_FILE": str(outside / "idle")},
         capture_output=True, text=True, timeout=20)
     assert idle.returncode == 0 and "Configuration Loaded" in idle.stdout + idle.stderr, idle.stdout + idle.stderr
     assert "TypeError" not in idle.stderr and "ReferenceError" not in idle.stderr, idle.stderr
-    flip.wait()
-    assert calls.read_text().count("devices") == 2, calls.read_text() + idle.stdout + idle.stderr
+    assert calls.read_text().count("devices") == 1, calls.read_text() + idle.stdout + idle.stderr
     shutil.rmtree(outside)
 
 print("PASS: keyboard lock and layout state come from the compositor, and unknown stays unknown")
