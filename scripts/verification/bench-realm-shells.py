@@ -21,6 +21,10 @@ start  ms from exec of `qs` to the first mapped bar layer (compositor event),
        in the first 5 s. Default: warm, one discarded run first. --cold: page
        cache dropped before each run (sudo -n), as after a boot. --first: the
        realm's ~/.cache is also emptied, as the first start of an install.
+       --qml-cache empty|corrupt|installed: state of Cortetsu's compiled QML
+       before each run: none, damaged files, or what the installer leaves.
+       A crash is handled as cortetsu-shell.service does: the cache is
+       discarded and the shell starts again a second later (`restarts`).
 idle   cgroup CPU, context switches, memory, processes spawned, GPU from sysfs.
 panels memory of the shell after opening each main panel, and the peak.
 notify CPU per notification (cgroup, notify-send included) with 64, 300 and
@@ -33,7 +37,7 @@ from pathlib import Path
 KINDS = {
     'cortetsu': {
         'shell': '/workspace/dist/runtime/shell.qml',
-        'env': {'CORTETSU_RESOURCE_ROOT': '/workspace/cortetsu',
+        'env': {'CORTETSU_RESOURCE_ROOT': '/workspace/cortetsu', 'QS_DISABLE_CRASH_HANDLER': '1',
                 'PATH': '/home/agent/.local/bin:/usr/local/bin:/usr/bin'},
         'bar': 'cortetsu-bottom-hub',
         'wallpaper': ['ipc', 'cortetsu-wallpaper', 'set'],
@@ -158,14 +162,21 @@ class Shell:
                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         for f in (layers, log):
             threading.Thread(target=f, daemon=True).start()
+        restarts = 0
         while time.monotonic() - t0 < 30 and not {'bar', 'loaded'} <= marks.keys():
+            if (self.p.poll() or 0) < 0 and restarts < 5:
+                restarts += 1
+                set_qml_cache('empty'); time.sleep(1)
+                self.p = subprocess.Popen(self.p.args, env=self.env, stdout=subprocess.PIPE,
+                                          stderr=subprocess.STDOUT, text=True)
+                threading.Thread(target=log, daemon=True).start()
             time.sleep(0.002)
         while time.monotonic() - t0 < 30 and self.ipc('show').returncode:
             pass
         marks['ipc'] = time.monotonic()
         done.set()
         assert {'bar', 'loaded'} <= marks.keys(), f'el shell no arrancó: {sorted(marks)}'
-        return {f'{k}_ms': (v - t0) * 1000 for k, v in marks.items()}
+        return {'restarts': restarts, **{f'{k}_ms': (v - t0) * 1000 for k, v in marks.items()}}
 
     def stop(self):
         kill_namespace()
@@ -193,6 +204,28 @@ def clear_caches():
         shutil.rmtree(path, ignore_errors=True)
 
 
+def set_qml_cache(state):
+    """`installed` needs weston in the realm's PATH, like the installer."""
+    cache = Path('/home/agent/.cache/quickshell/qmlcache')
+    if state == 'corrupt':
+        files = sorted(cache.iterdir())
+        assert files, 'no hay caché que dañar'
+        for i, f in enumerate(files):
+            data = bytearray(f.read_bytes())
+            if i % 3 == 0:
+                data = data[:len(data) // 2]
+            elif i % 3 == 1:
+                data[len(data) // 2:] = os.urandom(len(data) - len(data) // 2)
+            else:
+                data = bytearray(os.urandom(len(data)))
+            f.write_bytes(data)
+        return
+    shutil.rmtree(cache, ignore_errors=True)
+    if state == 'installed':
+        subprocess.run(['/workspace/cortetsu/bin/check-qml-compile.sh', '--warm', '/workspace/dist/runtime'],
+                       check=True, stdout=subprocess.DEVNULL)
+
+
 def inside(a):
     sh, runs = Shell(a.kind), []
     cg = cgroup()
@@ -208,6 +241,8 @@ def inside(a):
         for i in range(a.n + (not a.cold)):
             if a.first:
                 clear_caches()
+            if a.qml_cache:
+                set_qml_cache(a.qml_cache)
             u0 = cpu_usec(cg)
             run = sh.start()
             time.sleep(max(0, 5 - run['ipc_ms'] / 1000))
@@ -292,7 +327,8 @@ def main():
     ap.add_argument('-n', type=int, default=5)
     ap.add_argument('--seconds', type=float, default=60); ap.add_argument('--settle', type=float, default=300)
     ap.add_argument('--size', default='1920x1080'); ap.add_argument('--wallpaper', help='image copied into each realm')
-    ap.add_argument('--cold', action='store_true'); ap.add_argument('--first', action='store_true'); ap.add_argument('--shots', metavar='DIR')
+    ap.add_argument('--cold', action='store_true'); ap.add_argument('--first', action='store_true')
+    ap.add_argument('--qml-cache', choices=['empty', 'corrupt', 'installed']); ap.add_argument('--shots', metavar='DIR')
     ap.add_argument('--commands', help='cli: JSON {label: {name: [argv]}}'); ap.add_argument('--out')
     ap.add_argument('--inside', action='store_true', help=argparse.SUPPRESS); ap.add_argument('--kind', help=argparse.SUPPRESS)
     a = ap.parse_args()
@@ -342,16 +378,17 @@ def main():
                     sys.exit(f'{label}: {r.stdout[-2000:]}{r.stderr[-3000:]}')
                 return json.loads(line[7:])
             entry = {'tree': tree, 'prepare': run('prepare', '--wallpaper', wall)[0]}
+            cache = ['--qml-cache', a.qml_cache] if a.qml_cache and kind == 'cortetsu' else []
             opts = ['-n', str(a.n), '--seconds', str(a.seconds), '--settle', str(a.settle)]
             if a.mode == 'start' and a.cold:
                 runs = []
                 for _ in range(a.n):
                     subprocess.run(['sudo', '-n', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'], check=True)
-                    runs += run('start', '-n', '1', '--cold', *(['--first'] if a.first else []))
+                    runs += run('start', '-n', '1', '--cold', *(['--first'] if a.first else []), *cache)
             elif a.mode == 'cli':
                 runs = run('cli', *opts, '--commands', json.dumps(commands[kind]))
             elif a.mode != 'prepare':
-                runs = run(a.mode, *opts, *(['--shots', '1'] if a.shots else []))
+                runs = run(a.mode, *opts, *cache, *(['--shots', '1'] if a.shots else []))
             else:
                 runs = []
             if a.shots:
@@ -364,7 +401,7 @@ def main():
             results[label] = entry
         finally:
             subprocess.run([realm, 'stop', name], stdout=subprocess.DEVNULL)
-    text = json.dumps({'mode': a.mode, 'cold': a.cold, 'first': a.first, 'size': a.size, 'results': results}, indent=1, ensure_ascii=False)
+    text = json.dumps({'mode': a.mode, 'cold': a.cold, 'first': a.first, 'qml_cache': a.qml_cache, 'size': a.size, 'results': results}, indent=1, ensure_ascii=False)
     if a.out:
         Path(a.out).write_text(text + '\n')
     for label, entry in results.items():

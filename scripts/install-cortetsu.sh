@@ -97,6 +97,12 @@ printf '==> Verificación de la generación completa\n'
 transaction_active=0
 unset CORTETSU_INSTALL_TRANSACTION
 
+# Qt keeps compiled QML by path and content. Compile the promoted generation now
+# so its first start does not pay for it; without this it is only slower.
+printf '==> Caché de QML de la generación nueva\n'
+timeout 60 "$REPO/cortetsu/bin/check-qml-compile.sh" --warm "${CORTETSU_RUNTIME_ROOT:-${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/cortetsu}/current" \
+    || printf 'WARN: no se pudo calentar la caché de QML; el primer arranque la compilará\n' >&2
+
 # Mutable projections are deliberately outside the sealed generation transaction.
 # The helper records failures per destination; a toolkit failure keeps the shell.
 printf '==> Sincronización de la paleta activa (destinos independientes)\n'

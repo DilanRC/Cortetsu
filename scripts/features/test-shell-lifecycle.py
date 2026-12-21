@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import shlex
 import subprocess
 import tempfile
 from pathlib import Path
@@ -37,6 +38,20 @@ assert "Environment=QS_PIPEWIRE_IMMEDIATE_RECONNECT=1" in unit_text
 assert "Environment=QS_DISABLE_CRASH_HANDLER=1" in unit_text
 assert "Restart=on-failure" in unit_text
 assert "KillMode=" not in unit_text or "KillMode=control-group" in unit_text
+# A damaged QML cache file crashes qs (SIGSEGV), so a crash has to discard the
+# cache or every restart would crash too; an ordinary stop has to keep it.
+assert unit_text.count("ExecStopPost=") == 1
+stop_post = next(line for line in unit_text.splitlines() if line.startswith("ExecStopPost="))
+with tempfile.TemporaryDirectory(prefix="cortetsu-qmlcache-") as tmp:
+    cache = Path(tmp) / "quickshell/qmlcache"
+    script = shlex.split(stop_post.removeprefix("ExecStopPost="))
+    script = [word.replace("%C", tmp).replace("$$", "$") for word in script]
+    for result, kept in (("success", True), ("exit-code", True), ("signal", False), ("core-dump", False)):
+        cache.mkdir(parents=True, exist_ok=True)
+        (cache / "a.qmlc").write_bytes(b"x")
+        subprocess.run(script, env={**os.environ, "SERVICE_RESULT": result}, check=True)
+        assert cache.exists() == kept, result
+        assert cache.parent.exists(), "only the QML cache goes"
 exec_start = next(line for line in unit_text.splitlines() if line.startswith("ExecStart="))
 assert "/usr/bin/qs" in exec_start
 assert " -n" in exec_start
@@ -48,6 +63,11 @@ installer_text = INSTALLER.read_text(encoding="utf-8")
 assert "is-enabled --quiet cortetsu-shell.service" in installer_text
 assert "no se reinicia automáticamente" in installer_text
 assert "cortetsu shell reload" in installer_text
+# The promoted generation is compiled into the QML cache after the commit, and
+# failing to do so never fails the installation.
+warm = installer_text.index("check-qml-compile.sh\" --warm")
+assert installer_text.index("install-transaction commit") < warm
+assert "|| printf 'WARN: no se pudo calentar" in installer_text[warm:warm + 400]
 assert "las aplicaciones persistentes usan scopes independientes" in installer_text
 assert "systemctl --user restart cortetsu-shell.service" not in installer_text
 cli_text = (REPO / "scripts/cortetsu").read_text(encoding="utf-8")
