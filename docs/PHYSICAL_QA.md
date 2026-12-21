@@ -30,8 +30,8 @@ contraseña errónea (aviso de error, el campo se vacía) y la correcta (vuelve 
 escritorio en las dos pantallas, sin errores en
 `journalctl --user -u cortetsu-shell`).
 
-El menú de sesión se cierra con Escape o volviendo a pulsar su atajo, no con un
-clic fuera: `test-session-host.py` prohíbe un `MouseArea` en su host.
+Desde el 2026-12-21 el menú de sesión también se cierra con un clic fuera de su
+panel (`test-session-dismiss-nested.py`).
 
 ## Revisión de despliegue 2.2 (2026-11-06)
 

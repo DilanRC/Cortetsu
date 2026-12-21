@@ -48,6 +48,8 @@ CHECKS = (
     "test-display-mirror-nested.py",
     # The displayManager alias opens Settings on every request, not one in three.
     "test-display-shortcut-nested.py",
+    # A click outside the session menu closes it; one on its panel does not.
+    "test-session-dismiss-nested.py",
     "bench-osd-lock-latency.py",
 )
 

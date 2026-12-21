@@ -65,7 +65,6 @@ misión; se hacen cuando llegue la condición.
 | Launcher, Tiempo y Hardware Center (4.0 F5) | uso diario | `>proy` abre un IDE con Intro; botones de la tarjeta de alarmas, suspensión y cambio de hora; un USB real en «Unidades extraíbles»; QA visual de «Puertos en escucha» |
 | Integraciones 4.0 | una cuenta o sesión real por integración | pasar cada una de `IMPLEMENTED_UNVERIFIED` a `VERIFIED` (GitHub, Vercel, Google Tasks, Noticias de Arch, Fondos según clima, Sincronización de configuraciones, Wallhaven) |
 | Bloqueo real tras el 2026-12-20 | Dilan, con su contraseña | contraseña errónea y correcta; procedimiento en [PHYSICAL_QA.md](PHYSICAL_QA.md) |
-| Cerrar el menú de sesión con un clic fuera | decisión de Dilan | hoy dos pruebas lo prohíben (`test-session-host.py`, `eval-cortetsu-session-actions.py`) y el sistema de diseño lo pide para los popups |
 
 ## Bloqueos
 

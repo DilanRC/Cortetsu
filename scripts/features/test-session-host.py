@@ -38,7 +38,9 @@ wrapper = (repo / "cortetsu/modules/session/Wrapper.qml").read_text(encoding="ut
 assert "implicitWidth: 440" in wrapper
 assert "width: parent.width" in wrapper
 assert "anchors.verticalCenter: parent.verticalCenter" not in wrapper
-assert "MouseArea" not in host
+# Only two: outside closes, and the panel guard keeps clicks between buttons.
+assert host.count("MouseArea {") == 2
+assert 'objectName: "sessionOutside"' in host and 'objectName: "sessionPanelGuard"' in host
 assert "required property var lockController" in host
 assert "lockController: root.lockController" in host
 assert "property var lockController: null" in content

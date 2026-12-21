@@ -46,6 +46,13 @@ Scope {
 
             Rectangle { anchors.fill: parent; visible: window.open; color: Qt.alpha(CortetsuDesign.colorScrim, 0.54) }
 
+            MouseArea {
+                objectName: "sessionOutside"
+                anchors.fill: parent
+                enabled: window.open
+                onClicked: SurfacePolicy.closeOn(window.screenState, "session")
+            }
+
             Item {
                 id: panel
                 anchors.centerIn: parent
@@ -53,6 +60,9 @@ Scope {
                 width: Math.min(440, parent.width - 48)
                 implicitHeight: contentColumn.implicitHeight + CortetsuDesign.spacingComfortable * 2
                 height: implicitHeight
+
+                // A click between the buttons is not a click outside.
+                MouseArea { objectName: "sessionPanelGuard"; anchors.fill: parent }
 
                 // The session speaks the dashboard's ink: sumi, wash, grain.
                 CortetsuInkPanel {
