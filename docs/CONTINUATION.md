@@ -8,11 +8,11 @@ diciembre de 2026.
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada el 2026-12-20. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261221-115228-34417`, dotfiles `20261221-175238-34909-788392832-7ebe3f44` y sistema `20261221-175238-34924-833660751`; revisión `7ebe3f44`. `cortetsu verify` PASS el 2026-12-21 |
-| Rollback | `cortetsu rollback` vuelve a `20261220-221730-3367458` (revisión `a15f876f`, verificada mientras fue la actual), y después `hyprctl reload`. El rollback se probó de ida y vuelta el 2026-12-20 con `20261220-212332-3257361`. Solo el selector de archivos: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
+| Rama y publicación | `main`, publicada el 2026-12-21. Todo push nuevo requiere autorización expresa de Dilan |
+| Generación instalada | shell `20261221-152520-450294`, dotfiles `20261221-212530-450795-913316006-461b780f` y sistema `20261221-212530-450810-955461574`; revisión `461b780f`. `cortetsu verify` PASS el 2026-12-21. Es la primera con el shell cargado por `file:` y la caché de QML de Qt ([RUNTIME.md](RUNTIME.md#ciclo-de-vida-y-recuperación)) |
+| Rollback | `cortetsu rollback` vuelve a `20261221-115228-34417` (revisión `7ebe3f44`, sin caché de QML), y después `hyprctl reload`. Probado de ida y vuelta el 2026-12-21: las dos generaciones arrancan, responden por IPC y pasan `cortetsu verify`. Solo el selector de archivos: borrar `~/.config/xdg-desktop-portal/hyprland-portals.conf` y `systemctl --user restart xdg-desktop-portal` |
 | Código posterior a la generación | ninguno en `main` salvo documentación |
-| CI remoto | `DONE`: los 5 workflows en verde sobre `7ebe3f44` (2026-12-21). `alarm_dbus` es intermitente: el 2026-12-20 falló en varias ejecuciones y pasó al relanzar el job; si vuelve a fallar solo ella, `gh run rerun --failed`. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
+| CI remoto | `DONE`: los 5 workflows en verde sobre `461b780f` (2026-12-21; `alarm_dbus` pasó al relanzarla). `alarm_dbus` es intermitente: si falla solo ella, `gh run rerun --failed`. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
 
@@ -22,6 +22,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
+| Comparación con Caelestia (main) y mejoras de arranque | `DONE`: en realm la barra aparece en 844 ms (antes 1170; Caelestia 1050); en la sesión real `Configuration Loaded` pasa de 1,3–1,5 s a 0,91–0,94 s, con 2,7 s una sola vez tras instalar. Arreglo de avisos semitransparentes. Seguimiento: el coste por aviso crece con el historial (166 ms con 1000 guardados frente a 54 en Caelestia; con los 64 reales, 46 ms) | [caelestia-comparativa.md](roadmap/caelestia-comparativa.md) |
 | Orbital 2.0: biblioteca, historial, Workshop sin cuenta, reproducción | `DONE`: QA física el 2026-12-04 en eDP-1; GPU/VRAM medidas en la iGPU con Orbital 2.1 | [orbital-2.0/ESTADO.md](roadmap/orbital-2.0/ESTADO.md) |
 | Orbital 2.1: pausa con la sesión bloqueada, un solo monitor con audio, medición del renderer | `DONE`: instalado (`ecfea287`); QA física el 2026-12-04: al bloquear, `paused`/`locked` y los renderers bajan de 2 a 0 en ≤2 s; vuelven al desbloquear. Por renderer de vídeo 1080p a 30 fps: ~14 % CPU, ~400 MiB RSS, 6 MiB VRAM, 109 MiB GTT (iGPU) | [RENDIMIENTO.md](roadmap/orbital-2.0/RENDIMIENTO.md#orbital-21-gpu-vram-y-energía) |
 | Selector de archivos propio (portal FileChooser) | `DONE_WITH_CONCERNS`: instalado y activo (`8d822996`). QA física el 2026-12-05 con puntero virtual (vinput) por el portal real: OpenFile con filtro devuelve la URI (código 0), SaveFile sobre un archivo existente pide confirmación y «Reemplazar» devuelve código 0, Cancelar devuelve 1; el diálogo abre en el monitor enfocado (HDMI-A-1 y eDP-1); iconos nítidos en Ink. Respaldo a GTK si el shell no responde, cubierto por pruebas de contrato | [FILE_CHOOSER.md](FILE_CHOOSER.md) |
