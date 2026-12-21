@@ -60,7 +60,16 @@ Item {
         anchors.fill: parent
         spacing: CortetsuDesign.spacingCompact
 
+        // A card that moves while it is still fading in loses its `add`
+        // transition, so this one finishes the fade as well.
         move: Transition {
+            NumberAnimation {
+                property: "opacity"
+                to: 1
+                duration: CortetsuDesign.motionStandardMs
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: CortetsuDesign.easeOut
+            }
             NumberAnimation {
                 properties: "y"
                 duration: CortetsuDesign.motionStandardMs

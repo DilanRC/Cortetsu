@@ -11,7 +11,8 @@ temporary HOME and a no-op `cortetsu-notifications` on PATH. In both densities:
 - each notification expires on its own timer, behind the front card too;
 - with the pointer or the keyboard on the slot a newer notification does not
   take the front card, and the cards of an open group do not expire;
-- a group that shrank to one card opens closed the next time.
+- a group that shrank to one card opens closed the next time;
+- a card displaced by another app while it fades in ends fully opaque.
 
 Then the real notification centre (sidebar/Content.qml): the live list and the
 saved history are grouped by day and, inside a day, by app.
@@ -312,8 +313,19 @@ ShellRoot {
                 reset();
                 return true;
             },
+            () => Notifs.list.length === 0 && wrapper.slots.length === 0,
+
+            // A second app moves the first card down while it fades in.
+            () => { add("Slack"); return true; },
+            () => { add("Mail"); return true; },
+            () => root.waited >= 10,
+            () => {
+                const opacities = slots().map(slot => slot.opacity);
+                verify(opacities.length === 2 && opacities.every(value => value === 1), `cards displaced while fading in end opaque (${opacities})`);
+                reset();
+                return true;
+            },
             () => Notifs.list.length === 0 && wrapper.slots.length === 0
-        
         ];
     }
 
