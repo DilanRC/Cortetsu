@@ -110,8 +110,10 @@ function inkBox(item, box, depth, texts) {
             part = rectIn(child, box, left, top, contentW, contentH);
             if (texts)
                 texts.push(part);
-        } else if (isLoadedImage(child) || (child.children.length === 0 && painted(child) && !covers(child, box))) {
+        } else if (isLoadedImage(child)) {
             part = rectIn(child, box);
+        } else if (child.children.length === 0 && painted(child)) {
+            part = clipped(rectIn(child, box), box);
         } else if (depth < LIMITS.inkDepth) {
             part = inkBox(child, box, depth + 1, texts);
         }
@@ -127,10 +129,12 @@ function inkBox(item, box, depth, texts) {
     return union;
 }
 
-// A painted leaf as large as the box is its ground or its shadow, not content:
-// Washi's shadow falls below the pill, and a ground would hide a sideways slip.
-function covers(leaf, box) {
-    return leaf.width >= box.width && leaf.height >= box.height;
+// A painted leaf counts only inside the box: Washi's shadow falls below its
+// pill and is not content sitting low.
+function clipped(r, box) {
+    const x = Math.max(0, r.x), y = Math.max(0, r.y);
+    const w = Math.min(box.width, r.x + r.w) - x, h = Math.min(box.height, r.y + r.h) - y;
+    return w > 0 && h > 0 ? { x, y, w, h } : null;
 }
 
 // Image.Ready is 1; an image still loading (or with no source) draws nothing.

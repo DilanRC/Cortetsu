@@ -52,7 +52,8 @@ def main() -> int:
         env = {"HOME": str(base), "PATH": os.environ["PATH"], "LANG": "es_ES.UTF-8", "XDG_RUNTIME_DIR": str(runtime),
                "XDG_CONFIG_HOME": str(base / "cfg"), "XDG_STATE_HOME": str(base / "state"),
                "XDG_CACHE_HOME": str(base / "cache"), "XDG_DATA_HOME": str(base / "data"),
-               "QS_DISABLE_CRASH_HANDLER": "1"}
+               # The private bus may start gvfsd: its FUSE mount would outlive this test and block the cleanup.
+               "QS_DISABLE_CRASH_HANDLER": "1", "GVFS_DISABLE_FUSE": "1"}
         compositor = subprocess.Popen(["Hyprland"], cwd=base, env=compositor_env(dict(env, WAYLAND_DISPLAY=parent), base),
                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
         shell = client = None
