@@ -62,6 +62,34 @@ desfasado, si un runner nombra una comprobación inexistente, si una
 comprobación no tiene suite ni línea de archivo, si una archivada ya tiene
 suite o si CI ejecuta la misma comprobación dos veces.
 
+## Entrada simulada
+
+Qué usar para mover el puntero o pulsar teclas en una prueba. Medido el 20 de
+diciembre de 2026 con Hyprland 0.57.2.
+
+| Vía | Resultado | Úsala para |
+| --- | --- | --- |
+| IPC del shell (`qs ipc --pid PID call …`) | funciona; no toca el foco ni el puntero | abrir, cerrar e inspeccionar en la sesión real |
+| [`vinput.c`](../scripts/integration/vinput.c) en un Hyprland anidado (`launcher_harness.py`, `ws2_run.py`) | funciona: teclado, clic y rueda, con coordenadas exactas y sin salir del compositor de prueba | toda prueba con teclas |
+| `vinput` con el `WAYLAND_DISPLAY` real | funciona: hover, clic y rueda reales, coordenadas exactas | puntero en la sesión real; nunca teclas |
+| `ydotoold` (uinput) | Hyprland adopta el dispositivo, pero la aceleración de libinput cambia el recorrido (se pidieron 6 px y avanzó 2). `ydotool.service` arranca antes de que logind conceda la ACL de `/dev/uinput` y agota sus reintentos; lanzado después, funciona | comprobar la ruta evdev/libinput |
+| uinput directo (`/dev/uinput`) | funciona: el dispositivo aparece en `hyprctl devices` | un dispositivo con capacidades concretas |
+| `hl.dsp.cursor.move` por `hyprctl dispatch` | mueve el cursor sin generar hover ni clic | devolver el cursor a su sitio |
+| `hyprctl dispatch 'hl.dsp.global("cortetsu:…")'` | lanza el atajo sin pasar por el teclado | la acción de un atajo |
+| `wtype`, `ydotool key` | las teclas van a la ventana con foco, que puede ser una terminal | no en la sesión real |
+| `wlrctl` | no está en los repositorios (solo AUR) y no aporta nada sobre `vinput` | — |
+| `libinput debug-events`, `evtest` | solo leen, y piden root | ver qué llega de un teclado físico |
+| Segundo asiento | Hyprland usa un único `seat0`: no aísla nada | — |
+
+En la sesión real: comprobar antes de cada paso que el cursor sigue donde lo
+dejó la prueba, abortar si se movió, capturar solo workspaces sin ventanas y
+devolver workspaces y cursor al terminar.
+
+El bloqueo se prueba en Hyprland anidado
+(`test-cortetsu-lock-runtime.py`). En la sesión real solo lo abre la contraseña:
+`loginctl unlock-session` no lo libera, así que un temporizador que lo llame no
+sirve de rescate.
+
 ## Documentación
 
 `python3 scripts/verification/check-docs.py` corre en CI y falla con enlaces
