@@ -68,6 +68,8 @@
   "suppressNotificationsInFullscreen": false,
   "notificationDefaultExpireTimeout": 5000,
   "notificationFullscreenExpireTimeout": 2000,
+  "notificationHistoryLimit": 0,
+  "notificationHistoryAppLimit": 0,
   "notificationActionOnClick": false,
   "toastDndChanged": true,
   "toastGameModeChanged": true,

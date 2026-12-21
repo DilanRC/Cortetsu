@@ -73,8 +73,7 @@ ShellRoot {
         const n = ++serial;
         const item = notifData.createObject(root, { key: `k${n}`, summary: `Aviso ${n}`, body: "Cuerpo",
             appName: app, urgency, expireTimeout: timeout, popup: true });
-        Notifs.list = [item, ...Notifs.list];
-        Notifs.refreshCollections();
+        Notifs.admit(item);
         return item;
     }
     function reset() {
@@ -342,7 +341,7 @@ ShellRoot {
             density = "centre";
             Notifs.list = [addSeen("Mail", day(0, 0)), addSeen("Slack", day(0, 0)), addSeen("Mail", day(0, 0)),
                            addSeen("Slack", day(1, 9)), addSeen("Mail", day(3, 9))];
-            Notifs.refreshCollections();
+            Notifs.revision++;
             CortetsuNotifications.history = [
                 { id: "s1", appName: "Vercel", summary: "uno", time: day(2, 12).getTime() },
                 { id: "s2", appName: "GitHub", summary: "dos", time: day(2, 11).getTime() },

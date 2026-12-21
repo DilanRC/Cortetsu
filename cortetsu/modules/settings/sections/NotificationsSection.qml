@@ -13,6 +13,11 @@ SettingsFlow {
 
     required property var context
 
+    // A limit written by hand in preferences.json is one more option.
+    function limitOptions(steps: var, current: int): var {
+        const values = current > 0 && !steps.includes(current) ? steps.concat(current).sort((a, b) => a - b) : steps;
+        return [{ value: 0, label: qsTr("Sin tope") }].concat(values.map(value => ({ value, label: String(value) })));
+    }
 
     SettingsGroup {
         title: qsTr("Interrupciones")
@@ -151,6 +156,26 @@ SettingsFlow {
     SettingsGroup {
         title: qsTr("Historial")
         icon: "history"
+
+        SettingSelectRow {
+            objectName: "historyLimit"
+            title: qsTr("Guardar como máximo")
+            detail: qsTr("Al bajar el tope se borran los avisos más antiguos que no quepan")
+            options: root.limitOptions([100, 300, 1000], CortetsuConfig.notificationHistoryLimit)
+            current: CortetsuConfig.notificationHistoryLimit
+            preference: "notificationHistoryLimit"
+            onChosen: value => { CortetsuConfig.notificationHistoryLimit = value; CortetsuConfig.save(); }
+        }
+
+        SettingSelectRow {
+            objectName: "historyAppLimit"
+            title: qsTr("Por aplicación")
+            detail: qsTr("Para que una sola aplicación no llene el historial")
+            options: root.limitOptions([10, 30, 100], CortetsuConfig.notificationHistoryAppLimit)
+            current: CortetsuConfig.notificationHistoryAppLimit
+            preference: "notificationHistoryAppLimit"
+            onChosen: value => { CortetsuConfig.notificationHistoryAppLimit = value; CortetsuConfig.save(); }
+        }
 
         SettingActionRow {
             objectName: "clearHistory"

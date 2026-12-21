@@ -1,4 +1,4 @@
-use cortetsu_notifications_rs::{run, state_home};
+use cortetsu_notifications_rs::{owner, run, state_home};
 use std::env;
 use std::io::{self, Read};
 use std::process::ExitCode;
@@ -6,7 +6,7 @@ use std::process::ExitCode;
 fn main() -> ExitCode {
     let args: Vec<String> = env::args().skip(1).collect();
     match state_home().and_then(|root| {
-        if args == ["merge"] {
+        if args == ["merge"] || args == ["patch"] {
             let mut bytes = Vec::new();
             io::stdin()
                 .take(1024 * 1024 + 1)
@@ -15,7 +15,12 @@ fn main() -> ExitCode {
                     code: 2,
                     message: "INVALID_REQUEST".into(),
                 })?;
-            cortetsu_notifications_rs::owner::merge(&root, &bytes).map(|v| v.to_string())
+            let apply = if args == ["patch"] {
+                owner::patch
+            } else {
+                owner::merge
+            };
+            apply(&root, &bytes).map(|v| v.to_string())
         } else {
             run(&args, &root)
         }

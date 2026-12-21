@@ -19,7 +19,9 @@ assert "notification-status.json" in notifs and "property bool dnd" in notifs
 assert "property var list: []" in notifs
 assert "property list<NotifData> list" not in notifs
 assert "property int revision: 0" in notifs
-assert "function refreshCollections(): void" in notifs
+# Drawing the popups and saving an arrival must not walk the history.
+assert "return root.popupItems;" in notifs
+assert "HistoryModel.patchRequest(" in notifs
 assert "function notClosed(): var" in notifs
 assert "function popups(): var" in notifs
 assert "NotificationServer" in notifs and "modelData.close()" in view

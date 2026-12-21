@@ -376,8 +376,6 @@ pub fn manual(root: &Path, mode: &str) -> Result<Value> {
     Ok(result)
 }
 
-/// QML submits its previous ids and current snapshot under the same lock as
-/// dismiss/clear. Entries already removed by another writer stay removed.
 fn clear_path(root: &Path) -> PathBuf {
     root.join("cortetsu/notifs-clear.json")
 }
@@ -412,6 +410,9 @@ pub(crate) fn clear_locked(root: &Path) -> Result<()> {
         &json!({"revision": revision, "pending": false}),
     )
 }
+/// The whole-snapshot save of the shells before `patch`. The helper is shared
+/// by every installed generation, so a rollback still calls it. Entries
+/// already removed by another writer stay removed.
 pub fn merge(root: &Path, input: &[u8]) -> Result<Value> {
     if input.len() > 1024 * 1024 {
         return Err(fail("FRAME_TOO_LARGE"));
@@ -473,6 +474,171 @@ pub fn merge(root: &Path, input: &[u8]) -> Result<Value> {
         return Err(fail("APPLY_VERIFICATION_FAILED"));
     }
     Ok(readback)
+}
+
+/// The history file never grows past what its readers accept.
+const MAX_HISTORY_BYTES: usize = 1024 * 1024;
+const MAX_HISTORY_ENTRIES: usize = 2048;
+
+/// Ids are strings, but a hand-edited or older file may hold integers.
+fn id_text(entry: &Value) -> Option<String> {
+    match &entry["id"] {
+        Value::String(id) => Some(id.clone()),
+        Value::Number(id) => Some(id.to_string()),
+        _ => None,
+    }
+}
+fn entry_list(request: &Value, key: &str) -> Result<Vec<Value>> {
+    match request.get(key) {
+        None => Ok(Vec::new()),
+        Some(Value::Array(items))
+            if items.len() <= MAX_HISTORY_ENTRIES
+                && items.iter().all(|v| v.is_object() && v["id"].is_string()) =>
+        {
+            Ok(items.clone())
+        }
+        _ => Err(fail("INVALID_REQUEST")),
+    }
+}
+fn limit(request: &Value, key: &str) -> Result<usize> {
+    match request.get(key) {
+        None => Ok(MAX_HISTORY_ENTRIES),
+        Some(value) => value
+            .as_u64()
+            .map(|n| match n {
+                0 => MAX_HISTORY_ENTRIES,
+                n => (n as usize).min(MAX_HISTORY_ENTRIES),
+            })
+            .ok_or_else(|| fail("INVALID_REQUEST")),
+    }
+}
+fn digest(bytes: &[u8]) -> String {
+    use md5::{Digest, Md5};
+    Md5::digest(bytes)
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+fn history_bytes(root: &Path) -> Result<Option<Vec<u8>>> {
+    super::check_history_path(root)?;
+    match fs::read(history_path(root)) {
+        Ok(bytes) => Ok(Some(bytes)),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(_) => Err(Failure::io()),
+    }
+}
+
+/// Applies only what changed since the shell's last save: `added` entries go
+/// first (newest first), `changed` ones replace their saved copy and `removed`
+/// ids leave. The request and the answer do not grow with the history.
+///
+/// `base` and `digest` are the MD5 of the file before and after, the one hash
+/// QML can compute: a shell that knew `base` has nothing to read again.
+/// `removed` lists the submitted or saved ids that did not stay: an entry
+/// another writer dismissed (never resurrected) or one past a limit.
+pub fn patch(root: &Path, input: &[u8]) -> Result<Value> {
+    use std::collections::{HashMap, HashSet};
+    if input.len() > MAX_HISTORY_BYTES {
+        return Err(fail("FRAME_TOO_LARGE"));
+    }
+    let request: Value = serde_json::from_slice(input).map_err(|_| fail("INVALID_REQUEST"))?;
+    let added = entry_list(&request, "added")?;
+    let changed = entry_list(&request, "changed")?;
+    let gone: HashSet<&str> = request["removed"]
+        .as_array()
+        .filter(|ids| ids.len() <= MAX_HISTORY_ENTRIES)
+        .and_then(|ids| ids.iter().map(Value::as_str).collect())
+        .ok_or_else(|| fail("INVALID_REQUEST"))?;
+    let expected_clear = request["clear_revision"]
+        .as_u64()
+        .filter(|r| *r <= MAX_REVISION)
+        .ok_or_else(|| fail("INVALID_REQUEST"))?;
+    let total_limit = limit(&request, "limit")?;
+    let app_limit = limit(&request, "app_limit")?;
+
+    let _guard = lock(root)?;
+    let (revision, pending) = clear_state(root)?;
+    if pending {
+        save_history(root, &[])?;
+        save(
+            &clear_path(root),
+            &json!({"revision": revision, "pending": false}),
+        )?;
+    }
+    let before = history_bytes(root)?;
+    let base = before.as_deref().map(digest).unwrap_or_default();
+    let current = load_history(root)?;
+    if expected_clear != revision {
+        // Written before a clear the shell had not seen: none of it survives.
+        let removed: Vec<&Value> = added.iter().chain(&changed).map(|e| &e["id"]).collect();
+        return Ok(
+            json!({"base": base, "digest": base, "count": current.len(), "removed": removed}),
+        );
+    }
+
+    let mut updates: HashMap<String, Value> = HashMap::new();
+    let mut order = Vec::new();
+    for entry in &added {
+        let id = id_text(entry).unwrap_or_default();
+        if updates.insert(id.clone(), entry.clone()).is_none() {
+            order.push(id);
+        }
+    }
+    let mut missing: HashSet<String> = HashSet::new();
+    for entry in &changed {
+        let id = id_text(entry).unwrap_or_default();
+        missing.insert(id.clone());
+        updates.insert(id, entry.clone());
+    }
+    let mut kept = Vec::with_capacity(current.len() + added.len());
+    for old in current {
+        let id = id_text(&old);
+        if id.as_deref().is_some_and(|id| gone.contains(id)) {
+            continue;
+        }
+        match id.as_ref().and_then(|id| updates.remove(id)) {
+            Some(entry) => {
+                missing.remove(id.as_deref().unwrap_or_default());
+                kept.push(entry);
+            }
+            None => kept.push(old),
+        }
+    }
+    let mut entries: Vec<Value> = order
+        .iter()
+        .filter(|id| !gone.contains(id.as_str()))
+        .filter_map(|id| updates.remove(id))
+        .collect();
+    entries.append(&mut kept);
+
+    // Newest first, so what a limit drops is always the oldest.
+    let mut removed: Vec<String> = missing.into_iter().collect();
+    let mut per_app: HashMap<String, usize> = HashMap::new();
+    let mut size = 2;
+    let mut total = 0;
+    let mut texts = Vec::with_capacity(entries.len());
+    for entry in &entries {
+        let app = per_app
+            .entry(entry["appName"].as_str().unwrap_or_default().to_owned())
+            .or_default();
+        let text = serde_json::to_string(entry).map_err(|_| Failure::io())?;
+        if total >= total_limit || *app >= app_limit || size + text.len() + 1 > MAX_HISTORY_BYTES {
+            removed.extend(id_text(entry));
+            continue;
+        }
+        *app += 1;
+        total += 1;
+        size += text.len() + 1;
+        texts.push(text);
+    }
+    let bytes = format!("[{}]\n", texts.join(",")).into_bytes();
+    if before.as_deref() != Some(&bytes) {
+        super::atomic_write(&history_path(root), &bytes)?;
+        if history_bytes(root)?.as_deref() != Some(&bytes) {
+            return Err(fail("APPLY_VERIFICATION_FAILED"));
+        }
+    }
+    Ok(json!({"base": base, "digest": digest(&bytes), "count": total, "removed": removed}))
 }
 
 #[cfg(test)]

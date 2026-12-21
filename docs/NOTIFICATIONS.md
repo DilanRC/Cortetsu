@@ -61,14 +61,29 @@ densities and the center) and
 `CortetsuNotifications.qml` cannot read the live `Notifs` list. `notifs.json`
 under `$XDG_STATE_HOME/cortetsu` is the bridge:
 
-- `services/Notifs.qml` sends every open notification to
-  `cortetsu-notifications merge` (300 ms debounce) and restores them on start,
-  without invocable actions.
+- `services/Notifs.qml` sends what changed since its last save to
+  `cortetsu-notifications patch` (300 ms debounce): the entries that arrived or
+  changed and the ids that were closed. It restores the file on start, without
+  invocable actions. A popup that expires changes nothing in the file and saves
+  nothing.
+- The owner answers with the count, the MD5 of the file before and after, and
+  the submitted ids that did not stay. While the MD5 is the one it knows,
+  neither Notifs nor `CortetsuNotifications` parses the file again; with
+  another one, another writer edited it and it is read whole. The facade also
+  parses it while the center shows the saved list (`readHistory`).
 - When the file changes, Notifs closes each notification that its last
-  confirmed save listed and the edit removed. A notification that arrived after
-  that save is never closed by a stale snapshot. «Clear all» is a separate
-  revision in `notifs-clear.json`; an empty array alone is not a clear. An
-  unreadable file is ignored.
+  confirmed save or read listed and the edit removed. One that arrived after
+  that is never closed by a stale read. «Clear all» is a separate revision in
+  `notifs-clear.json`; an empty array alone is not a clear. An unreadable file
+  is ignored.
+- The file is still one JSON array, newest first, so an older generation reads
+  it. `cortetsu-notifications merge`, the whole-history save those generations
+  call, stays in the helper because every generation shares it.
+- The history holds 2048 entries and 1 MiB. Ajustes › Notificaciones ›
+  Historial can lower it in total (`notificationHistoryLimit`) and by app
+  (`notificationHistoryAppLimit`); 0, the default, sets no other limit, so an
+  update never deletes anything. The owner drops the oldest and the center
+  closes them.
 - Snapshot ids are `<arrival ms>-<server id>`, because the server restarts its
   ids at 1 and would collide with restored entries.
 

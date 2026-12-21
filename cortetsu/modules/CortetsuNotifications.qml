@@ -28,6 +28,36 @@ Singleton {
     property bool historyAwaitingClear: false
 
     property int historyParses: 0
+    // Who is showing `history`. While nobody is, a save by the shell's own
+    // server only updates `count`: parsing every saved entry for one arrival
+    // would cost more the longer the history is.
+    property int historyReaders: 0
+    property bool historyStale: false
+    property string knownDigest: ""
+
+    function readHistory(reading: bool): void {
+        historyReaders = Math.max(0, historyReaders + (reading ? 1 : -1));
+        if (historyReaders > 0 && historyStale) readNotifications();
+    }
+    // services/Notifs.qml saved the file and the owner answered with its MD5.
+    function adopt(digest: string, total: int): void {
+        knownDigest = digest;
+        historyStale = true;
+        if (historyReaders > 0) return;
+        count = total;
+        historyReady = true;
+    }
+    function historyLoaded(): void {
+        historyAwaitingClear = false;
+        if (historyReaders > 0 || !historyReady) readNotifications();
+        else settle.restart();
+    }
+    // The file changes just before its writer answers.
+    Timer {
+        id: settle
+        interval: 150
+        onTriggered: if (Qt.md5(notifications.text()) !== root.knownDigest) root.readNotifications()
+    }
 
     function readNotifications(): void {
         historyAwaitingClear = false;
@@ -37,6 +67,7 @@ Singleton {
         historyReady = entries !== null;
         if (entries === null) return;
         history = entries;
+        historyStale = false;
         count = history.length;
     }
 
@@ -46,7 +77,7 @@ Singleton {
         if (observed === null) return;
         clearState = observed.state;
         if (observed.clear || clearState.pending) { history = []; count = 0; }
-        if (historyAwaitingClear) readNotifications();
+        if (historyAwaitingClear) historyLoaded();
         else if (notifications) notifications.reload();
     }
 
@@ -79,7 +110,7 @@ Singleton {
         onFileChanged: reload()
         onLoadFailed: {
             if (root.clearState === null) root.applyClearState({revision: 0, pending: false});
-            else if (root.historyAwaitingClear) root.readNotifications();
+            else if (root.historyAwaitingClear) root.historyLoaded();
             root.clearStorageReady = false;
         }
     }

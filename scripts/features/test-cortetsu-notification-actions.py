@@ -32,7 +32,7 @@ for marker in ('"dismiss"', '"clear"', '"dnd"', "notifs.json", "notification-sta
     assert marker in owner, marker
 assert "GlobalConfig." not in helper and "Caelestia." not in helper
 notifs = (repo / "cortetsu/services/Notifs.qml").read_text(encoding="utf-8")
-assert '["cortetsu-notifications", "merge"]' in notifs
+assert '["cortetsu-notifications", "patch"]' in notifs
 assert '["cortetsu-notifications", "dnd", "ensure"]' in notifs
 for source in (notifs, service):
     assert "CortetsuNotificationModel.js" in source

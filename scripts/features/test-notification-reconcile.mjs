@@ -10,29 +10,34 @@ if (fs.existsSync(path))
 const plain = value => JSON.parse(JSON.stringify(value));
 const entry = id => ({id, summary: id});
 
-test('merge freezes the sent base and reconciles concurrent dismissal before advancing saved IDs', () => {
-    assert.equal(typeof model.prepareBatch, 'function');
-    const base = ['a'];
-    const sent = [entry('a'), entry('b')];
-    const batch = model.prepareBatch(base, sent);
-    base.push('later-base');
-    sent.push(entry('after-send'));
-    assert.deepEqual(plain(batch), {base_ids: ['a'], entries: [entry('a'), entry('b')]});
-    // The native owner saw a concurrent dismissal of a. b was new in this
-    // request, and c arrived locally after the request was already sent.
-    const result = model.reconcile(batch, [entry('b')]);
-    assert.deepEqual(plain(result), {removed: ['a'], savedIds: ['b']});
-    assert.deepEqual(['a', 'b', 'c'].filter(id => !result.removed.includes(id)), ['b', 'c']);
+const limits = {total: 0, app: 0};
+
+test('a save carries only what changed, split by what the file already holds', () => {
+    const {request, sent} = plain(model.patchRequest([entry('c'), entry('a')], new Set(['b']), new Set(['a', 'b']), 3,
+        {total: 300, app: 30}));
+    assert.deepEqual(request, {added: [entry('c')], changed: [entry('a')], removed: ['b'],
+        clear_revision: 3, limit: 300, app_limit: 30});
+    assert.equal(sent, 2);
+    assert.equal(model.patchRequest([], [], new Set(), -1, limits), null);
 });
 
-test('empty owner readback closes only the frozen request and preserves later arrivals', () => {
-    assert.equal(typeof model.reconcile, 'function');
-    const result = model.reconcile({base_ids: ['a'], entries: [entry('a'), entry('b')]}, []);
-    assert.deepEqual(plain(result), {removed: ['a', 'b'], savedIds: []});
-    assert.deepEqual(['a', 'b', 'c'].filter(id => !result.removed.includes(id)), ['c']);
-    // A successful save of an already cleared list also returns []. It must
-    // not turn a notification arriving during that write into a dismissal.
-    assert.deepEqual(plain(model.reconcile({base_ids: [], entries: []}, [])), {removed: [], savedIds: []});
+test('a burst past one frame stays for the next save, and an oversized entry never blocks it', () => {
+    const big = id => ({id, body: 'x'.repeat(300 * 1024)});
+    const first = model.patchRequest([big('c'), big('b'), big('a')], [], new Set(), 0, limits);
+    assert.deepEqual(plain(first.request.added.map(item => item.id)), ['c']);
+    assert.equal(first.sent, 1);
+    const huge = model.patchRequest([{id: 'h', body: 'x'.repeat(600 * 1024)}, entry('a')], [], new Set(), 0, limits);
+    assert.deepEqual(plain(huge.request.added), [entry('a')]);
+    assert.equal(huge.sent, 2);
+});
+
+test('only a complete owner answer confirms a save', () => {
+    const digest = '58e0494c51d30eb3494f7c9198986bb9';
+    const answer = {base: '', digest, count: 1, removed: ['a']};
+    assert.deepEqual(plain(model.parsePatch(JSON.stringify(answer))), answer);
+    for (const broken of [{base: 'x'}, {digest: ''}, {count: -1}, {removed: [1]}, {removed: null}])
+        assert.equal(model.parsePatch(JSON.stringify({...answer, ...broken})), null, JSON.stringify(broken));
+    assert.equal(model.parsePatch(''), null);
 });
 
 test('a prior clear does not erase a new notification when the old array is reread', () => {
@@ -48,8 +53,8 @@ test('malformed history and readback are failures instead of empty successful sa
     for (const text of ['', '{}', 'null', '[{"summary":"no id"}]', '[{"id":"a"},{"id":"a"}]', '[{"id":{}}]'])
         assert.equal(model.parseHistory(text), null, text);
     assert.deepEqual(plain(model.parseHistory('[{"id":7,"summary":"legacy"}]')), [{id: '7', summary: 'legacy'}]);
-    assert.equal(model.reconcile({base_ids: [], entries: []}, null), null);
-    assert.equal(model.reconcile({base_ids: [], entries: []}, [{id: false}]), null);
+    assert.equal(model.externalEdit([], null), null);
+    assert.equal(model.externalEdit([], [{id: false}]), null);
     assert.equal(model.parseHistory(JSON.stringify(Array(2049).fill(entry('x')))), null);
 });
 
@@ -72,9 +77,6 @@ test('clear revisions identify explicit clears without replaying an old clear af
     assert.equal(model.observeClear(complete, baseline), null);
     for (const invalid of [{revision: -1}, {revision: 0.5}, {revision: 9007199254740992}, {revision: 8, pending: 'false'}])
         assert.equal(model.observeClear(baseline, invalid), null);
-    assert.deepEqual(plain(model.prepareBatch(['a'], [entry('a')], 8)),
-        {base_ids: ['a'], entries: [entry('a')], clear_revision: 8});
-    assert.equal(model.prepareBatch([], [], -1), null);
 });
 
 test('popup timeout: -1 means the server default, 0 never expires, positive values are kept', () => {

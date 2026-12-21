@@ -390,7 +390,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-startup-test-") as temp:
     assert phases["cortetsu:coordinator"] == "always-on"
     assert phases["cortetsu:policy-command"] == "on-demand"
     assert phases.get("cortetsu:notification-status-ensure") == "always-on"
-    assert phases.get("cortetsu:notification-history-merge") == "conditional"
+    assert phases.get("cortetsu:notification-history-patch") == "conditional"
     assert phases["cortetsu:spectrum"] == "conditional"
     assert phases["cortetsu:brightness-connector"] == phases["cortetsu:brightness-discovery"] == "always-on"
     assert phases["cortetsu:connectivity-monitor"] == "always-on"

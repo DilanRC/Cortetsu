@@ -1,8 +1,5 @@
 .pragma library
 
-// The UI and its deterministic race tests use this same reducer. A merge
-// response may acknowledge only the batch sent to the owner: it must never
-// dismiss notifications that arrived while that request was in flight.
 function exactRevision(value) {
     return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
@@ -33,34 +30,58 @@ function parseHistory(text) {
     catch (_) { return null; }
 }
 
-function prepareBatch(baseIds, entries, clearRevision) {
-    const next = normaliseEntries(entries);
-    if (next === null || !Array.isArray(baseIds) || baseIds.length > 2048
-        || baseIds.some(id => typeof id !== "string"))
-        return null;
-    const request = {base_ids: Array.from(new Set(baseIds)), entries: next};
-    if (clearRevision !== undefined) {
-        if (!exactRevision(clearRevision)) return null;
-        request.clear_revision = clearRevision;
-    }
-    return request;
-}
-
-function reconcile(batch, verified) {
-    const next = normaliseEntries(verified);
-    if (next === null || !batch || !Array.isArray(batch.base_ids) || !Array.isArray(batch.entries))
-        return null;
-    const savedIds = next.map(item => item.id);
-    const kept = new Set(savedIds);
-    const submitted = new Set(batch.base_ids.concat(batch.entries.map(item => String(item.id))));
-    return {removed: Array.from(submitted).filter(id => !kept.has(id)), savedIds};
-}
-
+// The ids of `previousIds` that an edit of the file by another writer removed,
+// and every id the file holds now.
 function externalEdit(previousIds, entries) {
     // [] alone is not a clear event. It can be our own previous save, read
     // again after a newer notification has arrived. Explicit clear commands
     // have a separate owner revision; ordinary file edits remove saved IDs.
-    return reconcile({base_ids: previousIds, entries: []}, entries);
+    const next = normaliseEntries(entries);
+    if (next === null)
+        return null;
+    const savedIds = next.map(item => item.id);
+    const kept = new Set(savedIds);
+    return {removed: Array.from(previousIds).filter(id => !kept.has(id)), savedIds};
+}
+
+// Half of the 1 MiB frame the owner accepts, so the rest of the request fits.
+const patchLimit = 512 * 1024;
+
+// The next save: only the entries that changed since the last one (newest
+// first) and the ids that left. `sent` is how many entries it covers; a burst
+// that does not fit in one frame leaves the others for the following save, and
+// an entry too big for any frame is covered without being sent.
+function patchRequest(entries, removed, savedIds, clearRevision, limits) {
+    if (!exactRevision(clearRevision))
+        return null;
+    const request = {added: [], changed: [], removed: Array.from(removed).slice(0, 2048),
+        clear_revision: clearRevision, limit: limits?.total ?? 0, app_limit: limits?.app ?? 0};
+    let size = 0;
+    let sent = 0;
+    for (const entry of entries) {
+        const length = JSON.stringify(entry).length;
+        if (length <= patchLimit) {
+            if (sent >= 2048 || size + length > patchLimit)
+                break;
+            size += length;
+            (savedIds.has(entry.id) ? request.changed : request.added).push(entry);
+        }
+        sent += 1;
+    }
+    return {request, sent};
+}
+
+// The owner names the file before and after the save by its MD5 (Qt.md5) and
+// the ids that did not stay: dismissed by another writer, or past a limit.
+function parsePatch(text) {
+    try {
+        const answer = JSON.parse(text);
+        const hash = value => typeof value === "string" && /^[0-9a-f]{32}$/.test(value);
+        if (!hash(answer.digest) || !(answer.base === "" || hash(answer.base)) || !exactRevision(answer.count)
+            || !Array.isArray(answer.removed) || answer.removed.some(id => typeof id !== "string"))
+            return null;
+        return answer;
+    } catch (_) { return null; }
 }
 
 function parseDnd(text) {

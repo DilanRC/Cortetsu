@@ -313,3 +313,134 @@ fn ensure_initializes_clear_watcher_without_overwriting_invalid_token() {
     assert!(!f.call(&["dnd", "ensure"]).status.success());
     assert_eq!(fs::read(&token).unwrap(), b"{broken");
 }
+
+fn patch(f: &Fixture, request: Value) -> Value {
+    cortetsu_notifications_rs::owner::patch(&f.0, request.to_string().as_bytes()).unwrap()
+}
+fn saved(f: &Fixture) -> Value {
+    serde_json::from_slice(&fs::read(f.0.join("cortetsu/notifs.json")).unwrap()).unwrap()
+}
+fn seeded(entries: Value) -> Fixture {
+    let f = Fixture::new();
+    fs::create_dir(f.0.join("cortetsu")).unwrap();
+    fs::write(f.0.join("cortetsu/notifs.json"), entries.to_string()).unwrap();
+    f
+}
+
+#[test]
+fn patch_touches_only_what_it_names_and_keeps_unknown_fields() {
+    let f = seeded(json!([
+        {"id": "b", "custom": 1.5}, {"id": 7, "summary": "legacy"}, {"id": "a", "summary": "old"}
+    ]));
+    let first = patch(
+        &f,
+        json!({"added": [{"id": "d"}, {"id": "c"}], "changed": [{"id": "a", "summary": "new"}],
+            "removed": ["7", "never-saved"], "clear_revision": 0}),
+    );
+    assert_eq!(
+        saved(&f),
+        json!([{"id": "d"}, {"id": "c"}, {"id": "b", "custom": 1.5}, {"id": "a", "summary": "new"}])
+    );
+    assert_eq!(first["count"], 4);
+    assert_eq!(first["removed"], json!([]));
+    // The answer names the file before and after, never its contents.
+    assert_ne!(first["base"], first["digest"]);
+    let second = patch(
+        &f,
+        json!({"added": [{"id": "d"}], "removed": [], "clear_revision": 0}),
+    );
+    assert_eq!(second["base"], first["digest"]);
+    assert_eq!(second["count"], 4, "a repeated request adds nothing");
+}
+
+#[test]
+fn patch_digest_is_the_md5_of_the_file_and_an_empty_patch_does_not_write() {
+    let f = Fixture::new();
+    let first = patch(&f, json!({"removed": [], "clear_revision": 0}));
+    assert_eq!(fs::read(f.0.join("cortetsu/notifs.json")).unwrap(), b"[]\n");
+    assert_eq!(first["base"], "");
+    // md5sum of "[]\n"
+    assert_eq!(first["digest"], "58e0494c51d30eb3494f7c9198986bb9");
+    let stamp = || {
+        fs::metadata(f.0.join("cortetsu/notifs.json"))
+            .and_then(|m| m.modified())
+            .unwrap()
+    };
+    let before = stamp();
+    patch(&f, json!({"removed": ["gone"], "clear_revision": 0}));
+    assert_eq!(stamp(), before);
+}
+
+#[test]
+fn patch_never_resurrects_a_dismissed_or_cleared_entry() {
+    let f = seeded(json!([{"id": "a"}, {"id": "b"}]));
+    assert!(f.call(&["dismiss", "a"]).status.success());
+    let answer = patch(
+        &f,
+        json!({"changed": [{"id": "a", "summary": "late"}], "removed": [], "clear_revision": 0}),
+    );
+    assert_eq!(answer["removed"], json!(["a"]));
+    assert_eq!(saved(&f), json!([{"id": "b"}]));
+    assert!(f.call(&["clear"]).status.success());
+    let answer = patch(
+        &f,
+        json!({"added": [{"id": "before-clear"}], "removed": [], "clear_revision": 0}),
+    );
+    assert_eq!(answer["removed"], json!(["before-clear"]));
+    assert_eq!(saved(&f), json!([]));
+}
+
+#[test]
+fn patch_limits_drop_the_oldest_in_total_and_by_app() {
+    let f = seeded(json!([
+        {"id": "3", "appName": "chat"}, {"id": "2", "appName": "mail"}, {"id": "1", "appName": "chat"}
+    ]));
+    let answer = patch(
+        &f,
+        json!({"added": [{"id": "4", "appName": "chat"}], "removed": [], "clear_revision": 0, "app_limit": 2}),
+    );
+    assert_eq!(answer["removed"], json!(["1"]));
+    let answer = patch(
+        &f,
+        json!({"removed": [], "clear_revision": 0, "limit": 2, "app_limit": 0}),
+    );
+    assert_eq!(answer["removed"], json!(["2"]));
+    assert_eq!(answer["count"], 2);
+}
+
+#[test]
+fn patch_keeps_the_file_readable_when_the_history_is_too_big() {
+    let f = Fixture::new();
+    let body = "x".repeat(400 * 1024);
+    for id in ["1", "2", "3"] {
+        patch(
+            &f,
+            json!({"added": [{"id": id, "body": body}], "removed": [], "clear_revision": 0}),
+        );
+    }
+    let ids: Vec<Value> = saved(&f)
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|entry| entry["id"].clone())
+        .collect();
+    assert_eq!(ids, [json!("3"), json!("2")]);
+}
+
+#[test]
+fn patch_rejects_a_malformed_request_without_writing() {
+    let f = seeded(json!([{"id": "a"}]));
+    for request in [
+        json!([]),
+        json!({"clear_revision": 0}),
+        json!({"removed": [], "added": [{"id": 1}], "clear_revision": 0}),
+        json!({"removed": [], "added": {}, "clear_revision": 0}),
+        json!({"removed": [1], "clear_revision": 0}),
+        json!({"removed": []}),
+        json!({"removed": [], "clear_revision": 0, "limit": -1}),
+    ] {
+        let failed = cortetsu_notifications_rs::owner::patch(&f.0, request.to_string().as_bytes());
+        assert_eq!(failed.unwrap_err().message, "INVALID_REQUEST", "{request}");
+    }
+    assert_eq!(saved(&f), json!([{"id": "a"}]));
+}

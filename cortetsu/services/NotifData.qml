@@ -47,8 +47,8 @@ QtObject {
         function onClosed(): void { root.close(); }
     }
 
-    onPopupChanged: Notifs.refreshCollections()
-    onClosedChanged: Notifs.refreshCollections()
+    onPopupChanged: Notifs.notePopup(root)
+    onClosedChanged: Notifs.noteClosed(root)
 
     function updateTimeStr(): void {
         const minutes = Math.floor((Date.now() - root.time.getTime()) / 60000);
@@ -112,7 +112,7 @@ QtObject {
             CortetsuConfig.notificationDefaultExpireTimeout, CortetsuConfig.notificationExpire,
             Notifs.hasFullscreen() ? CortetsuConfig.notificationFullscreenExpireTimeout : undefined);
         if (timer.running) timer.restart();
-        Notifs.refreshCollections();
+        Notifs.noteChanged(root);
     }
 
     onLiveContentChanged: if (notificationId && liveContent) Qt.callLater(root.refreshLiveContent)

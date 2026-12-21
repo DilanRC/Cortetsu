@@ -32,18 +32,28 @@ Singleton {
     property bool historyAwaitingClear: false
     property bool snapshotPending: false
     property bool snapshotInFlight: false
+    // The save on its way to the owner: {items, ids, removed}.
     property var snapshotBatch: null
     property string snapshotPayload: ""
     property string snapshotReadback: ""
     property string lastWriteError: ""
     property bool loaded: false
-    // Ids from the last confirmed snapshot. A file edit closes only these;
-    // owner readback uses the separately frozen in-flight batch.
-    property var savedIds: []
-    // The history text whose ids are exactly savedIds; empty when unknown. It
-    // keeps one copy of the file (at most 1 MiB) in memory on purpose: that copy
-    // is what lets a re-read of our own write skip a parse of up to 2048 entries.
-    property string syncedText: ""
+    // The ids the file held at the last confirmed save or read. A file edit
+    // closes only these. This and the two sets below change in place: nothing
+    // binds to them.
+    property var savedIds: new Set()
+    // What the next save carries: notifications that arrived or changed, and
+    // the ids of the closed ones. A save costs what changed, not the history.
+    property var unsaved: new Set()
+    property var unsavedRemovals: new Set()
+    // MD5 of the file text whose ids are exactly savedIds; empty when unknown.
+    // The owner answers every save with it, so our own write is recognised
+    // without parsing up to 2048 entries again.
+    property string syncedDigest: ""
+    property bool externalPending: false
+    // The popups on screen, newest first, kept apart so that drawing them
+    // never walks the history.
+    property var popupItems: []
     readonly property string stateDir: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu`
 
     onDndChanged: {
@@ -58,23 +68,51 @@ Singleton {
         return dndLoaded && dndStorageReady && !dnd && !CortetsuShellState.anySidebarOpen() && !(CortetsuConfig.suppressNotificationsInFullscreen && hasFullscreen());
     }
     function pruneHistory(): void {
-        notClosed().slice(historyLimit).forEach(old => old.close());
+        if (list.length > historyLimit)
+            notClosed().slice(historyLimit).forEach(old => old.close());
     }
-    function refreshCollections(): void {
-        revision += 1;
+    function admit(item: var): void {
+        list = [item, ...list];
+        notePopup(item);
+        noteChanged(item);
+        pruneHistory();
+    }
+    function scheduleSave(): void {
         if (loaded) saveTimer.restart();
+    }
+    function noteChanged(item: var): void {
+        revision += 1;
+        if (item.closed) return;
+        unsaved.add(item);
+        scheduleSave();
+    }
+    function notePopup(item: var): void {
+        const others = popupItems.filter(other => other !== item);
+        if (item.popup) {
+            const older = others.findIndex(other => other.time <= item.time);
+            others.splice(older < 0 ? others.length : older, 0, item);
+        }
+        popupItems = others;
+        revision += 1;
+    }
+    function noteClosed(item: NotifData): void {
+        unsaved.delete(item);
+        if (savedIds.has(item.key) || snapshotBatch?.ids.has(item.key)) {
+            unsavedRemovals.add(item.key);
+            scheduleSave();
+        }
+        revision += 1;
     }
     function notClosed(): var {
         root.revision;
         return root.list.filter(item => !item.closed);
     }
     function popups(): var {
-        root.revision;
-        return root.list.filter(item => item.popup);
+        return root.popupItems;
     }
     function remove(item: NotifData): void {
         list = list.filter(entry => entry !== item);
-        refreshCollections();
+        revision += 1;
         item.destroy();
     }
     function clear(): void {
@@ -86,9 +124,9 @@ Singleton {
         if (observed === null) { lastWriteError = "INVALID_CLEAR_STATE"; return; }
         clearState = observed.state;
         if (observed.clear) {
+            savedIds.clear();
+            syncedDigest = "";
             list.slice().forEach(item => item.close());
-            savedIds = [];
-            syncedText = "";
         }
         // A pending marker was durably written before []. Until the owner
         // completes that clear, the old disk array must not restore entries.
@@ -101,22 +139,67 @@ Singleton {
         if (loaded) applyExternalEdit();
         else restoreSnapshot();
     }
-    function saveSnapshot(): void {
-        if (snapshotInFlight) { snapshotPending = true; return; }
-        if (clearState === null) { lastWriteError = "CLEAR_STATE_UNAVAILABLE"; return; }
-        const entries = notClosed().map(item => ({
+    function entryOf(item: NotifData): var {
+        return {
             id: item.key, time: item.time.getTime(), summary: item.summary, body: item.body,
             appIcon: item.appIcon, appName: item.appName, image: item.image,
             expireTimeout: item.expireTimeout, urgency: item.urgency, resident: item.resident,
             hasActionIcons: item.hasActionIcons
-        }));
-        snapshotBatch = HistoryModel.prepareBatch(savedIds, entries, clearState.revision);
-        if (snapshotBatch === null) { lastWriteError = "INVALID_HISTORY"; return; }
-        snapshotPayload = JSON.stringify(snapshotBatch);
+        };
+    }
+    function saveSnapshot(): void {
+        if (snapshotInFlight) { snapshotPending = true; return; }
+        if (clearState === null) { lastWriteError = "CLEAR_STATE_UNAVAILABLE"; return; }
+        const items = Array.from(unsaved).sort((a, b) => b.time - a.time);
+        const next = HistoryModel.patchRequest(items.map(entryOf), unsavedRemovals, savedIds, clearState.revision, {
+            total: Math.min(historyLimit, CortetsuConfig.notificationHistoryLimit || historyLimit),
+            app: CortetsuConfig.notificationHistoryAppLimit
+        });
+        if (next === null) { lastWriteError = "INVALID_HISTORY"; return; }
+        const sent = items.slice(0, next.sent);
+        snapshotBatch = {items: sent, removed: next.request.removed,
+            ids: new Set(next.request.added.concat(next.request.changed).map(entry => entry.id))};
+        sent.forEach(item => unsaved.delete(item));
+        next.request.removed.forEach(id => unsavedRemovals.delete(id));
+        snapshotPending = unsaved.size > 0 || unsavedRemovals.size > 0;
+        snapshotPayload = JSON.stringify(next.request);
         snapshotReadback = "";
         snapshotInFlight = true;
         snapshotWriter.stdinEnabled = true;
         snapshotWriter.running = true;
+    }
+    function finishSnapshot(answer: var, error: string): void {
+        const batch = snapshotBatch;
+        snapshotInFlight = false;
+        snapshotBatch = null;
+        lastWriteError = error;
+        if (answer === null) {
+            // Not confirmed: the next save carries it again. The owner takes
+            // a repeated entry or removal as the same one.
+            batch.items.filter(item => list.includes(item) && !item.closed).forEach(item => unsaved.add(item));
+            batch.removed.forEach(id => unsavedRemovals.add(id));
+            history.reload();
+        } else {
+            batch.ids.forEach(id => savedIds.add(id));
+            batch.removed.forEach(id => savedIds.delete(id));
+            closeRemoved(answer.removed);
+            // Another writer edited the file since we last knew it: read it.
+            const known = answer.base === syncedDigest;
+            syncedDigest = known ? answer.digest : "";
+            if (known) CortetsuNotifications.adopt(answer.digest, answer.count);
+            if (!known || (externalPending && Qt.md5(history.text()) !== syncedDigest))
+                history.reload();
+        }
+        externalPending = false;
+        if (snapshotPending) { snapshotPending = false; saveTimer.restart(); }
+    }
+    function closeRemoved(ids: var): void {
+        if (ids.length === 0) return;
+        const removed = new Set(ids);
+        // Forgotten first: the file no longer holds them, so closing them
+        // must not queue another save.
+        removed.forEach(id => savedIds.delete(id));
+        list.filter(item => removed.has(item.key)).forEach(item => item.close());
     }
     // Whole-history parses, counted so a test can see what one arrival costs.
     property int historyParses: 0
@@ -131,7 +214,8 @@ Singleton {
         if (clearState === null) return;
         // Restored entries have no D-Bus object: actions cannot be invoked
         // after a restart, so they come back as plain history items.
-        const restored = (clearState.pending ? [] : (readSnapshot() ?? [])).map(entry => notifComponent.createObject(root, {
+        const entries = clearState.pending ? null : readSnapshot();
+        const restored = (entries ?? []).map(entry => notifComponent.createObject(root, {
             key: String(entry.id), time: new Date(entry.time ?? Date.now()),
             summary: entry.summary ?? "", body: entry.body ?? "", appIcon: entry.appIcon ?? "",
             appName: entry.appName ?? "", image: entry.image ?? "", expireTimeout: entry.expireTimeout ?? 5000,
@@ -139,32 +223,28 @@ Singleton {
             hasActionIcons: entry.hasActionIcons === true
         }));
         restored.forEach(item => item.updateTimeStr());
-        savedIds = restored.map(item => item.key);
+        savedIds = new Set(restored.map(item => item.key));
+        syncedDigest = entries === null ? "" : Qt.md5(history.text());
         list = [...list, ...restored];
         loaded = true;
         pruneHistory();
-        refreshCollections();
-    }
-    function applyReconciliation(result: var): bool {
-        if (result === null) return false;
-        const removed = new Set(result.removed);
-        list.filter(item => removed.has(item.key)).forEach(item => item.close());
-        // Updating this before closing removed IDs loses the comparison base
-        // when a CLI dismissal races the merge process's stdout/readback.
-        savedIds = result.savedIds;
-        return true;
+        revision += 1;
+        // Also creates the file on a first run, and completes a pending clear.
+        scheduleSave();
     }
     function applyExternalEdit(): void {
-        if (snapshotInFlight || clearState === null || clearState.pending) return;
-        // The file this process already reconciled (the owner's verified
-        // readback, or an edit it applied) cannot close anything new: savedIds
-        // came from that very text. Reading it again would parse up to 2048
-        // entries to learn nothing.
-        const text = history.text().trim();
-        if (text !== "" && text === syncedText) return;
+        if (snapshotInFlight) { externalPending = true; return; }
+        if (clearState === null || clearState.pending) return;
+        // The file this process already knows (its own save, or an edit it
+        // applied) cannot close anything new.
+        const digest = Qt.md5(history.text());
+        if (digest === syncedDigest) return;
         // Invalid/unreadable state is never interpreted as a clear.
-        if (applyReconciliation(HistoryModel.externalEdit(savedIds, readSnapshot())))
-            syncedText = text;
+        const edit = HistoryModel.externalEdit(savedIds, readSnapshot());
+        if (edit === null) return;
+        closeRemoved(edit.removed);
+        savedIds = new Set(edit.savedIds);
+        syncedDigest = digest;
     }
 
     FileView {
@@ -224,10 +304,10 @@ Singleton {
         Quickshell.execDetached(["cortetsu-notifications", "dnd", "toggle"]);
     }
 
-    // startup inventory: cortetsu:notification-history-merge
+    // startup inventory: cortetsu:notification-history-patch
     Process {
         id: snapshotWriter
-        command: ["cortetsu-notifications", "merge"]
+        command: ["cortetsu-notifications", "patch"]
         stdout: StdioCollector { onStreamFinished: root.snapshotReadback = text }
         stderr: StdioCollector {}
         onStarted: {
@@ -237,35 +317,16 @@ Singleton {
         }
         onExited: (exitCode, exitStatus) => {
             if (!root.snapshotInFlight) return;
-            if (exitCode === 0 && exitStatus === 0) {
-                try {
-                    const verified = root.parseHistory(root.snapshotReadback);
-                    if (!root.applyReconciliation(HistoryModel.reconcile(root.snapshotBatch, verified)))
-                        throw new Error("invalid owner response");
-                    root.syncedText = root.snapshotReadback.trim();
-                    root.lastWriteError = "";
-                } catch (_) { root.lastWriteError = "APPLY_VERIFICATION_FAILED"; }
-            } else {
-                root.lastWriteError = "OWNER_UNAVAILABLE";
-            }
-            root.snapshotInFlight = false;
-            root.snapshotBatch = null;
-            // Reads during the write are deferred to this point. The file may
-            // now contain a newer CLI dismissal than this process's response.
-            history.reload();
-            if (root.snapshotPending) { root.snapshotPending = false; saveTimer.restart(); }
+            const answer = exitCode === 0 && exitStatus === 0 ? HistoryModel.parsePatch(root.snapshotReadback) : null;
+            root.finishSnapshot(answer, answer ? "" : exitCode === 0 ? "APPLY_VERIFICATION_FAILED" : "OWNER_UNAVAILABLE");
         }
     }
     Timer {
         running: root.snapshotInFlight
         interval: 7000
         onTriggered: {
-            root.lastWriteError = "DEADLINE_EXCEEDED";
-            root.snapshotInFlight = false;
-            root.snapshotBatch = null;
+            root.finishSnapshot(null, "DEADLINE_EXCEEDED");
             snapshotWriter.running = false;
-            history.reload();
-            if (root.snapshotPending) { root.snapshotPending = false; saveTimer.restart(); }
         }
     }
 
@@ -289,6 +350,12 @@ Singleton {
         interval: 300
         onTriggered: root.saveSnapshot()
     }
+    // A lower limit applies at once, not with the next notification.
+    Connections {
+        target: CortetsuConfig
+        function onNotificationHistoryLimitChanged(): void { root.scheduleSave(); }
+        function onNotificationHistoryAppLimitChanged(): void { root.scheduleSave(); }
+    }
 
     NotificationServer {
         id: server
@@ -309,9 +376,7 @@ Singleton {
             const item = notifComponent.createObject(root, {
                 notification, key: `${Date.now()}-${notification.id}`, popup: root.shouldShowPopup() && !muted
             });
-            root.list = [item, ...root.list];
-            root.pruneHistory();
-            root.refreshCollections();
+            root.admit(item);
         }
     }
     Component { id: notifComponent; NotifData {} }

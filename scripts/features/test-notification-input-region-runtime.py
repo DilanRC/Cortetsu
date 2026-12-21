@@ -93,8 +93,7 @@ ShellRoot {
             }
             if (shell.step === -1) {
                 CortetsuConfig.notificationOpenExpanded = true;
-                Notifs.list = [shell.fake];
-                Notifs.refreshCollections();
+                Notifs.admit(shell.fake);
             } else {
                 const name = shell.anchors[shell.step - 0];
                 const card = panels.notifications;
@@ -112,8 +111,8 @@ ShellRoot {
             shell.step++;
             if (shell.step >= shell.anchors.length) {
                 CortetsuConfig.notificationOpenExpanded = false;
-                Notifs.list = ["a", "b", "c", "d", "e"].map(key => shell.note(key));
-                Notifs.refreshCollections();
+                Notifs.popupItems = [];
+                ["e", "d", "c", "b", "a"].forEach(key => Notifs.admit(shell.note(key)));
                 shell.phase = 1;
                 return;
             }

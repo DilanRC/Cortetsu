@@ -125,7 +125,11 @@ Item {
     implicitWidth: 420 + (root.wide ? root.sideWidth + CortetsuDesign.spacingStandard : 0)
     implicitHeight: Math.min(root.maxHeight, layout.implicitHeight + CortetsuDesign.spacingComfortable * 2)
 
-    Component.onCompleted: refreshActiveNotifications()
+    Component.onCompleted: {
+        CortetsuNotifications.readHistory(true);
+        refreshActiveNotifications();
+    }
+    Component.onDestruction: CortetsuNotifications.readHistory(false)
     onOnScreenCountChanged: if (filter !== "all" && (onScreenCount === 0 || onScreenCount === activeNotifications.length)) filter = "all"
 
     Connections {

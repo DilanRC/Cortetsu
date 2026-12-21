@@ -14,8 +14,11 @@ import "../CortetsuTypography.js" as CortetsuTypography
 Item {
     id: root
 
-    readonly property var apps: {
-        void Notifs.revision;
+    property var apps: []
+
+    // Not a binding: it would hang on every property of every notification
+    // of the history.
+    function refresh(): void {
         const counts = {};
         const icons = {};
         const order = [];
@@ -28,7 +31,12 @@ Item {
             }
             counts[name]++;
         }
-        return order.slice(0, 4).map(name => ({ name, count: counts[name], icon: icons[name] }));
+        apps = order.slice(0, 4).map(name => ({ name, count: counts[name], icon: icons[name] }));
+    }
+    Component.onCompleted: refresh()
+    Connections {
+        target: Notifs
+        function onRevisionChanged(): void { Qt.callLater(root.refresh); }
     }
 
     // The app's own icon: the one it sent, else its desktop entry's; ""

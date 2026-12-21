@@ -87,7 +87,7 @@ ShellRoot {
                 for (let i = 0; i < %(count)d; ++i)
                     items.push(notifData.createObject(root, { key: `n${i}`, summary: `Aviso ${i}`, appName: "prueba" }));
                 Notifs.list = [...items, ...Notifs.list];
-                Notifs.refreshCollections();
+                Notifs.revision++;
             } else if (root.step === 1) {
                 root.render("notifications-compact-fixture");
                 root.find(wrapper, "notificationsExpandButton").clicked();

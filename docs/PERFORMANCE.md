@@ -171,3 +171,21 @@ Umbrales de regresión: el banco falla si la mediana del OSD pasa de 60 ms o la
 del bloqueo de 200 ms (≈2× lo medido). Se ejecuta en
 `scripts/verification/nested-regressions.py`; la decisión se fija sin sesión en
 `scripts/features/test-cortetsu-first-frame-contract.py` (static-checks).
+
+## Coste de cada aviso
+
+`bench-realm-shells.py notify` en un realm, CPU del cgroup por aviso
+(`notify-send` incluido), mediana de n=3 rondas, 2026-12-21:
+
+| Avisos guardados | Antes | Con guardado incremental | De ello, el shell |
+| --- | --- | --- | --- |
+| 64 | 58,5 ms | 42,3 ms | 29 ms (antes 44) |
+| 300 | sin medir | 47,8 ms | 32 ms |
+| 1000 | 192,8 ms | 57,3 ms | 37 ms (antes 139) |
+
+Antes, cada aviso serializaba el historial entero, el ayudante lo comparaba
+elemento a elemento y el shell lo interpretaba dos veces. Ahora viaja solo lo
+que cambia ([NOTIFICATIONS.md](NOTIFICATIONS.md#state-and-history-file)). El
+resto que aún crece, unos 0,016 ms por aviso guardado, es leer el archivo y
+calcular su MD5 en los dos lectores, y reescribirlo entero en el ayudante: el
+formato sigue siendo un único array para que una generación anterior lo lea.

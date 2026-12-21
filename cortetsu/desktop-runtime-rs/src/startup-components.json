@@ -843,7 +843,7 @@
     "manageable": false
   },
   {
-    "id": "cortetsu:notification-history-merge",
+    "id": "cortetsu:notification-history-patch",
     "name": "Notification history writer",
     "source": "services/Notifs.qml",
     "qmlId": "snapshotWriter",
@@ -851,7 +851,7 @@
     "condition": "Guarda y verifica el historial cuando cambia la colección de notificaciones",
     "command": [
       "cortetsu-notifications",
-      "merge"
+      "patch"
     ],
     "manageable": false
   },

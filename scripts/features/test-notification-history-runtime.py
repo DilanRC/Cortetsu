@@ -2,7 +2,7 @@
 """Production notification QML and native owner on a private offscreen session.
 
 No compositor or existing desktop is used. A test-only process barrier delays
-one native merge so dismissal/clear and a later arrival can be interleaved
+one native save so dismissal/clear and a later arrival can be interleaved
 without replacing the owner's merge implementation or its returned JSON.
 """
 import json
@@ -43,6 +43,8 @@ ShellRoot {
                 notifsParses: Notifs.historyParses, facadeParses: CortetsuNotifications.historyParses
             });
         }
+        function reading(on: bool): void { CortetsuNotifications.readHistory(on); }
+        function appLimit(value: int): void { CortetsuConfig.notificationHistoryAppLimit = value; }
         function toggleDnd(): void { CortetsuNotifications.toggleDnd(); }
         function clear(): void { CortetsuNotifications.clear(); }
         function invoke(summary: string): void { Notifs.notClosed().find(item => item.summary === summary).actions[0].invoke(); }
@@ -51,7 +53,7 @@ ShellRoot {
 '''
 
 STUBS = {
-    "modules/CortetsuConfig.qml": "pragma Singleton\nimport Quickshell\nSingleton { property bool suppressNotificationsInFullscreen: false; property int notificationDefaultExpireTimeout: 2500; property bool notificationExpire: true; property list<string> mutedNotificationApps: [] }\n",
+    "modules/CortetsuConfig.qml": "pragma Singleton\nimport Quickshell\nSingleton { property bool suppressNotificationsInFullscreen: false; property int notificationDefaultExpireTimeout: 2500; property bool notificationExpire: true; property list<string> mutedNotificationApps: []; property int notificationHistoryLimit: 0; property int notificationHistoryAppLimit: 0; property bool toastDndChanged: false }\n",
     "modules/CortetsuHypr.qml": "pragma Singleton\nimport Quickshell\nSingleton { readonly property var monitors: ({ values: [] }) }\n",
     "modules/CortetsuShellState.qml": "pragma Singleton\nimport Quickshell\nSingleton { function anySidebarOpen(): bool { return false } }\n",
     # Global compositor shortcuts are unrelated to the private D-Bus server.
@@ -65,7 +67,7 @@ import os, subprocess, sys, time
 from pathlib import Path
 native = os.environ['NOTIFICATION_NATIVE']
 args = sys.argv[1:]
-if args != ['merge']:
+if args != ['patch']:
     os.execv(native, [native, *args])
 payload = sys.stdin.buffer.read(1024 * 1024 + 1)
 base = Path(os.environ['NOTIFICATION_FIXTURE'])
@@ -181,6 +183,7 @@ def main() -> int:
                         stdout=log, stderr=subprocess.STDOUT, start_new_session=True)
                     wait_for(lambda: (s := ipc()) and s["loaded"] and s["historyReady"]
                              and s["dndReady"] and s["statusReady"] and not s["writing"], "QML history and DND ready")
+                    assert ipc("reading", "true") is True
 
                 def snapshot():
                     return json.loads(history.read_text()) if history.exists() else []
@@ -228,20 +231,27 @@ def main() -> int:
                 first = next(entry for entry in snapshot() if entry["summary"] == "Uno")
                 assert {"id", "summary", "body", "appName", "time"} <= first.keys()
 
-                # One arrival costs one history parse in each reader: the writer
-                # parses the owner's verified readback, and neither parses again
-                # what it just wrote or what the owner just wrote.
+                # One arrival parses the history in neither reader, whatever its
+                # length: the owner answers with the digest of what it wrote. The
+                # request names the new entry alone.
+                assert ipc("reading", "false") is True
                 wait_for(lambda: (s := ipc()) and not s["writing"], "idle before counting parses")
                 time.sleep(0.8)
                 before = ipc()
+                hold_next_merge()
                 notify("Contada")
-                expect_live(["Uno", "Dos", "Contada"])
+                request = held_request()
+                assert [e["summary"] for e in request["added"]] == ["Contada"] and not request["changed"], request
+                (base / "release-merge").touch()
+                wait_for(lambda: ipc()["facadeCount"] == 3 and len(snapshot()) == 3 and not ipc()["writing"], "arrival saved")
                 time.sleep(0.8)
                 after = ipc()
                 notifs_parses = after["notifsParses"] - before["notifsParses"]
                 facade_parses = after["facadeParses"] - before["facadeParses"]
-                assert notifs_parses <= 1, notifs_parses
-                assert facade_parses <= 1, facade_parses
+                assert notifs_parses == 0, notifs_parses
+                assert facade_parses == 0, facade_parses
+                assert ipc("reading", "true") is True
+                expect_live(["Uno", "Dos", "Contada"])
                 cli("dismiss", next(entry for entry in snapshot() if entry["summary"] == "Contada")["id"])
                 expect_live(["Uno", "Dos"])
 
@@ -250,7 +260,7 @@ def main() -> int:
                 hold_next_merge()
                 notify("Tres")
                 request = held_request()
-                assert {entry["summary"] for entry in request["entries"]} == {"Uno", "Dos", "Tres"}
+                assert [entry["summary"] for entry in request["added"]] == ["Tres"]
                 assert request["clear_revision"] == 0
                 cli("dismiss", first["id"])
                 notify("Cuatro")
@@ -270,7 +280,7 @@ def main() -> int:
                 hold_next_merge()
                 notify("Pendiente")
                 request = held_request()
-                assert any(entry["summary"] == "Pendiente" for entry in request["entries"])
+                assert any(entry["summary"] == "Pendiente" for entry in request["added"])
                 cli("clear")
                 wait_for(lambda: (s := ipc()) and s["live"] == []
                     and s["clearRevision"] > request["clear_revision"], "explicit clear revision reached QML")
@@ -344,6 +354,9 @@ def main() -> int:
                     and s["writeError"] == "" and sorted(e["summary"] for e in snapshot()) == sorted(newest),
                     "history capped to the newest entries and still saved")
                 assert len(snapshot()) == limit
+                # A limit by app applies as soon as it changes.
+                assert ipc("appLimit", "3") is True
+                expect_live(["Tope 13", "Tope 14", "Tope 15"])
                 log.flush()
                 output = (base / "qs.log").read_text()
                 assert "ReferenceError" not in output and "TypeError" not in output, output
