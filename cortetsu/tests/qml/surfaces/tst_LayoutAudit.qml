@@ -141,6 +141,18 @@ TestCase {
         }
     }
 
+    // A paper pill: a ground and a shadow that falls below it. Neither is content.
+    component PaperPill: Rectangle {
+        id: paper
+        property real slip: 0
+        width: 132; height: 40; radius: 20; color: "#e8dfcf"
+        Rectangle { x: -5; y: 1; width: parent.width + 10; height: parent.height + 10; radius: 25; color: "#40000000" }
+        Rectangle { anchors.fill: parent; radius: 20; color: "#e8dfcf" }
+        Text { anchors.centerIn: parent; anchors.horizontalCenterOffset: paper.slip; text: "No disponible"; font.pixelSize: 13 }
+    }
+    Component { id: paperPill; PaperPill {} }
+    Component { id: slippedPaperPill; PaperPill { slip: 12 } }
+
     function rules(component) {
         const item = createTemporaryObject(component, testCase);
         verify(item);
@@ -160,6 +172,11 @@ TestCase {
 
     function test_offCentreTextInPill() {
         verify(rules(pillTextHigh).indexOf("off-centre-in-pill") >= 0);
+    }
+
+    function test_groundAndShadowAreNotContent() {
+        compare(rules(paperPill).join(","), "");
+        verify(rules(slippedPaperPill).indexOf("off-centre-in-pill") >= 0);
     }
 
     function test_unelidedTextWiderThanItsBox() {

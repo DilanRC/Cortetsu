@@ -110,7 +110,7 @@ function inkBox(item, box, depth, texts) {
             part = rectIn(child, box, left, top, contentW, contentH);
             if (texts)
                 texts.push(part);
-        } else if (isLoadedImage(child) || (child.children.length === 0 && painted(child))) {
+        } else if (isLoadedImage(child) || (child.children.length === 0 && painted(child) && !covers(child, box))) {
             part = rectIn(child, box);
         } else if (depth < LIMITS.inkDepth) {
             part = inkBox(child, box, depth + 1, texts);
@@ -125,6 +125,12 @@ function inkBox(item, box, depth, texts) {
         };
     }
     return union;
+}
+
+// A painted leaf as large as the box is its ground or its shadow, not content:
+// Washi's shadow falls below the pill, and a ground would hide a sideways slip.
+function covers(leaf, box) {
+    return leaf.width >= box.width && leaf.height >= box.height;
 }
 
 // Image.Ready is 1; an image still loading (or with no source) draws nothing.
