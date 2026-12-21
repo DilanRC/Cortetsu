@@ -112,6 +112,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-keyboard-state-") as temporary
         "toastKbLayoutChanged": False,
     }))
     shutil.copy(ROOT / "modules/CortetsuHypr.qml", folder / "modules/CortetsuHypr.qml")
+    shutil.copy(ROOT / "modules/CortetsuShortcut.qml", folder / "modules/CortetsuShortcut.qml")
     for helper in ("CortetsuToplevels.js", "CortetsuFullscreen.js", "CortetsuHyprActions.js",
                    "CortetsuHyprEventPolicy.js", "CortetsuHyprEventStream.qml"):
         shutil.copy(ROOT / "modules" / helper, folder / "modules" / helper)

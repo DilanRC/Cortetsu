@@ -124,8 +124,7 @@ Singleton {
         onTriggered: root.refreshKeyboard()
     }
 
-    GlobalShortcut {
-        appid: "cortetsu"
+    CortetsuShortcut {
         name: "lockKeys"
         description: "Caps Lock or Num Lock was used"
         onPressed: root.lockKeyUsed()

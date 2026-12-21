@@ -70,7 +70,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-stream-check-") as temporary:
     # ponytail: a copy, not the real tree. CortetsuHypr imports qs.modules and
     # qs.services, so pointing at the tree loads the whole shell (measured:
     # "module qs.services is not installed"). Revisit if a slim singleton exists.
-    for helper in ("CortetsuHypr.qml", "CortetsuToplevels.js", "CortetsuFullscreen.js", "CortetsuHyprActions.js",
+    for helper in ("CortetsuHypr.qml", "CortetsuShortcut.qml", "CortetsuToplevels.js", "CortetsuFullscreen.js", "CortetsuHyprActions.js",
                    "CortetsuHyprEventPolicy.js", "CortetsuHyprEventStream.qml", "CortetsuConfig.qml",
                    "ThemePreferences.js", "HubAnchor.js", "WindowStyle.js", "OverviewStyle.js", "ScreenPrefs.js",
                    "SurfaceRegistry.js", "CortetsuTypography.js"):
