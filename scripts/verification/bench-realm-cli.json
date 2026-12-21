@@ -1,0 +1,22 @@
+{
+ "cortetsu": {
+  "ayuda": ["/workspace/scripts/cortetsu", "--help"],
+  "versión": ["/workspace/scripts/cortetsu", "--version"],
+  "estado por IPC": ["/usr/bin/qs", "ipc", "--path", "/workspace/dist/runtime/shell.qml", "call", "gameMode", "isEnabled"],
+  "alternar por IPC": ["/usr/bin/qs", "ipc", "--path", "/workspace/dist/runtime/shell.qml", "call", "keepAwake", "toggle"],
+  "leer esquema": ["cortetsu-scheme", "get", "-nfv"],
+  "cambiar esquema": ["cortetsu-scheme", "theme", "washi"],
+  "leer fondo": ["/usr/bin/qs", "ipc", "--path", "/workspace/dist/runtime/shell.qml", "call", "cortetsu-wallpaper", "get"],
+  "cambiar fondo": ["cortetsu-wallpaper-select", "/workspace/dist/runtime/assets/wallpaper.webp"]
+ },
+ "caelestia": {
+  "ayuda": ["caelestia", "--help"],
+  "versión": ["caelestia", "--version"],
+  "estado por IPC": ["caelestia", "shell", "ipc", "gameMode", "isEnabled"],
+  "alternar por IPC": ["caelestia", "shell", "ipc", "idleInhibitor", "toggle"],
+  "leer esquema": ["caelestia", "scheme", "get"],
+  "cambiar esquema": ["caelestia", "scheme", "set", "-n", "catppuccin", "-f", "mocha"],
+  "leer fondo": ["caelestia", "wallpaper", "get"],
+  "cambiar fondo": ["caelestia", "wallpaper", "set", "/workspace/share/caelestia/wallpaper.webp"]
+ }
+}

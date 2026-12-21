@@ -27,7 +27,7 @@ evidencia de una entrega cerrada.
 | Inventario QML (generado) | [qml-inventory.md](architecture/qml-inventory.md) |
 | IPC del shell (generado) | [IPC.md](IPC.md) |
 | Deuda de parches upstream | [patch-debt-status.md](architecture/patch-debt-status.md) |
-| Rendimiento | [PERFORMANCE.md](PERFORMANCE.md), [línea base](PERFORMANCE_BASELINE_2026-09-04.md) |
+| Rendimiento | [PERFORMANCE.md](PERFORMANCE.md), [línea base](PERFORMANCE_BASELINE_2026-09-04.md), [comparación con Caelestia](roadmap/caelestia-comparativa.md) |
 
 ## Instalar, configurar y operar
 
