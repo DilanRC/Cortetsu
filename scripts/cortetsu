@@ -78,7 +78,42 @@ Usage:
   cortetsu audit                   Run status, doctor, tests and verification
   cortetsu install                 Build shell, dotfiles and unified system generation
   cortetsu help                    Show this help
+
+-j, --json: status, generations, system|dotfiles|shell status, version,
+config backups and doctor print JSON on stdout.
 EOF
+}
+
+# The `key=value` report on stdin as JSON: one object per "Title:" section, a
+# single section on its own. `missing` is null; yes and no are booleans.
+report_json() {
+    command -v jq >/dev/null || fail "falta jq"
+    jq -Rn '
+        def typed: if . == "missing" then null elif . == "yes" then true elif . == "no" then false else . end;
+        reduce inputs as $line ({at: null, out: {}};
+            if ($line | test("^[^ ].*:$")) then .at = ($line[:-1] | ascii_downcase | gsub("[^a-z0-9]+"; "_"))
+            elif ($line | test("^ *[A-Za-z0-9_]+=")) then
+                ($line | capture("^ *(?<key>[^=]+)=(?<value>.*)$")) as $f
+                | .out[.at // "values"][$f.key] = ($f.value | typed)
+            else . end)
+        | .out | if length == 1 then .[] else . end'
+}
+
+json_cmd() {
+    local command="${1:-}" text
+    [[ $# -eq 0 ]] || shift
+    case "$command $*" in
+        "doctor "*) doctor_cmd --json "$@"; return ;;
+        "status ") text="$(status_cmd)" ;;
+        "generations "|"system status") text="$(system_cmd status)" ;;
+        "dotfiles "|"dotfiles status") text="$(dotfiles_cmd status)" ;;
+        "shell "|"shell status")
+            text="$(systemctl --user show "$SHELL_UNIT" -p ActiveState,SubState,MainPID,NRestarts,Result,ActiveEnterTimestamp,MemoryCurrent)" ;;
+        "version "|"--version "|"-V ") text="version=$(version_cmd | sed 's/^Cortetsu //')" ;;
+        "config backups") config_cmd backups | jq -Rn '[inputs]'; return ;;
+        *) fail "«cortetsu ${command:-help}${*:+ $*}» no tiene salida JSON" ;;
+    esac
+    report_json <<<"$text"
 }
 
 version_cmd() {
@@ -563,6 +598,21 @@ recover_cmd() {
     "$PLATFORM" dotfiles recover
     "$PLATFORM" system recover
 }
+# -j/--json may go anywhere, except in what belongs to another program: the
+# arguments of an IPC call or of a realm.
+case "${1:-}:${2:-}" in
+    shell:ipc|realm:*) ;;
+    *)
+        json=false args=()
+        for arg in "$@"; do
+            case "$arg" in -j|--json) json=true ;; *) args+=("$arg") ;; esac
+        done
+        if "$json"; then
+            case "${args[0]:-}" in --version|-V|version) ;; *) require_platform ;; esac
+            json_cmd ${args[@]+"${args[@]}"}
+            exit
+        fi ;;
+esac
 command="${1:-help}"
 shift || true
 case "$command" in

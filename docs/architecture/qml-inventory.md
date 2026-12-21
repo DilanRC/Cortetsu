@@ -529,7 +529,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/WatchProcess.qml` | owned-first-party | services | 33 | 3 | - | - | - | 2 |
 | `services/Weather.qml` | owned-first-party | services | 134 | 7 | Requests | - | - | 11 |
 | `services/WeatherWallpaper.qml` | owned-first-party | services | 66 | 1 | Orbital, Weather | - | deshabilitado | 0 |
-| `shell.qml` | owned-first-party | (raíz) | 91 | 58 | - | - | deshabilitado | 192 |
+| `shell.qml` | owned-first-party | (raíz) | 91 | 58 | - | - | deshabilitado | 193 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |

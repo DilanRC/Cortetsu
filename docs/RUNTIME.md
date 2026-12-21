@@ -104,6 +104,11 @@ Queda una copia en `/etc/sddm.conf.cortetsu-backup`. Cada reintento se registra 
 
 ## Recolección de generaciones (`cortetsu gc`)
 
+`cortetsu generations --json` prints the promoted and rollback layers for a
+script. `-j`/`--json` also works with `status`, `dotfiles status`,
+`shell status`, `version`, `config backups` and `doctor`; an action refuses it
+instead of running.
+
 Cortetsu stores immutable generations in four coordinated layers:
 
 - `~/.local/share/cortetsu/builds`: shell runtimes;
