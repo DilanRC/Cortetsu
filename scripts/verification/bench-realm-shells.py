@@ -50,7 +50,7 @@ KINDS = {
     'caelestia': {
         # Its CLI finds the shell as config "caelestia", so it runs from there.
         'shell': '/home/agent/.config/quickshell/caelestia/shell.qml',
-        'env': {'QML_IMPORT_PATH': '/workspace/lib/qt6/qml',
+        'env': {'QML_IMPORT_PATH': '/workspace/lib/qt6/qml', 'LD_LIBRARY_PATH': '/workspace/lib',
                 'PATH': '/workspace/bin:/usr/local/bin:/usr/bin'},
         'bar': 'caelestia-drawers',
         'wallpaper': ['caelestia', 'wallpaper', 'set'],
@@ -140,6 +140,10 @@ class Shell:
 
     def start(self):
         """Launch and return milliseconds to each milestone."""
+        # A killed Caelestia leaves its lock. Every realm run has its own PID
+        # namespace, so the next shell gets the same PID, takes the lock for a
+        # live one and waits 5 s. In a session the PID differs and it does not.
+        (Path(os.environ['XDG_RUNTIME_DIR']) / 'caelestia/shell.lock').unlink(missing_ok=True)
         base = os.environ['XDG_RUNTIME_DIR'] + '/hypr/' + os.environ['HYPRLAND_INSTANCE_SIGNATURE']
         events = socket.socket(socket.AF_UNIX); events.connect(base + '/.socket2.sock')
         marks, done = {}, threading.Event()
