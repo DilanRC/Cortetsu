@@ -1,14 +1,13 @@
 #!/usr/bin/env python3
-"""Cpu and Storage launch few processes while a view holds them.
+"""Cpu, Gpu and Storage keep one helper each while a view holds them.
 
-The production services run in a private offscreen Quickshell. `df` and the
-hardware probe are shims that log each launch and then run the real program, so
-the number of processes is counted, not read from the source. The intervals are
-divided by TELEMETRY_SCALE (10) to keep the window short; the ratio between a
-cadence and the window is what is asserted.
+The production services run in a private offscreen Quickshell. The hardware
+probe is a shim that logs each launch and then becomes the real program, so the
+number of processes is counted, not read from the source. The watch periods are
+divided by TELEMETRY_SCALE (10): the window holds several samples of each, and
+a service that launched a process per sample would show it.
 
-TELEMETRY_SERVICES_DIR points at another copy of the services (the "before"
-measure is the same script over the previous revision).
+Also covered: a killed helper comes back, and release leaves none running.
 """
 import json
 import os
@@ -32,25 +31,34 @@ import Quickshell.Io
 import "services"
 
 ShellRoot {
+    QtObject {
+        id: gpuSamples
+        property int count: 0
+        property Connections watch: Connections {
+            target: Gpu
+            function onDevicesChanged(): void { gpuSamples.count += 1; }
+        }
+    }
     IpcHandler {
         target: "harness"
-        function use(): void { Cpu.consumers = 1; Storage.consumers = 1; }
-        function release(): void { Cpu.consumers = 0; Storage.consumers = 0; }
+        function use(): void { Cpu.consumers = 1; Gpu.consumers = 1; Storage.consumers = 1; }
+        function release(): void { Cpu.consumers = 0; Gpu.consumers = 0; Storage.consumers = 0; }
         function state(): string {
-            return JSON.stringify({ cpu: Cpu.sampled, cpuTemp: Cpu.temperature, disks: Storage.disks.length });
+            return JSON.stringify({ cpu: Cpu.sampled, cpuTemp: Cpu.temperature, disk: Storage.primaryDisk, gpuSamples: gpuSamples.count });
         }
     }
 }
 '''
 
 SHIM = '''#!/bin/sh
-echo "$(basename "$0") $*" >> "$TELEMETRY_LOG"
-exec "$TELEMETRY_REAL_{name}" "$@"
+echo "$$ $*" >> "$TELEMETRY_LOG"
+exec "$TELEMETRY_REAL_PROBE" "$@"
 '''
 
 
 def scaled(text: str) -> str:
-    return re.sub(r"interval: (\d+)", lambda m: f"interval: {max(1, int(m.group(1)) // SCALE)}", text)
+    text = re.sub(r"interval: (\d+)", lambda m: f"interval: {max(1, int(m.group(1)) // SCALE)}", text)
+    return re.sub(r'"--watch", "(\d+)"', lambda m: f'"--watch", "{int(m.group(1)) / SCALE}"', text)
 
 
 def stop(process):
@@ -67,16 +75,33 @@ def stop(process):
         process.wait(timeout=4)
 
 
-def launches(log: Path, line: str) -> int:
-    return sum(1 for entry in log.read_text().splitlines() if entry == line) if log.exists() else 0
+def launches(log: Path) -> dict[str, list[int]]:
+    found = {"--cpu-temp": [], "--gpus": [], "--disk": []}
+    for entry in log.read_text().splitlines() if log.exists() else ():
+        pid, mode, *_ = entry.split()
+        found[mode].append(int(pid))
+    return found
+
+
+def alive(pid: int) -> bool:
+    try:
+        return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] != "Z"
+    except OSError:
+        return False
+
+
+def until(condition, message: str, seconds: float = 5.0) -> None:
+    deadline = time.monotonic() + seconds
+    while not condition():
+        assert time.monotonic() < deadline, message
+        time.sleep(0.05)
 
 
 def main() -> int:
     quickshell = shutil.which("quickshell") or shutil.which("qs")
-    real_df = shutil.which("df")
-    if not quickshell or not real_df:
-        raise RuntimeError("This runtime gate requires Quickshell and df")
-    services = Path(os.environ.get("TELEMETRY_SERVICES_DIR", ROOT / "cortetsu/services"))
+    if not quickshell:
+        raise RuntimeError("This runtime gate requires Quickshell")
+    services = ROOT / "cortetsu/services"
     probe = ROOT / "dist/native/cortetsu-hardware-probe"
     probe = probe if probe.is_file() else Path(shutil.which("cortetsu-hardware-probe") or Path.home() / ".local/bin/cortetsu-hardware-probe")
     if not probe.is_file():
@@ -85,21 +110,18 @@ def main() -> int:
         base = Path(temporary)
         (base / "shell/services").mkdir(parents=True)
         (base / "shell/shell.qml").write_text(SHELL_QML)
-        for name in ("Cpu", "Storage"):
+        for name in ("Cpu", "Gpu", "Storage", "WatchProcess"):
             (base / f"shell/services/{name}.qml").write_text(scaled((services / f"{name}.qml").read_text()))
-        shims = base / "bin"
         (base / ".local/bin").mkdir(parents=True)
-        shims.mkdir()
         log = base / "launches.log"
-        for directory, name, real in ((shims, "df", real_df), (base / ".local/bin", "cortetsu-hardware-probe", str(probe))):
-            shim = directory / name
-            shim.write_text(SHIM.replace("{name}", name.replace("-", "_").upper()))
-            shim.chmod(0o700)
-        env = {**os.environ, "HOME": str(base), "PATH": f"{shims}:{os.environ['PATH']}", "LANG": "C.UTF-8",
+        shim = base / ".local/bin/cortetsu-hardware-probe"
+        shim.write_text(SHIM)
+        shim.chmod(0o700)
+        env = {**os.environ, "HOME": str(base), "LANG": "C.UTF-8",
                "XDG_RUNTIME_DIR": str(base / "r"), "XDG_CONFIG_HOME": str(base / "cfg"),
                "XDG_STATE_HOME": str(base / "state"), "XDG_CACHE_HOME": str(base / "cache"),
                "QT_QPA_PLATFORM": "offscreen", "TELEMETRY_LOG": str(log),
-               "TELEMETRY_REAL_DF": real_df, "TELEMETRY_REAL_CORTETSU_HARDWARE_PROBE": str(probe)}
+               "TELEMETRY_REAL_PROBE": str(probe)}
         (base / "r").mkdir(mode=0o700)
         for variable in ("WAYLAND_DISPLAY", "DISPLAY"):
             env.pop(variable, None)
@@ -119,31 +141,29 @@ def main() -> int:
                     time.sleep(0.1)
                 assert not log.exists(), "nothing runs before a view holds the services"
                 ipc("use")
-                started = time.monotonic()
-                while time.monotonic() - started < WINDOW:
-                    time.sleep(0.05)
-                elapsed = time.monotonic() - started
+                time.sleep(WINDOW)
                 state = json.loads(ipc("state").stdout)
+                counts = launches(log)
+                print(f"launches in {WINDOW:.0f} s at 1/{SCALE} of the real periods: { {k: len(v) for k, v in counts.items()} }; state {state}")
+                for mode, pids in counts.items():
+                    assert len(pids) == 1, f"{mode} launched {len(pids)} processes for one view"
+                    assert alive(pids[0]), f"{mode} died while a view held it"
+                assert state["cpu"], "Cpu still reads the load"
+                disk = state["disk"]
+                assert disk["mount"] == "/" and 0 < disk["perc"] <= 1 and disk["free"] > 0, disk
+                assert state["gpuSamples"] >= 5, f"the GPU stream stopped: {state['gpuSamples']} samples"
+
+                os.kill(counts["--disk"][0], signal.SIGKILL)
+                until(lambda: len(launches(log)["--disk"]) == 2, "a killed helper did not come back")
+
                 ipc("release")
-                counts = {"df": launches(log, "df -kP -x tmpfs -x devtmpfs"), "probe": launches(log, "cortetsu-hardware-probe --cpu-temp")}
+                pids = [pid for group in launches(log).values() for pid in group]
+                until(lambda: not any(map(alive, pids)), "a released service kept its helper running")
                 time.sleep(1.0)
-                after = {"df": launches(log, "df -kP -x tmpfs -x devtmpfs"), "probe": launches(log, "cortetsu-hardware-probe --cpu-temp")}
-                assert after == counts, f"a released service kept launching processes: {counts} -> {after}"
+                assert sum(map(len, launches(log).values())) == len(pids), "a released service launched again"
             finally:
                 stop(proc)
-            print(f"launches in {elapsed:.1f} s at 1/{SCALE} of the real intervals: {counts}; state {state}")
-            # Real intervals: Storage 15 s and Cpu temperature 10 s. The start
-            # sample plus one per interval (and one of slack) is the most each
-            # may launch; at the old 5 s and 2 s the same window gave 9 and 21.
-            budget_df = 1 + int(elapsed / (15 / SCALE)) + 1
-            budget_probe = 1 + int(elapsed / (10 / SCALE)) + 1
-            assert state["disks"] > 0, "Storage still reads the disks"
-            assert state["cpu"], "Cpu still reads the load"
-            assert counts["df"] > 0, "df was never counted: did its arguments (-kP -x tmpfs -x devtmpfs) change in Storage.qml?"
-            assert counts["probe"] > 0, "the probe was never counted: did its argument (--cpu-temp) or path change in Cpu.qml?"
-            assert 1 <= counts["df"] <= budget_df, f"df launched {counts['df']} times, budget {budget_df}"
-            assert 1 <= counts["probe"] <= budget_probe, f"the probe launched {counts['probe']} times, budget {budget_probe}"
-    print("PASS: telemetry services launch no more processes than their cadence allows and stop on release")
+    print("PASS: telemetry services keep one helper per view, recover it and stop it on release")
     return 0
 
 

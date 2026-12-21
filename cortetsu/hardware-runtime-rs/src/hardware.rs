@@ -5,7 +5,7 @@ use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeSet, HashMap},
     fs::OpenOptions,
-    io::Read,
+    io::{Read, Write},
     os::unix::fs::{MetadataExt, OpenOptionsExt},
     path::{Path, PathBuf},
 };
@@ -174,6 +174,28 @@ fn disk() -> Value {
     let free = fs2::available_space("/").unwrap_or(0);
     let used = total.saturating_sub(fs2::free_space("/").unwrap_or(0));
     json!({"total_gb":gib(total as f64),"used_gb":gib(used as f64),"free_gb":gib(free as f64),"usage":round(if total>0{used as f64/total as f64*100.}else{0.},1)})
+}
+/// Bytes of the root filesystem, for the views that follow only the disk.
+fn root_disk() -> Value {
+    let (Ok(total), Ok(unused), Ok(free)) = (
+        fs2::total_space("/"),
+        fs2::free_space("/"),
+        fs2::available_space("/"),
+    ) else {
+        return Value::Null;
+    };
+    json!({"mount":"/","total":total,"used":total.saturating_sub(unused),"free":free})
+}
+/// Repeats one light reading as a JSON line per period until the reader closes
+/// the pipe or a signal arrives: a view that stays open keeps one small process
+/// instead of launching one per sample.
+fn watch(seconds: f64, sample: impl Fn() -> Value) {
+    let mut out = std::io::stdout();
+    while writeln!(out, "{}", sample())
+        .and_then(|()| out.flush())
+        .is_ok()
+        && crate::util::wait_interruptible(seconds)
+    {}
 }
 // Source device of the topmost mount on "/", from mountinfo: the file the
 // kernel keeps, so no findmnt process per tick. Fields: id parent maj:min
@@ -990,13 +1012,23 @@ pub fn main(args: &[String]) -> (Value, i32) {
     {
         return crate::ports::probe();
     }
-    let (mut top, mut only_gpus, mut only_cpu_temp) = (0_i64, false, false);
+    let mut top = 0_i64;
+    let mut reading: Option<fn() -> Value> = None;
+    let mut period = None;
     let mut detail = None;
     let mut options = args.iter();
     while let Some(option) = options.next() {
         match option.as_str() {
-            "--gpus" => only_gpus = true,
-            "--cpu-temp" => only_cpu_temp = true,
+            "--gpus" => reading = Some(|| json!({"gpus":gpus(),"simulated":simulated()})),
+            "--cpu-temp" => reading = Some(|| json!({"temp_c": rounded(cpu_temp(), 1)})),
+            "--disk" => reading = Some(|| json!({"disk": root_disk()})),
+            "--watch" => match options.next().and_then(|s| s.parse::<f64>().ok()) {
+                Some(n) if (0.1..=3600.).contains(&n) => period = Some(n),
+                _ => {
+                    eprintln!("cortetsu-hardware-probe: --watch requires seconds (0.1 to 3600)");
+                    return (Value::Null, 2);
+                }
+            },
             "--top-processes" => match options.next().and_then(|s| s.parse().ok()) {
                 Some(n) => top = n,
                 None => {
@@ -1013,7 +1045,7 @@ pub fn main(args: &[String]) -> (Value, i32) {
             },
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: cortetsu-hardware-probe [--gpus | --cpu-temp | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME | --health | --ports] [--top-processes N]"
+                    "usage: cortetsu-hardware-probe [(--gpus | --cpu-temp | --disk) [--watch SECONDS] | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME | --health | --ports] [--top-processes N]"
                 );
                 return (Value::Null, 0);
             }
@@ -1023,11 +1055,17 @@ pub fn main(args: &[String]) -> (Value, i32) {
             }
         }
     }
-    if only_gpus {
-        return (json!({"gpus":gpus(),"simulated":simulated()}), 0);
-    }
-    if only_cpu_temp {
-        return (json!({"temp_c": rounded(cpu_temp(), 1)}), 0);
+    match (reading, period) {
+        (Some(sample), Some(seconds)) => {
+            watch(seconds, sample);
+            return (Value::Null, 0);
+        }
+        (Some(sample), None) => return (sample(), 0),
+        (None, Some(_)) => {
+            eprintln!("cortetsu-hardware-probe: --watch needs --gpus, --cpu-temp or --disk");
+            return (Value::Null, 2);
+        }
+        (None, None) => {}
     }
     let process_detail = detail.map(|(pid, start)| process_detail(pid, start));
     let state = runtime().join("cortetsu-hardware-probe-state.json");

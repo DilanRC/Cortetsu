@@ -147,6 +147,11 @@ reading dimmed, retry in the verdict strip) and live.
 
 `~/.local/bin/cortetsu-hardware-probe [--top-processes N] [--process-detail PID:START_TICKS]` provides:
 
+- One reading alone: `--gpus`, `--cpu-temp` (hottest package sensor) or `--disk`
+  (the root filesystem in bytes, by `statvfs`). With `--watch SECONDS` (0.1 to
+  3600) the same process prints one JSON line per period and ends when its reader
+  goes away; the shell's `services/WatchProcess.qml` hosts it only while a view
+  shows the reading. `--watch` with anything else exits 2.
 - CPU total/per-core usage, average frequency, package temperature and governor.
 - RAM used/available/cache/buffers plus swap.
 - Root filesystem usage.

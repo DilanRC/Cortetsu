@@ -277,7 +277,9 @@
     "condition": "Cuando Dashboard o el bloqueo consulta recursos",
     "command": [
       "cortetsu-hardware-probe",
-      "--cpu-temp"
+      "--cpu-temp",
+      "--watch",
+      "10"
     ],
     "manageable": false
   },
@@ -290,7 +292,9 @@
     "condition": "Mientras Dashboard está abierto; no despierta una dGPU suspendida",
     "command": [
       "cortetsu-hardware-probe",
-      "--gpus"
+      "--gpus",
+      "--watch",
+      "3"
     ],
     "manageable": false
   },
@@ -302,12 +306,10 @@
     "startupPhase": "on-demand",
     "condition": "Cuando Dashboard o el bloqueo consulta almacenamiento",
     "command": [
-      "df",
-      "-kP",
-      "-x",
-      "tmpfs",
-      "-x",
-      "devtmpfs"
+      "cortetsu-hardware-probe",
+      "--disk",
+      "--watch",
+      "15"
     ],
     "manageable": false
   },

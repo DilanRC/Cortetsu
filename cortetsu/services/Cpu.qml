@@ -52,18 +52,15 @@ Singleton {
     }
 
     // startup inventory: cortetsu:cpu-temperature (on-demand resource view)
-    Process {
+    WatchProcess {
         id: temperature
         // Same CPU package sensor as Hardware Center (k10temp/zenpower/coretemp).
-        command: [StandardPaths.writableLocation(StandardPaths.HomeLocation) + "/.local/bin/cortetsu-hardware-probe", "--cpu-temp"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    const value = JSON.parse(text).temp_c;
-                    if (typeof value === "number" && Number.isFinite(value))
-                        root.temperature = value;
-                } catch (_) {}
-            }
+        // Its hwmon number changes between boots and QML cannot list directories.
+        command: [StandardPaths.writableLocation(StandardPaths.HomeLocation) + "/.local/bin/cortetsu-hardware-probe", "--cpu-temp", "--watch", "10"]
+        active: root.consumers > 0
+        onSample: reading => {
+            if (typeof reading.temp_c === "number" && Number.isFinite(reading.temp_c))
+                root.temperature = reading.temp_c;
         }
     }
 
@@ -73,17 +70,5 @@ Singleton {
         repeat: true
         interval: 2000
         onTriggered: cpuStats.reload()
-    }
-
-    // The sensor lives under a hwmon directory whose number changes between
-    // boots and QML cannot list directories, so it still goes through the
-    // probe. A package temperature moves over minutes: 10 s instead of the 2 s
-    // of the load keeps the process off the load's cadence (5x fewer launches).
-    Timer {
-        running: root.consumers > 0
-        triggeredOnStart: true
-        repeat: true
-        interval: 10000
-        onTriggered: temperature.running = true
     }
 }

@@ -3,7 +3,6 @@ pragma Singleton
 import QtCore
 import QtQuick
 import Quickshell
-import Quickshell.Io
 
 Singleton {
     id: root
@@ -29,43 +28,29 @@ Singleton {
     }
 
     // startup inventory: cortetsu:gpu-probe (on-demand dashboard telemetry)
-    Process {
+    WatchProcess {
         id: probe
-        command: [StandardPaths.writableLocation(StandardPaths.HomeLocation) + "/.local/bin/cortetsu-hardware-probe", "--gpus"]
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let gpus = [];
-                try {
-                    gpus = JSON.parse(text).gpus ?? [];
-                } catch (error) {
-                    gpus = [];
-                }
-                root.devices = gpus;
-                const nvidia = gpus.find(gpu => gpu.vendor === "NVIDIA");
-                // An integrated GPU from another vendor (Intel) is shown when it is the only readable one.
-                const shown = nvidia?.state === "active" ? nvidia
-                    : (gpus.find(gpu => gpu.vendor === "AMD") ?? gpus.find(gpu => gpu.vendor !== "NVIDIA") ?? null);
-                root.dgpuAsleep = nvidia?.state === "suspended";
-                if (!shown) {
-                    root.type = root.noneType;
-                    root.name = root.dgpuAsleep ? root.model(nvidia) : "";
-                    root.percentage = 0;
-                    root.temperature = 0;
-                    return;
-                }
-                root.type = 1;
-                root.name = root.model(shown);
-                root.percentage = Math.max(0, Math.min(1, Number(shown.usage ?? 0) / 100));
-                root.temperature = Number(shown.temp_c) || 0;
+        command: [StandardPaths.writableLocation(StandardPaths.HomeLocation) + "/.local/bin/cortetsu-hardware-probe", "--gpus", "--watch", "3"]
+        active: root.consumers > 0
+        onSample: reading => {
+            const gpus = reading.gpus ?? [];
+            root.devices = gpus;
+            const nvidia = gpus.find(gpu => gpu.vendor === "NVIDIA");
+            // An integrated GPU from another vendor (Intel) is shown when it is the only readable one.
+            const shown = nvidia?.state === "active" ? nvidia
+                : (gpus.find(gpu => gpu.vendor === "AMD") ?? gpus.find(gpu => gpu.vendor !== "NVIDIA") ?? null);
+            root.dgpuAsleep = nvidia?.state === "suspended";
+            if (!shown) {
+                root.type = root.noneType;
+                root.name = root.dgpuAsleep ? root.model(nvidia) : "";
+                root.percentage = 0;
+                root.temperature = 0;
+                return;
             }
+            root.type = 1;
+            root.name = root.model(shown);
+            root.percentage = Math.max(0, Math.min(1, Number(shown.usage ?? 0) / 100));
+            root.temperature = Number(shown.temp_c) || 0;
         }
-    }
-
-    Timer {
-        running: root.consumers > 0
-        triggeredOnStart: true
-        repeat: true
-        interval: 3000
-        onTriggered: probe.running = true
     }
 }

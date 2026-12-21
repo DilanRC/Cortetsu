@@ -159,9 +159,9 @@ lleva su regresión. La medición se hace con la línea base de
 shell, wakeups, PSS, iGPU con un espacio de trabajo vacío, NVIDIA dormida y
 procesos lanzados en 60 s de reposo.
 
-**F7 cerrada (2026-12-17); el 18 y el resto del bloqueo están medidos en vivo:** todo el inventario está cambiado o evaluado. Seguimiento fuera de la F7:
-- medir en vivo el cielo del bloqueo (CPU del shell bloqueado a 144 Hz, antes y después), porque bloquear está prohibido en las sesiones de trabajo;
-- un helper nativo (o `statvfs` en Quickshell) permitiría sustituir `df` y la sonda de temperatura por lecturas en proceso y llevar `Storage` y `Cpu` a cero lanzamientos;
+**F7 cerrada (2026-12-17); el 18 y el resto del bloqueo están medidos en vivo:** todo el inventario está cambiado o evaluado. Los dos seguimientos que quedaban también:
+- El cielo del bloqueo se midió en vivo el 2026-12-17 (arriba: de 15 a 5,6 s/min con el bloqueo a la vista a 144 Hz). Repetir solo si cambia el bloqueo.
+- `Storage` y `Cpu` ya no lanzan un proceso por lectura (2026-12-20). `cortetsu-hardware-probe` acepta `--watch SEGUNDOS` con `--gpus`, `--cpu-temp` o el nuevo `--disk` (raíz, por `statvfs`): un proceso imprime una línea JSON por periodo y termina cuando su lector se va. `services/WatchProcess.qml` lo aloja mientras alguien mira la lectura y lo relanza a los 5 s si muere; `df` deja de usarse. `test-cortetsu-telemetry-cost-runtime.py` cuenta un lanzamiento por modo durante toda la vista (antes 5 de `--cpu-temp` y 3 de `df` en 40 s reales, y uno de `--gpus` cada 3 s) y ninguno al soltarla.
 
 ## 32–34, detalle original (2026-12-17)
 

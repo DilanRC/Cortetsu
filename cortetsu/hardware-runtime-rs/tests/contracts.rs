@@ -702,6 +702,67 @@ fn cpu_temp_reads_only_the_cpu_sensor_like_the_hardware_center() {
     );
 }
 
+// `--watch` serves a view that stays open with one process: a line per
+// period, and it ends when the reader goes away or on SIGTERM.
+#[test]
+fn watched_reading_repeats_in_one_process_and_ends_with_its_reader() {
+    use std::{
+        io::{BufRead, BufReader},
+        process::Stdio,
+        time::{Duration, Instant},
+    };
+    let t = setup();
+    let spawn = |args: &[&str]| {
+        command(&t)
+            .arg("cortetsu-hardware-probe")
+            .args(args)
+            .stdout(Stdio::piped())
+            .spawn()
+            .unwrap()
+    };
+    let mut child = spawn(&["--disk", "--watch", "0.1"]);
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    for _ in 0..3 {
+        let reading: Value = serde_json::from_str(&lines.next().unwrap().unwrap()).unwrap();
+        let disk = &reading["disk"];
+        assert_eq!(disk["mount"], "/");
+        let bytes = |k: &str| disk[k].as_u64().unwrap();
+        assert!(bytes("total") > 0 && bytes("used") + bytes("free") <= bytes("total"));
+    }
+    drop(lines);
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while child.try_wait().unwrap().is_none() {
+        assert!(Instant::now() < deadline, "it outlived its reader");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+
+    let mut child = spawn(&["--cpu-temp", "--watch", "3600"]);
+    let mut out = BufReader::new(child.stdout.take().unwrap());
+    let mut line = String::new();
+    out.read_line(&mut line).unwrap();
+    assert_eq!(
+        serde_json::from_str::<Value>(&line).unwrap(),
+        json!({"temp_c": null})
+    );
+    nix::sys::signal::kill(
+        nix::unistd::Pid::from_raw(child.id() as i32),
+        nix::sys::signal::Signal::SIGTERM,
+    )
+    .unwrap();
+    assert!(child.wait().unwrap().success());
+
+    for args in [
+        vec!["--cpu-temp", "--watch"],
+        vec!["--cpu-temp", "--watch", "0"],
+        vec!["--cpu-temp", "--watch", "nan"],
+        vec!["--watch", "5"],
+    ] {
+        let mut all = vec!["cortetsu-hardware-probe"];
+        all.extend(args);
+        assert_eq!(run(&t, &all).status.code(), Some(2), "{all:?}");
+    }
+}
+
 // The watcher sleeps between polls by blocking until the period ends or a
 // signal arrives. It used to check a flag every 50 ms: 20 wakeups per second
 // while idle (26/s measured on the running service, 2026-10-23).

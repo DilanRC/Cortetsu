@@ -452,9 +452,16 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-startup-test-") as temp:
     repo_root = Path(__file__).resolve().parents[2]
     declarations = {}
     for source in (repo_root / "cortetsu").rglob("*.qml"):
+        text = source.read_text(encoding="utf-8")
+        # WatchProcess is the shared component: it has no command of its own,
+        # so each place that uses it carries the marker.
+        if source.name == "WatchProcess.qml":
+            assert "command:" not in text
+            continue
+        marked = re.findall(r"startup inventory:[^\n]*\n\s*WatchProcess\s*\{", text)
+        assert len(marked) == len(re.findall(r"\bWatchProcess\s*\{", text)), source
         starts = qml_process_starts(source)
         # Explicitly created Process components are cold until the user requests them.
-        text = source.read_text(encoding="utf-8")
         if re.search(r"\bproperty\s+Component\s+\w+\s*:\s*Component\s*\{", text) and ".createObject(" in text:
             factories = re.findall(r"startup inventory:\s*(cortetsu:[\w-]+)\s*\n\s*Process\s*\{", text)
             for marker in factories:

@@ -26,8 +26,11 @@ pub fn setup() -> TempDir {
     t
 }
 pub fn run(t: &TempDir, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_cortetsu-hardware-runtime"))
-        .args(args)
+    command(t).args(args).output().unwrap()
+}
+pub fn command(t: &TempDir) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_cortetsu-hardware-runtime"));
+    command
         .env("HOME", t.path())
         .env("XDG_CONFIG_HOME", t.path().join(".config"))
         .env("XDG_STATE_HOME", t.path().join(".local/state"))
@@ -38,9 +41,8 @@ pub fn run(t: &TempDir, args: &[&str]) -> Output {
         .env(
             "PATH",
             format!("{}:/usr/bin:/bin", t.path().join("bin").display()),
-        )
-        .output()
-        .unwrap()
+        );
+    command
 }
 pub fn output(out: Output) -> Value {
     assert!(

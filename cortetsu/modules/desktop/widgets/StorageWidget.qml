@@ -47,7 +47,7 @@ ColumnLayout {
             const disk = storage.disk;
             if (!disk)
                 return qsTr("Leyendo…");
-            const free = NetworkUsage.formatBytes(disk.free * 1024);
+            const free = NetworkUsage.formatBytes(disk.free);
             return qsTr("%1 %2 libres").arg(free.value.toFixed(1)).arg(free.unit);
         }
         textSize: widget.px(CortetsuTypography.bodySmallPx)
