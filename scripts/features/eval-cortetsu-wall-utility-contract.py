@@ -12,7 +12,7 @@ shared = (ROOT / "cortetsu/modules/RetainedSurfaceController.qml").read_text(enc
 controller = (ROOT / "cortetsu/modules/WallpaperController.qml").read_text(encoding="utf-8") + shared
 shell = (ROOT / "cortetsu/shell.qml").read_text(encoding="utf-8")
 display_controller = (ROOT / "cortetsu/modules/DisplayController.qml").read_text(encoding="utf-8") + shared
-hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
+full_osd = (ROOT / "cortetsu/modules/osd/FullContent.qml").read_text(encoding="utf-8")
 service = (ROOT / "cortetsu/modules/CortetsuWallpapers.qml").read_text(encoding="utf-8")
 content = (ROOT / "cortetsu/modules/wallpaper/Content.qml").read_text(encoding="utf-8")
 dashboard_host = (ROOT / "cortetsu/modules/DashboardHost.qml").read_text(encoding="utf-8")
@@ -28,7 +28,7 @@ checks = {
         and 'ipcTarget: "wallpapermanager"' in controller,
     "display handoff preserves screen": "function open(screen): void" in display_controller
         and "CortetsuShellState.forScreen(screen) : CortetsuShellState.forActive()" in display_controller,
-    "BottomHub delegates open": "WallpaperController.open(screen);" in hub,
+    "full OSD delegates open": "WallpaperController.open(root.screen);" in full_osd,
     "apply lifecycle ACK": 'cortetsu/wallpaper/path.txt' in service and '"cortetsu-wallpaper-select", target' in service,
     "Cosmic success pulse": "onWallpaperApplySucceeded" in content and "cosmicPulse" in content,
     "generation transport": 'install -m 0644 "$WALL_UTILITY_CONTRACT" "$STAGING/wall-utility.json"' in build,

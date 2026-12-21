@@ -90,6 +90,8 @@ controller = (ROOT / "cortetsu/modules/WallpaperController.qml").read_text(encod
 shell = (ROOT / "cortetsu/shell.qml").read_text(encoding="utf-8")
 display_controller = (ROOT / "cortetsu/modules/DisplayController.qml").read_text(encoding="utf-8")
 hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
+full_osd = (ROOT / "cortetsu/modules/osd/FullContent.qml").read_text(encoding="utf-8")
+orbital_widget = (ROOT / "cortetsu/modules/desktop/widgets/OrbitalWidget.qml").read_text(encoding="utf-8")
 host = (ROOT / "cortetsu/modules/RetainedSurfacesHost.qml").read_text(encoding="utf-8")
 service = (ROOT / "cortetsu/modules/CortetsuWallpapers.qml").read_text(encoding="utf-8")
 content = (ROOT / "cortetsu/modules/wallpaper/Content.qml").read_text(encoding="utf-8")
@@ -101,7 +103,7 @@ assert 'WALL_UTILITY_CONTRACT="$REPO/cortetsu/contracts/wall-utility.json"' in b
 assert 'install -m 0644 "$WALL_UTILITY_CONTRACT" "$STAGING/wall-utility.json"' in build
 assert "wall-utility.json" in build
 # Wallpaper and Display are the shared retained-surface controller: open(screen)
-# for Bottom Hub and Settings handoffs, openActive() for shortcuts and IPC.
+# for the full OSD and the desktop widget, openActive() for shortcuts and IPC.
 shared = (ROOT / "cortetsu/modules/RetainedSurfaceController.qml").read_text(encoding="utf-8")
 assert "pragma Singleton" in controller
 assert "RetainedSurfaceController {" in controller and "RetainedSurfaceController {" in display_controller
@@ -113,7 +115,8 @@ assert 'surfaceKey: "displayManager"' in display_controller
 assert "CortetsuShellState.forScreen(screen) : CortetsuShellState.forActive()" in shared
 assert "if (anyOpen())\n            close();\n        else\n            openActive();" in shared
 assert "function open(): void { root.openActive(); }" in shared
-assert "WallpaperController.open(screen);" in hub
+assert "WallpaperController.open(root.screen);" in full_osd
+assert "WallpaperController.open(screen);" in orbital_widget
 assert "candidate === screen" not in hub
 assert "CortetsuShellState.forScreen(modelData)" in host
 assert "Wallpaper.Wrapper" in host

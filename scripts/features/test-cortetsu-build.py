@@ -30,7 +30,7 @@ def main() -> None:
         root = Path(temporary)
         fixture = root / 'repository'
         shutil.copytree(REPO, fixture, symlinks=True,
-                        ignore=shutil.ignore_patterns('.git', 'target', 'dist', '__pycache__', '.pytest_cache'))
+                        ignore=shutil.ignore_patterns('.git', 'worktrees', 'target', 'dist', '__pycache__', '.pytest_cache'))
         home, data, runtime = root / 'home', root / 'data', root / 'runtime'
         home.mkdir(); runtime.mkdir()
         unmanaged = root / 'unmanaged-runtime'; unmanaged.mkdir()
