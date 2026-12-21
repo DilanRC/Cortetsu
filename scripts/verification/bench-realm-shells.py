@@ -28,7 +28,8 @@ start  ms from exec of `qs` to the first mapped bar layer (compositor event),
 idle   cgroup CPU, context switches, memory, processes spawned, GPU from sysfs.
 panels memory of the shell after opening each main panel, and the peak.
 notify CPU per notification (cgroup, notify-send included) with 64, 300 and
-       1000 already received, and the shell's memory.
+       1000 already received (--history), the part spent in the shell
+       process itself, and its memory.
 cli    wall time of common commands, processes and syscalls.
 """
 import argparse, collections, glob, json, os, re, shutil, signal, socket, statistics, subprocess, sys, threading, time
@@ -279,15 +280,20 @@ def inside(a):
                 sent += 1
                 subprocess.run(['notify-send', '-a', f'App {sent % 8}', '-t', '1000', f'Aviso {sent}', 'Texto de prueba'], env=sh.env)
                 time.sleep(pause)
-        for history in (64, 300, 1000):
+        def shell_ms():
+            f = Path(f'/proc/{sh.p.pid}/stat').read_text().rsplit(')', 1)[1].split()
+            return (int(f[11]) + int(f[12])) * 1000 / os.sysconf('SC_CLK_TCK')
+        for history in map(int, a.history.split(',')):
             send(history - sent, 0.01); time.sleep(12)
             idle0 = cpu_usec(cg); time.sleep(10); idle = (cpu_usec(cg) - idle0) / 10
-            samples = []
+            samples, own = [], []
             for _ in range(a.n):
-                u0, t0 = cpu_usec(cg), time.monotonic()
+                u0, t0, s0 = cpu_usec(cg), time.monotonic(), shell_ms()
                 send(10, 0.5); time.sleep(3)
+                own.append((shell_ms() - s0) / 10)
                 samples.append({'ms': ((cpu_usec(cg) - u0) - idle * (time.monotonic() - t0)) / 10000})
-            runs.append({'name': f'{history} guardados', **summary(samples)['ms'], 'pss_mib': rollup(sh.p.pid)['pss_mib']})
+            runs.append({'name': f'{history} guardados', **summary(samples)['ms'],
+                         'shell_ms': statistics.median(own), 'pss_mib': rollup(sh.p.pid)['pss_mib']})
     elif a.mode == 'panels':
         for _ in range(a.n):
             sh.start(); time.sleep(8)
@@ -331,6 +337,7 @@ def main():
     ap.add_argument('--shell', action='append', default=[], metavar='LABEL=DIR')
     ap.add_argument('-n', type=int, default=5)
     ap.add_argument('--seconds', type=float, default=60); ap.add_argument('--settle', type=float, default=300)
+    ap.add_argument('--history', default='64,300,1000', help='notify: already received at each step')
     ap.add_argument('--size', default='1920x1080'); ap.add_argument('--wallpaper', help='image copied into each realm')
     ap.add_argument('--cold', action='store_true'); ap.add_argument('--first', action='store_true')
     ap.add_argument('--qml-cache', choices=['empty', 'corrupt', 'installed']); ap.add_argument('--shots', metavar='DIR')
@@ -384,7 +391,7 @@ def main():
                 return json.loads(line[7:])
             entry = {'tree': tree, 'prepare': run('prepare', '--wallpaper', wall)[0]}
             cache = ['--qml-cache', a.qml_cache] if a.qml_cache and kind == 'cortetsu' else []
-            opts = ['-n', str(a.n), '--seconds', str(a.seconds), '--settle', str(a.settle)]
+            opts = ['-n', str(a.n), '--seconds', str(a.seconds), '--settle', str(a.settle), '--history', a.history]
             if a.mode == 'start' and a.cold:
                 runs = []
                 for _ in range(a.n):
@@ -413,7 +420,7 @@ def main():
         print(label, 'prepare', entry['prepare'])
         for row in entry['runs'] if a.mode in ('cli', 'notify') else []:
             print(f"  {row['name']:<22} {row['median']:>8} p95 {row['p95']:>8} sd {row['stdev']:>6}  "
-                  + (f"exec {row['execs']:>3}  sys {row['syscalls']:>6}  rc {row['rc']}" if a.mode == 'cli' else f"PSS {row['pss_mib']:.0f} MiB"))
+                  + (f"exec {row['execs']:>3}  sys {row['syscalls']:>6}  rc {row['rc']}" if a.mode == 'cli' else f"shell {row['shell_ms']:.1f} ms  PSS {row['pss_mib']:.0f} MiB"))
         if a.mode == 'idle':
             print('  despertares/s por hilo:', entry['runs'][-1]['threads'])
         for key, s in entry.get('summary', {}).items():
