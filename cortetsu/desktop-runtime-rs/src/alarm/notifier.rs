@@ -263,6 +263,29 @@ impl Notifier {
 #[cfg(test)]
 mod tests {
     use super::*;
+    /// The daemon announces an entry it holds in memory and marks the one it
+    /// reads back from disk. A parser that is off by one bit (serde_json
+    /// without `float_roundtrip`) loses the entry: it stays unannounced and is
+    /// shown again on the next pass.
+    #[test]
+    fn an_entry_keeps_its_key_through_the_state_file() {
+        for step in 0..2000 {
+            let ring = Ring {
+                id: 1,
+                time: "07:00".into(),
+                label: String::new(),
+                at: 1_797_892_856.351_249_7 + f64::from(step) * 0.013_7,
+                notified: false,
+            };
+            let text = serde_json::json!({ "at": ring.at }).to_string();
+            let read: serde_json::Value = serde_json::from_str(&text).unwrap();
+            let back = Ring {
+                at: read["at"].as_f64().unwrap(),
+                ..ring.clone()
+            };
+            assert_eq!(key(&back), key(&ring), "{text}");
+        }
+    }
     #[test]
     fn labels_cannot_inject_markup() {
         assert_eq!(
