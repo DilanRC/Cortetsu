@@ -22,8 +22,12 @@ Item {
     onShouldBeActiveChanged: {
         if (!shouldBeActive)
             return;
-        screenState.cortetsuState?.setRetained("displayManager", false);
         SettingsController.select("display");
-        Qt.callLater(() => OverlayPolicy.open(CortetsuShellState.allStates(), root.screenState, "settings"));
+        // The flag goes down after this change, not inside it: there Qt sees a
+        // binding loop, shouldBeActive stays true and the next request is lost.
+        Qt.callLater(() => {
+            root.screenState.cortetsuState?.setRetained("displayManager", false);
+            OverlayPolicy.open(CortetsuShellState.allStates(), root.screenState, "settings");
+        });
     }
 }

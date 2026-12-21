@@ -46,6 +46,8 @@ CHECKS = (
     "test-display-lid-nested.py",
     # Duplicar <origen> en <destino>: plan, vista previa, temporizador, revert, tapa y hotplug (display.rs `mirror`).
     "test-display-mirror-nested.py",
+    # The displayManager alias opens Settings on every request, not one in three.
+    "test-display-shortcut-nested.py",
     "bench-osd-lock-latency.py",
 )
 

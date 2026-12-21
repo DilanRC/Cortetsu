@@ -167,8 +167,8 @@ Item {
             // Decoded at the size it is drawn times the pixel ratio (at least
             // 2x); the icon provider stays synchronous (KIconLoader). The
             // second icon below follows the same rule.
-            sourceSize.width: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
-            sourceSize.height: sourceSize.width
+            readonly property int decodePx: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
+            sourceSize: Qt.size(decodePx, decodePx)
 
             fillMode: Image.PreserveAspectFit
             smooth: true
@@ -471,8 +471,8 @@ Item {
                 parent.verticalCenter
 
             source: root.iconSource
-            sourceSize.width: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
-            sourceSize.height: sourceSize.width
+            readonly property int decodePx: Math.ceil(width * Math.max(2, Screen.devicePixelRatio))
+            sourceSize: Qt.size(decodePx, decodePx)
 
             fillMode:
                 Image.PreserveAspectFit
