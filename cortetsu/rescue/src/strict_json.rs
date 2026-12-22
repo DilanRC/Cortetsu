@@ -81,10 +81,14 @@ impl<'de> Visitor<'de> for CheckedVisitor {
     }
 }
 
+/// One IPC frame: at most 64 KiB.
 pub fn validate(raw: &[u8]) -> bool {
-    if raw.is_empty() || raw.len() > 64 * 1024 {
-        return false;
-    }
+    raw.len() <= 64 * 1024 && validate_document(raw)
+}
+
+/// A file on disk, whose reader sets its own size limit. The install journal
+/// lists every managed file, so it outgrows an IPC frame.
+pub fn validate_document(raw: &[u8]) -> bool {
     let mut decoder = serde_json::Deserializer::from_slice(raw);
     if Checked::deserialize(&mut decoder).is_err() {
         return false;
@@ -102,6 +106,15 @@ mod tests {
         assert!(!validate(br#"{"x":{"y":1,"y":2}}"#));
         assert!(validate(br#"[{"x":1},{"x":2}]"#));
         assert!(!validate(br#"{"a":1,"\u0061":2}"#));
+    }
+
+    #[test]
+    fn only_ipc_frames_are_limited_to_64_kib() {
+        let long = format!("{{\"a\":\"{}\"}}", "x".repeat(64 * 1024));
+        assert!(!validate(long.as_bytes()));
+        assert!(validate_document(long.as_bytes()));
+        assert!(!validate(b"") && !validate_document(b""));
+        assert!(!validate_document(br#"{"a":1,"a":2}"#));
     }
 
     #[test]

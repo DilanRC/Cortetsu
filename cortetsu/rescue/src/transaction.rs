@@ -521,7 +521,7 @@ fn reject_pending_journal(path: &Path) -> Result<()> {
         _ => return Err(invalid("unsafe platform journal: run cortetsu recover")),
     }
     let raw = std::fs::read(path).map_err(|_| invalid("unreadable platform journal"))?;
-    if !crate::strict_json::validate(&raw) {
+    if !crate::strict_json::validate_document(&raw) {
         return Err(invalid("invalid platform journal"));
     }
     let value: serde_json::Value =
@@ -706,6 +706,15 @@ mod tests {
                 fs::write(&path, format!(r#"{{"schema":1,"phase":"{phase}"}}"#)).unwrap();
                 reject_pending_platform_transactions(&f.roots).unwrap();
             }
+            // An installation lists every file it manages: past 64 KiB, a
+            // finished one must still allow the rollback.
+            let files = "/home/user/.local/bin/cortetsu-helper ".repeat(4096);
+            fs::write(
+                &path,
+                format!(r#"{{"schema":1,"phase":"COMMITTED","files":"{files}"}}"#),
+            )
+            .unwrap();
+            reject_pending_platform_transactions(&f.roots).unwrap();
             fs::remove_file(path).unwrap();
         }
     }
