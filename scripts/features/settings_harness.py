@@ -251,6 +251,8 @@ QtObject {
     property bool dnd: false
     function setDnd(value) { dnd = value; }
     function clear() { count = 0; }
+    // services/Notifs.qml calls it when a helper on PATH takes the save.
+    function adopt(digest, total) {}
 }
 """
 
