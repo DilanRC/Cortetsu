@@ -164,7 +164,9 @@ done
 
 case "$verdict" in
     ok)
-        if "$WARM"; then printf '%s\n' "$key" > "$stamp.$$" && mv -f -- "$stamp.$$" "$stamp"; fi
+        # An installation or a rollback may have moved `current` meanwhile: with
+        # no stamp the next --ensure compiles again.
+        if "$WARM" && [[ "$(cache_key)" == "$key" ]]; then printf '%s\n' "$key" > "$stamp.$$" && mv -f -- "$stamp.$$" "$stamp"; fi
         printf 'QML compile: OK (%s)\n' "$SOURCE"
         ;;
     fail)

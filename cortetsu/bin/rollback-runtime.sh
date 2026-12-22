@@ -3,6 +3,10 @@
 set -euo pipefail
 SELF="$(readlink -f "${BASH_SOURCE[0]}")"
 BUNDLE="$(dirname "$SELF")"
+# The CLI also prepares the QML cache and says how to adopt the generation.
+if [[ -x "$BUNDLE/cortetsu" ]]; then
+    exec "$BUNDLE/cortetsu" rollback "$@"
+fi
 if [[ -x "$BUNDLE/cortetsu-platform" ]]; then
     exec "$BUNDLE/cortetsu-platform" system rollback "$@"
 fi

@@ -63,6 +63,11 @@ CORTETSU_QS="$WORK/bin/qs" warms 'another Quickshell not detected'
 touch "$CORTETSU_PACMAN_LOCK"
 ( sleep 2; rm -f "$CORTETSU_PACMAN_LOCK" ) &
 warms 'lock'; [[ ! -e "$CORTETSU_PACMAN_LOCK" ]] || fail 'compiled during a package update'
+# Nor does one whose generation changed while it compiled.
+printf '#!/bin/sh\nln -sfn gen/a "%s/current"\nexec qs "$@"\n' "$WORK" > "$WORK/bin/qs-moves"
+chmod +x "$WORK/bin/qs-moves"
+rm -rf "$XDG_CACHE_HOME"; CORTETSU_QS="$WORK/bin/qs-moves" "$CHECK" --ensure "$WORK/current" >/dev/null
+[[ ! -e "$CACHE/cortetsu.stamp" ]] || fail 'stamp of a generation that is no longer the current one'
 # A failed compilation leaves no stamp behind.
 printf 'import QtQuick\nItem { y: 1; y: 2 }\n' > "$WORK/gen/b/modules/Card.qml"
 ln -sfn gen/a "$WORK/current"; warms 'back to a'; ln -sfn gen/b "$WORK/current"

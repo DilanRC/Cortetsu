@@ -125,7 +125,7 @@ exit 0
             run(home / '.local/bin/cortetsu-rescue', 'verify', success=False)
             file.write_bytes(before)
         verify()
-        run(cli, 'rollback')
+        run(home / '.local/bin/cortetsu-rollback')
         assert pointers() == a
         assert cached_shell() == a['shell'], 'rollback leaves the QML of the other generation'
         assert resource() == a['shell']

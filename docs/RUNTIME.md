@@ -29,8 +29,11 @@ Durante la migración única a v2, un runtime pretransaccional puede conservarse
 ## Rollback
 
 ```bash
-cortetsu-rollback
+cortetsu rollback
+hyprctl reload && cortetsu shell restart   # adopta la generación recuperada
 ```
+
+`cortetsu-rollback` hace lo mismo.
 
 El rollback comparte el lock del constructor y conmuta enlaces atómicamente. El instalador coloca únicamente helpers `cortetsu-*`, la CLI, el wrapper de Caelestia, configuración Hyprland, bridge de temas y unidades systemd de usuario.
 
