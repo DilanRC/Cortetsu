@@ -148,7 +148,7 @@ CortetsuPopupSurface {
             stack.push(menuComponent, { handle: entry, subMenu: true });
         else {
             entry.triggered();
-            root.popouts.hasCurrent = false;
+            root.popouts.close();
         }
     }
 
@@ -246,7 +246,7 @@ CortetsuPopupSurface {
                     return true;
                 }
                 if (key === Qt.Key_Left || key === Qt.Key_Escape) {
-                    root.popouts.hasCurrent = false;
+                    root.popouts.close();
                     return true;
                 }
                 return false;
@@ -421,7 +421,7 @@ CortetsuPopupSurface {
                 icon: "chevron_left"
                 label: qsTr("Atrás")
                 onClicked: stack.pop()
-                Keys.onEscapePressed: root.popouts.hasCurrent = false
+                Keys.onEscapePressed: root.popouts.close()
             }
         }
     }

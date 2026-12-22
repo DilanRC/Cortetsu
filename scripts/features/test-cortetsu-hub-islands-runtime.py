@@ -81,6 +81,7 @@ ShellRoot {
         property string currentName: "apppreview:files"
         property bool hasCurrent: true
         property var screen: screen
+        function close(): void { hasCurrent = false; }
     }
 
     Component.onCompleted: CortetsuShellState.registerState(screen, { cortetsuState: { bottomHub: hub } })

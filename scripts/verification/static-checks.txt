@@ -174,3 +174,4 @@ test-osd-host.py
 test-retained-overlay-wiring.py
 test-stable-interaction-bounds.py
 test-cortetsu-cli-json.py
+test-qml-self-writing-handlers.py

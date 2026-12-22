@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **263** se ejecutan en CI en cada push y pull request.
+- **266** se ejecutan en CI en cada push y pull request.
 - **36** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -245,11 +245,13 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-patch-debt-audit.py` | CI: Cortetsu static validation |
 | `test-performance-baseline.py` | CI: Cortetsu static validation |
 | `test-polkit-cancel-faillock.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
+| `test-popout-close-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-power-auto-install-lifecycle.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-project-recents.node.js` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-qml-compile-check.sh` | CI: Cortetsu QML and native installation; cortetsu test |
 | `test-qml-design-lint.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-qml-icon-image-thread.py` | CI: Cortetsu static validation |
+| `test-qml-self-writing-handlers.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-regional.node.js` | CI: Cortetsu static validation |
 | `test-retained-overlay-wiring.py` | CI: Cortetsu static validation |
 | `test-retained-surfaces-host.py` | CI: Cortetsu static validation |
@@ -262,6 +264,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-settings-updates-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-shell-adopt-scope.py` | CI: Cortetsu QML and native installation |
 | `test-shell-lifecycle.py` | CI: Cortetsu QML and native installation; cortetsu test |
+| `test-shell-live-env-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-shell-normalizer.py` | CI: Cortetsu static validation |
 | `test-shell-reload-result.py` | CI: Cortetsu QML and native installation; cortetsu test |
 | `test-shell-state-screens.py` | CI: Cortetsu static validation |

@@ -52,7 +52,7 @@ CortetsuPopupSurface {
     // The last window closed under the preview (or the app left the rail).
     onCardCountChanged: {
         if (cardCount === 0 && appKey.length > 0 && popouts.currentName === WindowPreview.popoutName(appKey))
-            popouts.hasCurrent = false;
+            popouts.close();
         else if (selected >= cardCount)
             selected = cardCount - 1;
     }
@@ -69,7 +69,7 @@ CortetsuPopupSurface {
         if (!card)
             return;
         root.hub?.focusWindow(card.client);
-        root.popouts.hasCurrent = false;
+        root.popouts.close();
     }
 
     function closeWindow(index: int): void {
@@ -98,7 +98,7 @@ CortetsuPopupSurface {
             return true;
         }
         if (key === Qt.Key_Escape) {
-            root.popouts.hasCurrent = false;
+            root.popouts.close();
             return true;
         }
         return false;
@@ -124,7 +124,7 @@ CortetsuPopupSurface {
                 Accessible.name: qsTr("Abrir otra ventana de %1").arg(root.app?.title ?? "")
                 onClicked: {
                     root.hub?.launchDockKey(root.appKey);
-                    root.popouts.hasCurrent = false;
+                    root.popouts.close();
                 }
             }
 

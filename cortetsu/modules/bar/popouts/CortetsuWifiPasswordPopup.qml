@@ -104,7 +104,7 @@ CortetsuSurface {
             const op = Connectivity.wifi.operation;
             if (op.state === "connected" && root.network?.connected) {
                 password.clear();
-                root.popouts.hasCurrent = false;
+                root.popouts.close();
             } else if (op.state === "failed") {
                 root.errorText = op.lastError;
                 password.forceActiveFocus();

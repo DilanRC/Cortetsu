@@ -72,8 +72,10 @@ Item {
 
     function close(): void {
         if (bottomAttached && hasCurrent) {
-            closing = true;
-            closeTimer.restart();
+            if (!closing) {
+                closing = true;
+                closeTimer.restart();
+            }
             return;
         }
         hasCurrent = false;
@@ -99,6 +101,10 @@ Item {
         }
     }
 
+    // Never writes `hasCurrent`: Qt 6.12.1 can lose the storage of a live
+    // object's properties (QTBUG-152364), and a handler that puts back the
+    // value it watches then runs until the stack ends. Whoever closes an
+    // attached popout calls close(), which keeps its anchor for the fade.
     onHasCurrentChanged: {
         if (hasCurrent) {
             cancelClose();
@@ -106,18 +112,8 @@ Item {
             Qt.callLater(() => root.forceActiveFocus());
             return;
         }
-        if (bottomAttached && !closing) {
-            // Hover/click state can clear the popout directly. Keep its anchor
-            // alive long enough for the close animation to return to the icon.
-            hasCurrent = true;
-            closing = true;
-            closeTimer.restart();
-            return;
-        }
-        if (!hasCurrent) {
-            bottomAttached = false;
-            bottomAnchorCenter = -1;
-        }
+        bottomAttached = false;
+        bottomAnchorCenter = -1;
     }
 
     onPointerInsideChanged: {

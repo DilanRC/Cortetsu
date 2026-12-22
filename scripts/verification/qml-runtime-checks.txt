@@ -31,6 +31,8 @@ test-cortetsu-dashboard-dismiss-runtime.py
 test-cortetsu-desktop-widgets-expansion-runtime.py
 test-cortetsu-hub-controls-runtime.py
 test-cortetsu-hub-islands-runtime.py
+test-popout-close-runtime.py
+test-shell-live-env-runtime.py
 test-cortetsu-launcher-apps-runtime.py
 test-cortetsu-launcher-mode-actions-runtime.py
 test-cortetsu-launcher-reuse-runtime.py
