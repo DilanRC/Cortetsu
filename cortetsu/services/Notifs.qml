@@ -37,6 +37,8 @@ Singleton {
     property string snapshotPayload: ""
     property string snapshotReadback: ""
     property string lastWriteError: ""
+    // The owner did not confirm the last save; it is sent again until it does.
+    property bool saveFailed: false
     property bool loaded: false
     // The ids the file held at the last confirmed save or read. A file edit
     // closes only these. This and the two sets below change in place: nothing
@@ -160,7 +162,7 @@ Singleton {
             app: CortetsuConfig.notificationHistoryAppLimit
         });
         if (next === null) { lastWriteError = "INVALID_HISTORY"; return; }
-        const sent = items.slice(0, next.sent);
+        const sent = items.slice(items.length - next.sent);
         snapshotBatch = {items: sent, removed: next.request.removed,
             ids: new Set(next.request.added.concat(next.request.changed).map(entry => entry.id))};
         sent.forEach(item => unsaved.delete(item));
@@ -177,6 +179,7 @@ Singleton {
         snapshotInFlight = false;
         snapshotBatch = null;
         lastWriteError = error;
+        saveFailed = answer === null;
         if (answer === null) {
             // Not confirmed: the next save carries it again. The owner takes
             // a repeated entry or removal as the same one.
@@ -353,6 +356,10 @@ Singleton {
         id: saveTimer
         interval: 300
         onTriggered: root.saveSnapshot()
+    }
+    CortetsuRetryTimer {
+        running: root.saveFailed
+        onRetry: if (!root.snapshotInFlight) root.saveSnapshot()
     }
     // A lower limit applies at once, not with the next notification.
     Connections {

@@ -47,10 +47,23 @@ function externalEdit(previousIds, entries) {
 // Half of the 1 MiB frame the owner accepts, so the rest of the request fits.
 const patchLimit = 512 * 1024;
 
+// The owner counts UTF-8 bytes; a CJK character is one unit here and three there.
+function utf8Length(text) {
+    let bytes = text.length;
+    for (let i = 0; i < text.length; ++i) {
+        const code = text.charCodeAt(i);
+        // Each half of a surrogate pair is two of its four bytes.
+        if (code >= 0x80)
+            bytes += code < 0x800 || (code >= 0xd800 && code <= 0xdfff) ? 1 : 2;
+    }
+    return bytes;
+}
+
 // The next save: only the entries that changed since the last one (newest
-// first) and the ids that left. `sent` is how many entries it covers; a burst
-// that does not fit in one frame leaves the others for the following save, and
-// an entry too big for any frame is covered without being sent.
+// first) and the ids that left. `sent` is how many entries it covers, counted
+// from the oldest: a burst that does not fit in one frame leaves the newest for
+// the following save, because the owner puts every arrival before the saved
+// ones. An entry too big for any frame is covered without being sent.
 function patchRequest(entries, removed, savedIds, clearRevision, limits) {
     if (!exactRevision(clearRevision))
         return null;
@@ -58,8 +71,8 @@ function patchRequest(entries, removed, savedIds, clearRevision, limits) {
         clear_revision: clearRevision, limit: limits?.total ?? 0, app_limit: limits?.app ?? 0};
     let size = 0;
     let sent = 0;
-    for (const entry of entries) {
-        const length = JSON.stringify(entry).length;
+    for (const entry of Array.from(entries).reverse()) {
+        const length = utf8Length(JSON.stringify(entry));
         if (length <= patchLimit) {
             if (sent >= 2048 || size + length > patchLimit)
                 break;
@@ -68,6 +81,8 @@ function patchRequest(entries, removed, savedIds, clearRevision, limits) {
         }
         sent += 1;
     }
+    request.added.reverse();
+    request.changed.reverse();
     return {request, sent};
 }
 

@@ -443,14 +443,7 @@ pub fn merge(root: &Path, input: &[u8]) -> Result<Value> {
         return Err(fail("INVALID_REQUEST"));
     }
     let _guard = lock(root)?;
-    let (revision, pending) = clear_state(root)?;
-    if pending {
-        save_history(root, &[])?;
-        save(
-            &clear_path(root),
-            &json!({"revision": revision, "pending": false}),
-        )?;
-    }
+    let revision = finish_pending_clear(root)?;
     let current = load_history(root)?;
     if expected_clear.is_some_and(|expected| expected != revision) {
         return Ok(json!(current));
@@ -474,6 +467,20 @@ pub fn merge(root: &Path, input: &[u8]) -> Result<Value> {
         return Err(fail("APPLY_VERIFICATION_FAILED"));
     }
     Ok(readback)
+}
+
+/// The marker of a clear is written before the emptied history: a clear cut in
+/// between is completed here. Returns the clear revision. Call it locked.
+fn finish_pending_clear(root: &Path) -> Result<u64> {
+    let (revision, pending) = clear_state(root)?;
+    if pending {
+        save_history(root, &[])?;
+        save(
+            &clear_path(root),
+            &json!({"revision": revision, "pending": false}),
+        )?;
+    }
+    Ok(revision)
 }
 
 /// The history file never grows past what its readers accept.
@@ -557,14 +564,7 @@ pub fn patch(root: &Path, input: &[u8]) -> Result<Value> {
     let app_limit = limit(&request, "app_limit")?;
 
     let _guard = lock(root)?;
-    let (revision, pending) = clear_state(root)?;
-    if pending {
-        save_history(root, &[])?;
-        save(
-            &clear_path(root),
-            &json!({"revision": revision, "pending": false}),
-        )?;
-    }
+    let revision = finish_pending_clear(root)?;
     let before = history_bytes(root)?;
     let base = before.as_deref().map(digest).unwrap_or_default();
     let current = load_history(root)?;

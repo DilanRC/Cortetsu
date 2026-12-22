@@ -24,8 +24,15 @@ test('a save carries only what changed, split by what the file already holds', (
 test('a burst past one frame stays for the next save, and an oversized entry never blocks it', () => {
     const big = id => ({id, body: 'x'.repeat(300 * 1024)});
     const first = model.patchRequest([big('c'), big('b'), big('a')], [], new Set(), 0, limits);
-    assert.deepEqual(plain(first.request.added.map(item => item.id)), ['c']);
+    assert.deepEqual(plain(first.request.added.map(item => item.id)), ['a'], 'the oldest first: the owner prepends the rest');
     assert.equal(first.sent, 1);
+    const some = plain(model.patchRequest([entry('c'), entry('b'), entry('a')], [], new Set(), 0, limits));
+    assert.deepEqual(some.request.added.map(item => item.id), ['c', 'b', 'a'], 'one save keeps newest first');
+    // The owner measures UTF-8 bytes: 400000 characters of three are 1.2 MB.
+    for (const [text, bytes] of [['a', 1], ['ñ', 2], ['語', 3], ['😀', 4]])
+        assert.equal(model.utf8Length(text), bytes, text);
+    const wide = plain(model.patchRequest([entry('b'), {id: 'w', body: '語'.repeat(400000)}], [], new Set(), 0, limits));
+    assert.deepEqual([wide.request.added, wide.sent], [[entry('b')], 2]);
     const huge = model.patchRequest([{id: 'h', body: 'x'.repeat(600 * 1024)}, entry('a')], [], new Set(), 0, limits);
     assert.deepEqual(plain(huge.request.added), [entry('a')]);
     assert.equal(huge.sent, 2);

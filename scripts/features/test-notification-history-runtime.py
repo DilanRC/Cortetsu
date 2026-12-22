@@ -32,6 +32,7 @@ ShellRoot {
             return JSON.stringify({
                 live: Notifs.notClosed().map(item => item.summary),
                 popups: Notifs.popups().map(item => item.summary),
+                fullscreenDone: Notifs.popups().filter(item => item.fullscreenDone).map(item => item.summary),
                 facadeCount: CortetsuNotifications.count,
                 facadeSummaries: CortetsuNotifications.history.map(entry => entry.summary),
                 dnd: Notifs.dnd, dndReady: Notifs.dndStorageReady,
@@ -47,13 +48,14 @@ ShellRoot {
         function appLimit(value: int): void { CortetsuConfig.notificationHistoryAppLimit = value; }
         function toggleDnd(): void { CortetsuNotifications.toggleDnd(); }
         function clear(): void { CortetsuNotifications.clear(); }
+        function close(summary: string): void { Notifs.notClosed().find(item => item.summary === summary).close(); }
         function invoke(summary: string): void { Notifs.notClosed().find(item => item.summary === summary).actions[0].invoke(); }
     }
 }
 '''
 
 STUBS = {
-    "modules/CortetsuConfig.qml": "pragma Singleton\nimport Quickshell\nSingleton { function forScreen(screen, path) { return undefined } property int notificationFullscreenExpireTimeout: 2000; property bool suppressNotificationsInFullscreen: false; property int notificationDefaultExpireTimeout: 2500; property bool notificationExpire: true; property list<string> mutedNotificationApps: []; property int notificationHistoryLimit: 0; property int notificationHistoryAppLimit: 0; property bool toastDndChanged: false }\n",
+    "modules/CortetsuConfig.qml": "pragma Singleton\nimport Quickshell\nSingleton { function forScreen(screen, path) { return undefined } property int notificationFullscreenExpireTimeout: 1000; property bool suppressNotificationsInFullscreen: false; property int notificationDefaultExpireTimeout: 2500; property bool notificationExpire: true; property list<string> mutedNotificationApps: []; property int notificationHistoryLimit: 0; property int notificationHistoryAppLimit: 0; property bool toastDndChanged: false }\n",
     "modules/CortetsuHypr.qml": "pragma Singleton\nimport Quickshell\nSingleton { function fullscreenOn(screen): bool { return false } }\n",
     "modules/CortetsuShellState.qml": "pragma Singleton\nimport Quickshell\nSingleton { function anySidebarOpen(): bool { return false } }\n",
     # Global compositor shortcuts are unrelated to the private D-Bus server.
@@ -71,6 +73,10 @@ if args != ['patch']:
     os.execv(native, [native, *args])
 payload = sys.stdin.buffer.read(1024 * 1024 + 1)
 base = Path(os.environ['NOTIFICATION_FIXTURE'])
+failing = base / 'fail-next-save'
+if failing.exists():
+    failing.unlink()
+    sys.exit(75)
 gate = base / 'hold-next-merge'
 if gate.exists():
     gate.unlink()
@@ -271,6 +277,17 @@ def main() -> int:
                 start()
                 expect_live(["Dos", "Tres", "Cuatro"])
 
+                # A save the owner did not take is sent again on its own, with
+                # nothing else arriving: an arrival and a dismissal alike.
+                (base / "fail-next-save").touch()
+                notify("Reintentada")
+                wait_for(lambda: (s := ipc()) and s["writeError"] == "OWNER_UNAVAILABLE", "the save failed")
+                expect_live(["Dos", "Tres", "Cuatro", "Reintentada"])
+                (base / "fail-next-save").touch()
+                assert ipc("close", "Reintentada") is True
+                wait_for(lambda: (s := ipc()) and s["writeError"] == "OWNER_UNAVAILABLE", "the removal failed")
+                expect_live(["Dos", "Tres", "Cuatro"])
+
                 # A previously completed clear is not replayed when the new
                 # notification's merge reads back the old empty array.
                 assert ipc("clear") is True
@@ -312,6 +329,9 @@ def main() -> int:
                 notify("Fija")
                 notify("Breve", None)
                 wait_for(lambda: (s := ipc()) and {"Fija", "Breve"} <= set(s["popups"]), "both popups shown")
+                wait_for(lambda: (s := ipc()) and "Breve" in s["fullscreenDone"],
+                    "the fullscreen deadline of a default-timeout popup comes first")
+                assert "Fija" not in ipc()["fullscreenDone"], ipc()
                 wait_for(lambda: (s := ipc()) and "Breve" not in s["popups"], "default-timeout popup expired")
                 assert "Fija" in ipc()["popups"], ipc()
                 assert "Breve" in ipc()["live"], "an expired popup stays in the history"
