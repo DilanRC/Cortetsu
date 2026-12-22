@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Runs fixture_CalendarPomodoroServices.qml under Quickshell in a private HOME.
 
-The real cortetsu-pomodoro helper (linked into the private ~/.local/bin) runs
+The real cortetsu-pomodoro helper (wrapped in the private ~/.local/bin) runs
 as the daemon the Pomodoro service owns; cortetsu-calendar is a stub that
 writes a three-event cache. Nothing reads or writes the user's files, D-Bus or
 compositor (offscreen platform). Also checks that the service starts exactly
@@ -75,7 +75,19 @@ def main() -> int:
         for directory in (bin_dir, state, home / "cache/cortetsu", home / "config/cortetsu", home / "run"):
             directory.mkdir(parents=True)
         (home / "run").chmod(0o700)
-        (bin_dir / "cortetsu-pomodoro").symlink_to(REPO / "cortetsu/bin/cortetsu-pomodoro")
+        # The helper writes its state a moment before it exits, and the service
+        # ignores a command sent in between. That moment was enough for a CI
+        # failure; stretched past two fixture ticks, a step that does not wait
+        # for the previous command fails every time.
+        helper = bin_dir / "cortetsu-pomodoro"
+        helper.write_text(f"""#!/bin/sh
+[ "$1" != daemon ] || exec '{REPO}/cortetsu/bin/cortetsu-pomodoro' "$@"
+'{REPO}/cortetsu/bin/cortetsu-pomodoro' "$@"
+status=$?
+sleep 0.15
+exit $status
+""")
+        helper.chmod(0o755)
         stub = bin_dir / "cortetsu-calendar"
         stub.write_text(CALENDAR_STUB)
         stub.chmod(0o755)
