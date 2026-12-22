@@ -88,7 +88,7 @@ assert.equal(context.hiddenRetryProfile(hiddenFailure, [Object.assign({}, hidden
 
 // Execute the production dispatcher while its profile read is still queued.
 const wifiSource = fs.readFileSync(path.join(__dirname, '../../cortetsu/services/ConnectivityWifi.qml'), 'utf8');
-const dispatcher = wifiSource.match(/    function connectHidden\([\s\S]*?\n    function disconnectWired/)[0].replace(/\n    function disconnectWired$/, '');
+const dispatcher = wifiSource.match(/    function connectHidden\([\s\S]*?\n    function disconnectNetwork/)[0].replace(/\n    function disconnectNetwork$/, '');
 let begins = 0, creations = 0, activations = 0;
 const retryContext = vm.createContext({
     Policy: context, operation: plain(hiddenFailure), profiles: [], wifiDevices: [{name:'wlan0'}],

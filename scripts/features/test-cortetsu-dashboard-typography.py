@@ -10,7 +10,6 @@ launcher = (ROOT / "cortetsu/modules/launcher/AppList.qml").read_text(encoding="
 for alias in (
     "displaySmallPx",
     "displayMediumPx",
-    "displayClockPx",
     "displayLargePx",
     "displayHeroPx",
     "iconFeaturePx",

@@ -92,10 +92,6 @@ Item {
         scheduleClose();
     }
 
-    function enterPopup(): void {
-        CortetsuShellState.enterAttachedPopup(root);
-    }
-
     function scheduleClose(): void {
         if (!pinned && !triggerHovered && !popupHovered)
             closeTimer.restart();

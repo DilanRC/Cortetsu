@@ -25,7 +25,6 @@ PersistentProperties {
     // screen coordinates; -1 without a Hub. The notification center opens there.
     property real sidebarAlong: -1
     property int dashboardTab
-    property date dashboardDate: new Date()
 
     property bool overview
     property bool calendar

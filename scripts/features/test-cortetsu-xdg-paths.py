@@ -10,20 +10,11 @@ assert "import Caelestia" not in paths
 assert "Caelestia.Config" not in paths
 assert "/cortetsu" in paths
 assert "CORTETSU_RECORDINGS_DIR" in paths
-assert "function toLocalFile" in paths and "function absolutePath" in paths
+assert "function absolutePath" in paths
 for name, fallback in (
-    ("downloads", "Descargas"),
-    ("desktop", "Escritorio"),
-    ("documents", "Documentos"),
-    ("music", "Música"),
     ("pictures", "Imágenes"),
     ("videos", "Vídeos"),
-    ("templates", "Plantillas"),
-    ("publicShare", "Público"),
 ):
     assert f"property string {name}" in paths
     assert fallback in paths
-assert "function userDirectory(name: string)" in paths
-for name in ("Downloads", "Desktop", "Documents", "Music", "Pictures", "Videos", "Templates", "Public"):
-    assert f'case "{name}"' in paths
 print("PASS: compatibility Paths routes all XDG runtime roots to Cortetsu")

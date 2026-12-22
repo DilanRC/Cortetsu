@@ -15,7 +15,7 @@ source["dashboard"] = "\n".join(p.read_text(encoding="utf-8") for p in sorted((R
 checks = {
     "display aliases exist": all(
         f"var {alias} =" in source["typography"]
-        for alias in ("displaySmallPx", "displayMediumPx", "displayClockPx", "displayLargePx", "displayHeroPx")
+        for alias in ("displaySmallPx", "displayMediumPx", "displayLargePx", "displayHeroPx")
     ),
     "dashboard uses the shared ink scale": all(
         f"CortetsuTypography.{role}" in source["dashboard"]

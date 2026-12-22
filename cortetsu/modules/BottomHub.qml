@@ -258,12 +258,6 @@ Scope {
             readonly property string keyboardFocusPolicyName: hubRoot.shown ? "on_demand" : "none"
             readonly property string activeAddress:
                 CortetsuHypr.activeToplevel?.lastIpcObject?.address ?? ""
-            readonly property bool panelActive:
-                (screenState?.launcher ?? false)
-                || (cortetsuState?.overview ?? false)
-                || (screenState?.sidebar ?? false)
-                || (screenState?.session ?? false)
-                || (cortetsuState?.calendar ?? false)
 
             // A bell click opens Sidebar while the focus grab whitelists this
             // window. Keep Escape available from that keyboard target too.

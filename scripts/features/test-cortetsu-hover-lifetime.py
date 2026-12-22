@@ -32,7 +32,7 @@ assert "openTimer.restart();" in controller
 assert "openTimer.stop();" in controller
 assert "const samePending = pendingScreen === screen" in controller
 assert "if (openTimer.running || (samePending && hasPendingPopup()))" in controller
-leave_trigger = controller.split("function leaveTrigger(trigger = \"\"): void", 1)[1].split("function enterPopup(): void", 1)[0]
+leave_trigger = controller.split("function leaveTrigger(trigger = \"\"): void", 1)[1].split("function scheduleClose(): void", 1)[0]
 assert "openTimer.stop();" in leave_trigger
 # A late exit from an older trigger must not cancel the dwell of the newer one.
 assert "if (trigger !== activeTrigger)\n            return;" in leave_trigger

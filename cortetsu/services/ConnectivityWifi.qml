@@ -130,12 +130,6 @@ Singleton {
             else adapter.saveAndActivate(operation.id, uuid, selected.name, password || "");
         } else adapter.createHidden(operation.id, uuid, ssid, selected.name, security, password || "");
     }
-    function disconnectWired(device) {
-        if (!devices.includes(device) || device.type !== DeviceType.Wired) return;
-        if (!begin("disconnect-wired", { device: device.name }, "disconnecting", null)) return;
-        device.disconnect();
-        observe();
-    }
     function disconnectNetwork(network) {
         if (!containsNetwork(network)) return;
         if (!begin("disconnect", { ssid: network.name, device: network.device.name }, "disconnecting", network)) return;

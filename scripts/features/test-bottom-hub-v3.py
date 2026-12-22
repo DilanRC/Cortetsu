@@ -88,7 +88,6 @@ def main() -> None:
     ):
         require_balanced_qml(text, path)
 
-    require(bottom, "readonly property bool panelActive:", "panel activity state")
     require(bottom, "readonly property int hubMargin: 8", "full-width hub margin")
     require(bottom, ": (modelData?.width ?? 0) - hubMargin * 2", "monitor-width bar")
     require(bottom, "CortetsuBottomHubView {", "first-party view boundary")

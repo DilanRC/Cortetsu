@@ -41,7 +41,6 @@ var titleLargePx = 22
 // one-off pixel sizes across visible surfaces.
 var displaySmallPx = 24
 var displayMediumPx = 28
-var displayClockPx = 30
 var displayLargePx = 34
 var displayHeroPx = 52
 
