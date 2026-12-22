@@ -51,6 +51,14 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-cli-json-") as temporary:
     assert report("doctor", "--json")["args"].startswith("doctor ")
     assert list(report("version", "--json")) == ["version"]
 
+    # A report that breaks halfway fails, as its text form does.
+    platform = repo / "scripts/cortetsu-platform"
+    platform.write_text(PLATFORM.replace("personal\\n", "personal\\n'; exit 3; printf '"))
+    broken = call("status", "--json")
+    assert broken.returncode != 0 and broken.stdout == "", broken
+    assert call("status").returncode != 0
+    platform.write_text(PLATFORM)
+
     # An action never runs because of the flag, and says it has no JSON.
     for action in (("rollback",), ("install",), ("system", "promote"), ("gc", "--apply"), ()):
         refused = call(*action, "--json")

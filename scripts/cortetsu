@@ -102,6 +102,8 @@ report_json() {
 json_cmd() {
     local command="${1:-}" text
     [[ $# -eq 0 ]] || shift
+    # Bash drops `set -e` inside $(...): half a report would exit with 0.
+    shopt -s inherit_errexit
     case "$command $*" in
         "doctor "*) doctor_cmd --json "$@"; return ;;
         "status ") text="$(status_cmd)" ;;
