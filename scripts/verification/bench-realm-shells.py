@@ -215,23 +215,22 @@ def clear_caches():
 def set_qml_cache(state):
     """`installed` needs weston in the realm's PATH, like the installer."""
     cache = Path('/home/agent/.cache/quickshell/qmlcache')
-    if state == 'corrupt':
-        files = sorted(cache.iterdir())
-        assert files, 'no hay caché que dañar'
-        for i, f in enumerate(files):
-            data = bytearray(f.read_bytes())
-            if i % 3 == 0:
-                data = data[:len(data) // 2]
-            elif i % 3 == 1:
-                data[len(data) // 2:] = os.urandom(len(data) - len(data) // 2)
-            else:
-                data = bytearray(os.urandom(len(data)))
-            f.write_bytes(data)
-        return
     shutil.rmtree(cache, ignore_errors=True)
-    if state == 'installed':
-        subprocess.run(['/workspace/cortetsu/bin/check-qml-compile.sh', '--warm', '/workspace/dist/runtime'],
-                       check=True, stdout=subprocess.DEVNULL)
+    if state == 'empty':
+        return
+    subprocess.run(['/workspace/cortetsu/bin/check-qml-compile.sh', '--warm', '/workspace/dist/runtime'],
+                   check=True, stdout=subprocess.DEVNULL)
+    if state != 'corrupt':
+        return
+    for i, f in enumerate(sorted(cache.iterdir())):
+        data = bytearray(f.read_bytes())
+        if i % 3 == 0:
+            data = data[:len(data) // 2]
+        elif i % 3 == 1:
+            data[len(data) // 2:] = os.urandom(len(data) - len(data) // 2)
+        else:
+            data = bytearray(os.urandom(len(data)))
+        f.write_bytes(data)
 
 
 def inside(a):

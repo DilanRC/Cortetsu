@@ -56,7 +56,8 @@ marcha, control repetido en la misma tanda):
 
 Qt pide al disco que confirme cada archivo que escribe. Eso, y no compilar, era la
 mayor parte del coste. La última columna es el primer arranque tras `cortetsu install`
-o `cortetsu rollback`: los dos calientan la caché antes de terminar.
+o `cortetsu rollback`: los dos calientan la caché antes de terminar. Una
+caché dañada cuesta un reinicio de `qs`: 3558 / 7886 ms, 5 recuperaciones de 5.
 
 **La bimodalidad de Caelestia era del banco.** Cada ejecución del realm estrena
 espacio de PID. El shell nuevo recibía el mismo PID que el que se mató, tomaba su
