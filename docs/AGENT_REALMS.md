@@ -145,7 +145,7 @@ de la ejecución.
 ~/.local/state/cortetsu/realm/evidence/<sha>-<fecha>/
   report.tsv                 una línea PASS/FAIL por comprobación, con esperado y obtenido
   summary.tsv                commit, comprobaciones, fallos, capturas, warnings
-  <ronda>-<superficie>.png   80 capturas (155 comprobaciones)
+  <ronda>-<superficie>.png   220 capturas (820 comprobaciones)
   <ronda>-shell.log          log completo del shell en esa ronda
   <ronda>-warnings.log       sus líneas WARN/ERROR
   <ronda>-unclassified.log   las que no son limitaciones conocidas del realm
