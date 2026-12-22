@@ -9,10 +9,10 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-22. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261222-002358-2325383`, revisión `150e12dd`. `cortetsu verify` PASS el 2026-12-22. El shell abierto sigue siendo el de `af348f5c` hasta ejecutar `hyprctl reload && cortetsu shell restart`: no se reinició porque había un juego en marcha |
-| Rollback | `cortetsu rollback` vuelve a `20261222-002145-2317026` (revisión `b671def4`, el mismo shell), y después `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-22: `cortetsu verify` pasa en las dos y cada cambio deja la caché de QML lista. La única generación con el fallo del recolector de Qt que trajo `d06d0151` es `20261221-152520-450294` (`461b780f`); no volver a ella |
+| Generación instalada | shell `20261222-004829-2405759`, revisión `d4785fd6`. `cortetsu verify` PASS el 2026-12-22. El shell abierto sigue siendo el de `af348f5c` hasta ejecutar `hyprctl reload && cortetsu shell restart`: no se reinició porque había un juego en marcha |
+| Rollback | `cortetsu rollback` vuelve a `20261222-002358-2325383` (revisión `150e12dd`, sana), y después `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-22: `cortetsu verify` pasa en las dos y cada cambio deja la caché de QML lista. La única generación con el fallo del recolector de Qt que trajo `d06d0151` es `20261221-152520-450294` (`461b780f`); no volver a ella |
 | Código posterior a la generación | ninguno en `main` salvo documentación |
-| CI remoto | los 5 workflows en verde sobre `1b9b70f8` (2026-12-21); `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
+| CI remoto | los 5 workflows en verde sobre `d4785fd6` (2026-12-22); `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
 
@@ -22,7 +22,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
-| Recursión de los popouts, arranque sin caché y rollback | `DONE_WITH_CONCERNS`: causa en Qt demostrada (QTBUG-152364, [evidencia](evidence/qt-gc-incremental/README.md)) y ciclo de QML eliminado; 10 QA completas sin fallos, 5 con `QV4_GC_TIMELIMIT=0` y 5 sin él. Arranque sin `~/.cache`: 5842 a 4121 ms ([comparativa](roadmap/caelestia-comparativa.md)). Reservas: la generación instalada no se ha adoptado en la sesión real y el ajuste del recolector se conserva | [ARCHITECTURE.md](ARCHITECTURE.md), [RUNTIME.md](RUNTIME.md) |
+| Recursión de los popouts, arranque sin caché y rollback | `DONE_WITH_CONCERNS`: causa en Qt demostrada (QTBUG-152364, [evidencia](evidence/qt-gc-incremental/README.md)) y ciclo de QML eliminado; 11 QA completas sin fallos, 6 con `QV4_GC_TIMELIMIT=0` y 5 sin él. Arranque sin `~/.cache`: 5842 a 4121 ms ([comparativa](roadmap/caelestia-comparativa.md)). Reservas: la generación instalada no se ha adoptado en la sesión real y el ajuste del recolector se conserva | [ARCHITECTURE.md](ARCHITECTURE.md), [RUNTIME.md](RUNTIME.md) |
 | Comparación con Caelestia (main) y cierre de sus reservas | `DONE`: medido en realm frente a `9275f094`: barra en caliente 1036 ms (antes 1378), 2,8 despertares/s en reposo (antes 14,2) y 57 ms por aviso con 1000 guardados (antes 215). `alarm_dbus` ya no es intermitente (0/150). Corregida una regresión de `d06d0151`: Qt soltaba propiedades de objetos vivos y los popouts dejaban de abrir ([ARCHITECTURE.md](ARCHITECTURE.md)). En la sesión real, el primer arranque tras instalar tarda lo mismo que los siguientes (1,32 y 1,31 s, con un juego en marcha) | [caelestia-comparativa.md](roadmap/caelestia-comparativa.md) |
 | Orbital 2.0: biblioteca, historial, Workshop sin cuenta, reproducción | `DONE`: QA física el 2026-12-04 en eDP-1; GPU/VRAM medidas en la iGPU con Orbital 2.1 | [orbital-2.0/ESTADO.md](roadmap/orbital-2.0/ESTADO.md) |
 | Orbital 2.1: pausa con la sesión bloqueada, un solo monitor con audio, medición del renderer | `DONE`: instalado (`ecfea287`); QA física el 2026-12-04: al bloquear, `paused`/`locked` y los renderers bajan de 2 a 0 en ≤2 s; vuelven al desbloquear. Por renderer de vídeo 1080p a 30 fps: ~14 % CPU, ~400 MiB RSS, 6 MiB VRAM, 109 MiB GTT (iGPU) | [RENDIMIENTO.md](roadmap/orbital-2.0/RENDIMIENTO.md#orbital-21-gpu-vram-y-energía) |
