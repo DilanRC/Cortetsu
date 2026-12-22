@@ -15,6 +15,7 @@ every retained overlay uniformly from all three triggers.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -166,13 +167,13 @@ def main() -> None:
     # Panels can be null while the QML graph starts or shuts down. Regions
     # must then subtract an empty geometry instead of dereferencing a null
     # alias and leaving the input mask in an invalid state.
-    # The cutout is its own file since soft reloads broke the inline type.
-    cutout = (REPO / "cortetsu/modules/drawers/RegionCutout.qml").read_text(encoding="utf-8")
-    assert "RegionCutout" in regions
-    assert "property Item panel: null" in cutout
-    for expression in ("panel?.x ?? 0", "panel?.y ?? 0", "panel?.width ?? 0", "panel?.height ?? 0"):
-        assert expression in cutout, expression
-    assert "required property Item panel" not in regions and "required property Item panel" not in cutout
+    # The holes declare no property: Qt can lose the storage of a declared one
+    # while the object lives, and the hole then lets clicks through.
+    holes = regions[regions.index("    Region {"):]
+    assert holes.count("    Region {") == 7 and holes.count("Intersection.Subtract") == 7
+    assert not re.search(r"\bproperty\b", re.sub(r"//.*", "", holes)), "a hole declares a property"
+    panels = re.findall(r"root\.panels\.\w+(\??\.)", holes)
+    assert panels and set(panels) == {"?."}, "a panel is read without a null guard"
     print("PASS drawer-regions-null-safe")
 
     assert "property Item panel: null" in text

@@ -9,7 +9,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | dead | 1 |
 | generated | 1 |
 | harness/test | 101 |
-| owned-first-party | 507 |
+| owned-first-party | 506 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -225,8 +225,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/drawers/HoverPreviewTracker.qml` | owned-first-party | modules/drawers | 74 | 2 | - | ratón | deshabilitado | 0 |
 | `modules/drawers/Interactions.qml` | owned-first-party | modules/drawers | 295 | 2 | - | ratón | deshabilitado | 11 |
 | `modules/drawers/Panels.qml` | owned-first-party | modules/drawers | 300 | 8 | - | - | movimiento | 29 |
-| `modules/drawers/RegionCutout.qml` | owned-first-party | modules/drawers | 23 | 1 | - | - | - | 1 |
-| `modules/drawers/Regions.qml` | owned-first-party | modules/drawers | 85 | 2 | - | - | - | 6 |
+| `modules/drawers/Regions.qml` | owned-first-party | modules/drawers | 103 | 1 | - | - | - | 6 |
 | `modules/filechooser/FileChooserCycle.qml` | owned-first-party | modules/filechooser | 88 | 1 | - | teclado, ratón | - | 0 |
 | `modules/filechooser/FileChooserDialog.qml` | owned-first-party | modules/filechooser | 1056 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 1 |
 | `modules/filechooser/FileChooserRow.qml` | owned-first-party | modules/filechooser | 100 | 1 | - | ratón | - | 0 |
@@ -591,7 +590,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/pomodoro/tst_PomodoroModel.qml` | harness/test | tests | 100 | 0 | - | - | - | 0 |
 | `tests/qml/prompt/tst_SecretPrompt.qml` | harness/test | tests | 253 | 0 | - | teclado | deshabilitado | 0 |
 | `tests/qml/services/fixture_AlarmService.qml` | harness/test | tests | 89 | 0 | - | - | deshabilitado | 1 |
-| `tests/qml/services/fixture_CalendarPomodoroServices.qml` | harness/test | tests | 100 | 0 | CortetsuToaster | - | - | 1 |
+| `tests/qml/services/fixture_CalendarPomodoroServices.qml` | harness/test | tests | 102 | 0 | CortetsuToaster | - | - | 1 |
 | `tests/qml/services/fixture_WeatherRefresh.qml` | harness/test | tests | 137 | 0 | Requests, Weather | - | - | 2 |
 | `tests/qml/services/mock_Requests.qml` | harness/test | tests | 28 | 0 | - | - | - | 1 |
 | `tests/qml/services/tst_LyricsCache.qml` | harness/test | tests | 48 | 0 | - | - | - | 0 |

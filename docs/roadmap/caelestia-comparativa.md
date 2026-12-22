@@ -9,20 +9,20 @@ Medido el 2026-12-21 en Agent Realms, uno por shell, con el mismo compositor
 | Caelestia cli (`main`) | `979a5e79299cbd4144f59435c1754093f85f9a8b` |
 | Caelestia lib (`main`) | `4b30efa6a40e8e3268d3980a992ffa9aae1a880e` |
 | Cortetsu antes | `9275f094a9cbb006a3ada15610bd57305e8fc419` |
-| Cortetsu después | `d06d015124775aca0b26166ac59ef0469f3fd88b` |
+| Cortetsu después | `aa088e914fd7c4929cde541acb2c71d6b70da81b` |
 | Quickshell (ambos) | `quickshell-git 0.3.2.r11.g9b0f339` |
 
 ## Conclusión
 
-Caelestia arrancaba antes que Cortetsu en caliente (1050 frente a 1170 ms). Ya
-no: con el QML compilado en caché, Cortetsu muestra la barra en 844 ms, un 28 %
-menos que antes y un 20 % menos que Caelestia. En frío mejora un 8 %.
+Frente a `9275f094`, Cortetsu muestra la barra un 25 % antes en caliente (1036 ms
+frente a 1378), despierta la CPU 2,8 veces por segundo en reposo en vez de 14,2 y un
+aviso con 1000 guardados cuesta 57 ms en vez de 215.
 
-- **Caelestia hace mejor:** despierta menos la CPU en reposo (4,4 veces por
-  segundo frente a 14) y el coste de un aviso no crece con el historial.
-- **Cortetsu hace mejor:** gasta un 63 % menos de CPU en reposo, ocupa entre 3 y
-  27 MiB menos según el panel abierto y su CLI responde entre 1,5 y 23 veces
-  antes.
+- **Cortetsu hace mejor que Caelestia:** arranca un 18 % antes en caliente, despierta
+  menos la CPU y gasta un 84 % menos en reposo, y cada aviso le cuesta entre un
+  34 % y un 54 % menos. Su CLI responde entre 1,5 y 23 veces antes.
+- **Caelestia hace mejor:** sin caché de QML (tras borrarla o actualizar Qt) arranca
+  en 3892 ms frente a 5448. En frío empatan.
 
 ## Resultados
 
@@ -30,39 +30,46 @@ Cada celda es mediana / p95, n = 5 salvo la CLI (n = 30).
 
 ### Arranque
 
-Milisegundos desde que se lanza `qs` hasta que el compositor muestra la barra,
-y CPU de los primeros 5 s.
+Milisegundos desde que se lanza `qs` hasta que el compositor muestra la barra.
 
-| | Caliente | CPU, caliente | Frío | Frío, primera vez |
-| --- | ---: | ---: | ---: | ---: |
-| Cortetsu antes | 1.170 / 1.213 | 1.610 / 1.653 | 3.186 / 3.228 | 3.178 / 3.214 |
-| Cortetsu después | 844 / 876 | 1.231 / 1.276 | 2.918 / 3.068 | 4.739 / 5.103 |
-| Caelestia | 1.050 / 1.066 | 1.769 / 1.807 | 8.088 / 8.142 | 8.294 / 8.307 |
+| | Caliente | CPU de 5 s, caliente | Frío | Frío, sin `~/.cache` | Tras instalar |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Cortetsu antes | 1378 / 1563 | 1965 / 2137 | 3752 / 3851 | 3804 / 3851 | – |
+| Cortetsu después | 1036 / 1097 | 1504 / 1597 | 3613 / 4131 | 5448 / 5689 | 1322 / 1386 |
+| Caelestia | 1267 / 1287 | 2120 / 2139 | 3630 / 3820 | 3892 / 3992 | – |
 
-**Frío** vacía la caché de páginas antes de cada arranque. **Primera vez** borra
-además `~/.cache`, y es el único caso en que Cortetsu empeora: compila y escribe
-la caché. Caelestia en frío es bimodal (3.143–8.142 ms, desviación 2.221):
-unos arranques pierden 5 s antes de cargar. No se identificó la causa y puede ser
-propia del realm, así que su mediana en frío no sirve para decidir.
+**Frío** vacía la caché de páginas antes de cada arranque. **Sin `~/.cache`** borra
+además la caché de QML: Cortetsu la compila y la escribe. **Tras instalar** es el
+primer arranque con la caché que deja `cortetsu install`; las páginas ya están en
+memoria, como al reiniciar el shell después de instalar. Una caché dañada cuesta un
+reinicio: 4713 / 13114 ms y 5 recuperaciones de 5.
+
+**La bimodalidad de Caelestia era del banco.** Cada ejecución del realm estrena
+espacio de PID. El shell nuevo recibía el mismo PID que el que se mató, tomaba su
+`shell.lock` por vivo y esperaba 5 s dormido (`QLockFile::tryLock`, sin CPU ni disco).
+Al borrar el candado, 1,4 s en caliente frente a 6,4. En una sesión el PID cambia y
+no ocurre. El banco ya lo borra.
 
 ### Reposo
 
-Cinco muestras de 60 s tras 5 minutos de asentamiento.
+Cinco muestras de 60 s tras 5 minutos de asentamiento, con los tres realms a la vez.
 
-| | CPU, ms/min | Despertares/s | PSS, MiB | Memoria propia, MiB | Procesos lanzados |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Cortetsu antes | 93 / 106 | 14,1 / 14,3 | 413 / 414 | 340 / 340 | 0 / 0 |
-| Cortetsu después | 91 / 118 | 14,0 / 14,3 | 400 / 401 | 321 / 321 | 0 / 0 |
-| Caelestia | 243 / 246 | 4,4 / 4,5 | 427 / 428 | 322 / 322 | 2 / 3 |
+| | CPU, ms/min | Despertares/s | Procesos lanzados |
+| --- | ---: | ---: | ---: |
+| Cortetsu antes | 102 / 134 | 14,2 / 14,6 | 0 / 0 |
+| Cortetsu después | 49 / 51 | 2,8 / 2,9 | 0 / 0 |
+| Caelestia | 302 / 306 | 4,4 / 4,5 | 1 / 2 |
 
-Los despertares de Cortetsu vienen sobre todo de leer cada segundo los LED de
-Bloq Mayús y Bloq Num en sysfs. El banco sustituye `dbus-monitor`,
+Los despertares venían de leer cada segundo los LED de Bloq Mayús y Bloq Num. Ahora la
+tecla llega como evento. La memoria de esta tanda no se compara: tres shells a la vez
+comparten bibliotecas y hubo intercambio. Medida al arrancar, en MiB de PSS: 424
+antes, 410 después y 433 Caelestia. El banco sustituye `dbus-monitor`,
 `systemd-inhibit` y `cortetsu-agents` por esperas: en la sesión siguen vivos, pero
 sin bus de sistema salen al instante y el shell los relanzaba cada segundo.
 
 ### Memoria al abrir paneles
 
-PSS en MiB tras abrir cada panel, y pico de RSS.
+PSS en MiB tras abrir cada panel, y pico de RSS. Medido con `d06d0151`.
 
 | | Reposo | Lanzador | Notificaciones | Panel | Ajustes | Pico de RSS |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -75,12 +82,16 @@ CPU en ms por aviso, según los avisos ya recibidos.
 
 | | 64 | 300 | 1000 |
 | --- | ---: | ---: | ---: |
-| Cortetsu después | 46 / 49 | 65 / 69 | 166 / 168 |
-| Caelestia | 61 / 68 | 55 / 56 | 54 / 57 |
+| Cortetsu antes | 58 / 63 | 84 / 90 | 215 / 222 |
+| Cortetsu después | 42 / 44 | 48 / 52 | 57 / 57 |
+| Caelestia | 90 / 92 | 74 / 76 | 85 / 98 |
+
+Queda un crecimiento de unos 0,016 ms por aviso guardado: releer, comprobar y
+reescribir el archivo.
 
 ### CLI
 
-Milisegundos por orden, y llamadas al sistema.
+Milisegundos por orden, y llamadas al sistema. Medido con `d06d0151`.
 
 | Orden | Cortetsu | Caelestia | Syscalls |
 | --- | ---: | ---: | ---: |
@@ -93,7 +104,8 @@ Milisegundos por orden, y llamadas al sistema.
 | Leer fondo | 21,8 / 25,4 | 33,2 / 41,0 | 1.181 / 2.381 |
 | Cambiar fondo | 7,1 / 11,2 | 123,1 / 172,7 | 928 / 6.821 |
 
-**Qué no dicen estas cifras.** El realm no tiene bus de sistema (UPower,
+**Qué no dicen estas cifras.** En esta tanda la CLI de
+Caelestia no estaba compilada: usó su fondo por defecto. El realm no tiene bus de sistema (UPower,
 NetworkManager, BlueZ) ni PipeWire, y el escaneo de fuentes pesa en los dos
 arranques en frío. Los valores absolutos no son los de la sesión real; la
 diferencia entre shells con el mismo banco sí es comparable. La GPU no se
@@ -114,7 +126,7 @@ cosa; las de Cortetsu, a `cortetsu/`.
 | Recarga de archivos | `settings.watchFiles: true` (`shell.qml:20`) | `false` (`shell.qml:21`) | Cortetsu solo recarga cuando se le pide | No |
 | CLI | Un binario C++ sobre `caelestia-lib` | Dispatcher Bash más binarios Rust y Go | La reescritura en C++ no la hace más rápida que la de Cortetsu | No |
 | Color dinámico | La CLI aplica el tema a las aplicaciones antes de volver | Lo hace un demonio aparte (`cortetsu-wallpaper-color-daemon`) | La orden de Cortetsu vuelve antes; no hacen el mismo trabajo dentro de ella | No |
-| Historial de avisos | `NotifStore` en C++ con SQLite; tope de 30 por app y 300 en total (`plugin/src/Caelestia/Models/notifstore.cpp:32-33`) | JSON completo en cada guardado, tope de 2048 (`services/Notifs.qml:25`, `:115`) | Cortetsu gasta menos con 64 avisos y más desde 300 | No, ver descartes |
+| Historial de avisos | `NotifStore` en C++ con SQLite; tope de 30 por app y 300 en total (`plugin/src/Caelestia/Models/notifstore.cpp:32-33`) | JSON con guardado incremental, hasta 2048 y tope opcional (`notification-helper/src/owner.rs`, `services/Notifs.qml`) | Ver «Coste por aviso» | **Implementado** |
 | Inactividad | Bloquea a los 180 s, apaga a los 300 y suspende a los 600 (`plugin/src/Caelestia/Config/generalconfig.hpp:45-60`) | 15 min por defecto (`modules/IdleMonitors.qml:148`) | Decisión de producto | No |
 | CUDA | El proceso del shell carga `libcuda` y crea un hilo suyo | No comprobado con el mismo método | Puede despertar la NVIDIA; no verificado, el realm no expone `/dev/nvidia*` | No |
 
@@ -151,6 +163,8 @@ Desde agosto de 2026 (`git log` de sus repositorios):
   visibilidad de la contraseña.
 - Esquinas de pantalla redondeadas y desenfoque desactivable.
 
+Los dos proyectos son GPL-3.0; no se copió código de Caelestia.
+
 Cortetsu ya tiene equivalente para fondos de vídeo (Orbital), selector de
 archivos, desenfoque desactivable (`modules/settings/sections/WindowsSection.qml:56`),
 grupos de avisos y anotación de capturas con swappy
@@ -161,16 +175,33 @@ grupos de avisos y anotación de capturas con swappy
 1. **Caché de QML en disco.** `cortetsu-platform compose-loader` escribe un
    `shell.qml` mínimo, mueve el shell a `main.qml` y genera los `qmldir`. Qt
    guarda el resultado en `~/.cache/quickshell/qmlcache`, valida cada archivo por
-   su fecha y solo recompila los que cambian. Se pagan unos 1,5 s una vez, en el
-   primer arranque tras adoptarlo o tras actualizar Qt.
+   el contenido de su fuente y solo recompila los que cambian. La instalación la
+   deja escrita (`check-qml-compile.sh --warm`); solo se paga en el arranque tras
+   actualizar Qt o borrar la caché.
    - Si la copia local no carga, el shell vuelve solo a la vía `qs:`.
    - Si tampoco carga, `cortetsu shell reload` reinicia el servicio en lugar de
      dejar el escritorio vacío.
+   - Qt no comprueba el cuerpo de un `.qmlc`: uno dañado tira `qs`. Tras una
+     caída por señal, `cortetsu-shell.service` borra la caché y el siguiente
+     arranque recompila.
    - El build rechaza `import qs.…` y los imports de un archivo suelto: por
      `file:` duplicarían singletons o fallarían.
 2. **Avisos medio transparentes.** El fallo descrito arriba.
 
-No apareció QML sin referencias, así que no se eliminó código muerto.
+3. **Bloq Mayús y Bloq Num por evento.** `keybinds.lua` avisa al shell sin
+   consumir la tecla; ya no se leen los LED cada segundo.
+4. **Guardado incremental de avisos.** `cortetsu-notifications patch` recibe solo
+   lo que cambia, y el shell ya no recorre ni interpreta el historial entero por
+   aviso. Tope total y por aplicación en Ajustes › Avisos, sin límite de partida.
+5. **Pantalla completa por pantalla.** Cada una acorta u oculta sus emergentes; las
+   demás los conservan ([NOTIFICATIONS.md](../NOTIFICATIONS.md)).
+6. **`--json` en la CLI** ([RUNTIME.md](../RUNTIME.md)).
+7. **Código sin referencias.** Cuatro preferencias de avisos heredadas que nadie leía
+   (`notificationFullscreenMode`, `notificationClearThreshold`,
+   `notificationExpandThreshold`, `notificationGroupPreviewNum`), ocho carpetas y
+   funciones de `Paths.qml` y cinco miembros sueltos. Quedan a propósito los que
+   son contrato o tienen pruebas propias (`requestExplanation`, `connectHidden`,
+   `setWakeAllowed`, `closeRetainedOverlaysExcept`).
 
 ## Qué se descartó
 
@@ -178,10 +209,18 @@ No apareció QML sin referencias, así que no se eliminó código muerto.
 | --- | --- |
 | Pregenerar el bytecode con `qmlcachegen` | Medido: arranca en 1401 ms frente a 840 con la caché que escribe Qt y 1158 sin caché. Causa sin identificar |
 | Reescribir la CLI en C++ | La de Cortetsu ya tarda menos en todas las órdenes medidas |
-| Historial en SQLite o topes por app | Solo gana por encima de unos 300 avisos; el historial real tiene 64. Un tope borraría avisos que hoy se conservan |
+| Historial en SQLite | El guardado incremental quita el coste sin otro formato ni migración |
 | Reducir QML pasándolo a C++ | La caché ya quita el coste de compilar; un plugin C++ añade otra cadena de build |
-| Supresión de emergentes por monitor | Mejora de función sin medición. Hoy una ventana a pantalla completa en cualquier monitor los oculta en todos (`services/Notifs.qml:55`) |
-| Velocidad en el gesto de descartar, región en varios monitores, vídeo de perfil, vista previa de tres textos | Funciones nuevas sin relación con el rendimiento; quedan como ideas |
+| Velocidad del gesto (`notifs.clearVelocity`) | Cortetsu no descarta arrastrando: usa botón, Escape o el teclado. Sin gesto no hay velocidad que ajustar |
+| Región que cruce dos monitores | Cortetsu ya elige región por pantalla, con vista previa, copiar, guardar y editar en swappy. Cruzar monitores con escalas distintas obliga a remuestrear la captura, y no hay caso de uso |
+| `screenshot --save/--edit/--clipboard/--quiet` | La vista previa ofrece las tres acciones y guarda si se cierra; para guiones, `grim` y `slurp` ya lo hacen |
+| Diálogo de archivos | Ya existe ([FILE_CHOOSER.md](../FILE_CHOOSER.md)): teclado, búsqueda al escribir, ocultos con Ctrl+H y vista previa de imágenes. Reproducir vídeo dentro del diálogo mantendría un decodificador en el proceso del shell |
+| Vídeo como foto de perfil | Un decodificador siempre activo para una imagen de pocos píxeles, contra el objetivo de reposo |
+| Vista previa de tres textos por grupo | El grupo se abre con un clic y muestra cada aviso |
+| `app` por categoría | El lanzador ya filtra por categoría y las aplicaciones por defecto son `xdg-open` y los atajos |
+| TUI de instalación y orden para editar la configuración | `cortetsu install` no hace preguntas, así que no hay nada que presentar; la configuración se edita en Ajustes o se mueve con `cortetsu config export` e `import` |
+| Un solo `config.json` y claves camelCase | Ya es así: `~/.config/cortetsu/preferences.json`. Atajos y energía van aparte porque ejecutan órdenes o los lee otro servicio |
+| Esquema `dynamic-black` | Los temas de Cortetsu son identidades cerradas (Ink, Washi, Kurogane) con contraste comprobado; un negro puro dinámico no pasa por esa comprobación |
 
 ## Repetir la medición
 

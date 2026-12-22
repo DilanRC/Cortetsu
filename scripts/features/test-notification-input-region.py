@@ -8,6 +8,7 @@ the drawers' input mask and clicks went through to the window below.
 from pathlib import Path
 
 regions = (Path(__file__).resolve().parents[2] / "cortetsu/modules/drawers/Regions.qml").read_text(encoding="utf-8")
-cutout = regions.split("panel: root.panels.notifications", 1)[1].split("}", 1)[0]
-assert "y:" not in cutout and "height:" not in cutout, cutout
+hole = next(part for part in regions.split("    Region {") if "root.panels.notifications?.width" in part)
+assert "y: (root.panels.notifications?.y ?? 0) + root.top" in hole, hole
+assert "height: root.panels.notifications?.height ?? 0" in hole, hole
 print("PASS: the notification input cutout follows the cards")

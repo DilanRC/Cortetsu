@@ -51,9 +51,7 @@ ShellRoot {
         popup: true, image: "", timeStr: "ahora", urgency: 1, hints: ({}), interactionActive: false, setInteracting(o, a) {}, close() {}, lock(o) {}, unlock(o) {} })
 
     function cutout(region) {
-        for (const child of region.regions ?? [])
-            if (child.panel === panels.notifications) return child;
-        return null;
+        return region.notificationsHole;
     }
     function find(item, test) {
         if (!item) return null;
