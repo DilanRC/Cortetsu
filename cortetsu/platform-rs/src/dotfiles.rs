@@ -191,7 +191,7 @@ pub fn points_to_stable(path: &Path, stable: &Path) -> bool {
 }
 pub fn verify(repo: &Path, profile: Option<&str>) -> Result<PathBuf> {
     crate::install::check_mutation()?;
-    let (p, entries) = manifest(repo, profile)?;
+    let (p, _) = manifest(repo, profile)?;
     let root = data_root()?;
     let current = resolve_link(&root.join("dotfiles/current"))
         .ok_or("no existe generación de dotfiles current")?;
@@ -199,9 +199,15 @@ pub fn verify(repo: &Path, profile: Option<&str>) -> Result<PathBuf> {
     if v["profile"] != p["name"] {
         return fail("perfil promovido no coincide");
     }
-    for e in entries {
-        let target = home()?.join(&e.target);
-        if !points_to_stable(&target, &root.join("dotfiles/current/home").join(&e.target))
+    // The targets of the promoted generation, not of the checkout: after a
+    // rollback the checkout can list files that generation never had.
+    for e in v["entries"]
+        .as_array()
+        .ok_or("missing generation entries")?
+    {
+        let name = e["target"].as_str().ok_or("missing target")?;
+        let target = home()?.join(name);
+        if !points_to_stable(&target, &root.join("dotfiles/current/home").join(name))
             || !target.exists()
         {
             return fail(format!(

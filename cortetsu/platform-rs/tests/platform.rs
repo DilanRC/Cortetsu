@@ -120,6 +120,27 @@ fn mutable_theme_imports_are_resolved_before_generation_is_sealed() {
 }
 
 #[test]
+fn rollback_to_a_generation_without_a_newer_dotfile_verifies() {
+    let s = Sandbox::new();
+    fixture(&s);
+    let repo = s.repo();
+    ok(s.run(&["dotfiles", "apply", "--repo", &repo]));
+    s.put("repo/source/added", "new\n");
+    s.put("repo/dotfiles/manifest.toml", "schema = 1\n[defaults]\nprofile = 'personal'\n[[entry]]\nsource = 'source/config'\ntarget = '.config/demo'\ntags = ['test']\n[[entry]]\nsource = 'source/added'\ntarget = '.config/added'\n");
+    ok(s.run(&["dotfiles", "apply", "--repo", &repo]));
+    ok(s.run(&["dotfiles", "verify", "--repo", &repo]));
+    ok(s.run(&["dotfiles", "rollback", "--repo", &repo]));
+    ok(s.run(&["dotfiles", "verify", "--repo", &repo]));
+    ok(s.run(&["dotfiles", "rollback", "--repo", &repo]));
+    fs::remove_file(s.0.join("home/.config/added")).unwrap();
+    assert!(
+        !s.run(&["dotfiles", "verify", "--repo", &repo])
+            .status
+            .success()
+    );
+}
+
+#[test]
 fn dotfiles_roundtrip_preserves_backup_and_detects_drift() {
     let s = Sandbox::new();
     fixture(&s);
