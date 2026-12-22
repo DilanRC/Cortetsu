@@ -43,16 +43,7 @@ StyledWindow {
         ? "exclusive" : keyboardFocusMode === WlrKeyboardFocus.OnDemand ? "on_demand" : "none"
     readonly property bool hasSpecialWorkspace: (monitor?.lastIpcObject.specialWorkspace?.name.length ?? 0) > 0
     readonly property bool hasFullscreenOnNormalWs: monitor?.activeWorkspace?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false
-    readonly property bool hasFullscreen: {
-        if (hasSpecialWorkspace) {
-            const specialName = monitor?.lastIpcObject.specialWorkspace?.name;
-            if (!specialName)
-                return false;
-            const specialWs = Hypr.workspaces.values.find(ws => ws.name === specialName);
-            return specialWs?.toplevels.values.some(t => t.lastIpcObject.fullscreen > 1) ?? false;
-        }
-        return hasFullscreenOnNormalWs;
-    }
+    readonly property bool hasFullscreen: CortetsuHypr.fullscreenOn(screen)
 
     property real fsTransitionProg: hasFullscreen ? 1 : 0
     readonly property real borderThickness: CortetsuOverlayConfig.border.thickness * (1 - fsTransitionProg)

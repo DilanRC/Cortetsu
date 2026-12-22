@@ -6,3 +6,9 @@
 function hasFullscreen(toplevels) {
     return (toplevels ?? []).some(toplevel => (toplevel?.fullscreen ?? 0) > 1);
 }
+
+// The workspace a monitor shows: the special one, when open, covers the other.
+function shownWorkspace(monitor, workspaces) {
+    const special = monitor?.lastIpcObject?.specialWorkspace?.name ?? "";
+    return special ? workspaces.find(workspace => workspace.name === special) : monitor?.activeWorkspace;
+}

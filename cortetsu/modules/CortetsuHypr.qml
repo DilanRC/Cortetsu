@@ -43,7 +43,7 @@ Singleton {
 
     // The same for one screen: what it shows, whichever has the focus.
     function fullscreenOn(screen: var): bool {
-        return Fullscreen.hasFullscreen(monitorFor(screen)?.activeWorkspace?.toplevels.values.map(t => t.lastIpcObject));
+        return Fullscreen.hasFullscreen(Fullscreen.shownWorkspace(monitorFor(screen), root.workspaces.values)?.toplevels.values.map(t => t.lastIpcObject));
     }
 
     // Keyboard state has one reader and no polling. The layout follows

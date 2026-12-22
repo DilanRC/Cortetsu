@@ -29,4 +29,13 @@ TestCase {
         verify(!Fullscreen.hasFullscreen(undefined));
         verify(!Fullscreen.hasFullscreen([null, {}]));
     }
+
+    function test_open_special_workspace_covers_the_other() {
+        const game = { name: "1" }, special = { name: "special:notes" };
+        const monitor = name => ({ activeWorkspace: game, lastIpcObject: { specialWorkspace: { name } } });
+        compare(Fullscreen.shownWorkspace(monitor(""), [game, special]), game);
+        compare(Fullscreen.shownWorkspace(monitor("special:notes"), [game, special]), special);
+        compare(Fullscreen.shownWorkspace(monitor("special:gone"), [game]), undefined);
+        compare(Fullscreen.shownWorkspace(null, [game]), undefined);
+    }
 }
