@@ -22,6 +22,8 @@ Las decisiones están en los ADR de [`architecture/`](architecture/).
   (QTBUG-152364; [reproducción y comparación con el
   parche](evidence/qt-gc-incremental/README.md)). Se quita cuando el Qt mínimo
   admitido lleve el commit `05e8f27e726c` y pasen tres `cortetsu realm qa`.
+  Con los popouts corregidos, cinco QA completas pasan también sin él; se
+  conserva porque el defecto de Qt sigue ahí para cualquier otro objeto.
 - Ningún `on<Propiedad>Changed` escribe la propiedad que vigila: si su
   condición de parada se pierde, la escritura no termina nunca. Quien cierra un
   popout llama a `close()`. Lo comprueba

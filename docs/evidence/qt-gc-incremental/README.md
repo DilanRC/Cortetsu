@@ -12,6 +12,7 @@ falta otra ficha en Qt; el texto en inglés es para el rastreador de Quickshell.
 | --- | --- | --- |
 | [main.cpp](main.cpp), 3 ejecuciones | la propiedad vale 0 en las 3 | vale 42 en las 3 |
 | Rondas de `realm qa` con `af348f5c` y `QV4_GC_TIMELIMIT=5` | 2 de 6 con fallos (13 `RangeError` cada una) | 0 de 6 |
+| Rondas con `d905b165` (popouts corregidos) y `QV4_GC_TIMELIMIT=5` | 0 de 25 | no medido |
 
 Las dos librerías salen de las mismas fuentes y opciones; solo cambia el parche.
 La reproducción demuestra el defecto de Qt sin Quickshell. En el shell, seis
