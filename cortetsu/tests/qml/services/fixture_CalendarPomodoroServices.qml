@@ -83,7 +83,9 @@ ShellRoot {
                 action();
                 return;
             }
-            const ok = condition();
+            // A command sent while another runs is ignored, as the buttons do:
+            // the state file changes a moment before its helper exits.
+            const ok = condition() && !Pomodoro.busy;
             // A settle step must still hold when its time is up; a wait step passes as soon as it holds.
             if ((ok && settle === undefined) || (settle !== undefined && Date.now() >= shell.deadline && ok)) {
                 shell.log = shell.log.concat([`ok ${name}`]);
