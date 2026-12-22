@@ -1,0 +1,14 @@
+[Unit]
+Description=Cortetsu compiled QML cache
+After=cortetsu-shell.service
+ConditionPathExists=%h/.local/bin/cortetsu-qml-cache
+
+[Service]
+Type=oneshot
+# Exits at once when the cache matches the generation, Qt and Quickshell.
+ExecStart=%h/.local/bin/cortetsu-qml-cache --ensure %h/.config/quickshell/cortetsu/current
+Nice=19
+CPUSchedulingPolicy=idle
+IOSchedulingClass=idle
+# It may have to wait for a package update to finish.
+TimeoutStartSec=15min

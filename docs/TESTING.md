@@ -91,6 +91,16 @@ El bloqueo se prueba en Hyprland anidado
 `loginctl unlock-session` no lo libera, así que un temporizador que lo llame no
 sirve de rescate.
 
+## Tras actualizar Qt o Quickshell
+
+Repetir `cortetsu realm qa .` tres veces antes de instalar una generación. Los
+fallos del recolector de Qt aparecen al azar, en una de cada dos o tres rondas,
+y no los ven las pruebas cortas ni una sola QA. La señal en el registro del shell
+es `RangeError: Maximum call stack size exceeded` o `Cannot find member data`.
+
+`sudo python3 scripts/features/test-shell-live-env-runtime.py PID` comprueba en
+un shell abierto que los ajustes de entorno de `shell.qml` han llegado a Qt.
+
 ## Documentación
 
 `python3 scripts/verification/check-docs.py` corre en CI y falla con enlaces

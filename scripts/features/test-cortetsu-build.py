@@ -40,7 +40,7 @@ def main() -> None:
         for name in ('bash', 'sh', 'readlink', 'dirname', 'mkdir', 'mktemp', 'rm', 'chmod',
                      'cp', 'flock', 'git', 'date', 'find', 'sort', 'install', 'mv', 'tr',
                      'awk', 'sed', 'timeout', 'grep', 'tar', 'gzip', 'head', 'ln', 'cut',
-                     'stat', 'uname', 'sleep', 'cat', 'env', 'tail', 'weston', 'qs'):
+                     'stat', 'uname', 'sleep', 'cat', 'env', 'tail', 'weston', 'qs', 'ldd'):
             path = shutil.which(name)
             assert path, f'missing installation dependency: {name}'
             (commands / name).symlink_to(path)
@@ -91,6 +91,10 @@ exit 0
                         ('dotfiles', data / 'dotfiles', 'current'), ('helpers', data / 'helpers', 'current'))}
         def resource() -> Path:
             return Path(run(home / '.local/bin/cortetsu-resource-root').stdout.strip())
+        def cached_shell() -> Path:
+            """The generation whose compiled QML is ready for the next start."""
+            stamp = home / '.cache/quickshell/qmlcache/cortetsu.stamp'
+            return Path(stamp.read_text().splitlines()[0])
         def verify() -> None:
             run(cli, 'verify'); run(home / '.local/bin/cortetsu-rescue', 'verify')
         install()
@@ -109,6 +113,7 @@ exit 0
         install()
         b = pointers()
         assert all(a[key] != b[key] for key in a), (a, b)
+        assert cached_shell() == b['shell']
         assert (data / 'system/previous').resolve(strict=True) == a['system']
         assert resource() == b['shell']
         assert (home / '.local/state/cortetsu/scheme.json').read_bytes() == selected_scheme
@@ -122,6 +127,7 @@ exit 0
         verify()
         run(cli, 'rollback')
         assert pointers() == a
+        assert cached_shell() == a['shell'], 'rollback leaves the QML of the other generation'
         assert resource() == a['shell']
         assert (data / 'system/previous').resolve(strict=True) == b['system']
         assert (home / '.local/state/cortetsu/scheme.json').read_bytes() == selected_scheme

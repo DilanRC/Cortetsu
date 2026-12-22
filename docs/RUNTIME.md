@@ -43,7 +43,19 @@ cortetsu shell reload                         # recarga QML en el mismo proceso
 systemctl --user restart cortetsu-shell.service  # proceso nuevo, cgroup limpio
 ```
 
-El `shell.qml` de una generación solo carga `main.qml`, el shell, por una URL `file:`. Así Qt guarda el QML compilado en `~/.cache/quickshell/qmlcache` y lo reutiliza; por las URL `qs:` de Quickshell lo compilaba entero en cada arranque. La caché se valida por el contenido de cada archivo y la versión de Qt, y se guarda por ruta (`…/cortetsu/current`), así que sirve de una generación a otra. `cortetsu install` la calienta después de promover (`check-qml-compile.sh --warm`), y el primer arranque ya la encuentra. Se puede borrar sin riesgo: el arranque siguiente tarda unos 2 s más y la rehace. Qt no comprueba el cuerpo de esos archivos: uno dañado tira `qs` con SIGSEGV. Por eso la unidad la borra tras una caída por señal (`ExecStopPost`) y el reinicio automático arranca limpio. Si `main.qml` no carga por esa vía, el journal muestra `CORTETSU_SHELL_UNCACHED` y el shell arranca por `qs:`. Si tampoco carga, muestra `CORTETSU_SHELL_EMPTY` y `cortetsu shell reload` reinicia la unidad.
+El `shell.qml` de una generación solo carga `main.qml`, el shell, por una URL `file:`. Así Qt guarda el QML compilado en `~/.cache/quickshell/qmlcache` y lo reutiliza; por las URL `qs:` de Quickshell lo compilaba entero en cada arranque. La caché se valida por el contenido de cada archivo y la versión de Qt, y se guarda por ruta (`…/cortetsu/current`), así que sirve de una generación a otra.
+
+El shell solo lee esa caché (`QML_DISK_CACHE=aot,qmlc-read` en `shell.qml`). La escribe `cortetsu-qml-cache`, fuera del arranque:
+
+| Cuándo | Quién la escribe |
+| --- | --- |
+| `cortetsu install` y `cortetsu rollback` | la propia orden, con `--warm`, antes de terminar |
+| Arranque del shell con la caché borrada o de otra generación | `cortetsu-qml-cache.service`, con `--ensure` y prioridad mínima |
+| Actualización de Qt o Quickshell | `cortetsu-qml-cache.path` lanza el mismo servicio, que espera a que pacman suelte su candado |
+
+`--ensure` compara `qmlcache/cortetsu.stamp` (generación, Qt y Quickshell) y termina si coincide. La caché se puede borrar sin riesgo: solo el arranque siguiente compila. `journalctl --user -u cortetsu-qml-cache` dice cuándo se rehízo.
+
+Qt no comprueba el cuerpo de esos archivos: uno dañado tira `qs` con SIGSEGV. Por eso la unidad la borra tras una caída por señal (`ExecStopPost`) y el reinicio automático arranca limpio. Si `main.qml` no carga por esa vía, el journal muestra `CORTETSU_SHELL_UNCACHED` y el shell arranca por `qs:`. Si tampoco carga, muestra `CORTETSU_SHELL_EMPTY` y `cortetsu shell reload` reinicia la unidad.
 
 La unidad arranca Quickshell con `QS_DISABLE_CRASH_HANDLER=1` y `Restart=on-failure`. El gestor de fallos de Quickshell reinicia con `execve` dentro del mismo PID, así que los helpers de la imagen anterior (`nmcli monitor`, el inhibidor de suspensión) seguían vivos sin dueño y el fork del volcado quedaba zombi. Sin él, un fallo termina la unidad, systemd mata el cgroup entero y la relanza en un segundo. La evidencia queda en `coredumpctl list qs` y `journalctl --user -u cortetsu-shell`.
 

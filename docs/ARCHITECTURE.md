@@ -18,8 +18,14 @@ Las decisiones están en los ADR de [`architecture/`](architecture/).
   carga por `file:` para usar la caché de QML de Qt, así que los imports son
   siempre de carpeta y relativos: `import qs.…` y `import "Archivo.qml"`
   detienen el build. `shell.qml` fija `QV4_GC_TIMELIMIT=0`: el
-  recolector incremental de Qt 6.12.1 borra propiedades de objetos vivos. Antes
-  de quitarlo con otro Qt, tres `cortetsu realm qa` seguidas sin fallos.
+  recolector incremental de Qt 6.12.1 borra propiedades de objetos vivos
+  (QTBUG-152364; [reproducción y comparación con el
+  parche](evidence/qt-gc-incremental/README.md)). Se quita cuando el Qt mínimo
+  admitido lleve el commit `05e8f27e726c` y pasen tres `cortetsu realm qa`.
+- Ningún `on<Propiedad>Changed` escribe la propiedad que vigila: si su
+  condición de parada se pierde, la escritura no termina nunca. Quien cierra un
+  popout llama a `close()`. Lo comprueba
+  `scripts/features/test-qml-self-writing-handlers.py`.
 - `cortetsu/modules`, `cortetsu/components`, `cortetsu/services`: superficies,
   componentes y servicios QML de primera parte.
 - Crates Rust en las carpetas `*-rs`, `cortetsu/keyboards`,

@@ -238,6 +238,8 @@ def inside(a):
     sh, runs = Shell(a.kind), []
     cg = cgroup()
     if a.mode == 'prepare':
+        if a.kind == 'cortetsu':
+            set_qml_cache('installed')  # the shell itself never writes it
         sh.start(); time.sleep(5)
         w = sh.k['wallpaper']
         r = sh.ipc('call', *w[1:], a.wallpaper) if w[0] == 'ipc' else subprocess.run([*w, a.wallpaper], env=sh.env)

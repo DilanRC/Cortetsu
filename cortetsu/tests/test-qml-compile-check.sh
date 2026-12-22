@@ -43,4 +43,29 @@ fi
 grep -q 'caused by @main.qml' <<<"$output" || { printf 'FAIL: unexpected diagnostic:\n%s\n' "$output" >&2; exit 1; }
 sed -i '/Card.qml/d' "$WORK/cached/main.qml"
 "$CHECK" "$WORK/cached" >/dev/null
+
+# --ensure writes the cache when it is missing, does nothing while it matches,
+# and writes it again after a change of generation or of Quickshell/Qt.
+export XDG_CACHE_HOME="$WORK/xdg" CORTETSU_PACMAN_LOCK="$WORK/db.lck"
+CACHE="$XDG_CACHE_HOME/quickshell/qmlcache"
+mkdir -p "$WORK/gen" "$WORK/bin"
+cp -a "$WORK/cached" "$WORK/gen/a"; cp -a "$WORK/cached" "$WORK/gen/b"
+ln -s gen/a "$WORK/current"
+fail() { printf 'FAIL: %s\n' "$*" >&2; exit 1; }
+idle() { [[ "$("$CHECK" --ensure "$WORK/current")" == *"al día"* ]] || fail "$1"; }
+warms() { [[ "$("$CHECK" --ensure "$WORK/current")" == *"compile: OK"* ]] || fail "$1"; ls "$CACHE"/*.qmlc >/dev/null; }
+warms 'missing cache not written'; idle 'matching cache compiled again'
+rm -rf "$XDG_CACHE_HOME"; warms 'deleted ~/.cache not detected'
+ln -sfn gen/b "$WORK/current"; warms 'another generation not detected'; idle 'second generation'
+cp "$(readlink -f "$(command -v qs)")" "$WORK/bin/qs"
+CORTETSU_QS="$WORK/bin/qs" warms 'another Quickshell not detected'
+# A package update is over only when pacman drops its lock.
+touch "$CORTETSU_PACMAN_LOCK"
+( sleep 2; rm -f "$CORTETSU_PACMAN_LOCK" ) &
+warms 'lock'; [[ ! -e "$CORTETSU_PACMAN_LOCK" ]] || fail 'compiled during a package update'
+# A failed compilation leaves no stamp behind.
+printf 'import QtQuick\nItem { y: 1; y: 2 }\n' > "$WORK/gen/b/modules/Card.qml"
+ln -sfn gen/a "$WORK/current"; warms 'back to a'; ln -sfn gen/b "$WORK/current"
+! "$CHECK" --ensure "$WORK/current" 2>/dev/null || fail 'broken generation accepted'
+[[ ! -e "$CACHE/cortetsu.stamp" ]] || fail 'stamp kept after a failure'
 printf 'QML compile check: PASS\n'

@@ -68,6 +68,18 @@ assert "cortetsu shell reload" in installer_text
 warm = installer_text.index("check-qml-compile.sh\" --warm")
 assert installer_text.index("install-transaction commit") < warm
 assert "|| printf 'WARN: no se pudo calentar" in installer_text[warm:warm + 400]
+# The shell only reads that cache. Whoever deletes it or updates Qt gets it
+# rewritten by its own unit, which the shell starts, never the shell itself.
+shell_qml = (REPO / "cortetsu/shell.qml").read_text(encoding="utf-8")
+assert "//@ pragma DefaultEnv QML_DISK_CACHE=aot,qmlc-read\n" in shell_qml
+assert "Wants=cortetsu-qml-cache.service cortetsu-qml-cache.path" in unit_text
+cache_unit = (UNIT.parent / "cortetsu-qml-cache.service").read_text(encoding="utf-8")
+assert "ExecStart=%h/.local/bin/cortetsu-qml-cache --ensure %h/.config/quickshell/cortetsu/current\n" in cache_unit
+assert "After=cortetsu-shell.service" in cache_unit, "never delays the shell"
+cache_path = (UNIT.parent / "cortetsu-qml-cache.path").read_text(encoding="utf-8")
+assert "PathChanged=/usr/lib/libQt6Qml.so.6\n" in cache_path and "PathChanged=/usr/bin/quickshell\n" in cache_path
+manifest = (REPO / "dotfiles/manifest.toml").read_text(encoding="utf-8")
+assert all(f'source = "config/systemd/user/cortetsu-qml-cache.{kind}"' in manifest for kind in ("service", "path"))
 assert "las aplicaciones persistentes usan scopes independientes" in installer_text
 assert "systemctl --user restart cortetsu-shell.service" not in installer_text
 cli_text = (REPO / "scripts/cortetsu").read_text(encoding="utf-8")

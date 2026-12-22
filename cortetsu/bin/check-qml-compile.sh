@@ -9,11 +9,20 @@
 # compiles stays in the user's QML disk cache and the first start after an
 # installation finds it. Qt keys that cache by path: pass the path the shell is
 # started with (.../cortetsu/current), not the generation it points to.
+#
+# --ensure warms only when that cache is missing or belongs to another
+# generation, Qt or Quickshell. cortetsu-shell reads the cache but does not
+# write it (QML_DISK_CACHE in shell.qml), so cortetsu-qml-cache.service runs
+# this at every shell start and after every Qt update. The native bundle ships
+# this script as cortetsu-qml-cache.
 set -euo pipefail
 
-usage() { printf 'usage: check-qml-compile.sh [--warm] <runtime-root>\n' >&2; exit 2; }
-WARM=false
-if [[ "${1:-}" == --warm ]]; then WARM=true; shift; fi
+usage() { printf 'usage: check-qml-compile.sh [--warm|--ensure] <runtime-root>\n' >&2; exit 2; }
+WARM=false ENSURE=false
+case "${1:-}" in
+    --warm) WARM=true; shift ;;
+    --ensure) WARM=true ENSURE=true; shift ;;
+esac
 [[ $# -eq 1 && -f "$1/shell.qml" ]] || usage
 if [[ -d "$1/platform-rs" ]]; then
     printf 'ERROR: se recibió el árbol de fuentes Cortetsu; primero genera el runtime con build-runtime.sh --stage\n' >&2
@@ -28,6 +37,28 @@ QS="${CORTETSU_QS:-qs}"
 TIMEOUT="${CORTETSU_QML_COMPILE_TIMEOUT:-60}"
 command -v "$QS" >/dev/null || { printf 'ERROR: falta quickshell (%s)\n' "$QS" >&2; exit 1; }
 command -v weston >/dev/null || { printf 'ERROR: falta weston para compilar QML\n' >&2; exit 1; }
+
+# The stamp lives inside the cache, so it goes away with it. Qt validates every
+# file by itself: a wrong stamp costs time, never a wrong shell.
+stamp="${XDG_CACHE_HOME:-$HOME/.cache}/quickshell/qmlcache/cortetsu.stamp"
+cache_key() {
+    readlink -f "$SOURCE"
+    # shellcheck disable=SC2046 # library paths have no spaces
+    stat -Lc '%n %Y %s' "$(command -v "$QS")" $(ldd "$(command -v "$QS")" 2>/dev/null | awk '$1 ~ /^libQt6(Qml|Quick|Core)\.so/ { print $3 }')
+}
+key=""
+if "$WARM"; then
+    if "$ENSURE"; then
+        # An update replaces Qt library by library; wait for the whole set.
+        for (( i = 0; i < 600; i++ )); do [[ -e "${CORTETSU_PACMAN_LOCK:-/var/lib/pacman/db.lck}" ]] || break; sleep 1; done
+    fi
+    key="$(cache_key)"
+    if "$ENSURE" && [[ -f "$stamp" && "$(<"$stamp")" == "$key" ]]; then
+        printf 'QML cache: al día (%s)\n' "$SOURCE"
+        exit 0
+    fi
+    rm -f -- "$stamp"
+fi
 
 # A short runtime dir keeps Quickshell's IPC socket under the sun_path limit.
 WORK="$(mktemp -d /tmp/cortetsu-qmlc.XXXXXX)"
@@ -133,6 +164,7 @@ done
 
 case "$verdict" in
     ok)
+        if "$WARM"; then printf '%s\n' "$key" > "$stamp.$$" && mv -f -- "$stamp.$$" "$stamp"; fi
         printf 'QML compile: OK (%s)\n' "$SOURCE"
         ;;
     fail)

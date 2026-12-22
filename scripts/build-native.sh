@@ -66,6 +66,7 @@ SH
 done < "$REPO/cortetsu/native-helpers.tsv"
 install -m 0755 "$REPO/scripts/cortetsu" "$STAGING/cortetsu"
 install -m 0755 "$REPO/cortetsu/bin/rollback-runtime.sh" "$STAGING/cortetsu-rollback"
+install -m 0755 "$REPO/cortetsu/bin/check-qml-compile.sh" "$STAGING/cortetsu-qml-cache"
 {
     printf '#!/usr/bin/env bash\nset -euo pipefail\n'
     printf 'printf '\''%%s\\n'\'' %q\n' "${CORTETSU_NATIVE_RESOURCE_ROOT:-$REPO/cortetsu}"

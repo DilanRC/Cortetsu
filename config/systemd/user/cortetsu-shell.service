@@ -1,6 +1,9 @@
 [Unit]
 Description=Cortetsu Quickshell desktop shell
 After=graphical-session.target
+# qs only reads the compiled QML cache; these write it, now if it is missing
+# and later when Qt or Quickshell change.
+Wants=cortetsu-qml-cache.service cortetsu-qml-cache.path
 PartOf=graphical-session.target
 ConditionPathExists=%h/.config/quickshell/cortetsu/current/shell.qml
 

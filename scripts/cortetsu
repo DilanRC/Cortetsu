@@ -577,8 +577,22 @@ doctor_cmd() {
 plan_cmd() { dotfiles_cmd plan "$@"; }
 apply_cmd() { dotfiles_cmd apply "$@"; }
 rollback_cmd() {
+    local warmer
+    warmer="$(helper_path cortetsu-qml-cache 2>/dev/null || true)"
     system_cmd rollback "$@"
     systemctl --user daemon-reload >/dev/null 2>&1 || true
+    # Every generation starts from the same path, so the cache holds the QML of
+    # the one just left. Bash already has this file open, and the warmer still
+    # exists: a rollback moves pointers and deletes nothing.
+    if [[ -x "$warmer" && -f "$CURRENT/shell.qml" ]]; then
+        timeout 60 "$warmer" --warm "$CURRENT" \
+            || printf 'WARN: no se pudo calentar la caché de QML; el primer arranque la compilará\n' >&2
+    fi
+    # The helpers changed under the running shell, which may ask them for orders
+    # they do not have yet (saving a notification, for one).
+    if systemctl --user is-active --quiet "$SHELL_UNIT" 2>/dev/null; then
+        printf 'El shell abierto sigue siendo el de la otra generación. Para adoptar esta: hyprctl reload && cortetsu shell restart\n'
+    fi
     if systemctl --user is-active --quiet cortetsu-wallpaper-color.service 2>/dev/null; then
         systemctl --user restart cortetsu-wallpaper-color.service || printf 'WARN: no se pudo reiniciar wallpaper-color tras rollback\n' >&2
     fi

@@ -295,6 +295,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 - `cortetsu/modules/Shortcuts.qml`
   - `info(title: string, message: string, icon: string): void`
   - `error(title: string, message: string): void`
+  - `list(): string`
 
 ## `variants`
 

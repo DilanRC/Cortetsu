@@ -1,0 +1,7 @@
+[Unit]
+Description=Recompile the Cortetsu QML cache when Qt or Quickshell change
+PartOf=graphical-session.target
+
+[Path]
+PathChanged=/usr/lib/libQt6Qml.so.6
+PathChanged=/usr/bin/quickshell

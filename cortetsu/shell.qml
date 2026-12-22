@@ -2,9 +2,13 @@
 //@ pragma DefaultEnv QS_DROP_EXPENSIVE_FONTS=1
 //@ pragma DefaultEnv QSG_RENDER_LOOP=threaded
 //@ pragma DefaultEnv QT_QUICK_FLICKABLE_WHEEL_DECELERATION=10000
+//@ pragma DefaultEnv QML_DISK_CACHE=aot,qmlc-read
 //@ pragma DefaultEnv QV4_GC_TIMELIMIT=0
-// The last one makes Qt 6.12 collect garbage in one pass. Its incremental
-// collector can free the properties of a live QML object ("Cannot find member
+// QML_DISK_CACHE: read the compiled QML, never write it. Qt syncs every file it
+// writes to disk, 1.7 s more on a start without a cache; cortetsu-qml-cache
+// writes it outside the start.
+// QV4_GC_TIMELIMIT: collect garbage in one pass. The incremental collector of
+// Qt 6.12.1 can free the properties of a live QML object ("Cannot find member
 // data"): the Hub popouts then stop opening and clicks cross the drawers.
 
 import QtQuick

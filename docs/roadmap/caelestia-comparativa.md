@@ -21,8 +21,9 @@ aviso con 1000 guardados cuesta 57 ms en vez de 215.
 - **Cortetsu hace mejor que Caelestia:** arranca un 18 % antes en caliente, despierta
   menos la CPU y gasta un 84 % menos en reposo, y cada aviso le cuesta entre un
   34 % y un 54 % menos. Su CLI responde entre 1,5 y 23 veces antes.
-- **Caelestia hace mejor:** sin caché de QML (tras borrarla o actualizar Qt) arranca
-  en 3892 ms frente a 5448. En frío empatan.
+- **Caelestia ya no gana en ningún arranque medido.** Sin `~/.cache` tardaba menos;
+  desde que el shell no escribe la caché de QML al arrancar, Cortetsu muestra la
+  barra en 4121 ms frente a 4321. En frío empatan.
 
 ## Resultados
 
@@ -43,6 +44,19 @@ además la caché de QML: Cortetsu la compila y la escribe. **Tras instalar** es
 primer arranque con la caché que deja `cortetsu install`; las páginas ya están en
 memoria, como al reiniciar el shell después de instalar. Una caché dañada cuesta un
 reinicio: 4713 / 13114 ms y 5 recuperaciones de 5.
+
+**Segunda tanda: el shell deja de escribir la caché** (2026-12-21, un juego en
+marcha, control repetido en la misma tanda):
+
+| | Caché presente | Caché de QML vacía | Frío, sin `~/.cache` | Frío, caché recién calentada |
+| --- | ---: | ---: | ---: | ---: |
+| Cortetsu `af348f5c` | 1276 / 1298 | 3562 / 3705 | 5842 / 5946 | – |
+| Cortetsu después | 1275 / 1352 | 1788 / 1835 | 4121 / 4178 | 1484 / 1497 |
+| Caelestia | 1466 / 1586 | – | 4321 / 4406 | – |
+
+Qt pide al disco que confirme cada archivo que escribe. Eso, y no compilar, era la
+mayor parte del coste. La última columna es el primer arranque tras `cortetsu install`
+o `cortetsu rollback`: los dos calientan la caché antes de terminar.
 
 **La bimodalidad de Caelestia era del banco.** Cada ejecución del realm estrena
 espacio de PID. El shell nuevo recibía el mismo PID que el que se mató, tomaba su
@@ -175,9 +189,9 @@ grupos de avisos y anotación de capturas con swappy
 1. **Caché de QML en disco.** `cortetsu-platform compose-loader` escribe un
    `shell.qml` mínimo, mueve el shell a `main.qml` y genera los `qmldir`. Qt
    guarda el resultado en `~/.cache/quickshell/qmlcache`, valida cada archivo por
-   el contenido de su fuente y solo recompila los que cambian. La instalación la
-   deja escrita (`check-qml-compile.sh --warm`); solo se paga en el arranque tras
-   actualizar Qt o borrar la caché.
+   el contenido de su fuente y solo recompila los que cambian. El shell solo la
+   lee. La escriben la instalación, el rollback y `cortetsu-qml-cache.service`
+   tras actualizar Qt o borrarla ([RUNTIME.md](../RUNTIME.md)).
    - Si la copia local no carga, el shell vuelve solo a la vía `qs:`.
    - Si tampoco carga, `cortetsu shell reload` reinicia el servicio en lugar de
      dejar el escritorio vacío.

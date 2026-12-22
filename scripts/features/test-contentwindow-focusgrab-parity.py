@@ -167,8 +167,8 @@ def main() -> None:
     # Panels can be null while the QML graph starts or shuts down. Regions
     # must then subtract an empty geometry instead of dereferencing a null
     # alias and leaving the input mask in an invalid state.
-    # Qt 6.12's incremental collector frees properties of live objects: a
-    # popout then rewrites `hasCurrent` until the stack ends and never opens.
+    # The incremental collector of Qt 6.12.1 frees properties of live objects:
+    # popouts stop opening (QTBUG-152364, docs/evidence/qt-gc-incremental).
     assert "//@ pragma DefaultEnv QV4_GC_TIMELIMIT=0" in (REPO / "cortetsu/shell.qml").read_text(encoding="utf-8")
     # The holes declare no property: Qt can lose the storage of a declared one
     # while the object lives, and the hole then lets clicks through.

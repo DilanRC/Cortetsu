@@ -56,6 +56,16 @@ target = ".config/systemd/user/cortetsu-power-auto.service"
 tags = ["services"]
 
 [[entry]]
+source = "config/systemd/user/cortetsu-qml-cache.path"
+target = ".config/systemd/user/cortetsu-qml-cache.path"
+tags = ["services"]
+
+[[entry]]
+source = "config/systemd/user/cortetsu-qml-cache.service"
+target = ".config/systemd/user/cortetsu-qml-cache.service"
+tags = ["services"]
+
+[[entry]]
 source = "config/systemd/user/cortetsu-shell.service"
 target = ".config/systemd/user/cortetsu-shell.service"
 tags = ["services"]
