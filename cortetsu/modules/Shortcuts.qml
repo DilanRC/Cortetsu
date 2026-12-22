@@ -109,10 +109,12 @@ Scope {
     }
 
     // Toasts for Hyprland binds and scripts: `cortetsu shell ipc toaster info
-    // <title> <message> <icon>`. `error` shows the urgent style.
+    // <title> <message> <icon>`. `error` shows the urgent style; `list` prints
+    // the toasts on screen, newest first, one `title<TAB>message` per line.
     IpcHandler {
         target: "toaster"
         function info(title: string, message: string, icon: string): void { CortetsuToaster.toast(title, message, icon || "info"); }
         function error(title: string, message: string): void { CortetsuToaster.toast(title, message, "error", 2); }
+        function list(): string { return CortetsuToaster.toasts.map(item => `${item.title}\t${item.message}`).join("\n"); }
     }
 }
