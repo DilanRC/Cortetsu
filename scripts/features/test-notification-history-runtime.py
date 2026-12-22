@@ -77,6 +77,10 @@ failing = base / 'fail-next-save'
 if failing.exists():
     failing.unlink()
     sys.exit(75)
+if (base / 'refuse-saves').exists():
+    with (base / 'refused').open('a') as refused:
+        refused.write('.')
+    sys.exit(75)
 gate = base / 'hold-next-merge'
 if gate.exists():
     gate.unlink()
@@ -377,6 +381,24 @@ def main() -> int:
                 # A limit by app applies as soon as it changes.
                 assert ipc("appLimit", "3") is True
                 expect_live(["Tope 13", "Tope 14", "Tope 15"])
+                # An owner that keeps failing is asked less and less often,
+                # also while the queue is longer than one request.
+                stop(proc)
+                model = shell / "modules/CortetsuNotificationModel.js"
+                text = model.read_text()
+                assert text.count("patchLimit = 512 * 1024") == 1
+                model.write_text(text.replace("patchLimit = 512 * 1024", "patchLimit = 300"))
+                start()
+                cli("clear")
+                expect_live([])
+                (base / "refuse-saves").touch()
+                for name in ("Cola 1", "Cola 2", "Cola 3"):
+                    notify(name)
+                time.sleep(4)
+                tries = len((base / "refused").read_text())
+                assert 2 <= tries <= 6, f"{tries} saves in 4 s against an owner that refuses them"
+                (base / "refuse-saves").unlink()
+                expect_live(["Cola 1", "Cola 2", "Cola 3"])
                 log.flush()
                 output = (base / "qs.log").read_text()
                 assert "ReferenceError" not in output and "TypeError" not in output, output

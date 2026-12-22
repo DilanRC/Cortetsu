@@ -198,7 +198,9 @@ Singleton {
                 history.reload();
         }
         externalPending = false;
-        if (snapshotPending) { snapshotPending = false; saveTimer.restart(); }
+        // After a failure the retry timer decides when to save the rest too.
+        if (snapshotPending && !saveFailed) saveTimer.restart();
+        snapshotPending = false;
     }
     function closeRemoved(ids: var): void {
         if (ids.length === 0) return;
