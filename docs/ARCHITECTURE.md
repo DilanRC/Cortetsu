@@ -17,7 +17,9 @@ Las decisiones están en los ADR de [`architecture/`](architecture/).
   de `main.qml` (el shell) y escribe el `qmldir` de cada carpeta. El shell se
   carga por `file:` para usar la caché de QML de Qt, así que los imports son
   siempre de carpeta y relativos: `import qs.…` y `import "Archivo.qml"`
-  detienen el build.
+  detienen el build. `shell.qml` fija `QV4_GC_TIMELIMIT=0`: el
+  recolector incremental de Qt 6.12.1 borra propiedades de objetos vivos. Antes
+  de quitarlo con otro Qt, tres `cortetsu realm qa` seguidas sin fallos.
 - `cortetsu/modules`, `cortetsu/components`, `cortetsu/services`: superficies,
   componentes y servicios QML de primera parte.
 - Crates Rust en las carpetas `*-rs`, `cortetsu/keyboards`,

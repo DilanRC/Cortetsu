@@ -195,8 +195,14 @@ grupos de avisos y anotación de capturas con swappy
    aviso. Tope total y por aplicación en Ajustes › Avisos, sin límite de partida.
 5. **Pantalla completa por pantalla.** Cada una acorta u oculta sus emergentes; las
    demás los conservan ([NOTIFICATIONS.md](../NOTIFICATIONS.md)).
-6. **`--json` en la CLI** ([RUNTIME.md](../RUNTIME.md)).
-7. **Código sin referencias.** Cuatro preferencias de avisos heredadas que nadie leía
+6. **Recolector de Qt en una pasada** (`QV4_GC_TIMELIMIT=0` en `shell.qml`). Desde
+   que el shell se carga por `file:`, el recolector incremental de Qt 6.12.1 soltaba a
+   veces las propiedades de objetos vivos: los popouts del Hub dejaban de abrir y los
+   clics atravesaban los paneles hasta reiniciar el shell. En la QA fallaban cerca de
+   la mitad de las rondas; con el cambio, ninguna de 41. A cambio, cada recolección
+   es una pausa de 20 a 48 ms, en vez de pasos de hasta 29.
+7. **`--json` en la CLI** ([RUNTIME.md](../RUNTIME.md)).
+8. **Código sin referencias.** Cuatro preferencias de avisos heredadas que nadie leía
    (`notificationFullscreenMode`, `notificationClearThreshold`,
    `notificationExpandThreshold`, `notificationGroupPreviewNum`), ocho carpetas y
    funciones de `Paths.qml` y cinco miembros sueltos. Quedan a propósito los que
