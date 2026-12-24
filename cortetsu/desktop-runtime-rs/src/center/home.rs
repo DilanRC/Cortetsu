@@ -119,12 +119,16 @@ fn notification_ref(note: &Value) -> Value {
     }
 }
 
+fn rerun(repo: &str, run: &Value) -> Value {
+    json!({"label": "Reintentar", "ref": null,
+           "args": ["github", "rerun", repo, run.to_string(), "--failed"]})
+}
+
 fn github(board: &mut Board, data: &Value) {
     for run in list(data, "failingRuns") {
         let (repo, id) = (text(run, "repo"), &run["id"]);
         let action = if run["rerunnable"] == true {
-            json!({"label": "Reintentar", "ref": null,
-                   "args": ["github", "rerun", repo, id.to_string(), "--failed"]})
+            rerun(repo, id)
         } else {
             Value::Null
         };
@@ -149,7 +153,10 @@ fn github(board: &mut Board, data: &Value) {
             format!("Tu PR tiene el CI en rojo · {repo} #{number}"),
             pull["updatedAt"].clone(),
             item_ref(pull),
-            Value::Null,
+            match &pull["retryRun"] {
+                Value::Null => Value::Null,
+                run => rerun(repo, run),
+            },
         );
     }
     for pull in list(data, "reviewRequests") {

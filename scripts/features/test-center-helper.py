@@ -53,10 +53,10 @@ def issue(number, pull=False, title=None):
     return value
 
 
-def run(identifier=7, conclusion="failure", created=NEW, attempt=1):
+def run(identifier=7, conclusion="failure", created=NEW, attempt=1, workflow=1):
     return {"id": identifier, "run_number": identifier, "run_attempt": attempt, "name": "CI", "display_title": "cambio",
             "head_branch": "main", "head_sha": SHA, "event": "push", "status": "completed", "conclusion": conclusion,
-            "created_at": created, "updated_at": created, "workflow_id": 1, "html_url": f"https://github.com/o/r/actions/runs/{identifier}",
+            "created_at": created, "updated_at": created, "workflow_id": workflow, "html_url": f"https://github.com/o/r/actions/runs/{identifier}",
             "url": f"https://api.github.com/repos/o/r/actions/runs/{identifier}",
             "jobs_url": f"https://api.github.com/repos/o/r/actions/runs/{identifier}/jobs",
             "logs_url": f"https://api.github.com/repos/o/r/actions/runs/{identifier}/logs"}
@@ -91,6 +91,8 @@ class Server(SIM.Server):
     def __init__(self, folder):
         super().__init__(folder)
         self.writes, self.unknown, self.issue_title, self.attempt, self.old, self.live = [], [], None, 1, False, "dpl_web1"
+        # The runs of the head of pull request 2, newest first, and whether this login may repeat them.
+        self.pull_runs, self.push = [run(17), run(16)], True
         outer = self
         for server in (self.plain, self.tls):
             base = server.RequestHandlerClass
@@ -119,7 +121,7 @@ class Server(SIM.Server):
         if path == "/user/repos":
             return 200, {}, [repo()]
         if path == "/repos/o/r":
-            return 200, {}, repo()
+            return 200, {}, repo() | {"permissions": {"push": self.push}}
         if path == "/search/issues":
             q = query["q"][0]
             found = [] if "review-requested" in q else [issue(2, pull="is:pr" in q)]
@@ -138,6 +140,8 @@ class Server(SIM.Server):
         if path == "/notifications":
             return 200, {}, [{"id": "9", "unread": True, "reason": "mention", "updated_at": NEW, "repository": {"full_name": "o/r"},
                               "subject": {"title": "Aviso", "type": "PullRequest", "url": "https://api.github.com/repos/o/r/pulls/2"}}]
+        if path == "/repos/o/r/actions/runs" and query.get("head_sha") == [SHA]:
+            return 200, {}, {"total_count": len(self.pull_runs), "workflow_runs": self.pull_runs}
         if path == "/repos/o/r/actions/runs":
             return 200, {}, {"total_count": 2, "workflow_runs": [run(), run(6, "success")]}
         if path == "/repos/o/r/actions/runs/7":

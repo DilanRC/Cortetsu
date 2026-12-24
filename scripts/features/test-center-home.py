@@ -106,6 +106,9 @@ def read(bench):
     run = by["github-run-o/r-7"]
     assert run["ref"] == {"section": "github", "view": "run", "repo": "o/r", "run": 7}, run
     assert run["action"] == {"label": "Reintentar", "ref": None, "args": ["github", "rerun", "o/r", "7", "--failed"]}, run
+    pull = by["github-pr-o/r-2"]
+    assert pull["ref"] == {"section": "github", "view": "item", "repo": "o/r", "number": 2, "kind": "pr"}, pull
+    assert pull["action"] == {"label": "Reintentar", "ref": None, "args": ["github", "rerun", "o/r", "17", "--failed"]}, pull
     assert by["vercel-web"]["ref"] == {"section": "vercel", "view": "deployment", "project": "web", "id": "dpl_web2"}
     for identifier in ("vencida", "hoy"):
         action = by[f"task-lista-{identifier}"]["action"]
@@ -205,7 +208,24 @@ def search(bench):
         bench.center("search", text, code=2, error="failed")
 
 
-CASES = {"read": (read,), "failures": (failures,), "offline": (offline,), "never": (never_read,), "late": (late,), "off": (switched_off,), "search": (search,)}
+def pulls(bench):
+    """A red pull request offers its retry only when there is one run to repeat."""
+    old = H.run(17, created=H.OLD)
+    for why, runs, push in (("two workflows failed", [H.run(17), H.run(18, workflow=2)], True),
+                            ("it failed outside Actions", [H.run(17, "success")], True),
+                            ("its last attempt went well", [H.run(17, "success"), H.run(16)], True),
+                            ("GitHub no longer repeats it", [old], True),
+                            ("it is running again", [H.run(17) | {"status": "in_progress", "conclusion": None}, H.run(16)], True),
+                            ("the repository is not yours", [H.run(17)], False)):
+        bench.server.pull_runs, bench.server.push = runs, push
+        bench.age()
+        items, sources = bench.home_()
+        found = {i["id"]: i for i in items}["github-pr-o/r-2"]
+        assert found["action"] is None and sources["github"]["ok"], (why, found)
+    assert all(path == "/token" for _, path, _ in bench.server.writes), "a read never writes"
+
+
+CASES = {"read": (read,), "pulls": (pulls,), "failures": (failures,), "offline": (offline,), "never": (never_read,), "late": (late,), "off": (switched_off,), "search": (search,)}
 H.CASES, H.Bench = CASES, Bench
 
 if __name__ == "__main__":

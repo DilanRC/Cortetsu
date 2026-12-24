@@ -8,7 +8,8 @@ use serde_json::{Value, json};
 use std::thread;
 
 const BODY_CHARS: usize = 8000;
-/// Repositories whose default branch `attention` looks at.
+/// Repositories whose default branch `attention` looks at, and red pull
+/// requests whose run it looks for.
 /// ponytail: the 5 last pushed; raise it if a red branch goes unnoticed.
 const RECENT: usize = 5;
 const RUN_STATUS: [&str; 14] = [
@@ -371,16 +372,9 @@ fn web_url(api: &str, repo: &str) -> String {
     }
 }
 
-/// The last finished run of each workflow on the default branch that failed.
-fn failing_on_default(repo: &str, branch: &str) -> Result<Vec<Value>, Fail> {
-    let found = get(
-        &format!("repos/{repo}/actions/runs"),
-        &[
-            ("branch", branch),
-            ("status", "completed"),
-            ("per_page", "20"),
-        ],
-    )?;
+/// The last run of each workflow, among those asked for, if it failed.
+fn last_failed(repo: &str, fields: &[(&str, &str)]) -> Result<Vec<Value>, Fail> {
+    let found = get(&format!("repos/{repo}/actions/runs"), fields)?;
     let mut seen = Vec::new();
     let mut failed = Vec::new();
     for raw in array(&found["workflow_runs"])? {
@@ -400,6 +394,23 @@ fn failing_on_default(repo: &str, branch: &str) -> Result<Vec<Value>, Fail> {
     Ok(failed)
 }
 
+/// The one failed run of a pull request that this login can repeat. Two are
+/// not one button, and without an answer the row still opens the pull request.
+fn retry_of(pull: &Value) -> Option<Value> {
+    let repo = repo_name(pull["repo"].as_str()?).ok()?;
+    let mine = get(&format!("repos/{repo}"), &[]).ok()?;
+    if mine["permissions"]["push"] != true {
+        return None;
+    }
+    let raw = get(&format!("repos/{repo}/pulls/{}", pull["number"]), &[]).ok()?;
+    let sha = raw["head"]["sha"].as_str()?;
+    let failed = last_failed(&repo, &[("head_sha", sha), ("per_page", "50")]).ok()?;
+    match failed.as_slice() {
+        [run] if run["rerunnable"] == true => Some(run["id"].clone()),
+        _ => None,
+    }
+}
+
 fn joined<T>(handle: thread::ScopedJoinHandle<'_, Result<T, Fail>>) -> Result<T, Fail> {
     handle
         .join()
@@ -407,7 +418,7 @@ fn joined<T>(handle: thread::ScopedJoinHandle<'_, Result<T, Fail>>) -> Result<T,
 }
 
 fn attention() -> Outcome {
-    let (notifications, reviews, failing, recent) = thread::scope(|scope| {
+    let (notifications, reviews, mut failing, recent) = thread::scope(|scope| {
         let notifications = scope.spawn(|| get("notifications", &[("per_page", "30")]));
         let reviews =
             scope.spawn(|| search("is:pr is:open archived:false review-requested:@me", "20"));
@@ -447,10 +458,20 @@ fn attention() -> Outcome {
         })
         .take(RECENT)
         .collect();
-    let failing_runs = thread::scope(|scope| {
+    let (failing_runs, retries) = thread::scope(|scope| {
+        let pulls: Vec<_> = failing
+            .iter()
+            .take(RECENT)
+            .map(|pull| scope.spawn(|| retry_of(pull)))
+            .collect();
         let handles: Vec<_> = targets
             .iter()
-            .map(|(repo, branch)| scope.spawn(move || failing_on_default(repo, branch)))
+            .map(|(repo, branch)| {
+                scope.spawn(move || {
+                    let done = ("status", "completed");
+                    last_failed(repo, &[("branch", branch), done, ("per_page", "20")])
+                })
+            })
             .collect();
         let mut failed = Vec::new();
         for handle in handles {
@@ -461,8 +482,15 @@ fn attention() -> Outcome {
                 Err(e) => return Err(e),
             }
         }
-        Ok(failed)
+        let retries: Vec<_> = pulls
+            .into_iter()
+            .map(|handle| handle.join().ok().flatten())
+            .collect();
+        Ok((failed, retries))
     })?;
+    for (pull, run) in failing.iter_mut().zip(retries) {
+        pull["retryRun"] = json!(run);
+    }
     Ok(
         json!({"notifications": notifications, "reviewRequests": reviews,
                "failingPulls": failing, "failingRuns": failing_runs}),
