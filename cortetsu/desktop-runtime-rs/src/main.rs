@@ -1,6 +1,7 @@
 mod agents;
 mod alarm;
 mod calendar;
+mod center;
 mod common;
 mod connectivity;
 mod file_chooser;
@@ -53,6 +54,7 @@ fn main() {
         "cortetsu-alarm" => alarm::main(&args),
         "cortetsu-worldclock" => worldclock::main(&args),
         "cortetsu-calendar" => calendar::main(&args),
+        "cortetsu-center" => center::main(&args),
         "cortetsu-lyrics" => lyrics::main(&args),
         "cortetsu-scheme" => palette::scheme(&args),
         "cortetsu-scheme-posthook" => palette::posthook(),

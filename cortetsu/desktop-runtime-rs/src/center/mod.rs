@@ -1,0 +1,517 @@
+//! `cortetsu-center`: the data side of the Integrations Center
+//! (docs/INTEGRATIONS_CENTER.md). One JSON envelope per call; everything goes
+//! through the user's own CLI logins, so no token is ever read here.
+mod args;
+mod cli;
+mod github;
+mod github_branch;
+mod log;
+mod vercel;
+
+use crate::common::{self, now, preferences_object};
+use args::sanitize;
+pub use args::{Args, branch_name, clean, deployment_id, number_id, project_name, repo_name};
+pub use cli::{array, exec, output, parse};
+use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+use std::{
+    collections::BTreeMap,
+    fs::{self, Permissions},
+    os::unix::fs::PermissionsExt,
+    path::PathBuf,
+};
+
+const USAGE: &str = "uso: cortetsu-center SECCIÓN VERBO [argumentos] [--json] [--apply TOKEN]
+  github repos | repo R | items R --kind pr|issue [--state open|closed|all] [--search T] [--mine]
+  github item R N | runs R [--branch B] [--status S] | run R ID | log R ID | attention
+  github rerun R ID [--failed] | start R N --path DIR | start-undo R N --path DIR
+  vercel projects | deployments [--project P] [--state S] [--target production|preview] [--branch B]
+  vercel deployment ID | log ID | attention | redeploy ID";
+
+#[derive(Debug)]
+pub struct Fail {
+    pub code: &'static str,
+    pub message: String,
+    label: String,
+    action: String,
+}
+impl Fail {
+    pub fn new(code: &'static str, message: impl Into<String>) -> Self {
+        let (label, action) = match code {
+            "offline" | "bad_response" | "failed" | "rate_limited" => ("Reintentar", "retry"),
+            "plan_stale" => ("Revisar el plan nuevo", "replan"),
+            _ => ("Actualizar", "retry"),
+        };
+        Fail {
+            code,
+            message: message.into(),
+            label: label.into(),
+            action: action.into(),
+        }
+    }
+    /// What the UI offers instead of the default retry.
+    pub fn next(mut self, label: &str, action: impl Into<String>) -> Self {
+        self.label = label.into();
+        self.action = action.into();
+        self
+    }
+    pub fn bad() -> Self {
+        Fail::new(
+            "bad_response",
+            "La respuesta del servicio no tiene la forma esperada",
+        )
+    }
+    fn value(&self) -> Value {
+        json!({"code": self.code, "message": clean(&self.message, false),
+               "next": {"label": self.label, "action": self.action}})
+    }
+}
+pub type Outcome = Result<Value, Fail>;
+
+/// A write, described before it happens. `state` is the remote (or local)
+/// state the plan was made from: if it moves, the token no longer matches.
+pub struct Prepared {
+    pub title: String,
+    pub account: String,
+    pub target: String,
+    pub steps: Vec<String>,
+    pub undo: Value,
+    pub state: Value,
+    pub apply: Box<dyn FnOnce() -> Outcome>,
+}
+
+pub enum Task {
+    /// `cache`: keep the answer to show it when there is no network.
+    Read {
+        cache: bool,
+        run: Box<dyn FnOnce() -> Outcome>,
+    },
+    Write(Box<dyn FnOnce() -> Result<Prepared, Fail>>),
+}
+impl Task {
+    pub fn read(run: impl FnOnce() -> Outcome + 'static) -> Self {
+        Task::Read {
+            cache: true,
+            run: Box::new(run),
+        }
+    }
+    pub fn write(prepare: impl FnOnce() -> Result<Prepared, Fail> + 'static) -> Self {
+        Task::Write(Box::new(prepare))
+    }
+}
+
+/// JSON with every object's keys sorted: the same facts, the same digest.
+fn canonical(value: &Value) -> String {
+    match value {
+        Value::Object(map) => {
+            let sorted: BTreeMap<_, _> = map.iter().collect();
+            let fields: Vec<_> = sorted
+                .iter()
+                .map(|(k, v)| format!("{}:{}", json!(k), canonical(v)))
+                .collect();
+            format!("{{{}}}", fields.join(","))
+        }
+        Value::Array(items) => {
+            let items: Vec<_> = items.iter().map(canonical).collect();
+            format!("[{}]", items.join(","))
+        }
+        other => other.to_string(),
+    }
+}
+pub fn digest(value: &Value) -> String {
+    Sha256::digest(canonical(value).as_bytes())
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+/// The same rule as CortetsuConfig.qml (load, integrationParents): a file
+/// without `integrationsRevision` predates the switches and keeps the once
+/// switchless integrations on; a child is off while its parent is.
+fn integration_enabled(preferences: &Value, id: &str) -> bool {
+    const FORMERLY_NATIVE: [&str; 7] = [
+        "INT-PROD-01",
+        "INT-DEV-05",
+        "INT-DEV-06",
+        "INT-DEV-07",
+        "INT-PERS-02",
+        "INT-INFO-01",
+        "INT-INFO-02",
+    ];
+    let mut enabled: Vec<&str> = preferences["enabledIntegrations"]
+        .as_array()
+        .map(|list| list.iter().filter_map(Value::as_str).collect())
+        .unwrap_or_default();
+    let revision = preferences["integrationsRevision"].as_f64();
+    if !revision.is_some_and(|r| r.fract() == 0.0) {
+        enabled.extend(FORMERLY_NATIVE);
+        for provider in preferences["vpn"]["providers"]
+            .as_array()
+            .into_iter()
+            .flatten()
+        {
+            match provider.as_str().or_else(|| provider["name"].as_str()) {
+                Some("warp") => enabled.push("INT-DEV-03"),
+                Some("tailscale") => enabled.push("INT-DISP-05"),
+                _ => {}
+            }
+        }
+    }
+    let parent = match id {
+        "INT-PROD-02" => Some("INT-PROD-01"),
+        "INT-DEV-06" => Some("INT-DEV-07"),
+        "INT-PERS-03" | "INT-INFO-02" => Some("INT-INFO-01"),
+        _ => None,
+    };
+    enabled.contains(&id) && parent.is_none_or(|parent| enabled.contains(&parent))
+}
+
+fn gate(id: &str, name: &str) -> Result<(), Fail> {
+    let path = common::config().join("cortetsu/preferences.json");
+    let off = |message: String| {
+        Err(Fail::new("disabled", message).next("Activar la integración", format!("enable:{id}")))
+    };
+    match preferences_object(&path) {
+        Ok(preferences) if integration_enabled(&preferences, id) => Ok(()),
+        Ok(_) => off(format!("La integración de {name} está apagada")),
+        Err(_) => off(format!(
+            "No se puede leer preferences.json; {name} queda apagada"
+        )),
+    }
+}
+
+fn cache_file(key: &Value) -> PathBuf {
+    common::cache()
+        .join("center")
+        .join(format!("{}.json", digest(key)))
+}
+fn cache_save(key: &Value, fetched: u64, data: &Value) {
+    let path = cache_file(key);
+    let Some(dir) = path.parent() else { return };
+    // A cache that cannot be written only costs the offline copy.
+    if fs::create_dir_all(dir).is_ok()
+        && fs::set_permissions(dir, Permissions::from_mode(0o700)).is_ok()
+    {
+        let entry = json!({"fetchedAt": fetched, "data": data});
+        let _ = common::atomic(&path, entry.to_string().as_bytes(), 0o600);
+    }
+}
+fn cache_load(key: &Value) -> Option<(u64, Value)> {
+    let mut entry: Value = serde_json::from_slice(&fs::read(cache_file(key)).ok()?).ok()?;
+    let fetched = entry["fetchedAt"].as_u64()?;
+    Some((fetched, entry["data"].take()))
+}
+
+struct Envelope {
+    fetched: u64,
+    stale: bool,
+    data: Value,
+    error: Option<Fail>,
+}
+impl Envelope {
+    fn fresh(data: Value) -> Self {
+        Envelope {
+            fetched: now() as u64,
+            stale: false,
+            data,
+            error: None,
+        }
+    }
+    fn failed(error: Fail) -> Self {
+        Envelope {
+            error: Some(error),
+            ..Envelope::fresh(json!({}))
+        }
+    }
+    fn ok(&self) -> bool {
+        self.error.is_none() || self.stale
+    }
+    fn exit(&self) -> i32 {
+        match &self.error {
+            _ if self.ok() => 0,
+            Some(error) if error.code == "disabled" => 4,
+            _ => 1,
+        }
+    }
+    fn value(&self) -> Value {
+        json!({"schema": 1, "ok": self.ok(), "fetchedAt": self.fetched, "stale": self.stale,
+               "data": self.data, "error": self.error.as_ref().map(Fail::value)})
+    }
+}
+
+fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
+    match task {
+        Task::Read { cache, run } => match run() {
+            Ok(mut data) => {
+                sanitize(&mut data, "");
+                let envelope = Envelope::fresh(data);
+                if cache {
+                    cache_save(&key, envelope.fetched, &envelope.data);
+                }
+                envelope
+            }
+            Err(error) => match cache_load(&key).filter(|_| cache && error.code == "offline") {
+                Some((fetched, data)) => Envelope {
+                    fetched,
+                    stale: true,
+                    data,
+                    error: Some(error),
+                },
+                None => Envelope::failed(error),
+            },
+        },
+        Task::Write(prepare) => {
+            let prepared = match prepare() {
+                Ok(prepared) => prepared,
+                Err(error) => return Envelope::failed(error),
+            };
+            let token = digest(&json!({"command": key, "account": prepared.account,
+                "target": prepared.target, "state": prepared.state}));
+            let mut plan = json!({"title": prepared.title, "account": prepared.account,
+                "target": prepared.target, "steps": prepared.steps, "undo": prepared.undo,
+                "token": token});
+            sanitize(&mut plan, "");
+            match apply {
+                None => Envelope::fresh(json!({"plan": plan})),
+                Some(given) if given != token => Envelope {
+                    data: json!({"plan": plan}),
+                    ..Envelope::failed(Fail::new(
+                        "plan_stale",
+                        "Algo cambió desde que viste el plan; revisa el nuevo antes de aplicar",
+                    ))
+                },
+                Some(_) => match (prepared.apply)() {
+                    Ok(mut result) => {
+                        sanitize(&mut result, "");
+                        Envelope::fresh(json!({"applied": true, "plan": plan, "result": result}))
+                    }
+                    Err(error) => Envelope {
+                        data: json!({"plan": plan}),
+                        ..Envelope::failed(error)
+                    },
+                },
+            }
+        }
+    }
+}
+
+fn label(key: &str) -> &str {
+    match key {
+        "repos" => "Repositorios",
+        "items" => "Elementos",
+        "runs" => "Ejecuciones",
+        "jobs" => "Trabajos",
+        "steps" => "Pasos",
+        "lines" => "Registro",
+        "checks" => "Comprobaciones",
+        "projects" => "Proyectos",
+        "deployments" => "Despliegues",
+        "notifications" => "Notificaciones",
+        "reviewRequests" => "Esperan tu revisión",
+        "failingPulls" => "Tus PR en rojo",
+        "failingRuns" => "Ramas principales en rojo",
+        other => other,
+    }
+}
+fn cell(value: &Value) -> Option<String> {
+    match value {
+        Value::String(s) if !s.is_empty() => Some(clean(s, false)),
+        Value::Number(n) => Some(n.to_string()),
+        Value::Bool(b) => Some(if *b { "sí" } else { "no" }.into()),
+        _ => None,
+    }
+}
+/// The short table of a terminal: one line per row, the columns that say most.
+fn render(value: &Value, indent: &str, out: &mut Vec<String>) {
+    const COLUMNS: [&str; 14] = [
+        "number",
+        "id",
+        "fullName",
+        "repo",
+        "name",
+        "project",
+        "workflow",
+        "title",
+        "state",
+        "status",
+        "conclusion",
+        "target",
+        "branch",
+        "url",
+    ];
+    let Some(map) = value.as_object() else { return };
+    for (key, value) in map {
+        match value {
+            Value::Array(items) => {
+                out.push(format!("{indent}{} ({})", label(key), items.len()));
+                for item in items {
+                    let row = if item.get("text").is_some() {
+                        format!(
+                            "{}: {}",
+                            item["source"].as_str().unwrap_or(""),
+                            item["text"].as_str().unwrap_or("")
+                        )
+                    } else if item.is_object() {
+                        COLUMNS
+                            .iter()
+                            .filter_map(|column| cell(&item[*column]))
+                            .collect::<Vec<_>>()
+                            .join("  ")
+                    } else {
+                        cell(item).unwrap_or_default()
+                    };
+                    out.push(format!(
+                        "{indent}  {}",
+                        clean(&row, false).chars().take(200).collect::<String>()
+                    ));
+                }
+            }
+            Value::Object(_) => {
+                out.push(format!("{indent}{}:", label(key)));
+                render(value, &format!("{indent}  "), out);
+            }
+            _ => {
+                if let Some(text) = cell(value) {
+                    out.push(format!(
+                        "{indent}{}: {}",
+                        label(key),
+                        text.chars().take(200).collect::<String>()
+                    ));
+                }
+            }
+        }
+    }
+}
+fn table(envelope: &Envelope) -> (Vec<String>, Vec<String>) {
+    let (mut out, mut err) = (Vec::new(), Vec::new());
+    if let Some(plan) = envelope
+        .data
+        .get("plan")
+        .filter(|_| envelope.data.get("applied").is_none())
+    {
+        let field = |name: &str| plan[name].as_str().unwrap_or("").to_owned();
+        out.push(field("title"));
+        out.push(format!(
+            "Cuenta: {} · Destino: {}",
+            field("account"),
+            field("target")
+        ));
+        for (n, step) in plan["steps"].as_array().into_iter().flatten().enumerate() {
+            out.push(format!("  {}. {}", n + 1, step.as_str().unwrap_or("")));
+        }
+        out.push(format!(
+            "Para aplicarlo repite la orden con --apply {}",
+            field("token")
+        ));
+    } else if envelope.ok() {
+        render(&envelope.data, "", &mut out);
+    }
+    if let Some(error) = &envelope.error {
+        let stale = if envelope.stale {
+            " (se muestra la última lectura guardada)"
+        } else {
+            ""
+        };
+        err.push(format!(
+            "{}{stale}. {}",
+            clean(&error.message, false),
+            error.label
+        ));
+    }
+    (out, err)
+}
+
+fn task(
+    section: &str,
+    verb: &str,
+    raw: &[String],
+) -> Result<(&'static str, &'static str, Task, Value), String> {
+    let (id, name, values, switches): (_, _, &[&str], &[&str]) = match section {
+        "github" => (
+            "INT-DEV-01",
+            "GitHub",
+            &["kind", "state", "search", "branch", "status", "path"],
+            &["mine", "failed"],
+        ),
+        "vercel" => (
+            "INT-DEV-02",
+            "Vercel",
+            &["project", "state", "target", "branch"],
+            &[],
+        ),
+        _ => return Err(format!("sección desconocida: «{}»", clean(section, false))),
+    };
+    let args = Args::parse(raw, values, switches)?;
+    let task = match section {
+        "github" => github::task(verb, &args)?,
+        _ => vercel::task(verb, &args)?,
+    };
+    Ok((
+        id,
+        name,
+        task,
+        json!({"section": section, "verb": verb, "args": args.fingerprint()}),
+    ))
+}
+
+pub fn main(raw: &[String]) -> common::Result<i32> {
+    let mut rest = Vec::new();
+    let (mut as_json, mut apply) = (false, None);
+    let mut words = raw.iter();
+    while let Some(word) = words.next() {
+        match word.as_str() {
+            "--json" | "-j" => as_json = true,
+            "--apply" => apply = Some(words.next().cloned().unwrap_or_default()),
+            "-h" | "--help" | "help" if rest.is_empty() => {
+                println!("{USAGE}");
+                return Ok(0);
+            }
+            _ => rest.push(word.clone()),
+        }
+    }
+    let parsed = match rest.as_slice() {
+        [section, verb, args @ ..] => task(section, verb, args),
+        _ => Err("faltan la sección y el verbo".into()),
+    }
+    .and_then(|parsed| {
+        if apply.is_some() && !matches!(parsed.2, Task::Write(_)) {
+            Err("--apply solo vale en un verbo que escribe".into())
+        } else {
+            Ok(parsed)
+        }
+    });
+    let (envelope, code) = match parsed {
+        Ok((id, name, task, key)) => {
+            let envelope = match gate(id, name) {
+                Ok(()) => execute(task, key, apply.as_deref()),
+                Err(error) => Envelope::failed(error),
+            };
+            let code = envelope.exit();
+            (envelope, code)
+        }
+        Err(message) => {
+            if !as_json {
+                eprintln!("cortetsu-center: {message}\n{USAGE}");
+                return Ok(2);
+            }
+            (Envelope::failed(Fail::new("failed", message)), 2)
+        }
+    };
+    if as_json {
+        common::emit(&envelope.value())?;
+    } else {
+        use std::io::Write;
+        let (out, err) = table(&envelope);
+        let mut stdout = std::io::stdout().lock();
+        for line in out {
+            writeln!(stdout, "{line}")?;
+        }
+        for line in err {
+            eprintln!("{line}");
+        }
+    }
+    Ok(code)
+}
+
+#[cfg(test)]
+mod tests;

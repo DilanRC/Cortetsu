@@ -80,6 +80,7 @@ Usage:
   cortetsu config restore [ID]    Put a backup back (cortetsu config backups lists them)
   cortetsu screenshot [-r] [-f]   Open the Cortetsu regional screenshot picker
   cortetsu record <action>        status|stop for GPU Screen Recorder
+  cortetsu center SECTION VERB    Integrations Center data: github|vercel (cortetsu center help)
   cortetsu realm <action>         doctor|build|up|relaunch|ipc|exec|shot|observe|qa|down|gc (cortetsu realm help)
   cortetsu kill PID|NAME [--signal TERM|KILL|INT|STOP|CONT] [--all] [--json]
                                   Signal any process, root's included, without a password
@@ -484,6 +485,12 @@ realm_cmd() {
     exec "$helper" "$@"
 }
 
+center_cmd() {
+    local helper
+    helper="$(helper_path cortetsu-center)" || exit 1
+    exec "$helper" "$@"
+}
+
 record_cmd() {
     local action="${1:-status}"
     [[ "$action" == "status" || "$action" == "stop" ]] || fail "acción record inválida: $action"
@@ -652,7 +659,7 @@ recover_cmd() {
 # -j/--json may go anywhere, except in what belongs to another program: the
 # arguments of an IPC call or of a realm.
 case "${1:-}:${2:-}" in
-    shell:ipc|realm:*) ;;
+    shell:ipc|realm:*|center:*) ;;
     *)
         json=false args=()
         for arg in "$@"; do
@@ -667,7 +674,7 @@ esac
 command="${1:-help}"
 shift || true
 case "$command" in
-    help|-h|--help|--version|-V|version|install|test|realm|screenshot|signal-helper) ;;
+    help|-h|--help|--version|-V|version|install|test|realm|screenshot|signal-helper|center) ;;
     *) require_platform ;;
 esac
 case "$command" in
@@ -692,6 +699,7 @@ case "$command" in
     config) config_cmd "$@" ;;
     screenshot) screenshot_cmd "$@" ;;
     record) record_cmd "$@" ;;
+    center) center_cmd "$@" ;;
     emoji) emoji_cmd "$@" ;;
     signal-helper) signal_helper_cmd "$@" ;;
     realm) realm_cmd "$@" ;;
