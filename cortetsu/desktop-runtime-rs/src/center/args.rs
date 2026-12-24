@@ -142,7 +142,12 @@ pub fn clean(text: &str, multiline: bool) -> String {
 pub fn sanitize(value: &mut Value, key: &str) {
     match value {
         // Bodies keep their lines; a log line keeps its tabs.
-        Value::String(text) => *text = clean(text, matches!(key, "body" | "text")),
+        Value::String(text) => {
+            *text = clean(
+                text,
+                matches!(key, "body" | "text" | "description" | "notes"),
+            )
+        }
         Value::Array(items) => items.iter_mut().for_each(|item| sanitize(item, key)),
         Value::Object(map) => map.iter_mut().for_each(|(k, v)| sanitize(v, k)),
         _ => {}

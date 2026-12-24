@@ -473,21 +473,21 @@ def inside(native, name):
         assert not leaked, f"credentials in the output or the cache: {leaked}"
 
 
-def main():
+def main(script=__file__, needs=lambda name: "vercel" if name.startswith("vercel") else "git" if name == "github-local" else "gh",
+         label="GitHub and Vercel"):
     if len(sys.argv) > 1 and sys.argv[1] == "--inside":
         inside(Path(sys.argv[2]), sys.argv[3])
         return
     if len(sys.argv) < 2 or not (Path(sys.argv[1]) / "cortetsu-desktop-runtime").is_file():
-        sys.exit("usage: test-center-helper.py NATIVE_DIR [CASE ...]")
+        sys.exit(f"usage: {Path(script).name} NATIVE_DIR [CASE ...]")
     missing = [tool for tool in ("gh", "vercel", "git") if not shutil.which(tool)]
     native, running, skipped = Path(sys.argv[1]).resolve(), {}, []
     for name in sys.argv[2:] or CASES:
-        needs = "vercel" if name.startswith("vercel") else "git" if name == "github-local" else "gh"
-        if needs in missing:
-            skipped.append(f"{name} (falta {needs})")
+        if needs(name) in missing:
+            skipped.append(f"{name} (falta {needs(name)})")
             continue
         running[name] = subprocess.Popen(
-            ["unshare", "--user", "--map-root-user", "--net", "--mount", sys.executable, __file__, "--inside", str(native), name],
+            ["unshare", "--user", "--map-root-user", "--net", "--mount", sys.executable, script, "--inside", str(native), name],
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     failed = []
     for name, process in running.items():
@@ -498,7 +498,7 @@ def main():
         sys.exit("\n\n".join(["FAIL: cortetsu-center"] + failed))
     if skipped:
         print("SIN COMPROBAR: " + ", ".join(skipped))
-    print(f"PASS: {len(running)} cortetsu-center cases against simulated GitHub and Vercel")
+    print(f"PASS: {len(running)} cortetsu-center cases against simulated {label}")
 
 
 if __name__ == "__main__":

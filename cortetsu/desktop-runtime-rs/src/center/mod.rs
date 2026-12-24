@@ -1,12 +1,18 @@
 //! `cortetsu-center`: the data side of the Integrations Center
-//! (docs/INTEGRATIONS_CENTER.md). One JSON envelope per call; everything goes
-//! through the user's own CLI logins, so no token is ever read here.
+//! (docs/INTEGRATIONS_CENTER.md). One JSON envelope per call. GitHub and
+//! Vercel go through the user's own CLI logins; Google through the session of
+//! `cortetsu-calendar`. No token is ever printed or kept in an answer.
 mod args;
 mod cli;
+mod gcal;
 mod github;
 mod github_branch;
+mod google;
 mod log;
+mod phrase;
+mod tasks;
 mod vercel;
+mod when;
 
 use crate::common::{self, now, preferences_object};
 use args::sanitize;
@@ -26,7 +32,13 @@ const USAGE: &str = "uso: cortetsu-center SECCIÓN VERBO [argumentos] [--json] [
   github item R N | runs R [--branch B] [--status S] | run R ID | log R ID | attention
   github rerun R ID [--failed] | start R N --path DIR | start-undo R N --path DIR
   vercel projects | deployments [--project P] [--state S] [--target production|preview] [--branch B]
-  vercel deployment ID | log ID | attention | redeploy ID";
+  vercel deployment ID | log ID | attention | redeploy ID
+  calendar status | authorize [--write] | logout | range --from AAAA-MM-DD --days N
+  calendar parse TEXTO [--now ISO] | slots --before ISO --minutes N [--from-hour H] [--to-hour H]
+  calendar create --title T (--start ISO --end ISO | --date AAAA-MM-DD) [--location L]
+    [--description D] [--calendar ID] | delete ID --calendar CID
+  tasks lists | add --title T [--due AAAA-MM-DD] [--notes N] [--list ID]
+  tasks done ID --list LID | undone ID --list LID | delete ID --list LID";
 
 #[derive(Debug)]
 pub struct Fail {
@@ -181,9 +193,12 @@ fn gate(id: &str, name: &str) -> Result<(), Fail> {
 }
 
 fn cache_file(key: &Value) -> PathBuf {
-    common::cache()
-        .join("center")
-        .join(format!("{}.json", digest(key)))
+    // Google's answers live apart: signing in or out removes them.
+    let folder = match key["section"].as_str() {
+        Some("calendar" | "tasks") => google::cache_dir(),
+        _ => common::cache().join("center"),
+    };
+    folder.join(format!("{}.json", digest(key)))
 }
 fn cache_save(key: &Value, fetched: u64, data: &Value) {
     let path = cache_file(key);
@@ -283,6 +298,10 @@ fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
                 Some(_) => match (prepared.apply)() {
                     Ok(mut result) => {
                         sanitize(&mut result, "");
+                        // An id the service chose is only known now.
+                        if let Some(undo) = result.as_object_mut().and_then(|r| r.remove("undo")) {
+                            plan["undo"] = undo;
+                        }
                         Envelope::fresh(json!({"applied": true, "plan": plan, "result": result}))
                     }
                     Err(error) => Envelope {
@@ -310,6 +329,12 @@ fn label(key: &str) -> &str {
         "reviewRequests" => "Esperan tu revisión",
         "failingPulls" => "Tus PR en rojo",
         "failingRuns" => "Ramas principales en rojo",
+        "events" => "Eventos",
+        "calendars" => "Calendarios",
+        "lists" => "Listas",
+        "tasks" => "Tareas",
+        "slots" => "Huecos libres",
+        "understood" => "Entendido",
         other => other,
     }
 }
@@ -323,7 +348,7 @@ fn cell(value: &Value) -> Option<String> {
 }
 /// The short table of a terminal: one line per row, the columns that say most.
 fn render(value: &Value, indent: &str, out: &mut Vec<String>) {
-    const COLUMNS: [&str; 14] = [
+    const COLUMNS: [&str; 18] = [
         "number",
         "id",
         "fullName",
@@ -337,6 +362,10 @@ fn render(value: &Value, indent: &str, out: &mut Vec<String>) {
         "conclusion",
         "target",
         "branch",
+        "start",
+        "end",
+        "due",
+        "text",
         "url",
     ];
     let Some(map) = value.as_object() else { return };
@@ -345,7 +374,7 @@ fn render(value: &Value, indent: &str, out: &mut Vec<String>) {
             Value::Array(items) => {
                 out.push(format!("{indent}{} ({})", label(key), items.len()));
                 for item in items {
-                    let row = if item.get("text").is_some() {
+                    let row = if item.get("source").is_some() && item.get("text").is_some() {
                         format!(
                             "{}: {}",
                             item["source"].as_str().unwrap_or(""),
@@ -364,6 +393,10 @@ fn render(value: &Value, indent: &str, out: &mut Vec<String>) {
                         "{indent}  {}",
                         clean(&row, false).chars().take(200).collect::<String>()
                     ));
+                    // The tasks of a list.
+                    if let Some(tasks) = item.get("tasks") {
+                        render(&json!({"tasks": tasks}), &format!("{indent}    "), out);
+                    }
                 }
             }
             Value::Object(_) => {
@@ -421,34 +454,60 @@ fn table(envelope: &Envelope) -> (Vec<String>, Vec<String>) {
     (out, err)
 }
 
-fn task(
-    section: &str,
-    verb: &str,
-    raw: &[String],
-) -> Result<(&'static str, &'static str, Task, Value), String> {
-    let (id, name, values, switches): (_, _, &[&str], &[&str]) = match section {
+/// The integrations that must be on, the work and the key of its answer.
+type Parsed = (&'static [(&'static str, &'static str)], Task, Value);
+
+fn task(section: &str, verb: &str, raw: &[String]) -> Result<Parsed, String> {
+    let (gates, values, switches): (&[_], &[&str], &[&str]) = match section {
         "github" => (
-            "INT-DEV-01",
-            "GitHub",
+            &[("INT-DEV-01", "GitHub")],
             &["kind", "state", "search", "branch", "status", "path"],
             &["mine", "failed"],
         ),
         "vercel" => (
-            "INT-DEV-02",
-            "Vercel",
+            &[("INT-DEV-02", "Vercel")],
             &["project", "state", "target", "branch"],
+            &[],
+        ),
+        "calendar" => (
+            &[("INT-PROD-01", "Calendario")],
+            &[
+                "from",
+                "days",
+                "title",
+                "start",
+                "end",
+                "date",
+                "location",
+                "description",
+                "calendar",
+                "before",
+                "minutes",
+                "from-hour",
+                "to-hour",
+            ],
+            &["write"],
+        ),
+        "tasks" => (
+            &[("INT-PROD-01", "Calendario"), ("INT-PROD-02", "Tareas")],
+            &["title", "due", "notes", "list"],
             &[],
         ),
         _ => return Err(format!("sección desconocida: «{}»", clean(section, false))),
     };
+    // Reading a phrase needs no account, so it has no switch either.
+    if section == "calendar" && verb == "parse" {
+        return Ok((&[], gcal::parse_task(raw)?, Value::Null));
+    }
     let args = Args::parse(raw, values, switches)?;
     let task = match section {
         "github" => github::task(verb, &args)?,
-        _ => vercel::task(verb, &args)?,
+        "vercel" => vercel::task(verb, &args)?,
+        "calendar" => gcal::task(verb, &args)?,
+        _ => tasks::task(verb, &args)?,
     };
     Ok((
-        id,
-        name,
+        gates,
         task,
         json!({"section": section, "verb": verb, "args": args.fingerprint()}),
     ))
@@ -474,16 +533,22 @@ pub fn main(raw: &[String]) -> common::Result<i32> {
         _ => Err("faltan la sección y el verbo".into()),
     }
     .and_then(|parsed| {
-        if apply.is_some() && !matches!(parsed.2, Task::Write(_)) {
+        if apply.is_some() && !matches!(parsed.1, Task::Write(_)) {
             Err("--apply solo vale en un verbo que escribe".into())
         } else {
             Ok(parsed)
         }
     });
     let (envelope, code) = match parsed {
-        Ok((id, name, task, key)) => {
-            let envelope = match gate(id, name) {
-                Ok(()) => execute(task, key, apply.as_deref()),
+        Ok((gates, task, mut key)) => {
+            let envelope = match gates.iter().try_for_each(|(id, name)| gate(id, name)) {
+                Ok(()) => {
+                    // Another sign-in never reads this one's saved answers.
+                    if matches!(key["section"].as_str(), Some("calendar" | "tasks")) {
+                        key["session"] = google::state()["issuedAt"].clone();
+                    }
+                    execute(task, key, apply.as_deref())
+                }
                 Err(error) => Envelope::failed(error),
             };
             let code = envelope.exit();
