@@ -9,6 +9,9 @@ Sin misión abierta. Cortetsu 4.0 (F0 a F5) está cerrada por decisión de Dilan
 el 2026-12-20; el estado por fase y la matriz de 1272 propuestas están en
 [roadmap/4.0-borrador/README.md](roadmap/4.0-borrador/README.md).
 
+**Propuesta no aprobada:** [Cortetsu 5.0](roadmap/5.0-borrador/README.md), seis
+fases ordenadas por valor y riesgo. No se implementa nada hasta que Dilan elija.
+
 Las comprobaciones de las misiones cerradas están en el
 [seguimiento](CONTINUATION.md#seguimiento) y no son misiones.
 
