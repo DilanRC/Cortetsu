@@ -586,7 +586,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/integrations/VercelDeployments.qml` | owned-first-party | services | 54 | 1 | - | - | - | 1 |
 | `services/integrations/WeatherFeed.qml` | owned-first-party | services | 115 | 3 | Requests, Weather | - | - | 2 |
 | `services/integrations/WeatherWallpaper.qml` | owned-first-party | services | 62 | 1 | Orbital, Weather | - | deshabilitado | 1 |
-| `shell.qml` | owned-first-party | (raíz) | 100 | 61 | - | - | deshabilitado | 202 |
+| `shell.qml` | owned-first-party | (raíz) | 100 | 61 | - | - | deshabilitado | 203 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |

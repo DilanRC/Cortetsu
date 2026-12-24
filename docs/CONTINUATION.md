@@ -66,7 +66,7 @@ misión; se hacen cuando llegue la condición.
 | Suscripción en Steam de punta a punta | que Dilan se suscriba en el cliente | Orbital detecta la descarga y reescanea (cubierto por `test-orbital-workshop-runtime.py`) |
 | Atenuar el fondo y rotación de fondos (4.0 F5 W-1, W-2) | uso diario | solo a la vista: que el atenuado cubra también un fondo de Orbital en marcha. Las pausas por bloqueo, modo juego, pantalla completa, Orbital o clima pasan en las pruebas del 2026-12-24 |
 | Launcher, Tiempo y Hardware Center (4.0 F5) | un USB a mano | el USB en «Unidades extraíbles» y el sonido de una alarma con el equipo suspendido. `>proy`, alarmas, cambio de hora, volúmenes y puertos pasan en las pruebas del 2026-12-24 |
-| Google Tasks | que Dilan active la API de Tasks en su proyecto de Google Cloud | Centro › Tareas lista las de la web; el botón «Activar la API» abre la página |
+| Google Tasks | que haya alguna tarea en la cuenta conectada | API activa y lectura correcta el 2026-12-24, con la lista vacía aquí y en la web; falta ver una tarea real en Centro › Tareas |
 | WARP | cuando Dilan quiera usarlo | conectar y desconectar desde el Centro; hasta ahora solo se ha leído su estado |
 | Escrituras del Centro | la primera vez que Dilan use cada una | el plan dice lo que va a pasar y pasa eso: crear un evento (pide permiso de escritura), reintentar una ejecución, volver a desplegar, conectar Tailscale, exportar e importar |
 | Suscribirse desde el Centro y fondos según clima | la sesión de Steam de Dilan; un fondo asignado a un cielo | el fondo aparece en la biblioteca; el fondo cambia con el cielo |

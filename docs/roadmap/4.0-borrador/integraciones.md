@@ -47,7 +47,7 @@ Dilan autorizó activarlas. Todas menos Wallhaven están encendidas en su config
 | Vercel (`VERIFIED`) | 3 proyectos y 40 despliegues, con la sesión de `vercel` | Volver a desplegar |
 | Noticias de Arch (`VERIFIED`) | 5 noticias, 3 de ellas nombran algo instalado | |
 | Google Calendar | 2 calendarios y sus eventos, con permiso solo de lectura | Crear, mover y borrar: piden otro permiso, que no se ha dado |
-| Google Tasks (`SIMULATED`) | El permiso de lectura está concedido | Falta activar la API de Tasks en el proyecto de Google Cloud; «Activar la API» abre su página |
+| Google Tasks (`SIMULATED`) | API activada por Dilan; una lista, vacía también en la web | Ver una tarea real (la cuenta no tiene ninguna) y añadir, completar o borrar |
 | AUR, Arch Security y OSV | 29 paquetes instalados, 14 actualizaciones y 21 avisos | Instalar y actualizar: abren `yay` en una terminal |
 | Tailscale | 7 máquinas y el estado de la conexión | Conectar y desconectar |
 | WARP | Registrado y desconectado; condiciones aceptadas por Dilan | Conectar y desconectar |
