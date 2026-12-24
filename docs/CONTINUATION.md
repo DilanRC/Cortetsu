@@ -9,8 +9,8 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-24. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261224-085613-192348`, revisión `70b3b1ee`, con el servicio de señales instalado. `cortetsu verify` PASS el 2026-12-24. Adoptada en la sesión real con `cortetsu shell reload` |
-| Rollback | `cortetsu rollback` vuelve a `20261224-084345-171935` (revisión `845af8c0`, sana) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-24: `cortetsu verify` pasa en las dos y no queda ningún archivo, unidad ni socket del servicio. Al volver hay que ejecutar `cortetsu signal-helper install`. La única generación con el fallo del recolector de Qt que trajo `d06d0151` es `20261221-152520-450294` (`461b780f`); no volver a ella |
+| Generación instalada | shell `20261224-112646-600179`, revisión `70e405cf`, con el servicio de señales instalado. `cortetsu verify` PASS el 2026-12-24. Adoptada en la sesión real con `cortetsu shell restart` |
+| Rollback | `cortetsu rollback` vuelve a `20261224-111917-589216` (revisión `ace139ca`, sana; solo le falta declarar `jq`) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-24: `cortetsu verify` pasa en las dos y no queda ningún archivo, unidad ni socket del servicio. Al volver hay que ejecutar `cortetsu signal-helper install`. La única generación con el fallo del recolector de Qt que trajo `d06d0151` es `20261221-152520-450294` (`461b780f`); no volver a ella |
 | Código posterior a la generación | ninguno en `main` salvo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
@@ -36,12 +36,12 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 | Escala tipográfica por rol (Accesibilidad › Tamaño del texto) | `DONE`: QA física el 2026-12-04 al 125 % en Ajustes y el Hub | [SETTINGS.md](SETTINGS.md) |
 | Notificaciones: cierre por la app y acciones no residentes | `DONE` (`d3c6c93f`, con prueba de regresión) | [NOTIFICATIONS.md](NOTIFICATIONS.md) |
 | Pulido de temas Ink, Washi y Kurogane; bloqueo en pantallas bajas | `DONE`: instalado (`ecfea287`); QA en la sesión real: el filo de Washi es claro (≈(240,234,224) sobre el papel) y el icono de éxito contrasta 4,81:1. El bloqueo a 1280×720 ya no tapa el campo | [THEMING.md](THEMING.md#pulido-visual-2026-12-04) |
-| Calendar: el token de Google se conserva salvo `invalid_grant` | `DONE`: `calendar-auth.json` registra la emisión; el token del 2026-12-04 no trae caducidad (`refreshTokenExpiresIn` nulo) | [CALENDAR.md](CALENDAR.md) |
+| Calendar: el token de Google se conserva salvo `invalid_grant` | `DONE`: comprobado el 2026-12-24, con el token emitido el 2026-12-04: `cortetsu-calendar sync --force` leyó 59 eventos sin pedir sesión. `status` dice `ready` con solo tener el cliente configurado; la prueba del token es `sync` | [CALENDAR.md](CALENDAR.md) |
 | Saneamiento de documentación, CI y registro de pruebas | `DONE`: CI 5/5 en verde sobre `14222f06` (hoy, sobre `1e3d7f4a`) | [TESTING.md](TESTING.md) |
 | Cortetsu 4.0 F0 a F3: inventario, IPC v1 de solo lectura, motor de migración por formato y lote de integración P0/P1 | `DONE`: F0 y F1 con sus condiciones de salida probadas; F2 como motor y contrato con fixtures (ningún owner usa aún un formato schema 2); F3 con las 31 filas «Revisar» releídas y los 6 incrementos del lote 9 | [roadmap/4.0-borrador/README.md](roadmap/4.0-borrador/README.md), [F3-triaje](roadmap/4.0-borrador/F3-triaje.md) |
 | Cortetsu 4.0 F4: escalado mixto, energía y experimentos | `DONE` por decisión de Dilan (2026-12-20). I-1 a I-4 y I-6 hechos; QA física el 2026-12-19 con HDMI-A-1 real (escalas 1,25 y 1,5, hotplug, tapa cerrada). I-5 (vatios de Orbital) dio «no concluyente» y no se repite | [F4-triaje](roadmap/4.0-borrador/F4-triaje.md) |
 | Cortetsu 4.0 F5: launcher, tiempo, Hardware Center y fondo | `DONE` por decisión de Dilan (2026-12-20): L-1, L-2, T-1 a T-3, H-1 a H-3, W-1 y W-2 hechos. Las reservas de QA están en el seguimiento | [F5-triaje](roadmap/4.0-borrador/F5-triaje.md) |
-| Cortetsu 4.0: integraciones autorizadas (30 de 75) | `DONE_WITH_CONCERNS`: 7 `IMPLEMENTED_UNVERIFIED`, 9 `ALREADY_COVERED` y 14 `AUTHORIZED_NOT_JUSTIFIED`; ninguna en `VERIFIED` | [integraciones.md](roadmap/4.0-borrador/integraciones.md) |
+| Cortetsu 4.0: integraciones autorizadas (30 de 75) | `DONE_WITH_CONCERNS`: 7 `SIMULATED` (probadas contra un servicio simulado, sin cuenta real), 9 `ALREADY_COVERED` y 14 `AUTHORIZED_NOT_JUSTIFIED`; ninguna en `VERIFIED`. Desde el 2026-12-24 las 16 con código tienen interruptor y apagadas no hacen nada; una prueba por integración lo exige | [integraciones.md](roadmap/4.0-borrador/integraciones.md) |
 | Cierre de QML Next fase 4, telemetría de la fase 7 y limpieza | `DONE_WITH_CONCERNS`: `Storage` y `Cpu` usan un proceso por vista abierta en vez de uno por lectura; literales de geometría de 498 a 331; código muerto fuera; corregidos `SUPER+SHIFT+O`, la insignia del selector Alt+Tab y la auditoría de layout. La biblioteca de juegos se descarta: los siete títulos ya tienen lanzador. Reserva: bloqueo real con contraseña | [fase7-rendimiento.md](roadmap/4.0-borrador/fase7-rendimiento.md), [PHYSICAL_QA.md](PHYSICAL_QA.md) |
 
 La QA física de estas misiones está hecha; no repetirla.
@@ -53,20 +53,19 @@ misión; se hacen cuando llegue la condición.
 
 | Comprobación | Condición | Qué confirmar |
 | --- | --- | --- |
-| Persistencia del token de Calendar | después del 2026-12-12 | `cortetsu-calendar status` sigue en `ready` sin pedir login |
 | GPU NVIDIA con Orbital | NVML responde desde el reinicio del 2026-12-05 | `bench-orbital-renderer.py` con la política `system` |
 | Un solo monitor con audio en Orbital | un fondo con sonido en los dos monitores | solo un renderer lleva `--volume` (`/proc/<pid>/cmdline`); cubierto por prueba unitaria |
 | Consumo con la sesión bloqueada | una medición con batería | descarga en reposo bloqueado frente a desbloqueado |
 | Orbital 2.2 en la sesión real | dos fondos silenciados con las mismas opciones | un solo `linux-wallpaperengine`; cambiar uno no deja hueco en el otro |
-| Selector Alt+Tab en la sesión real | uso diario | miniaturas reales y su fundido, insignias de audio y urgencia, la repetición al mantener Tab y SUPER+Tab enfocando ventanas del mismo workspace |
-| Selector de archivos con apps reales | uso diario | Firefox (subir y guardar), una app Flatpak (portal de documentos), escala 1,5, recorrido con teclado y el respaldo GTK en vivo con el shell detenido |
+| Selector Alt+Tab en la sesión real | uso diario | miniaturas reales y su fundido (en el anidado salen negras) y las insignias de audio y urgencia. Lo demás pasa en la prueba anidada, repetida el 2026-12-24 |
+| Selector de archivos con apps reales | uso diario | Firefox (subir y guardar) y una app Flatpak. El portal de extremo a extremo, el teclado, los tamaños de una escala 1,5 y la ventana real pasan en las pruebas del 2026-12-24 |
 | Cambio de puerto de un monitor | otro puerto de vídeo | el monitor conserva sus excepciones; sin número de serie, dos monitores idénticos comparten clave (ADR-010) |
 | Wi-Fi entre dos redes guardadas | un segundo perfil de red | el cambio y el estado en el Hub |
 | Micrófono en caliente | un micrófono USB o Bluetooth | aparece, se elige y el OSD lo refleja |
 | Suscripción en Steam de punta a punta | que Dilan se suscriba en el cliente | Orbital detecta la descarga y reescanea (cubierto por `test-orbital-workshop-runtime.py`) |
-| Atenuar el fondo y rotación de fondos (4.0 F5 W-1, W-2) | uso diario (instalados con la generación del 2026-12-20) | el deslizador de atenuación cubre también Orbital; la rotación espera con bloqueo, modo juego, pantalla completa, Orbital o clima activos |
-| Launcher, Tiempo y Hardware Center (4.0 F5) | uso diario | `>proy` abre un IDE con Intro; botones de la tarjeta de alarmas, suspensión y cambio de hora; un USB real en «Unidades extraíbles»; QA visual de «Puertos en escucha» |
-| Integraciones 4.0 | una cuenta o sesión real por integración | pasar cada una de `IMPLEMENTED_UNVERIFIED` a `VERIFIED` (GitHub, Vercel, Google Tasks, Noticias de Arch, Fondos según clima, Sincronización de configuraciones, Wallhaven) |
+| Atenuar el fondo y rotación de fondos (4.0 F5 W-1, W-2) | uso diario | solo a la vista: que el atenuado cubra también un fondo de Orbital en marcha. Las pausas por bloqueo, modo juego, pantalla completa, Orbital o clima pasan en las pruebas del 2026-12-24 |
+| Launcher, Tiempo y Hardware Center (4.0 F5) | un USB a mano | el USB en «Unidades extraíbles» y el sonido de una alarma con el equipo suspendido. `>proy`, alarmas, cambio de hora, volúmenes y puertos pasan en las pruebas del 2026-12-24 |
+| Integraciones 4.0 | que Dilan active la que quiera usar | pasos por integración en [integraciones.md](roadmap/4.0-borrador/integraciones.md#activarlas-y-comprobarlas) para pasar de `SIMULATED` a `VERIFIED` |
 | Quitar `QV4_GC_TIMELIMIT=0` | el Qt mínimo admitido incluye `05e8f27e726c` | [main.cpp](evidence/qt-gc-incremental/main.cpp) da 42 y pasan tres `cortetsu realm qa` sin el ajuste |
 | Caché de QML tras actualizar Qt | la próxima actualización de Qt o Quickshell | `journalctl --user -u cortetsu-qml-cache` muestra la recompilación; repetir tres `cortetsu realm qa` ([TESTING.md](TESTING.md#tras-actualizar-qt-o-quickshell)) |
 | Reporte para Quickshell | que Dilan decida enviarlo | borrador en [qt-gc-incremental](evidence/qt-gc-incremental/README.md) |
