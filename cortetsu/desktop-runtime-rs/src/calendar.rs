@@ -102,12 +102,17 @@ fn secret_set(token: &str) -> std::result::Result<(), Error> {
     Ok(())
 }
 fn secret_clear() -> std::result::Result<(), Error> {
-    run(
+    let out = run(
         Command::new(secret_tool()?).args(["clear", "service", SERVICE]),
         None,
         Duration::from_secs(10),
     )
     .map_err(|_| failure("SubprocessError"))?;
+    // With nothing stored it exits 1 in silence; a locked keyring, or an
+    // unlock the user dismissed, says why. The token is still there then.
+    if !out.status.success() && !out.stderr.trim_ascii().is_empty() {
+        return Err(failure("SubprocessError"));
+    }
     Ok(())
 }
 fn agent() -> ureq::Agent {

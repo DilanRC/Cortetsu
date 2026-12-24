@@ -145,7 +145,7 @@ class Bench:
         self.secret.write_text("sim-refresh")
         for name, body in {
                 "notify-send": f'echo "notify $*" >> {self.calls}',
-                "secret-tool": f'case "$1" in lookup) cat {self.secret} 2>/dev/null ;; store) cat > {self.secret} ;; clear) rm -f {self.secret} ;; esac',
+                "secret-tool": f'case "$1" in lookup) cat {self.secret} 2>/dev/null ;; store) cat > {self.secret} ;; clear) [ ! -e {folder}/locked ] || {{ echo "secret-tool: Cannot unlock" >&2; exit 1; }}; [ -e {self.secret} ] && rm {self.secret} ;; esac',
                 # The browser of the consent page: accepts and goes back.
                 "xdg-open": f'echo "open $1" >> {self.calls}; python3 {folder}/consent.py "$1"',
                 "cortetsu-calendar": f'exec {native}/cortetsu-desktop-runtime cortetsu-calendar "$@"',
@@ -261,6 +261,14 @@ def google_tasks(bench):
     assert bench.secret.read_text().strip() == "sim-refresh"
     assert json.loads((bench.home / ".config/cortetsu/calendar-auth.json").read_text())["expiredAt"] > 0
     assert all(method == "GET" or path == "/token" for method, path, _ in bench.server.seen), "a sync only reads"
+    # Signing out says so only when the token is gone; with none stored
+    # secret-tool exits 1 in silence, and that is signed out too.
+    locked = bench.folder / "locked"
+    locked.touch()
+    assert bench.run("cortetsu-calendar", "disconnect", code=3)["status"] != "disconnected" and bench.secret.exists()
+    locked.unlink()
+    for _ in range(2):
+        assert bench.run("cortetsu-calendar", "disconnect")["status"] == "disconnected" and not bench.secret.exists()
 
 
 def wallhaven(bench):
