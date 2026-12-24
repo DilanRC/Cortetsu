@@ -34,7 +34,7 @@ Dentro de un realm (`cortetsu realm exec -- python3 /workspace/scripts/features/
 | INT-PROD-02 | Google Tasks | `cortetsu-calendar sync --tasks`: tarea con fecha en el calendario. Sin permiso (`scope_missing`), con la API apagada o con límite, conserva las últimas tareas y dice por qué. La sesión caducada pide un consentimiento nuevo con permisos solo de lectura. |
 | INT-DEV-04 | Noticias de Arch | `cortetsu-arch-news` con el feed simulado. No tiene sesión que caduque. |
 | INT-PERS-03 | Fondos según clima | Los servicios del shell con `curl` real: el cielo despejado aplica su carpeta y ningún fallo cambia el fondo. Aquí apareció un error real: una respuesta que no era JSON dejaba la petición sin liberar; corregido en `Requests.qml` y `WeatherFeed.qml`. |
-| INT-PERS-04 | Sincronización de configuraciones | Exportar, importar y restaurar entre carpetas temporales. Un paquete ausente, vacío, cortado o ajeno no cambia nada. Apagada, `export` e `import` salen con código 4; `restore` y `backups` siguen disponibles. No usa la red. |
+| INT-PERS-04 | Sincronización de configuraciones | Exportar, importar y restaurar entre carpetas temporales. Un paquete ausente, vacío, cortado o ajeno no cambia nada. Las claves que acaban en una orden (inactividad, acciones del lanzador, VPN, terminal y reproductores) no viajan: un paquete recibido no puede ejecutar código. Apagada, `export` e `import` salen con código 4; `restore` y `backups` siguen disponibles. No usa la red. |
 | INT-PERS-01 | Wallhaven | `cortetsu-orbital wallhaven browse/download`: página, miniatura y descarga, siempre SFW. Sin cuenta. Un fallo no crea la carpeta de fondos. |
 
 ### Activarlas y comprobarlas

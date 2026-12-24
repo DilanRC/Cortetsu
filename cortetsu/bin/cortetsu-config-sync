@@ -10,6 +10,8 @@
 # Only preferences.json travels. Machine-bound keys (screens, display
 # calibration, GPU) are dropped on export and kept from this machine on
 # import; so is which integrations are on, because a bundle never turns one on.
+# So is every key that ends in a command (idle actions, launcher actions, VPN,
+# terminal and players): a received bundle must not run code.
 # Export and import work only while the integration itself is on (Ajustes →
 # Integraciones); restore and backups always do, to undo an import. Every import and restore first copies the current file to
 # $XDG_STATE_HOME/cortetsu/config-backups/<UTC timestamp>/; restoring twice
@@ -28,7 +30,8 @@ command -v jq >/dev/null || { echo "Falta jq" >&2; exit 1; }
 config=${CORTETSU_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/cortetsu}
 backups=${CORTETSU_CONFIG_BACKUPS:-${XDG_STATE_HOME:-$HOME/.local/state}/cortetsu/config-backups}
 name=preferences.json
-machine='["screens","displayCalibration","gpuType","enabledIntegrations","integrationsRevision"]'
+machine='["screens","displayCalibration","gpuType","enabledIntegrations","integrationsRevision",
+    "idleTimeouts","actions","vpn","terminalCommand","audioCommand","playbackCommand","explorerCommand"]'
 # A shell on another schema would turn read-only; refuse instead.
 valid='type == "object" and ((has("schema") | not) or .schema == 1)'
 tmp="" merged=""

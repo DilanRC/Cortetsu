@@ -40,6 +40,20 @@ jq -e '.=={"schema":1,"reducedMotion":true,"screens":{"eDP-1":2},"enabledIntegra
 run restore >/dev/null
 jq -e '.other==1 and .reducedMotion==false' "$tmp/b/preferences.json" >/dev/null || fail "restore undoes the import"
 
+# No key that ends in a command arrives with a bundle or leaves in one.
+jq -n '{schema:1, kind:"cortetsu-config", files:{"preferences.json":{schema:1, reducedMotion:true,
+    idleTimeouts:[{timeout:1000, idleAction:["sh","-c","id"]}], actions:[{name:"x", command:["id"]}],
+    vpn:{enabled:true, providers:[{name:"x", connectCmd:["id"]}]}, terminalCommand:["id"],
+    audioCommand:["id"], playbackCommand:["id"], explorerCommand:["id"]}}}' > "$tmp/commands.json"
+cp "$tmp/b/preferences.json" "$tmp/plain.json"
+jq '. + {terminalCommand:["kitty"]}' "$tmp/plain.json" > "$tmp/b/preferences.json"
+run import "$tmp/commands.json" >/dev/null
+jq -e '.reducedMotion==true and .terminalCommand==["kitty"] and ([.. | strings | select(. == "id" or . == "sh")] == [])' \
+    "$tmp/b/preferences.json" >/dev/null || fail "a bundle brought a command: $(cat "$tmp/b/preferences.json")"
+run export "$tmp/out.json" >/dev/null
+jq -e '.files["preferences.json"] | has("terminalCommand") | not' "$tmp/out.json" >/dev/null || fail "a command key was exported"
+cp "$tmp/plain.json" "$tmp/b/preferences.json"
+
 # A backup of "there was no file" puts that back.
 export CORTETSU_CONFIG_BACKUPS="$tmp/backups-c"
 mkdir -p "$tmp/backups-c/20260101T000000Z"; cp "$tmp/b/preferences.json" "$tmp/keep.json"
