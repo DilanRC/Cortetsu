@@ -150,6 +150,9 @@ fn a_request_nobody_waits_for_is_dropped() {
     let mut client = UnixStream::connect(&helper.socket).unwrap();
     let start = start_ticks(target.pid()).unwrap();
     writeln!(client, "{} {start} KILL", target.pid()).unwrap();
+    // shutdown and not only drop: a process another test is launching holds a
+    // copy of every descriptor until it executes.
+    client.shutdown(Shutdown::Both).unwrap();
     drop(client);
     pause("CONT");
     // The next client is served, after the abandoned one.

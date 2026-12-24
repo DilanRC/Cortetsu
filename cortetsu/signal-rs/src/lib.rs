@@ -169,8 +169,10 @@ pub fn ask(socket: &Path, request: &Request) -> io::Result<Outcome> {
     let limit = Some(Duration::from_secs(5));
     stream.set_read_timeout(limit)?;
     stream.set_write_timeout(limit)?;
-    writeln!(stream, "{} {} {}", request.pid, request.start, request.name)?;
-    let line = read_line(&stream)?;
+    // A refused client may find the socket closed before it writes; the answer
+    // is already waiting for it, and says why.
+    let sent = writeln!(stream, "{} {} {}", request.pid, request.start, request.name);
+    let line = read_line(&stream).map_err(|error| sent.err().unwrap_or(error))?;
     Outcome::parse(&line).ok_or_else(|| io::Error::other(format!("respuesta no válida: {line:?}")))
 }
 
