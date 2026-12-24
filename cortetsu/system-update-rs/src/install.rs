@@ -4,7 +4,7 @@
 //!   setup-state (user)  whether the helper in /usr/local/libexec and the
 //!                       polkit policy are this build's: {"ready", "installed",
 //!                       "self"}.
-//!   install repo|all (root, through `pkexec <self> install …`, polkit's
+//!   install repo|all [no-aur] (root, through `pkexec <self> install …`, polkit's
 //!                       generic exec action: admin password, shown by
 //!                       Cortetsu's agent)  copies this binary to HELPER and
 //!                       the policy, both owned by root, then starts the
@@ -15,7 +15,7 @@
 //! change. Running `pkexec` on the user's own copy is the same trust as
 //! `sudo scripts/install-system-updater.sh`: the user authorises it.
 
-use crate::{is_root, unit};
+use crate::{is_root, run::Scope, unit};
 use serde_json::json;
 use std::{
     fs,
@@ -68,7 +68,7 @@ fn replace(path: &str, bytes: &[u8], mode: u32) -> Result<(), String> {
     fs::rename(&tmp, path).map_err(|e| format!("{}: {e}", path.display()))
 }
 
-pub fn install(all: bool) -> u8 {
+pub fn install(scope: Scope) -> u8 {
     if !is_root() {
         println!("{}", json!({"state": "not-root"}));
         return 3;
@@ -86,5 +86,5 @@ pub fn install(all: bool) -> u8 {
         println!("{}", json!({"state": "install-failed"}));
         return 1;
     }
-    unit::start(all)
+    unit::start(scope)
 }

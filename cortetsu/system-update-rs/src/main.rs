@@ -13,7 +13,8 @@
 //!                   unit, so closing Ajustes or restarting the shell never
 //!                   interrupts pacman; refuses if one already runs or the
 //!                   pacman database is locked.
-//!   start-all (root, through pkexec)  the same, for `run all UID`: after
+//!   start-all [no-aur] (root, through pkexec)  the same, for `run all UID`
+//!                   (`run all-no-aur UID` skips the AUR step): after
 //!                   the repositories, the AUR (yay as the caller, PKEXEC_UID)
 //!                   and Flatpak, under the same single authorization.
 //!   cancel  (root, through pkexec)  asks the running unit to stop where
@@ -23,7 +24,7 @@
 //!                   its hooks, publishing its state in STATUS_DIR/status.json.
 //!   priv    (user, yay's --sudo)  bridge.rs: a pacman request yay makes,
 //!                   sent to the unit, which checks and runs it.
-//!   setup-state (user), install repo|all (root)  install.rs.
+//!   setup-state (user), install repo|all [no-aur] (root)  install.rs.
 //!
 //! Only a full upgrade exists: there is no argument naming a repository
 //! package, so a partial upgrade cannot be asked for. The percentage is 100
@@ -41,6 +42,7 @@ mod steps;
 mod unit;
 
 use alpm::TransFlag;
+use run::Scope;
 use serde_json::json;
 use std::{
     fs,
@@ -72,11 +74,13 @@ fn main() -> ExitCode {
     }
     let code = match words.as_slice() {
         ["plan"] => plan(),
-        ["start"] => unit::start(false),
-        ["start-all"] => unit::start(true),
+        ["start"] => unit::start(Scope::Repo),
+        ["start-all"] => unit::start(Scope::All { aur: true }),
+        ["start-all", "no-aur"] => unit::start(Scope::All { aur: false }),
         ["cancel"] => unit::cancel(),
-        ["install", "repo"] => install::install(false),
-        ["install", "all"] => install::install(true),
+        ["install", "repo"] => install::install(Scope::Repo),
+        ["install", "all"] => install::install(Scope::All { aur: true }),
+        ["install", "all", "no-aur"] => install::install(Scope::All { aur: false }),
         ["setup-state"] => install::setup_state(),
         ["run", rest @ ..] => match run::parse_mode(rest) {
             Some(mode) => run::run(mode),
@@ -96,7 +100,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: cortetsu-system-update plan|history|advisories [--refresh]|cves CVE…|setup-state|start|start-all|cancel|install repo|all|run [all UID]"
+                "usage: cortetsu-system-update plan|history|advisories [--refresh]|cves CVE…|setup-state|start|start-all [no-aur]|cancel|install repo|install all [no-aur]|run [all|all-no-aur UID]"
             );
             2
         }
@@ -107,7 +111,12 @@ fn main() -> ExitCode {
 /// What root may run, each with exactly its arguments.
 fn allowed_as_root(words: &[&str]) -> bool {
     match words {
-        ["start"] | ["start-all"] | ["cancel"] | ["install", "repo" | "all"] => true,
+        ["start"]
+        | ["start-all"]
+        | ["start-all", "no-aur"]
+        | ["cancel"]
+        | ["install", "repo" | "all"]
+        | ["install", "all", "no-aur"] => true,
         ["run", rest @ ..] => run::parse_mode(rest).is_some(),
         _ => false,
     }
@@ -210,6 +219,9 @@ mod tests {
             &["install", "all"],
             &["run"],
             &["run", "all", "1000"],
+            &["start-all", "no-aur"],
+            &["install", "all", "no-aur"],
+            &["run", "all-no-aur", "1000"],
         ] {
             assert!(allowed_as_root(words), "{words:?}");
         }
@@ -218,6 +230,10 @@ mod tests {
             &["setup-state"],
             &["install"],
             &["install", "x"],
+            &["install", "repo", "no-aur"],
+            &["start", "no-aur"],
+            &["run", "all-no-aur"],
+            &["run", "all-no-aur", "0"],
             &["run", "all"],
             &["run", "all", "0"],
             &["run", "all", "-1"],

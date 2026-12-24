@@ -32,7 +32,16 @@ pub enum Mode {
     /// `start`: the official repositories.
     Repo,
     /// `start-all`: the repositories, then the AUR as this user, then Flatpak.
-    All { uid: u32 },
+    /// `start-all no-aur` leaves the AUR out: its integration (INT-DEV-05) is
+    /// off in the user's settings, so nothing may ask aur.archlinux.org.
+    All { uid: u32, aur: bool },
+}
+
+/// What `start` and `install` were asked to run.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Scope {
+    Repo,
+    All { aur: bool },
 }
 
 fn status_dir() -> PathBuf {
@@ -279,6 +288,7 @@ fn step_result<T>(result: &Result<T, StepError>) -> &'static str {
 /// packages that changed and the errors, each prefixed with its step.
 fn after_repo(
     uid: u32,
+    aur: bool,
     status: &Mutex<Status>,
     tracker: &alpmops::Shared,
     run: &Flags,
@@ -310,20 +320,22 @@ fn after_repo(
         }
     };
     let mut changed = Vec::new();
-    step("aur", "AUR", Phase::Aur, steps::has_yay(), &mut || {
-        log("AUR: yay -Sua");
-        let before = foreign();
-        let result = steps::account(uid)
-            .map_err(StepError::from)
-            .and_then(|account| steps::yay(&account, &run.stop, &run.busy));
-        let after = foreign();
-        changed = after
-            .iter()
-            .filter(|(name, version)| before.get(*name) != Some(*version))
-            .map(|(name, _)| name.clone())
-            .collect();
-        result
-    });
+    if aur {
+        step("aur", "AUR", Phase::Aur, steps::has_yay(), &mut || {
+            log("AUR: yay -Sua");
+            let before = foreign();
+            let result = steps::account(uid)
+                .map_err(StepError::from)
+                .and_then(|account| steps::yay(&account, &run.stop, &run.busy));
+            let after = foreign();
+            changed = after
+                .iter()
+                .filter(|(name, version)| before.get(*name) != Some(*version))
+                .map(|(name, _)| name.clone())
+                .collect();
+            result
+        });
+    }
     step(
         "flatpak",
         "Flatpak",
@@ -337,17 +349,17 @@ fn after_repo(
     (changed, errors)
 }
 
-/// `run` (repositories) or `run all UID`.
+/// `run` (repositories), `run all UID` or `run all-no-aur UID`.
 pub fn parse_mode(words: &[&str]) -> Option<Mode> {
     match words {
         [] => Some(Mode::Repo),
-        ["all", uid]
+        [word @ ("all" | "all-no-aur"), uid]
             if !uid.is_empty() && uid.len() <= 10 && uid.bytes().all(|b| b.is_ascii_digit()) =>
         {
-            uid.parse()
-                .ok()
-                .filter(|u| *u != 0)
-                .map(|uid| Mode::All { uid })
+            uid.parse().ok().filter(|u| *u != 0).map(|uid| Mode::All {
+                uid,
+                aur: *word == "all",
+            })
         }
         _ => None,
     }
@@ -363,13 +375,20 @@ pub fn run(mode: Mode) -> u8 {
     let _ = fs::create_dir_all(status_dir());
     logsink::restrict();
     let all = matches!(mode, Mode::All { .. });
+    let aur = matches!(mode, Mode::All { aur: true, .. });
     let pending = |on: bool| json!(if on { "pending" } else { "skipped" });
+    // "off": left out by the user's settings, so Ajustes does not mention it.
+    let aur_step = if all && !aur {
+        json!("off")
+    } else {
+        pending(aur)
+    };
     let status = Arc::new(Mutex::new(Status {
         value: json!({"state": "running", "mode": if all { "all" } else { "repo" }, "phase": Phase::Sync.key(),
                       "percent": 0, "packages": [], "download": 0, "bytes": 0, "speed": 0, "step": [0, 0],
                       "current": "", "pacnew": [], "reboot": [], "relogin": [], "aur": [], "warnings": [],
                       "error": "", "log": [], "cancellable": true, "cancelling": false,
-                      "steps": {"repo": "running", "aur": pending(all), "flatpak": pending(all)},
+                      "steps": {"repo": "running", "aur": aur_step, "flatpak": pending(all)},
                       "started_ms": now_ms()}),
     }));
     let tracker: alpmops::Shared = Arc::default();
@@ -415,11 +434,13 @@ pub fn run(mode: Mode) -> u8 {
     let result = upgrade(&status, &tracker, &flags.stop);
     alpmops::lock(&status).value["steps"]["repo"] = json!(step_result(&result));
     let (aur_changed, step_errors) = match (mode, &result) {
-        (Mode::All { uid }, Ok(_)) => after_repo(uid, &status, &tracker, &flags),
+        (Mode::All { uid, aur }, Ok(_)) => after_repo(uid, aur, &status, &tracker, &flags),
         (Mode::All { .. }, Err(_)) => {
             // Never started: not pending in a finished run.
             let mut s = alpmops::lock(&status);
-            s.value["steps"]["aur"] = json!("skipped");
+            if aur {
+                s.value["steps"]["aur"] = json!("skipped");
+            }
             s.value["steps"]["flatpak"] = json!("skipped");
             (Vec::new(), Vec::new())
         }

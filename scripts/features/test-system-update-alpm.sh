@@ -264,6 +264,13 @@ expected=$(printf '%s\n' \
 [[ $(wc -l <"$work/pacman-calls") == 4 ]] || { printf 'FAIL: pacman ran for a refused request\n%s\n' "$(<"$work/pacman-calls")"; exit 1; }
 grep -q -- '--root' "$work/pacman-calls" && { echo "FAIL: --root reached pacman"; exit 1; }
 
+# INT-DEV-05 off: the same run without the AUR step; yay never starts.
+rm -f "$work/bridge-answers"
+"$binary" run all-no-aur "$uid"
+status=$(<"$work/status.json")
+check "$status" '.state == "done" and .mode == "all" and .steps == {"repo": "done", "aur": "off", "flatpak": "done"}' "all-no-aur: the AUR is off, not missing, flatpak runs"
+[[ ! -e $work/bridge-answers ]] || { echo "FAIL: all-no-aur ran yay"; exit 1; }
+
 # yay fails: the repositories stay done, the run fails naming the AUR.
 rm -f "$work/bridge-answers"
 if FAKE_YAY=fail "$binary" run all "$uid"; then echo "FAIL: a failed AUR step must fail the run"; exit 1; fi

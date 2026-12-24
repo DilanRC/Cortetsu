@@ -48,6 +48,8 @@ TestCase {
         verify(s.cancellable);
         compare(Model.stepSummary(s), "Repositorios: hecho · AUR: en curso");
         compare(s.relogin, ["hyprland"]);
+        compare(Model.stepSummary(Model.parse(status({ mode: "all", steps: { repo: "done", aur: "off", flatpak: "skipped" } }))),
+            "Repositorios: hecho · Flatpak: no instalado", "the AUR left out by the user is not «no instalado»");
         const old = Model.parse(status({}));
         compare(old.mode, "repo", "older helpers: repositories only");
         compare(old.log, []);

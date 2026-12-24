@@ -11,8 +11,14 @@
 set -u
 # --skip-repo: Ajustes reads the official repositories with
 # `cortetsu-system-update plan` (sizes included); only AUR and Flatpak here.
-skip_repo=false
-[[ ${1:-} == --skip-repo ]] && skip_repo=true
+# --skip-aur: its integration (INT-DEV-05) is off; yay is not run at all.
+skip_repo=false; skip_aur=false
+for arg in "$@"; do
+    case "$arg" in
+        --skip-repo) skip_repo=true ;;
+        --skip-aur) skip_aur=true ;;
+    esac
+done
 
 # "name old -> new" lines on stdin to a JSON array.
 parse() {
@@ -36,10 +42,16 @@ else
 fi
 
 aur="[]"; aur_error=""; has_yay=false
-if command -v yay >/dev/null; then
+if ! $skip_aur && command -v yay >/dev/null; then
     has_yay=true
-    errors=$(mktemp); trap 'rm -f "$errors"' EXIT
-    text=$(LC_ALL=C timeout 120 yay -Qua 2>"$errors"); code=$?
+    errors=$(mktemp); trap 'rm -f "$errors" "$errors.out"' EXIT
+    # In the background, so that turning the integration off (SIGTERM from
+    # Ajustes) stops yay too instead of leaving it asking.
+    LC_ALL=C timeout 120 yay -Qua >"$errors.out" 2>"$errors" & child=$!
+    trap 'kill "$child" 2>/dev/null; exit 143' TERM
+    wait "$child"; code=$?
+    trap - TERM
+    text=$(<"$errors.out")
     # yay exits 1 both when nothing is outdated and when the AUR query
     # failed (SYSUP-03: a failed query is not "no updates"). Only known
     # warnings may accompany "nothing outdated"; any other stderr line,

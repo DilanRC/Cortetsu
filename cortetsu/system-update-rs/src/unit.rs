@@ -1,7 +1,7 @@
 //! The transient system unit that runs the upgrade: starting it from pkexec,
 //! seeing whether it lives, and the shutdown inhibitor its run holds.
 
-use crate::{UNIT, alpmops, is_root, run, steps};
+use crate::{UNIT, alpmops, is_root, run, run::Scope, steps};
 use serde_json::json;
 use std::{fs, process::Command, thread, time::Duration};
 
@@ -40,7 +40,7 @@ fn unit_active() -> bool {
 /// | `stale-lock` | 4    | db.lck exists and nothing that takes it is running |
 /// | `no-user`    | 5    | `all` without a valid PKEXEC_UID (not through pkexec) |
 /// | `failed`     | 1    | systemd-run failed or the unit died before its first state |
-pub fn start(all: bool) -> u8 {
+pub fn start(scope: Scope) -> u8 {
     let answer = |state: &str, code: u8| {
         println!("{}", json!({"state": state}));
         code
@@ -65,11 +65,12 @@ pub fn start(all: bool) -> u8 {
     let status = run::status_file();
     let _ = fs::remove_file(&status);
     let mut run_args = vec!["run".to_string()];
-    if all {
+    if let Scope::All { aur } = scope {
         let Some(uid) = validated_caller() else {
             return answer("no-user", 5);
         };
-        run_args.extend(["all".to_string(), uid.to_string()]);
+        let word = if aur { "all" } else { "all-no-aur" };
+        run_args.extend([word.to_string(), uid.to_string()]);
     }
     let started = Command::new("systemd-run")
         .args([

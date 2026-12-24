@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../modules"
 import "SystemUpgradeModel.js" as Model
 
 // The native upgrade (cortetsu-system-update). It runs as the system unit
@@ -55,6 +56,9 @@ Singleton {
         const command = ready ? ["pkexec", helper, all ? "start-all" : "start"]
             : selfPath !== "" ? ["pkexec", selfPath, "install", all ? "all" : "repo"]
             : [];
+        // The AUR is an integration: while it is off its step never starts.
+        if (all && command.length > 0 && !CortetsuConfig.integrationEnabled("INT-DEV-05"))
+            command.push("no-aur");
         if (command.length === 0) {
             startState = "failed";
             return;
