@@ -1,20 +1,15 @@
-pragma Singleton
-
-import QtQml
+import QtQuick
 import Quickshell
 import Quickshell.Io
-import "../modules"
 
-// Failed Vercel deployments (INT-DEV-02), opt-in. While enabled, polls
-// cortetsu-vercel every ten minutes; the helper announces new failed deployments
-// through the notification center with the user's own `vercel` login. While
-// disabled no timer runs and no process starts.
+// Failed Vercel deployments (INT-DEV-02), opt-in: Integrations loads
+// this file only while it is enabled. Polls cortetsu-vercel every ten minutes;
+// the helper announces new failed deployments through the notification center
+// with the user's own `vercel` login.
 // Derived from GitHubNotifications.qml; see cortetsu-vercel for when to extract.
-Singleton {
+QtObject {
     id: root
 
-    readonly property string integrationId: "INT-DEV-02"
-    readonly property bool enabled: CortetsuConfig.integrationEnabled(integrationId)
     // idle | running | ready | error
     property string state: "idle"
     property string error: ""
@@ -23,24 +18,16 @@ Singleton {
     property date checkedAt: new Date()
 
     function poll(): void {
-        if (!enabled || probe.running)
+        if (probe.running)
             return;
         state = "running";
         probe.running = true;
     }
 
-    // Enabling polls through the timer's triggeredOnStart.
-    onEnabledChanged: if (!enabled) {
-        probe.running = false;
-        state = "idle";
-        error = "";
-        failed = 0;
-    }
-
     property Timer timer: Timer {
         interval: 600000
         repeat: true
-        running: root.enabled
+        running: true
         triggeredOnStart: true
         onTriggered: root.poll()
     }
@@ -50,13 +37,6 @@ Singleton {
         command: ["cortetsu-vercel", "poll"]
         stdout: StdioCollector { id: output }
         onExited: code => {
-            if (!root.enabled)
-                return;
-            // Re-enabled while the stopped poll was exiting: poll now.
-            if (root.state !== "running") {
-                root.poll();
-                return;
-            }
             // Not IntegrationProbe.parse: this helper answers counts, not a list.
             let data = null;
             try { data = code === 0 ? JSON.parse(output.text) : null; } catch (failure) {}

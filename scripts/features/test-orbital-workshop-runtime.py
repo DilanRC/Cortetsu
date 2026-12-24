@@ -176,6 +176,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-orbital-workshop-") as tempora
     (folder / "services/Orbital.qml").write_text(ORBITAL)
     (folder / "shell.qml").write_text(SHELL)
     (folder / "home/.config/cortetsu").mkdir(parents=True)
+    (folder / "home/.config/cortetsu/preferences.json").write_text(
+        '{"schema": 1, "enabledIntegrations": ["INT-PERS-02"], "integrationsRevision": 2}')
     fake = folder / "home/.local/bin/cortetsu-orbital"
     fake.parent.mkdir(parents=True)
     fake.write_text(FAKE)

@@ -3,7 +3,9 @@
 import csv, sys, collections, pathlib, re
 AUTH = {"AUTHORIZED", "REJECTED", "REQUIRES_AUTHORIZATION"}
 STATE = {"AUTHORIZED_PENDING", "AUTHORIZED_NOT_JUSTIFIED", "ALREADY_COVERED",
-         "IMPLEMENTED_UNVERIFIED", "VERIFIED", "BLOCKED", "NOT_APPLICABLE"}
+         "IMPLEMENTED_UNVERIFIED",
+         # Works against a simulated service, never checked with a real account.
+         "SIMULATED", "VERIFIED", "BLOCKED", "NOT_APPLICABLE"}
 rows = list(csv.DictReader(open(pathlib.Path(__file__).with_name("integraciones-registro.csv"))))
 err = []
 ids = [r["id"] for r in rows]; names = [r["candidato"].casefold() for r in rows]

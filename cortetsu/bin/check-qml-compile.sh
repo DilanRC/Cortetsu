@@ -87,7 +87,8 @@ mkdir -m 700 "$WORK/run"
 # shell.qml is not a valid type name, so expose it under one. Static
 # references make Quickshell scan and compile the whole tree while loading
 # the shim; no Component is ever created, so no service or process starts.
-# Files the shell loads by `source:` string are referenced here as well.
+# Files loaded by `source:` string or Qt.resolvedUrl, from any file of the
+# tree, are referenced here as well: nothing imports them.
 # A composed generation keeps the shell in main.qml and loads it through a
 # file: URL (cortetsu-platform compose-loader); check both routes, since the
 # qs: one is its fallback.
@@ -102,9 +103,17 @@ if ! "$WARM"; then
     cp "$shell" "$WORK/root/CortetsuCompileTarget.qml"
     target="property Component target: Component { CortetsuCompileTarget {} }"
 fi
+dynamic_files() {
+    local file path
+    (cd "$TREE" && { grep -rEo --include='*.qml' --exclude='__*' '(source: *|Qt\.resolvedUrl\()"[^":]+\.qml"' . || true; }) \
+        | while IFS=: read -r file path; do
+            path="${path%\"}"; path="${path##*\"}"
+            realpath -ms --relative-base="$TREE" "$TREE/${file%/*}/$path"
+        done | sort -u
+}
 imports="" references="" n=0
 while IFS= read -r path; do
-    [[ -f "$TREE/$path" ]] || { printf 'ERROR: shell.qml carga un archivo ausente: %s\n' "$path" >&2; exit 1; }
+    [[ -f "$TREE/$path" ]] || { printf 'ERROR: el shell carga un archivo ausente: %s\n' "$path" >&2; exit 1; }
     n=$((n + 1))
     directory="."; [[ "$path" != */* ]] || directory="${path%/*}"
     type="${path##*/}"; type="${type%.qml}"
@@ -113,7 +122,7 @@ while IFS= read -r path; do
         references+="    property Component dynamic$n: Component { Dynamic$n.$type {} }"$'\n'
     fi
     [[ "$cached" == '[]' ]] || cached+=", \"$path\""
-done < <(grep -oE 'source: *"[^"]+\.qml"' "$shell" | sed -E 's/^source: *"(.*)"$/\1/' || true)
+done < <(dynamic_files)
 [[ "$cached" == '[]' ]] || cached+=']'
 cat > "$WORK/root/__cortetsu_compile_check.qml" <<QML
 import QtQuick

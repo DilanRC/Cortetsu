@@ -86,6 +86,7 @@ SettingsColumns {
 
             SettingToggleRow {
                 objectName: "dashboardWeather"
+                visible: Weather.available
                 title: qsTr("Clima")
                 checked: CortetsuConfig.dashboard.showWeather
                 preference: "dashboard.showWeather"

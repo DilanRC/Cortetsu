@@ -42,7 +42,9 @@ ShellRoot {
         for (let i = 0; i < widgets.count; i++) {
             const widget = widgets.itemAt(i);
             const loader = Array.from(widget.children).find(child => child.sourceComponent !== undefined);
-            if (!loader?.item || loader.item.widget !== widget)
+            // The weather view is itself a Loader, by URL.
+            const view = loader?.item?.setSource ? loader.item.item : loader?.item;
+            if (view?.widget !== widget)
                 missing.push(widget.type);
         }
         return widgets.count > 0 && widgets.count === DesktopLayout.types.length ? missing.join(",") : `count ${widgets.count}`;

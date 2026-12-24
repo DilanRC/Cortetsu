@@ -12,10 +12,10 @@ import "WallpaperKind.js" as WallpaperKind
 import "WeTheme.js" as We
 
 // SUPER+W's wide library: a copy of Wallpaper Engine's window (WeTheme.js),
-// with Instalados (the catalog and the static images), Descubrir (four rows
-// of the public Workshop), Workshop (the searchable grid) and, when enabled,
-// Wallhaven. The Workshop views are created the first time they are shown,
-// so opening the library never touches the network.
+// with Instalados (the catalog and the static images) and, while each is
+// enabled, Descubrir (four rows of the public Workshop) with Workshop (the
+// searchable grid), and Wallhaven. Those are loaded by URL the first time
+// they are shown, so opening the library never touches the network.
 FocusScope {
     id: root
     required property string initialMonitor
@@ -61,6 +61,7 @@ FocusScope {
     property bool workshopUsed: false
     property bool wallhavenUsed: false
     readonly property bool wallhavenEnabled: CortetsuConfig.integrationEnabled("INT-PERS-01")
+    readonly property bool workshopEnabled: CortetsuConfig.integrationEnabled("INT-PERS-02")
     readonly property var workshop: workshopLoader.item
     readonly property alias detailPanel: detailPanel
     onTabChanged: {
@@ -69,7 +70,8 @@ FocusScope {
         if (root.tab === "wallhaven") root.wallhavenUsed = true;
         if (root.tab !== "installed") root.inspectorOpen = false;
     }
-    onWallhavenEnabledChanged: if (!wallhavenEnabled && tab === "wallhaven") tab = "workshop"
+    onWallhavenEnabledChanged: if (!wallhavenEnabled && tab === "wallhaven") tab = "installed"
+    onWorkshopEnabledChanged: if (!workshopEnabled && (tab === "discover" || tab === "workshop")) tab = "installed"
 
     // Card width and sort, as before; the sort field in the tool row picks one.
     property string sortMode: ["default", "title", "favorite", "modified", "type"].includes(Orbital.libraryView.sortMode) ? Orbital.libraryView.sortMode : "title"
@@ -406,6 +408,7 @@ FocusScope {
         monitorTitle: qsTr("Monitor %1").arg(root.monitorIndex + 1)
         tab: root.tab
         wallhaven: root.wallhavenEnabled
+        workshop: root.workshopEnabled
         wide: root.wide
         showProperties: !root.wide && root.tab === "installed" && (!!root.selected)
         propertiesOpen: root.inspectorOpen
@@ -662,23 +665,9 @@ FocusScope {
         y: root.bodyTop
         width: root.leftWidth
         height: root.footerTop - root.bodyTop
-        active: root.workshopUsed
+        active: root.workshopEnabled && root.workshopUsed
         visible: (root.tab === "discover" || root.tab === "workshop") && !(root.inspectorOpen && !root.wide)
-        sourceComponent: WorkshopBrowser {
-            view: root.tab === "discover" ? "discover" : "workshop"
-            perPage: root.perPage
-            onPerPageChosen: count => root.perPage = count
-            actionsParent: detailPanel.actionsSlot
-            openMenu: root.openMenu
-            onMenuToggled: name => root.toggleMenu(name)
-            onLibraryChanged: root.refresh()
-            onShowInLibrary: location => root.revealInLibrary(location)
-            onSearchRequested: { root.tab = "workshop"; Qt.callLater(() => root.workshop?.focusSearch()); }
-            onDiscoverMore: (order, span) => {
-                root.tab = "workshop";
-                setFilter(() => { sort = order; days = span; });
-            }
-        }
+        Component.onCompleted: setSource(Qt.resolvedUrl("WorkshopTab.qml"), { library: root })
     }
 
     Loader {
@@ -688,12 +677,7 @@ FocusScope {
         height: root.footerTop - root.bodyTop
         active: root.wallhavenEnabled && root.wallhavenUsed
         visible: root.tab === "wallhaven"
-        sourceComponent: WallhavenBrowser {
-            directory: CortetsuWallpapers.wallsdir
-            visible: root.tab === "wallhaven"
-            onLibraryChanged: root.refresh()
-            onShowInLibrary: location => root.revealInLibrary(location)
-        }
+        Component.onCompleted: setSource(Qt.resolvedUrl("WallhavenTab.qml"), { library: root })
     }
 
     // ---- The right panel -----------------------------------------------------

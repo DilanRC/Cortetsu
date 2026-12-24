@@ -16,11 +16,7 @@ Scope {
         // starts no process otherwise.
         CortetsuEqualizer;
         Orbital;
-        // Opt-in (INT-DEV-01): no timer or process while disabled.
-        GitHubNotifications;
-        // Opt-in (INT-DEV-02): no timer or process while disabled.
-        VercelDeployments;
-        // Opt-in (INT-PERS-03): touches Weather only while enabled.
-        WeatherWallpaper;
+        // Loads each opt-in integration only while it is enabled.
+        Integrations;
     }
 }

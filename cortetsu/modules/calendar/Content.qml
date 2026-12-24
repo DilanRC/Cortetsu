@@ -79,7 +79,7 @@ Item {
                 Layout.fillWidth: true
                 CortetsuText { Layout.fillWidth: true; text: qsTr("Calendario"); textSize: CortetsuTypography.titleLargePx; color: CortetsuDesign.colorOnSurface }
                 CortetsuText { visible: CalendarService.syncStatus.length > 0; text: CalendarService.syncStatus; textSize: CortetsuTypography.labelSmallPx; color: CortetsuDesign.colorOnSurfaceVariant }
-                CortetsuButton { compact: true; icon: CalendarService.syncing ? "sync" : "refresh"; label: ""; tooltipText: qsTr("Sincronizar calendario"); disabled: CalendarService.syncing; onClicked: CalendarService.requestSync(true) }
+                CortetsuButton { objectName: "calendarSync"; visible: CalendarService.calendarEnabled; compact: true; icon: CalendarService.syncing ? "sync" : "refresh"; label: ""; tooltipText: qsTr("Sincronizar calendario"); disabled: CalendarService.syncing; onClicked: CalendarService.requestSync(true) }
                 CortetsuButton { compact: true; icon: "close"; label: ""; tooltipText: qsTr("Cerrar calendario"); onClicked: root.screenState.cortetsuState?.setRetained("calendar", false) }
             }
 
@@ -169,7 +169,8 @@ Item {
                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: chip.toggle() }
                             }
                         }
-                        TasksChip { }
+                        // By URL: compiled only while Google Tasks is on.
+                        Loader { active: CalendarService.tasksEnabled; visible: active; source: "TasksChip.qml" }
                     }
                 }
 
@@ -185,12 +186,12 @@ Item {
                         ColumnLayout {
                             anchors.fill: parent; anchors.margins: CortetsuDesign.spacingStandard; spacing: CortetsuDesign.spacingCompact
                             CortetsuText { Layout.fillWidth: true; objectName: "agendaTitle"; text: CortetsuRegional.formatDate(root.selectedDate, "longDay", true); textSize: CortetsuTypography.titleMediumPx; color: CortetsuDesign.colorOnSurface }
-                            CortetsuText { text: root.selectedEvents.length ? root.eventCount(root.selectedEvents.length) : qsTr("Día libre"); color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.labelMediumPx }
+                            CortetsuText { visible: CalendarService.calendarEnabled; text: root.selectedEvents.length ? root.eventCount(root.selectedEvents.length) : qsTr("Día libre"); color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.labelMediumPx }
                             ColumnLayout {
                                 visible: !root.selectedEvents.length; Layout.fillWidth: true; Layout.fillHeight: true; spacing: CortetsuDesign.spacingCompact
                                 Item { Layout.fillHeight: true; Layout.fillWidth: true }  // stretches the column so the empty state centres in the well
-                                CortetsuIcon { Layout.alignment: Qt.AlignHCenter; text: "event_available"; color: CortetsuDesign.colorOnSurfaceVariant; iconSize: CortetsuTypography.iconLargePx }
-                                CortetsuText { Layout.alignment: Qt.AlignHCenter; text: qsTr("No hay eventos"); color: CortetsuDesign.colorOnSurface; textSize: CortetsuTypography.titleSmallPx }
+                                CortetsuIcon { visible: CalendarService.calendarEnabled; Layout.alignment: Qt.AlignHCenter; text: "event_available"; color: CortetsuDesign.colorOnSurfaceVariant; iconSize: CortetsuTypography.iconLargePx }
+                                CortetsuText { visible: CalendarService.calendarEnabled; Layout.alignment: Qt.AlignHCenter; text: qsTr("No hay eventos"); color: CortetsuDesign.colorOnSurface; textSize: CortetsuTypography.titleSmallPx }
                                 Item { Layout.fillHeight: true }
                             }
                             ListView {

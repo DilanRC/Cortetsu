@@ -16,7 +16,9 @@ QtObject {
     id: root
 
     // What can be placed, with whether this machine can feed it. A type
-    // without data is not offered (a battery widget on a desktop PC).
+    // without data is not offered (a battery widget on a desktop PC), and one
+    // whose integration is off does not exist: a placed one keeps its entry
+    // and comes back with it.
     readonly property var catalogue: [
         { type: "clock", title: qsTr("Reloj"), icon: "schedule", detail: qsTr("Hora y fecha"), available: true },
         { type: "date", title: qsTr("Calendario"), icon: "calendar_month", detail: qsTr("El mes, con hoy marcado"), available: true },
@@ -35,7 +37,7 @@ QtObject {
         { type: "temperature", title: qsTr("Temperaturas"), icon: "device_thermostat", detail: qsTr("Sensores disponibles de CPU y GPU"), available: true },
         { type: "orbital", title: qsTr("Orbital"), icon: "wallpaper", detail: qsTr("Estado del fondo en este monitor"), available: true },
         { type: "actions", title: qsTr("Acciones rápidas"), icon: "bolt", detail: qsTr("Paleta de comandos y centro de notificaciones"), available: true }
-    ]
+    ].filter(kind => kind.type !== "weather" || Weather.available)
 
     readonly property var items: CortetsuConfig.desktopWidgets
     readonly property bool full: items.length >= DesktopLayout.maxWidgets
@@ -70,7 +72,7 @@ QtObject {
     }
 
     function idsFor(screenName: string, includeHidden = true): var {
-        return items.filter(item => ownerScreen(item) === screenName && (includeHidden || !item.hidden)).map(item => item.id);
+        return items.filter(item => ownerScreen(item) === screenName && (includeHidden || !item.hidden) && info(item.type)).map(item => item.id);
     }
 
     function setHidden(id: string, hidden: bool): void {

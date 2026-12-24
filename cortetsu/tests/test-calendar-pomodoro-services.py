@@ -33,7 +33,7 @@ RUNTIME_FILES = (
 CONFIG_STUB = """pragma Singleton
 import QtQuick
 QtObject {
-    function integrationEnabled(id: string): bool { return false; }
+    function integrationEnabled(id: string): bool { return id === "INT-PROD-01"; }
     function setIntegrationEnabled(id: string, enabled: bool): void {}
 }
 """

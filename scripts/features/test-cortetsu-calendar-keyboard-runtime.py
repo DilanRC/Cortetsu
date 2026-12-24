@@ -178,6 +178,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-calendar-keys-") as temporary:
         ],
     }))
     (home / ".config/cortetsu").mkdir(parents=True)
+    (home / ".config/cortetsu/preferences.json").write_text(
+        '{"schema": 1, "enabledIntegrations": ["INT-PROD-01", "INT-PROD-02"], "integrationsRevision": 2}')
     (home / ".config/cortetsu/calendar-selection.json").write_text(json.dumps({"enabled": ["personal"]}))
     env = {**os.environ, "LANG": "es_MX.UTF-8", "LC_TIME": "es_CR.UTF-8", "LC_ALL": "", "QT_QPA_PLATFORM": "offscreen", "HOME": str(home), "XDG_CACHE_HOME": str(home / ".cache"),
            "XDG_CONFIG_HOME": str(home / ".config"), "XDG_STATE_HOME": str(home / ".local/state"),

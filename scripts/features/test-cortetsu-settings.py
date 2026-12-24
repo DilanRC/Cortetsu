@@ -100,7 +100,7 @@ for name in ("UpdatesHistory.qml", "UpdatesAdvisories.qml"):
     assert '"cortetsu-system-update"' in text and "launchPersistent" not in text and "sudo" not in text, name
 assert '"advisories", ...(refresh ? ["--refresh"] : [])' in sources[SETTINGS / "sections/UpdatesAdvisories.qml"]
 updates = (SHELL / "modules/settings/sections/UpdatesSection.qml").read_text(encoding="utf-8")
-assert 'command: ["cortetsu-system-updates", "--skip-repo"]' in updates
+assert 'command: ["cortetsu-system-updates", "--skip-repo", ...(root.aurEnabled ? [] : ["--skip-aur"])]' in updates
 assert 'command: ["cortetsu-system-update", "plan"]' in updates and "running: true" not in updates
 # «Actualizar todo» and «Solo repositorios» stay in Ajustes: no terminal, no
 # sudo, no yay run by the shell; one pkexec through the root helper.

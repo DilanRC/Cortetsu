@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import "../../components"
 import "../../services"
+import "../calendar" as Calendar
 import "../../utils"
 import ".."
 import "../../theme"
@@ -31,7 +32,7 @@ FocusScope {
         { key: "home", glyph: "今", label: qsTr("Inicio"), enabled: true },
         { key: "media", glyph: "音", label: qsTr("Multimedia"), enabled: CortetsuConfig.dashboard.showMedia },
         { key: "performance", glyph: "力", label: qsTr("Rendimiento"), enabled: CortetsuConfig.dashboard.showPerformance },
-        { key: "weather", glyph: "空", label: qsTr("Clima"), enabled: CortetsuConfig.dashboard.showWeather }
+        { key: "weather", glyph: "空", label: qsTr("Clima"), enabled: CortetsuConfig.dashboard.showWeather && Weather.available }
     ].filter(tab => tab.enabled)
     readonly property int current: Math.max(0, Math.min(tabs.length - 1, screenState?.dashboardTab ?? 0))
     readonly property string currentKey: tabs[current]?.key ?? "home"
@@ -261,14 +262,22 @@ FocusScope {
                 Layout.fillHeight: true
                 spacing: CortetsuDesign.spacingStandard
 
-                DashWeatherSummary { Layout.fillWidth: true }
-                DashRule {}
-                Today {
+                // Loaded by URL: without its integration neither note exists.
+                Loader {
+                    Layout.fillWidth: true
+                    active: Weather.available
+                    visible: active
+                    source: "DashWeatherSummary.qml"
+                }
+                DashRule { visible: Weather.available }
+                Loader {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 88
-                    screenState: root.screenState
+                    active: Calendar.CalendarService.calendarEnabled
+                    visible: active
+                    sourceComponent: Today { screenState: root.screenState }
                 }
-                DashRule {}
+                DashRule { visible: Calendar.CalendarService.calendarEnabled }
                 Focus {
                     Layout.fillWidth: true
                     Layout.preferredHeight: 104
@@ -421,7 +430,7 @@ FocusScope {
                     Layout.fillHeight: true
                     spacing: CortetsuDesign.spacingCompact
 
-                    DashLabel { text: Weather.city.toUpperCase() }
+                    DashLabel { visible: Weather.city.length > 0; text: Weather.city.toUpperCase() }
                     Item { Layout.fillHeight: true }
                     RowLayout {
                         spacing: CortetsuDesign.spacingStandard

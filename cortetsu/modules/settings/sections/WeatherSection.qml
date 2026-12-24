@@ -10,14 +10,25 @@ import "../controls"
 ColumnLayout {
     id: root
     property string locationError: ""
+    readonly property bool enabledForecast: CortetsuConfig.integrationEnabled("INT-INFO-01")
     spacing: CortetsuDesign.spacingSection
 
     SettingsGroup {
         title: qsTr("Clima")
         icon: "partly_cloudy_day"
         detail: qsTr("Para qué lugar se pide el pronóstico y con qué frecuencia")
+
+        // INT-INFO-01, opt-in: off means no forecast anywhere in the shell.
+        SettingToggleRow {
+            objectName: "openMeteoToggle"
+            title: qsTr("Consultar el pronóstico")
+            detail: qsTr("Pide a open-meteo.com el tiempo del lugar elegido, sin cuenta; sin lugar, ip-api.com lo estima por tu IP. Apagado, el clima desaparece del Dashboard, del bloqueo y del escritorio")
+            checked: root.enabledForecast
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-INFO-01", checked)
+        }
         SettingTextRow {
             objectName: "weatherLocation"
+            visible: root.enabledForecast
             title: qsTr("Ciudad o coordenadas")
             detail: qsTr("Vacío para detectar la ubicación por IP")
             status: root.locationError ? "error" : ""
@@ -40,8 +51,19 @@ ColumnLayout {
             }
         }
 
+        // INT-INFO-02, opt-in: only coordinates need it to have a name.
+        SettingToggleRow {
+            objectName: "placeNamesToggle"
+            visible: root.enabledForecast
+            title: qsTr("Nombrar las coordenadas")
+            detail: qsTr("Con coordenadas en vez de ciudad, pregunta a OpenStreetMap (Nominatim) cómo se llama el lugar y lo recuerda")
+            checked: CortetsuConfig.integrationEnabled("INT-INFO-02")
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-INFO-02", checked)
+        }
+
         SettingSliderRow {
             objectName: "weatherRefreshInterval"
+            visible: root.enabledForecast
             title: qsTr("Actualizar cada")
             from: 5
             to: 240

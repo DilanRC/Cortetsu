@@ -15,10 +15,13 @@ import "../../../services/SystemUpgradeModel.js" as UpgradeModel
 // same for everybody; the helper keeps it six hours, so opening the page
 // asks the network at most that often, «Comprobar» asks now. OSV adds a
 // line per CVE only when an advisory is opened: asking it for every
-// affected CVE would tell it what is installed.
+// affected CVE would tell it what is installed. Both are opt-in
+// (INT-DEV-07 and INT-DEV-06): off, only their switches are here.
 SettingsGroup {
     id: root
 
+    readonly property bool trackerEnabled: CortetsuConfig.integrationEnabled("INT-DEV-07")
+    readonly property bool osvEnabled: CortetsuConfig.integrationEnabled("INT-DEV-06")
     property var advisories: []
     property string error: ""
     property bool stale: false
@@ -28,8 +31,12 @@ SettingsGroup {
     property string expanded: ""
     readonly property int fixable: advisories.filter(a => a.packages.some(p => p.upgradeable)).length
 
+    // The reader still running was stopped by the switch: its answer is not
+    // the one asked for after turning it on again.
+    property bool readerStopped: false
+
     function load(refresh: bool): void {
-        if (reader.running)
+        if (!trackerEnabled || reader.running)
             return;
         reader.command = ["cortetsu-system-update", "advisories", ...(refresh ? ["--refresh"] : [])];
         reader.running = true;
@@ -40,6 +47,8 @@ SettingsGroup {
     property var waiting: null
 
     function summarize(advisory: var): void {
+        if (!osvEnabled)
+            return;
         const missing = advisory.cves.filter(c => !c.summary).map(c => c.id);
         if (missing.length === 0)
             return;
@@ -79,15 +88,34 @@ SettingsGroup {
     objectName: "updatesAdvisories"
     title: qsTr("Avisos de seguridad")
     icon: "shield"
-    detail: qsTr("Arch Linux Security Tracker; al abrir un aviso, OSV resume sus CVE (y sabe así que lo consultaste)")
+    detail: qsTr("Qué fallos conocidos afectan a las versiones que tienes instaladas")
     Component.onCompleted: load(false)
+    onTrackerEnabledChanged: {
+        if (trackerEnabled) {
+            load(false);
+            return;
+        }
+        root.readerStopped = reader.running;
+        reader.running = false;
+        root.advisories = [];
+        root.error = "";
+        root.stale = false;
+        root.checkedMs = 0;
+        root.loaded = false;
+        root.expanded = "";
+    }
+    onOsvEnabledChanged: if (!osvEnabled) {
+        root.waiting = null;
+        summarizer.running = false;
+        root.advisories = root.advisories.map(a => Object.assign({}, a, { cves: a.cves.map(c => Object.assign({}, c, { summary: "" })) }));
+    }
 
     // startup inventory: cortetsu:settings-updates-cves (opening an advisory)
     Process {
         id: summarizer
         stdout: StdioCollector { id: summarizerOutput }
         onExited: code => {
-            if (code === 0)
+            if (code === 0 && root.osvEnabled)
                 root.receiveSummaries(summarizerOutput.text);
             const next = root.waiting;
             root.waiting = null;
@@ -100,12 +128,42 @@ SettingsGroup {
     Process {
         id: reader
         stdout: StdioCollector { id: readerOutput }
-        onExited: code => code === 0 ? root.receive(readerOutput.text)
-            : (root.error = qsTr("La consulta terminó con el código %1").arg(code), root.loaded = true)
+        onExited: code => {
+            const stopped = root.readerStopped;
+            root.readerStopped = false;
+            if (!root.trackerEnabled)
+                return;
+            if (stopped) {
+                Qt.callLater(root.load, false);
+            } else if (code === 0) {
+                root.receive(readerOutput.text);
+            } else {
+                root.error = qsTr("La consulta terminó con el código %1").arg(code);
+                root.loaded = true;
+            }
+        }
+    }
+
+    SettingToggleRow {
+        objectName: "advisoriesToggle"
+        title: qsTr("Consultar los avisos de Arch")
+        detail: qsTr("Descarga la lista pública de security.archlinux.org, igual para todos, y la compara aquí con lo instalado")
+        checked: root.trackerEnabled
+        onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-DEV-07", checked)
+    }
+
+    SettingToggleRow {
+        objectName: "osvToggle"
+        visible: root.trackerEnabled
+        title: qsTr("Resumir cada CVE con OSV")
+        detail: qsTr("Al abrir un aviso pide a osv.dev el resumen de sus CVE; OSV sabe así que lo consultaste")
+        checked: root.osvEnabled
+        onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-DEV-06", checked)
     }
 
     SettingActionRow {
         objectName: "advisoriesSummary"
+        visible: root.trackerEnabled
         title: !root.loaded || reader.running ? qsTr("Consultando avisos…")
             : root.error !== "" ? qsTr("No se pudieron consultar los avisos")
             : root.advisories.length === 0 ? qsTr("Ningún paquete instalado tiene avisos abiertos")

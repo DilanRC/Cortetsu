@@ -19,7 +19,13 @@ Singleton {
     readonly property bool disconnecting: disconnectProc.running || disconnectPending
 
     // Id (not name) of the selected provider, so renames keep the selection.
-    readonly property string selectedProvider: CortetsuConfig.vpn.selectedProvider
+    // WARP and Tailscale are integrations: while theirs is off the choice is
+    // kept in the preferences but nothing here acts on it.
+    readonly property string selectedProvider: {
+        const id = CortetsuConfig.vpn.selectedProvider;
+        const gate = CortetsuConfig.vpnIntegrations[providerConfigs.find(p => p.id === id)?.name];
+        return gate && !CortetsuConfig.integrationEnabled(gate) ? "" : id;
+    }
 
     // Providers as plain data, one entry per configured provider.
     readonly property var providerConfigs: {
@@ -125,9 +131,10 @@ Singleton {
             toastState(status, status.state);
             return;
         }
-        if (connected || connecting)
+        if (connected || connecting || selectedProvider.length === 0)
             return;
         connectPending = true;
+        connectDropped = false;
         connectProc.exec(active.connectCmd);
     }
 
@@ -155,10 +162,11 @@ Singleton {
 
     // While any provider exists the selection points at one of them.
     function ensureSelection(): void {
-        if (providerConfigs.some(p => p.id === selectedProvider))
+        const saved = CortetsuConfig.vpn.selectedProvider;
+        if (providerConfigs.some(p => p.id === saved))
             return;
         const first = providerConfigs.length > 0 ? providerConfigs[0].id : "";
-        if (first !== selectedProvider)
+        if (first !== saved)
             CortetsuConfig.vpn.selectedProvider = first;
     }
 
@@ -166,7 +174,7 @@ Singleton {
     // per-entry `enabled` flag into the single selection.
     function migrateProviders(): void {
         let changed = false;
-        let selected = selectedProvider;
+        let selected = CortetsuConfig.vpn.selectedProvider;
         const migrated = CortetsuConfig.vpn.providers.map(entry => {
             const obj = typeof entry === "object" && entry !== null ? Object.assign({}, entry) : { name: String(entry) };
             changed = changed || typeof entry !== "object";
@@ -182,7 +190,7 @@ Singleton {
             }
             return obj;
         });
-        if (selected !== selectedProvider)
+        if (selected !== CortetsuConfig.vpn.selectedProvider)
             CortetsuConfig.vpn.selectedProvider = selected;
         if (changed)
             CortetsuConfig.vpn.providers = migrated;
@@ -331,7 +339,15 @@ Singleton {
 
     onProviderConfigsChanged: ensureSelection()
 
+    // The provider was changed or its integration turned off while its command
+    // still ran (tailscale up waits for the login): what it says no longer counts.
+    property bool connectDropped: false
+
     onSelectedProviderChanged: {
+        statusProc.running = false;
+        connectDropped = connectProc.running;
+        connectProc.running = false;
+        registerProc.running = false;
         status = blankStatus;
         connected = false;
         connectPending = false;
@@ -405,7 +421,7 @@ Singleton {
             root.connectRan = true;
             // Deferred so an auth URL printed by the command is applied first.
             Qt.callLater(() => {
-                if (root.status.state === "needs-auth")
+                if (root.connectDropped || root.status.state === "needs-auth")
                     return;
                 if (exitCode !== 0) {
                     console.warn(log, `'${command.join(" ")}' exited with`, exitCode);
@@ -417,13 +433,15 @@ Singleton {
         }
         stdout: SplitParser {
             onRead: line => {
-                const url = root.authUrlIn(line);
+                const url = root.connectDropped ? "" : root.authUrlIn(line);
                 if (url)
                     root.applyStatus(root.makeStatus("needs-auth", { reason: "Authentication required", authUrl: url }));
             }
         }
         stderr: StdioCollector {
             onStreamFinished: {
+                if (root.connectDropped)
+                    return;
                 const error = text.trim();
                 const hint = root.active.hint ? root.active.hint(error) : "";
                 const url = root.authUrlIn(error);

@@ -52,14 +52,16 @@ Singleton {
     function finish(request: QtObject, code: int, output: string, errorOutput: string): void {
         const ok = code === 0;
         const metadata = { statusCode: ok ? 200 : 0, headers: {} };
-        if (!request.cancelled) {
-            if (ok)
-                request.successCallback?.(output, metadata);
-            else
-                request.errorCallback?.(errorOutput || qsTr("HTTP request failed"), metadata);
-        }
+        const { cancelled, successCallback, errorCallback } = request;
+        // Released first: a callback that throws must not keep the request.
         pending = pending.filter(item => item !== request);
         request.destroy();
+        if (cancelled)
+            return;
+        if (ok)
+            successCallback?.(output, metadata);
+        else
+            errorCallback?.(errorOutput || qsTr("HTTP request failed"), metadata);
     }
 
     Component {

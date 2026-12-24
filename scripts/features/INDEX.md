@@ -3,8 +3,8 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **267** se ejecutan en CI en cada push y pull request.
-- **36** solo se ejecutan en suites locales o en workflows manuales.
+- **268** se ejecutan en CI en cada push y pull request.
+- **37** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
 
@@ -208,6 +208,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-hypr-shell-layer-rules.cjs` | CI: Cortetsu static validation; cortetsu test |
 | `test-hyprland-group-lock.sh` | CI: Cortetsu static validation; cortetsu test |
 | `test-hyprland-self-contained.py` | CI: Cortetsu static validation |
+| `test-integrations-disabled.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-keep-awake.py` | CI: Cortetsu static validation |
 | `test-keybinds-equivalence.py` | CI: Cortetsu native owners |
 | `test-keybinds-preview.py` | CI: Cortetsu native owners |
@@ -310,6 +311,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-gamemode-runtime.py` | nested-regressions.py |
 | `cortetsu/tests/test-github.sh` | cortetsu test |
 | `cortetsu/tests/test-integrations-list.sh` | cortetsu test |
+| `test-integrations-simulated.py` | build-regressions.sh |
 | `test-keybind-editor-runtime.py` | nested-regressions.py |
 | `test-lock-keys-nested.py` | nested-regressions.py |
 | `test-mixed-scale-nested.py` | nested-regressions.py |

@@ -11,14 +11,18 @@ https://www.googleapis.com/auth/calendar.events.readonly
 https://www.googleapis.com/auth/calendar.calendarlist.readonly
 ```
 
+Con Google Tasks activada se añade `tasks.readonly`.
+
 No existe ruta de escritura de eventos, calendarios, recordatorios ni invitaciones.
+
+Con el interruptor de Google Calendar apagado (Ajustes › Apps y servicios › Integraciones) la agenda no sincroniza ni lee la sesión ni el caché; el mes, el Pomodoro y las alarmas siguen igual.
 
 ## OAuth
 
 1. Habilitar Google Calendar API.
 2. Crear credenciales OAuth **Desktop application**.
 3. Guardar el JSON en `~/.config/cortetsu/calendar-client.json` con modo `0600`.
-4. Abrir Calendar o ejecutar `cortetsu-calendar sync --force`.
+4. Activar Google Calendar en Ajustes y abrir Calendar, o ejecutar `cortetsu-calendar sync --force`.
 
 El flujo usa PKCE, `state` aleatorio, callback sólo en `127.0.0.1` y timeout global de cinco minutos. El refresh token vive en Secret Service bajo `cortetsu-google-calendar`; nunca se escribe en cache, configuración o logs. La migración v2 mueve de forma silenciosa el secreto anterior sólo cuando es necesario y lo elimina después de confirmar la nueva entrada.
 

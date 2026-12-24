@@ -80,3 +80,6 @@ test-cortetsu-worldclock-card-runtime.py
 # Removable volumes (F5 H-1): the real probe, doubles for lsblk/udisksctl/udevadm.
 test-cortetsu-hardware-volumes-runtime.py
 test-cortetsu-hardware-io-layout.py
+
+# Every authorized integration while it is off (2026-12-24).
+test-integrations-disabled.py

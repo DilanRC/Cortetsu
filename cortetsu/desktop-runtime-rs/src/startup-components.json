@@ -1139,7 +1139,7 @@
   {
     "id": "cortetsu:github-notifications",
     "name": "GitHub notifications",
-    "source": "services/GitHubNotifications.qml",
+    "source": "services/integrations/GitHubNotifications.qml",
     "qmlId": "probe",
     "startupPhase": "conditional",
     "condition": "Cada 5 minutos solo con la integración GitHub activada en Ajustes → Notificaciones",
@@ -1152,7 +1152,7 @@
   {
     "id": "cortetsu:vercel-deployments",
     "name": "Vercel failed deployments",
-    "source": "services/VercelDeployments.qml",
+    "source": "services/integrations/VercelDeployments.qml",
     "qmlId": "probe",
     "startupPhase": "conditional",
     "condition": "Cada 10 minutos solo con la integración Vercel activada en Ajustes → Notificaciones",

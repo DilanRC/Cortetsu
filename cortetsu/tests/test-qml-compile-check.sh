@@ -29,6 +29,22 @@ grep -q 'Late.qml.*Property value set multiple times' <<<"$output" \
     || { printf 'FAIL: unexpected Loader diagnostic:\n%s\n' "$output" >&2; exit 1; }
 printf 'import QtQuick\nItem { y: 1 }\n' > "$WORK/dynamic/modules/Late.qml"
 "$CHECK" "$WORK/dynamic" >/dev/null
+# The same from any other file, by source: or Qt.resolvedUrl(), relative to it.
+mkdir -p "$WORK/dynamic/modules/deep"
+printf 'import QtQuick\nLoader { active: false; source: "deep/One.qml"; Component.onCompleted: if (active) setSource(Qt.resolvedUrl("deep/Two.qml"), {}) }\n' \
+    > "$WORK/dynamic/modules/Late.qml"
+for broken in One Two; do
+    printf 'import QtQuick\nItem { y: 1 }\n' | tee "$WORK/dynamic/modules/deep/One.qml" > "$WORK/dynamic/modules/deep/Two.qml"
+    "$CHECK" "$WORK/dynamic" >/dev/null
+    printf 'import QtQuick\nItem {\n y: 1\n y: 1\n}\n' > "$WORK/dynamic/modules/deep/$broken.qml"
+    if output="$("$CHECK" "$WORK/dynamic" 2>&1)"; then
+        printf 'FAIL: broken %s.qml, loaded by URL from another file, compiled\n' "$broken" >&2; exit 1
+    fi
+    grep -q "$broken.qml.*Property value set multiple times" <<<"$output" \
+        || { printf 'FAIL: unexpected diagnostic:\n%s\n' "$output" >&2; exit 1; }
+    rm "$WORK/dynamic/modules/deep/$broken.qml"
+    ! "$CHECK" "$WORK/dynamic" >/dev/null 2>&1 || { printf 'FAIL: missing %s.qml accepted\n' "$broken" >&2; exit 1; }
+done
 
 # A composed generation loads main.qml by file: URL. An import of a single
 # file only resolves through qs:, so the check has to try both routes.

@@ -98,7 +98,11 @@ Item {
     }
     Component {
         id: weatherView
-        WeatherWidget { widget: root }
+        // By URL: compiled only when a weather widget is drawn.
+        Loader {
+            readonly property var widget: root
+            Component.onCompleted: setSource(Qt.resolvedUrl("widgets/WeatherWidget.qml"), { widget })
+        }
     }
     Component {
         id: batteryView

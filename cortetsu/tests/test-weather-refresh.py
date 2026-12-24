@@ -15,6 +15,8 @@ FIXTURE = REPO / "cortetsu/tests/qml/services/fixture_WeatherRefresh.qml"
 MOCK_REQUESTS = REPO / "cortetsu/tests/qml/services/mock_Requests.qml"
 RUNTIME_FILES = (
     "services/Weather.qml",
+    "services/Integrations.qml",
+    "services/integrations/WeatherFeed.qml",
     "modules/CortetsuConfig.qml",
     "modules/ThemePreferences.js",
     "modules/HubAnchor.js",
@@ -45,7 +47,8 @@ def run_fixture(home: Path) -> str:
     first_location = "12.5,-70.25"
     second_location = "12.6,-70.3"
     preferences = home / "config/cortetsu/preferences.json"
-    preferences.write_text(json.dumps({"schema": 1, "weatherLocation": first_location}), encoding="utf-8")
+    preferences.write_text(json.dumps({"schema": 1, "weatherLocation": first_location,
+        "enabledIntegrations": ["INT-INFO-01", "INT-INFO-02"], "integrationsRevision": 2}), encoding="utf-8")
     cities = home / "cache/cortetsu/cities.json"
     cities.write_text(json.dumps({first_location: "Test City", second_location: "Next City"}), encoding="utf-8")
 

@@ -7,9 +7,9 @@ import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 
-// Google Tasks (INT-PROD-02) beside the calendar chips: turns the opt-in on
-// and off, and asks for the Tasks permission when the stored authorization
-// predates it. While off, the calendar helper makes no Tasks request.
+// Google Tasks (INT-PROD-02) beside the calendar chips while it is on: turns
+// it off, and asks for the Tasks permission when the stored authorization
+// predates it. It is turned on in Ajustes → Integraciones.
 Rectangle {
     id: chip
 

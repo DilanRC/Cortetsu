@@ -35,6 +35,7 @@ import QtQuick.Window
 import QtTest
 import Quickshell
 import Quickshell.Io
+import "modules"
 import "modules/settings/sections"
 import "services"
 
@@ -84,8 +85,28 @@ ShellRoot {
     function historyCalls() { historyLog.reload(); return historyLog.text().trim().split("\n").filter(Boolean).length; }
     function calls() { pkexecLog.reload(); return pkexecLog.text().trim().split("\n").filter(Boolean); }
 
+    FileView { id: probeLog; path: `${root.fixtures}/probe.log`; printErrors: false; watchChanges: true; onFileChanged: reload() }
+    FileView { id: advisoriesLog; path: `${root.fixtures}/advisories.log`; printErrors: false; watchChanges: true; onFileChanged: reload() }
+    function lines(view) { view.reload(); return view.text().trim().split("\n").filter(Boolean); }
+
     // [condition, action]: the action runs once the condition holds.
     readonly property var steps: [
+        // Switches flipped while their question is still out.
+        [() => get("updatesAdvisories").loaded, () => write("slow", "1")],
+        [() => true, () => { section.check(); get("updatesAdvisories").load(true); }],
+        [() => lines(probeLog).length === 1 && lines(advisoriesLog).length === 2, () => {
+            CortetsuConfig.setIntegrationEnabled("INT-DEV-05", false);
+            CortetsuConfig.setIntegrationEnabled("INT-DEV-07", false);
+            CortetsuConfig.setIntegrationEnabled("INT-DEV-07", true);
+        }],
+        [() => section.checkState !== "running" && get("updatesAdvisories").loaded, () => {
+            verify(section.checkState === "ready", `the check starts again without the AUR: ${section.checkState} ${section.checkError}`);
+            verify(lines(probeLog)[1]?.endsWith("--skip-aur"), "asked again without the AUR: " + lines(probeLog));
+            verify(get("updatesAdvisories").error === "", "a stopped reader is not an error: " + get("updatesAdvisories").error);
+            CortetsuConfig.setIntegrationEnabled("INT-DEV-05", true);
+            verify(section.checkState === "idle", "with the AUR on, nothing has been checked yet");
+            verify(detail("updateAll").indexOf("yay no está instalado") < 0, "nobody looked for yay yet");
+        }],
         [() => SystemUpgrade.selfPath === "/fake/self" && !SystemUpgrade.ready, () => {
             verify(detail("updateAll").indexOf("La primera vez instala el actualizador") >= 0, "the first run says it installs");
             verify(detail("updateAll").indexOf("una sola contraseña") >= 0, "one password");
@@ -194,12 +215,15 @@ case "$1" in
 setup-state) cat "$SETTINGS_FIXTURES/setup.json" ;;
 plan) echo '{"packages":[],"download":0,"error":""}' ;;
 history) echo x >> "$SETTINGS_FIXTURES/history.log"; echo '{"transactions":[],"error":""}' ;;
-advisories) echo '{"advisories":[],"checked_ms":0,"stale":false,"error":""}' ;;
+advisories) echo x >> "$SETTINGS_FIXTURES/advisories.log"; [ -e "$SETTINGS_FIXTURES/slow" ] && sleep 0.6
+    echo '{"advisories":[],"checked_ms":0,"stale":false,"error":""}' ;;
 *) echo "unexpected $*" >> "$SETTINGS_FIXTURES/forbidden.log"; exit 2 ;;
 esac
 """,
     "cortetsu-system-updates": """#!/bin/sh
-echo '{"repo":[],"aur":[],"flatpak":[],"repoError":"","aurError":"","flatpakError":"","hasYay":true,"hasFlatpak":true}'
+echo "$*" >> "$SETTINGS_FIXTURES/probe.log"; [ -e "$SETTINGS_FIXTURES/slow" ] && sleep 0.6
+yay=true; case "$*" in *--skip-aur*) yay=false ;; esac
+echo '{"repo":[],"aur":[],"flatpak":[],"repoError":"","aurError":"","flatpakError":"","hasYay":'$yay',"hasFlatpak":true}'
 """,
 }
 # Anything the shell could use to open a terminal or reach root on its own.
@@ -235,7 +259,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-updates-") as temporary:
         'setup-state) cat', 'setup-state) [ -e "$SETTINGS_FIXTURES/setup.json" ] || '
         'echo \'{"ready":false,"installed":false,"self":"/fake/self"}\' > "$SETTINGS_FIXTURES/setup.json"; cat'),
         encoding="utf-8")
-    output, home = run(folder, "shell.qml", "updates", label="updates", env=env, timeout=60)
+    output, home = run(folder, "shell.qml", "updates", label="updates", env=env, timeout=60,
+                       preferences={"schema": 1, "integrationsRevision": 2,
+                                    "enabledIntegrations": ["INT-DEV-05", "INT-DEV-06", "INT-DEV-07"]})
     assert "UPDATES_RUNTIME_PASS" in output, output
     forbidden = home / "fixtures/forbidden.log"
     assert not forbidden.exists(), forbidden.read_text()

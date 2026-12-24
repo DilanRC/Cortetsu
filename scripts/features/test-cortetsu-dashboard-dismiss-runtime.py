@@ -174,6 +174,7 @@ import QtQml
 import Quickshell
 
 Singleton {
+    readonly property bool available: true
     property string city: ""
     property var cc: null
     readonly property string icon: ""
@@ -193,7 +194,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-dashboard-") as temporary:
     (folder / "services/Weather.qml").write_text(WEATHER)
     (folder / "shell.qml").write_text(SHELL)
     home = folder / "home"
-    (home / ".config").mkdir(parents=True)
+    (home / ".config/cortetsu").mkdir(parents=True)
+    # Every zone and note: they exist only while their integration is on.
+    (home / ".config/cortetsu/preferences.json").write_text(
+        '{"schema": 1, "enabledIntegrations": ["INT-INFO-01", "INT-PROD-01"], "integrationsRevision": 2}')
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "HOME": str(home),
            "XDG_CONFIG_HOME": str(home / ".config"), "XDG_CACHE_HOME": str(home / ".cache"),
            "XDG_STATE_HOME": str(home / ".local/state"),

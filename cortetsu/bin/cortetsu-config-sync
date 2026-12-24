@@ -9,7 +9,9 @@
 #
 # Only preferences.json travels. Machine-bound keys (screens, display
 # calibration, GPU) are dropped on export and kept from this machine on
-# import. Every import and restore first copies the current file to
+# import; so is which integrations are on, because a bundle never turns one on.
+# Export and import work only while the integration itself is on (Ajustes →
+# Integraciones); restore and backups always do, to undo an import. Every import and restore first copies the current file to
 # $XDG_STATE_HOME/cortetsu/config-backups/<UTC timestamp>/; restoring twice
 # swaps back. The caller asks the running shell to reread the file: the shell
 # keeps preferences in memory and would otherwise write its copy back.
@@ -26,7 +28,7 @@ command -v jq >/dev/null || { echo "Falta jq" >&2; exit 1; }
 config=${CORTETSU_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/cortetsu}
 backups=${CORTETSU_CONFIG_BACKUPS:-${XDG_STATE_HOME:-$HOME/.local/state}/cortetsu/config-backups}
 name=preferences.json
-machine='["screens","displayCalibration","gpuType"]'
+machine='["screens","displayCalibration","gpuType","enabledIntegrations","integrationsRevision"]'
 # A shell on another schema would turn read-only; refuse instead.
 valid='type == "object" and ((has("schema") | not) or .schema == 1)'
 tmp="" merged=""
@@ -65,37 +67,38 @@ list_backups() {
     find "$backups" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -r
 }
 
+require_enabled() {
+    [[ ! -e "$config/$name" ]] || jq -e 'type == "object"' "$config/$name" >/dev/null 2>&1 \
+        || die "$config/$name está dañado; recupera una copia con «cortetsu config restore»"
+    jq -e '.enabledIntegrations | arrays | index("INT-PERS-04") != null' "$config/$name" >/dev/null 2>&1 \
+        || { echo "La sincronización está apagada; actívala en Ajustes → Integraciones" >&2; exit 4; }
+}
+
 export_bundle() {
     local out=${1:-}
     [[ -n "$out" ]] || die "uso: export FICHERO"
-    local source=/dev/null
-    if [[ -f "$config/$name" ]]; then
-        jq -e "$valid" "$config/$name" >/dev/null 2>&1 || die "$name no es válido (objeto JSON, schema 1)"
-        source="$config/$name"
-    fi
+    jq -e "$valid" "$config/$name" >/dev/null 2>&1 || die "$name no es válido (objeto JSON, schema 1)"
     tmp=$(mktemp "$(dirname -- "$out")/.cortetsu-config.XXXXXX")
-    jq -n --argjson m "$machine" --slurpfile v "$source" \
-        '{schema: 1, kind: "cortetsu-config", files: (if ($v | length) > 0 then {"preferences.json": ($v[0] | delpaths([$m[] | [.]]))} else {} end)}' > "$tmp"
+    jq -n --argjson m "$machine" --slurpfile v "$config/$name" \
+        '{schema: 1, kind: "cortetsu-config", files: {"preferences.json": ($v[0] | delpaths([$m[] | [.]]))}}' > "$tmp"
     chmod 600 "$tmp"
     mv -f "$tmp" "$out"
     tmp=""
-    echo "Exportado: $(jq -r '.files | keys | join(", ") | if . == "" then "nada" else . end' "$out") → $out"
+    echo "Exportado: $name → $out"
 }
 
 import_bundle() {
-    local in=${1:-} id local_file=/dev/null merged
+    local in=${1:-} id merged
     [[ -n "$in" && -f "$in" ]] || die "uso: import FICHERO"
     jq -e --arg n "$name" ".schema == 1 and .kind == \"cortetsu-config\" and (.files | type == \"object\")
         and (.files | keys - [\$n] | length == 0) and (.files[\$n] // {} | $valid)" "$in" >/dev/null 2>&1 \
         || die "El fichero no es una exportación de Cortetsu válida (schema 1, solo $name)"
     jq -e --arg n "$name" '.files | has($n)' "$in" >/dev/null || { echo "La exportación no trae preferencias; nada que importar"; exit 3; }
-    # A damaged local file is not merged: importing is how it gets rescued.
-    [[ -f "$config/$name" ]] && jq -e 'type == "object"' "$config/$name" >/dev/null 2>&1 && local_file="$config/$name"
     refuse_symlink
     id=$(backup)
     merged=$(mktemp)
-    jq -n --arg n "$name" --argjson m "$machine" --slurpfile b "$in" --slurpfile l "$local_file" \
-        '($b[0].files[$n] | delpaths([$m[] | [.]])) + (($l[0] // {}) | with_entries(select(.key as $k | $m | index($k))))' > "$merged"
+    jq -n --arg n "$name" --argjson m "$machine" --slurpfile b "$in" --slurpfile l "$config/$name" \
+        '($b[0].files[$n] | delpaths([$m[] | [.]])) + ($l[0] | with_entries(select(.key as $k | $m | index($k))))' > "$merged"
     write_from "$merged"
     echo "Importado; copia anterior en $backups/$id (cortetsu config restore $id)"
 }
@@ -118,8 +121,8 @@ restore() {
 }
 
 case ${1:-} in
-    export) export_bundle "${2:-}" ;;
-    import) import_bundle "${2:-}" ;;
+    export) require_enabled; export_bundle "${2:-}" ;;
+    import) require_enabled; import_bundle "${2:-}" ;;
     restore) restore "${2:-}" ;;
     backups) list_backups ;;
     *) die "uso: cortetsu-config-sync export FICHERO | import FICHERO | restore [ID] | backups" ;;

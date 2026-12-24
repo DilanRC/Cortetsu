@@ -202,36 +202,36 @@ SettingsFlow {
             objectName: "githubToggle"
             title: qsTr("Avisar de notificaciones de GitHub")
             detail: qsTr("Cada 5 minutos consulta GitHub con tu sesión de gh y avisa de lo nuevo sin leer; «Abrir» lleva a la página. La primera consulta solo registra lo que ya había")
-            checked: GitHubNotifications.enabled
-            onToggled: checked => CortetsuConfig.setIntegrationEnabled(GitHubNotifications.integrationId, checked)
+            checked: CortetsuConfig.integrationEnabled("INT-DEV-01")
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-DEV-01", checked)
         }
 
         SettingValueRow {
-            visible: GitHubNotifications.enabled
-            title: GitHubNotifications.state === "error" ? qsTr("No se pudo consultar")
-                : GitHubNotifications.state === "ready" ? qsTr("%1 sin leer").arg(GitHubNotifications.unread)
+            visible: Integrations.github !== null
+            title: Integrations.github?.state === "error" ? qsTr("No se pudo consultar")
+                : Integrations.github?.state === "ready" ? qsTr("%1 sin leer").arg(Integrations.github?.unread)
                 : qsTr("Consultando…")
-            detail: GitHubNotifications.state === "error" ? GitHubNotifications.error
-                : qsTr("Última consulta · %1").arg(Qt.formatTime(GitHubNotifications.checkedAt, "HH:mm"))
-            attention: GitHubNotifications.state === "error"
+            detail: Integrations.github?.state === "error" ? Integrations.github.error
+                : qsTr("Última consulta · %1").arg(Qt.formatTime(Integrations.github?.checkedAt ?? new Date(), "HH:mm"))
+            attention: Integrations.github?.state === "error"
         }
 
         SettingToggleRow {
             objectName: "vercelToggle"
             title: qsTr("Avisar de despliegues fallidos en Vercel")
             detail: qsTr("Cada 10 minutos consulta tus proyectos con tu sesión de vercel y avisa de cada despliegue fallido nuevo; «Abrir» lleva al despliegue. La primera consulta solo registra lo que ya había")
-            checked: VercelDeployments.enabled
-            onToggled: checked => CortetsuConfig.setIntegrationEnabled(VercelDeployments.integrationId, checked)
+            checked: CortetsuConfig.integrationEnabled("INT-DEV-02")
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-DEV-02", checked)
         }
 
         SettingValueRow {
-            visible: VercelDeployments.enabled
-            title: VercelDeployments.state === "error" ? qsTr("No se pudo consultar")
-                : VercelDeployments.state === "ready" ? qsTr("%1 fallidos en 7 días").arg(VercelDeployments.failed >= 20 ? "20+" : VercelDeployments.failed)
+            visible: Integrations.vercel !== null
+            title: Integrations.vercel?.state === "error" ? qsTr("No se pudo consultar")
+                : Integrations.vercel?.state === "ready" ? qsTr("%1 fallidos en 7 días").arg(Integrations.vercel?.failed >= 20 ? "20+" : Integrations.vercel?.failed)
                 : qsTr("Consultando…")
-            detail: VercelDeployments.state === "error" ? VercelDeployments.error
-                : qsTr("Última consulta · %1").arg(Qt.formatTime(VercelDeployments.checkedAt, "HH:mm"))
-            attention: VercelDeployments.state === "error"
+            detail: Integrations.vercel?.state === "error" ? Integrations.vercel.error
+                : qsTr("Última consulta · %1").arg(Qt.formatTime(Integrations.vercel?.checkedAt ?? new Date(), "HH:mm"))
+            attention: Integrations.vercel?.state === "error"
         }
     }
 }

@@ -196,6 +196,16 @@ ColumnLayout {
             value: CortetsuWallpapers.rotation.reason.length > 0 ? qsTr("En pausa") : qsTr("Activa")
         }
 
+        // INT-PERS-02, opt-in: off means no Workshop tab and no request. What
+        // Steam already downloaded stays in Instalados.
+        SettingToggleRow {
+            objectName: "workshopToggle"
+            title: qsTr("Explorar Steam Workshop")
+            detail: qsTr("Añade Descubrir y Workshop a la biblioteca: consulta las páginas públicas de Steam, sin cuenta. Lo ya descargado se ve siempre en Instalados")
+            checked: CortetsuConfig.integrationEnabled("INT-PERS-02")
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-PERS-02", checked)
+        }
+
         // INT-PERS-01, opt-in: off means no Wallhaven button and no request.
         SettingToggleRow {
             objectName: "wallhavenToggle"
@@ -210,7 +220,9 @@ ColumnLayout {
             objectName: "weatherWallpaperToggle"
             title: qsTr("Fondo según el clima")
             detail: qsTr("Cuando cambia el cielo pone un fondo de %1/clima/<despejado, nublado, niebla, lluvia, nieve o tormenta>; de noche prueba antes <cielo>-noche. Sin carpeta no cambia nada").arg(CortetsuConfig.wallpaperDirectory)
-            checked: CortetsuConfig.integrationEnabled("INT-PERS-03")
+            checked: CortetsuConfig.enabledIntegrations.includes("INT-PERS-03")
+            status: checked && !CortetsuConfig.integrationEnabled("INT-INFO-01") ? "error" : ""
+            statusText: qsTr("Necesita el pronóstico: actívalo en Clima")
             onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-PERS-03", checked)
         }
     }

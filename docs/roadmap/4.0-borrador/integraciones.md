@@ -4,28 +4,56 @@ El registro canónico es [integraciones-registro.csv](integraciones-registro.csv
 
 ## Decisiones comunes
 
-- **Activación:** el modelo está centralizado en `CortetsuConfig.enabledIntegrations`, una lista de IDs `INT-*`. Todas están desactivadas por defecto. Una integración desactivada no hace peticiones de red ni arranca procesos. La regla vale para las integraciones con interruptor; las funciones nativas sin él quedan fuera del registro (los avisos de seguridad descargan el tracker como mucho cada 6 h sin enviar la lista de paquetes, y OSV solo se consulta al abrir un aviso). Si se quisiera apagarlas, el interruptor iría en `UpdatesAdvisories`, no en un segundo helper.
-- **Interruptor en la sección de origen:** cada integración se activa desde la sección de Ajustes donde se usa. Por ejemplo, Noticias de Arch está en Actualizar el sistema. No hay un panel aparte (requisito 15). Con más de 3 integraciones disponibles, Avanzado › Sincronización e integraciones muestra una lista de solo lectura «Integraciones» (`IntegrationsList.qml`): dice si cada una está activa y lleva a su interruptor. La lista se mantiene a mano: una integración nueva con interruptor añade ahí su fila.
-- **Google Tasks** se activa desde Calendario, la superficie donde se ven las tareas, y no desde Ajustes. Ahí mismo se pide el permiso cuando falta. La lista «Integraciones» de Ajustes la muestra sin enlace.
+- **Nada se activa solo:** el modelo está centralizado en `CortetsuConfig.enabledIntegrations`, una lista de IDs `INT-*`. Una instalación nueva las trae todas apagadas. Apagada significa cero: ni procesos, ni temporizadores, ni red, ni lectura de credenciales, ni módulos QML cargados, ni elementos en la interfaz salvo su interruptor.
+- **Desde el 2026-12-24 la regla vale también para las nativas.** Antes, nueve funcionaban sin interruptor (Google Calendar, AUR, OSV, Arch Security, Workshop, Open-Meteo, OpenStreetMap, WARP y Tailscale). Una actualización no enciende ni apaga nada: el archivo que aún no lleva la marca `integrationsRevision` conserva esas nueve como estaban (WARP y Tailscale, solo si eran el proveedor de VPN configurado). Excepción: `cortetsu config export` e `import` (INT-PERS-04) tampoco pedían interruptor y ahora sí. No hay forma de saber si alguien usaba esos comandos, así que quedan apagados y el propio comando dice dónde activarlos. Límite: si vuelves a una generación anterior a este cambio y guardas un ajuste en ella, la marca se pierde y, al regresar, esas nueve se consideran otra vez encendidas.
+- **Interruptor en la sección de origen:** cada integración se activa en la sección de Ajustes donde se usa. Por ejemplo, Noticias de Arch está en Actualizar el sistema. Apps y servicios › Integraciones las lista (`IntegrationsList.qml`), dice si cada una está activa y lleva a su interruptor. Las cinco sin página propia (Calendar, Tasks, WARP, Tailscale y Sincronización de configuraciones) tienen el interruptor ahí mismo. La lista se mantiene a mano.
+- **Carga por URL:** el QML de una integración vive en `services/integrations/` o se carga con `Loader.source`. No se usa `LazyLoader`, que compila su `source` aunque esté inactivo, ni se importa esa carpeta como directorio.
 - **Deuda de Tasks:** si `calendar.rs` supera las 1000 líneas o llega otro proveedor de Google, la paginación triple (`calendar_list`, `events`, `tasks`) pasará a una sola función, y el booleano `tasks` a un `Scope`. Las tareas se separarán en `tasks.rs`.
-- **Helpers:** cada consulta externa de una integración opt-in es un helper en `cortetsu/bin` que devuelve JSON con `error`. Un fallo nunca se presenta como «sin datos». Cada helper se registra en `startup-components.json` como `on-demand`.
+- **Helpers:** cada consulta externa de una integración es un helper en `cortetsu/bin` que devuelve JSON con `error`. Un fallo nunca se presenta como «sin datos». Cada helper se registra en `startup-components.json` como `on-demand`.
 - **Sonda y parseo:** cada integración declara su propio `Process`, por simplicidad. El validador de inventario solo exige que el comando y el `qmlId` aparezcan en el archivo fuente. El contrato JSON `{<lista>, error}` se interpreta con `IntegrationProbe.js`. Las integraciones de Actualizar el sistema viven en `UpdatesIntegrations.qml`, hoy solo Noticias de Arch.
+
+## Pruebas
+
+| Prueba | Qué demuestra |
+|---|---|
+| `scripts/features/test-integrations-disabled.py [INT-…]` | Un caso por integración: apagada no lanza procesos, no abre archivos propios, no compila su QML ni aparece en la interfaz, y encendida sí (control). También los valores de una instalación nueva, los de una actualización y el apagado en caliente. Confirma que las 14 sin justificar no dejan código. Se ejecuta en CI. |
+| `scripts/features/test-integrations-simulated.py dist/native [INT-…]` | Las siete sin cuenta real, con sus clientes de verdad (`gh`, `vercel`, `curl`, `cortetsu-calendar`, `cortetsu-orbital`) contra un servidor local, en un espacio de red sin salida, con un HOME propio y credenciales inventadas. Cada una pasa por éxito, sin red, sesión caducada, límite de peticiones y respuesta mal formada, según le aplique. Comprueba que el fallo se declara, que lo guardado no cambia, que ninguna credencial sale por la salida y que después se recupera. |
+
+La base de los servidores simulados (`CORTETSU_GOOGLE_BASE`, `CORTETSU_WALLHAVEN_BASE`, `CORTETSU_WORKSHOP_BASE`) solo admite `http://127.0.0.1:PUERTO`: no sirve para mandar un token a otra máquina.
+
+Dentro de un realm (`cortetsu realm exec -- python3 /workspace/scripts/features/test-integrations-simulated.py /workspace/dist/native`) pasan seis: Vercel no, porque su CLI está en el HOME del usuario y el realm no lo ve. La prueba lo dice como «SIN COMPROBAR»; en el equipo pasan las siete.
 
 ## Estado
 
-| ID | Integración | Estado | Evidencia |
-|---|---|---|---|
-| INT-DEV-01 | GitHub | IMPLEMENTED_UNVERIFIED | `cortetsu-github poll` y `test-github.sh`, que cubre el primer sondeo sin avisos, un solo aviso por elemento y la apertura de la URL web. Usa la sesión de `gh` sin guardar ningún token nuevo. Se activa en Ajustes → Notificaciones. Falta la QA real de las notificaciones. |
-| INT-DEV-02 | Vercel | IMPLEMENTED_UNVERIFIED | `cortetsu-vercel poll` y `test-vercel.sh` (primer sondeo sin avisos, un aviso por despliegue, solo cuentan 7 días, errores de la API como error). Usa la sesión del CLI `vercel` sin guardar ningún token nuevo, como GitHub con `gh`; el registro pedía Secret Service, pero no hace falta un secreto propio. La ejecución real devolvió 0 fallidos en 7 días. Se activa en Ajustes → Notificaciones. Falta la QA de un aviso real. |
-| INT-PROD-02 | Google Tasks | IMPLEMENTED_UNVERIFIED | `cortetsu-calendar sync --tasks` (`calendar.rs`) muestra en Calendario las tareas con fecha como entradas de todo el día. El permiso `tasks.readonly` solo se pide con `authorize --tasks`. Un 401 o 403 se muestra como «Autorizar Google Tasks», nunca como «sin tareas». Cubierto por el test unitario de `normalize_task`. Falta la prueba con una cuenta real, que necesita tu consentimiento en el navegador. |
-| INT-DEV-04 | Noticias de Arch | IMPLEMENTED_UNVERIFIED | `cortetsu-arch-news` y `test-arch-news.sh`. La ejecución real devolvió 5 noticias y la última actualización completa del 2026-12-03 en pacman.log. Falta la QA visual. |
-| INT-PERS-03 | Fondos según clima | IMPLEMENTED_UNVERIFIED | `WeatherWallpaper.qml` y `WeatherWallpaperRule.js`, con `test-weather-wallpaper.node.js` (cielos WMO, noche con caída al día, sin repetir, sin carpeta no cambia nada). Reutiliza el pronóstico de `Weather.qml`, sin peticiones propias; desactivada ni siquiera crea `Weather`. Se activa en Ajustes → Fondo. Falta la QA de un cambio de cielo real. |
-| INT-PERS-04 | Sincronización de configuraciones | IMPLEMENTED_UNVERIFIED | `cortetsu config export FICHERO`, `import FICHERO`, `restore [ID]` y `backups` (`cortetsu-config-sync`), con `test-config-sync.sh`. Solo viaja `preferences.json`, sin las claves propias de la máquina (`screens`, `displayCalibration`, `gpuType`), que se conservan al importar. Se rechazan otro `schema`, los ficheros que no estén en la lista y los enlaces simbólicos. Antes de importar o restaurar se guarda una copia en `~/.local/state/cortetsu/config-backups/`. Después, la CLI pide al shell que relea el fichero (`ipc call config reload`); si no puede, avisa de reiniciarlo. `keybinds.json` queda fuera porque sus atajos ejecutan comandos y un bundle recibido correría código. `power-auto.json` queda fuera porque su servicio no lo relee. No hay interruptor: no hace nada hasta que lo ejecutas. Falta una importación real entre dos equipos. |
-| INT-PERS-01 | Wallhaven | IMPLEMENTED_UNVERIFIED | `cortetsu-orbital wallhaven browse/download` (`orbital_wallhaven.rs`, 3 tests: ids y hosts estrictos, búsqueda solo SFW con orden en lista blanca, ítems de hosts ajenos descartados). Vista `WallhavenBrowser.qml` en Orbital › Descubrir; se activa en Ajustes → Fondo. Sin cuenta ni clave. Falta la QA visual y una descarga real. |
+`SIMULATED` significa que funciona contra un servicio simulado. No equivale a `VERIFIED`, que pide una comprobación con la cuenta o la sesión real. El 2026-12-24 las siete estaban inactivas en la configuración de Dilan, así que no se activó ni se consultó ninguna.
+
+| ID | Integración | Qué se probó con simulación |
+|---|---|---|
+| INT-DEV-01 | GitHub | `cortetsu-github poll`: dos páginas, primer sondeo sin avisos, un aviso por elemento, solo peticiones `GET`. Los cuatro fallos dan `error` y no marcan nada como visto. |
+| INT-DEV-02 | Vercel | `cortetsu-vercel poll`: lo mismo con el CLI `vercel` real. Sin red o con límite, el CLI reintenta hasta un minuto antes de rendirse. |
+| INT-PROD-02 | Google Tasks | `cortetsu-calendar sync --tasks`: tarea con fecha en el calendario. Sin permiso (`scope_missing`), con la API apagada o con límite, conserva las últimas tareas y dice por qué. La sesión caducada pide un consentimiento nuevo con permisos solo de lectura. |
+| INT-DEV-04 | Noticias de Arch | `cortetsu-arch-news` con el feed simulado. No tiene sesión que caduque. |
+| INT-PERS-03 | Fondos según clima | Los servicios del shell con `curl` real: el cielo despejado aplica su carpeta y ningún fallo cambia el fondo. Aquí apareció un error real: una respuesta que no era JSON dejaba la petición sin liberar; corregido en `Requests.qml` y `WeatherFeed.qml`. |
+| INT-PERS-04 | Sincronización de configuraciones | Exportar, importar y restaurar entre carpetas temporales. Un paquete ausente, vacío, cortado o ajeno no cambia nada. Apagada, `export` e `import` salen con código 4; `restore` y `backups` siguen disponibles. No usa la red. |
+| INT-PERS-01 | Wallhaven | `cortetsu-orbital wallhaven browse/download`: página, miniatura y descarga, siempre SFW. Sin cuenta. Un fallo no crea la carpeta de fondos. |
+
+### Activarlas y comprobarlas
+
+Cada paso lo hace Dilan. Si algo no coincide, apaga el interruptor: con eso deja de hacer nada.
+
+| Integración | Activar | Comprobar |
+|---|---|---|
+| GitHub | `gh auth status` debe mostrar tu sesión. Ajustes › Notificaciones e indicadores › «Avisar de notificaciones de GitHub» | El primer sondeo no avisa. Con una notificación nueva (por ejemplo, una mención desde otra cuenta), llega un solo aviso y abre su página |
+| Vercel | `vercel whoami`. En la misma página, «Avisar de despliegues fallidos en Vercel» | `cortetsu-vercel poll` da `"error":""` y el mismo número de fallidos en 7 días que el panel. El próximo despliegue fallido avisa una vez |
+| Google Tasks | Apps y servicios › Integraciones › Google Tasks. Abre Calendario y pulsa «Autorizar Google Tasks» | Google pide solo permisos de lectura. Una tarea con fecha de hoy sale en el día de hoy |
+| Noticias de Arch | Actualizar el sistema › «Consultar noticias de Arch» | Los títulos coinciden con [archlinux.org/news](https://archlinux.org/news/) |
+| Fondos según clima | Crea `clima/despejado` (y los cielos que quieras) en tu carpeta de fondos. Fondo y widgets › «Fondo según el clima»; necesita «Consultar el pronóstico» en Clima | Al cambiar el cielo cambia el fondo. Un cielo sin carpeta no toca nada |
+| Sincronización de configuraciones | Apps y servicios › Integraciones | `cortetsu config export ~/cortetsu.json`; en el otro equipo, `cortetsu config import` con ese archivo. `cortetsu config restore` lo deshace |
+| Wallhaven | Fondo y widgets › «Buscar fondos en Wallhaven» | Orbital › Descubrir › Wallhaven: una búsqueda muestra miniaturas y una descarga aparece en la biblioteca |
 
 ## Ya cubiertas por funciones nativas
 
-Nueve autorizadas ya las cubre el escritorio; el [registro](integraciones-registro.csv) da la fuente de cada una. Arch Security (INT-DEV-07) y OSV (INT-DEV-06) son los avisos de seguridad del actualizador nativo (`cortetsu-system-update advisories` y `cves`). Al fusionar `main` se retiró el helper opt-in `cortetsu-arch-security`, que duplicaba esos avisos.
+Nueve autorizadas ya las cubre el escritorio, cada una con su interruptor desde el 2026-12-24; el [registro](integraciones-registro.csv) da la fuente de cada una. Arch Security (INT-DEV-07) y OSV (INT-DEV-06) son los avisos de seguridad del actualizador nativo (`cortetsu-system-update advisories` y `cves`). Al fusionar `main` se retiró el helper opt-in `cortetsu-arch-security`, que duplicaba esos avisos.
 
 ## Autorizadas sin justificar
 

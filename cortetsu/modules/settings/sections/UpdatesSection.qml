@@ -29,6 +29,22 @@ ColumnLayout {
     property var flatpak: []
     property string flatpakError: ""
     property bool hasYay: true
+    // INT-DEV-05, opt-in: off, nothing here asks the AUR or runs yay.
+    readonly property bool aurEnabled: CortetsuConfig.integrationEnabled("INT-DEV-05")
+    // What was read before the switch does not count: the lists wait for a new
+    // check, and one under way starts again with or without the AUR.
+    onAurEnabledChanged: {
+        root.aur = [];
+        root.aurError = "";
+        root.hasYay = true;
+        if (probe.running) {
+            root.probeStale = true;
+            probe.running = false;
+        } else if (root.checkState === "ready") {
+            root.checkState = "idle";
+        }
+    }
+    property bool probeStale: false
     property bool hasFlatpak: false
     // The finished run the lists were last refreshed for (started_ms:state).
     property string handledRun: ""
@@ -97,11 +113,11 @@ ColumnLayout {
             if (!Array.isArray(data?.repo) || !Array.isArray(data?.aur)
                     || (data.flatpak !== undefined && !Array.isArray(data.flatpak)))
                 throw new Error("invalid");
-            root.aur = data.aur;
+            root.aur = root.aurEnabled ? data.aur : [];
             root.flatpak = data.flatpak ?? [];
             root.flatpakError = data.flatpakError ?? "";
             root.hasFlatpak = data.hasFlatpak === true;
-            root.aurError = data.aurError ?? "";
+            root.aurError = root.aurEnabled ? data.aurError ?? "" : "";
             root.hasYay = data.hasYay !== false;
             root.finishOne();
         } catch (failure) {
@@ -112,9 +128,14 @@ ColumnLayout {
     // startup inventory: cortetsu:settings-updates (on request only)
     Process {
         id: probe
-        command: ["cortetsu-system-updates", "--skip-repo"]
+        command: ["cortetsu-system-updates", "--skip-repo", ...(root.aurEnabled ? [] : ["--skip-aur"])]
         stdout: StdioCollector { id: probeOutput }
         onExited: code => {
+            if (root.probeStale) {
+                root.probeStale = false;
+                Qt.callLater(() => probe.running = true);
+                return;
+            }
             if (code === 0 && probeOutput.text.trim().length > 0)
                 root.receive(probeOutput.text);
             else
@@ -175,12 +196,13 @@ ColumnLayout {
         SettingActionRow {
             objectName: "checkUpdates"
             title: qsTr("Buscar actualizaciones")
-            detail: root.checkState === "idle" ? qsTr("Repositorios oficiales (pacman), AUR (yay) y Flatpak; no instala nada")
-                : root.checkState === "running" ? qsTr("Consultando repositorios, AUR y Flatpak…")
+            detail: root.checkState === "idle" ? (root.aurEnabled ? qsTr("Repositorios oficiales (pacman), AUR (yay) y Flatpak; no instala nada") : qsTr("Repositorios oficiales (pacman) y Flatpak; no instala nada"))
+                : root.checkState === "running" ? (root.aurEnabled ? qsTr("Consultando repositorios, AUR y Flatpak…") : qsTr("Consultando repositorios y Flatpak…"))
                 : root.checkState === "error" ? root.checkError
                 : root.partial && root.total === 0 ? qsTr("Alguna fuente no respondió; las demás están al día · %1").arg(Qt.formatTime(root.checkedAt, "HH:mm"))
                 : root.total === 0 ? qsTr("Todo está al día · %1").arg(Qt.formatTime(root.checkedAt, "HH:mm"))
                 : root.partial ? qsTr("%1 pendientes; alguna fuente no respondió · %2").arg(root.total).arg(Qt.formatTime(root.checkedAt, "HH:mm"))
+                : !root.aurEnabled ? qsTr("%1 de repositorios y %2 de Flatpak pendientes · %3").arg(root.repo.length).arg(root.flatpak.length).arg(Qt.formatTime(root.checkedAt, "HH:mm"))
                 : root.hasFlatpak ? qsTr("%1 de repositorios, %2 de AUR y %3 de Flatpak pendientes · %4").arg(root.repo.length).arg(root.aur.length).arg(root.flatpak.length).arg(Qt.formatTime(root.checkedAt, "HH:mm"))
                 : qsTr("%1 de repositorios y %2 de AUR pendientes · %3").arg(root.repo.length).arg(root.aur.length).arg(Qt.formatTime(root.checkedAt, "HH:mm"))
             status: root.checkState === "running" ? "busy" : root.checkState === "error" || (root.checkState === "ready" && root.partial) ? "error" : ""
@@ -197,7 +219,8 @@ ColumnLayout {
             title: qsTr("Actualizar todo")
             detail: SystemUpgrade.running ? qsTr("Actualización en curso; sigue aunque cierres Ajustes")
                 : root.startProblem !== "" ? root.startProblem
-                : (root.hasYay ? qsTr("Repositorios (pacman), AUR (yay) y Flatpak aquí mismo, con una sola contraseña")
+                : (!root.aurEnabled ? qsTr("Repositorios (pacman) y Flatpak aquí mismo, con una sola contraseña")
+                    : root.hasYay ? qsTr("Repositorios (pacman), AUR (yay) y Flatpak aquí mismo, con una sola contraseña")
                     : qsTr("Repositorios (pacman) y Flatpak aquí mismo, con una sola contraseña; yay no está instalado"))
                     + root.setupNote
             status: SystemUpgrade.running || SystemUpgrade.startState === "starting" ? "busy"
@@ -216,6 +239,14 @@ ColumnLayout {
             actionIcon: "inventory_2"
             actionDisabled: root.checkState === "running" || SystemUpgrade.running || SystemUpgrade.startState === "starting"
             onActivated: SystemUpgrade.start(false)
+        }
+
+        SettingToggleRow {
+            objectName: "aurToggle"
+            title: qsTr("Incluir AUR")
+            detail: qsTr("Busca y actualiza con yay los paquetes de AUR instalados; pregunta sus versiones a aur.archlinux.org")
+            checked: root.aurEnabled
+            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-DEV-05", checked)
         }
     }
 
