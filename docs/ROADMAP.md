@@ -5,7 +5,9 @@ Qué viene y qué queda fuera. El estado de cada misión cerrada está en
 
 ## Siguiente
 
-Sin misión abierta. Cortetsu 4.0 (F0 a F5) está cerrada por decisión de Dilan
+El [Centro de Integraciones](INTEGRATIONS_CENTER.md) está instalado; lo que
+depende de Dilan está en el [seguimiento](CONTINUATION.md#seguimiento). No hay
+otra misión abierta. Cortetsu 4.0 (F0 a F5) está cerrada por decisión de Dilan
 el 2026-12-20; el estado por fase y la matriz de 1272 propuestas están en
 [roadmap/4.0-borrador/README.md](roadmap/4.0-borrador/README.md).
 

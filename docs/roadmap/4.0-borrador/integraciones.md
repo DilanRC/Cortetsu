@@ -25,7 +25,7 @@ Dentro de un realm (`cortetsu realm exec -- python3 /workspace/scripts/features/
 
 ## Estado
 
-`SIMULATED` significa que funciona contra un servicio simulado. No equivale a `VERIFIED`, que pide una comprobación con la cuenta o la sesión real. El 2026-12-24 las siete estaban inactivas en la configuración de Dilan, así que no se activó ni se consultó ninguna.
+`SIMULATED` significa que funciona contra un servicio simulado. No equivale a `VERIFIED`, que pide una comprobación con la cuenta o la sesión real. La tabla cuenta qué cubre la simulación; lo comprobado con las cuentas reales está debajo.
 
 | ID | Integración | Qué se probó con simulación |
 |---|---|---|
@@ -36,6 +36,25 @@ Dentro de un realm (`cortetsu realm exec -- python3 /workspace/scripts/features/
 | INT-PERS-03 | Fondos según clima | Los servicios del shell con `curl` real: el cielo despejado aplica su carpeta y ningún fallo cambia el fondo. Aquí apareció un error real: una respuesta que no era JSON dejaba la petición sin liberar; corregido en `Requests.qml` y `WeatherFeed.qml`. |
 | INT-PERS-04 | Sincronización de configuraciones | Exportar, importar y restaurar entre carpetas temporales. Un paquete ausente, vacío, cortado o ajeno no cambia nada. Las claves que acaban en una orden (inactividad, acciones del lanzador, VPN, terminal y reproductores) no viajan: un paquete recibido no puede ejecutar código. Apagada, `export` e `import` salen con código 4; `restore` y `backups` siguen disponibles. No usa la red. |
 | INT-PERS-01 | Wallhaven | `cortetsu-orbital wallhaven browse/download`: página, miniatura y descarga, siempre SFW. Sin cuenta. Un fallo no crea la carpeta de fondos. |
+
+### Comprobado con las cuentas reales (2026-12-24)
+
+Dilan autorizó activarlas. Todas menos Wallhaven están encendidas en su configuración, sin avisos con el Centro cerrado. Solo se leyó: ninguna escritura salió hacia una cuenta.
+
+| Integración | Leído de verdad | Lo que sigue solo simulado o pendiente |
+|---|---|---|
+| GitHub (`VERIFIED`) | 22 repositorios y 36 cosas que esperan, con la sesión de `gh` | Reintentar una ejecución y empezar una rama |
+| Vercel (`VERIFIED`) | 3 proyectos y 40 despliegues, con la sesión de `vercel` | Volver a desplegar |
+| Noticias de Arch (`VERIFIED`) | 5 noticias, 3 de ellas nombran algo instalado | |
+| Google Calendar | 2 calendarios y sus eventos, con permiso solo de lectura | Crear, mover y borrar: piden otro permiso, que no se ha dado |
+| Google Tasks (`SIMULATED`) | El permiso de lectura está concedido | Falta activar la API de Tasks en el proyecto de Google Cloud; «Activar la API» abre su página |
+| AUR, Arch Security y OSV | 29 paquetes instalados, 14 actualizaciones y 21 avisos | Instalar y actualizar: abren `yay` en una terminal |
+| Tailscale | 7 máquinas y el estado de la conexión | Conectar y desconectar |
+| WARP | El cliente está instalado y su servicio en marcha | Falta aceptar sus condiciones, que solo puede hacer Dilan. Sin eso no hay estado que leer |
+| Tiempo y mapa | Pronóstico de San José, búsqueda y teselas | |
+| Fondos según clima (`SIMULATED`) | El cielo actual y las doce carpetas | El cambio de fondo: no hay ninguno asignado |
+| Sincronización (`SIMULATED`) | El plan de una exportación, en simulacro | Exportar, importar y restaurar |
+| Steam Workshop | El catálogo, sin cuenta | Suscribirse, con la sesión de Dilan en Steam |
 
 ### Activarlas y comprobarlas
 
