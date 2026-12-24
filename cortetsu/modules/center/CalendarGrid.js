@@ -27,10 +27,13 @@ function allDay(events, day) { return Model.eventsOn(events, day).filter(event =
 // Events with an hour: minutes from midnight, cut at the day's edges, and those
 // that overlap side by side. A short event still gets room for its title.
 function timed(events, day) {
-    const start = Model.dayStart(day).getTime();
+    // By the clock and not by elapsed time: the day the hour changes has 23 or 25.
+    const start = Model.dayStart(day);
+    const next = Model.addDays(start, 1);
+    const minute = at => at < start ? 0 : at >= next ? 1440 : at.getHours() * 60 + at.getMinutes();
     const boxes = Model.eventsOn(events, day).filter(event => !event.allDay).map(event => {
-        const from = Math.max(0, (Model.eventStart(event).getTime() - start) / 60000);
-        const to = Math.min(1440, (new Date(event.end).getTime() - start) / 60000);
+        const from = minute(Model.eventStart(event));
+        const to = minute(new Date(event.end));
         return { event, from, to: Math.max(to, from + 25), column: 0, columns: 1 };
     }).sort((a, b) => a.from - b.from || b.to - a.to);
     let group = [];

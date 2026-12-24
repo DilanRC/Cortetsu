@@ -40,6 +40,25 @@ TestCase {
         compare(out.length, 1);
         compare(Grid.iso(out[0].day), "2026-12-24");
     }
+    // The day the clocks change (none in this zone: nothing to look at).
+    function test_an_event_is_drawn_at_its_hour_when_the_clock_changes() {
+        for (let n = 1; n < 366; n++) {
+            const at = new Date(2026, 0, n);
+            if (new Date(2026, 0, n + 1) - at === 86400000) continue;
+            const one = { id: "h", start: new Date(2026, 0, n, 10).toISOString(), end: new Date(2026, 0, n, 11, 30).toISOString(), allDay: false };
+            compare(Grid.timed([one], at)[0].from, 600);
+            compare(Grid.timed([one], at)[0].to, 690);
+        }
+    }
+    function test_foreign_markdown_has_no_pictures_or_html() {
+        for (const text of ["![x](https://s.invalid/p.png)", "![x][r]\n\n[r]: https://s.invalid/p.png", "![a [b]](https://s.invalid/p.png)", "!!<b>[x](https://s.invalid/p.png)",
+                            "<img src='https://s.invalid/p.png'>", "<<b>img src='https://s.invalid/p.png'>", "<video src=x>"]) {
+            verify(!Words.markdown(text).includes("!["), text);
+            verify(!/<[^\u200b]/.test(Words.markdown(text)), text);
+        }
+        compare(Words.markdown("Vec<String>").replace(/\u200b/g, ""), "Vec<String>");
+        compare(Words.markdown("<details>\nver <https://a.invalid/b>"), "\nver https://a.invalid/b");
+    }
     function test_words() {
         const now = Date.UTC(2026, 11, 24, 12);
         compare(Words.ago("2026-12-24T11:59:30Z", now), "ahora");

@@ -303,6 +303,11 @@ def read_all(bench):
         (ME, "Personal", True, True, True), ("equipo", "Equipo", False, False, True), ("oculto", "Oculto", False, True, False)], found
     assert [e["id"] for e in found["events"]] == ["fiesta", "cita", "junta"], found["events"]
     assert not found["truncated"] and found["skipped"] == []
+    # The first reading keeps Google's choice, so hiding one leaves the others.
+    bench.run("cortetsu-calendar", "set-selection", "equipo", "false")
+    left = bench.center("calendar", "range", "--from", day(0), "--days", "7")["data"]["calendars"]
+    assert [c["id"] for c in left if c["selected"]] == [ME], left
+    bench.run("cortetsu-calendar", "set-selection", "equipo", "true")
     holiday, cita, junta = found["events"]
     assert holiday["allDay"] and holiday["end"] == day(2), holiday
     assert cita["title"] == "Dentista" and cita["description"] == "una\nnota" and cita["writable"] and not junta["writable"], cita
@@ -493,6 +498,7 @@ def task_write(bench):
     again = bench.center(*add, "--apply", plan["token"], code=1, error="plan_stale")["data"]["plan"]
     assert any("ya está pendiente" in step for step in again["steps"]), again
     assert bench.center(*add, "--apply", again["token"])["data"]["result"]["id"] == result["id"] and bench.server.made == 1
+    assert bench.center("tasks", "add", "--title", "-Werror rompe todo")["data"]["plan"]["title"] == "Añadir «-Werror rompe todo»"
     # Two applications of one plan at once still create one.
     twice = ("tasks", "add", "--title", "Una sola vez")
     token = bench.center(*twice)["data"]["plan"]["token"]

@@ -184,7 +184,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/CenterHeading.qml` | owned-first-party | modules/center | 17 | 11 | - | - | - | 0 |
 | `modules/center/CenterList.qml` | owned-first-party | modules/center | 77 | 13 | - | teclado | vacío/error | 0 |
 | `modules/center/CenterLog.qml` | owned-first-party | modules/center | 89 | 2 | CortetsuTokens | ratón | - | 0 |
-| `modules/center/CenterNotice.qml` | owned-first-party | modules/center | 94 | 1 | - | ratón | movimiento | 0 |
+| `modules/center/CenterNotice.qml` | owned-first-party | modules/center | 97 | 1 | - | ratón | movimiento | 0 |
 | `modules/center/CenterOff.qml` | owned-first-party | modules/center | 85 | 1 | - | ratón | - | 0 |
 | `modules/center/CenterOptions.qml` | owned-first-party | modules/center | 101 | 1 | - | - | deshabilitado | 0 |
 | `modules/center/CenterPage.qml` | owned-first-party | modules/center | 34 | 21 | - | teclado | - | 0 |
@@ -200,7 +200,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/GoogleAccount.qml` | owned-first-party | modules/center | 41 | 2 | - | ratón | - | 0 |
 | `modules/center/MapView.qml` | owned-first-party | modules/center | 151 | 1 | - | teclado, ratón | - | 1 |
 | `modules/center/MiniMonth.qml` | owned-first-party | modules/center | 89 | 1 | - | teclado, ratón | - | 0 |
-| `modules/center/PlanDialog.qml` | owned-first-party | modules/center | 225 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 0 |
+| `modules/center/PlanDialog.qml` | owned-first-party | modules/center | 231 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 0 |
 | `modules/center/QuickAdd.qml` | owned-first-party | modules/center | 93 | 3 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/center/StudyBlock.qml` | owned-first-party | modules/center | 62 | 2 | - | teclado, ratón | - | 0 |
 | `modules/center/WeekGrid.qml` | owned-first-party | modules/center | 167 | 1 | - | teclado, ratón | - | 0 |
@@ -209,7 +209,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/sections/CalendarSection.qml` | dead | modules/center | 174 | 0 | - | teclado, ratón | - | 1 |
 | `modules/center/sections/ClimateSection.qml` | dead | modules/center | 158 | 0 | - | teclado, ratón | vacío/error | 1 |
 | `modules/center/sections/GitHubHome.qml` | owned-first-party | modules/center | 98 | 1 | - | teclado, ratón | - | 0 |
-| `modules/center/sections/GitHubItem.qml` | owned-first-party | modules/center | 111 | 1 | - | teclado, ratón | - | 0 |
+| `modules/center/sections/GitHubItem.qml` | owned-first-party | modules/center | 110 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/sections/GitHubRepo.qml` | owned-first-party | modules/center | 150 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/sections/GitHubRun.qml` | owned-first-party | modules/center | 107 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/sections/GitHubSection.qml` | dead | modules/center | 48 | 0 | - | teclado | - | 1 |
@@ -225,7 +225,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/sections/VercelProject.qml` | owned-first-party | modules/center | 87 | 1 | - | ratón | - | 0 |
 | `modules/center/sections/VercelSection.qml` | dead | modules/center | 48 | 0 | - | teclado | - | 1 |
 | `modules/center/sections/WarpSection.qml` | dead | modules/center | 97 | 0 | - | teclado, ratón | movimiento | 1 |
-| `modules/center/sections/WeatherSection.qml` | owned-first-party | modules/center | 203 | 1 | Weather | teclado, ratón | - | 1 |
+| `modules/center/sections/WeatherSection.qml` | owned-first-party | modules/center | 215 | 1 | Weather | teclado, ratón | deshabilitado | 1 |
 | `modules/center/sections/WorkshopSection.qml` | dead | modules/center | 72 | 0 | - | teclado, ratón | - | 1 |
 | `modules/cheatsheet/Content.qml` | owned-first-party | modules/cheatsheet | 336 | 27 | - | teclado, ratón | vacío/error | 81 |
 | `modules/cheatsheet/Wrapper.qml` | owned-first-party | modules/cheatsheet | 44 | 6 | - | - | movimiento | 57 |
@@ -602,7 +602,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/bottomhub/tst_WindowPreview.qml` | harness/test | tests | 84 | 0 | - | - | - | 0 |
 | `tests/qml/calendar/tst_CalendarModel.qml` | harness/test | tests | 123 | 0 | - | - | - | 0 |
 | `tests/qml/calendar/tst_WorldClockModel.qml` | harness/test | tests | 157 | 0 | - | - | - | 0 |
-| `tests/qml/center/tst_CalendarGrid.qml` | harness/test | tests | 67 | 0 | - | - | - | 0 |
+| `tests/qml/center/tst_CalendarGrid.qml` | harness/test | tests | 86 | 0 | - | - | - | 0 |
 | `tests/qml/center/tst_CenterNav.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/center/tst_MapModel.qml` | harness/test | tests | 37 | 0 | - | - | - | 0 |
 | `tests/qml/components/tst_AccessibleControls.qml` | harness/test | tests | 159 | 0 | - | teclado, ratón | deshabilitado | 0 |

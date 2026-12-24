@@ -538,6 +538,8 @@ test_cmd() {
     for directory in focus components hardware hypr keyboards settings surfaces calendar pomodoro bottomhub polkit prompt launcher areapicker themes policy services center; do
         run_qml_test "cortetsu/tests/qml/$directory"
     done
+    # A zone where the clocks change: the week view draws by the clock.
+    TZ=America/New_York run_qml_test "cortetsu/tests/qml/center"
     run_qml_test "cortetsu/modules/wallpaper/tests"
     run_quickshell_fixture "cortetsu/tests/qml/bottomhub/fixture_ScriptModelIdentity.qml" "SCRIPT_MODEL_IDENTITY_PASS"
     run_quickshell_fixture "cortetsu/StartupPageFixture.qml" "STARTUP_PAGE_PASS"

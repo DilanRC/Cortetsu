@@ -31,7 +31,8 @@ Item {
         if (!root.undo || root.busy) return;
         away.stop();
         task.applying = false;
-        task.ask(root.undo.args, true);
+        task.args = Array.from(root.undo.args);
+        task.ask(task.args, true);
     }
     function fail(message: string): void {
         root.text = message;
@@ -45,12 +46,14 @@ Item {
         id: task
         center: root.center
         property bool applying: false
+        property var args: []
         onAnswered: answer => {
             if (answer.ok && !applying && answer.data?.plan) {
                 applying = true;
-                ask(Array.from(root.undo.args).concat(["--apply", answer.data.plan.token]), true);
+                ask(args.concat(["--apply", answer.data.plan.token]), true);
             } else if (answer.ok) {
-                root.say(qsTr("Deshecho"), null, root.section);
+                const warning = answer.data.result?.warning ?? "";
+                root.say([qsTr("Deshecho"), warning].filter(part => part).join(". "), null, root.section, warning !== "");
                 root.center.tellClosed(root.text, false);
                 root.center.forget(root.section);
                 root.center.page?.reload();

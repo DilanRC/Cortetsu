@@ -32,7 +32,7 @@ command -v jq >/dev/null || { echo "Falta jq" >&2; exit 1; }
 config=${CORTETSU_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/cortetsu}
 backups=${CORTETSU_CONFIG_BACKUPS:-${XDG_STATE_HOME:-$HOME/.local/state}/cortetsu/config-backups}
 name=preferences.json
-machine='["screens","displayCalibration","gpuType","enabledIntegrations","integrationsRevision",
+machine='["screens","displayCalibration","gpuType","enabledIntegrations","integrationsRevision","integrationAlerts",
     "idleTimeouts","actions","vpn","terminalCommand","audioCommand","playbackCommand","explorerCommand"]'
 # A shell on another schema would turn read-only; refuse instead.
 valid='type == "object" and ((has("schema") | not) or .schema == 1)'

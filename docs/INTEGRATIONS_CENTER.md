@@ -71,6 +71,13 @@ Las letras sueltas no actúan mientras se escribe en un campo.
    elegido y posición de la lista.
 6. **Datos honestos:** cada vista dice la hora de su lectura; sin red enseña lo
    último guardado con su hora, nunca un cero.
+7. **Lo ajeno no manda.** El texto de una issue se dibuja sin imágenes ni HTML:
+   abrirla no pide nada a nadie. Un paquete de sincronización no trae órdenes ni
+   enciende integraciones o avisos.
+8. **El correo de Google es un identificador.** Google llama a tu calendario
+   principal con tu correo, así que aparece en la caché de lecturas (permiso
+   0600, se borra al cerrar sesión) y como argumento de la orden mientras corre.
+   Los tokens nunca: viven en el llavero.
 
 ## Mapa de conexiones
 

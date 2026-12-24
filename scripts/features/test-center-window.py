@@ -7,11 +7,14 @@ helper is a double (center_harness.py): nothing here has a network or an account
 screen of `--size`.
 """
 import argparse
+import json
 import concurrent.futures
 import copy
+import http.server
 import struct
 import sys
 import tempfile
+import threading
 import zlib
 from pathlib import Path
 
@@ -113,9 +116,12 @@ def picture(path, side, colours):
 HURRY = [
     'open()', 'wait(600)', 'content.plan(["probe", "slow"], {})', 'wait(200)', 'find(window.contentItem, "planDialog").close(); content.plan(["probe", "write"], { text: "Escrito" })', 'wait(900)',
     'check(sees("Plan de escribir") && !sees("No se pudo"), "asking again after cancelling shows the second plan")',
+    'find(window.contentItem, "planDialog").accept({ isAutoRepeat: true })', 'check(find(window.contentItem, "planDialog").phase === "ready", "the Enter that opened it, still down, accepts nothing")',
     'key(Qt.Key_Return)', 'content.close()', 'wait(450)', 'check(content && !cortetsuState.center, "closed, it still waits for what was asked")', 'wait(1500)',
     'check(!content && CortetsuToaster.toasts[0].message === "Escrito", "then it goes, and the end is said outside")',
-    'open()', 'wait(500)', 'content.authorize(false)', 'wait(400)', 'check(!cortetsuState.center && CortetsuToaster.toasts[0].message.includes("navegador"), "out of the way of the browser")', 'wait(1300)',
+    # What the notice says changes while it is being undone.
+    'open()', 'wait(500)', 'content.finished("Hecho", { label: "x", args: ["probe", "undo"] }, "", false)', 'click("noticeUndo")', 'content.copy("a", "Enlace")', 'wait(1500)', 'check(sees("Deshecho. Reinicia el shell"), "undone, with what is left to do")',
+    'content.authorize(false)', 'wait(400)', 'check(!cortetsuState.center && CortetsuToaster.toasts[0].message.includes("navegador"), "out of the way of the browser")', 'wait(1300)',
     'check(!content && CortetsuToaster.toasts[0].message === "Sesión de Google lista", "the session is said outside")',
     'open()', 'wait(500)', 'content.plan(["probe", "slow"], {})', 'wait(200)', 'content.close()', 'wait(700)', 'check(!content, "a plan nobody accepted does not hold it")',
 ]
@@ -126,8 +132,10 @@ def hurry(center, options):
     plan = {"account": "ana", "target": "prueba", "steps": ["Escribir"]}
     table = TABLE | {"probe slow": {"sleep": 1.5, "plan": plan | {"title": "Plan lento"}},
                      "probe write": {"lasts": 1.8, "plan": plan | {"title": "Plan de escribir"}},
+                     "probe undo": {"sleep": 0.4, "plan": plan | {"title": "Deshacer"}, "result": {"warning": "Reinicia el shell"}},
                      "calendar authorize": {"lasts": 1.2, "data": {"signedIn": True}}}
     said = center.play("hurry", HURRY, table, **options)
+    assert [words[:2] for words in said if "--apply" in words] == [["probe", "write"], ["probe", "undo"]], said
     assert [words[1:3] for words in said if words[0] == "finished"] == [["probe", "write"], ["calendar", "authorize"]], said
 
 
@@ -143,6 +151,29 @@ def closed(center, options):
                                   'check(!content, "closing destroys the window")', 'open()', 'wait(500)', 'check(content.place.section === "github", "it opens where it was")'],
                        TABLE, enabled=[], **options)
     assert not [words for words in said if words[0] not in ("home", "search")], said
+
+
+def pictures(center, options):
+    """The text of an issue is somebody else's: showing it asks nobody for anything."""
+    asked = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.path)
+            self.send_error(404)
+
+        def log_message(self, *_):
+            pass
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        base = f"http://127.0.0.1:{server.server_port}"
+        issue = copy.deepcopy(TABLE["github item taller/faro 14"])
+        issue["data"]["body"] = f"Vec<String>\n\n![uno]({base}/1)\n\n![dos][r]\n\n![a [b]]({base}/3)\n\n<img src=\"{base}/4\">\n\n[r]: {base}/2"
+        center.play("pictures", ['open()', 'wait(500)', 'go({ section: "github", view: "item", repo: "taller/faro", kind: "issue", number: 14 })', 'wait(1500)',
+                                 'check(sees("Vec<") && sees("dos"), "the text is there")'], TABLE | {"github item taller/faro 14": issue}, **options)
+        server.shutdown()
+    assert not asked, asked
 
 
 def home(center, options):
@@ -182,6 +213,9 @@ def ambience(center, options):
         picture(folder / f"{name}.png", 256, [(40, 60, 90), (90, 110, 130)])
     said = center.play("ambient", AMBIENT, TABLE | ambient(folder), env={"CENTER_LIBRARY": str(folder)}, **options)
     assert [words[:2] for words in said if "--apply" in words] == [["sync", "import"]], "only what was confirmed"
+    stored = center.folder / f"home-ambient{options['tag']}-{options['theme']}/.config/cortetsu/preferences.json"
+    assert json.loads(stored.read_text())["weatherLocation"] == "10.63,-85.44", "the place is kept in the file"
+    assert ["weather", "forecast"] in said[said.index(["weather", "forecast", "--lat", "10.63", "--lon", "-85.44"]):], said
     assert len([words for words in said if words[:2] == ["map", "search"]]) == 1, "one search with Enter, none by letter"
 
 
@@ -193,7 +227,7 @@ def workshop(center, options):
     assert any("steam://url/CommunityFilePage/1000" in line for line in center.opened), center.opened
 
 
-SCENES = [home, github, vercel, calendar, tasks, system, network, ambience, workshop, closed, hurry]
+SCENES = [home, github, vercel, calendar, tasks, system, network, ambience, workshop, closed, hurry, pictures]
 
 
 def main():

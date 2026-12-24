@@ -449,8 +449,25 @@ def switched_off(bench):
     assert opened(), "the watch itself works: vercel read its token once it was on"
 
 
+def closed_half_way(bench):
+    """The window closes while gh is still answering: gh goes too."""
+    gh, born = bench.folder / "bin/gh", bench.folder / "gh.pid"
+    gh.write_text(f'#!/bin/sh\necho $$ > {born}.new; mv {born}.new {born}\nexec sleep 60\n')
+    helper = subprocess.Popen([str(bench.native), "cortetsu-center", "github", "repos", "--json"], env=bench.env, stdout=subprocess.DEVNULL)
+    until = time.monotonic() + 10
+    while not born.exists() and time.monotonic() < until:
+        time.sleep(0.05)
+    child = Path("/proc") / born.read_text().strip()
+    assert child.exists()
+    helper.terminate()
+    helper.wait(5)
+    while child.exists() and time.monotonic() < until:
+        time.sleep(0.05)
+    assert not child.exists(), "gh outlived the Center"
+
+
 CASES = {"apagada": (switched_off,), "github-read": (github_read,), "github-failures": (github_failures,),
-         "github-write": (github_write,), "github-local": (github_local,), "vercel-read": (vercel_read,),
+         "github-write": (github_write,), "github-local": (github_local,), "github-closed": (closed_half_way,), "vercel-read": (vercel_read,),
          "vercel-write": (vercel_write,)} | {f"vercel-{mode}": (vercel_failures, mode) for mode in SIM.FAILURES}
 
 

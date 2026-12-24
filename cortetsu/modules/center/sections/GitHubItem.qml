@@ -55,10 +55,9 @@ CenterPage {
                 }
             }
             CortetsuDivider { width: parent.width }
-            // Markdown without its pictures or its HTML: nothing is fetched to draw it.
             CortetsuText {
                 width: parent.width
-                text: (root.item?.body ?? "").replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/<[^>]*>/g, "") || qsTr("Sin descripción.")
+                text: Words.markdown(root.item?.body ?? "") || qsTr("Sin descripción.")
                 textFormat: Text.MarkdownText
                 wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 linkColor: CortetsuDesign.colorIndicator

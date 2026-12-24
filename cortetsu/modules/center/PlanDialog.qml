@@ -86,8 +86,14 @@ FocusScope {
 
     Keys.onShortcutOverride: event => event.accepted = event.key === Qt.Key_Escape
     Keys.onEscapePressed: root.close()
-    Keys.onReturnPressed: root.phase === "failed" ? root.close() : root.apply()
-    Keys.onEnterPressed: root.phase === "failed" ? root.close() : root.apply()
+    // Not the Enter that opened it, still held down: the plan has to be read.
+    function accept(event: var): void {
+        if (event.isAutoRepeat) return;
+        if (root.phase === "failed") root.close();
+        else root.apply();
+    }
+    Keys.onReturnPressed: event => root.accept(event)
+    Keys.onEnterPressed: event => root.accept(event)
     // Nothing behind the dialog hears a key.
     Keys.onPressed: event => event.accepted = event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab
 

@@ -20,7 +20,7 @@ for off in '' '{"schema":1}' '{"schema":1,"enabledIntegrations":["INT-DEV-01"]}'
     code=0; run import "$tmp/in.json" 2>/dev/null || code=$?
     [[ $code == 4 && ! -e "$tmp/backups" && $(cat "$tmp/a/preferences.json" 2>/dev/null) == "$off" ]] || fail "import while off ($off): $code"
 done
-echo '{"schema":1,"reducedMotion":true,"screens":{"DP-1":1},"gpuType":"nvidia","enabledIntegrations":["INT-PERS-04","INT-DEV-01"],"integrationsRevision":2}' > "$tmp/a/preferences.json"
+echo '{"schema":1,"reducedMotion":true,"screens":{"DP-1":1},"gpuType":"nvidia","enabledIntegrations":["INT-PERS-04","INT-DEV-01"],"integrationsRevision":2,"integrationAlerts":["INT-DEV-01"]}' > "$tmp/a/preferences.json"
 echo '{"binds":[{"exec":"x"}]}' > "$tmp/a/keybinds.json"
 echo '{"secret":"x"}' > "$tmp/a/calendar-auth.json"
 run export "$tmp/bundle.json" >/dev/null
@@ -30,12 +30,12 @@ jq -e '.schema==1 and (.files|keys)==["preferences.json"] and .files["preference
 # Another machine: its screens and its integrations survive (a bundle, even an
 # old one that lists them, turns none on), everything else comes from the bundle.
 export CORTETSU_CONFIG_DIR="$tmp/b"; mkdir -p "$tmp/b"
-echo '{"schema":1,"reducedMotion":false,"screens":{"eDP-1":2},"other":1,"enabledIntegrations":["INT-PERS-04"],"integrationsRevision":2}' > "$tmp/b/preferences.json"
+echo '{"schema":1,"reducedMotion":false,"screens":{"eDP-1":2},"other":1,"enabledIntegrations":["INT-PERS-04"],"integrationsRevision":2,"integrationAlerts":[]}' > "$tmp/b/preferences.json"
 run import "$tmp/in.json" >/dev/null
 jq -e '.enabledIntegrations==["INT-PERS-04"]' "$tmp/b/preferences.json" >/dev/null || fail "a bundle turned an integration on"
 run restore >/dev/null; rm -r "$tmp/backups"
 run import "$tmp/bundle.json" >/dev/null
-jq -e '.=={"schema":1,"reducedMotion":true,"screens":{"eDP-1":2},"enabledIntegrations":["INT-PERS-04"],"integrationsRevision":2}' "$tmp/b/preferences.json" >/dev/null || fail "import merge: $(cat "$tmp/b/preferences.json")"
+jq -e '.=={"schema":1,"reducedMotion":true,"screens":{"eDP-1":2},"enabledIntegrations":["INT-PERS-04"],"integrationsRevision":2,"integrationAlerts":[]}' "$tmp/b/preferences.json" >/dev/null || fail "import merge: $(cat "$tmp/b/preferences.json")"
 [[ $(run backups | wc -l) == 1 ]] || fail "import makes one backup"
 run restore >/dev/null
 jq -e '.other==1 and .reducedMotion==false' "$tmp/b/preferences.json" >/dev/null || fail "restore undoes the import"

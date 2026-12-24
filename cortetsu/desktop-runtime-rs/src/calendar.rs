@@ -310,6 +310,26 @@ struct FetchSnapshot {
     tz: String,
 }
 
+/// The calendars the user keeps in view. The first reading writes down
+/// Google's own choice: `set-selection` changes one of them, not all.
+pub fn enabled_calendars(
+    path: &std::path::Path,
+    calendars: &[Value],
+    id: &str,
+) -> crate::common::Result<Vec<Value>> {
+    let _guard = lock(&path.with_file_name("calendar-selection.lock"), false)?;
+    if let Some(ids) = json_load(path, json!({}))["enabled"].as_array() {
+        return Ok(ids.clone());
+    }
+    let ids: Vec<Value> = calendars
+        .iter()
+        .filter(|c| c["selected"] == true || c["primary"] == true)
+        .map(|c| c[id].clone())
+        .collect();
+    json_save(path, &json!({"enabled":ids,"initialized":true}))?;
+    Ok(ids)
+}
+
 fn fetch_calendar_snapshot(
     client: &Value,
     selection_path: &std::path::Path,
@@ -317,26 +337,8 @@ fn fetch_calendar_snapshot(
 ) -> std::result::Result<FetchSnapshot, Error> {
     let access = token(client, with_tasks)?;
     let calendars = calendar_list(&access)?;
-    let enabled = {
-        let _selection_guard = lock(
-            &selection_path.with_file_name("calendar-selection.lock"),
-            false,
-        )
+    let enabled = enabled_calendars(selection_path, &calendars, "calendarId")
         .map_err(|_| failure("OSError"))?;
-        let selection = json_load(selection_path, json!({}));
-        if let Some(ids) = selection["enabled"].as_array() {
-            ids.clone()
-        } else {
-            let ids: Vec<Value> = calendars
-                .iter()
-                .filter(|c| c["selected"] == true || c["primary"] == true)
-                .map(|c| c["calendarId"].clone())
-                .collect();
-            json_save(selection_path, &json!({"enabled":ids,"initialized":true}))
-                .map_err(|_| failure("OSError"))?;
-            ids
-        }
-    };
     let chosen: Vec<Value> = calendars
         .iter()
         .filter(|c| enabled.contains(&c["calendarId"]))

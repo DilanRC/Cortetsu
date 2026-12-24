@@ -2,7 +2,7 @@
 use super::google::{self, CALENDAR, Need, Session, account_of, segment};
 use super::{Args, Fail, Outcome, Prepared, Task, clean, digest, phrase, when};
 use crate::{
-    calendar::{oauth, timezone},
+    calendar::{enabled_calendars, oauth, timezone},
     common::{self, json_load, preferences_object},
 };
 use chrono::{DateTime, Days, Local, NaiveDate, TimeZone};
@@ -131,18 +131,14 @@ fn name_of(calendar: &Value) -> Value {
         .unwrap_or_default()
 }
 /// The calendars the calendar view shows.
-fn chosen(calendars: &[Value]) -> Vec<bool> {
-    let selection = json_load(
-        &common::config().join("cortetsu/calendar-selection.json"),
-        json!({}),
-    );
-    calendars
+fn chosen(calendars: &[Value]) -> Result<Vec<bool>, Fail> {
+    let path = common::config().join("cortetsu/calendar-selection.json");
+    let enabled = enabled_calendars(&path, calendars, "id")
+        .map_err(|_| Fail::new("failed", "No se pudo leer qué calendarios se muestran"))?;
+    Ok(calendars
         .iter()
-        .map(|c| match selection["enabled"].as_array() {
-            Some(enabled) => enabled.contains(&c["id"]),
-            None => c["selected"] == true || c["primary"] == true,
-        })
-        .collect()
+        .map(|c| enabled.contains(&c["id"]))
+        .collect())
 }
 
 fn bounds(raw: &Value) -> Option<(&str, &str, bool)> {
@@ -210,7 +206,7 @@ fn range(from: NaiveDate, days: u64) -> Outcome {
         .and_then(|day| when::day_start(&Local, day))
         .ok_or_else(Fail::bad)?;
     let calendars = session.calendars()?;
-    let chosen = chosen(&calendars);
+    let chosen = chosen(&calendars)?;
     let (mut events, mut skipped, mut truncated) = (Vec::new(), Vec::new(), false);
     for (calendar, _) in calendars.iter().zip(&chosen).filter(|(_, on)| **on) {
         match raw_events(
@@ -333,7 +329,7 @@ fn slots(before: DateTime<Local>, minutes: i64, hours: (u32, u32)) -> Outcome {
         let calendars = session.calendars()?;
         for (calendar, _) in calendars
             .iter()
-            .zip(chosen(&calendars))
+            .zip(chosen(&calendars)?)
             .filter(|(_, on)| *on)
         {
             // A calendar that cannot be read would make busy time look free.

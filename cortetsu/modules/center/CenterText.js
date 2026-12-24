@@ -84,3 +84,12 @@ function item(entry) {
 function skyIcon(sky, day) {
     return ({ despejado: day ? "sunny" : "clear_night", nublado: day ? "partly_cloudy_day" : "partly_cloudy_night", niebla: "foggy", lluvia: "rainy", nieve: "weather_snowy", tormenta: "thunderstorm" })[sky] ?? "cloud";
 }
+
+// Markdown that somebody else wrote, with nothing to fetch when it is drawn: a
+// zero-width space keeps every "![" from being a picture and every "<" from
+// being HTML, wherever it is. The usual tags of a template go first.
+function markdown(body) {
+    return body.replace(/<(https?:\/\/[^>\s]+)>/g, "$1")
+        .replace(/<\/?(a|b|br|code|details|div|em|h[1-6]|hr|i|img|kbd|li|ol|p|picture|pre|source|span|strong|sub|summary|sup|table|tbody|td|th|thead|tr|ul)\b[^>]*>/gi, "")
+        .replace(/</g, "<\u200b").replace(/!\[/g, "!\u200b[");
+}

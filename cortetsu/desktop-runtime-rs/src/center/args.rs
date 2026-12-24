@@ -2,8 +2,8 @@
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
-/// Arguments of one verb. A value that starts with `-` is never accepted, so
-/// nothing the user or a remote item carries can turn into an option of gh,
+/// Arguments of one verb. A value that starts with `-` is accepted only where
+/// it cannot reach a command line, so nothing the user or a remote item carries can turn into an option of gh,
 /// vercel or git.
 #[derive(Default)]
 pub struct Args {
@@ -20,11 +20,16 @@ impl Args {
                     String::new()
                 } else if values.contains(&name) {
                     rest.next()
-                        // A coordinate west or south is a negative number.
+                        // A coordinate west or south is a negative number; a
+                        // text for Google goes in a JSON body, never to a CLI.
                         .filter(|v| {
                             !v.is_empty()
                                 && (!v.starts_with('-')
-                                    || matches!(name, "lat" | "lon") && v.parse::<f64>().is_ok())
+                                    || matches!(name, "lat" | "lon") && v.parse::<f64>().is_ok()
+                                    || matches!(
+                                        name,
+                                        "title" | "notes" | "description" | "location"
+                                    ))
                         })
                         .ok_or_else(|| {
                             format!("--{name} necesita un valor que no empiece por «-»")

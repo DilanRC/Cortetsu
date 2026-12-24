@@ -72,7 +72,7 @@ CenterPage {
             Flow {
                 width: parent.width
                 spacing: CortetsuDesign.spacingCompact
-                CortetsuButton { objectName: "weatherKeep"; visible: !!root.place; active: true; icon: "home_pin"; label: qsTr("Usar como mi lugar"); tooltipText: qsTr("La barra y los fondos por clima lo usarán"); onClicked: { CortetsuConfig.weatherLocation = `${root.place.lat},${root.place.lon}`; root.center.forget("weather"); root.go("weather"); } }
+                CortetsuButton { objectName: "weatherKeep"; visible: !!root.place; active: true; icon: "home_pin"; label: qsTr("Usar como mi lugar"); tooltipText: qsTr("La barra y los fondos por clima lo usarán"); onClicked: { kept.enabled = true; CortetsuConfig.weatherLocation = `${root.place.lat},${root.place.lon}`; CortetsuConfig.save(); } }
                 CortetsuButton { visible: !!root.place; icon: "undo"; label: qsTr("Volver a mi lugar"); onClicked: root.go("weather") }
                 CortetsuButton { visible: root.center.sectionOn("climate"); icon: "wallpaper"; label: qsTr("Fondo de este cielo"); onClicked: root.go({ section: "climate", sky: Rule.folders(root.forecast.current.code, root.forecast.current.isDay)[0] ?? "" }) }
             }
@@ -197,6 +197,18 @@ CenterPage {
                 item.chosen.connect((lat, lon) => root.choose(lat, lon, ""));
                 item.show(at.lat, at.lon, at.zoom);
             }
+        }
+    }
+    // «Usar como mi lugar»: the helper reads the place from the file, so it is
+    // asked again only when the file has it.
+    Connections {
+        id: kept
+        enabled: false
+        target: CortetsuConfig
+        function onStored(): void {
+            kept.enabled = false;
+            root.center.forget("weather");
+            root.go("weather");
         }
     }
 }

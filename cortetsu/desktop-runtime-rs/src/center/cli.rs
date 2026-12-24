@@ -31,16 +31,23 @@ pub fn exec(
     seconds: u64,
 ) -> Result<Output, Fail> {
     let path = tool_path(tool)?;
+    // Closing the Center ends this helper: its command goes with it.
+    let mut command = match common::which("setpriv") {
+        Some(setpriv) => {
+            let mut command = Command::new(setpriv);
+            command.args(["--pdeathsig", "TERM", "--"]);
+            command
+        }
+        None => Command::new("env"),
+    };
     // vercel keeps retrying a rate limit: ending it with coreutils' timeout
     // keeps what it printed, which says why it was still busy.
-    let mut command = if tool == "vercel" {
-        let mut command = Command::new(tool_path("timeout")?);
-        command.args(["-k", "2", &seconds.to_string()]).arg(path);
+    if tool == "vercel" {
         command
-    } else {
-        Command::new(path)
-    };
-    command.args(args).current_dir("/");
+            .arg(tool_path("timeout")?)
+            .args(["-k", "2", &seconds.to_string()]);
+    }
+    command.arg(path).args(args).current_dir("/");
     for name in [
         "CLICOLOR_FORCE",
         "FORCE_COLOR",
