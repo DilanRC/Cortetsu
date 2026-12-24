@@ -86,6 +86,10 @@ fn main() -> ExitCode {
             Some(mode) => run::run(mode),
             None => 2,
         },
+        // yay with "sudoloop" refreshes sudo's ticket with a bare `-v`, and
+        // repeats it without a pause until it succeeds. There is no ticket
+        // here: nothing to refresh.
+        ["-v"] => 0,
         [word, rest @ ..] if *word == bridge::SUDO_WORD => {
             let rest: Vec<String> = rest.iter().map(|s| s.to_string()).collect();
             bridge::client(&rest)

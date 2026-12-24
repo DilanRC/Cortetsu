@@ -6,13 +6,13 @@
 use crate::progress::{Signal, Tracker};
 use alpm::{
     Alpm, AnyDownloadEvent, AnyEvent, AnyQuestion, DownloadEvent, DownloadResult, Event, HookWhen,
-    LogLevel, PrepareData, Progress, Question, TransFlag,
+    LogLevel, PrepareData, Progress, Question, TransFlag, Usage,
 };
 use alpm_utils::configure_alpm;
 use pacmanconf::Config;
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
     fs,
     os::unix::fs::symlink,
     path::{Path, PathBuf},
@@ -317,11 +317,30 @@ pub fn pending(handle: &Alpm) -> Vec<String> {
         .pkgs()
         .iter()
         .filter(|p| {
-            p.sync_new_version(handle.syncdbs())
-                .is_some_and(|new| !new.should_ignore() && !p.should_ignore())
+            // As libalpm's sysupgrade: the first repository with `Usage =
+            // Upgrade` that has the package decides, newer or not.
+            handle
+                .syncdbs()
+                .iter()
+                .filter(|db| db.usage().is_ok_and(|u| u.contains(Usage::UPGRADE)))
+                .find_map(|db| db.pkg(p.name()).ok())
+                .is_some_and(|new| {
+                    new.version() > p.version() && !new.should_ignore() && !p.should_ignore()
+                })
         })
         .map(|p| p.name().to_string())
         .collect()
+}
+
+/// The names of the installed packages.
+pub fn installed() -> Result<BTreeSet<String>, String> {
+    let handle = system()?;
+    Ok(handle
+        .localdb()
+        .pkgs()
+        .iter()
+        .map(|p| p.name().to_string())
+        .collect())
 }
 
 /// Installed versions, and the version the sync databases would install.

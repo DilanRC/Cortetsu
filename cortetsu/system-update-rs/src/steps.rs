@@ -5,6 +5,7 @@
 //! helper's `priv` mode, answered by bridge.rs.
 
 use crate::{
+    alpmops,
     bridge::{self, Server},
     logsink, test_dir,
     unit::HELPER,
@@ -186,6 +187,7 @@ pub fn yay(
         uid: account.uid,
         stop: Arc::clone(stop),
         busy: Arc::clone(busy),
+        before: alpmops::installed()?,
     };
     supervise(cmd, stop, busy, Some(server), "yay")
 }

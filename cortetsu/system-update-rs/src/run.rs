@@ -16,6 +16,8 @@ use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     fs,
+    io::Write,
+    os::unix::fs::OpenOptionsExt,
     path::PathBuf,
     sync::{
         Arc, Mutex,
@@ -55,6 +57,9 @@ pub fn status_file() -> PathBuf {
 /// The state Ajustes reads, replaced atomically.
 struct Status {
     value: Value,
+    /// Who may read it: every local user, or (with the AUR step, whose build
+    /// output is in "log") only this group.
+    group: Option<u32>,
 }
 
 impl Status {
@@ -62,7 +67,19 @@ impl Status {
         self.value["updated_ms"] = json!(now_ms());
         let dir = status_dir();
         let tmp = dir.join(".status.json.tmp");
-        if fs::write(&tmp, self.value.to_string()).is_ok() {
+        let _ = fs::remove_file(&tmp);
+        let written = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .mode(if self.group.is_some() { 0o640 } else { 0o644 })
+            .open(&tmp)
+            .and_then(|mut f| {
+                if self.group.is_some() {
+                    std::os::unix::fs::fchown(&f, None, self.group)?;
+                }
+                f.write_all(self.value.to_string().as_bytes())
+            });
+        if written.is_ok() {
             let _ = fs::rename(&tmp, status_file());
         }
     }
@@ -390,6 +407,10 @@ pub fn run(mode: Mode) -> u8 {
                       "error": "", "log": [], "cancellable": true, "cancelling": false,
                       "steps": {"repo": "running", "aur": aur_step, "flatpak": pending(all)},
                       "started_ms": now_ms()}),
+        group: match mode {
+            Mode::All { uid, .. } => steps::account(uid).ok().map(|a| a.gid),
+            Mode::Repo => None,
+        },
     }));
     let tracker: alpmops::Shared = Arc::default();
     alpmops::lock(&tracker).phase = Some(Phase::Sync);
@@ -553,6 +574,7 @@ mod tests {
     fn publish_never_counts_more_than_the_download() {
         let mut status = Status {
             value: json!({"download": 100}),
+            group: None,
         };
         let mut tracker = Tracker::default();
         tracker.feed(crate::progress::Signal::Retrieve);

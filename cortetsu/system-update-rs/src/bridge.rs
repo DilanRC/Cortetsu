@@ -15,7 +15,7 @@
 //! other program, no pacman option that changes roots, databases, hooks or
 //! overwrite rules.
 
-use crate::{logsink, test_dir};
+use crate::{alpmops, logsink, test_dir};
 use std::{
     collections::BTreeSet,
     fs,
@@ -93,14 +93,14 @@ pub fn stat(path: &Path) -> Option<(u32, bool)> {
 /// forms yay 12–13 sends, with --noconfirm (pacman must never wait for an
 /// answer nobody can give). Returns the arguments for /usr/bin/pacman.
 ///
-/// `deps` holds the names a successful `-S` of this run asked for: `-R` may
-/// remove only those (yay's --removemake). A name `-S` skipped with --needed
-/// is in it too; yay asks to remove only what it installed. A provider or
-/// group name never matches, so its removal is refused and left to the user.
+/// `added` holds the packages installed since the AUR step began: `-R` may
+/// remove only those (yay's --removemake), wherever they came from. What was
+/// there before is never removable, nor is a group name: pacman would expand
+/// it to packages this run did not install.
 pub fn validate(
     args: &[String],
     uid: u32,
-    deps: &BTreeSet<String>,
+    added: &BTreeSet<String>,
     stat: &dyn Fn(&Path) -> Option<(u32, bool)>,
 ) -> Result<Vec<String>, String> {
     let mut words = args.iter().map(String::as_str);
@@ -155,25 +155,13 @@ pub fn validate(
             Op::Sync => is_sync_target(target),
             Op::Database => is_name(target),
             Op::Upgrade => is_package_file(target, uid, stat),
-            Op::Remove => deps.contains(*target),
+            Op::Remove => added.contains(*target),
         };
         if !ok {
             return Err(format!("paquete no admitido: {target}"));
         }
     }
     Ok(args[1..].to_vec())
-}
-
-/// The names a validated `-S` installs, without their repository.
-pub fn installed_names(args: &[String]) -> Vec<String> {
-    if args.get(1).map(String::as_str) != Some("-S") {
-        return Vec::new();
-    }
-    args.iter()
-        .skip_while(|a| *a != "--")
-        .skip(1)
-        .map(|t| t.rsplit('/').next().unwrap_or(t).to_string())
-        .collect()
 }
 
 /// Request: the words, each ended by a NUL. Answer: `exit N` or `denied …`.
@@ -248,16 +236,28 @@ pub struct Server {
     pub uid: u32,
     pub stop: Arc<AtomicBool>,
     pub busy: Arc<AtomicBool>,
+    /// The packages installed before the step.
+    pub before: BTreeSet<String>,
 }
 
 impl Server {
+    /// Installed now and not before the step. Only `-R` asks, so only `-R`
+    /// reads the database; one that cannot be read allows no removal.
+    fn added(&self, args: &[String]) -> BTreeSet<String> {
+        if args.get(1).map(String::as_str) != Some("-R") {
+            return BTreeSet::new();
+        }
+        alpmops::installed()
+            .map(|now| now.difference(&self.before).cloned().collect())
+            .unwrap_or_default()
+    }
+
     /// Answers requests until `done`, one at a time. A request arriving
     /// after a stop is refused; one already running is finished first.
     pub fn serve(self, out: PipeWriter, done: &AtomicBool) {
         let _ = self
             .socket
             .set_read_timeout(Some(Duration::from_millis(250)));
-        let mut deps: BTreeSet<String> = BTreeSet::new();
         let mut buf = vec![0u8; MAX_REQUEST];
         while !done.load(Ordering::Relaxed) {
             let n = match self.socket.recv(&mut buf) {
@@ -280,7 +280,7 @@ impl Server {
             let answer = match decode(&buf[..n]) {
                 _ if self.stop.load(Ordering::Relaxed) => "denied: actualización cancelada".into(),
                 None => "denied: petición ilegible".into(),
-                Some(args) => match validate(&args, self.uid, &deps, &stat) {
+                Some(args) => match validate(&args, self.uid, &self.added(&args), &stat) {
                     Err(why) => {
                         logsink::log(&logsink::strip_ansi(&format!(
                             "rechazado: {} ({why})",
@@ -293,9 +293,6 @@ impl Server {
                         logsink::log(&format!("root: pacman {}", pacman_args.join(" ")));
                         let code = run_pacman(&pacman_args, &out);
                         self.busy.store(false, Ordering::SeqCst);
-                        if code == 0 {
-                            deps.extend(installed_names(&args));
-                        }
                         format!("exit {code}")
                     }
                 },
@@ -328,15 +325,15 @@ mod tests {
         s.split_whitespace().map(str::to_owned).collect()
     }
 
-    fn check(s: &str, deps: &[&str]) -> Result<Vec<String>, String> {
-        let deps = deps.iter().map(|d| d.to_string()).collect();
+    fn check(s: &str, added: &[&str]) -> Result<Vec<String>, String> {
+        let added = added.iter().map(|d| d.to_string()).collect();
         let stat = |p: &Path| match p.to_str() {
             Some("/home/u/.cache/yay/x/x-1-1-any.pkg.tar.zst") => Some((1000, true)),
             Some("/home/u/root-owned.pkg.tar.zst") => Some((0, true)),
             Some("/home/u/link.pkg.tar.zst") => Some((1000, false)),
             _ => None,
         };
-        validate(&words(s), 1000, &deps, &stat)
+        validate(&words(s), 1000, &added, &stat)
     }
 
     #[test]
@@ -403,15 +400,6 @@ mod tests {
         ] {
             assert!(check(request, &["cowsay"]).is_err(), "accepted: {request}");
         }
-    }
-
-    #[test]
-    fn remembers_what_sync_installed() {
-        assert_eq!(
-            installed_names(&words("pacman -S --noconfirm -- extra/cowsay zlib")),
-            ["cowsay", "zlib"]
-        );
-        assert!(installed_names(&words("pacman -D --asdeps --noconfirm -- cowsay")).is_empty());
     }
 
     #[test]
