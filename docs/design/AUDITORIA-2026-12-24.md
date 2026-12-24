@@ -111,6 +111,23 @@ Centro no hay modelo que seguir en este entorno, y la referencia es cada web ori
 | AUR | [RPC](https://wiki.archlinux.org/title/Aurweb_RPC_interface) (2026-12-24) | Tabla con votos y popularidad; 4000 peticiones al día |
 | OSV | [API](https://google.github.io/osv.dev/api/) (2026-12-22) | Consulta por lote |
 
+## Después
+
+Mismas capturas tras los cambios, con el Centro añadido
+(`scripts/verification/capture-surfaces.sh`, tres temas, cuatro tamaños).
+
+| Medida | Antes | Después |
+| --- | --- | --- |
+| Palabras por debajo de 4.5:1 (OCR, 1920×1080) | 29 de 987 | 17 de 1175 |
+| De ellas, en texto que se puede usar | 19 | 2, corregidas después |
+| Pasos de las diez tareas | 118 | 43 |
+
+Las dos eran la fecha del Hub en Washi: el Hub deja ver el fondo de pantalla y el
+gris bajaba a 4.1:1 sobre uno oscuro. Ahora usa el color de texto principal. De las
+demás, once son el reloj atenuado bajo el velo de una superficie abierta, tres son el botón «Temporizador», deshabilitado hasta escribir un tiempo, y
+una es un trozo de palabra que el OCR cortó. El detalle por tarea está en
+[INTEGRATIONS_CENTER.md](../INTEGRATIONS_CENTER.md#medida-de-las-diez-tareas).
+
 ## Límites
 
 - Las capturas usan un hogar vacío: no enseñan listas llenas con datos de Dilan.

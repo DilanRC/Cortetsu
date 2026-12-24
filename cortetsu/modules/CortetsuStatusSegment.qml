@@ -405,7 +405,9 @@ Item {
                     // Compact: one line; the date is in the calendar it opens.
                     visible: !root.vertical && root.metrics.clockDate
                     text: CortetsuRegional.formatDate(root.now, "weekdayDay", false)
-                    color: CortetsuDesign.colorMuted
+                    // The Hub lets the wallpaper through: muted text this small fell to
+                    // 4.1:1 on Washi over a dark one. The size alone sets it apart.
+                    color: CortetsuDesign.colorOnSurface
                     textSize: CortetsuTypography.labelSmallPx
                 }
             }
