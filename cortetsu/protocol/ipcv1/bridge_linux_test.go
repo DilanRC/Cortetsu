@@ -108,6 +108,59 @@ func TestReadOnlyBridgeCatalogSimulationAndExplanation(t *testing.T) {
 	}
 }
 
+// The shell asks every 20 s for as long as the session lasts: only a flood may
+// cost it the connection.
+func TestTheConnectionOutlivesItsRequestsButNotAFlood(t *testing.T) {
+	before := requestWindow
+	requestWindow = 100 * time.Millisecond
+	dir := t.TempDir()
+	if err := os.Chmod(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	listener, err := OpenIsolatedListener(dir, "session-a", 73)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(context.Background())
+	ended := make(chan error, 1)
+	go func() { ended <- listener.Serve(ctx) }()
+	defer func() { cancel(); _ = listener.Close(); <-ended; requestWindow = before }()
+	c, err := net.Dial("unix", listener.Path())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	_ = c.SetDeadline(time.Now().Add(10 * time.Second))
+	if err := WriteFrame(c, map[string]any{"type": "hello", "protocol": Protocol, "version": Version{Major: 1}, "client": "cortetsu-shell", "client_version": "2.0", "session_id": "session-a", "session_epoch": 73, "capabilities": []string{"policy.observe"}}); err != nil {
+		t.Fatal(err)
+	}
+	frames := NewFrameReader(c)
+	if _, err := frames.Read(); err != nil {
+		t.Fatal(err)
+	}
+	ask := func() error {
+		if err := WriteFrame(c, map[string]any{"type": "request", "protocol": Protocol, "version": Version{Major: 1}, "id": "123e4567-e89b-12d3-a456-426614174000", "op": "policy.list", "session_id": "session-a", "session_epoch": 73, "deadline_ms": 5000, "body": map[string]any{}}); err != nil {
+			return err
+		}
+		_, err := frames.Read()
+		return err
+	}
+	for i := 0; i < 3*maxRequestsPerWindow; i++ {
+		if i%16 == 0 {
+			time.Sleep(requestWindow + 20*time.Millisecond)
+		}
+		if err := ask(); err != nil {
+			t.Fatalf("closed at request %d: %v", i+1, err)
+		}
+	}
+	for i := 0; i < 100*maxRequestsPerWindow; i++ {
+		if ask() != nil {
+			return
+		}
+	}
+	t.Fatal("a flood was served")
+}
+
 func TestRuleCatalogNeverAcceptsDuplicateOrUnsupportedOwners(t *testing.T) {
 	root := t.TempDir()
 	if err := os.Chmod(root, 0700); err != nil {

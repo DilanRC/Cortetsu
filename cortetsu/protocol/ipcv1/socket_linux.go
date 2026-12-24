@@ -18,10 +18,14 @@ import (
 )
 
 const (
-	maxClients               = 8
-	maxRequestsPerConnection = 32
-	clientDeadline           = 30 * time.Second
+	maxClients           = 8
+	maxRequestsPerWindow = 32
+	maxSimulations       = 32
+	clientDeadline       = 30 * time.Second
 )
+
+// requestWindow is how long maxRequestsPerWindow lasts; a variable for tests.
+var requestWindow = 10 * time.Second
 
 // TestListener implements the first-party, read-only IPC adapter *only* for
 // isolated tests. No systemd socket or production service launches it.
@@ -205,10 +209,18 @@ func (s *TestListener) handle(conn *net.UnixConn) {
 	}
 	engine := policy.NewEngine()
 	traces := map[string][]policy.Decision{}
-	for i := 0; i < maxRequestsPerConnection; i++ {
+	// A flood ends the connection; a client that asks now and then keeps it.
+	windowStart, asked, simulated := time.Now(), 0, 0
+	for {
 		_ = conn.SetDeadline(time.Now().Add(clientDeadline))
 		frame, err := frames.Read()
 		if err != nil {
+			return
+		}
+		if now := time.Now(); now.Sub(windowStart) >= requestWindow {
+			windowStart, asked = now, 0
+		}
+		if asked++; asked > maxRequestsPerWindow {
 			return
 		}
 		request, err := ParseRequest(frame, accepted)
@@ -247,6 +259,10 @@ func (s *TestListener) handle(conn *net.UnixConn) {
 			records := append([]policy.Rule(nil), s.rules...)
 			reply.Body = map[string]any{"rules": records}
 		case "policy.simulate":
+			// The only request that leaves state behind: bounded for good.
+			if simulated++; simulated > maxSimulations {
+				return
+			}
 			var body struct {
 				AtUnixMs  int64                   `json:"at_unix_ms"`
 				Event     policy.Event            `json:"event"`
