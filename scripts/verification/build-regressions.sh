@@ -8,7 +8,7 @@ python3 "$REPO/scripts/verification/test-native-source.py"
 python3 "$REPO/cortetsu/tests/test-startup-inventory.py"
 python3 "$REPO/scripts/verification/test-staged-assets.py" "$STAGING"
 python3 "$REPO/scripts/features/test-cortetsu-ink-material.py"
-for suite in hardware hypr surfaces switcher calendar pomodoro policy polkit prompt services launcher wallpaper; do
+for suite in hardware hypr surfaces switcher calendar pomodoro policy polkit prompt services launcher wallpaper center; do
     QT_QPA_PLATFORM=offscreen /usr/lib/qt6/bin/qmltestrunner -input "$REPO/cortetsu/tests/qml/$suite"
 done
 for test in CortetsuMeter CortetsuMediaCard InteractionShapes; do
@@ -38,6 +38,8 @@ python3 "$REPO/scripts/features/test-integrations-simulated.py" "$REPO/dist/nati
 python3 "$REPO/scripts/features/test-center-helper.py" "$REPO/dist/native"
 python3 "$REPO/scripts/features/test-center-google.py" "$REPO/dist/native"
 python3 "$REPO/scripts/features/test-center-system.py" "$REPO/dist/native"
+python3 "$REPO/scripts/features/test-center-ambient.py" "$REPO/dist/native"
+python3 "$REPO/scripts/features/test-center-home.py" "$REPO/dist/native"
 python3 "$REPO/scripts/features/test-cortetsu-hub-islands-runtime.py"
 python3 "$REPO/scripts/features/test-hub-button-focus-runtime.py"
 python3 "$REPO/scripts/features/test-cortetsu-button-tooltip.py"

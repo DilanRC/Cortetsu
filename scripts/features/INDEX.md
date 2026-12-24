@@ -3,8 +3,8 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **268** se ejecutan en CI en cada push y pull request.
-- **40** solo se ejecutan en suites locales o en workflows manuales.
+- **270** se ejecutan en CI en cada push y pull request.
+- **42** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
 
@@ -63,6 +63,8 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-calendar-controller-state.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-calendar-polish.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-calendar-pomodoro-services.py` | CI: Cortetsu QML and native installation |
+| `test-center-routes.py` | CI: Cortetsu QML and native installation |
+| `test-center-window.py` | CI: Cortetsu QML and native installation |
 | `test-config-migration.py` | CI: Cortetsu static validation |
 | `test-configure-launcher-wallpaper-actions.py` | CI: Cortetsu static validation |
 | `test-connectivity-bluetooth-runtime.py` | CI: Cortetsu QML and native installation |
@@ -290,8 +292,10 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | Comprobación | Dónde se ejecuta |
 | --- | --- |
 | `cortetsu/tests/test-arch-news.sh` | cortetsu test |
+| `test-center-ambient.py` | build-regressions.sh |
 | `test-center-google.py` | build-regressions.sh |
 | `test-center-helper.py` | build-regressions.sh |
+| `test-center-home.py` | build-regressions.sh |
 | `test-center-system.py` | build-regressions.sh |
 | `cortetsu/tests/test-config-sync.sh` | cortetsu test |
 | `test-connectivity-wifi-observation.sh` | cortetsu test |

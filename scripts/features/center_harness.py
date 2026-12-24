@@ -1,0 +1,219 @@
+"""The Integrations Center in a window of its own, with a helper that answers
+from a table: no network, no account, no real program of the computer.
+
+A scenario is a list of steps, each a line of JavaScript run in SHELL below
+(`go("github")`, `key(Qt.Key_Escape)`, `click("planApply")`, `shot("repo")`,
+`check(condition, "what")`). A table maps the words of an order to its answer.
+"""
+import json
+import os
+import re
+import subprocess
+import time
+from pathlib import Path
+
+from settings_harness import build_tree, run
+
+HELPER = r'''#!/usr/bin/python3 -I
+import json, os, sys, time
+words = [word for word in sys.argv[1:] if word != "--json"]
+with open(os.environ["CENTER_LOG"], "a") as log:
+    log.write(json.dumps(words) + "\n")
+table = json.load(open(os.environ["CENTER_TABLE"]))
+token = None
+if "--apply" in words:
+    at = words.index("--apply")
+    token = words[at + 1]
+    words = words[:at] + words[at + 2:]
+key = " ".join(words)
+# The longest prefix wins, so a test names only the words it cares about.
+found = max((k for k in table if key == k or key.startswith(k + " ")), key=len, default=None)
+answer = table.get(found) if found else {"error": {"code": "failed", "message": "sin respuesta de prueba: " + key, "next": None}}
+if "tiles" in answer:
+    x0, y0, x1, y1 = map(int, words[3:7])
+    answer = {"data": {"attribution": "", "tiles": [{"x": x, "y": y, "path": answer["tiles"]} for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]}}
+if isinstance(answer, dict) and answer.get("sleep"):
+    time.sleep(answer["sleep"])
+now = int(time.time())
+if "error" in answer:
+    print(json.dumps({"schema": 1, "ok": False, "fetchedAt": now, "stale": False, "data": answer.get("data"), "error": answer["error"]}))
+    sys.exit(1)
+if "plan" in answer:
+    plan = dict(answer["plan"], token="t" * 64)
+    plan.setdefault("undo", None)
+    data = {"applied": True, "plan": plan, "result": answer.get("result", {})} if token else {"plan": plan}
+    print(json.dumps({"schema": 1, "ok": True, "fetchedAt": now, "stale": False, "data": data, "error": None}))
+else:
+    stale = answer.get("stale", False)
+    print(json.dumps({"schema": 1, "ok": True, "fetchedAt": now - (7200 if stale else 0), "stale": stale, "data": answer["data"],
+                      "error": {"code": "offline", "message": "Sin conexión", "next": {"label": "Reintentar", "action": "retry"}} if stale else None}))
+'''
+
+SHELL = r'''import QtQuick
+import QtQuick.Window
+import QtTest
+import Quickshell
+import "modules"
+import "modules/center" as Center
+import "services"
+import "theme"
+
+ShellRoot {
+    id: root
+    readonly property string out: Quickshell.env("CORTETSU_RENDER_DIR") ?? ""
+    readonly property string theme: Quickshell.env("THEME_ID") ?? "ink"
+    readonly property var steps: JSON.parse(Quickshell.env("CENTER_STEPS"))
+    readonly property var colours: CortetsuColours
+    property int at: 0
+    property bool busy: false
+    property real until: 0
+    readonly property var content: find(window.contentItem, "centerLoader")?.item ?? null
+    readonly property var page: content?.page ?? null
+
+    QtObject {
+        id: cortetsuState
+        property bool center: false
+        function setRetained(flag, value) { center = value; return true; }
+        function setFlag(flag, value) { return true; }
+    }
+    QtObject { id: state; property var cortetsuState: cortetsuState }
+    Window {
+        id: window
+        visible: true
+        width: Number(Quickshell.env("CENTER_WIDTH") || 1920)
+        height: Number(Quickshell.env("CENTER_HEIGHT") || 1080)
+        color: CortetsuDesign.colorSurface
+        Center.Wrapper { anchors.fill: parent; screen: Quickshell.screens[0]; screenState: state }
+    }
+    TestEvent { id: events }
+
+    function find(item, name) {
+        if (!item) return null;
+        if (item.objectName === name) return item;
+        for (const child of item.children ?? []) {
+            const found = find(child, name);
+            if (found) return found;
+        }
+        return item.contentItem && item.contentItem !== item ? find(item.contentItem, name) : null;
+    }
+    // Every visible text under an item, to check what the reader would see.
+    function texts(item) {
+        if (!item || item.visible === false) return [];
+        const own = typeof item.text === "string" && item.text ? [item.text] : [];
+        return [...(item.children ?? [])].reduce((all, child) => all.concat(texts(child)), own);
+    }
+    function sees(text) { return texts(window.contentItem).some(one => one.includes(text)); }
+    // What the hands do is counted: a key or a chord, a click, a text.
+    property int presses: 0
+    function open() { presses++; cortetsuState.center = true; }
+    function go(ref) { content.go(ref); }
+    function key(code, modifiers) { presses++; events.keyClick(code, modifiers ?? Qt.NoModifier, -1); }
+    function type(text) { presses++; for (const letter of text) events.keyClickChar(letter, Qt.NoModifier, -1); }
+    function click(name) {
+        const item = typeof name === "string" ? find(window.contentItem, name) : name;
+        if (!item) return fail(`nothing called ${name}`);
+        presses++;
+        events.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
+    }
+    // The button called `label` in the row called `title`, as one points at it.
+    function clickIn(title, label) {
+        const all = (item, test) => !item || item.visible === false ? [] : (test(item) ? [item] : []).concat([...(item.children ?? [])].reduce((found, child) => found.concat(all(child, test)), []));
+        const row = all(window.contentItem, item => item.title === title && item.clicked !== undefined)[0];
+        const button = all(row, item => item.label === label || item.tooltipText === label)[0];
+        if (button) click(button); else fail(`no ${label} in ${title}`);
+    }
+    function wait(ms) { until = Date.now() + ms; }
+    function shot(name) {
+        if (out) window.contentItem.grabToImage(result => result.saveToFile(`${out}/${name}-${theme}.png`));
+        wait(250);
+    }
+    function check(condition, what) { if (!condition) fail(what); }
+    function fail(what) { console.log("CENTER_FAIL", what, "| at", JSON.stringify(content?.place), "| sees", JSON.stringify(texts(window.contentItem)).slice(0, 1200)); }
+
+    Timer {
+        interval: 60; repeat: true; running: CortetsuConfig.loaded
+        onTriggered: {
+            if (root.busy || Date.now() < root.until) return;
+            if (root.at >= root.steps.length) { console.log("CENTER_DONE", root.presses); Qt.quit(); return; }
+            root.busy = true;
+            const step = root.steps[root.at++];
+            console.log("CENTER_STEP", step);
+            root.until = Date.now() + 140;
+            try { eval(step); } catch (error) { root.fail(`${step}: ${error}`); }
+            root.busy = false;
+        }
+    }
+}
+'''
+# A library of three images that applies nothing.
+WALLPAPERS = '''pragma Singleton
+import QtQuick
+import Quickshell
+QtObject {
+    property string wallsdir: Quickshell.env("CENTER_LIBRARY") ?? ""
+    property var list: wallsdir ? ["a", "faro", "montaña"].map(name => ({ path: `${wallsdir}/${name}.png`, name })) : []
+    property string actualCurrent: ""
+    property bool applying: false
+    function reload() {}
+    function apply(path) { return true; }
+}
+'''
+ALL = ["INT-DEV-01", "INT-DEV-02", "INT-DEV-03", "INT-DEV-04", "INT-DEV-05", "INT-DEV-06", "INT-DEV-07", "INT-DISP-05",
+       "INT-INFO-01", "INT-INFO-02", "INT-PERS-02", "INT-PERS-03", "INT-PERS-04", "INT-PROD-01", "INT-PROD-02"]
+BAD = ("TypeError", "ReferenceError", "SyntaxError", "is not a type", "Binding loop", "Unable to assign", "Cannot read property",
+       "is not installed", "Cannot open")
+
+
+class Center:
+    def __init__(self, folder: Path):
+        self.folder = Path(folder)
+        build_tree(self.folder)
+        # Loaded by file: with its types named, as an installed generation is.
+        for directory in {path.parent for path in self.folder.rglob("*.qml")}:
+            (directory / "qmldir").write_text("".join(
+                f"{'singleton ' if re.search('^pragma Singleton', path.read_text(encoding='utf-8'), re.M) else ''}{path.stem} 1.0 {path.name}\n"
+                for path in sorted(directory.glob("*.qml")) if path.name[0].isupper()), encoding="utf-8")
+        (self.folder / "modules/CortetsuWallpapers.qml").write_text(WALLPAPERS, encoding="utf-8")
+        (self.folder / "main.qml").write_text(SHELL, encoding="utf-8")
+        (self.folder / "center.qml").write_text(
+            'import QtQuick\nimport Quickshell\nShellRoot { Loader { id: main; source: "file://" + Quickshell.shellPath("main.qml") }\n'
+            '    Timer { interval: 100; running: main.status === Loader.Error; onTriggered: Qt.quit() } }\n', encoding="utf-8")
+
+    def play(self, label, steps, table, *, enabled=ALL, theme="ink", out=None, size=(1920, 1080), preferences=None, files=None, env=None, programs=None, tag=""):
+        """Runs the steps; returns the orders the window gave to the helper."""
+        label += tag
+        room = self.folder / f"room-{label}-{theme}"
+        room.mkdir()
+        (room / "table.json").write_text(json.dumps(table), encoding="utf-8")
+        (room / "log").touch()
+        # Whatever the window opens is written down, never opened.
+        (room / "bin").mkdir()
+        for name in ("cortetsu-launch-persistent", "xdg-open", "gio", "gh", "vercel", "which", "pkexec"):
+            double = room / "bin" / name
+            double.write_text(f'#!/bin/sh\nprintf "%s\\n" "{name} $*" >> "{room}/opened"\n')
+            double.chmod(0o755)
+        for name, text in (programs or {}).items():
+            (room / "bin" / name).write_text(text)
+            (room / "bin" / name).chmod(0o755)
+        (room / "opened").touch()
+        try:
+            output, _ = run(self.folder, "center.qml", "center", label=f"{label}-{theme}",
+                            preferences={"schema": 1, "themeId": theme, "integrationsRevision": 3, "enabledIntegrations": list(enabled),
+                                         "integrationAlerts": []} | (preferences or {}),
+                            scheme={"schema": 2, "themeId": theme, "name": theme, "flavour": "default", "variant": "tonal-spot",
+                                    "origin": "theme", "colours": {}},
+                            local_files={"cortetsu-center": HELPER, **(files or {})}, timeout=45,
+                            env={"CENTER_STEPS": json.dumps(steps), "CENTER_TABLE": str(room / "table.json"), "CENTER_LOG": str(room / "log"),
+                                 "CORTETSU_RENDER_DIR": str(out) if out else "", "THEME_ID": theme,
+                                 "PATH": f"{room / 'bin'}:{self.folder / f'home-{label}-{theme}' / 'bin'}:/usr/bin:/bin",
+                                 "CENTER_WIDTH": str(size[0]), "CENTER_HEIGHT": str(size[1])} | (env or {}))
+        except subprocess.TimeoutExpired as error:
+            said = error.output or b""
+            said = said.decode(errors="replace") if isinstance(said, bytes) else said
+            raise AssertionError(f"{label} ({theme}) no terminó:\n" + "\n".join(said.splitlines()[-12:])) from None
+        lines = output.splitlines()
+        wrong = [line for line in lines if "CENTER_FAIL" in line or any(mark in line for mark in BAD)]
+        assert "CENTER_DONE" in output and not wrong, f"{label} ({theme}):\n" + "\n".join(wrong or lines[-40:])
+        self.opened = (room / "opened").read_text().splitlines()
+        self.presses = int(re.search(r"CENTER_DONE (\d+)", output)[1])
+        return [json.loads(line) for line in (room / "log").read_text().splitlines()]

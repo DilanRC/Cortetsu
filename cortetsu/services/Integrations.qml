@@ -9,6 +9,8 @@ import "../modules"
 // user has it enabled: turning it off destroys its timers and processes, and
 // its file is neither compiled nor opened. Never import that directory, and
 // never use LazyLoader here: it compiles its source even while inactive.
+// GitHub and Vercel work here only for their alerts: having them in the Center
+// (modules/center) does not poll them.
 Singleton {
     id: root
 
@@ -18,12 +20,12 @@ Singleton {
 
     Loader {
         id: githubLoader
-        active: CortetsuConfig.integrationEnabled("INT-DEV-01")
+        active: CortetsuConfig.alertsEnabled("INT-DEV-01")
         source: "integrations/GitHubNotifications.qml"
     }
     Loader {
         id: vercelLoader
-        active: CortetsuConfig.integrationEnabled("INT-DEV-02")
+        active: CortetsuConfig.alertsEnabled("INT-DEV-02")
         source: "integrations/VercelDeployments.qml"
     }
     Loader {

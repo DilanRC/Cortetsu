@@ -1,0 +1,145 @@
+pragma ComponentBehavior: Bound
+
+import QtQuick
+import ".."
+import "../.."
+import "../../../components"
+import "../../../theme"
+import "../../CortetsuTypography.js" as CortetsuTypography
+import "../../settings/controls"
+import "../../../services/SystemUpgradeModel.js" as Upgrade
+import "../CenterText.js" as Words
+
+// The Arch Security Tracker as a table, starting with what touches this
+// machine, and the detail of each CVE from OSV when that is on.
+CenterPage {
+    id: root
+
+    property bool all: false
+    property string severity: ""
+    property string filter: ""
+    readonly property var advisories: listing.data?.advisories ?? []
+    readonly property var shown: advisories.filter(one => (!severity || one.severity === severity) && (!filter || `${one.id} ${one.packages.join(" ")} ${one.cves.join(" ")}`.toLowerCase().includes(filter.toLowerCase())))
+        .sort((a, b) => root.rank(b) - root.rank(a))
+    readonly property var advisory: view === "advisory" ? advisories.find(one => one.id === ref.id) ?? null : null
+    readonly property bool osv: CortetsuConfig.integrationEnabled("INT-DEV-06")
+    readonly property string cve: view === "cve" ? ref.id : ""
+
+    function rank(one: var): int { return ({ Critical: 4, High: 3, Medium: 2, Low: 1 })[one.severity] ?? 0; }
+    function tone(severity: string): color { return severity === "Critical" || severity === "High" ? CortetsuDesign.colorVermillion : severity === "Medium" ? CortetsuDesign.colorWarning : CortetsuDesign.colorOnSurfaceVariant; }
+
+    client: cve ? detail : listing
+    list: view ? null : rows
+    crumbs: cve ? (ref.from ? [{ label: ref.from, ref: { section: "security", view: "advisory", id: ref.from } }] : []).concat([{ label: cve, ref }]) : view ? [{ label: ref.id ?? "", ref }] : []
+    function snapshot(): var { return { all, severity, filter, index: rows.currentIndex, y: rows.contentY }; }
+    function restore(state: var): void { if (!state) return; root.all = state.all; root.severity = state.severity; root.filter = state.filter; field.text = state.filter; rows.restore(state); }
+    function focusFirst(): void { view ? body.forceActiveFocus() : rows.forceActiveFocus(); }
+    onAdvisoriesChanged: if (!all && listing.ready) root.center.report("security", listing.error?.code ?? "", advisories.filter(one => one.fixable).length)
+
+    // An advisory reached from outside may not touch this machine.
+    CenterClient { id: listing; center: root.center; section: "security"; freshFor: 600; args: ["security", "list"].concat(root.all || root.view === "advisory" && root.ref.all ? ["--all"] : []) }
+    CenterClient { id: detail; center: root.center; section: "security"; freshFor: 3600; active: root.cve !== "" && root.osv; args: root.cve ? ["security", "cve", root.cve] : [] }
+
+    Flow {
+        id: top
+        visible: !root.view
+        width: parent.width
+        spacing: CortetsuDesign.spacingCompact
+        SettingSegmented { accessibleName: qsTr("Qué avisos"); current: root.all; options: [{ value: false, label: qsTr("Me afectan") }, { value: true, label: qsTr("Todos") }]; onChosen: value => root.all = value }
+        CenterFilter { id: field; width: Math.min(280, parent.width); placeholderText: qsTr("Paquete, AVG o CVE"); onTextEdited: root.filter = text; onCleared: root.filter = ""; onDown: rows.forceActiveFocus(); onAccepted: rows.forceActiveFocus() }
+        Repeater {
+            model: ["Critical", "High", "Medium", "Low"]
+            CortetsuButton { required property string modelData; pill: true; active: root.severity === modelData; label: Upgrade.severityLabel(modelData); onClicked: root.severity = active ? "" : modelData }
+        }
+    }
+    CenterList {
+        id: rows
+        objectName: "securityList"
+        visible: !root.view
+        anchors { top: top.bottom; topMargin: CortetsuDesign.spacingStandard; bottom: parent.bottom; left: parent.left; right: parent.right }
+        center: root.center
+        client: listing
+        model: root.view ? [] : root.shown
+        readonly property bool filtered: root.severity !== "" || root.filter !== ""
+        emptyIcon: "verified_user"
+        emptyTitle: filtered ? qsTr("Ningún aviso con estos filtros") : qsTr("Ningún aviso toca lo que tienes instalado")
+        emptyAction: filtered ? qsTr("Quitar los filtros") : root.all ? "" : qsTr("Ver todos los avisos")
+        onEmptyActivated: { if (filtered) { root.severity = ""; root.filter = ""; field.clear(); } else root.all = true; }
+        delegate: CenterRow {
+            required property var modelData
+            icon: root.rank(modelData) >= 3 ? "gpp_bad" : "gpp_maybe"
+            iconColor: root.tone(modelData.severity)
+            title: modelData.packages.join(", ")
+            detail: `${modelData.id} · ${modelData.type ?? ""} · ${modelData.cves.length > 1 ? qsTr("%1 CVE").arg(modelData.cves.length) : modelData.cves[0] ?? ""}`
+            badge: Upgrade.severityLabel(modelData.severity)
+            badgeColor: root.tone(modelData.severity)
+            meta: modelData.fixable ? qsTr("Hay arreglo") : modelData.fixed ? qsTr("Arreglado en %1").arg(modelData.fixed) : qsTr("Sin arreglo todavía")
+            onClicked: root.go(root.all ? Object.assign({}, modelData.ref, { all: true }) : modelData.ref)
+        }
+    }
+
+    CenterWaiting { center: root.center; client: root.view === "advisory" ? listing : root.cve && root.osv ? detail : null }
+    CortetsuStateMessage { anchors.centerIn: parent; width: Math.min(420, parent.width - 32); visible: root.cve !== "" && !root.osv; icon: "travel_explore"; title: qsTr("El detalle de los CVE está apagado"); detail: qsTr("Viene de osv.dev, que solo recibe el identificador."); actionLabel: qsTr("Activar el detalle"); onActivated: root.center.turnOn("INT-DEV-06") }
+    CortetsuStateMessage { anchors.centerIn: parent; width: Math.min(420, parent.width - 32); visible: root.view === "advisory" && listing.ready && !root.advisory; icon: "verified_user"; title: qsTr("%1 ya no te afecta").arg(root.ref.id ?? ""); actionLabel: qsTr("Ver los avisos"); onActivated: root.go("security") }
+    Flickable {
+        id: body
+        visible: !!root.advisory || (root.cve !== "" && detail.ready)
+        anchors.fill: parent
+        contentHeight: column.implicitHeight
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+        activeFocusOnTab: true
+        Keys.onUpPressed: contentY = Math.max(0, contentY - 60)
+        Keys.onDownPressed: contentY = Math.max(0, Math.min(contentHeight - height, contentY + 60))
+        Column {
+            id: column
+            width: Math.min(900, parent.width)
+            spacing: CortetsuDesign.spacingComfortable
+            CortetsuText { width: parent.width; text: root.advisory ? root.advisory.packages.join(", ") : detail.data?.summary || root.cve; textFormat: Text.PlainText; textSize: CortetsuTypography.displaySmallPx; font.weight: Font.DemiBold; wrapMode: Text.WordWrap }
+            Flow {
+                width: parent.width
+                spacing: CortetsuDesign.spacingSection
+                CortetsuFact { visible: !!root.advisory || !!detail.data?.severity; icon: "shield"; label: qsTr("Gravedad"); value: root.advisory ? Upgrade.severityLabel(root.advisory.severity) : String(detail.data?.severity ?? ""); }
+                CortetsuFact { visible: !!root.advisory; icon: "inventory_2"; label: qsTr("Aquí"); value: root.advisory?.installed ?? qsTr("Sin instalar") }
+                CortetsuFact { visible: !!root.advisory; icon: "bug_report"; label: qsTr("Afecta a"); value: root.advisory?.affected ?? "" }
+                CortetsuFact { visible: !!root.advisory; icon: "build"; label: qsTr("Arreglado en"); value: root.advisory?.fixed ?? qsTr("Todavía no") }
+                CortetsuFact { visible: root.cve !== ""; icon: "schedule"; label: qsTr("Publicado"); value: Words.ago(detail.data?.published) }
+                CortetsuFact { visible: (detail.data?.affects ?? []).length > 0 && root.cve !== ""; icon: "inventory_2"; label: qsTr("Tienes"); value: (detail.data?.affects ?? []).map(one => one.name ?? one).join(", ") }
+            }
+            Flow {
+                width: parent.width
+                spacing: CortetsuDesign.spacingCompact
+                CortetsuButton { visible: root.advisory?.fixable === true; active: true; icon: "system_update_alt"; label: qsTr("Actualizar"); tooltipText: qsTr("Ajustes, con su plan y su copia"); onClicked: root.center.openSettings("updates", "") }
+                CortetsuButton { icon: "open_in_new"; label: root.advisory ? qsTr("Ver en Arch Security") : qsTr("Ver en OSV"); onClicked: root.center.openUrl(root.advisory ? root.advisory.url : `https://osv.dev/vulnerability/${encodeURIComponent(root.cve)}`) }
+                CortetsuButton { icon: "content_copy"; label: qsTr("Copiar %1").arg(root.ref.id ?? ""); onClicked: root.center.copy(root.ref.id, root.ref.id) }
+            }
+            CenterHeading { visible: !!root.advisory; label: qsTr("CVE"); count: root.advisory?.cves.length ?? 0 }
+            Column {
+                visible: !!root.advisory
+                width: parent.width
+                Repeater {
+                    model: root.advisory?.cves ?? []
+                    CenterRow {
+                        required property string modelData
+                        width: column.width
+                        activeFocusOnTab: true
+                        icon: "bug_report"
+                        title: modelData
+                        Keys.onReturnPressed: clicked()
+                        onClicked: root.go({ section: "security", view: "cve", id: modelData, from: root.advisory.id })
+                    }
+                }
+            }
+            CortetsuText { width: parent.width; visible: root.cve !== ""; text: detail.data?.details ?? ""; textFormat: Text.PlainText; wrapMode: Text.WrapAtWordBoundaryOrAnywhere }
+            CenterHeading { visible: root.cve !== "" && (detail.data?.references ?? []).length > 0; label: qsTr("Referencias"); count: (detail.data?.references ?? []).length }
+            Column {
+                visible: root.cve !== ""
+                width: parent.width
+                Repeater {
+                    model: root.cve ? detail.data?.references ?? [] : []
+                    CenterRow { required property string modelData; width: column.width; implicitHeight: 40; activeFocusOnTab: true; icon: "link"; title: modelData; Keys.onReturnPressed: clicked(); onClicked: root.center.openUrl(modelData) }
+                }
+            }
+        }
+    }
+}

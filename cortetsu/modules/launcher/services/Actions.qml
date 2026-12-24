@@ -10,6 +10,7 @@ import "../../CortetsuOverlayPolicy.js" as OverlayPolicy
 import "../../../services"
 import "../../../utils"
 import "LauncherProviders.js" as Providers
+import "../../center/CenterNav.js" as Nav
 
 Searcher {
     id: root
@@ -129,6 +130,10 @@ Searcher {
             { name: qsTr("Fondos de pantalla"), icon: "wallpaper", description: qsTr("Abre el selector de fondos"), command: surface("wallpaperManager") },
             { name: qsTr("Fondos animados de Steam"), icon: "animation", description: qsTr("Wallpaper Engine en Orbital: aplicar, detener y perfiles por monitor"), command: ["orbital-steam"] },
             { name: qsTr("Fondos favoritos"), icon: "star", description: qsTr("Abre los favoritos guardados en Orbital"), command: ["orbital-favorites"] },
+            { name: qsTr("Centro de Integraciones"), icon: "hub", description: qsTr("GitHub, Vercel, agenda, sistema, red y clima en una ventana (SUPER+O)"), command: ["center", "home"] },
+            // Only what is on: an entry to something off would lead to a switch.
+            ...Nav.all().filter(entry => entry.ids.length > 0 && CortetsuConfig.integrationEnabled(entry.ids[0])).map(entry => (
+                { name: qsTr("Centro: %1").arg(entry.title), icon: entry.icon, description: qsTr("Abre %1 en el Centro de Integraciones").arg(entry.title), command: ["center", entry.id] })),
             { name: qsTr("Ajustes"), icon: "settings", description: qsTr("Abre los ajustes de Cortetsu"), command: surface("settings") },
             { name: qsTr("Hardware"), icon: "memory", description: qsTr("Rendimiento, sensores, energía y procesos"), command: surface("hardware") },
             { name: qsTr("Pantallas"), icon: "monitor", description: qsTr("Resolución, escala y posición de los monitores"), command: surface("displayManager") },
@@ -208,6 +213,9 @@ Searcher {
                 list.screenState.launcher = false;
                 Orbital.requestSteam("", command[0] === "orbital-favorites");
                 WallpaperController.openActive();
+            } else if (command[0] === "center" && command.length > 1) {
+                list.screenState.launcher = false;
+                CortetsuShellState.openCenter(command[1]);
             } else if (command[0] === "context" && command.length > 1) {
                 list.screenState.launcher = false;
                 CortetsuContexts.toggle(command[1]);

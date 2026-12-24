@@ -41,6 +41,13 @@ Item {
         if (event.allDay) return qsTr("Todo el día");
         return `${Qt.formatTime(new Date(event.start), "HH:mm")}–${Qt.formatTime(new Date(event.end), "HH:mm")}`;
     }
+    // Reading and writing in full are in the Integrations Center, on this day.
+    readonly property string isoDate: Qt.formatDate(selectedDate, "yyyy-MM-dd")
+    function openInCenter(event): void {
+        CortetsuShellState.openCenter(!event ? { section: "calendar", date: isoDate }
+            : event.kind === "task" ? { section: "tasks", view: "task", id: event.eventId }
+            : { section: "calendar", view: "event", id: event.eventId, calendarId: event.calendarId, date: isoDate });
+    }
     function eventCount(count: int): string { return count === 1 ? qsTr("1 evento") : qsTr("%1 eventos").arg(count); }
     function changeMonth(delta: int): void { selectedDate = new Date(year, month + delta, 1); }
 
@@ -80,6 +87,7 @@ Item {
                 CortetsuText { Layout.fillWidth: true; text: qsTr("Calendario"); textSize: CortetsuTypography.titleLargePx; color: CortetsuDesign.colorOnSurface }
                 CortetsuText { visible: CalendarService.syncStatus.length > 0; text: CalendarService.syncStatus; textSize: CortetsuTypography.labelSmallPx; color: CortetsuDesign.colorOnSurfaceVariant }
                 CortetsuButton { objectName: "calendarSync"; visible: CalendarService.calendarEnabled; compact: true; icon: CalendarService.syncing ? "sync" : "refresh"; label: ""; tooltipText: qsTr("Sincronizar calendario"); disabled: CalendarService.syncing; onClicked: CalendarService.requestSync(true) }
+                CortetsuButton { objectName: "calendarCenter"; visible: CalendarService.calendarEnabled; compact: true; icon: "open_in_full"; label: ""; tooltipText: qsTr("Abrir en el Centro de Integraciones"); onClicked: root.openInCenter(null) }
                 CortetsuButton { compact: true; icon: "close"; label: ""; tooltipText: qsTr("Cerrar calendario"); onClicked: root.screenState.cortetsuState?.setRetained("calendar", false) }
             }
 
@@ -192,17 +200,35 @@ Item {
                                 Item { Layout.fillHeight: true; Layout.fillWidth: true }  // stretches the column so the empty state centres in the well
                                 CortetsuIcon { visible: CalendarService.calendarEnabled; Layout.alignment: Qt.AlignHCenter; text: "event_available"; color: CortetsuDesign.colorOnSurfaceVariant; iconSize: CortetsuTypography.iconLargePx }
                                 CortetsuText { visible: CalendarService.calendarEnabled; Layout.alignment: Qt.AlignHCenter; text: qsTr("No hay eventos"); color: CortetsuDesign.colorOnSurface; textSize: CortetsuTypography.titleSmallPx }
+                                CortetsuButton {
+                                    objectName: "calendarNext"
+                                    Layout.alignment: Qt.AlignHCenter
+                                    icon: !CalendarService.calendarEnabled ? "add_link" : CalendarService.signedOut ? "login" : "add"
+                                    label: !CalendarService.calendarEnabled ? qsTr("Conectar Google Calendar") : CalendarService.signedOut ? qsTr("Iniciar sesión") : qsTr("Crear un evento")
+                                    onClicked: root.openInCenter(null)
+                                }
                                 Item { Layout.fillHeight: true }
                             }
                             ListView {
                                 id: agenda
                                 visible: root.selectedEvents.length > 0; Layout.fillWidth: true; Layout.fillHeight: true; clip: true; spacing: CortetsuDesign.spacingCompact; model: root.selectedEvents
                                 delegate: RowLayout {
+                                    id: eventRow
+                                    objectName: "agendaRow"
                                     required property var modelData; width: agenda.width; spacing: CortetsuDesign.spacingCompact
+                                    activeFocusOnTab: true
+                                    Accessible.role: Accessible.Button
+                                    Accessible.name: qsTr("%1, abrir en el Centro").arg(modelData.title)
+                                    Accessible.onPressAction: root.openInCenter(modelData)
+                                    Keys.onReturnPressed: root.openInCenter(modelData)
+                                    Keys.onEnterPressed: root.openInCenter(modelData)
+                                    Keys.onSpacePressed: root.openInCenter(modelData)
+                                    HoverHandler { id: eventHover; cursorShape: Qt.PointingHandCursor }
+                                    TapHandler { onTapped: root.openInCenter(eventRow.modelData) }
                                     Rectangle { implicitWidth: 5; implicitHeight: eventDetails.implicitHeight; radius: 3; color: modelData.calendarColor || CortetsuDesign.colorPrimary }
                                     ColumnLayout {
                                         id: eventDetails; Layout.fillWidth: true; spacing: 1
-                                        CortetsuText { Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight; color: CortetsuDesign.colorOnSurface; textSize: CortetsuTypography.bodyLargePx }
+                                        CortetsuText { Layout.fillWidth: true; text: modelData.title; elide: Text.ElideRight; font.underline: eventHover.hovered || eventRow.activeFocus; color: CortetsuDesign.colorOnSurface; textSize: CortetsuTypography.bodyLargePx }
                                         CortetsuText { Layout.fillWidth: true; text: `${modelData.kind === "task" ? qsTr("Tarea") : root.eventTime(modelData)}  ·  ${root.friendlyName(modelData)}`; elide: Text.ElideRight; color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.labelSmallPx }
                                         CortetsuText { visible: !!modelData.location; Layout.fillWidth: true; text: modelData.location; elide: Text.ElideRight; color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.labelSmallPx }
                                     }

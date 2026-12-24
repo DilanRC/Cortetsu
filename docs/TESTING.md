@@ -63,6 +63,19 @@ desfasado, si un runner nombra una comprobación inexistente, si una
 comprobación no tiene suite ni línea de archivo, si una archivada ya tiene
 suite o si CI ejecuta la misma comprobación dos veces.
 
+## Centro de Integraciones
+
+| Comprobación | Qué prueba |
+| --- | --- |
+| `scripts/features/test-center-window.py [ESCENA…] [--themes] [--out DIR]` | La ventana, sección por sección, con teclas y clics; `--out` guarda las capturas |
+| `scripts/features/test-center-routes.py` | Las diez tareas y cuántos pasos cuesta cada una |
+| `scripts/features/test-center-{helper,google,system,ambient,home}.py DIR_NATIVO` | `cortetsu-center` contra servicios simulados: datos, fallos, plan y aplicar |
+| `scripts/features/test-integrations-disabled.py` | Apagada, una integración no hace nada, tampoco en el Centro |
+
+Ninguna usa una cuenta ni la red. `scripts/verification/capture-surfaces.sh DIR`
+captura todas las superficies en los tres temas dentro de un realm, para comparar
+antes y después de un cambio de diseño.
+
 ## Entrada simulada
 
 Qué usar para mover el puntero o pulsar teclas en una prueba. Medido el 20 de

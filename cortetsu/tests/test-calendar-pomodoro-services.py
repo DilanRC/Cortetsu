@@ -22,6 +22,9 @@ FIXTURE = REPO / "cortetsu/tests/qml/services/fixture_CalendarPomodoroServices.q
 # singleton of an imported directory, and most shell services need Wayland.
 RUNTIME_FILES = (
     "modules/CortetsuShellState.qml",
+    "modules/CortetsuOverlayPolicy.js",
+    "modules/OverlayPolicy.js",
+    "modules/SurfaceRegistry.js",
     "modules/calendar/CalendarService.qml",
     "modules/calendar/CalendarModel.js",
     "modules/pomodoro/Pomodoro.qml",

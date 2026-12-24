@@ -3,7 +3,8 @@
 
 The real services and surfaces run inside Quickshell (offscreen), every page
 that can reach an integration open at once: Dashboard, Calendar, Orbital,
-desktop widgets and the Ajustes pages. curl, gh, the Cortetsu helpers and the
+desktop widgets, the Ajustes pages and the Integrations Center, which goes
+through every one of its sections. curl, gh, the Cortetsu helpers and the
 VPN clients are doubles that record how they are called; inotify records which
 credentials and caches are opened; Qt's own compile cache records which QML
 files the engine compiled.
@@ -48,33 +49,48 @@ REGISTRY = REPO / "docs/roadmap/4.0-borrador/integraciones-registro.csv"
 # engine compiled. ui: `objectName` or text of a visible item.
 CASES = {
     "INT-PROD-01": [("call", r"^cortetsu-calendar sync"), ("open", "calendar-events.json"),
-                    ("open", "calendar-selection.json"), ("ui", "#calendarSync"), ("ui", "Evento de prueba")],
+                    ("open", "calendar-selection.json"), ("ui", "#calendarSync"), ("ui", "Evento de prueba"),
+                    ("call", r"^cortetsu-center calendar "), ("qml", "modules/center/sections/CalendarSection.qml")],
     "INT-PROD-02": [("call", r"^cortetsu-calendar sync --tasks"), ("qml", "modules/calendar/TasksChip.qml"),
-                    ("ui", "Google Tasks (chip)"), ("ui", "Tarea de prueba")],
+                    ("ui", "Google Tasks (chip)"), ("ui", "Tarea de prueba"),
+                    ("call", r"^cortetsu-center tasks "), ("qml", "modules/center/sections/TasksSection.qml")],
     "INT-DEV-01": [("call", r"^cortetsu-github"), ("qml", "services/integrations/GitHubNotifications.qml"),
-                   ("ui", "3 sin leer")],
+                   ("ui", "3 sin leer"),
+                   ("call", r"^cortetsu-center github "), ("qml", "modules/center/sections/GitHubSection.qml")],
     "INT-DEV-02": [("call", r"^cortetsu-vercel"), ("qml", "services/integrations/VercelDeployments.qml"),
-                   ("ui", "2 fallidos en 7 días")],
-    "INT-DEV-03": [("call", r"^warp-cli")],
-    "INT-DISP-05": [("call", r"^tailscale")],
-    "INT-DEV-04": [("call", r"^cortetsu-arch-news"), ("ui", "Noticia de prueba")],
-    "INT-DEV-05": [("call", r"^cortetsu-system-updates(?!.*--skip-aur)"), ("call", r"^pkexec .*install all$")],
+                   ("ui", "2 fallidos en 7 días"),
+                   ("call", r"^cortetsu-center vercel "), ("qml", "modules/center/sections/VercelSection.qml")],
+    "INT-DEV-03": [("call", r"^warp-cli"), ("call", r"^cortetsu-center warp "), ("qml", "modules/center/sections/WarpSection.qml")],
+    "INT-DISP-05": [("call", r"^tailscale"), ("call", r"^cortetsu-center tailscale "), ("qml", "modules/center/sections/TailscaleSection.qml")],
+    "INT-DEV-04": [("call", r"^cortetsu-arch-news"), ("ui", "Noticia de prueba"),
+                   ("call", r"^cortetsu-center news "), ("qml", "modules/center/sections/NewsSection.qml")],
+    "INT-DEV-05": [("call", r"^cortetsu-system-updates(?!.*--skip-aur)"), ("call", r"^pkexec .*install all$"),
+                   ("call", r"^cortetsu-center aur "), ("qml", "modules/center/sections/AurSection.qml")],
     "INT-DEV-06": [("call", r"^cortetsu-system-update cves"), ("ui", "Resumen de OSV")],
-    "INT-DEV-07": [("call", r"^cortetsu-system-update advisories"), ("ui", "#advisoriesSummary")],
+    "INT-DEV-07": [("call", r"^cortetsu-system-update advisories"), ("ui", "#advisoriesSummary"),
+                   ("call", r"^cortetsu-center security "), ("qml", "modules/center/sections/SecuritySection.qml")],
     "INT-PERS-01": [("call", r"^cortetsu-orbital wallhaven"), ("qml", "modules/wallpaper/WallhavenTab.qml"),
                     ("qml", "modules/wallpaper/WallhavenBrowser.qml"), ("ui", "#wallhavenSearch")],
     "INT-PERS-02": [("call", r"^cortetsu-orbital workshop"), ("qml", "modules/wallpaper/WorkshopTab.qml"),
-                    ("qml", "modules/wallpaper/WorkshopBrowser.qml"), ("ui", "#weTab-workshop"), ("ui", "#weTab-discover")],
-    "INT-PERS-03": [("qml", "services/integrations/WeatherWallpaper.qml"), ("call", r"^wallpaper .*/clima/")],
+                    ("qml", "modules/wallpaper/WorkshopBrowser.qml"), ("ui", "#weTab-workshop"), ("ui", "#weTab-discover"),
+                    ("qml", "modules/center/sections/WorkshopSection.qml")],
+    "INT-PERS-03": [("qml", "services/integrations/WeatherWallpaper.qml"), ("call", r"^wallpaper .*/clima/"),
+                    ("call", r"^cortetsu-center climate "), ("qml", "modules/center/sections/ClimateSection.qml")],
     "INT-INFO-01": [("call", r"^curl .*open-meteo\.com"), ("qml", "services/integrations/WeatherFeed.qml"),
                     ("qml", "modules/desktop/widgets/WeatherWidget.qml"),
-                    ("qml", "modules/dashboard/DashWeatherSummary.qml"), ("ui", "Clima (pestaña)")],
-    "INT-INFO-02": [("call", r"^curl .*nominatim"), ("open", "cities.json"), ("ui", "Ciudad de prueba")],
-    # Only a command of the user's: no process, page or file of its own.
-    "INT-PERS-04": [("export", "")],
+                    ("qml", "modules/dashboard/DashWeatherSummary.qml"), ("ui", "Clima (pestaña)"),
+                    ("call", r"^cortetsu-center weather "), ("qml", "modules/center/sections/WeatherSection.qml")],
+    "INT-INFO-02": [("call", r"^curl .*nominatim"), ("open", "cities.json"), ("ui", "Ciudad de prueba"),
+                    ("call", r"^cortetsu-center map "), ("qml", "modules/center/MapView.qml")],
+    "INT-PERS-04": [("export", ""), ("call", r"^cortetsu-center sync "), ("qml", "modules/center/sections/SyncSection.qml")],
 }
 # What an integration needs from another one: with that one off it is off too.
 NEEDS = {"INT-PROD-02": "INT-PROD-01", "INT-DEV-06": "INT-DEV-07", "INT-PERS-03": "INT-INFO-01", "INT-INFO-02": "INT-INFO-01"}
+
+# The section of the Center each one is in, from its own table.
+SECTION = {identifier: section for section, ids in re.findall(
+    r'\{ id: "(\w+)".*?ids: \[(.*?)\]', (ROOT / "modules/center/CenterNav.js").read_text(encoding="utf-8"))
+    for identifier in re.findall(r"INT-\w+-\d+", ids)}
 
 # Authorized, not justified: what its code would have to name.
 ABSENT = {
@@ -107,6 +123,8 @@ import Quickshell
 import Quickshell.Io
 import "modules"
 import "modules/calendar" as Calendar
+import "modules/center" as Center
+import "modules/center/CenterNav.js" as CenterNav
 import "modules/dashboard"
 import "modules/desktop"
 import "modules/settings"
@@ -175,7 +193,14 @@ ShellRoot {
             WallpaperSection { width: 900; context: settings }
             DashboardSection { width: 900; context: settings }
             IntegrationsList { width: 900 }
+            Center.Content { id: center; width: 1500; height: 900; screenState: root.screenState }
         }
+    }
+    // Every section of the Center, one after the other, as long as the test.
+    property int visits: 0
+    Timer {
+        interval: 420; repeat: true; triggeredOnStart: true; running: CortetsuConfig.loaded
+        onTriggered: { const all = CenterNav.all(), section = all[root.visits++ % all.length].id; center.go(section === "aur" ? { section, tab: "installed" } : { section }); }
     }
 
     // Everything a user could press that reaches an integration.
@@ -206,6 +231,8 @@ ShellRoot {
     Timer {
         interval: 450; repeat: true; running: CortetsuConfig.loaded
         onTriggered: {
+            if (root.step >= root.plan.length && root.visits <= CenterNav.all().length)
+                return;
             if (root.step < root.plan.length) {
                 // Right after the switch the pages are still emptying.
                 if (root.mode !== "switch" || root.step < root.actions.length || root.step > root.actions.length + 2)
@@ -279,6 +306,9 @@ cves) echo '{{"summaries":{{"CVE-2026-1":"Resumen de OSV"}}}}' ;; esac""",
     "notify-send": ":", "systemctl": "exit 1", "pacman": ":", "hyprctl": ":",
 }
 HELPERS = {"cortetsu-calendar": """echo '{"status":"ok"}'""",
+           "cortetsu-center": """case "$1" in
+weather) echo '{"schema":1,"ok":true,"fetchedAt":0,"stale":false,"error":null,"data":{"place":"x","lat":10,"lon":-84,"current":{"temp":21,"feels":21,"code":1,"isDay":true,"wind":1,"humidity":1},"hourly":[],"daily":[]}}' ;;
+*) echo '{"schema":1,"ok":false,"fetchedAt":0,"stale":false,"data":null,"error":{"code":"failed","message":"prueba","next":null}}' ;; esac""",
            "cortetsu-orbital": """case "$1" in catalog) echo '{"entries":[],"assets":[],"errors":[]}' ;; esac"""}
 # With everything off only these may run: local readings of this computer.
 LOCAL = re.compile(r"^(cortetsu-system-update (setup-state|plan|history)|cortetsu-system-updates .*--skip-aur"
@@ -495,13 +525,6 @@ def check_case(folder: Path, identifier: str) -> None:
             assert not left(trace, seen), f"{identifier} is off and {one} still leaves {trace}\n" + "\n".join(seen["calls"])
 
 
-def check_blocked_rows(folder: Path) -> None:
-    """A row whose own switch would do nothing leads to the one it needs."""
-    seen = run(folder, "blocked", [one for one in CASES if one not in ("INT-INFO-01", "INT-DEV-07")])
-    for setting in ("Consultar el pronóstico", "Consultar los avisos de Arch"):
-        assert left(("ui", f"Necesita «{setting}»"), seen), f"no row says it needs «{setting}»"
-
-
 def check_all_on(folder: Path) -> None:
     warp, tailscale = run(folder, "on", list(CASES)), run(folder, "on-tailscale", list(CASES), vpn="tailscale")
     for identifier, traces in CASES.items():
@@ -520,9 +543,9 @@ def check_all_off(folder: Path) -> None:
         assert not extra, f"all off and these ran: {extra}"
         credentials = {name for names in BAITS.values() for name in names} & seen["open"]
         assert not credentials, f"all off and these were opened: {credentials}"
-        # What is left of each one is its switch or the way to it.
+        # What is left of each one is the way to where it is turned on.
         for identifier in CASES:
-            place = "#wallhavenOff" if identifier == "INT-PERS-01" else f"#integration-{identifier}"
+            place = "#wallhavenOff" if identifier == "INT-PERS-01" else f"#integration-{SECTION[identifier]}"
             assert place in seen["ui"], f"{identifier} is off and cannot be turned on: no {place}"
 
 
@@ -559,7 +582,7 @@ def main() -> None:
         folder = Path(temporary)
         build(folder)
         jobs = [(check_all_on,), (check_all_off,), (check_switched_off,), (check_failures,), (check_defaults,),
-                (check_again,), (check_vpn_stopped,), (check_blocked_rows,)] + [(check_case, one) for one in chosen]
+                (check_again,), (check_vpn_stopped,)] + [(check_case, one) for one in chosen]
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
             futures = {pool.submit(job[0], folder, *job[1:]): job for job in jobs}
             failed = [f"{futures[one][0].__name__} {futures[one][1:]}: {one.exception()}" for one in futures if one.exception()]

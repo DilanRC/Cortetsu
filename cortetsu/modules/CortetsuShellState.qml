@@ -1,6 +1,7 @@
 pragma Singleton
 
 import QtQml
+import "CortetsuOverlayPolicy.js" as OverlayPolicy
 
 QtObject {
     property var states: []
@@ -11,6 +12,16 @@ QtObject {
     property string launcherQuery: ""
     // Page the Hardware Center shows (hardware/Navigation.js indices).
     property int hardwarePage: 0
+    // Integrations Center: the way back it keeps while closed (places and their
+    // filters, no data), the place something asked for, and where it is now.
+    property var centerHistory: null
+    property var centerWanted: null
+    property string centerPlace: ""
+    // The one way in with a destination: launcher, notifications, Calendar, IPC.
+    function openCenter(ref: var): bool {
+        centerWanted = ref;
+        return OverlayPolicy.open(allStates(), forActive(), "center");
+    }
 
     function registerState(screen, state): void {
         states = states.filter(entry => entry.screen !== screen).concat([{ screen, state }]);

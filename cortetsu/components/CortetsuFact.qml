@@ -13,7 +13,9 @@ Item {
     property string value: ""
     property color valueColor: CortetsuDesign.colorOnSurface
 
-    implicitWidth: row.implicitWidth
+    // From the texts, not from the row: the row takes its width from here, and
+    // without a width given by the parent the two would grow each other forever.
+    implicitWidth: (glyph.visible ? glyph.implicitWidth + row.spacing : 0) + Math.ceil(Math.max(name.implicitWidth, reading.implicitWidth))
     implicitHeight: row.implicitHeight
     Accessible.role: Accessible.StaticText
     Accessible.name: `${root.label}: ${root.value}`
@@ -37,6 +39,7 @@ Item {
             spacing: 1
 
             CortetsuText {
+                id: name
                 width: parent.width
                 text: root.label
                 textSize: CortetsuTypography.labelSmallPx
@@ -45,6 +48,7 @@ Item {
             }
 
             CortetsuText {
+                id: reading
                 width: parent.width
                 text: root.value
                 textSize: CortetsuTypography.bodySmallPx

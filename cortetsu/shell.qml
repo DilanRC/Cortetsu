@@ -89,6 +89,7 @@ ShellRoot {
     CalendarController {}
     ClipboardController {}
     HardwareController {}
+    CenterController {}
     KeyboardsController {}
     CheatsheetController {}
     DesktopWidgetsController {}

@@ -30,6 +30,7 @@ PersistentProperties {
     property bool calendar
     property bool clipboard
     property bool hardware
+    property bool center
     property bool displayManager
     property bool wallpaperManager
     property bool keyboards

@@ -110,7 +110,7 @@ assert "SystemUpgrade.start(true)" in updates and "SystemUpgrade.start(false)" i
 # The helper may be installed or replaced after the shell started: opening or
 # re-checking the page asks setup-state again.
 upgrade = (SHELL / "services/SystemUpgrade.qml").read_text(encoding="utf-8")
-assert re.search(r"function refresh\(\): void \{\s*if \(!setup\.running\)\s*setup\.running = true;", upgrade)
+assert re.search(r"function refresh\(\): void \{\s*asked = true;\s*if \(!setup\.running\)\s*setup\.running = true;", upgrade)
 assert 'command: ["cortetsu-system-update", "setup-state"]' in upgrade
 assert '["pkexec", helper, all ? "start-all" : "start"]' in upgrade and '["pkexec", root.helper, "cancel"]' in upgrade
 assert "sudo" not in upgrade and "terminal" not in upgrade.lower().replace("never a terminal", "")

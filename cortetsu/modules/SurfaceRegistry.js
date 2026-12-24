@@ -35,6 +35,7 @@ const surfaces = Object.freeze([
     { name: "wallpaperManager", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
     { name: "clipboard", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
     { name: "hardware", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
+    { name: "center", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
     { name: "displayManager", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
     { name: "keyboards", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
     { name: "cheatsheet", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },

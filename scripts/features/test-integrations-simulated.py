@@ -303,7 +303,7 @@ def weather_wallpaper(bench):
         seen = INTEGRATIONS.run(folder, f"weather-{mode}", ["INT-PERS-03", "INT-INFO-01"])
         assert any(re.match("wallpaper .*/clima/despejado/", call) for call in seen["calls"]) == applied, (mode, seen["calls"])
         assert not seen["pending"], f"{mode}: a request was never released"
-        assert "#integration-INT-PERS-03" in seen["ui"], f"{mode}: the rest of the shell keeps working"
+        assert "#integration-climate" in seen["ui"], f"{mode}: the rest of the shell keeps working"
 
 
 def config_sync(bench):

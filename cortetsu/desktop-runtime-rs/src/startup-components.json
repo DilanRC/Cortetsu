@@ -1089,6 +1089,51 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:center-read",
+    "name": "Integrations Center read",
+    "source": "modules/center/CenterClient.qml",
+    "qmlId": "process",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente con el Centro de Integraciones abierto, para la sección que está en pantalla y activa",
+    "command": [],
+    "commandSource": "root.center.helper",
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:center-plan",
+    "name": "Integrations Center plan",
+    "source": "modules/center/PlanDialog.qml",
+    "qmlId": "process",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente cuando el usuario pide una acción: primero el plan y, si acepta, la misma orden con su confirmación",
+    "command": [],
+    "commandSource": "root.center.helper",
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:center-undo",
+    "name": "Integrations Center undo",
+    "source": "modules/center/CenterNotice.qml",
+    "qmlId": "process",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar Deshacer en el aviso de una acción",
+    "command": [],
+    "commandSource": "root.center.helper",
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:center-session",
+    "name": "Integrations Center Google session",
+    "source": "modules/center/Content.qml",
+    "qmlId": "google",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar Iniciar sesión, Permitir escribir o Cerrar sesión; termina al cerrar el Centro",
+    "command": [
+      "cortetsu-center"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:orbital-workshop-browse",
     "name": "Orbital Workshop browse",
     "source": "modules/wallpaper/WorkshopQuery.qml",
@@ -1159,20 +1204,6 @@
     "command": [
       "cortetsu-vercel",
       "poll"
-    ],
-    "manageable": false
-  },
-  {
-    "id": "cortetsu:calendar-tasks-authorize",
-    "name": "Google Tasks consent",
-    "source": "modules/calendar/CalendarService.qml",
-    "qmlId": "tasksAuthorize",
-    "startupPhase": "on-demand",
-    "condition": "Únicamente al pulsar Autorizar Google Tasks en Calendario, con la integración activada",
-    "command": [
-      "cortetsu-calendar",
-      "authorize",
-      "--tasks"
     ],
     "manageable": false
   },

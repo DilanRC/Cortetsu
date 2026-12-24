@@ -12,9 +12,10 @@ dónde se puede ir después. La apariencia sigue a [DESIGN.md](../DESIGN.md).
 
 | Vía | Orden |
 | --- | --- |
-| Teclado | `SUPER + C`; otra vez, lo cierra |
-| Lanzador | «Centro de Integraciones» y cada sección por su nombre |
-| IPC | `qs ipc call center toggle`, `center show github` |
+| Teclado | `SUPER + O`; otra vez, lo cierra (`SUPER + C` es del editor) |
+| Lanzador | «Centro de Integraciones», y «Centro: GitHub» y las demás cuando están activas |
+| Calendario de la barra | Un evento, «Crear un evento» en un día libre o la etiqueta de Google Tasks |
+| IPC | `cortetsu shell ipc center toggle`, `cortetsu shell ipc centerPage show github` |
 | CLI | `cortetsu center SECCIÓN VERBO [--json]` |
 
 ## Ventana
@@ -38,7 +39,8 @@ apagada, sin sesión, lista, con avisos o con error.
 | Tecla | Acción | De dónde viene |
 | --- | --- | --- |
 | `/` o `Ctrl + K` | Buscar en todo | GitHub, Google Calendar |
-| `G` y una letra | Ir a una sección (`G I` Inicio, `G H` GitHub, `G V` Vercel, `G C` Calendario, `G T` Tareas…) | GitHub |
+| `G` y una letra | Ir a una sección (`G I` Inicio, `G H` GitHub, `G V` Vercel, `G C` Calendario, `G T` Tareas…) o a las actualizaciones con su riesgo (`G U`) | GitHub |
+| `Espacio` | El botón de la fila: reintentar, completar, reservar tiempo, copiar la IP | – |
 | `C` | Crear en la sección actual | GitHub, Google Calendar |
 | `J` / `K` o flechas | Moverse por la lista | GitHub |
 | `Enter` | Abrir | todas |
@@ -108,6 +110,39 @@ En orden de prioridad. Las siete primeras cruzan integraciones.
 La entrada en lenguaje natural es un analizador propio y local. No usa un modelo
 ni envía el texto a ninguna parte: las integraciones de IA siguen rechazadas en
 el registro. Lo que no entiende lo deja en el título y lo enseña antes de crear.
+
+## Medida de las diez tareas
+
+Medido el 2026-12-24 con `scripts/features/test-center-routes.py`, que hace cada
+tarea con teclas y clics reales y los cuenta. El servicio de detrás es simulado:
+mide el recorrido, no la espera de la red. Un paso es una tecla o combinación, un
+clic o un texto entero, y abrir el Centro es el primero. El «antes» y cómo se
+midió están en la [auditoría](design/AUDITORIA-2026-12-24.md#las-diez-tareas).
+
+| # | Tarea | Pasos antes | Pasos ahora | Ventanas antes | Ventanas ahora |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Qué requiere mi atención | 16 | 1 | 2 | 1 |
+| 2 | Por qué falló una CI y reintentar | 10 | 4 | 1 | 1 |
+| 3 | Por qué falló un despliegue y repetirlo | 12 | 5 | 1 | 1 |
+| 4 | Empezar un issue | 26 | 9 | 4 | 1 |
+| 5 | Apuntar un evento con fecha y hora | 12 | 5 | 1 | 1 |
+| 6 | Reservar estudio antes de una entrega | 8 | 4 | 1 | 1 |
+| 7 | Completar una tarea | 5 | 3 | 1 | 1 |
+| 8 | Actualizar conociendo los riesgos | 5 | 4 | 1 | 1 |
+| 9 | Encontrar algo sin saber dónde está | 19 | 4 | 1 | 1 |
+| 10 | Copiar la IP de una máquina | 5 | 4 | 1 | 1 |
+
+Donde la mejora depende del caso:
+
+- **7:** son 3 pasos si la tarea vence hoy o ya venció, porque sale en Inicio.
+  Cualquier otra cuesta 5 (`G T`, `Espacio`, `Enter`), los mismos que en la web;
+  la ganancia ahí es no salir del escritorio.
+- **10:** con el teclado se suma uno por cada fila hasta la máquina. Con el ratón
+  son siempre 4.
+- **8:** baja un solo paso. Lo que cambia es lo que se ve antes de pulsar: cada
+  paquete con su aviso, su CVE y la noticia que lo nombra.
+
+La prueba falla si una tarea pasa a costar más pasos que los de esta tabla.
 
 ## Permisos
 

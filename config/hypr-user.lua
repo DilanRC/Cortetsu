@@ -92,6 +92,12 @@ hl.bind(
     hl.dsp.global("cortetsu:hardware")
 )
 
+-- Centro de Integraciones. SUPER+C es del editor (kbEditor).
+hl.bind(
+    "SUPER + O",
+    hl.dsp.global("cortetsu:center")
+)
+
 -- HP Victus: OMEN (KEY_PROG2 from HP WMI hotkeys) opens the Hardware Center,
 -- except over a fullscreen window (cortetsu:hardwareKey); SUPER+H always does.
 -- The Copilot key sends Super+Shift+F23. Our XKB type maps that combination

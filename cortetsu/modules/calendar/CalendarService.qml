@@ -18,6 +18,8 @@ QtObject {
     property var payload: ({})
     property var selection: ({})
     property string syncStatus: ""
+    // Google has no session here, or it ended: signing in is in the Center.
+    property bool signedOut: false
     readonly property bool syncing: calendarSync.running
     readonly property bool calendarEnabled: CortetsuConfig.integrationEnabled("INT-PROD-01")
     readonly property var events: (Array.isArray(payload.events) ? payload.events : []).filter(event => tasksEnabled || event?.kind !== "task")
@@ -29,7 +31,6 @@ QtObject {
     // Tasks travel in the calendar's own sync: without it they are off too.
     readonly property bool tasksEnabled: CortetsuConfig.integrationEnabled(tasksId)
     readonly property string tasksStatus: typeof payload.tasksStatus === "string" ? payload.tasksStatus : "disabled"
-    readonly property bool tasksAuthorizing: tasksAuthorize.running
     readonly property var enabledCalendars: Array.isArray(selection.enabled) ? selection.enabled : []
     // The calendar surface is open on some screen. Opening it requests a sync;
     // the helper reuses a cache younger than 15 minutes.
@@ -84,26 +85,9 @@ QtObject {
         selectionProcess.running = true;
     }
 
-    function setTasksEnabled(enabled: bool): void {
-        CortetsuConfig.setIntegrationEnabled(tasksId, enabled);
-    }
-
-    // Opens the browser consent page; the helper waits up to five minutes.
-    function authorizeTasks(): void {
-        if (!tasksEnabled || tasksAuthorize.running)
-            return;
-        tasksAuthorize.command = [helperPath, "authorize", "--tasks"];
-        tasksAuthorize.running = true;
-    }
-
     onOpenChanged: if (open) requestSync(false)
     // The cache records whether it holds tasks; the helper refetches on a change.
-    onTasksEnabledChanged: {
-        if (!tasksEnabled)
-            tasksAuthorize.running = false;
-        if (open)
-            requestSync(false);
-    }
+    onTasksEnabledChanged: if (open) requestSync(false)
     onCalendarEnabledChanged: {
         if (calendarEnabled) {
             if (open)
@@ -116,6 +100,7 @@ QtObject {
         payload = {};
         selection = {};
         syncStatus = "";
+        signedOut = false;
     }
 
     property FileView cacheFile: FileView {
@@ -139,7 +124,13 @@ QtObject {
     // startup inventory: cortetsu:calendar-sync
     property Process calendarSync: Process {
         stdout: StdioCollector {
-            onStreamFinished: if (root.calendarEnabled) root.syncStatus = root.statusLabel(root.parse(text.trim()).status ?? "")
+            onStreamFinished: {
+                if (!root.calendarEnabled)
+                    return;
+                const status = root.parse(text.trim()).status ?? "";
+                root.syncStatus = root.statusLabel(status);
+                root.signedOut = status === "auth_required";
+            }
         }
         onExited: {
             if (!root.calendarEnabled)
@@ -152,11 +143,6 @@ QtObject {
                 Qt.callLater(() => root.requestSync(force));
             }
         }
-    }
-
-    // startup inventory: cortetsu:calendar-tasks-authorize
-    property Process tasksAuthorize: Process {
-        onExited: root.requestSync(true)
     }
 
     property Process selectionProcess: Process {

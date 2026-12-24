@@ -83,3 +83,7 @@ test-cortetsu-hardware-io-layout.py
 
 # Every authorized integration while it is off (2026-12-24).
 test-integrations-disabled.py
+
+# The Integrations Center: each section, a low screen, and the ten tasks counted.
+test-center-window.py
+test-center-routes.py

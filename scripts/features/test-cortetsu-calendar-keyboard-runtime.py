@@ -27,6 +27,7 @@ import QtQuick.Window
 import QtTest
 import Quickshell
 import Quickshell.Io
+import "modules"
 import "modules/calendar" as Calendar
 import "theme"
 
@@ -80,9 +81,7 @@ ShellRoot {
                 item = item.nextItemInFocusChain(true);
                 if (item?.Accessible?.role === Accessible.CheckBox && !stops.includes(item)) stops.push(item);
             }
-            // The Google Tasks switch (INT-PROD-02) follows the calendar chips.
-            const chips = stops.filter(stop => stop.Accessible.name !== "Google Tasks");
-            verify(stops.length - chips.length === 1, `the Google Tasks switch is in the Tab order (${stops.length - chips.length})`);
+            const chips = stops;
             verify(chips.length === 2, `both calendars are in the Tab order (${chips.length})`);
             verify(chips[0].Accessible.name === "Personal" && chips[0].Accessible.checked, "the chip names its calendar and state");
             chips[1].forceActiveFocus();
@@ -125,6 +124,21 @@ ShellRoot {
             const centre = empty.mapToItem(title.parent, empty.width / 2, 0).x;
             const wellCentre = title.x + title.width / 2;
             verify(Math.abs(centre - wellCentre) <= 2, `the empty agenda is centred (${centre.toFixed(1)} vs ${wellCentre.toFixed(1)})`);
+            // From here to the Integrations Center, on the same day.
+            find(content, item => item.objectName === "calendarNext").clicked();
+            verify(JSON.stringify(CortetsuShellState.centerWanted) === '{"section":"calendar","date":"2026-10-11"}', "an empty day leads to creating in it");
+            content.selectedDate = new Date(2026, 9, 13);
+            return true;
+        },
+        () => {
+            const row = find(content, item => item.objectName === "agendaRow");
+            if (!row) return false;
+            row.forceActiveFocus();
+            events.keyClick(Qt.Key_Return, Qt.NoModifier, -1);
+            verify(CortetsuShellState.centerWanted.view === "event" && CortetsuShellState.centerWanted.id === "e1", "Enter opens the event in the Center");
+            const tasks = find(content, item => item.text === "Google Tasks" || item.label === "Google Tasks");
+            tasks.clicked();
+            verify(CortetsuShellState.centerWanted === "tasks", "Google Tasks opens its lists");
             return true;
         }
     ]
@@ -171,7 +185,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-calendar-keys-") as temporary:
     (home / "calls.log").write_text("")
     (home / ".cache/cortetsu").mkdir(parents=True)
     (home / ".cache/cortetsu/calendar-events.json").write_text(json.dumps({
-        "events": [],
+        "events": [{"calendarId": "personal", "calendarName": "dilan", "calendarColor": "#4f8cff", "eventId": "e1", "title": "Parcial",
+                    "start": "2026-10-13T09:00:00-06:00", "end": "2026-10-13T10:00:00-06:00", "allDay": False, "location": ""}],
         "calendars": [
             {"calendarId": "personal", "calendarName": "dilan", "primary": True, "calendarColor": "#4f8cff"},
             {"calendarId": "deportes", "calendarName": "Deportes", "primary": False, "calendarColor": "#36b37e"},
@@ -188,7 +203,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-calendar-keys-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "CALENDAR_RUNTIME_PASS 14" in output, output
+    assert "CALENDAR_RUNTIME_PASS 16" in output, output
     for marker in ("CALENDAR_FAIL", "TypeError", "ReferenceError", "Binding loop", "Unable to assign", "is not a type"):
         assert marker not in output, output
 

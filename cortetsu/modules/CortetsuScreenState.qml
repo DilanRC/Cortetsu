@@ -14,6 +14,7 @@ QtObject {
     readonly property bool calendar: !!legacyState.calendar
     readonly property bool clipboard: !!legacyState.clipboard
     readonly property bool hardware: !!legacyState.hardware
+    readonly property bool center: !!legacyState.center
     readonly property bool displayManager: !!legacyState.displayManager
     readonly property bool wallpaperManager: !!legacyState.wallpaperManager
     readonly property bool keyboards: !!legacyState.keyboards

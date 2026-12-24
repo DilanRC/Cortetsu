@@ -39,17 +39,19 @@ Dentro de un realm (`cortetsu realm exec -- python3 /workspace/scripts/features/
 
 ### Activarlas y comprobarlas
 
-Cada paso lo hace Dilan. Si algo no coincide, apaga el interruptor: con eso deja de hacer nada.
+Todas menos Wallhaven se activan en el [Centro de Integraciones](../../INTEGRATIONS_CENTER.md) (`SUPER + O`): la página de una sección apagada dice qué lee, qué escribe y tiene el botón. Si algo no coincide, apágala en sus opciones: con eso deja de hacer nada.
 
-| Integración | Activar | Comprobar |
+| Integración | Qué hace falta antes | Comprobar |
 |---|---|---|
-| GitHub | `gh auth status` debe mostrar tu sesión. Ajustes › Notificaciones e indicadores › «Avisar de notificaciones de GitHub» | El primer sondeo no avisa. Con una notificación nueva (por ejemplo, una mención desde otra cuenta), llega un solo aviso y abre su página |
-| Vercel | `vercel whoami`. En la misma página, «Avisar de despliegues fallidos en Vercel» | `cortetsu-vercel poll` da `"error":""` y el mismo número de fallidos en 7 días que el panel. El próximo despliegue fallido avisa una vez |
-| Google Tasks | Apps y servicios › Integraciones › Google Tasks. Abre Calendario y pulsa «Autorizar Google Tasks» | Google pide solo permisos de lectura. Una tarea con fecha de hoy sale en el día de hoy |
-| Noticias de Arch | Actualizar el sistema › «Consultar noticias de Arch» | Los títulos coinciden con [archlinux.org/news](https://archlinux.org/news/) |
-| Fondos según clima | Crea `clima/despejado` (y los cielos que quieras) en tu carpeta de fondos. Fondo y widgets › «Fondo según el clima»; necesita «Consultar el pronóstico» en Clima | Al cambiar el cielo cambia el fondo. Un cielo sin carpeta no toca nada |
-| Sincronización de configuraciones | Apps y servicios › Integraciones | `cortetsu config export ~/cortetsu.json`; en el otro equipo, `cortetsu config import` con ese archivo. `cortetsu config restore` lo deshace |
-| Wallhaven | Fondo y widgets › «Buscar fondos en Wallhaven» | Orbital › Descubrir › Wallhaven: una búsqueda muestra miniaturas y una descarga aparece en la biblioteca |
+| GitHub | `gh auth status` debe mostrar tu sesión | Los repositorios son los tuyos. Con «Avisar con el Centro cerrado», el primer sondeo no avisa y una notificación nueva avisa una vez |
+| Vercel | `vercel whoami` | Los proyectos y despliegues son los del panel. Con los avisos puestos, el próximo despliegue fallido avisa una vez |
+| Google Calendar y Tasks | «Iniciar sesión»: Google pide solo permisos de lectura. Escribir se permite aparte | Los eventos de la semana y las listas coinciden con la web |
+| Noticias de Arch, AUR, Arch Security y OSV | Nada, no llevan cuenta | Los títulos coinciden con [archlinux.org/news](https://archlinux.org/news/) y los avisos con [security.archlinux.org](https://security.archlinux.org/) |
+| Tiempo, mapa y fondos según clima | Un lugar, elegido en el mapa o en Ajustes › Clima | Al cambiar el cielo cambia el fondo. Un cielo sin imágenes no toca nada |
+| Sincronización de configuraciones | Nada | Exportar crea el archivo; importar enseña antes las diferencias, y «Copias» lo deshace |
+| Tailscale y WARP | Su propio servicio en marcha | Activarlas no conecta nada: solo «Conectar» lo hace |
+| Steam Workshop | Steam abierto con tu sesión, solo para suscribirte | «Suscribirse» abre la página del fondo en Steam |
+| Wallhaven | Orbital › Descubrir › Wallhaven | Una búsqueda muestra miniaturas y una descarga aparece en la biblioteca |
 
 ## Ya cubiertas por funciones nativas
 

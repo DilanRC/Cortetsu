@@ -202,8 +202,12 @@ SettingsFlow {
             objectName: "githubToggle"
             title: qsTr("Avisar de notificaciones de GitHub")
             detail: qsTr("Cada 5 minutos consulta GitHub con tu sesión de gh y avisa de lo nuevo sin leer; «Abrir» lleva a la página. La primera consulta solo registra lo que ya había")
-            checked: CortetsuConfig.integrationEnabled("INT-DEV-01")
-            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-DEV-01", checked)
+            checked: CortetsuConfig.alertsEnabled("INT-DEV-01")
+            onToggled: checked => {
+                // The alerts need the integration; without them it stays in the Center.
+                if (checked) CortetsuConfig.setIntegrationEnabled("INT-DEV-01", true);
+                CortetsuConfig.setIntegrationAlerts("INT-DEV-01", checked);
+            }
         }
 
         SettingValueRow {
@@ -220,8 +224,12 @@ SettingsFlow {
             objectName: "vercelToggle"
             title: qsTr("Avisar de despliegues fallidos en Vercel")
             detail: qsTr("Cada 10 minutos consulta tus proyectos con tu sesión de vercel y avisa de cada despliegue fallido nuevo; «Abrir» lleva al despliegue. La primera consulta solo registra lo que ya había")
-            checked: CortetsuConfig.integrationEnabled("INT-DEV-02")
-            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-DEV-02", checked)
+            checked: CortetsuConfig.alertsEnabled("INT-DEV-02")
+            onToggled: checked => {
+                // The alerts need the integration; without them it stays in the Center.
+                if (checked) CortetsuConfig.setIntegrationEnabled("INT-DEV-02", true);
+                CortetsuConfig.setIntegrationAlerts("INT-DEV-02", checked);
+            }
         }
 
         SettingValueRow {

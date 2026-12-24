@@ -11,6 +11,8 @@ TextField {
     property alias searchIcon: root
     property alias bg: root
     property bool compact: false
+    // A field that adds instead of searching says so.
+    property string glyph: "search"
 
     implicitHeight: compact ? 38 : 52
     leftPadding: compact ? 38 : 48
@@ -30,7 +32,7 @@ TextField {
         anchors.left: parent.left
         anchors.leftMargin: compact ? CortetsuDesign.spacingCompact : CortetsuDesign.spacingStandard
         anchors.verticalCenter: parent.verticalCenter
-        text: "search"
+        text: root.glyph
         iconSize: compact ? CortetsuTypography.iconSmallPx : CortetsuTypography.iconMediumPx
         color: root.activeFocus
             ? CortetsuDesign.colorOnSurface

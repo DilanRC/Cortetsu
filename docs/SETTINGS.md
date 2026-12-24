@@ -68,7 +68,7 @@ Grouped by what the user comes looking for.
 | Mantenimiento | Actualizar el sistema, Diagnóstico, Perfiles y recuperación, Componentes |
 | Acerca de Cortetsu | Identity, components and their state, credits, documentation |
 
-Apps y servicios › Integraciones lista las 16 integraciones con código (`INT-*`). Once llevan al interruptor de su propia página; Google Calendar, Google Tasks, Cloudflare WARP, Tailscale y Sincronización de configuraciones lo tienen ahí mismo. En una instalación nueva todas vienen apagadas, y apagada no hace nada ([integraciones.md](roadmap/4.0-borrador/integraciones.md)). Al añadir una integración, se añade su fila, se actualiza `expected` en `cortetsu/tests/test-integrations-list.sh` y se le da un caso en `scripts/features/test-integrations-disabled.py`.
+Apps y servicios › Integraciones no tiene interruptores: enseña el estado de cada sección del [Centro de Integraciones](INTEGRATIONS_CENTER.md) (`SUPER + O`) y la abre. Ahí se activa, se inicia sesión y se usa. En una instalación nueva todas vienen apagadas, y apagada no hace nada ([integraciones.md](roadmap/4.0-borrador/integraciones.md)). Al añadir una integración, se añade a una sección de `cortetsu/modules/center/CenterNav.js`, se actualiza `cortetsu/tests/test-integrations-list.sh` y se le da un caso en `scripts/features/test-integrations-disabled.py`.
 
 A category has no page of its own: it opens on its first page, and the
 sidebar lists the rest under it. A new page goes into the category where it

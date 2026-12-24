@@ -9,6 +9,7 @@ import "."
 import "overview" as Overview
 import "clipboard" as Clipboard
 import "hardware" as Hardware
+import "center" as Center
 import "display" as Display
 import "wallpaper" as Wallpaper
 import "calendar" as Calendar
@@ -92,6 +93,11 @@ Scope {
                     anchors.fill: parent
                 }
                 Hardware.Wrapper {
+                    screen: window.modelData
+                    screenState: window.screenState
+                    anchors.fill: parent
+                }
+                Center.Wrapper {
                     screen: window.modelData
                     screenState: window.screenState
                     anchors.fill: parent

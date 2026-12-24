@@ -49,7 +49,8 @@ assert "delegate: CheckBox" not in view
 # Interface text is Spanish, like the rest of the shell.
 for english in ('"Calendar"', '"Today"', '"Sync calendar"', '"Close Calendar"', '"Your day is clear"',
                 '"Take the time for yourself."', '"Syncing…"', '"Sync failed"', '"%1 sessions"', '"event"', '"Mo"'):
-    assert english not in view + service, english
+    # A place in the Integrations Center is not text.
+    assert english not in (view + service).replace('view: "event"', ''), english
 
 # Boundaries: the view keeps no data, process or file of its own; the date
 # rules exist once; the card never recomputes a Pomodoro transition.

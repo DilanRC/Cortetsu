@@ -40,7 +40,9 @@ Singleton {
 
     // The helper can be installed while the shell runs: re-checked when the
     // section is shown and after every start.
+    property bool asked: false
     function refresh(): void {
+        asked = true;
         if (!setup.running)
             setup.running = true;
     }
@@ -48,6 +50,9 @@ Singleton {
     function start(all: bool): void {
         if (running || starter.running)
             return;
+        // From the Integrations Center: Ajustes has not asked yet.
+        if (!asked)
+            refresh();
         if (setup.running) {
             pendingStart = all ? "all" : "repo";
             startState = "starting";
