@@ -537,7 +537,7 @@ qa_round() {  # qa_round NAME WORKTREE DIR BACKGROUND TRANSPARENCY REDUCED_MOTIO
     # and restarts the shell; the wallpaper goes through the real select path.
     # The first round has no wallpaper state at all, as on a fresh HOME.
     in_realm "$name" /bin/sh -c "mkdir -p ~/.config/cortetsu &&
-        printf '{\"schema\":1,\"themeId\":\"$QA_THEME\",\"transparencyEnabled\":$transparent,\"reducedMotion\":$reduced}\n' > ~/.config/cortetsu/preferences.json &&
+        printf '{\"schema\":1,\"themeId\":\"$QA_THEME\",\"transparencyEnabled\":$transparent,\"reducedMotion\":$reduced,\"integrationsRevision\":2}\n' > ~/.config/cortetsu/preferences.json &&
         { ! test -f ~/.local/state/cortetsu/wallpaper/path.txt ||
           printf '%s\n' /workspace/$QA_TOOLS/walls/neutral.png > ~/.local/state/cortetsu/wallpaper/path.txt; } &&
         /workspace/dist/native/cortetsu-scheme theme $QA_THEME >/dev/null" >/dev/null \
