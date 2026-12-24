@@ -665,7 +665,7 @@ pub fn command(args: &[String]) -> Option<Result<i32>> {
                 let _guard = lock(&path.with_file_name("scheme.lock"), false)?;
                 let prefs_path = config().join("cortetsu/preferences.json");
                 let _prefs_guard = lock(&prefs_path.with_extension("lock"), false)?;
-                let previous_prefs = json_object(&prefs_path)?;
+                let previous_prefs = preferences_object(&prefs_path)?;
                 let mut prefs = previous_prefs.clone();
                 prefs["smartScheme"] = json!(*source == "auto");
                 let mut current = json_object(&path)?;

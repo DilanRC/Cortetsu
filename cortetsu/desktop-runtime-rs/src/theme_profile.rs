@@ -139,7 +139,7 @@ pub fn run(args: &[String]) -> Result<i32> {
     let preferences = config().join("cortetsu/preferences.json");
     let _guard = lock(&scheme.with_file_name("scheme.lock"), false)?;
     let mut current = json_object(&scheme)?;
-    let mut prefs = json_object(&preferences)?;
+    let mut prefs = preferences_object(&preferences)?;
     let defaults: Value = serde_json::from_str(include_str!(
         "../../platform-rs/templates/preferences-defaults.json"
     ))?;
@@ -305,7 +305,7 @@ fn restore_last() -> Result<i32> {
     validate_saved_theme_scheme(&saved_scheme)?;
     let saved_prefs = json_object(&latest.1.join("preferences.json"))?;
     let current_scheme = json_object(&scheme)?;
-    let mut prefs = json_object(&preferences)?;
+    let mut prefs = preferences_object(&preferences)?;
     for key in KEYS {
         match saved_prefs.get(*key) {
             Some(value) => prefs[*key] = value.clone(),

@@ -127,8 +127,12 @@ fn token_error(body: &Value) -> Error {
         },
     }
 }
+/// Google's own URL, or the simulated server of the tests.
+fn endpoint(url: &str) -> String {
+    crate::common::endpoint("CORTETSU_GOOGLE_BASE", url)
+}
 fn token_request(data: &[(&str, &str)]) -> std::result::Result<Value, Error> {
-    match agent().post(TOKEN_URL).send_form(data) {
+    match agent().post(&endpoint(TOKEN_URL)).send_form(data) {
         Ok(response) => response.into_json().map_err(|_| failure("ValueError")),
         Err(ureq::Error::Status(_, response)) => {
             Err(token_error(&response.into_json().unwrap_or(Value::Null)))
@@ -329,7 +333,7 @@ fn api(access: &str, path: &str, params: &[(&str, String)]) -> std::result::Resu
         .extend_pairs(params.iter().map(|(k, v)| (*k, v.as_str())))
         .finish();
     agent()
-        .get(&format!("{API_ROOT}{path}?{query}"))
+        .get(&endpoint(&format!("{API_ROOT}{path}?{query}")))
         .set("Authorization", &format!("Bearer {access}"))
         .call()?
         .into_json()
@@ -341,7 +345,7 @@ fn api(access: &str, path: &str, params: &[(&str, String)]) -> std::result::Resu
 fn tasks(access: &str, start: &str, end: &str) -> (Vec<Value>, &'static str) {
     let get = |url: String| -> std::result::Result<Value, &'static str> {
         match agent()
-            .get(&url)
+            .get(&endpoint(&url))
             .set("Authorization", &format!("Bearer {access}"))
             .call()
         {

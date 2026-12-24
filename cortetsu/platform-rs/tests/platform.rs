@@ -269,7 +269,25 @@ fn preferences_migration_preserves_existing_values_and_copies_state() {
     assert_eq!(p["maxVolume"], 1.4);
     assert_eq!(p["custom"], true);
     assert!(p.get("bar").is_none());
+    // Someone's file: the shell decides what it had working, nothing is added.
+    assert!(p.get("enabledIntegrations").is_none() && p.get("integrationsRevision").is_none());
     assert!(s.0.join("home/.local/state/cortetsu/notifs.json").exists());
+}
+#[test]
+fn a_file_born_from_the_migration_has_no_integration_on() {
+    let s = Sandbox::new();
+    s.put(
+        "home/.config/caelestia/shell.json",
+        r#"{"services":{"maxVolume":1.4}}"#,
+    );
+    ok(s.run(&["migrate_config"]));
+    let p: Value = serde_json::from_str(
+        &fs::read_to_string(s.0.join("home/.config/cortetsu/preferences.json")).unwrap(),
+    )
+    .unwrap();
+    assert_eq!(p["maxVolume"], 1.4);
+    assert_eq!(p["enabledIntegrations"], serde_json::json!([]));
+    assert_eq!(p["integrationsRevision"], 2);
 }
 #[test]
 fn lifecycle_migration_is_backed_up_and_does_not_signal() {

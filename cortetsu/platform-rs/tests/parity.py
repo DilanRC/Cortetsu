@@ -80,6 +80,8 @@ def main():
             # Rust migration emits their current defaults for new installs too.
             for key in ('weatherRefreshInterval', 'screenRecordSavePath', 'screenSnipSavePath', 'audioProtectionEnabled', 'audioMaxIncrease', 'osdTimeoutMs', 'themeIntegrations', 'themePreferences', 'themeId', 'transparencyEnabled', 'reducedMotion', 'borderThickness', 'motionScale', 'textScale', 'iconTheme', 'windows', 'screens', 'overview', 'variants', 'notificationHistoryLimit', 'notificationHistoryAppLimit'):
                 expected[key]=defaults[key]
+            # A new installation starts with every integration off.
+            expected['enabledIntegrations']=[];expected['integrationsRevision']=2
             env={**os.environ,'HOME':str(h),'XDG_CONFIG_HOME':str(h/'.config'),'XDG_DATA_HOME':str(h/'.local/share'),'XDG_STATE_HOME':str(h/'.local/state')}
             native(binary,'migrate_config',env=env)
             actual=json.loads((h/'.config/cortetsu/preferences.json').read_text())

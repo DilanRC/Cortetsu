@@ -223,6 +223,10 @@ fn theme_preview_does_not_commit_and_source_is_explicit() {
     )
     .unwrap();
     assert_eq!(preferences["smartScheme"], true);
+    // Written here for the first time: no integration is on, and the mark
+    // keeps the shell from taking it for a file from before the switches.
+    assert_eq!(preferences["enabledIntegrations"], serde_json::json!([]));
+    assert_eq!(preferences["integrationsRevision"], 2);
     assert_eq!(
         serde_json::from_slice::<Value>(&fs::read(&path).unwrap()).unwrap()["origin"],
         "wallpaper"

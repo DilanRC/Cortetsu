@@ -64,6 +64,18 @@ pub fn json_object(path: &Path) -> Result<Value> {
     }
     Ok(value)
 }
+/// `preferences.json`, or what a new installation starts with: no integration
+/// on, and the mark that tells the shell the file is not one from before the
+/// switches (CortetsuConfig.integrationsRevision), which it would read as
+/// seven of them on.
+pub fn preferences_object(path: &Path) -> Result<Value> {
+    let mut value = json_object(path)?;
+    if !path.exists() {
+        value["enabledIntegrations"] = serde_json::json!([]);
+        value["integrationsRevision"] = serde_json::json!(2);
+    }
+    Ok(value)
+}
 pub fn atomic(path: &Path, data: &[u8], mode: u32) -> io::Result<()> {
     let parent = path
         .parent()
@@ -127,6 +139,22 @@ pub fn emit(v: &Value) -> Result<()> {
     serde_json::to_writer(&mut out, v)?;
     out.write_all(b"\n")?;
     Ok(())
+}
+/// The loopback server a test names in `variable`: "http://127.0.0.1:PORT" and
+/// nothing after it, so no request or token can be sent to another machine.
+pub fn test_base(variable: &str) -> Option<String> {
+    env::var(variable).ok().filter(|base| loopback(base))
+}
+fn loopback(base: &str) -> bool {
+    base.strip_prefix("http://127.0.0.1:")
+        .is_some_and(|port| port.parse::<u16>().is_ok())
+}
+/// `url`, or its path on the simulated server of the tests.
+pub fn endpoint(variable: &str, url: &str) -> String {
+    match test_base(variable) {
+        Some(base) => format!("{base}/{}", url.splitn(4, '/').nth(3).unwrap_or("")),
+        None => url.to_owned(),
+    }
 }
 pub fn which(name: &str) -> Option<PathBuf> {
     let p = Path::new(name);
@@ -359,5 +387,32 @@ mod ticker_tests {
         assert!(rx.recv_timeout(Duration::from_secs(2)).is_ok());
         thread::sleep(Duration::from_millis(300));
         assert_eq!(rx.try_iter().count(), 0, "stale sleepers must stay quiet");
+    }
+}
+
+#[cfg(test)]
+mod endpoint_tests {
+    use super::*;
+
+    #[test]
+    fn a_test_base_is_a_loopback_port_and_nothing_else() {
+        assert!(loopback("http://127.0.0.1:8080"));
+        for base in [
+            "",
+            "https://example.org",
+            "http://127.0.0.1",
+            "http://127.0.0.1:80@example.org",
+            "http://127.0.0.1:80.example.org",
+            "http://127.0.0.1:80/path",
+            "http://localhost:80",
+        ] {
+            assert!(!loopback(base), "{base}");
+        }
+    }
+
+    #[test]
+    fn without_a_test_base_the_url_is_the_service_own() {
+        let url = "https://oauth2.googleapis.com/token?a=b/c";
+        assert_eq!(endpoint("CORTETSU_NO_SUCH_BASE", url), url);
     }
 }

@@ -296,6 +296,13 @@ pub fn config(a: &Args) -> Result<i32> {
             changed = true;
         }
     }
+    // A file born here belongs to a new installation: with no integration on,
+    // and marked so the shell does not take it for one from before the switches
+    // (CortetsuConfig.integrationsRevision).
+    if !existed && changed {
+        current["enabledIntegrations"] = json!([]);
+        current["integrationsRevision"] = json!(2);
+    }
     if changed {
         let b = backup.join("preferences/legacy-shell.json");
         copy_path(&legacy, &b)?;

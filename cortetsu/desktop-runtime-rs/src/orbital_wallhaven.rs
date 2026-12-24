@@ -30,13 +30,8 @@ const SORTS: &[&str] = &[
     "hot",
 ];
 
-fn base() -> String {
-    // Test servers only: a loopback base replaces the API host.
-    std::env::var("CORTETSU_WALLHAVEN_BASE")
-        .ok()
-        .filter(|b| b.starts_with("http://127.0.0.1:"))
-        .unwrap_or_else(|| "https://wallhaven.cc".into())
-}
+const SITE: &str = "https://wallhaven.cc";
+
 fn agent() -> ureq::Agent {
     ureq::AgentBuilder::new()
         .timeout_connect(Duration::from_secs(5))
@@ -47,14 +42,17 @@ fn agent() -> ureq::Agent {
         .build()
 }
 fn get(url: &str, cap: u64) -> std::result::Result<Vec<u8>, (&'static str, String)> {
-    let res = agent().get(url).call().map_err(|e| match e {
-        ureq::Error::Status(429, _) => (
-            "busy",
-            "Wallhaven limita las consultas; reintenta en un minuto".to_string(),
-        ),
-        ureq::Error::Status(code, _) => ("http", format!("Wallhaven respondió {code}")),
-        ureq::Error::Transport(t) => ("offline", t.to_string()),
-    })?;
+    let res = agent()
+        .get(&common::endpoint("CORTETSU_WALLHAVEN_BASE", url))
+        .call()
+        .map_err(|e| match e {
+            ureq::Error::Status(429, _) => (
+                "busy",
+                "Wallhaven limita las consultas; reintenta en un minuto".to_string(),
+            ),
+            ureq::Error::Status(code, _) => ("http", format!("Wallhaven respondió {code}")),
+            ureq::Error::Transport(t) => ("offline", t.to_string()),
+        })?;
     let mut bytes = Vec::new();
     res.into_reader()
         .take(cap + 1)
@@ -167,7 +165,7 @@ fn browse(search: &str, sort: &str, page: u64, out: &mut impl Write) -> Result<(
         )?;
         return Ok(());
     }
-    let url = search_url(&base(), search.trim(), sort, page);
+    let url = search_url(SITE, search.trim(), sort, page);
     let dir = cache_dir();
     let page_path = dir.join("pages").join(format!("{}.json", key(&url)));
     let cached = cache_read(&page_path);
@@ -251,7 +249,7 @@ fn download(id: &str, dir: &Path, out: &mut impl Write) -> Result<()> {
         fail(out, "invalid", "Identificador o carpeta no válidos".into())?;
         return Ok(());
     }
-    let info = match get(&format!("{}/api/v1/w/{id}", base()), MAX_JSON).and_then(|b| {
+    let info = match get(&format!("{SITE}/api/v1/w/{id}"), MAX_JSON).and_then(|b| {
         serde_json::from_slice::<Value>(&b).map_err(|_| {
             (
                 "layout-changed",

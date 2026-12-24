@@ -328,9 +328,7 @@ struct Net {
 impl Net {
     fn new() -> Self {
         // Test servers only: a loopback base replaces both Steam hosts.
-        let test = std::env::var("CORTETSU_WORKSHOP_BASE")
-            .ok()
-            .filter(|b| b.starts_with("http://127.0.0.1:"));
+        let test = common::test_base("CORTETSU_WORKSHOP_BASE");
         Net {
             agent: ureq::AgentBuilder::new()
                 .timeout_connect(Duration::from_secs(5))
