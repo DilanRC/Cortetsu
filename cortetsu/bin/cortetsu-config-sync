@@ -6,6 +6,8 @@
 #   cortetsu-config-sync import FILE    back up, then apply the bundle
 #   cortetsu-config-sync restore [ID]   put a backup back (default: newest)
 #   cortetsu-config-sync backups        list backup IDs, newest first
+#   cortetsu-config-sync preview FILE   what an import would leave; writes nothing
+#   cortetsu-config-sync machine        the keys that never travel
 #
 # Only preferences.json travels. Machine-bound keys (screens, display
 # calibration, GPU) are dropped on export and kept from this machine on
@@ -90,20 +92,41 @@ export_bundle() {
     echo "Exportado: $name → $out"
 }
 
-import_bundle() {
-    local in=${1:-} id merged
-    [[ -n "$in" && -f "$in" ]] || die "uso: import FICHERO"
+check_bundle() {
+    local in=$1
     jq -e --arg n "$name" ".schema == 1 and .kind == \"cortetsu-config\" and (.files | type == \"object\")
         and (.files | keys - [\$n] | length == 0) and (.files[\$n] // {} | $valid)" "$in" >/dev/null 2>&1 \
         || die "El fichero no es una exportación de Cortetsu válida (schema 1, solo $name)"
     jq -e --arg n "$name" '.files | has($n)' "$in" >/dev/null || { echo "La exportación no trae preferencias; nada que importar"; exit 3; }
     refuse_symlink
+}
+
+# The preferences an import of $1 would leave here.
+merge() {
+    jq -n --arg n "$name" --argjson m "$machine" --slurpfile b "$1" --slurpfile l "$config/$name" \
+        '($b[0].files[$n] | delpaths([$m[] | [.]])) + ($l[0] | with_entries(select(.key as $k | $m | index($k))))'
+}
+
+import_bundle() {
+    local in=${1:-} id
+    [[ -n "$in" && -f "$in" ]] || die "uso: import FICHERO"
+    check_bundle "$in"
     id=$(backup)
     merged=$(mktemp)
-    jq -n --arg n "$name" --argjson m "$machine" --slurpfile b "$in" --slurpfile l "$config/$name" \
-        '($b[0].files[$n] | delpaths([$m[] | [.]])) + ($l[0] | with_entries(select(.key as $k | $m | index($k))))' > "$merged"
+    merge "$in" > "$merged"
     write_from "$merged"
     echo "Importado; copia anterior en $backups/$id (cortetsu config restore $id)"
+}
+
+# The same checks and the same merge as import, printed instead of written.
+preview_bundle() {
+    local in=${1:-}
+    [[ -n "$in" && -f "$in" ]] || die "uso: preview FICHERO"
+    check_bundle "$in" >&2
+    merged=$(mktemp)
+    merge "$in" > "$merged"
+    jq -n --argjson m "$machine" --slurpfile l "$config/$name" --slurpfile r "$merged" \
+        '{current: $l[0], merged: $r[0], kept: [$m[] | select(. as $k | $l[0] | has($k))]}'
 }
 
 restore() {
@@ -128,5 +151,7 @@ case ${1:-} in
     import) require_enabled; import_bundle "${2:-}" ;;
     restore) restore "${2:-}" ;;
     backups) list_backups ;;
-    *) die "uso: cortetsu-config-sync export FICHERO | import FICHERO | restore [ID] | backups" ;;
+    preview) require_enabled; preview_bundle "${2:-}" ;;
+    machine) jq -cn --argjson m "$machine" '$m' ;;
+    *) die "uso: cortetsu-config-sync export FICHERO | import FICHERO | restore [ID] | backups | preview FICHERO | machine" ;;
 esac

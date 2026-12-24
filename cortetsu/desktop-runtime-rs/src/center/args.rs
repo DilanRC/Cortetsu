@@ -20,7 +20,12 @@ impl Args {
                     String::new()
                 } else if values.contains(&name) {
                     rest.next()
-                        .filter(|v| !v.is_empty() && !v.starts_with('-'))
+                        // A coordinate west or south is a negative number.
+                        .filter(|v| {
+                            !v.is_empty()
+                                && (!v.starts_with('-')
+                                    || matches!(name, "lat" | "lon") && v.parse::<f64>().is_ok())
+                        })
                         .ok_or_else(|| {
                             format!("--{name} necesita un valor que no empiece por «-»")
                         })?
@@ -161,7 +166,10 @@ pub fn sanitize(value: &mut Value, key: &str) {
         Value::String(text) => {
             *text = clean(
                 text,
-                matches!(key, "body" | "text" | "description" | "notes" | "details"),
+                matches!(
+                    key,
+                    "body" | "text" | "description" | "notes" | "details" | "diff"
+                ),
             )
         }
         Value::Array(items) => items.iter_mut().for_each(|item| sanitize(item, key)),

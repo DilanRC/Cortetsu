@@ -5,19 +5,26 @@
 mod args;
 mod aur;
 mod cli;
+mod climate;
 mod gcal;
 mod github;
 mod github_branch;
 mod google;
+mod home;
 mod log;
+mod map;
 mod news;
 mod phrase;
+mod search;
 mod security;
+mod sync;
 mod tailscale;
 mod tasks;
 mod updates;
 mod vercel;
 mod warp;
+mod weather;
+mod web;
 mod when;
 
 use crate::common::{self, now, preferences_object};
@@ -51,7 +58,11 @@ const USAGE: &str = "uso: cortetsu-center SECCIÓN VERBO [argumentos] [--json] [
   aur search TEXTO [--by name|name-desc|maintainer] [--sort votes|popularity|name|modified]
   aur installed | info NOMBRE
   security list [--all] [--severity S] [--status S] | cve CVE-AAAA-N
-  news list | updates risk";
+  news list | updates risk
+  sync files | diff PAQUETE | export RUTA | import PAQUETE | backups | restore ID
+  weather forecast [--lat F --lon F] | map search TEXTO | map tiles Z X0 Y0 X1 Y1
+  climate list | add CLAVE ARCHIVO | remove CLAVE NOMBRE
+  home | search TEXTO";
 
 #[derive(Debug)]
 pub struct Fail {
@@ -120,6 +131,11 @@ pub enum Task {
         run: Box<dyn FnOnce() -> Outcome>,
     },
     Write(Box<dyn FnOnce() -> Result<Prepared, Fail>>),
+    /// A saved answer younger than `seconds` is served without asking.
+    Fresh {
+        seconds: u64,
+        run: Box<dyn FnOnce() -> Outcome>,
+    },
 }
 impl Task {
     pub fn read(run: impl FnOnce() -> Outcome + 'static) -> Self {
@@ -205,6 +221,9 @@ pub fn enabled(id: &str) -> bool {
     preferences_object(&common::config().join("cortetsu/preferences.json"))
         .is_ok_and(|preferences| integration_enabled(&preferences, id))
 }
+fn enabled_all(gates: &[(&str, &str)]) -> bool {
+    gates.iter().all(|(id, _)| enabled(id))
+}
 
 fn gate(id: &str, name: &str) -> Result<(), Fail> {
     let path = common::config().join("cortetsu/preferences.json");
@@ -243,6 +262,85 @@ fn cache_load(key: &Value) -> Option<(u64, Value)> {
     let mut entry: Value = serde_json::from_slice(&fs::read(cache_file(key)).ok()?).ok()?;
     let fetched = entry["fetchedAt"].as_u64()?;
     Some((fetched, entry["data"].take()))
+}
+
+/// The saved answer, if it is younger than `seconds`.
+fn recent(key: &Value, seconds: u64) -> Option<(u64, Value)> {
+    let now = now() as u64;
+    cache_load(key)
+        .filter(|(fetched, _)| now.checked_sub(*fetched).is_some_and(|age| age < seconds))
+}
+
+/// Marks the last applied write: what was read before it may no longer be so.
+fn written_file() -> PathBuf {
+    common::cache().join("center/.written")
+}
+fn written_at() -> u64 {
+    fs::metadata(written_file())
+        .and_then(|m| m.modified())
+        .ok()
+        .and_then(|at| at.duration_since(std::time::UNIX_EPOCH).ok())
+        .map_or(0, |at| at.as_secs())
+}
+
+/// What, besides its arguments, the saved answer of a verb depends on.
+fn scope(key: &mut Value) {
+    match key["section"].as_str() {
+        // Another sign-in never reads this one's saved answers.
+        Some("calendar" | "tasks") => key["session"] = google::state()["issuedAt"].clone(),
+        Some("weather") => key["place"] = weather::key(),
+        _ => {}
+    }
+}
+
+/// "SECCIÓN VERBO …" as the command line reads it.
+fn section(words: &[String]) -> Result<Parsed, String> {
+    match words {
+        [name] if name == "home" => task(name, "", &[]),
+        [name, text @ ..] if name == "search" && !text.is_empty() => task(name, "", text),
+        [name, verb, args @ ..] => task(name, verb, args),
+        _ => Err("faltan la sección y el verbo".into()),
+    }
+}
+
+/// What a read already saved says, however old.
+fn cached(words: &[&str]) -> Option<Value> {
+    let words: Vec<String> = words.iter().map(|w| w.to_string()).collect();
+    let (_, _, mut key) = section(&words).ok()?;
+    scope(&mut key);
+    Some(cache_load(&key)?.1)
+}
+
+/// Another section's read, with its own cache: one younger than `fresh` and
+/// read after `after` is not asked again.
+fn read_source(words: &[String], after: u64, fresh: u64) -> Envelope {
+    let (task, key) = match section(words) {
+        Ok((_, task, mut key)) => {
+            scope(&mut key);
+            (task, key)
+        }
+        Err(message) => return Envelope::failed(Fail::new("failed", message)),
+    };
+    match recent(&key, fresh).filter(|(fetched, _)| *fetched > after) {
+        Some((fetched, data)) => Envelope {
+            fetched,
+            ..Envelope::fresh(data)
+        },
+        None => execute(task, key, None),
+    }
+}
+
+/// The answer of a source that did not arrive: the saved one, if any.
+fn late(key: &Value, error: Fail) -> Envelope {
+    match cache_load(key) {
+        Some((fetched, data)) => Envelope {
+            fetched,
+            stale: true,
+            data,
+            error: Some(error),
+        },
+        None => Envelope::failed(error),
+    }
 }
 
 struct Envelope {
@@ -284,6 +382,13 @@ impl Envelope {
 
 fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
     match task {
+        Task::Fresh { seconds, run } => match recent(&key, seconds) {
+            Some((fetched, data)) => Envelope {
+                fetched,
+                ..Envelope::fresh(data)
+            },
+            None => execute(Task::Read { cache: true, run }, key, None),
+        },
         Task::Read { cache, run } => match run() {
             Ok(mut data) => {
                 sanitize(&mut data, "");
@@ -332,6 +437,8 @@ fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
                 Some(_) => match (prepared.apply)() {
                     Ok(mut result) => {
                         sanitize(&mut result, "");
+                        let mark = written_file();
+                        let _ = common::atomic(&mark, b"", 0o600);
                         // An id the service chose is only known now.
                         if let Some(undo) = result.as_object_mut().and_then(|r| r.remove("undo")) {
                             plan["undo"] = undo;
@@ -374,6 +481,15 @@ fn label(key: &str) -> &str {
         "results" => "Paquetes",
         "advisories" => "Avisos",
         "updates" => "Actualizaciones",
+        "files" => "Archivos",
+        "excluded" => "No viajan",
+        "backups" => "Copias",
+        "places" => "Lugares",
+        "tiles" => "Azulejos",
+        "conditions" => "Cielos",
+        "hourly" => "Por horas",
+        "daily" => "Por días",
+        "sources" => "Fuentes",
         other => other,
     }
 }
@@ -558,8 +674,30 @@ fn task(section: &str, verb: &str, raw: &[String]) -> Result<Parsed, String> {
         "news" => (&[("INT-DEV-04", "Noticias de Arch")], &[], &[]),
         // No switch of its own: each source that is off is skipped.
         "updates" => (&[], &[], &[]),
+        "sync" => (&[("INT-PERS-04", "Sincronización")], &[], &[]),
+        "weather" => (&[("INT-INFO-01", "Tiempo")], &["lat", "lon"], &[]),
+        "map" => (
+            &[("INT-INFO-01", "Tiempo"), ("INT-INFO-02", "Mapa")],
+            &[],
+            &[],
+        ),
+        "climate" => (
+            &[
+                ("INT-INFO-01", "Tiempo"),
+                ("INT-PERS-03", "Fondos por clima"),
+            ],
+            &[],
+            &[],
+        ),
+        // Only what each section that is on allows.
+        "home" | "search" => (&[], &[], &[]),
         _ => return Err(format!("sección desconocida: «{}»", clean(section, false))),
     };
+    // A search is free text, not options.
+    if section == "search" {
+        let task = search::task(raw)?;
+        return Ok((&[], task, json!({"section": section})));
+    }
     // Reading a phrase needs no account, so it has no switch either.
     if section == "calendar" && verb == "parse" {
         return Ok((&[], gcal::parse_task(raw)?, Value::Null));
@@ -575,6 +713,11 @@ fn task(section: &str, verb: &str, raw: &[String]) -> Result<Parsed, String> {
         "aur" => aur::task(verb, &args)?,
         "security" => security::task(verb, &args)?,
         "news" => news::task(verb, &args)?,
+        "sync" => sync::task(verb, &args)?,
+        "weather" => weather::task(verb, &args)?,
+        "map" => map::task(verb, &args)?,
+        "climate" => climate::task(verb, &args)?,
+        "home" => home::task(&args)?,
         _ => updates::task(verb, &args)?,
     };
     Ok((
@@ -599,11 +742,7 @@ pub fn main(raw: &[String]) -> common::Result<i32> {
             _ => rest.push(word.clone()),
         }
     }
-    let parsed = match rest.as_slice() {
-        [section, verb, args @ ..] => task(section, verb, args),
-        _ => Err("faltan la sección y el verbo".into()),
-    }
-    .and_then(|parsed| {
+    let parsed = section(&rest).and_then(|parsed| {
         if apply.is_some() && !matches!(parsed.1, Task::Write(_)) {
             Err("--apply solo vale en un verbo que escribe".into())
         } else {
@@ -614,10 +753,8 @@ pub fn main(raw: &[String]) -> common::Result<i32> {
         Ok((gates, task, mut key)) => {
             let envelope = match gates.iter().try_for_each(|(id, name)| gate(id, name)) {
                 Ok(()) => {
-                    // Another sign-in never reads this one's saved answers.
-                    if matches!(key["section"].as_str(), Some("calendar" | "tasks")) {
-                        key["session"] = google::state()["issuedAt"].clone();
-                    }
+                    // Only now: an integration that is off reads nothing.
+                    scope(&mut key);
                     execute(task, key, apply.as_deref())
                 }
                 Err(error) => Envelope::failed(error),
