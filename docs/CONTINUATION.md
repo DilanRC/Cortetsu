@@ -1,7 +1,7 @@
 # Continuación
 
 Estado para retomar sin historial de conversación. Solo hechos vigentes; las
-narrativas de sesión están en [history/](history/). Actualizado el 22 de
+narrativas de sesión están en [history/](history/). Actualizado el 23 de
 diciembre de 2026.
 
 ## Estado actual
@@ -9,7 +9,7 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-22. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261222-004829-2405759`, revisión `d4785fd6`. `cortetsu verify` PASS el 2026-12-22. El shell abierto sigue siendo el de `af348f5c` hasta ejecutar `hyprctl reload && cortetsu shell restart`: no se reinició porque había un juego en marcha |
+| Generación instalada | shell `20261222-004829-2405759`, revisión `d4785fd6`. `cortetsu verify` PASS el 2026-12-22. Adoptada en la sesión real el 2026-12-23: popouts del Hub, lanzador, avisos, avisos breves y OSD responden por IPC, con la caché de QML en uso y sin errores en el registro |
 | Rollback | `cortetsu rollback` vuelve a `20261222-002358-2325383` (revisión `150e12dd`, sana), y después `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-22: `cortetsu verify` pasa en las dos y cada cambio deja la caché de QML lista. La única generación con el fallo del recolector de Qt que trajo `d06d0151` es `20261221-152520-450294` (`461b780f`); no volver a ella |
 | Código posterior a la generación | ninguno en `main` salvo documentación |
 | CI remoto | los 5 workflows en verde sobre `d4785fd6` (2026-12-22); `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
@@ -22,7 +22,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
-| Recursión de los popouts, arranque sin caché y rollback | `DONE_WITH_CONCERNS`: causa en Qt demostrada (QTBUG-152364, [evidencia](evidence/qt-gc-incremental/README.md)) y ciclo de QML eliminado; 11 QA completas sin fallos, 6 con `QV4_GC_TIMELIMIT=0` y 5 sin él. Arranque sin `~/.cache`: 5842 a 4121 ms ([comparativa](roadmap/caelestia-comparativa.md)). Reservas: la generación instalada no se ha adoptado en la sesión real y el ajuste del recolector se conserva | [ARCHITECTURE.md](ARCHITECTURE.md), [RUNTIME.md](RUNTIME.md) |
+| Recursión de los popouts, arranque sin caché y rollback | `DONE_WITH_CONCERNS`: causa en Qt demostrada (QTBUG-152364, [evidencia](evidence/qt-gc-incremental/README.md)) y ciclo de QML eliminado; 11 QA completas sin fallos, 6 con `QV4_GC_TIMELIMIT=0` y 5 sin él. Arranque sin `~/.cache`: 5842 a 4121 ms ([comparativa](roadmap/caelestia-comparativa.md)). Reservas: el ajuste del recolector se conserva y faltan Bloq Mayús y Bloq Num con el teclado físico | [ARCHITECTURE.md](ARCHITECTURE.md), [RUNTIME.md](RUNTIME.md) |
 | Comparación con Caelestia (main) y cierre de sus reservas | `DONE`: medido en realm frente a `9275f094`: barra en caliente 1036 ms (antes 1378), 2,8 despertares/s en reposo (antes 14,2) y 57 ms por aviso con 1000 guardados (antes 215). `alarm_dbus` ya no es intermitente (0/150). Corregida una regresión de `d06d0151`: Qt soltaba propiedades de objetos vivos y los popouts dejaban de abrir ([ARCHITECTURE.md](ARCHITECTURE.md)). En la sesión real, el primer arranque tras instalar tarda lo mismo que los siguientes (1,32 y 1,31 s, con un juego en marcha) | [caelestia-comparativa.md](roadmap/caelestia-comparativa.md) |
 | Orbital 2.0: biblioteca, historial, Workshop sin cuenta, reproducción | `DONE`: QA física el 2026-12-04 en eDP-1; GPU/VRAM medidas en la iGPU con Orbital 2.1 | [orbital-2.0/ESTADO.md](roadmap/orbital-2.0/ESTADO.md) |
 | Orbital 2.1: pausa con la sesión bloqueada, un solo monitor con audio, medición del renderer | `DONE`: instalado (`ecfea287`); QA física el 2026-12-04: al bloquear, `paused`/`locked` y los renderers bajan de 2 a 0 en ≤2 s; vuelven al desbloquear. Por renderer de vídeo 1080p a 30 fps: ~14 % CPU, ~400 MiB RSS, 6 MiB VRAM, 109 MiB GTT (iGPU) | [RENDIMIENTO.md](roadmap/orbital-2.0/RENDIMIENTO.md#orbital-21-gpu-vram-y-energía) |
@@ -66,8 +66,7 @@ misión; se hacen cuando llegue la condición.
 | Atenuar el fondo y rotación de fondos (4.0 F5 W-1, W-2) | uso diario (instalados con la generación del 2026-12-20) | el deslizador de atenuación cubre también Orbital; la rotación espera con bloqueo, modo juego, pantalla completa, Orbital o clima activos |
 | Launcher, Tiempo y Hardware Center (4.0 F5) | uso diario | `>proy` abre un IDE con Intro; botones de la tarjeta de alarmas, suspensión y cambio de hora; un USB real en «Unidades extraíbles»; QA visual de «Puertos en escucha» |
 | Integraciones 4.0 | una cuenta o sesión real por integración | pasar cada una de `IMPLEMENTED_UNVERIFIED` a `VERIFIED` (GitHub, Vercel, Google Tasks, Noticias de Arch, Fondos según clima, Sincronización de configuraciones, Wallhaven) |
-| Adopción de la generación del 2026-12-22 | sin juego en marcha | `hyprctl reload && cortetsu shell restart`; popouts del Hub, lanzador, avisos y OSD responden; `journalctl --user -u cortetsu-shell` sin `CORTETSU_SHELL_UNCACHED` |
-| Bloq Mayús y Bloq Num físicos | tras adoptar la generación | cada pulsación da un aviso y cambia el LED; la mayúscula llega a la ventana; SUPER+I abre Ajustes con las dos puestas (cubierto en anidado por `test-lock-keys-nested.py`) |
+| Bloq Mayús y Bloq Num físicos | la próxima vez que se usen | cada pulsación da un aviso y cambia el LED; la mayúscula llega a la ventana; SUPER+I abre Ajustes con las dos puestas (cubierto en anidado por `test-lock-keys-nested.py`) |
 | Quitar `QV4_GC_TIMELIMIT=0` | el Qt mínimo admitido incluye `05e8f27e726c` | [main.cpp](evidence/qt-gc-incremental/main.cpp) da 42 y pasan tres `cortetsu realm qa` sin el ajuste |
 | Caché de QML tras actualizar Qt | la próxima actualización de Qt o Quickshell | `journalctl --user -u cortetsu-qml-cache` muestra la recompilación; repetir tres `cortetsu realm qa` ([TESTING.md](TESTING.md#tras-actualizar-qt-o-quickshell)) |
 | Reporte para Quickshell | que Dilan decida enviarlo | borrador en [qt-gc-incremental](evidence/qt-gc-incremental/README.md) |
