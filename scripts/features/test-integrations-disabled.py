@@ -62,7 +62,7 @@ CASES = {
     "INT-DEV-06": [("call", r"^cortetsu-system-update cves"), ("ui", "Resumen de OSV")],
     "INT-DEV-07": [("call", r"^cortetsu-system-update advisories"), ("ui", "#advisoriesSummary")],
     "INT-PERS-01": [("call", r"^cortetsu-orbital wallhaven"), ("qml", "modules/wallpaper/WallhavenTab.qml"),
-                    ("qml", "modules/wallpaper/WallhavenBrowser.qml"), ("ui", "#weTab-wallhaven")],
+                    ("qml", "modules/wallpaper/WallhavenBrowser.qml"), ("ui", "#wallhavenSearch")],
     "INT-PERS-02": [("call", r"^cortetsu-orbital workshop"), ("qml", "modules/wallpaper/WorkshopTab.qml"),
                     ("qml", "modules/wallpaper/WorkshopBrowser.qml"), ("ui", "#weTab-workshop"), ("ui", "#weTab-discover")],
     "INT-PERS-03": [("qml", "services/integrations/WeatherWallpaper.qml"), ("call", r"^wallpaper .*/clima/")],
@@ -522,7 +522,8 @@ def check_all_off(folder: Path) -> None:
         assert not credentials, f"all off and these were opened: {credentials}"
         # What is left of each one is its switch or the way to it.
         for identifier in CASES:
-            assert f"#integration-{identifier}" in seen["ui"], f"{identifier} has no place in Ajustes"
+            place = "#wallhavenOff" if identifier == "INT-PERS-01" else f"#integration-{identifier}"
+            assert place in seen["ui"], f"{identifier} is off and cannot be turned on: no {place}"
 
 
 def check_failures(folder: Path) -> None:

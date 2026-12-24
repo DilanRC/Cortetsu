@@ -24,7 +24,6 @@ SettingsGroup {
             {id: "INT-DEV-07", title: qsTr("Avisos de seguridad de Arch"), page: "updates", setting: qsTr("Consultar los avisos de Arch")},
             {id: "INT-DEV-06", title: qsTr("OSV"), page: "updates", setting: qsTr("Resumir cada CVE con OSV")},
             {id: "INT-PERS-02", title: qsTr("Steam Workshop"), page: "background", setting: qsTr("Explorar Steam Workshop")},
-            {id: "INT-PERS-01", title: qsTr("Wallhaven"), page: "background", setting: qsTr("Buscar fondos en Wallhaven")},
             {id: "INT-PERS-03", title: qsTr("Fondo según el clima"), page: "background", setting: qsTr("Fondo según el clima")},
             {id: "INT-INFO-01", title: qsTr("Open-Meteo"), page: "weather", setting: qsTr("Consultar el pronóstico")},
             {id: "INT-INFO-02", title: qsTr("OpenStreetMap"), page: "weather", setting: qsTr("Nombrar las coordenadas")}

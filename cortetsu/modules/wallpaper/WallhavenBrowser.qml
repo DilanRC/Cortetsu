@@ -8,6 +8,7 @@ import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "../../services"
+import "WeTheme.js" as We
 
 // Orbital › Wallhaven (INT-PERS-01, opt-in): public SFW search on wallhaven.cc
 // through `cortetsu-orbital wallhaven`, no account and no API key. The first
@@ -69,7 +70,7 @@ FocusScope {
         browse.running = true;
     }
     function download(item: var): void {
-        if (fetch.running || !item || !root.directory) return;
+        if (fetch.running || !item || !root.directory || root.saved[item.id]) return;
         root.downloading = item.id;
         root.downloadError = "";
         fetch.command = [root.helper, "wallhaven", "download", item.id, "--dir", root.directory + "/wallhaven"];
@@ -147,30 +148,36 @@ FocusScope {
         id: bar
         width: parent.width
         spacing: CortetsuDesign.spacingCompact
-        CortetsuSearchBar {
+        WeSearch {
+            id: searchField
             objectName: "wallhavenSearch"
-            width: Math.max(160, Math.min(420, root.width - 640))
-            compact: true
+            width: Math.max(160, Math.min(420, root.width - 740))
             placeholderText: qsTr("Buscar en Wallhaven")
             onTextChanged: { root.search = text; root.page = 1; }
             onAccepted: { debounce.stop(); root.refresh(); }
         }
         Repeater {
             model: root.sorts
-            delegate: CortetsuButton {
+            delegate: WeButton {
                 required property var modelData
-                compact: true
                 label: modelData.label
                 active: root.sort === modelData.key
                 onClicked: { root.sort = modelData.key; root.page = 1; }
             }
         }
-        CortetsuButton { compact: true; icon: "refresh"; label: qsTr("Reintentar"); visible: !!root.errorCode || root.stale; onClicked: root.refresh() }
+        WeButton {
+            objectName: "wallhavenDisable"
+            icon: "toggle_off"
+            label: qsTr("Apagar")
+            tooltipText: qsTr("Dejar de consultar Wallhaven. Lo descargado se queda")
+            onClicked: CortetsuConfig.setIntegrationEnabled("INT-PERS-01", false)
+        }
+        WeButton { icon: "refresh"; label: qsTr("Reintentar"); visible: root.stale && root.items.length > 0; onClicked: root.refresh() }
         CortetsuText {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.stale && root.items.length > 0
             text: qsTr("Sin conexión: copia guardada")
-            color: CortetsuDesign.colorOnSurfaceVariant
+            color: We.textSecondary
         }
     }
 
@@ -193,12 +200,18 @@ FocusScope {
         opacity: root.loading && root.items.length > 0 ? 0.55 : 1
         Behavior on opacity { NumberAnimation { duration: CortetsuDesign.motionFastMs } }
         onCurrentIndexChanged: if (activeFocus && currentItem) root.selectedId = currentItem.modelData.id
+        Keys.onReturnPressed: root.download(root.selected)
+        Keys.onEnterPressed: root.download(root.selected)
         delegate: Item {
             id: cell
             required property var modelData
             required property int index
             width: grid.cellWidth
             height: grid.cellHeight
+            Accessible.role: Accessible.ListItem
+            Accessible.name: qsTr("Fondo %1").arg(modelData.id)
+            Accessible.selected: root.selectedId === modelData.id
+            Accessible.onPressAction: root.selectedId = modelData.id
             Item {
                 anchors.fill: parent
                 anchors.margins: CortetsuDesign.spacingCompact
@@ -213,14 +226,14 @@ FocusScope {
                     anchors.fill: parent
                     radius: CortetsuDesign.radiusMedium
                     visible: picture.status !== Image.Ready
-                    color: CortetsuDesign.colorSurfaceHigh
+                    color: We.control
                 }
                 Rectangle {
                     anchors.fill: parent
                     radius: CortetsuDesign.radiusMedium
                     color: "transparent"
                     border.width: root.selectedId === cell.modelData.id || (grid.activeFocus && cell.GridView.isCurrentItem) ? 3 : mouse.containsMouse ? 1.5 : 0
-                    border.color: root.selectedId === cell.modelData.id ? CortetsuDesign.colorPrimary : Qt.alpha(CortetsuDesign.colorWashi, 0.5)
+                    border.color: root.selectedId === cell.modelData.id ? We.accent : We.hoverBorder
                 }
                 MouseArea {
                     id: mouse
@@ -233,7 +246,7 @@ FocusScope {
             }
         }
 
-        CortetsuStateMessage {
+        WeState {
             anchors.centerIn: parent
             width: Math.min(420, parent.width - 32)
             visible: root.items.length === 0
@@ -243,6 +256,9 @@ FocusScope {
                 : root.errorCode ? qsTr("No se pudo leer Wallhaven")
                 : qsTr("Ningún fondo coincide")
             detail: root.loading ? "" : root.errorCode ? root.errorText : qsTr("Prueba con otra búsqueda u orden.")
+            actionLabel: root.errorCode ? qsTr("Reintentar") : qsTr("Quitar la búsqueda")
+            actionIcon: root.errorCode ? "refresh" : "filter_alt_off"
+            onActivated: root.errorCode ? root.refresh() : searchField.clear()
         }
     }
 
@@ -253,9 +269,9 @@ FocusScope {
         spacing: CortetsuDesign.spacingCompact
         height: visible ? implicitHeight : 0
         visible: root.pages > 1
-        CortetsuButton { compact: true; icon: "chevron_left"; label: qsTr("Anterior"); disabled: root.page <= 1 || root.loading; onClicked: root.page-- }
-        CortetsuText { anchors.verticalCenter: parent.verticalCenter; text: qsTr("%1 / %2").arg(root.page).arg(root.pages); leftPadding: 8; rightPadding: 8 }
-        CortetsuButton { compact: true; icon: "chevron_right"; label: qsTr("Siguiente"); disabled: root.page >= root.pages || root.loading; onClicked: root.page++ }
+        WeButton { icon: "chevron_left"; label: qsTr("Anterior"); disabled: root.page <= 1 || root.loading; onClicked: root.page-- }
+        CortetsuText { anchors.verticalCenter: parent.verticalCenter; color: We.text; text: qsTr("%1 / %2").arg(root.page).arg(root.pages); leftPadding: 8; rightPadding: 8 }
+        WeButton { icon: "chevron_right"; label: qsTr("Siguiente"); disabled: root.page >= root.pages || root.loading; onClicked: root.page++ }
     }
 
     Column {
@@ -278,10 +294,20 @@ FocusScope {
         CortetsuText {
             width: parent.width
             text: inspector.item ? `${inspector.item.resolution} · ${root.size(inspector.item.fileSize)}` : ""
-            color: CortetsuDesign.colorOnSurfaceVariant
+            color: We.textSecondary
             textSize: CortetsuTypography.labelSmallPx
         }
-        CortetsuButton {
+        // The reason to download one: no trip through Instalados.
+        WeButton {
+            objectName: "wallhavenApply"
+            width: parent.width
+            visible: !!inspector.path
+            tone: "accent"
+            icon: "wallpaper"
+            label: qsTr("Poner de fondo")
+            onClicked: CortetsuWallpapers.apply(inspector.path)
+        }
+        WeButton {
             objectName: "wallhavenDownload"
             width: parent.width
             icon: inspector.path ? "photo_library" : "download"
@@ -291,7 +317,7 @@ FocusScope {
             disabled: !inspector.path && !!root.downloading
             onClicked: inspector.path ? root.showInLibrary(inspector.path) : root.download(inspector.item)
         }
-        CortetsuButton {
+        WeButton {
             width: parent.width
             icon: "open_in_new"
             label: qsTr("Abrir en wallhaven.cc")
@@ -301,7 +327,7 @@ FocusScope {
             width: parent.width
             visible: !!root.downloadError
             text: root.downloadError
-            color: CortetsuDesign.colorVermillion
+            color: We.danger
             wrapMode: Text.Wrap
         }
     }

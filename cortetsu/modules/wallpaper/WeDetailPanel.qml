@@ -27,6 +27,8 @@ Item {
     property bool favorite: false
     // A line under the buttons: real compatibility, download state.
     property string notice
+    // What to do while there is nothing chosen.
+    property string hint: qsTr("Selecciona un fondo")
     property bool noticeBad: false
     property bool showSettings: false
     property bool canReset: false
@@ -46,7 +48,7 @@ Item {
         visible: !root.hasItem
         anchors.horizontalCenter: parent.horizontalCenter
         y: 98
-        text: qsTr("Selecciona un fondo")
+        text: root.hint
         textSize: We.fontMedium
         color: We.textSecondary
     }

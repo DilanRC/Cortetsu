@@ -206,15 +206,6 @@ ColumnLayout {
             onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-PERS-02", checked)
         }
 
-        // INT-PERS-01, opt-in: off means no Wallhaven button and no request.
-        SettingToggleRow {
-            objectName: "wallhavenToggle"
-            title: qsTr("Buscar fondos en Wallhaven")
-            detail: qsTr("Añade Wallhaven a Orbital › Descubrir: búsqueda pública solo SFW, sin cuenta; las descargas van a la carpeta wallhaven de tus fondos")
-            checked: CortetsuConfig.integrationEnabled("INT-PERS-01")
-            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-PERS-01", checked)
-        }
-
         // INT-PERS-03, opt-in: reuses the forecast the shell already shows.
         SettingToggleRow {
             objectName: "weatherWallpaperToggle"

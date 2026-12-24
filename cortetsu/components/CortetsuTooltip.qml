@@ -67,9 +67,11 @@ ToolTip {
                                          Math.max(extent.height, root.implicitHeight));
     }
 
-    onImplicitWidthChanged: reportExtent()
-    onImplicitHeightChanged: reportExtent()
-    onTargetChanged: reportExtent()
+    // `?.()`: a tooltip going away with its view still changes size, and by
+    // then its functions are gone.
+    onImplicitWidthChanged: root.reportExtent?.()
+    onImplicitHeightChanged: root.reportExtent?.()
+    onTargetChanged: root.reportExtent?.()
 
     function show(): void {
         delayTimer.stop();

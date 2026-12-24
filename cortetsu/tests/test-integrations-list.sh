@@ -7,10 +7,11 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 list="$root/modules/settings/sections/IntegrationsList.qml"
 sections="$root/modules/settings/sections"
 controller="$root/modules/settings/SettingsController.qml"
-expected=16  # INT-* listed; update with integraciones.md
+expected=15  # INT-* listed; update with integraciones.md. Wallhaven's switch is in Orbital
 
 rows=$(grep -cE '^\s*\{id: "INT-[A-Z]+-[0-9]{2}"' "$list")
 [ "$rows" -eq "$expected" ] || { echo "FAIL: $rows rows, expected $expected"; exit 1; }
+if grep -rqF "INT-PERS-01" "$root/modules/settings"; then echo "FAIL: Wallhaven is only switched in Orbital"; exit 1; fi
 while IFS=$'\t' read -r page title; do
     grep -qF "{ id: \"$page\"" "$controller" || { echo "FAIL: no Ajustes page «$page»"; exit 1; }
     grep -rqF "title: qsTr(\"$title\")" --include=*.qml --exclude=IntegrationsList.qml "$sections" \

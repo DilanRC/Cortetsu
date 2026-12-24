@@ -27,6 +27,7 @@ Item {
     Keys.onEscapePressed: root.closeRequested()
 
     Rectangle { anchors.fill: parent; color: We.scrim }
+    // design-lint: allow a11y-unnamed-control: a click outside, Escape does the same
     MouseArea { anchors.fill: parent; onClicked: root.closeRequested() }
 
     Rectangle {

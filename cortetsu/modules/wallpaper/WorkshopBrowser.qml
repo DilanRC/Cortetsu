@@ -483,7 +483,7 @@ FocusScope {
                 }
             }
 
-            CortetsuStateMessage {
+            WeState {
                 anchors.centerIn: parent
                 width: Math.min(420, parent.width - 32)
                 visible: root.items.length === 0
@@ -499,15 +499,9 @@ FocusScope {
                     : root.errorCode === "layout-changed" ? qsTr("Orbital no pudo reconocer la lista. Mientras tanto puedes abrir el Workshop en Steam.")
                     : root.errorCode ? root.errorText
                     : qsTr("Prueba con otra búsqueda o quita filtros.")
-            }
-            WeButton {
-                objectName: "workshopRetry"
-                anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height / 2 + 70
-                visible: root.items.length === 0 && !!root.errorCode
-                icon: "refresh"
-                label: qsTr("Reintentar")
-                onClicked: root.refresh()
+                actionLabel: root.errorCode ? qsTr("Reintentar") : qsTr("Quitar los filtros")
+                actionIcon: root.errorCode ? "refresh" : "filter_alt_off"
+                onActivated: root.errorCode ? root.refresh() : root.resetFilters()
             }
         }
 

@@ -806,6 +806,10 @@ FocusScope {
                         readonly property real visualScale: 0.52 + depth * 0.48 + Math.max(0, 1 - Math.abs(slot)) * 0.1 + (hovered ? 0.04 : 0)
                         width: arcRegion.tileWidth
                         height: arcRegion.tileHeight
+                        Accessible.role: Accessible.ListItem
+                        Accessible.name: modelData.entry.name ?? modelData.entry.path.split("/").pop()
+                        Accessible.selected: modelData.index === root.currentIndex
+                        Accessible.onPressAction: root.select(modelData.index)
                         // The hitbox keeps its size; the visual layer carries
                         // the depth through scale, opacity and stacking.
                         scale: 1
@@ -858,6 +862,10 @@ FocusScope {
                     required property int index
                     width: grid.cellWidth
                     height: grid.cellHeight
+                    Accessible.role: Accessible.ListItem
+                    Accessible.name: modelData.name ?? modelData.path.split("/").pop()
+                    Accessible.selected: index === root.currentIndex
+                    Accessible.onPressAction: root.select(index)
 
                     WallpaperTile {
                         anchors.fill: parent

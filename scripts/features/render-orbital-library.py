@@ -2,8 +2,8 @@
 """Render SUPER+W's library as a copy of Wallpaper Engine: Instalados, with a
 selection, the filters and the sort list, Descubrir, Workshop and the
 properties, with the real catalog of this machine and fixed Workshop items.
-Ink is rendered in full; Washi and Kurogane only the first four views, to
-show that the palette does not follow the theme.
+Ink is rendered in full; Washi and Kurogane only the first four views and the
+empty states, to show that the palette does not follow the theme.
 
 Orbital is a double: no supervisor and no network. Writes
 orbital-<view>-<theme>.png to --out.
@@ -44,6 +44,8 @@ ShellRoot {
     id: root
     readonly property string out: Quickshell.env("CORTETSU_RENDER_DIR")
     readonly property string theme: Quickshell.env("THEME_ID")
+    // Creating the singleton is what hands the theme its tokens.
+    readonly property var colours: CortetsuColours
     readonly property bool ready: CortetsuConfig.loaded && CortetsuThemes.reconciled
         && CortetsuDesign.materialStyle === ({ ink: 0, washi: 1, kurogane: 2 })[theme]
     property int step: 0
@@ -119,7 +121,8 @@ ShellRoot {
             } else if (root.step === 10) {
                 library.openMenu = "";
                 library.filtersOpen = false;
-                if (root.theme !== "ink") { console.log("SETTINGS_RUNTIME_PASS 1"); Qt.quit(); return; }
+                // The rest does not change with the theme, except the empty states.
+                if (root.theme !== "ink") { root.step = 26; return; }
                 library.tab = "discover";
             } else if (root.step === 12) {
                 library.workshop.selectedId = library.workshop.known[Object.keys(library.workshop.known)[2]]?.id ?? "";
@@ -157,6 +160,32 @@ ShellRoot {
             } else if (root.step === 26) {
                 root.shot("orbital-10-workshop-filtros");
             } else if (root.step === 27) {
+                library.tab = "wallhaven";
+                CortetsuConfig.enabledIntegrations = CortetsuConfig.enabledIntegrations.filter(id => id !== "INT-PERS-01");
+            } else if (root.step === 28) {
+                root.shot("orbital-11-wallhaven-apagado");
+                root.check(find(library, "wallhavenOff").visible && !find(library, "wallhavenSearch"), "off, the Wallhaven tab is only its switch");
+            } else if (root.step === 29) {
+                find(library, "wallhavenOff").activated();
+            } else if (root.step === 31) {
+                root.check(!find(library, "wallhavenOff").visible && find(library, "wallhavenGrid").count > 0, "its button turns it on and searches");
+                root.shot("orbital-12-wallhaven");
+                find(library, "wallhavenDownload").clicked();
+            } else if (root.step === 33) {
+                root.check(find(library, "wallhavenApply").visible, "once downloaded it can be put as wallpaper right there");
+                root.shot("orbital-13-wallhaven-descargado");
+                find(library, "wallhavenDisable").clicked();
+            } else if (root.step === 34) {
+                root.check(!find(library, "wallhavenSearch") && find(library, "wallhavenOff").visible, "turning it off destroys the browser");
+                library.tab = "installed";
+                library.selectedPath = "";
+                Orbital.libraryCatalog = Object.assign({}, Orbital.libraryCatalog, { entries: [] });
+            } else if (root.step === 35) {
+                root.shot("orbital-14-vacia");
+                root.check(find(library, "libraryEmpty").visible, "an empty library says so");
+            } else if (root.step === 36) {
+                find(library, "libraryEmpty").activated();
+                root.check(library.tab === "wallhaven", "and leads to where wallpapers are");
                 if (root.failures === 0) console.log("SETTINGS_RUNTIME_PASS 1");
                 Qt.quit();
             }
@@ -174,6 +203,8 @@ case "$1 $2" in
     file="@FIXTURES@/workshop-$sort.json"
     [ -f "$file" ] || file="@FIXTURES@/workshop-trend.json"
     cat "$file" ;;
+  "wallhaven browse") cat "@FIXTURES@/wallhaven.json" ;;
+  "wallhaven download") printf '{"event":"downloaded","id":"%s","path":"@FIXTURES@/%s.png"}\n' "$3" "$3" ;;
   "workshop status") echo '{"event":"status","items":{}}' ;;
   catalog) echo '{"entries":[],"assets":[],"errors":[]}' ;;
 esac
@@ -202,6 +233,10 @@ def workshop_fixtures(folder: Path, catalog: dict) -> str:
         page = {"event": "page", "schemaVersion": 1, "page": 1, "pages": 1000, "total": 2720553, "stale": False,
                 "warning": None, "items": items}
         (fixtures / f"workshop-{sort}.json").write_text(json.dumps(page) + "\n", encoding="utf-8")
+    page = {"event": "page", "pages": 40, "stale": False, "items": [
+        {"id": f"wh{index:04}", "thumbnail": entries[index * 2 % len(entries)].get("preview") or "", "resolution": "3840x2160",
+         "fileSize": 4_200_000 + index * 90_000, "pageUrl": "https://wallhaven.cc/"} for index in range(24)]}
+    (fixtures / "wallhaven.json").write_text(json.dumps(page) + "\n", encoding="utf-8")
     return FAKE.replace("@FIXTURES@", str(fixtures))
 
 
@@ -222,7 +257,7 @@ def main():
         # The Settings double has no static catalog; the library needs one.
         walls = folder / "modules/CortetsuWallpapers.qml"
         walls.write_text(walls.read_text().replace(
-            "QtObject {\n", "QtObject {\n    property var list: []\n    property bool applying: false\n    function reload(): void {}\n", 1))
+            "QtObject {\n", "QtObject {\n    property var list: []\n    property bool applying: false\n    property string wallsdir: \"/home/prueba/Fondos\"\n    property bool scanning: false\n    function reload(): void {}\n", 1))
         (folder / "orbital.qml").write_text(SHELL, encoding="utf-8")
         (folder / "catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
         helper = workshop_fixtures(folder, catalog)

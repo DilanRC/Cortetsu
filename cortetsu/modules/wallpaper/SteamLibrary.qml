@@ -70,7 +70,6 @@ FocusScope {
         if (root.tab === "wallhaven") root.wallhavenUsed = true;
         if (root.tab !== "installed") root.inspectorOpen = false;
     }
-    onWallhavenEnabledChanged: if (!wallhavenEnabled && tab === "wallhaven") tab = "installed"
     onWorkshopEnabledChanged: if (!workshopEnabled && (tab === "discover" || tab === "workshop")) tab = "installed"
 
     // Card width and sort, as before; the sort field in the tool row picks one.
@@ -407,7 +406,6 @@ FocusScope {
         width: root.leftWidth + We.margin
         monitorTitle: qsTr("Monitor %1").arg(root.monitorIndex + 1)
         tab: root.tab
-        wallhaven: root.wallhavenEnabled
         workshop: root.workshopEnabled
         wide: root.wide
         showProperties: !root.wide && root.tab === "installed" && (!!root.selected)
@@ -631,6 +629,18 @@ FocusScope {
                     }
                 }
             }
+            WeState {
+                objectName: "libraryEmpty"
+                anchors.centerIn: parent
+                width: Math.min(440, parent.width - 48)
+                visible: !scan.running && !CortetsuWallpapers.scanning && root.allEntries.length === 0
+                icon: "wallpaper"
+                title: qsTr("Todavía no hay fondos")
+                detail: qsTr("Se leen de %1, de Steam Workshop y de las carpetas que añadas en «Carpetas»").arg(CortetsuWallpapers.wallsdir)
+                actionLabel: qsTr("Buscar en Wallhaven")
+                actionIcon: "image_search"
+                onActivated: root.tab = "wallhaven"
+            }
             Column {
                 anchors.centerIn: parent
                 spacing: 8
@@ -680,6 +690,21 @@ FocusScope {
         Component.onCompleted: setSource(Qt.resolvedUrl("WallhavenTab.qml"), { library: root })
     }
 
+    // Wallhaven (INT-PERS-01) has its only switch here. Off, this tab is this
+    // message: no browser, no process and no request.
+    WeState {
+        objectName: "wallhavenOff"
+        anchors.centerIn: wallhavenView
+        width: Math.min(440, wallhavenView.width - 48)
+        visible: root.tab === "wallhaven" && !root.wallhavenEnabled
+        icon: "image_search"
+        title: qsTr("Wallhaven está apagado")
+        detail: qsTr("Busca en su catálogo público, solo contenido apto y sin cuenta. Lo que descargues va a %1").arg(`${CortetsuWallpapers.wallsdir}/wallhaven`)
+        actionLabel: qsTr("Activar Wallhaven")
+        actionIcon: "toggle_on"
+        onActivated: CortetsuConfig.setIntegrationEnabled("INT-PERS-01", true)
+    }
+
     // ---- The right panel -----------------------------------------------------
 
     // What the panel draws: Instalados' selection, or the Workshop's.
@@ -724,6 +749,7 @@ FocusScope {
         visible: root.panelShown
         z: 2
         hasItem: root.detail !== null
+        hint: root.tab === "installed" && root.allEntries.length === 0 ? "" : qsTr("Selecciona un fondo")
         title: root.detail?.title ?? ""
         previewSource: root.detail?.preview ?? ""
         author: root.detail?.author ?? ""

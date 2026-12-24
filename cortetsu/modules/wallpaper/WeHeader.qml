@@ -3,14 +3,13 @@ import "../../components"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "WeTheme.js" as We
 
-// Title with the monitor chooser, the tabs (the Workshop's two and Wallhaven
-// only while each is enabled), the links at the right and the accent line under them.
+// Title with the monitor chooser, the tabs (the Workshop's two only while it is
+// enabled; Wallhaven always, since its switch lives in the tab), the links at the right and the accent line under them.
 Item {
     id: root
 
     property string monitorTitle
     property string tab: "installed"
-    property bool wallhaven: false
     property bool workshop: false
     property bool wide: true
     signal tabRequested(string tab)
@@ -63,7 +62,7 @@ Item {
                 { key: "discover", label: qsTr("Descubrir"), icon: "explore" },
                 { key: "workshop", label: qsTr("Workshop"), icon: "storefront" },
                 { key: "wallhaven", label: "Wallhaven", icon: "image_search" }
-            ].filter(item => item.key === "installed" || (item.key === "wallhaven" ? root.wallhaven : root.workshop))
+            ].filter(item => item.key === "installed" || item.key === "wallhaven" || root.workshop)
             delegate: WeButton {
                 required property var modelData
                 objectName: "weTab-" + modelData.key
