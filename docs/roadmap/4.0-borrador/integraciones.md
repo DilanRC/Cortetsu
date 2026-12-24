@@ -50,7 +50,7 @@ Dilan autorizó activarlas. Todas menos Wallhaven están encendidas en su config
 | Google Tasks (`SIMULATED`) | El permiso de lectura está concedido | Falta activar la API de Tasks en el proyecto de Google Cloud; «Activar la API» abre su página |
 | AUR, Arch Security y OSV | 29 paquetes instalados, 14 actualizaciones y 21 avisos | Instalar y actualizar: abren `yay` en una terminal |
 | Tailscale | 7 máquinas y el estado de la conexión | Conectar y desconectar |
-| WARP | El cliente está instalado y su servicio en marcha | Falta aceptar sus condiciones, que solo puede hacer Dilan. Sin eso no hay estado que leer |
+| WARP | Registrado y desconectado; condiciones aceptadas por Dilan | Conectar y desconectar |
 | Tiempo y mapa | Pronóstico de San José, búsqueda y teselas | |
 | Fondos según clima (`SIMULATED`) | El cielo actual y las doce carpetas | El cambio de fondo: no hay ninguno asignado |
 | Sincronización (`SIMULATED`) | El plan de una exportación, en simulacro | Exportar, importar y restaurar |

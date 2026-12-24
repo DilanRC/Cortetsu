@@ -9,8 +9,8 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-24. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261224-155218-1530742`, revisión `5a1b36cd`, con el servicio de señales instalado. `cortetsu verify` PASS el 2026-12-24. Adoptada en la sesión real con `cortetsu shell restart` |
-| Rollback | `cortetsu rollback` vuelve a `20261224-154352-1499827` (revisión `b7f99aa4`, sana; solo le falta un arreglo del candado del propio rollback) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`, y al volver, `cortetsu signal-helper install`. Probado de ida y vuelta el 2026-12-24 con esas dos y, antes, con `70e405cf`, la última sin el Centro. Preferencias de antes de activar las integraciones: `~/.config/cortetsu/preferences.json.pre-centro`. No volver a `20261221-152520-450294` (`461b780f`): tiene el fallo del recolector de Qt |
+| Generación instalada | shell `20261224-160512-1589439`, revisión `2a59e25f`, con el servicio de señales instalado. `cortetsu verify` PASS el 2026-12-24. Adoptada en la sesión real con `cortetsu shell restart` |
+| Rollback | `cortetsu rollback` vuelve a `20261224-155218-1530742` (revisión `5a1b36cd`; en ella «Activar la API» de Tareas no responde al clic) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`, y al volver, `cortetsu signal-helper install`. Probado de ida y vuelta el 2026-12-24 entre `5a1b36cd` y `b7f99aa4` y, antes, con `70e405cf`, la última sin el Centro. Preferencias de antes de activar las integraciones: `~/.config/cortetsu/preferences.json.pre-centro`. No volver a `20261221-152520-450294` (`461b780f`): tiene el fallo del recolector de Qt |
 | Código posterior a la generación | ninguno en `main` salvo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
@@ -67,7 +67,7 @@ misión; se hacen cuando llegue la condición.
 | Atenuar el fondo y rotación de fondos (4.0 F5 W-1, W-2) | uso diario | solo a la vista: que el atenuado cubra también un fondo de Orbital en marcha. Las pausas por bloqueo, modo juego, pantalla completa, Orbital o clima pasan en las pruebas del 2026-12-24 |
 | Launcher, Tiempo y Hardware Center (4.0 F5) | un USB a mano | el USB en «Unidades extraíbles» y el sonido de una alarma con el equipo suspendido. `>proy`, alarmas, cambio de hora, volúmenes y puertos pasan en las pruebas del 2026-12-24 |
 | Google Tasks | que Dilan active la API de Tasks en su proyecto de Google Cloud | Centro › Tareas lista las de la web; el botón «Activar la API» abre la página |
-| WARP | que Dilan acepte sus condiciones (`warp-cli registration new`) | Centro › WARP dice «Desconectada»; conectar y desconectar, cuando Dilan quiera |
+| WARP | cuando Dilan quiera usarlo | conectar y desconectar desde el Centro; hasta ahora solo se ha leído su estado |
 | Escrituras del Centro | la primera vez que Dilan use cada una | el plan dice lo que va a pasar y pasa eso: crear un evento (pide permiso de escritura), reintentar una ejecución, volver a desplegar, conectar Tailscale, exportar e importar |
 | Suscribirse desde el Centro y fondos según clima | la sesión de Steam de Dilan; un fondo asignado a un cielo | el fondo aparece en la biblioteca; el fondo cambia con el cielo |
 | Quitar `QV4_GC_TIMELIMIT=0` | el Qt mínimo admitido incluye `05e8f27e726c` | [main.cpp](evidence/qt-gc-incremental/main.cpp) da 42 y pasan tres `cortetsu realm qa` sin el ajuste |
