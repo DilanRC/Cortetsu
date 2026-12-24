@@ -129,7 +129,7 @@ Item {
                         width: parent.width
                         text: pill.modelData.count === 1 ? qsTr("1 aviso") : qsTr("%1 avisos").arg(pill.modelData.count)
                         textSize: CortetsuTypography.labelSmallPx
-                        color: Qt.alpha(CortetsuDesign.colorOnPrimaryContainer, 0.75)
+                        color: CortetsuDesign.colorOnPrimaryContainer
                     }
                 }
             }

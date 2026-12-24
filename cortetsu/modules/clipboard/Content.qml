@@ -368,6 +368,7 @@ FocusScope {
      * Clicking the dimmed desktop closes Clipboard. This stays below the real
      * panel so touchpad/mouse interaction inside the panel remains native.
      */
+    // design-lint: allow a11y-unnamed-control: a click outside, Escape does the same
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton

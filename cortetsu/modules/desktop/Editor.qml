@@ -488,6 +488,7 @@ FocusScope {
         }
     }
 
+    // design-lint: allow state-dead-end: the panel beside it is the action, every widget there is one click away
     CortetsuStateMessage {
         anchors.centerIn: parent
         width: Math.min(420, root.width - panel.width - CortetsuDesign.spacingSection * 4)

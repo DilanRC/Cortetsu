@@ -60,6 +60,9 @@ Item {
                 required property var modelData
                 objectName: `tray-${modelData.key}`
                 enabled: modelData.enabled ?? true
+                Accessible.role: Accessible.Button
+                Accessible.name: modelData.title ?? ""
+                Accessible.onPressAction: activatePrimary()
                 readonly property bool menuOpen: root.openPopoutName === BottomHubTray.menuName(modelData.key)
                 // Focus from a click is not a reason to show the tooltip;
                 // focus from Tab is.

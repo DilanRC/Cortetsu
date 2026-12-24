@@ -38,6 +38,7 @@ CortetsuPopupSurface {
         spacing: CortetsuDesign.spacingStandard
 
         CortetsuPopoutHeader {
+            id: header
             icon: "wifi"
             title: qsTr("Red")
             detail: Connectivity.wifi.busy && Connectivity.wifi.operation.kind === "enable" ? qsTr("Aplicando…")
@@ -139,6 +140,9 @@ CortetsuPopupSurface {
                 : CortetsuNetwork.connecting
                     ? qsTr("Cortetsu actualizará esta ventana cuando el enlace esté listo")
                     : ""
+            actionLabel: root.device ? qsTr("Volver a buscar") : qsTr("Abrir Ajustes de red")
+            actionIcon: root.device ? "refresh" : "settings"
+            onActivated: root.device ? CortetsuNetwork.refresh() : header.openSettings()
         }
 
         CortetsuSectionHeader {

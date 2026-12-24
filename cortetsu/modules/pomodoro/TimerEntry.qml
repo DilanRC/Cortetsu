@@ -50,7 +50,7 @@ ColumnLayout {
             font.family: CortetsuDesign.fontUi
             font.pixelSize: CortetsuTypography.bodyPx
             color: CortetsuDesign.colorOnSurface
-            placeholderTextColor: Qt.alpha(CortetsuDesign.colorOnSurfaceVariant, 0.82)
+            placeholderTextColor: CortetsuDesign.colorOnSurfaceVariant
             selectionColor: Qt.alpha(CortetsuDesign.colorPrimary, 0.56)
             selectedTextColor: CortetsuDesign.colorWashi
             selectByMouse: true

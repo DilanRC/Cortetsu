@@ -90,7 +90,7 @@ El Evolving Mark del bloqueo sigue la autenticación real:
 | PAM rechazó el intento | Monster, hasta que se permite otro intento |
 | PAM aceptó, antes de liberar `wl_session_lock` | Cosmic |
 
-Sustituye el mapeo de `docs/design/CORTETSU-PRODUCT-REBUILD.md`. Human y
+Sustituye el mapeo de `docs/history/design/CORTETSU-PRODUCT-REBUILD.md`. Human y
 Awakening se conservan en `assets/branding/` para otros ciclos. La forma nunca
 decide el desbloqueo: lo decide PAM y la forma lo sigue.
 

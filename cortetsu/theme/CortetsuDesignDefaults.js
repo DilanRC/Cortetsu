@@ -7,7 +7,7 @@ var colorTetsu = "#171B21"
 var colorWashi = "#E7E0D5"
 var colorIndigo = "#334E68"
 var colorVermillion = "#D64B32"
-var colorMuted = "#8A919B"
+var colorMuted = "#99A0AA"
 
 var colorSurface = colorTetsu
 var colorSurfaceHigh = "#222831"

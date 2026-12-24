@@ -10,7 +10,7 @@ tetsu = "#171B21"
 washi = "#E7E0D5"
 indigo = "#334E68"
 vermillion = "#D64B32"
-muted = "#8A919B"
+muted = "#99A0AA"
 
 [palette.semantic]
 surface_high = "#222831"

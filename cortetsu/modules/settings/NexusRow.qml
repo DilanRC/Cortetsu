@@ -59,7 +59,7 @@ Item {
         pressed: mouse.pressed
         baseColor: root.holdsSelection ? Qt.alpha(CortetsuDesign.colorOnSurface, 0.035) : "transparent"
         hoverColor: Qt.alpha(CortetsuDesign.colorOnSurface, 0.07)
-        activeColor: Qt.alpha(CortetsuDesign.colorOnSurface, 0.085)
+        activeColor: CortetsuDesign.colorPrimaryContainer
         outlineColor: Qt.alpha(CortetsuDesign.colorWashi, 0.82)
         outlined: false
     }
@@ -82,7 +82,8 @@ Item {
         x: root.collapsed ? (root.width - width) / 2 : CortetsuDesign.spacingStandard + (root.nested ? CortetsuDesign.spacingComfortable : 2)
         text: root.icon
         iconSize: CortetsuTypography.iconSmallPx
-        color: root.selected ? CortetsuDesign.colorIndicator : CortetsuDesign.colorOnSurfaceVariant
+        color: root.marked ? CortetsuDesign.colorOnPrimaryContainer
+            : root.selected ? CortetsuDesign.colorIndicator : CortetsuDesign.colorOnSurfaceVariant
     }
 
     CortetsuIcon {
@@ -114,7 +115,7 @@ Item {
         text: root.title
         textSize: root.nested ? CortetsuTypography.bodyPx : CortetsuTypography.bodyLargePx
         font.weight: root.selected ? Font.DemiBold : Font.Normal
-        color: root.marked ? CortetsuDesign.colorOnSurface
+        color: root.marked ? CortetsuDesign.colorOnPrimaryContainer
             : root.nested ? CortetsuDesign.colorOnSurfaceVariant : CortetsuDesign.colorOnSurface
         elide: Text.ElideRight
         // A long subpage name takes a second line instead of being cut.

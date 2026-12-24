@@ -216,6 +216,10 @@ MouseArea {
                         id: chip
                         required property var modelData
                         readonly property bool selected: root.state.mode === modelData.mode
+                        Accessible.role: Accessible.RadioButton
+                        Accessible.name: modelData.label
+                        Accessible.checked: selected
+                        Accessible.onPressAction: root.state.mode = modelData.mode
                         width: chipRow.implicitWidth + 28
                         height: CortetsuDesign.controlHeight
                         radius: height / 2
@@ -253,6 +257,10 @@ MouseArea {
             height: 44
             radius: height / 2
             color: root.state.recordSound ? CortetsuDesign.colorPrimary : Qt.alpha(CortetsuDesign.colorSurface, 0.92)
+            Accessible.role: Accessible.CheckBox
+            Accessible.name: qsTr("Grabar el sonido")
+            Accessible.checked: root.state.recordSound
+            Accessible.onToggleAction: root.state.recordSound = !root.state.recordSound
             CortetsuIcon {
                 anchors.centerIn: parent
                 text: root.state.recordSound ? "mic" : "mic_off"

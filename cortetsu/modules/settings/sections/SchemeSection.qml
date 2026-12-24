@@ -136,6 +136,7 @@ ColumnLayout {
         Item { Layout.fillWidth: true }
 
         CortetsuSearchBar {
+            id: schemeSearch
             objectName: "schemeFilter"
             Layout.fillWidth: true
             Layout.minimumWidth: 120
@@ -176,7 +177,9 @@ ColumnLayout {
             : Schemes.loading
                 ? qsTr("Leyendo el catálogo de esquemas")
                 : Schemes.catalogCount === 0 ? qsTr("No hay esquemas instalados") : qsTr("Ningún esquema coincide")
-        detail: Schemes.error.length > 0 ? qsTr("Pulsa el botón de recarga para intentarlo de nuevo") : ""
+        actionLabel: Schemes.error.length > 0 || Schemes.catalogCount === 0 ? qsTr("Reintentar") : qsTr("Quitar el filtro")
+        actionIcon: Schemes.error.length > 0 || Schemes.catalogCount === 0 ? "refresh" : "filter_alt_off"
+        onActivated: Schemes.error.length > 0 || Schemes.catalogCount === 0 ? Schemes.reload() : schemeSearch.clear()
     }
 
     Flow {

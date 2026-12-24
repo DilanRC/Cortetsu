@@ -42,6 +42,9 @@ SettingsGroup {
         icon: "hide_image"
         title: qsTr("No hay temas de iconos instalados")
         detail: qsTr("Se buscan en ~/.local/share/icons, ~/.icons y /usr/share/icons")
+        actionLabel: qsTr("Volver a buscar")
+        actionIcon: "refresh"
+        onActivated: IconThemes.refresh()
     }
 
     GridLayout {

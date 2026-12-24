@@ -22,6 +22,7 @@ CortetsuPopupSurface {
         spacing: CortetsuDesign.spacingStandard
 
         CortetsuPopoutHeader {
+            id: header
             icon: "graphic_eq"
             title: qsTr("Audio")
             detail: CortetsuAudio.muted ? qsTr("Silenciado") : qsTr("%1%").arg(root.volumePercent)
@@ -124,6 +125,9 @@ CortetsuPopupSurface {
             kind: CortetsuAudio.sink ? "empty" : "error"
             title: CortetsuAudio.sink ? qsTr("No hay otras salidas") : qsTr("Audio no disponible")
             detail: CortetsuAudio.sink ? "" : qsTr("No hay una salida lista")
+            actionLabel: CortetsuAudio.sink ? "" : qsTr("Abrir Ajustes de sonido")
+            actionIcon: "settings"
+            onActivated: header.openSettings()
         }
 
         // Input: the microphone's level and mute, and the other inputs.

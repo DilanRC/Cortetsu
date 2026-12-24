@@ -11,6 +11,7 @@ import "../../utils"
 import "services"
 import "services/LauncherProviders.js" as Providers
 import "services/TextCase.js" as TextCase
+import "../CortetsuOverlayPolicy.js" as OverlayPolicy
 
 Item {
     id: root
@@ -130,6 +131,9 @@ Item {
         id: empty
 
         opacity: !root.listLoading && root.currentList?.count === 0 ? 1 : 0
+        // Faded out it is still there: its button must not take a click meant
+        // for the list, nor a Tab.
+        visible: opacity > 0
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.verticalCenter: parent.verticalCenter
@@ -161,6 +165,19 @@ Item {
             : projects ? qsTr("Se leen de VS Code y de JetBrains; solo se listan los editores que están en el PATH y las carpetas que aún existen")
             : files ? qsTr("Busca por nombre en tu carpeta personal, sin carpetas ocultas; el índice se actualiza una vez al día")
             : qsTr("Prueba con otra búsqueda")
+        actionLabel: root.providerOff ? qsTr("Volver a encenderla")
+            : root.state === "wallpapers" && CortetsuWallpapers.list.length === 0 ? qsTr("Abrir la biblioteca")
+            : root.search.text.length > 0 && !textCase ? qsTr("Borrar la búsqueda") : ""
+        actionIcon: root.providerOff ? "toggle_on" : root.state === "wallpapers" ? "wallpaper" : "close"
+        onActivated: {
+            if (root.providerOff)
+                CortetsuConfig.launcherProvidersOff = CortetsuConfig.launcherProvidersOff.filter(id => id !== Providers.modeFor(root.search.text, CortetsuConfig.actionPrefix));
+            else if (root.state === "wallpapers" && CortetsuWallpapers.list.length === 0)
+                OverlayPolicy.open(CortetsuShellState.allStates(), root.screenState, "wallpaperManager");
+            else
+                root.search.clear();
+            root.search.forceActiveFocus();
+        }
 
         Behavior on opacity {
             CortetsuAnim {

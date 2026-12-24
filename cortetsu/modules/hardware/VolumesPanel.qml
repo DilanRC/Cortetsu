@@ -271,6 +271,10 @@ Panel {
                 ? (root.errorText !== "" ? root.errorText : qsTr("Comprueba que lsblk funcione."))
                 : root.loadState === "ready"
                     ? qsTr("Conecta una memoria USB o una tarjeta. Los discos del sistema no aparecen aquí.") : ""
+            // Empty has no button: udev shows the device as soon as it is there.
+            actionLabel: root.loadState === "error" ? qsTr("Reintentar") : ""
+            actionIcon: "refresh"
+            onActivated: root.refresh()
         }
 
         ListView {

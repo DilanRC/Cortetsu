@@ -157,8 +157,8 @@ ColumnLayout {
             Layout.fillWidth: true
             spacing: CortetsuDesign.spacingStandard
             CortetsuStateMessage { Layout.fillWidth: true; Layout.preferredWidth: 1; kind: "loading"; title: qsTr("Leyendo"); detail: qsTr("Estructura sin ceros") }
-            CortetsuStateMessage { Layout.fillWidth: true; Layout.preferredWidth: 1; kind: "empty"; title: qsTr("Vacío"); detail: qsTr("Qué falta y cómo conseguirlo") }
-            CortetsuStateMessage { Layout.fillWidth: true; Layout.preferredWidth: 1; kind: "error"; title: qsTr("Error"); detail: qsTr("Qué falló") }
+            CortetsuStateMessage { Layout.fillWidth: true; Layout.preferredWidth: 1; kind: "empty"; title: qsTr("Vacío"); detail: qsTr("Qué falta y cómo conseguirlo"); actionLabel: qsTr("Siguiente paso") }
+            CortetsuStateMessage { Layout.fillWidth: true; Layout.preferredWidth: 1; kind: "error"; title: qsTr("Error"); detail: qsTr("Qué falló"); actionLabel: qsTr("Reintentar"); actionIcon: "refresh" }
         }
     }
 }

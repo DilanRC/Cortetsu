@@ -27,6 +27,7 @@ Item {
         visible: root.modal
         color: Qt.alpha(CortetsuDesign.colorScrim, CortetsuDesign.scrimOpacity)
 
+        // design-lint: allow a11y-unnamed-control: a click outside, Escape does the same
         MouseArea {
             anchors.fill: parent
             enabled: root.dismissOnOutside

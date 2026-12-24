@@ -134,6 +134,7 @@ Scope {
             // closes every retained surface anyway (as SUPER+N does), so a
             // click on it runs that action in one step. Every other press, and
             // any press on a panel, goes on to the surface underneath.
+            // design-lint: allow a11y-unnamed-control: a pass-through to the bell, which has its own name in the Hub
             MouseArea {
                 anchors.fill: parent
                 enabled: window.surfaceOpen && !(window.screenState?.cortetsuState?.overview ?? false)

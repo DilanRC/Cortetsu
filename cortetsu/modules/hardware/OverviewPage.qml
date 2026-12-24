@@ -110,16 +110,9 @@ Item {
                 detail: root.status === "error"
                     ? qsTr("La sonda de hardware no devolvió datos. Las demás páginas que dependen de ella tampoco tendrán lecturas.")
                     : ""
-            }
-
-            CortetsuButton {
-                objectName: "overviewRetry"
-                anchors.horizontalCenter: parent.horizontalCenter
-                visible: root.status === "error"
-                disabled: root.status !== "error"
-                icon: "refresh"
-                label: qsTr("Reintentar")
-                onClicked: root.retryRequested()
+                actionLabel: qsTr("Reintentar")
+                actionIcon: "refresh"
+                onActivated: root.retryRequested()
             }
         }
     }

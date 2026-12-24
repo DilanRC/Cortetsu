@@ -3,7 +3,7 @@
 
 Static checks that adapt the Impeccable detector and Emil Kowalski's motion
 rules to QML. Impeccable's own detector only reads HTML/CSS/JSX, so this is
-the measurable version of docs/CORTETSU_DESIGN_SYSTEM.md for QML.
+the measurable version of DESIGN.md for QML.
 
 It reports and exits 0 by default. `--strict` exits 1 on any finding and is
 meant for the per-surface gate of the redesign (phase 3).
@@ -53,10 +53,13 @@ RULES = {
     "token-literal-radius": "radius literal outside CortetsuDesign",
     "token-literal-duration": "duration literal outside CortetsuDesign",
     "type-field-font": "text field without the shell font family (falls back to monospace)",
+    "color-faded-text": "text or placeholder faded with alpha: use a text role, the linter cannot see its contrast",
+    "state-dead-end": "empty or error state without an action (actionLabel) to take next",
+    "a11y-unnamed-control": "file with a MouseArea or TapHandler that acts and no Accessible.* at all",
 }
 
 
-ALLOW = re.compile(r"//\s*design-lint:\s*allow\s+([a-z-]+)\s*:\s*\S")
+ALLOW = re.compile(r"//\s*design-lint:\s*allow\s+([a-z0-9-]+)\s*:\s*\S")
 
 
 @dataclass
@@ -196,6 +199,12 @@ def lint_file(path: Path) -> list[Finding]:
         if hit:
             add("color-fill-as-text", m.end() + block.find(hit.group(0).strip()), hit.group(0).strip(" ;\n"))
 
+        faded = re.search(r"(?:^|;)\s*color:\s*Qt\.alpha\(CortetsuDesign\.colorO\w+", own, re.M)
+        if faded:
+            add("color-faded-text", m.end() + block.find(faded.group(0).strip(" ;\n")), faded.group(0).strip(" ;\n"))
+    for m in re.finditer(r"placeholderTextColor:\s*Qt\.alpha\([^\n;]+", text):
+        add("color-faded-text", m.start(), m.group(0))
+
     # An animation of "scale" states its start as `from:`, not `scale:`.
     for m in re.finditer(r"\{[^{}]*property\s*:\s*\"scale\"[^{}]*\}", text):
         start = re.search(r"\bfrom\s*:\s*(\d*\.?\d+)(?![\w.])", m.group(0))
@@ -246,6 +255,10 @@ def lint_file(path: Path) -> list[Finding]:
         if obj.type in ("TextField", "TextInput", "TextArea") and not re.search(
                 r"\bfont\.family\s*:|\bfont\s*:", own_text(text, obj, objs)):
             add("type-field-font", obj.start, obj.type)
+        if obj.type in ("CortetsuStateMessage", "WeState"):
+            mine = own_text(text, obj, objs)
+            if not re.search(r"\bactionLabel\s*:", mine) and not re.search(r"\bkind\s*:\s*\"loading\"", mine):
+                add("state-dead-end", obj.start, re.sub(r"\s+", " ", (re.search(r"\btitle\s*:\s*(.+)", mine) or [0, "no title"])[1])[:70])
         if obj.type in INTERACTIVE:
             mine = own_text(text, obj, objs)
             target = obj
@@ -257,6 +270,10 @@ def lint_file(path: Path) -> list[Finding]:
                 if m and 0 < float(m.group(1)) < MIN_TARGET:
                     add("layout-small-target", target.start, f"{target.type}.{prop}: {m.group(1)}")
                     break
+    acting = [o for o in objs if o.type in INTERACTIVE and re.search(
+        r"\bon(Clicked|Tapped|DoubleClicked)\s*:", own_text(text, o, objs))]
+    if acting and "Accessible." not in text:
+        add("a11y-unnamed-control", acting[0].start, f"{len(acting)} control(s)")
     lines = raw.splitlines()
 
     def allowed(f: Finding) -> bool:
@@ -299,6 +316,9 @@ def contrast_findings() -> list[Finding]:
 
     surfaces = ("colorSumi", "colorTetsu", "colorSurfaceHigh", "colorSurfaceGlass", "colorSurfaceGlassStrong")
     pairs = [(fg, bg, 4.5) for fg in ("colorOnSurface", "colorOnSurfaceVariant", "colorOnSurfaceMuted") for bg in surfaces]
+    # The material (washi grain, glass) darkens the ground under real text by up
+    # to 1.2 points of ratio: 5.5 here is what reads 4.5 in a capture.
+    pairs += [("colorOnSurfaceVariant", bg, 5.5) for bg in surfaces]
     pairs += [
         ("colorOnPrimary", "colorPrimary", 4.5),
         ("colorOnPrimaryContainer", "colorPrimaryContainer", 4.5),

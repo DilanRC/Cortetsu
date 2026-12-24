@@ -45,7 +45,7 @@ assert 'actualCurrent = path' not in wallpaper_service
 assert 'onFileChanged:' in wallpaper_service and 'root.readActual(text())' in wallpaper_service
 
 for old in ("forged C + star core", "forged C/star-core", "forged C"):
-    for path in (BRANDING / "README.md", BRANDING / "manifest.json", ROOT / "docs/design/CORTETSU-PRODUCT-REBUILD.md"):
+    for path in (BRANDING / "README.md", BRANDING / "manifest.json", ROOT / "docs/history/design/CORTETSU-PRODUCT-REBUILD.md"):
         assert old not in path.read_text(encoding="utf-8"), (old, path)
 
 # The incoming mark exists only during a phase change; idle, it held a layer

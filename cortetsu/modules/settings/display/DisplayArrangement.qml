@@ -150,5 +150,8 @@ Item {
         icon: kind === "loading" ? "sync" : "monitor"
         title: kind === "loading" ? qsTr("Leyendo pantallas") : qsTr("No hay pantallas que mostrar")
         detail: root.model.message
+        actionLabel: qsTr("Volver a leer")
+        actionIcon: "refresh"
+        onActivated: root.model.refresh(false)
     }
 }

@@ -18,12 +18,23 @@ Item {
     signal toggled(bool checked)
     signal activated()
 
+    activeFocusOnTab: link
+    Accessible.ignored: !link
+    Accessible.role: Accessible.Button
+    Accessible.name: title
+    Accessible.description: detail
+    Accessible.onPressAction: activated()
+    Keys.onReturnPressed: if (link) activated()
+    Keys.onEnterPressed: if (link) activated()
+    Keys.onSpacePressed: if (link) activated()
+
     implicitHeight: cardRow.implicitHeight + CortetsuDesign.spacingStandard * 2
 
     CortetsuSurface {
         anchors.fill: parent
         radiusValue: CortetsuDesign.radiusLarge
         hovered: cardMouse.containsMouse
+        focused: card.activeFocus
         baseColor: card.checked ? Qt.alpha(CortetsuDesign.colorPrimaryContainer, 0.42)
             : Qt.alpha(CortetsuDesign.colorSurfaceGlass, 0.5)
         outlineColor: card.checked ? Qt.alpha(CortetsuDesign.colorPrimary, 0.34)

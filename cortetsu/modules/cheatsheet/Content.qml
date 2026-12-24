@@ -203,6 +203,9 @@ FocusScope {
                 : root.total === 0 ? qsTr("No hay atajos definidos")
                 : qsTr("Ningún atajo coincide con «%1»").arg(root.query)
             detail: root.state === "error" ? qsTr("Comprueba que cortetsu-keybinds está instalado") : ""
+            actionLabel: root.state === "error" ? qsTr("Reintentar") : root.total === 0 ? qsTr("Crear un atajo") : qsTr("Quitar el filtro")
+            actionIcon: root.state === "error" ? "refresh" : root.total === 0 ? "add" : "filter_alt_off"
+            onActivated: root.state === "error" ? root.load() : root.total === 0 ? root.openEditor() : search.clear()
         }
 
         Flickable {

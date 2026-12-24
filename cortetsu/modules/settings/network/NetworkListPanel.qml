@@ -72,6 +72,7 @@ ColumnLayout {
 
     // A filter earns its row only when there is a list to shorten.
     CortetsuSearchBar {
+        id: networkSearch
         objectName: "networkFilter"
         Layout.fillWidth: true
         compact: true
@@ -248,6 +249,18 @@ ColumnLayout {
                 : !CortetsuSettingsNetwork.wifiEnabled
                     ? qsTr("Enciéndelo arriba para ver las redes cercanas")
                     : qsTr("Pulsa Actualizar para volver a escanear")
+            actionLabel: root.page.showingProfiles ? qsTr("Ver las redes cercanas") : !CortetsuSettingsNetwork.wifiEnabled ? qsTr("Encender el Wi-Fi") : root.page.networkQuery.length > 0 ? qsTr("Quitar el filtro") : qsTr("Volver a buscar")
+            actionIcon: root.page.showingProfiles || !CortetsuSettingsNetwork.wifiEnabled ? "wifi" : root.page.networkQuery.length > 0 ? "filter_alt_off" : "refresh"
+            onActivated: {
+                if (root.page.showingProfiles)
+                    root.page.showingProfiles = false;
+                else if (!CortetsuSettingsNetwork.wifiEnabled)
+                    CortetsuSettingsNetwork.setWifi(true);
+                else if (root.page.networkQuery.length > 0)
+                    networkSearch.clear();
+                else
+                    root.page.refreshAll();
+            }
         }
     }
 }

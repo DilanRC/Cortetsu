@@ -47,7 +47,7 @@ Item {
             visible: text.length > 0
             text: root.text
             textSize: CortetsuTypography.labelSmallPx
-            color: Qt.alpha(CortetsuDesign.colorOnPrimaryContainer, 0.8)
+            color: CortetsuDesign.colorOnPrimaryContainer
         }
     }
 }

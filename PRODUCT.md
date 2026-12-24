@@ -67,7 +67,8 @@ un tema, ni un fork renombrado de Caelestia, ni una distribución.
 
 ## Evidence on Hand
 
-- `docs/IDENTITY.md`, `docs/CORTETSU_DESIGN_SYSTEM.md`, `docs/DESIGN_SYSTEM.md`.
+- `docs/IDENTITY.md` y `DESIGN.md`, la única fuente de diseño.
+- Auditoría con capturas y recorridos medidos: `docs/design/AUDITORIA-2026-12-24.md`.
 - Capturas e informes de `cortetsu realm qa` en `~/.local/state/cortetsu/realm/evidence/` (anteriores a la integración: `~/Documentos/Cortetsu-Agent-Realms/evidence/`).
 - No hay métricas de uso ni usuarios externos; no se inventan.
 

@@ -93,6 +93,7 @@ Item {
             objectName: "bluetoothSwitches"
             layoutMode: "boxed"
 
+            // design-lint: allow state-dead-end: no adapter in this machine, nothing here can add one
             CortetsuStateMessage {
                 objectName: "noAdapter"
                 Layout.fillWidth: true
@@ -178,6 +179,9 @@ Item {
             icon: "bluetooth_disabled"
             title: qsTr("Bluetooth está apagado")
             detail: qsTr("Enciéndelo para ver, emparejar y conectar dispositivos")
+            actionLabel: qsTr("Encender Bluetooth")
+            actionIcon: "bluetooth"
+            onActivated: root.bluetooth.setEnabled(true)
         }
     }
 }

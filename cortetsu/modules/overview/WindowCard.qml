@@ -26,6 +26,11 @@ Item {
     signal toggleFloatingRequested(var client)
     signal selectRequested(var client)
 
+    Accessible.role: Accessible.ListItem
+    Accessible.name: root.title
+    Accessible.selected: root.selected
+    Accessible.onPressAction: root.activate(root.client)
+
     readonly property string address:
         client?.lastIpcObject?.address ?? ""
 
@@ -325,6 +330,9 @@ Item {
                 implicitWidth: CortetsuDesign.controlHeight
                 implicitHeight: CortetsuDesign.controlHeight
                 activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: ToolTip.text
+                Accessible.onPressAction: root.toggleFloatingRequested(root.client)
 
                 radius: height / 2
 
@@ -388,6 +396,9 @@ Item {
                 implicitWidth: CortetsuDesign.controlHeight
                 implicitHeight: CortetsuDesign.controlHeight
                 activeFocusOnTab: true
+                Accessible.role: Accessible.Button
+                Accessible.name: qsTr("Cerrar %1").arg(root.title)
+                Accessible.onPressAction: root.closeRequested(root.client)
 
                 radius: height / 2
 

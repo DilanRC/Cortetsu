@@ -9,7 +9,7 @@ colors:
   surface-glass-strong: "#202731"
   washi: "#E7E0D5"
   on-surface-muted: "#AAB1BA"
-  muted: "#8A919B"
+  muted: "#99A0AA"
   outline-variant: "#505862"
   indigo: "#334E68"
   indicator: "#5F7FA0"
@@ -72,10 +72,13 @@ components:
 
 # Design System: Cortetsu
 
-Fuente normativa: `dotfiles/home/.config/cortetsu/ui.toml`, compilada a
-`cortetsu/theme/CortetsuDesign.qml`. Este archivo describe esos tokens para
-agentes; si discrepan, gana `ui.toml`. Las reglas de primitivos siguen en
-`docs/CORTETSU_DESIGN_SYSTEM.md`. La verificación estática es
+**Única fuente de diseño.** Los valores salen de
+`dotfiles/home/.config/cortetsu/ui.toml`, compilado a
+`cortetsu/theme/CortetsuDesign.qml`; si discrepan, gana `ui.toml`. La marca está
+en `docs/IDENTITY.md` y el motor de temas en `docs/THEMING.md`. Los documentos de
+diseño anteriores son historia (`docs/history/design/`). El porqué de cada regla
+nueva, con su evidencia, está en `docs/design/AUDITORIA-2026-12-24.md`.
+La verificación estática es
 `scripts/verification/qml-design-lint.py`. Un hallazgo intencionado lleva
 `// design-lint: allow <regla>: <motivo>` en su línea o en la anterior; sin
 motivo no cuenta. Cada superficie rediseñada queda a cero en `--strict` dentro
@@ -101,6 +104,23 @@ al día abre al instante; la expresividad se concentra en superficies ocasionale
 - Densidad de herramienta: filas de 52 px, controles de 36 px, rejilla de 4 px.
 - Movimiento corto, sin rebote, interrumpible.
 
+## Recorrido
+
+Lo primero es cómo se llega y a dónde se sigue; la apariencia viene después.
+
+- **La regla de la salida.** Ninguna pantalla termina en un callejón. Un estado
+  vacío o de error dice qué pasó y ofrece el siguiente paso con un botón
+  (`CortetsuStateMessage.actionLabel`). Si de verdad no hay ninguno, el código
+  lleva escrito el motivo. Lo comprueba el linter (`state-dead-end`).
+- **Volver no pierde nada.** Sección, filtros, elemento elegido y posición se
+  conservan al ir a un elemento relacionado y regresar.
+- **Toda acción responde donde se pulsó:** en curso, hecho o fallido con su
+  motivo. Lo reversible ofrece «Deshacer»; lo que escribe fuera del equipo enseña
+  antes qué hará.
+- **Solo conexiones con datos.** Dos cosas se enlazan si comparten una clave real
+  (un sha, un identificador, una fecha), nunca por parecido.
+- **El color no va solo.** Un estado se lee también por icono o texto.
+
 ## Colors
 
 Paleta de tinta y acero con papel cálido; el color es escaso y siempre significa algo.
@@ -123,20 +143,25 @@ Paleta de tinta y acero con papel cálido; el color es escaso y siempre signific
 - **Tetsu alto** (#222831), **vidrio** (#1B2028), **vidrio fuerte** (#202731):
   capas de profundidad tonal.
 - **Washi** (#E7E0D5): texto principal.
-- **Washi apagado** (#AAB1BA) y **gris acero** (#8A919B): texto secundario y contornos.
+- **Washi apagado** (#AAB1BA) y **gris acero** (#99A0AA): texto secundario y contornos.
 
 ### Named Rules
 **La regla de las dos voces.** Índigo para interacción, bermellón para peligro.
 Ningún otro color de marca compite con ellos.
 
 **La regla del contraste calculado.** Todo texto llega a 4.5:1 sobre su superficie
-y todo indicador a 3:1. `CortetsuDesign.readable()` corrige los roles de texto de
+y todo indicador a 3:1. El par de tokens del texto secundario se exige a 5.5:1,
+porque el grano y el vidrio le quitan hasta un punto: así la captura da 4.5.
+El texto no se atenúa con transparencia (`color-faded-text`): se usa su rol.
+En captura se mide con `scripts/verification/measure-composited-contrast.py --words`. `CortetsuDesign.readable()` corrige los roles de texto de
 esquemas dinámicos; el linter comprueba los pares de tokens.
 
 ## Typography
 
 **Body Font:** Rubik (con la sans-serif configurada como respaldo)
-**Icon Font:** Material Symbols Rounded (obligatoria; otra familia convierte iconos en palabras)
+**Icon Font:** Material Symbols Rounded (obligatoria; otra familia convierte iconos en palabras).
+En Arch es `ttf-material-symbols-variable`, no `ttf-material-icons`. Se comprueba con
+`fc-match --format='%{family[0]}' 'Material Symbols Rounded'`.
 
 **Character:** Rubik es redondeada y legible a 11–14 px; la jerarquía sale del
 peso y del espacio, no de tamaños grandes.
@@ -172,8 +197,8 @@ dentro de una superficie se separa con espacio, divisores finos o vidrio fuerte.
 
 ## Shapes
 
-Radios 8 / 12 / 20 / 28 y píldora. Controles en 12, superficies grandes en 28
-(par 14/22 en superficies medianas). Geometría firme; divisores de 1 px como cortes.
+Radios 8 / 12 / 20 / 28 y píldora. Controles en 12, tarjetas en 20 y superficies
+grandes en 28. Geometría firme; divisores de 1 px como cortes.
 
 ## Components
 
@@ -186,6 +211,28 @@ La pulsación escala solo el contenido pintado a `pressScale` en 120 ms, para qu
 el área de clic no cambie. El foco es un anillo washi de 2 px; el contorno en
 reposo es una línea translúcida, el activo es índigo y solo el peligro es bermellón.
 `CortetsuPopupHost` es el único dueño de Escape, clic fuera y foco.
+
+### Elegido, activo y foco
+
+Tres papeles y una forma para cada uno:
+
+| Papel | Qué significa | Forma |
+| --- | --- | --- |
+| Sección actual | Dónde estoy (pestaña, menú) | Relleno `colorPrimaryContainer` con texto `colorOnPrimaryContainer` |
+| Elemento elegido | Sobre qué actúan los botones | El mismo relleno, en la fila o la tarjeta |
+| Foco | Qué recibe la siguiente tecla | Anillo washi de 2 px, además de lo anterior |
+
+El Dashboard marca su zona con un trazo de pincel bajo la palabra: es su firma
+y no se usa en otra superficie.
+
+Orbital es la excepción: imita Wallpaper Engine por decisión de Dilan
+(2026-12-18) y usa los tokens de `modules/wallpaper/WeTheme.js`.
+
+### Nombre accesible
+
+Todo control con `MouseArea` o `TapHandler` declara `Accessible.role` y
+`Accessible.name`, o usa un primitivo que ya lo hace (`a11y-unnamed-control`).
+Una acción por arrastre tiene siempre otra por botón o teclado.
 
 ## Motion
 

@@ -364,6 +364,12 @@ Item {
                 icon: "search_off"
                 title: qsTr("Sin resultados")
                 detail: qsTr("Ningún ajuste coincide con «%1»").arg(root.controller.search.trim())
+                actionLabel: qsTr("Borrar la búsqueda")
+                actionIcon: "close"
+                onActivated: {
+                        searchField.clear();
+                        searchField.forceActiveFocus();
+                    }
             }
         }
     }

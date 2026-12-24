@@ -44,6 +44,7 @@ ColumnLayout {
         }
     }
 
+    // design-lint: allow state-dead-end: having a single layout is a finished state, not a problem
     CortetsuStateMessage {
         Layout.fillWidth: true
         visible: layouts.visibleModel.count === 0

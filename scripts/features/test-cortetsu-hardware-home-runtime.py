@@ -264,14 +264,14 @@ ShellRoot {
             verify(!telemetry.sampling && telemetry.failure === "probe timed out", "a hung probe is ended and named");
             const state = find(content, "overviewState");
             verify(state.visible && state.kind === "error", "the error replaces the loading state");
-            verify(find(content, "overviewRetry").visible, "the error offers a retry");
+            verify(find(content, "overviewState").actionable, "the error offers a retry");
             render("error");
             modeFile.setText("ok");
-            find(content, "overviewRetry").clicked();
+            find(content, "overviewState").activated();
         }],
         [() => telemetry.status === "live", () => {
             verify(text("cpuUsage") === "32 %", "the retry reaches a reading");
-            verify(find(content, "overviewRetry") === null, "the error state is gone");
+            verify(find(content, "overviewState") === null, "the error state is gone");
         }]
     ]
 

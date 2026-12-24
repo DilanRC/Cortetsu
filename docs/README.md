@@ -54,6 +54,7 @@ evidencia de una entrega cerrada.
 | Wallpaper Manager y Wall Utility | [WALLPAPER_MANAGER.md](WALLPAPER_MANAGER.md) |
 | Contextos | [CONTEXTS.md](CONTEXTS.md) |
 | Notificaciones | [NOTIFICATIONS.md](NOTIFICATIONS.md) |
+| Centro de Integraciones | [INTEGRATIONS_CENTER.md](INTEGRATIONS_CENTER.md) |
 | Launcher | [LAUNCHER_MIGRATION.md](LAUNCHER_MIGRATION.md) |
 | Hardware Center | [HARDWARE_CENTER.md](HARDWARE_CENTER.md) |
 | Display Manager | [DISPLAY_MANAGER.md](DISPLAY_MANAGER.md) |
@@ -66,9 +67,9 @@ evidencia de una entrega cerrada.
 
 | Tema | Documento |
 | --- | --- |
-| Sistema de diseño (tokens, componentes) | [CORTETSU_DESIGN_SYSTEM.md](CORTETSU_DESIGN_SYSTEM.md), [DESIGN.md](../DESIGN.md) |
-| Lenguaje visual | [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) |
-| Decisiones y referencias de diseño 3.0 | [DECISIONES_DISENO.md](roadmap/cortetsu-3.0/DECISIONES_DISENO.md), [referencias](roadmap/cortetsu-3.0/REFERENCIAS_END4_CAELESTIA_NEBULA.md), [reconstrucción de producto](design/CORTETSU-PRODUCT-REBUILD.md) |
+| Sistema de diseño: tokens, componentes y reglas. **Única fuente** | [DESIGN.md](../DESIGN.md) |
+| Auditoría, investigación y recorridos medidos | [AUDITORIA-2026-12-24.md](design/AUDITORIA-2026-12-24.md) |
+| Decisiones y referencias de diseño 3.0 | [DECISIONES_DISENO.md](roadmap/cortetsu-3.0/DECISIONES_DISENO.md), [referencias](roadmap/cortetsu-3.0/REFERENCIAS_END4_CAELESTIA_NEBULA.md) |
 
 ## Historia y migraciones
 
@@ -79,4 +80,5 @@ evidencia de una entrega cerrada.
 | Migración al runtime nativo (2.0) | [STATUS-2026-10-22.md](migration/STATUS-2026-10-22.md), [IMPLEMENTATION](migration/IMPLEMENTATION-2026-10-22.md), [RC F10–F11](migration/RC-2.0-F10-F11.md), [estabilización](migration/stabilization/README.md), fases `migration/F*` |
 | Cierre de Cortetsu 3.0, sesiones y planes | [history/cortetsu-3.0/](history/cortetsu-3.0/), [history/plans/](history/plans/) |
 | Informes de QA y validación cerrados | [history/reports/](history/reports/) |
+| Documentos de diseño anteriores a 2026-12-24 | [history/design/](history/design/) |
 | Caelestia y CaeRice | [history/caelestia/](history/caelestia/), [MIGRATION_FROM_CAERICE.md](history/MIGRATION_FROM_CAERICE.md) |

@@ -1018,6 +1018,9 @@ FocusScope {
                     : qsTr("No hay ventanas para mostrar")
                 detail: root.filter.length > 0 ? qsTr("Escape vacía el filtro")
                     : qsTr("Abre una aplicación para verla aquí")
+                actionLabel: root.filter.length > 0 ? qsTr("Quitar el filtro") : ""
+                actionIcon: "filter_alt_off"
+                onActivated: filterField.clear()
             }
         }
     }

@@ -67,6 +67,8 @@ Item {
             readonly property bool sung: Lyrics.synced && index === Lyrics.index
             width: ListView.view.width
             height: text.implicitHeight
+            Accessible.role: Accessible.StaticText
+            Accessible.name: modelData.text ?? ""
 
             DashInk {
                 id: text

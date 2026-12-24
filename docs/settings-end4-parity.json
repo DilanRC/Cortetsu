@@ -2307,7 +2307,7 @@
       "status": "discarded",
       "cortetsu": {
         "reason": "The numbers family is not a separate active Cortetsu typography role. UI, display and kanji families are now editable per theme; icon symbols and numeric metrics retain their semantic fonts.",
-        "evidence": "cortetsu/modules/CortetsuTypography.js; cortetsu/theme/CortetsuDesign.qml; docs/CORTETSU_DESIGN_SYSTEM.md"
+        "evidence": "cortetsu/modules/CortetsuTypography.js; cortetsu/theme/CortetsuDesign.qml; DESIGN.md"
       },
       "notes": "The numbers family is not a separate active Cortetsu typography role. UI, display and kanji families are now editable per theme; icon symbols and numeric metrics retain their semantic fonts.",
       "review": {
@@ -2340,7 +2340,7 @@
       "status": "discarded",
       "cortetsu": {
         "reason": "The monospace family is not a separate active Cortetsu typography role. UI, display and kanji families are now editable per theme; icon symbols and numeric metrics retain their semantic fonts.",
-        "evidence": "cortetsu/modules/CortetsuTypography.js; cortetsu/theme/CortetsuDesign.qml; docs/CORTETSU_DESIGN_SYSTEM.md"
+        "evidence": "cortetsu/modules/CortetsuTypography.js; cortetsu/theme/CortetsuDesign.qml; DESIGN.md"
       },
       "notes": "The monospace family is not a separate active Cortetsu typography role. UI, display and kanji families are now editable per theme; icon symbols and numeric metrics retain their semantic fonts.",
       "review": {
@@ -2356,7 +2356,7 @@
       "status": "discarded",
       "cortetsu": {
         "reason": "The iconNerd family is not a separate active Cortetsu typography role. UI, display and kanji families are now editable per theme; icon symbols and numeric metrics retain their semantic fonts.",
-        "evidence": "cortetsu/modules/CortetsuTypography.js; cortetsu/theme/CortetsuDesign.qml; docs/CORTETSU_DESIGN_SYSTEM.md"
+        "evidence": "cortetsu/modules/CortetsuTypography.js; cortetsu/theme/CortetsuDesign.qml; DESIGN.md"
       },
       "notes": "The iconNerd family is not a separate active Cortetsu typography role. UI, display and kanji families are now editable per theme; icon symbols and numeric metrics retain their semantic fonts.",
       "review": {
@@ -2372,7 +2372,7 @@
       "status": "discarded",
       "cortetsu": {
         "reason": "The reading family is not a separate active Cortetsu typography role. UI, display and kanji families are now editable per theme; icon symbols and numeric metrics retain their semantic fonts.",
-        "evidence": "cortetsu/modules/CortetsuTypography.js; cortetsu/theme/CortetsuDesign.qml; docs/CORTETSU_DESIGN_SYSTEM.md"
+        "evidence": "cortetsu/modules/CortetsuTypography.js; cortetsu/theme/CortetsuDesign.qml; DESIGN.md"
       },
       "notes": "The reading family is not a separate active Cortetsu typography role. UI, display and kanji families are now editable per theme; icon symbols and numeric metrics retain their semantic fonts.",
       "review": {

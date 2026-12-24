@@ -269,6 +269,17 @@ Item {
                     kind: root.busy ? "loading" : "empty"
                     icon: root.busy ? "sync" : "filter_alt_off"
                     title: root.busy ? qsTr("Leyendo el inicio automático…") : qsTr("Nada coincide con estos filtros")
+                    actionLabel: root.entries.length === 0 ? qsTr("Volver a leer") : qsTr("Quitar los filtros")
+                    actionIcon: root.entries.length === 0 ? "refresh" : "filter_alt_off"
+                    onActivated: {
+                        if (root.entries.length === 0) {
+                            root.scan();
+                            return;
+                        }
+                        root.query = "";
+                        root.sourceFilter = "all";
+                        root.enabledFilter = "all";
+                    }
                 }
 
                 delegate: Item {

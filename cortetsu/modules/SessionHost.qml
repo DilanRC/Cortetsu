@@ -46,6 +46,7 @@ Scope {
 
             Rectangle { anchors.fill: parent; visible: window.open; color: Qt.alpha(CortetsuDesign.colorScrim, 0.54) }
 
+            // design-lint: allow a11y-unnamed-control: a click outside, Escape does the same
             MouseArea {
                 objectName: "sessionOutside"
                 anchors.fill: parent

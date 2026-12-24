@@ -6,8 +6,8 @@
     "onPrimaryContainer": "#E7E0D5",
     "onSecondaryContainer": "#E7E0D5",
     "onSurface": "#E7E0D5",
-    "onSurfaceVariant": "#8A919B",
-    "outline": "#8A919B",
+    "onSurfaceVariant": "#99A0AA",
+    "outline": "#99A0AA",
     "outlineVariant": "#505862",
     "primary": "#334E68",
     "primaryContainer": "#263E53",
@@ -31,7 +31,7 @@
     "term5": "#7E4D4F",
     "term6": "#778591",
     "term7": "#E7E0D5",
-    "term8": "#8A919B",
+    "term8": "#99A0AA",
     "term9": "#DA6F59",
     "tertiary": "#D64B32"
   },
@@ -78,7 +78,7 @@
     "onPrimaryContainer": "#223D52",
     "onSecondaryContainer": "#343027",
     "onSurface": "#292824",
-    "onSurfaceVariant": "#625C52",
+    "onSurfaceVariant": "#544E44",
     "outline": "#82796B",
     "outlineVariant": "#B6AD9F",
     "primary": "#334E68",
@@ -103,7 +103,7 @@
     "term5": "#7E4D4F",
     "term6": "#778591",
     "term7": "#292824",
-    "term8": "#625C52",
+    "term8": "#544E44",
     "term9": "#DA6F59",
     "tertiary": "#D64B32"
   }

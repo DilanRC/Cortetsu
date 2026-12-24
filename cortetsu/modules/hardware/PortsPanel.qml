@@ -117,6 +117,9 @@ Panel {
             detail: root.loadState === "error"
                 ? (root.errorText !== "" ? root.errorText : qsTr("Comprueba que cortetsu-hardware-probe esté instalado."))
                 : ""
+            actionLabel: root.loadState === "error" ? qsTr("Reintentar") : qsTr("Volver a leer")
+            actionIcon: "refresh"
+            onActivated: root.refreshRequested()
         }
 
         CortetsuText {

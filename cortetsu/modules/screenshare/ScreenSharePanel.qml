@@ -277,6 +277,9 @@ Item {
                 detail: win.tab === 0
                     ? qsTr("Hyprland no informa de ninguna salida.")
                     : qsTr("La aplicación solo pidió pantallas, o no hay ventanas abiertas.")
+                actionLabel: win.tab === 0 ? qsTr("Elegir una ventana") : qsTr("Elegir una pantalla")
+                actionIcon: win.tab === 0 ? "select_window" : "desktop_windows"
+                onActivated: win.selectTab(win.tab === 0 ? 1 : 0)
             }
 
             ColumnLayout {

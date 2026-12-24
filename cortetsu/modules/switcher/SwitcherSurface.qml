@@ -27,6 +27,7 @@ StyledWindow {
     anchors.right: true
 
     // A click outside the view dismisses it without changing focus.
+    // design-lint: allow a11y-unnamed-control: a click outside, Escape does the same
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.AllButtons

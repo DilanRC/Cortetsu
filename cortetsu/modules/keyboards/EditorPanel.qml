@@ -82,6 +82,7 @@ Item {
         baseColor: Qt.alpha(CortetsuDesign.colorSurfaceGlass, 0.72)
     }
 
+    // design-lint: allow state-dead-end: nothing chosen yet, the list beside it is the action
     CortetsuStateMessage {
         anchors.centerIn: parent
         width: parent.width - 48

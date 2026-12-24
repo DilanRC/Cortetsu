@@ -103,6 +103,20 @@ Item {
                     required property var modelData
                     Layout.fillWidth: true
                     Layout.preferredHeight: eventLine.implicitHeight + 6
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: `${root.eventTime(modelData)} ${modelData.title || qsTr("Evento sin título")}`
+                    Accessible.onPressAction: root.openCalendar()
+                    Keys.onReturnPressed: root.openCalendar()
+                    Keys.onEnterPressed: root.openCalendar()
+                    Keys.onSpacePressed: root.openCalendar()
+
+                    CortetsuSurface {
+                        anchors.fill: parent
+                        visible: event.activeFocus
+                        baseColor: "transparent"
+                        focused: true
+                    }
 
                     RowLayout {
                         id: eventLine

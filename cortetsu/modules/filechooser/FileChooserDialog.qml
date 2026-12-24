@@ -815,6 +815,9 @@ CortetsuPopupSurface {
                         : root.dirOnly ? qsTr("No hay carpetas aquí") : qsTr("Carpeta vacía")
                     detail: root.access === "denied" || root.access === "missing" ? qsTr("Retroceso sube a la carpeta superior.") : ""
                     icon: root.access === "denied" ? "lock" : root.access === "missing" ? "folder_off" : ""
+                    actionLabel: root.access === "denied" || root.access === "missing" ? qsTr("Subir una carpeta") : ""
+                    actionIcon: "arrow_upward"
+                    onActivated: root.goUp()
                 }
             }
 
@@ -845,6 +848,7 @@ CortetsuPopupSurface {
                     fillMode: Image.PreserveAspectFit
                     sourceSize: Qt.size(440, 440)
                 }
+                // design-lint: allow state-dead-end: a preview is optional, the file can still be chosen
                 CortetsuStateMessage {
                     anchors.centerIn: parent
                     width: parent.width - 16

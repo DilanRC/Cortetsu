@@ -206,6 +206,7 @@ ColumnLayout {
         }
     }
 
+    // design-lint: allow state-dead-end: nothing chosen yet, the list beside it is the action
     CortetsuStateMessage {
         objectName: "networkDetailState"
         Layout.fillWidth: true

@@ -105,6 +105,10 @@ CortetsuSurface {
     focus: false
     activeFocusOnTab: true
     focused: root.activeFocus
+    Accessible.role: Accessible.Notification
+    Accessible.name: `${root.appName}: ${root.shownSummary}`
+    Accessible.focusable: true
+    Accessible.onPressAction: root.expanded = !root.expanded
     // Opaque: a popup sits over windows, and their text showed through.
     baseColor: root.urgent
         ? Qt.tint(CortetsuDesign.colorSurfaceHigh, Qt.alpha(CortetsuDesign.colorVermillion, 0.10))

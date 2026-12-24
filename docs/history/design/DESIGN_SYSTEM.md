@@ -1,5 +1,8 @@
 # Cortetsu visual system
 
+> Histórico desde el 2026-12-24. La única fuente de diseño vigente es [DESIGN.md](../../../DESIGN.md);
+> donde este texto diga otra cosa, manda aquella.
+
 La estética samurái de Cortetsu es contenida: precisión, contraste, espacio y materiales; no decoración temática literal.
 
 ## Lenguaje

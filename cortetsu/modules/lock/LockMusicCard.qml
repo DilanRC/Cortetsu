@@ -76,7 +76,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             text: root.player?.trackArtist || Players.getIdentity(root.player)
             textSize: CortetsuTypography.bodySmallPx
-            color: Qt.alpha(CortetsuDesign.colorOnPrimaryContainer, 0.75)
+            color: CortetsuDesign.colorOnPrimaryContainer
             elide: Text.ElideRight
         }
         CortetsuMediaTransport {
@@ -140,7 +140,7 @@ Item {
                 text: root.clock(seek.pressed ? seek.preview * parent.length : (root.player?.position ?? 0))
                 textSize: CortetsuTypography.labelSmallPx
                 font.features: ({ "tnum": 1 })
-                color: Qt.alpha(CortetsuDesign.colorOnPrimaryContainer, 0.8)
+                color: CortetsuDesign.colorOnPrimaryContainer
             }
             Item {
                 id: seekBox
@@ -190,7 +190,7 @@ Item {
                 text: root.clock(parent.length)
                 textSize: CortetsuTypography.labelSmallPx
                 font.features: ({ "tnum": 1 })
-                color: Qt.alpha(CortetsuDesign.colorOnPrimaryContainer, 0.8)
+                color: CortetsuDesign.colorOnPrimaryContainer
             }
         }
     }

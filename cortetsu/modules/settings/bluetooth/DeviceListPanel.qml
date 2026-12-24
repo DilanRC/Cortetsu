@@ -73,6 +73,7 @@ Item {
         }
 
         CortetsuSearchBar {
+            id: deviceSearch
             Layout.fillWidth: true
             compact: true
             placeholderText: qsTr("Filtrar por nombre o dirección…")
@@ -252,6 +253,12 @@ Item {
                 detail: root.page.query.length > 0 ? qsTr("Prueba con otro nombre o con la dirección")
                     : root.page.filter === "paired" ? qsTr("Elige Nuevos para emparejar uno cercano")
                     : qsTr("Pon el dispositivo en modo de emparejamiento y mantenlo cerca")
+                actionLabel: root.page.query.length > 0 ? qsTr("Quitar el filtro") : root.page.filter !== "all" ? qsTr("Ver todos") : ""
+                actionIcon: "filter_alt_off"
+                onActivated: {
+                    deviceSearch.clear();
+                    root.page.filter = "all";
+                }
             }
         }
     }

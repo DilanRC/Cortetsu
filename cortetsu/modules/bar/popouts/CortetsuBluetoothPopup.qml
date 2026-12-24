@@ -34,6 +34,7 @@ CortetsuPopupSurface {
 
         // One line instead of a header plus a card that repeated it.
         CortetsuPopoutHeader {
+            id: header
             icon: "bluetooth"
             title: qsTr("Bluetooth")
             detail: !ConnectivityBluetooth.adapter ? qsTr("Sin adaptador")
@@ -66,6 +67,9 @@ CortetsuPopupSurface {
                 : root.adapterEnabled
                 ? qsTr("Los dispositivos vinculados y detectados aparecerán aquí")
                 : qsTr("Enciéndelo arriba para conectar dispositivos")
+            actionLabel: !ConnectivityBluetooth.adapter ? "" : root.adapterEnabled ? qsTr("Emparejar uno nuevo") : qsTr("Encender Bluetooth")
+            actionIcon: root.adapterEnabled ? "bluetooth_searching" : "bluetooth"
+            onActivated: root.adapterEnabled ? header.openSettings() : ConnectivityBluetooth.setEnabled(true)
         }
 
         CortetsuSectionHeader {
@@ -80,6 +84,9 @@ CortetsuPopupSurface {
             kind: "error"
             title: qsTr("La operación Bluetooth falló")
             detail: ConnectivityBluetooth.operation.lastError
+            actionLabel: qsTr("Ver en Ajustes")
+            actionIcon: "settings"
+            onActivated: header.openSettings()
         }
 
         ListView {

@@ -116,15 +116,9 @@ ColumnLayout {
             ? qsTr("Leyendo los atajos")
             : root.state === "error" ? root.error : qsTr("No hay atajos definidos")
         detail: root.state === "error" ? qsTr("Comprueba que cortetsu-keybinds está instalado") : ""
-    }
-
-    CortetsuButton {
-        Layout.alignment: Qt.AlignHCenter
-        visible: root.state === "error"
-        compact: true
-        icon: "refresh"
-        label: qsTr("Reintentar")
-        onClicked: root.load()
+        actionLabel: root.state === "error" ? qsTr("Reintentar") : qsTr("Volver a leer")
+        actionIcon: "refresh"
+        onActivated: root.load()
     }
 
     CortetsuSearchBar {

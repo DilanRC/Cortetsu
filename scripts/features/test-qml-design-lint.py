@@ -31,6 +31,13 @@ Item {
     Item { scale: shown ? 1 : 0 }
     TextField { placeholderText: "Buscar" }
     CortetsuText { text: "Día libre"; color: CortetsuDesign.colorPrimary }
+    CortetsuText { text: "Ayer"; color: Qt.alpha(CortetsuDesign.colorOnSurface, 0.6) }
+    CortetsuStateMessage {
+        kind: "error"
+        title: "No se pudo leer"
+    }
+    WeState { title: "Nada" }
+    MouseArea { onClicked: root.go() }
 }
 """
 
@@ -48,6 +55,17 @@ Item {
     Behavior on opacity { NumberAnimation { duration: CortetsuDesign.motionFastMs; easing.type: Easing.BezierSpline } }
     Item { scale: pressed ? 0.97 : 1 }
     TextField { font.family: CortetsuDesign.fontUi }
+    CortetsuStateMessage {
+        kind: "error"
+        title: "No se pudo leer"
+        actionLabel: "Reintentar"
+        onActivated: root.load()
+    }
+    CortetsuStateMessage { kind: "loading"; title: "Leyendo" }
+    Item {
+        Accessible.name: "Abrir"
+        MouseArea { onClicked: root.go() }
+    }
 }
 """
 
@@ -108,5 +126,16 @@ with tempfile.TemporaryDirectory(dir=ROOT / "cortetsu") as tmp:
     path.write_text(ALLOWED, encoding="utf-8")
     lines = sorted(f.line for f in lint.lint_file(path) if f.rule == "motion-layout-property")
     assert lines == [6, 8], lines
+
+# A backdrop that only closes says so; the exception names a rule with digits.
+BACKDROP = """
+import QtQuick
+Item {
+    // design-lint: allow a11y-unnamed-control: a click outside, Escape does the same
+    MouseArea { onClicked: root.close() }
+}
+"""
+assert "a11y-unnamed-control" not in rules(BACKDROP)
+assert "a11y-unnamed-control" in rules(BACKDROP.replace("// design-lint: allow", "//"))
 
 print("PASS: qml-design-lint rules fire on bad QML and stay quiet on token-based QML")

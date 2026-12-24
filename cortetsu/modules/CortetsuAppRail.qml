@@ -84,6 +84,8 @@ Item {
                     required property var modelData
                     objectName: `dock-${modelData.key}`
                     enabled: modelData.enabled ?? true
+                    Accessible.role: Accessible.Button
+                    Accessible.name: modelData.running ? qsTr("%1, abierta").arg(modelData.title ?? modelData.key) : modelData.title ?? modelData.key
 
                     implicitWidth: root.metrics.appItem
                     implicitHeight: root.metrics.appItemLong

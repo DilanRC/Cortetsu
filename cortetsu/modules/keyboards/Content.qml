@@ -455,6 +455,16 @@ FocusScope {
                             detail: kind === "error" ? (backend.bindingsError || backend.keysError)
                                 : root.currentTab === 2 ? qsTr("Las teclas de escritura no se proponen. Conecta otro teclado o elige otro.")
                                 : ""
+                            actionLabel: kind === "error" ? qsTr("Reintentar") : root.currentTab === 0 && root.query.length > 0 ? qsTr("Quitar el filtro") : root.currentTab !== 0 ? qsTr("Ver los atajos") : ""
+                            actionIcon: kind === "error" ? "refresh" : root.currentTab === 0 ? "filter_alt_off" : "keyboard"
+                            onActivated: {
+                                if (kind === "error")
+                                    backend.refresh();
+                                else if (root.currentTab === 0)
+                                    search.clear();
+                                else
+                                    root.currentTab = 0;
+                            }
                         }
 
                         delegate: root.currentTab === 0 ? shortcutRow : keyRow

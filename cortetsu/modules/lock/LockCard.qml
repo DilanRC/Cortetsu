@@ -356,6 +356,7 @@ Item {
                 color: CortetsuDesign.colorWarning
             }
 
+            // design-lint: allow a11y-unnamed-control: the card only hands the keyboard back, which it already has
             MouseArea {
                 anchors.fill: parent
                 onClicked: root.focusRequested()

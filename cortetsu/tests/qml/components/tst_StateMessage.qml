@@ -56,4 +56,33 @@ TestCase {
         message.width = 140;
         tryVerify(() => message.height > tall, 1000, "a narrower message wraps onto more lines");
     }
+
+    Component {
+        id: withAction
+        CortetsuStateMessage {
+            kind: "error"
+            title: "No se pudo leer"
+            actionLabel: "Reintentar"
+        }
+    }
+
+    SignalSpy { id: activated; signalName: "activated" }
+
+    function test_the_action_runs_and_waits_while_loading() {
+        const message = createTemporaryObject(withAction, testCase);
+        const button = findChild(message, "stateAction");
+        verify(button.visible);
+        activated.target = message;
+        activated.clear();
+        mouseClick(button);
+        compare(activated.count, 1);
+        button.forceActiveFocus();
+        keyClick(Qt.Key_Return);
+        compare(activated.count, 2, "the keyboard takes the same way out");
+        message.kind = "loading";
+        verify(!button.visible, "nothing to decide while it loads");
+        message.kind = "error";
+        message.actionLabel = "";
+        verify(!button.visible, "no label, no button");
+    }
 }

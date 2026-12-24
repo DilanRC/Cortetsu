@@ -441,6 +441,9 @@ Item {
                 icon: root.filterText.length > 0 ? "search_off" : "hourglass_empty"
                 title: root.filterText.length > 0 ? qsTr("Ningún proceso coincide") : qsTr("Leyendo procesos…")
                 detail: root.filterText.length > 0 ? qsTr("Prueba con menos términos o con el PID.") : ""
+                actionLabel: root.filterText.length > 0 ? qsTr("Quitar el filtro") : ""
+                actionIcon: "filter_alt_off"
+                onActivated: root.filterText = ""
             }
         }
 

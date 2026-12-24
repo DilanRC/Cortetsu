@@ -475,6 +475,7 @@ Item {
             }
 
             // One empty state, short, for an empty center.
+            // design-lint: allow state-dead-end: no notifications is the goal, not a problem
             CortetsuStateMessage {
                 objectName: "notificationsEmpty"
                 Layout.fillWidth: true

@@ -1,5 +1,8 @@
 # Cortetsu visual system
 
+> Histórico desde el 2026-12-24. La única fuente de diseño vigente es [DESIGN.md](../../../DESIGN.md);
+> donde este texto diga otra cosa, manda aquella.
+
 Cortetsu uses a restrained iron-and-washi palette: `colorSumi` is the desktop
 void, `colorTetsu` is the base surface, `colorWashi` is primary text, indigo
 is the interaction accent, and vermillion is reserved for attention and danger.

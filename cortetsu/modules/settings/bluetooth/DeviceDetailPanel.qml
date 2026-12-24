@@ -42,6 +42,7 @@ Item {
         radiusValue: CortetsuDesign.radiusMedium
     }
 
+    // design-lint: allow state-dead-end: nothing chosen yet, the list beside it is the action
     CortetsuStateMessage {
         id: noDevice
         anchors.centerIn: parent

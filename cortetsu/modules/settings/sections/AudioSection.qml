@@ -37,6 +37,9 @@ SettingsFlow {
             icon: "volume_off"
             title: qsTr("No hay dispositivo de salida")
             detail: qsTr("PipeWire no ofrece ninguna salida. Conecta un dispositivo o revisa el servicio de audio.")
+            actionLabel: qsTr("Ver Bluetooth")
+            actionIcon: "bluetooth"
+            onActivated: SettingsController.select("bluetooth")
         }
 
         SettingSliderRow {

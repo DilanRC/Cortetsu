@@ -11,6 +11,10 @@ Item {
     focus: false
     enabled: !disabled
     activeFocusOnTab: true
+    Accessible.role: Accessible.Button
+    Accessible.name: root.tooltip
+    Accessible.focusable: !root.disabled
+    Accessible.onPressAction: if (!root.disabled) root.clicked()
 
     property string icon: "circle"
     // A dim full glyph under `icon`, so a partial reading (two of three

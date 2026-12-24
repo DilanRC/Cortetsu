@@ -37,6 +37,7 @@ FocusScope {
     }
 
     // A click outside the panel closes it, as in the launcher.
+    // design-lint: allow a11y-unnamed-control: a click outside, Escape does the same
     MouseArea {
         anchors.fill: parent
         enabled: root.open

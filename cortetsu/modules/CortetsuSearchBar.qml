@@ -20,7 +20,7 @@ TextField {
     topPadding: compact ? CortetsuDesign.spacingCompact : CortetsuDesign.spacingStandard
     bottomPadding: compact ? CortetsuDesign.spacingCompact : CortetsuDesign.spacingStandard
     color: CortetsuDesign.colorOnSurface
-    placeholderTextColor: Qt.alpha(CortetsuDesign.colorOnSurfaceVariant, 0.82)
+    placeholderTextColor: CortetsuDesign.colorOnSurfaceVariant
     selectionColor: Qt.alpha(CortetsuDesign.colorPrimary, 0.56)
     selectedTextColor: CortetsuDesign.colorWashi
     font.pixelSize: compact ? CortetsuTypography.bodyPx : CortetsuTypography.bodyLargePx
@@ -64,6 +64,9 @@ TextField {
         MouseArea {
             id: clearMouse
             anchors.fill: parent
+            Accessible.role: Accessible.Button
+            Accessible.name: qsTr("Borrar el texto")
+            Accessible.onPressAction: root.clear()
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: {

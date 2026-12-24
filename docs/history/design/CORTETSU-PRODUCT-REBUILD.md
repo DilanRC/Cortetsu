@@ -1,5 +1,8 @@
 # Cortetsu Product Rebuild
 
+> Histórico desde el 2026-12-24. La única fuente de diseño vigente es [DESIGN.md](../../../DESIGN.md);
+> donde este texto diga otra cosa, manda aquella.
+
 This document records decisions made during the first-party product redesign.
 It is intentionally short and grows with the implementation.
 

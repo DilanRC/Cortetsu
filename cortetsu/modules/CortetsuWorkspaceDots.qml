@@ -47,6 +47,12 @@ HubFlow {
             readonly property bool showAppIcon: root.showAppIcons
                 && root.displayType === 0 && occupied && appIconSource.length > 0
 
+            Accessible.role: Accessible.Button
+            Accessible.name: occupied ? qsTr("Escritorio %1, con ventanas").arg(wsId) : qsTr("Escritorio %1, vacío").arg(wsId)
+            Accessible.checkable: true
+            Accessible.checked: active
+            Accessible.onPressAction: activateWorkspace(wsId)
+
             function activateWorkspace(workspaceId): void {
                 root.workspaceRequested(workspaceId);
                 restoreFocus.workspaceId = workspaceId;
