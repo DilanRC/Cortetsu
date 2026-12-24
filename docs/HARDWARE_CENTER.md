@@ -31,7 +31,7 @@ uses the same native surface as Launcher, Overview and Clipboard.
 
 1. **Resumen** — the verdict first, then the machine. See "Summary page" below.
 2. **Rendimiento** — CPU, memory, network, disk and one graph per GPU, each with its scale and min/average/max. The newest sample sits at the right edge and a short history starts there instead of being stretched. CPU cycles Total → Núcleo 0 → Núcleo 1…; memory toggles cache/swap.
-3. **Procesos** — sortable table (CPU, RSS, PID, name) over every readable process, multi-term search, list freeze, `Up`/`Down`/`PageUp`/`PageDown` selection and a detail panel with Pausar/Reanudar, Interrumpir, Terminar and Forzar cierre. Forzar cierre needs a second press within four seconds. The RSS column shows resident bytes from `statm` (MiB with one decimal, GiB with two above 1 GiB) or, in percentage mode, their share of RAM; neither is derived from the other. The detail panel adds a memory breakdown for the selected process only, all from one `smaps_rollup` read: the exact RSS, PSS, private pages (`Private_Clean + Private_Dirty`), anonymous PSS (`Pss_Anon`), swap (`Swap` of `smaps_rollup`, which includes swapped shared memory) and THP (`AnonHugePages`), each with a tooltip. RSS, PSS and swap overlap or exclude each other in different ways and are never added together. A field the kernel does not give (another user's process, a kernel thread) reads «No disponible», never 0. A zombie (state Z) has already exited and only waits for its parent to collect its status: no signal reaches it, so the four actions are disabled and the panel names the parent PID. It leaves the list when the parent reaps it or exits. The selection keys act on the list once it has focus (click a row or `Tab` to it); from the search field they do nothing.
+3. **Procesos** — sortable table (CPU, RSS, PID, name) over every readable process, multi-term search, list freeze, `Up`/`Down`/`PageUp`/`PageDown` selection and a detail panel with Pausar/Reanudar, Interrumpir, Terminar and Forzar cierre. Each acts at once, on any process of any user, with no confirmation and no password; see [Signals to any process](#señales-a-procesos-ajenos). When the selected process ends, the selection stays empty until you choose another row, so the second press of a double click reaches nobody. The RSS column shows resident bytes from `statm` (MiB with one decimal, GiB with two above 1 GiB) or, in percentage mode, their share of RAM; neither is derived from the other. The detail panel adds a memory breakdown for the selected process only, all from one `smaps_rollup` read: the exact RSS, PSS, private pages (`Private_Clean + Private_Dirty`), anonymous PSS (`Pss_Anon`), swap (`Swap` of `smaps_rollup`, which includes swapped shared memory) and THP (`AnonHugePages`), each with a tooltip. RSS, PSS and swap overlap or exclude each other in different ways and are never added together. A field the kernel does not give (another user's process, a kernel thread) reads «No disponible», never 0. A zombie (state Z) has already exited and only waits for its parent to collect its status: no signal reaches it, so the four actions are disabled and the panel names the parent PID. It leaves the list when the parent reaps it or exits. The selection keys act on the list once it has focus (click a row or `Tab` to it); from the search field they do nothing.
 4. **Sensores** — temperatures against their limits, load per core, fan RPM and battery readings. A sensor the machine does not expose says so instead of showing zero.
 5. **E/S** — root filesystem, block devices with throughput, IOPS and totals, and the network interface with rates, totals, IPv4, MAC and Wi-Fi data.
    Under the network card sits **Unidades extraíbles** (F5 H-1): USB sticks, SD cards and other removable volumes with label, filesystem, size, mount point and use, and **Montar**, **Desmontar** and **Expulsar** without root. See [Removable volumes](#removable-volumes). That panel sits under the network card, together with **Puertos en escucha** (F5 H-3): see [Listening ports](#listening-ports).
@@ -273,6 +273,35 @@ python3 scripts/features/diagnose-hardware-center.py
 The feature is considered merge-ready when validation is `OK`, live hashes match,
 all eight pages open without QML errors, process controls work on a disposable
 process, profile switching verifies, and Auto remains opt-in across an update.
+
+## Señales a procesos ajenos
+
+Pausar, Interrumpir, Terminar and Forzar cierre in Procesos, and `cortetsu kill`, send one signal to one process, whoever owns it. The decision and what it accepts are in [ADR-011](architecture/adr-011-signal-helper.md).
+
+- **Path.** The client opens a pidfd, checks the start time and signals with its own permissions. Only when the kernel answers `EPERM` does it write `PID START_TICKS SIGNAL` to `/run/cortetsu-signal.sock`. systemd holds that socket and starts `cortetsu-signal-helper` on the first connection; the helper exits after 30 s without clients, and renews itself every two minutes in use; if someone pauses it, systemd ends it after three, and a request whose client stopped waiting is dropped (`result=abandoned`), never delivered late. No `pkexec`, no `sudo`, no polkit dialog.
+- **Who may ask.** One UID, written in the unit when it is installed. The socket is `0600` and owned by that user, so another user cannot even connect. The helper checks `SO_PEERCRED` again: anyone else who gets through, such as root, gets `denied`. Any program running as that user can use it.
+- **What it can do.** `STOP`, `CONT`, `INT`, `TERM` or `KILL`, to one PID. No command, path or free argument reaches it. The helper runs with your UID plus `CAP_KILL` and no other capability: it is not a root process, and your other processes cannot trace it.
+- **Reused PIDs.** The pidfd is opened before the start time is read, so the signal either reaches the process the client named or nobody (`replaced`, `gone`).
+- **No protected targets.** Hyprland, systemd and the shell get the signal like any other. `INT` to PID 1 reboots the machine: that is what systemd does with it.
+- **Journal.** `journalctl -t cortetsu-signal` has one line per signal: signal, PID, name and result, plus the UID that asked when the helper sent it. Signals to your own processes are logged too.
+- **CLI.** `cortetsu kill <pid|nombre> [--signal TERM|KILL|INT|STOP|CONT] [--all] [--json]`. TERM is the default; the `SIG` prefix and lower case are accepted. A name matches whole (the kernel's 15-byte name, or the program's file name when it is longer), and several matches need `--all`. An argument made only of digits is a PID.
+
+  | Exit | Meaning |
+  | --- | --- |
+  | 0 | sent (with `--all`, to every match still alive) |
+  | 1 | no such process, or it had already ended |
+  | 2 | usage, including a signal outside the five |
+  | 3 | several processes have that name and `--all` is missing |
+  | 4 | the process is not yours and the helper is missing or refused |
+  | 5 | the PID became another process; nothing was sent |
+  | 6 | any other failure |
+
+  `--json` prints `{"ok", "signal", "processes": [{"pid", "name", "outcome", "via"}]}`, or `{"ok": false, "error", "message"}` with `matches` when the name is ambiguous.
+- **Installing and removing.** `cortetsu install` puts it in place and `cortetsu rollback` takes it out: see [RUNTIME.md](RUNTIME.md#servicio-de-señales).
+
+Other actions of the center that need permissions were left as they are: the memory breakdown and the listening-port owner of other users' processes are not readable, system units in Arranque are read only, and mounting or ejecting a volume is decided by polkit without a dialog (`denied`).
+
+Tests: `cargo test` in `cortetsu/signal-rs` (the real helper behind a socket: the five signals, another UID, anything else in the request, a reused PID, an ended process, a silent client, idle exit), `cargo test --test kill` in `cortetsu/hardware-runtime-rs` (names, ambiguity, exit codes), `cortetsu/tests/test-signal-setup.sh` (install, removal and rollback on a temporary tree) and `scripts/features/test-cortetsu-hardware-home-runtime.py` (one press, one signal; nothing after the process ends).
 
 ## Removable volumes
 

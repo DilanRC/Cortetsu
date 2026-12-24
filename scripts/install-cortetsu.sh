@@ -8,6 +8,9 @@ SYSTEMD_USER_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
 KEEP_AWAKE_UNIT="cortetsu-keep-awake.service"
 WALLPAPER_COLOR_UNIT="cortetsu-wallpaper-color.service"
 native_input=""
+# Only the signal helper's setup needs it; no compiler or test inherits it.
+sudo_password="${CORTETSU_SUDO_PASS:-}"
+unset CORTETSU_SUDO_PASS
 if [[ "${1:-}" == --native-bundle && $# == 2 ]]; then
     native_input="$2"
     [[ "$native_input" == /* && -d "$native_input" && ! -L "$native_input" ]] || { printf 'ERROR: --native-bundle requires an absolute directory\n' >&2; exit 2; }
@@ -102,6 +105,14 @@ unset CORTETSU_INSTALL_TRANSACTION
 printf '==> Caché de QML de la generación nueva\n'
 timeout 60 "$REPO/cortetsu/bin/check-qml-compile.sh" --warm "${CORTETSU_RUNTIME_ROOT:-${XDG_CONFIG_HOME:-$HOME/.config}/quickshell/cortetsu}/current" \
     || printf 'WARN: no se pudo calentar la caché de QML; el primer arranque la compilará\n' >&2
+
+# The privileged part of `cortetsu kill`. Outside the generation: without sudo the
+# desktop is installed all the same and only other users' processes stay out
+# of reach.
+printf '==> Servicio de señales a procesos ajenos\n'
+CORTETSU_SUDO_PASS="$sudo_password" "$helpers_generation/cortetsu-signal-setup" install --own-install-only \
+    || printf 'WARN: Hardware Center y cortetsu kill solo alcanzarán tus procesos hasta que ejecutes «cortetsu signal-helper install»\n' >&2
+unset sudo_password
 
 # Mutable projections are deliberately outside the sealed generation transaction.
 # The helper records failures per destination; a toolkit failure keeps the shell.

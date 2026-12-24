@@ -9,6 +9,20 @@ RUNTIME_ROOT="${CORTETSU_RUNTIME_ROOT:-${XDG_CONFIG_HOME:-$HOME/.config}/quicksh
 CURRENT="$RUNTIME_ROOT/current"
 PREVIOUS="$RUNTIME_ROOT/previous"
 LEGACY_PREVIOUS="$RUNTIME_ROOT/legacy-previous"
+
+# A signal needs none of what follows, and looking for the repository costs
+# more than sending it.
+if [[ "${1:-}" == kill ]]; then
+    shift
+    for candidate in "$SCRIPT_DIR" "$SCRIPT_DIR/../dist/native"; do
+        [[ ! -x "$candidate/cortetsu-hardware-runtime" ]] || exec "$candidate/cortetsu-hardware-runtime" cortetsu-kill "$@"
+    done
+    printf 'ERROR: falta cortetsu-hardware-runtime; ejecuta scripts/build-native.sh\n' >&2
+    exit 6
+fi
+# Only the signal helper's setup needs it; nothing else inherits it.
+sudo_password="${CORTETSU_SUDO_PASS:-}"
+unset CORTETSU_SUDO_PASS
 SHELL_UNIT="cortetsu-shell.service"
 
 find_repo_root() {
@@ -67,6 +81,9 @@ Usage:
   cortetsu screenshot [-r] [-f]   Open the Cortetsu regional screenshot picker
   cortetsu record <action>        status|stop for GPU Screen Recorder
   cortetsu realm <action>         doctor|build|up|relaunch|ipc|exec|shot|observe|qa|down|gc (cortetsu realm help)
+  cortetsu kill PID|NAME [--signal TERM|KILL|INT|STOP|CONT] [--all] [--json]
+                                  Signal any process, root's included, without a password
+  cortetsu signal-helper <action> install|remove|status of the privileged part of kill
   cortetsu emoji [-p] [-f]        Launcher emoji mode (-p) or data refresh (-f)
   cortetsu test                    Run native Rust/Go, Qt and JavaScript regressions
   cortetsu test --developer        Run historical source-contract oracles
@@ -175,6 +192,32 @@ system_cmd() {
     else
         "$PLATFORM" system "$action" "$@"
     fi
+}
+
+signal_helper_cmd() {
+    local setup
+    setup="$(helper_path cortetsu-signal-setup)" || return
+    CORTETSU_SUDO_PASS="$sudo_password" "$setup" "$@"
+}
+
+# A rollback leaves nothing with privileges behind. Last, because a failure
+# here must not stop the rest of the rollback, only its exit code. The hint is
+# a path: the recovered CLI may predate the command.
+rollback_signal_helper() {
+    signal_helper_cmd remove --own-install-only || return
+    printf 'Para volver a señalar procesos ajenos: %s install\n' "$(helper_path cortetsu-signal-setup)"
+}
+
+# A rollback can move the generation and then fail its verification: the
+# helper goes too.
+rollback_system() {
+    local before status=0
+    before="$(resolved_generation "$DATA_ROOT/helpers/current")"
+    system_cmd rollback "$@" || status=$?
+    if (( status != 0 )) && [[ "$(resolved_generation "$DATA_ROOT/helpers/current")" != "$before" ]]; then
+        rollback_signal_helper || true
+    fi
+    return "$status"
 }
 
 gc_cmd() {
@@ -481,7 +524,7 @@ test_cmd() {
         exec bash "$ROOT/scripts/verification/developer-regressions.sh"
     fi
     [[ $# == 0 ]] || fail "uso: cortetsu test [--developer]"
-    for crate in keyboards notification-helper display-presets-rs prune-applications-rs rescue platform-rs hardware-runtime-rs desktop-runtime-rs system-update-rs; do
+    for crate in keyboards notification-helper display-presets-rs prune-applications-rs rescue platform-rs signal-rs hardware-runtime-rs desktop-runtime-rs system-update-rs; do
         cargo test --locked --manifest-path "$ROOT/cortetsu/$crate/Cargo.toml"
     done
     (cd "$ROOT/cortetsu/protocol" && go test ./...)
@@ -516,6 +559,7 @@ test_cmd() {
     bash "$ROOT/scripts/features/test-system-update-alpm.sh"
     bash "$ROOT/cortetsu/tests/test-integrations-list.sh"
     bash "$ROOT/cortetsu/tests/test-config-sync.sh"
+    bash "$ROOT/cortetsu/tests/test-signal-setup.sh"
     bash "$ROOT/cortetsu/tests/test-vercel.sh"
     bash "$ROOT/cortetsu/tests/test-arch-news.sh"
     bash "$ROOT/cortetsu/tests/test-github.sh"
@@ -566,6 +610,8 @@ verify_cmd() {
     theme_cmd check
     dotfiles_cmd verify
     system_cmd verify
+    # Optional and outside the generation: reported, never a failed system.
+    signal_helper_cmd status --own-install-only >&2 || true
     printf '\nCortetsu promoted system verified.\n'
 }
 
@@ -579,7 +625,7 @@ apply_cmd() { dotfiles_cmd apply "$@"; }
 rollback_cmd() {
     local warmer
     warmer="$(helper_path cortetsu-qml-cache 2>/dev/null || true)"
-    system_cmd rollback "$@"
+    rollback_system "$@"
     systemctl --user daemon-reload >/dev/null 2>&1 || true
     # Every generation starts from the same path, so the cache holds the QML of
     # the one just left. Bash already has this file open, and the warmer still
@@ -600,9 +646,10 @@ rollback_cmd() {
         && systemctl --user is-active --quiet cortetsu-power-auto.service 2>/dev/null; then
         systemctl --user restart cortetsu-power-auto.service || printf 'WARN: no se pudo reiniciar power-auto tras rollback\n' >&2
     fi
+    rollback_signal_helper
 }
 audit_cmd() { require_repo; status_cmd; printf '\n===== DOCTOR =====\n'; doctor_cmd; printf '\n===== REPOSITORY TESTS =====\n'; test_cmd; printf '\n===== PROMOTED SYSTEM =====\n'; verify_cmd; }
-install_cmd() { require_repo; require_file "$ROOT/scripts/install-cortetsu.sh"; printf 'Cortetsu: building shell, dotfiles and unified system generation.\n'; bash "$ROOT/scripts/install-cortetsu.sh" "$@"; }
+install_cmd() { require_repo; require_file "$ROOT/scripts/install-cortetsu.sh"; printf 'Cortetsu: building shell, dotfiles and unified system generation.\n'; CORTETSU_SUDO_PASS="$sudo_password" bash "$ROOT/scripts/install-cortetsu.sh" "$@"; }
 
 recover_cmd() {
     require_platform
@@ -632,7 +679,7 @@ esac
 command="${1:-help}"
 shift || true
 case "$command" in
-    help|-h|--help|--version|-V|version|install|test|realm|screenshot) ;;
+    help|-h|--help|--version|-V|version|install|test|realm|screenshot|signal-helper) ;;
     *) require_platform ;;
 esac
 case "$command" in
@@ -643,7 +690,14 @@ case "$command" in
     doctor) doctor_cmd "$@" ;;
     generations) system_cmd status "$@" ;;
     rollback) rollback_cmd "$@" ;;
-    system) system_cmd "$@" ;;
+    system)
+        if [[ "${1:-}" == rollback ]]; then
+            shift
+            rollback_system "$@"
+            rollback_signal_helper
+        else
+            system_cmd "$@"
+        fi ;;
     dotfiles) dotfiles_cmd "$@" ;;
     theme) theme_cmd "$@" ;;
     shell) shell_cmd "$@" ;;
@@ -652,6 +706,7 @@ case "$command" in
     screenshot) screenshot_cmd "$@" ;;
     record) record_cmd "$@" ;;
     emoji) emoji_cmd "$@" ;;
+    signal-helper) signal_helper_cmd "$@" ;;
     realm) realm_cmd "$@" ;;
     test) test_cmd "$@" ;;
     verify) verify_cmd "$@" ;;

@@ -42,10 +42,8 @@ Item {
     property real wantedStart: -1
     readonly property string goneText: qsTr("El proceso ya no existe")
     property string actionStatus: ""
-    // A forced close needs a second press within a few seconds.
-    property bool killArmed: false
 
-    readonly property bool hasSelection: Number(selectedProcess?.pid ?? -1) > 1
+    readonly property bool hasSelection: Number(selectedProcess?.pid ?? -1) > 0
     readonly property var stateLabels: ({
         "R": qsTr("En ejecución"),
         "S": qsTr("En espera"),
@@ -113,7 +111,7 @@ Item {
             if (Number(proc?.pid) === selectedPid)
                 return proc;
         }
-        return source.length > 0 ? source[0] : ({});
+        return ({});
     }
 
     function setSort(key): void {
@@ -133,7 +131,7 @@ Item {
 
     function sendSignal(signal): void {
         const pid = Number(selectedProcess?.pid ?? -1);
-        if (pid <= 1 || root.selectedZombie)
+        if (pid < 1 || root.selectedZombie)
             return;
         // The row may be old (a frozen list): the signal goes only to the
         // process the latest reading still shows under this PID.
@@ -150,8 +148,9 @@ Item {
         signaller.exitCode = null;
         signaller.output = null;
         signaller.target = { pid, signal };
-        // EXH0040-processes-02: the probe reads the start time again right before kill(2)
-        // and refuses a PID reused since the last reading.
+        // EXH0040-processes-02: the probe checks the start time against a pidfd
+        // and refuses a PID reused since the last reading. A process of
+        // another user goes through the signal helper (cortetsu-signal).
         signaller.command = [Quickshell.env("HOME") + "/.local/bin/cortetsu-hardware-probe",
             "--signal", `${root.selectedKey}:${signal}`];
         actionStatus = qsTr("Enviando la señal %1 al proceso %2…").arg(signal).arg(pid);
@@ -181,22 +180,11 @@ Item {
                 return;
             root.actionStatus = outcome === "sent" ? qsTr("Señal %1 enviada al proceso %2").arg(t.signal).arg(t.pid)
                 : outcome === "denied" ? qsTr("Sin permiso para enviar la señal %1 al proceso %2").arg(t.signal).arg(t.pid)
+                : outcome === "unavailable" ? qsTr("El proceso %1 es de otro usuario y el servicio de señales no responde. Instálalo con «cortetsu signal-helper install»").arg(t.pid)
                 : outcome === "gone" ? qsTr("El proceso %1 terminó antes de recibir la señal").arg(t.pid)
                 : outcome === "replaced" ? qsTr("El PID %1 ya es otro proceso; no se envió ninguna señal").arg(t.pid)
                 : qsTr("No se pudo enviar la señal %1 al proceso %2").arg(t.signal).arg(t.pid);
         }
-    }
-
-    function forceClose(): void {
-        if (!root.canSignal)
-            return;
-        if (!root.killArmed) {
-            root.killArmed = true;
-            disarm.restart();
-            return;
-        }
-        root.killArmed = false;
-        sendSignal("KILL");
     }
 
     function moveSelection(delta): void {
@@ -204,23 +192,13 @@ Item {
         if (list.length === 0)
             return;
         const at = list.findIndex(p => Number(p?.pid) === root.selectedPid);
-        const next = Math.max(0, Math.min(list.length - 1, (at < 0 ? 0 : at) + delta));
+        const next = Math.max(0, Math.min(list.length - 1, at < 0 ? 0 : at + delta));
         root.selectedPid = Number(list[next].pid);
         processList.positionViewAtIndex(next, ListView.Contain);
     }
 
-    // The armed confirmation and the last action's message belong to the
-    // process they were about.
-    onSelectedPidChanged: {
-        root.killArmed = false;
-        root.actionStatus = "";
-    }
-
-    Timer {
-        id: disarm
-        interval: 4000
-        onTriggered: root.killArmed = false
-    }
+    // The last action's message belongs to the process it was about.
+    onSelectedPidChanged: root.actionStatus = ""
 
     function toggleSelectedPause(): void {
         sendSignal(selectedStopped ? "CONT" : "STOP");
@@ -290,12 +268,13 @@ Item {
     Component.onCompleted: selectWanted()
 
     onVisibleProcessesChanged: {
-        if (visibleProcesses.length === 0) {
-            selectedPid = -1;
-            return;
-        }
         root.selectWanted();
-        if (!visibleProcesses.some(p => Number(p?.pid) === selectedPid))
+        const has = list => Array.from(list ?? []).some(p => Number(p?.pid) === selectedPid);
+        // Signals ask nothing, so a selected process that ended leaves the
+        // selection empty: moving it to the first row would hand the second
+        // press of a double click to a process nobody chose. A filter that
+        // hides the selected process does move it.
+        if (!has(visibleProcesses) && (selectedPid < 1 || has(sourceProcesses)))
             selectedPid = Number(visibleProcesses[0]?.pid ?? -1);
     }
 
@@ -552,9 +531,8 @@ Item {
 
                 CortetsuText {
                     width: parent.width
-                    text: root.killArmed
-                        ? qsTr("Pulsa otra vez para forzar el cierre. Se pierden los datos sin guardar.")
-                        : root.actionStatus
+                    objectName: "actionStatus"
+                    text: root.actionStatus
                     visible: text.length > 0
                     color: CortetsuDesign.colorOnSurfaceMuted
                     textSize: CortetsuTypography.labelSmallPx
@@ -602,9 +580,9 @@ Item {
                         disabled: !root.canSignal
                         danger: true
                         icon: "dangerous"
-                        label: root.killArmed ? qsTr("Confirmar") : qsTr("Forzar cierre")
-                        tooltipText: qsTr("Envía SIGKILL: cierre inmediato")
-                        onClicked: root.forceClose()
+                        label: qsTr("Forzar cierre")
+                        tooltipText: qsTr("Envía SIGKILL: cierre inmediato, sin guardar")
+                        onClicked: root.sendSignal("KILL")
                     }
                 }
             }

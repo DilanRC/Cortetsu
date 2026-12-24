@@ -33,7 +33,7 @@ cortetsu rollback
 hyprctl reload && cortetsu shell restart   # adopta la generación recuperada
 ```
 
-`cortetsu-rollback` hace lo mismo.
+`cortetsu-rollback` hace lo mismo. El rollback retira además el [servicio de señales](#servicio-de-señales).
 
 El rollback comparte el lock del constructor y conmuta enlaces atómicamente. El instalador coloca únicamente helpers `cortetsu-*`, la CLI, el wrapper de Caelestia, configuración Hyprland, bridge de temas y unidades systemd de usuario.
 
@@ -116,6 +116,26 @@ Queda una copia en `/etc/sddm.conf.cortetsu-backup`. Cada reintento se registra 
 ## Instalar y adoptar
 
 `cortetsu install` compila el bundle Rust/Go, construye shell y dotfiles y promueve una generación schema 2 bajo journal recuperable. Conserva un checkpoint de la instalación anterior, incluso si utilizaba schema 1. No reinicia ni recarga el shell ni reinicia `cortetsu-power-auto`: así las aplicaciones abiertas conservan sus superficies Wayland y su bandeja y la instalación no reaplica reglas energéticas a la sesión. Para adoptar la generación del shell sin cerrar Quickshell, usa `cortetsu shell reload`; para adoptar la de power-auto, reinícialo explícitamente con `systemctl --user restart cortetsu-power-auto.service`. En una migración con opt-in previo, la unidad nueva queda habilitada pero no se inicia y la unidad antigua se deshabilita sin detener un proceso activo. Para cambiar explícitamente al daemon nuevo: `systemctl --user stop caerice-power-auto.service && systemctl --user start cortetsu-power-auto.service`. Las operaciones que detienen, reinician o deshabilitan el shell requieren una orden explícita.
+
+## Servicio de señales
+
+La parte privilegiada de `cortetsu kill` y de las acciones de Procesos ([qué hace y para quién](HARDWARE_CENTER.md#señales-a-procesos-ajenos)). Vive fuera de las generaciones, en tres archivos de root:
+
+```text
+/usr/local/libexec/cortetsu/cortetsu-signal-helper
+/etc/systemd/system/cortetsu-signal.socket
+/etc/systemd/system/cortetsu-signal.service
+```
+
+```bash
+cortetsu signal-helper install   # lo que hace cortetsu install al terminar
+cortetsu signal-helper status
+cortetsu signal-helper remove    # desinstalación: no deja nada con privilegios
+```
+
+`cortetsu install` usa `sudo -n`; si sudo pide contraseña, toma la de la variable `CORTETSU_SUDO_PASS`, que pasa por una tubería y no llega a argumentos, registros ni compiladores. Sin ninguna de las dos, la instalación termina igual, con un aviso, y las señales solo alcanzan tus procesos.
+
+`cortetsu rollback` y `cortetsu system rollback` lo retiran siempre, también si la generación recuperada lo admite; volver a tenerlo es `cortetsu signal-helper install`, o la ruta que imprime el rollback si la CLI recuperada es anterior a esa orden. Si no se puede retirar, el rollback termina con código de error. Una instalación con otro `HOME` u otra carpeta de datos (pruebas, realms) no toca el sistema.
 
 ## Recolección de generaciones (`cortetsu gc`)
 

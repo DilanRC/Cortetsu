@@ -9,6 +9,9 @@ interfaces for these eleven helpers:
 - `cortetsu-gamemode`, `cortetsu-nvibrant`, `cortetsu-power-auto`,
   `cortetsu-power-auto-control`.
 
+`cortetsu-kill` is the command behind `cortetsu kill`; it and
+`cortetsu-hardware-probe --signal` send through the `cortetsu-signal` crate.
+
 Installed launchers select this binary within their own helper generation. The
 binary contains no Python interpreter and launches no Python runtime. It uses
 the desktop's existing `hyprctl`, `powerprofilesctl`, `nvibrant`, `systemctl`,

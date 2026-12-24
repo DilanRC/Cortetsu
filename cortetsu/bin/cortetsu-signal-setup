@@ -1,0 +1,196 @@
+#!/usr/bin/env bash
+# Installs and removes the privileged signal helper: the binary in a root-owned
+# path and the systemd socket that starts it. docs/HARDWARE_CENTER.md
+# («Señales a procesos ajenos») explains what it can do and for whom.
+#
+#   cortetsu-signal-setup install|remove|status [--own-install-only]
+#
+# Run it as the user. The privileged half runs through `sudo -n`, or with the
+# password in CORTETSU_SUDO_PASS, which only ever travels through a pipe.
+# --own-install-only does nothing unless this is the account's own
+# installation: a test in a temporary HOME must not touch the system.
+# Every system path is written out in full: this script deletes as root.
+set -euo pipefail
+
+SELF="$(readlink -f "${BASH_SOURCE[0]}")"
+password="${CORTETSU_SUDO_PASS:-}"
+unset CORTETSU_SUDO_PASS
+
+fail() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
+
+socket_unit() {
+    cat <<EOF
+# Installed by cortetsu-signal-setup; removed by «cortetsu signal-helper remove».
+[Unit]
+Description=Cortetsu: signals to processes of other users (socket)
+
+[Socket]
+ListenStream=/run/cortetsu-signal.sock
+SocketUser=$1
+SocketMode=0600
+RemoveOnStop=yes
+TriggerLimitIntervalSec=0
+
+[Install]
+WantedBy=sockets.target
+EOF
+}
+
+service_unit() {
+    cat <<EOF
+# Installed by cortetsu-signal-setup; removed by «cortetsu signal-helper remove».
+[Unit]
+Description=Cortetsu: signals to processes of other users
+Requires=cortetsu-signal.socket
+After=cortetsu-signal.socket
+# Five starts in ten seconds are ordinary use here (the helper leaves when
+# idle), and hitting the default limit would close the socket for good.
+StartLimitIntervalSec=0
+
+[Service]
+ExecStart=/usr/local/libexec/cortetsu/cortetsu-signal-helper $1
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+# The user's own UID plus one capability: no root process, and nothing to gain
+# from the helper but signals. The kernel does not let other processes of the
+# user trace it, because they lack the capability. Without root there is no need
+# for private mounts, which cost 30 ms at every start (ADR-011).
+User=$1
+AmbientCapabilities=CAP_KILL
+CapabilityBoundingSet=CAP_KILL
+NoNewPrivileges=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+# The helper renews itself every two minutes. One that does not was paused
+# (it is a process like any other): systemd ends it and the next client works.
+RuntimeMaxSec=3min
+UMask=0077
+EOF
+}
+
+root_install() {
+    local binary="$1" uid="$2"
+    [[ "$uid" =~ ^[1-9][0-9]*$ ]] || fail "UID no válido: $uid"
+    [[ -f "$binary" && ! -L "$binary" ]] || fail "falta $binary"
+    install -d -m 0755 /usr/local/libexec/cortetsu
+    install -m 0755 "$binary" /usr/local/libexec/cortetsu/cortetsu-signal-helper
+    socket_unit "$uid" | install -m 0644 /dev/stdin /etc/systemd/system/cortetsu-signal.socket
+    service_unit "$uid" | install -m 0644 /dev/stdin /etc/systemd/system/cortetsu-signal.service
+    systemctl daemon-reload
+    # A running helper would keep serving the previous binary, and a listening
+    # socket could start it again before the restart below.
+    systemctl stop cortetsu-signal.socket cortetsu-signal.service
+    systemctl enable --quiet cortetsu-signal.socket
+    systemctl restart cortetsu-signal.socket
+}
+
+root_remove() {
+    # The socket first, or a client could start the service again.
+    systemctl disable --now --quiet cortetsu-signal.socket 2>/dev/null || true
+    systemctl stop cortetsu-signal.service 2>/dev/null || true
+    rm -f /etc/systemd/system/cortetsu-signal.socket
+    rm -f /etc/systemd/system/sockets.target.wants/cortetsu-signal.socket
+    rm -f /etc/systemd/system/cortetsu-signal.service
+    rm -f /usr/local/libexec/cortetsu/cortetsu-signal-helper
+    # The system updater may share the directory.
+    rmdir --ignore-fail-on-non-empty /usr/local/libexec/cortetsu 2>/dev/null || true
+    systemctl daemon-reload
+    systemctl reset-failed cortetsu-signal.socket cortetsu-signal.service 2>/dev/null || true
+}
+
+as_root() {
+    if sudo -n true 2>/dev/null; then
+        sudo -n "$@"
+    elif [[ -n "$password" ]]; then
+        printf '%s\n' "$password" | sudo -S -p '' "$@"
+    else
+        return 77
+    fi
+}
+
+present() {
+    local file
+    for file in /usr/local/libexec/cortetsu/cortetsu-signal-helper \
+        /etc/systemd/system/cortetsu-signal.socket /etc/systemd/system/cortetsu-signal.service; do
+        [[ ! -e "$file" && ! -L "$file" ]] || return 0
+    done
+    return 1
+}
+
+current() {
+    local uid
+    uid="$(id -u)"
+    cmp -s "$(dirname "$SELF")/cortetsu-signal-helper" /usr/local/libexec/cortetsu/cortetsu-signal-helper \
+        && cmp -s <(socket_unit "$uid") /etc/systemd/system/cortetsu-signal.socket \
+        && cmp -s <(service_unit "$uid") /etc/systemd/system/cortetsu-signal.service
+}
+
+own_install() {
+    local home
+    home="$(getent passwd "$(id -u)" | cut -d: -f6)"
+    [[ -n "$home" && "$HOME" == "$home" \
+        && "$(readlink -m "${CORTETSU_DATA_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/cortetsu}")" \
+            == "$(readlink -m "$home/.local/share/cortetsu")" ]]
+}
+
+action="${1:-status}"
+case "$action" in
+    root-install) root_install "$2" "$3"; exit ;;
+    root-remove) root_remove; exit ;;
+    install|remove|status) ;;
+    *) printf 'uso: cortetsu signal-helper install|remove|status\n' >&2; exit 2 ;;
+esac
+if [[ "${2:-}" == --own-install-only ]] && ! own_install; then
+    printf 'Servicio de señales: esta no es la instalación de la cuenta; no se toca el sistema\n'
+    exit 0
+fi
+[[ "$(id -u)" != 0 ]] || fail "ejecútalo como tu usuario, no como root: el servicio atiende a quien lo instala"
+
+rc=0
+case "$action" in
+    install)
+        binary="$(dirname "$SELF")/cortetsu-signal-helper"
+        [[ -x "$binary" ]] || fail "falta $binary; ejecuta scripts/build-native.sh"
+        if current && systemctl is-active --quiet cortetsu-signal.socket; then
+            printf 'Servicio de señales: ya instalado y al día\n'
+            exit 0
+        fi
+        as_root bash "$SELF" root-install "$binary" "$(id -u)" || rc=$?
+        (( rc != 77 )) || fail "sudo pide contraseña; define CORTETSU_SUDO_PASS o ejecuta «sudo -v» y repite: $SELF install"
+        (( rc == 0 )) || fail "no se pudo instalar el servicio de señales"
+        printf 'Servicio de señales: instalado para el UID %s\n' "$(id -u)"
+        ;;
+    remove)
+        if ! present; then
+            printf 'Servicio de señales: no está instalado\n'
+            exit 0
+        fi
+        as_root bash "$SELF" root-remove || rc=$?
+        if (( rc != 0 )) || present; then
+            # By path: after a rollback `cortetsu` may be one that predates this.
+            fail "el servicio de señales sigue instalado y puede señalar a cualquier proceso; ejecuta «sudo -v» y después: $SELF remove"
+        fi
+        printf 'Servicio de señales: retirado\n'
+        ;;
+    status)
+        if ! present; then
+            printf 'Servicio de señales: no está instalado\n'
+        elif ! current; then
+            printf 'Servicio de señales: no coincide con esta generación; ejecuta «cortetsu signal-helper install»\n'
+            exit 1
+        elif ! systemctl is-active --quiet cortetsu-signal.socket; then
+            printf 'Servicio de señales: instalado, pero cortetsu-signal.socket no está activo\n'
+            exit 1
+        else
+            printf 'Servicio de señales: instalado y a la escucha\n'
+        fi
+        ;;
+esac

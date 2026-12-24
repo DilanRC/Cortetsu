@@ -46,7 +46,8 @@ case "$mode" in
     fail) exit 3 ;;
     garbage) echo "not json" ;;
     hang) exec sleep 30 ;;
-    *) all="$*"; case "$all" in *--health*) cat "$HARDWARE_FIXTURES/health.json"; exit 0 ;; esac
+    *) all="$*"; case "$1" in --signal) echo '{"outcome":"sent"}'; exit 0 ;; esac
+       case "$all" in *--health*) cat "$HARDWARE_FIXTURES/health.json"; exit 0 ;; esac
        case "$all" in *--process-detail*) target=${all##*--process-detail }; target=${target%%:*} ;; *) target="" ;; esac
        if [ -n "$target" ]; then cat "$HARDWARE_FIXTURES/$mode.detail-$target.json"
        elif [ "$1" = "--top-processes" ]; then cat "$HARDWARE_FIXTURES/$mode.json"; else cat "$HARDWARE_FIXTURES/$mode.full.json"; fi ;;
@@ -411,8 +412,8 @@ ShellRoot {
             verify(d.contrast(bar, fill) >= 3 && d.contrast(bar, d.colorSurface) >= 3,
                 `the selection bar reads at 3:1 (${d.contrast(bar, fill).toFixed(2)} on the row, ${d.contrast(bar, d.colorSurface).toFixed(2)} on the ground)`);
             verify(find(content, "forceClose").disabled, "no forced close for a zombie");
-            page.forceClose();
-            verify(!page.killArmed && page.actionStatus === "", "a zombie never arms or sends a signal");
+            page.sendSignal("KILL");
+            verify(page.actionStatus === "", "a zombie never gets a signal");
             verify(find(content, "zombieNote").visible && find(content, "zombieNote").text.indexOf("PID 1") > 0, "the inspector names the parent that has to reap it");
         }],
         // Rows fade their highlight in: grab once it settles, then wait a
@@ -422,6 +423,29 @@ ShellRoot {
             const page = processesPage();
             page.selectedPid = 101;
             verify(!find(content, "forceClose").disabled && !find(content, "zombieNote").visible, "a live process gets its actions back");
+            find(content, "forceClose").clicked();
+            verify(page.actionStatus.indexOf("Enviando") === 0, `a forced close asks nothing (${page.actionStatus})`);
+        }],
+        [() => processesPage().actionStatus === "Señal KILL enviada al proceso 101", () => {
+            // The process ends. The second press of a double click must not
+            // reach whichever process now heads the table.
+            const page = processesPage();
+            page.togglePause();
+            page.frozenProcesses = page.frozenProcesses.filter(p => Number(p.pid) !== 101);
+            verify(!page.hasSelection && page.selectedPid === 101, `an ended process leaves no selection (${page.selectedPid})`);
+            verify(find(content, "forceClose").disabled, "nothing selected, nothing to close");
+            find(content, "forceClose").clicked();
+            page.sendSignal("KILL");
+            verify(find(content, "actionStatus").text === "Señal KILL enviada al proceso 101", "the result stays on screen");
+            page.filterText = "no-such-process";
+            page.filterText = "";
+            verify(page.selectedPid === 101 && !page.hasSelection, "an empty list in between selects nobody either");
+            page.moveSelection(1);
+            verify(page.selectedPid === Number(page.visibleProcesses[0].pid), "the arrows start again at the first row");
+            page.filterText = "kitty";
+            verify(page.selectedProcess?.name === "kitty", "a filter that hides the selected process moves it to the first match");
+            page.filterText = "";
+            page.togglePause();
             content.currentPage = 0;
         }],
         [() => telemetry.snapshot.processes.length === 5, () => {
@@ -592,11 +616,12 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
     assert calls[-1] == "--top-processes 5", "leaving Processes returns to the trimmed reading"
 
     output, calls = run(folder, "processes", "ok")
-    assert "HARDWARE_RUNTIME_PASS 37" in output, output
+    assert "HARDWARE_RUNTIME_PASS 44" in output, output
     # The selection bar exists for light paper: prove it there and on steel.
     for theme in ("washi", "kurogane"):
         themed, _ = run(folder, "processes", "ok", theme=theme)
-        assert "HARDWARE_RUNTIME_PASS 37" in themed, (theme, themed)
+        assert "HARDWARE_RUNTIME_PASS 44" in themed, (theme, themed)
+    assert [c for c in calls if c.startswith("--signal")] == ["--signal 101:5001:KILL"], calls
     detail_calls = [c for c in calls if "--process-detail" in c]
     assert detail_calls and all(c.split()[-1] in ("101:5001", "102:5002", "103:5003") for c in detail_calls), calls
     assert all("--process-detail" not in c for c in calls if c.startswith("--top-processes")), \

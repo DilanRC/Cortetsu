@@ -22,7 +22,7 @@ evidencia de una entrega cerrada.
 | Arquitectura vigente del shell | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Dirección de producto | [CORTETSU_ARCHITECTURE.md](CORTETSU_ARCHITECTURE.md), [PRODUCT.md](../PRODUCT.md) |
 | Runtime nativo Rust/Go (contrato, schema 2) | [migration/NATIVE-RUNTIME.md](migration/NATIVE-RUNTIME.md) |
-| Decisiones | [ADR-006](architecture/adr-006-hypr-screens-adapters.md), [ADR-007](architecture/adr-007-cortetsu-ipc-socket.md), [ADR-008](architecture/adr-008-premium-sobria.md), [ADR-009](architecture/adr-009-hyprland-reads-shell-preferences.md), [ADR-010](architecture/adr-010-per-screen-preferences.md) |
+| Decisiones | [ADR-006](architecture/adr-006-hypr-screens-adapters.md), [ADR-007](architecture/adr-007-cortetsu-ipc-socket.md), [ADR-008](architecture/adr-008-premium-sobria.md), [ADR-009](architecture/adr-009-hyprland-reads-shell-preferences.md), [ADR-010](architecture/adr-010-per-screen-preferences.md), [ADR-011](architecture/adr-011-signal-helper.md) |
 | Estado de superficies, propiedad de pantallas | [qml-surface-inventory.md](architecture/qml-surface-inventory.md), [SCREEN_STATE_MIGRATION.md](SCREEN_STATE_MIGRATION.md) |
 | Inventario QML (generado) | [qml-inventory.md](architecture/qml-inventory.md) |
 | IPC del shell (generado) | [IPC.md](IPC.md) |

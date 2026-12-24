@@ -77,7 +77,12 @@ assert '&r.data.join("repository")' in install_rs
 assert '.join(".local/bin").join(name)' in install_rs
 assert "install-theme-bridge.py" not in installer
 assert "canonical=" not in installer
-assert "sudo " not in installer
+# The installer never elevates by itself. The one privileged step is the root
+# signal helper (ADR-011), and only for the account's own installation.
+installer_code = "\n".join(line for line in installer.splitlines() if not line.lstrip().startswith("#"))
+assert "sudo " not in installer_code and "pkexec" not in installer_code
+assert installer_code.count("cortetsu-signal-setup") == 1
+assert '"$helpers_generation/cortetsu-signal-setup" install --own-install-only' in installer_code
 assert "legacy_state_present=0" in installer
 assert 'if [[ "$legacy_state_present" == 1' in installer
 assert "legacy-processes) legacy_processes_cmd" in cli

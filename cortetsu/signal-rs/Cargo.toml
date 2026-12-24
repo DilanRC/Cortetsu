@@ -1,0 +1,21 @@
+[package]
+name = "cortetsu-signal"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+publish = false
+
+[lib]
+name = "cortetsu_signal"
+path = "src/lib.rs"
+
+[[bin]]
+name = "cortetsu-signal-helper"
+path = "src/main.rs"
+
+[dependencies]
+rustix = { version = "1", features = ["event", "net", "process"] }
+
+[lints.rust]
+unsafe_code = "forbid"

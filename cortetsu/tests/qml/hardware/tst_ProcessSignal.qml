@@ -10,6 +10,7 @@ TestCase {
         compare(ProcessSignal.outcome(0, '{"outcome":"denied"}'), "denied");
         compare(ProcessSignal.outcome(0, '{"outcome":"gone"}'), "gone");
         compare(ProcessSignal.outcome(0, '{"outcome":"replaced"}'), "replaced");
+        compare(ProcessSignal.outcome(0, '{"outcome":"unavailable"}'), "unavailable");
     }
 
     function test_anything_else_is_a_failure() {

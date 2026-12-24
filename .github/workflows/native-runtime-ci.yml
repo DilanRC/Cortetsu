@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        crate: [keyboards, notification-helper, display-presets-rs, prune-applications-rs, rescue, platform-rs, hardware-runtime-rs, desktop-runtime-rs]
+        crate: [keyboards, notification-helper, display-presets-rs, prune-applications-rs, rescue, platform-rs, signal-rs, hardware-runtime-rs, desktop-runtime-rs]
     steps:
       - uses: actions/checkout@v6
         with:

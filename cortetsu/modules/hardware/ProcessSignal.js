@@ -3,7 +3,8 @@
 // PMAN-03, EXH0040-processes-02: what the probe's --signal actually did, from its exit code and
 // its JSON line. A denied permission is not a process that ignores it, and a
 // reused PID is reported as such, never signalled.
-const OUTCOMES = ["sent", "denied", "gone", "replaced"];
+// "unavailable": the process needs the signal helper, which did not answer.
+const OUTCOMES = ["sent", "denied", "gone", "replaced", "unavailable"];
 
 function outcome(code, stdout) {
     if (code !== 0 || typeof stdout !== "string")

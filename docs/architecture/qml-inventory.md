@@ -244,7 +244,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/hardware/PortsProbe.qml` | owned-first-party | modules/hardware | 119 | 1 | - | - | - | 0 |
 | `modules/hardware/PowerAutomationPage.qml` | owned-first-party | modules/hardware | 514 | 1 | - | ratón | deshabilitado | 1 |
 | `modules/hardware/PowerPage.qml` | owned-first-party | modules/hardware | 294 | 1 | - | - | deshabilitado | 1 |
-| `modules/hardware/ProcessesPage.qml` | owned-first-party | modules/hardware | 679 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 2 |
+| `modules/hardware/ProcessesPage.qml` | owned-first-party | modules/hardware | 657 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 2 |
 | `modules/hardware/ProfileChoice.qml` | owned-first-party | modules/hardware | 122 | 2 | - | teclado, ratón | deshabilitado, movimiento | 1 |
 | `modules/hardware/SensorsPage.qml` | owned-first-party | modules/hardware | 319 | 1 | - | - | - | 0 |
 | `modules/hardware/StartupPage.qml` | owned-first-party | modules/hardware | 490 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 3 |
@@ -567,7 +567,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/hardware/tst_OmenFullscreen.qml` | harness/test | tests | 42 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_Ports.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_PortsPanel.qml` | harness/test | tests | 139 | 0 | - | teclado | deshabilitado | 0 |
-| `tests/qml/hardware/tst_ProcessSignal.qml` | harness/test | tests | 24 | 0 | - | - | - | 0 |
+| `tests/qml/hardware/tst_ProcessSignal.qml` | harness/test | tests | 25 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_ProfileChoice.qml` | harness/test | tests | 54 | 0 | - | teclado | deshabilitado | 0 |
 | `tests/qml/hardware/tst_ServiceState.qml` | harness/test | tests | 23 | 0 | - | - | deshabilitado | 0 |
 | `tests/qml/hardware/tst_SystemInfo.qml` | harness/test | tests | 38 | 0 | - | - | - | 0 |

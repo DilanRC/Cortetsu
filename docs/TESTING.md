@@ -10,7 +10,7 @@ generado; este documento explica las suites y los procedimientos.
 | --- | --- | --- |
 | CI «Cortetsu static validation» | push y pull request (Ubuntu) | fuentes nativas y hashes congelados, sintaxis Bash, registro de pruebas, documentación, [`static-checks.txt`](../scripts/verification/static-checks.txt), Agent Realms, contrato Wall Utility |
 | CI «Cortetsu QML and native installation» | push y pull request (contenedor Arch con snapshot fijo) | runtime nativo compilado, parseo de todo el QML, Qt Quick Test, instalación sin Python, [`qml-runtime-checks.txt`](../scripts/verification/qml-runtime-checks.txt), Ajustes reales |
-| CI «Cortetsu native owners» | push y pull request | los ocho crates Rust (rustfmt, Clippy `-D warnings`, tests, build) y su paridad con las referencias Python congeladas |
+| CI «Cortetsu native owners» | push y pull request | los nueve crates Rust (rustfmt, Clippy `-D warnings`, tests, build) y su paridad con las referencias Python congeladas |
 | CI «Cortetsu coordinator and IPC» | push y pull request | coordinador Go (`gofmt`, `go test -race`, `go vet`), inventario nativo |
 | CI «Cortetsu native end-to-end» | push y pull request | IPC entre lenguajes y política activa con el bundle nativo |
 | CI «Arch Qt snapshot probe» | semanal y manual; nunca bloquea | si hay un snapshot de Arch más nuevo con Quickshell compilado para su Qt ([abajo](#snapshot-de-arch-linux)) |

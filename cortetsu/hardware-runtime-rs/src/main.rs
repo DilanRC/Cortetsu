@@ -2,6 +2,7 @@ mod display;
 mod gamemode;
 mod hardware;
 mod health;
+mod kill;
 mod nvibrant;
 mod owner;
 mod ports;
@@ -51,6 +52,7 @@ fn main() {
         "cortetsu-nvibrant" => nvibrant::main(args),
         "cortetsu-display-vibrance" => vibrance::main(args),
         "cortetsu-hardware-probe" => hardware::main(args),
+        "cortetsu-kill" => kill::main(args),
         "cortetsu-hardware-power" if args.first().is_some_and(|a| a == "set-profile") => {
             owner::manual_cli("power", || power::hardware(args))
         }

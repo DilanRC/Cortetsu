@@ -15,6 +15,7 @@ for record in \
     'rescue cortetsu-rescue' \
     'platform-rs cortetsu-platform' \
     'hardware-runtime-rs cortetsu-hardware-runtime' \
+    'signal-rs cortetsu-signal-helper' \
     'desktop-runtime-rs cortetsu-desktop-runtime' \
     'system-update-rs cortetsu-system-update'; do
     read -r crate binary <<< "$record"
