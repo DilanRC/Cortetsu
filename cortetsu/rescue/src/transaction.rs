@@ -268,7 +268,18 @@ fn remove_journal(roots: &Roots) -> Result<()> {
     sync_dir(&roots.system_root())
 }
 
-fn locks(roots: &Roots) -> Result<(File, File)> {
+/// The installation lock and the system one. Closing the file is not enough to
+/// release them: a child started meanwhile shares the lock until its exec.
+struct Locks(File, File);
+
+impl Drop for Locks {
+    fn drop(&mut self) {
+        let _ = FileExt::unlock(&self.1);
+        let _ = FileExt::unlock(&self.0);
+    }
+}
+
+fn locks(roots: &Roots) -> Result<Locks> {
     fs::create_dir_all(&roots.data).map_err(|_| invalid("cannot create data root"))?;
     // Same order as scripts/install-cortetsu.sh: installation lock first,
     // system mutation lock second. Refuse rather than blocking when installing.
@@ -298,7 +309,7 @@ fn locks(roots: &Roots) -> Result<(File, File)> {
     system
         .lock_exclusive()
         .map_err(|_| invalid("cannot acquire system lock"))?;
-    Ok((install, system))
+    Ok(Locks(install, system))
 }
 
 fn atomic_pointer(link: &Path, target: Option<&Path>, builds: &Path, step: usize) -> Result<()> {
@@ -658,6 +669,17 @@ mod tests {
         assert_eq!(result.result, "RESTORED_BEFORE");
         assert_eq!(capture_pointers(&f.roots).unwrap(), before);
         assert!(!journal_path(&f.roots).exists());
+    }
+
+    #[test]
+    fn locks_end_with_their_guard_even_if_a_child_inherited_them() {
+        let f = Fixture::new();
+        let guards = locks(&f.roots).unwrap();
+        // What a process started meanwhile holds until its exec.
+        let inherited = (guards.0.try_clone().unwrap(), guards.1.try_clone().unwrap());
+        drop(guards);
+        assert!(locks(&f.roots).is_ok());
+        drop(inherited);
     }
 
     #[test]
