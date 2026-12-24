@@ -55,6 +55,9 @@ Las letras sueltas no actúan mientras se escribe en un campo.
 
 1. **Apagada o cerrada, cero.** El QML de una sección se carga por URL al
    entrar y se destruye al salir. Con el Centro cerrado no queda ni su módulo.
+   Hay una excepción: lo que ya aceptaste termina antes de que la ventana se
+   destruya, y el resultado llega como aviso del shell. Un plan sin aceptar se
+   descarta al cerrar.
    Solo siguen los avisos que Dilan active (sondeos de GitHub y Vercel).
 2. **Ninguna pantalla sin salida.** Todo estado vacío o de error dice qué pasó
    y ofrece el siguiente paso con un botón. Lo exige el linter de diseño.

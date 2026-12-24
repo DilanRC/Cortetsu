@@ -110,6 +110,27 @@ def picture(path, side, colours):
     return path
 
 
+HURRY = [
+    'open()', 'wait(600)', 'content.plan(["probe", "slow"], {})', 'wait(200)', 'find(window.contentItem, "planDialog").close(); content.plan(["probe", "write"], { text: "Escrito" })', 'wait(900)',
+    'check(sees("Plan de escribir") && !sees("No se pudo"), "asking again after cancelling shows the second plan")',
+    'key(Qt.Key_Return)', 'content.close()', 'wait(450)', 'check(content && !cortetsuState.center, "closed, it still waits for what was asked")', 'wait(1500)',
+    'check(!content && CortetsuToaster.toasts[0].message === "Escrito", "then it goes, and the end is said outside")',
+    'open()', 'wait(500)', 'content.authorize(false)', 'wait(400)', 'check(!cortetsuState.center && CortetsuToaster.toasts[0].message.includes("navegador"), "out of the way of the browser")', 'wait(1300)',
+    'check(!content && CortetsuToaster.toasts[0].message === "Sesión de Google lista", "the session is said outside")',
+    'open()', 'wait(500)', 'content.plan(["probe", "slow"], {})', 'wait(200)', 'content.close()', 'wait(700)', 'check(!content, "a plan nobody accepted does not hold it")',
+]
+
+
+def hurry(center, options):
+    """Nobody waits for the window: cancelling, asking again, closing half way."""
+    plan = {"account": "ana", "target": "prueba", "steps": ["Escribir"]}
+    table = TABLE | {"probe slow": {"sleep": 1.5, "plan": plan | {"title": "Plan lento"}},
+                     "probe write": {"lasts": 1.8, "plan": plan | {"title": "Plan de escribir"}},
+                     "calendar authorize": {"lasts": 1.2, "data": {"signedIn": True}}}
+    said = center.play("hurry", HURRY, table, **options)
+    assert [words[1:3] for words in said if words[0] == "finished"] == [["probe", "write"], ["calendar", "authorize"]], said
+
+
 def github(center, options):
     said = center.play("github", GITHUB, TABLE, **options)
     writes = [words for words in said if "--apply" in words]
@@ -172,7 +193,7 @@ def workshop(center, options):
     assert any("steam://url/CommunityFilePage/1000" in line for line in center.opened), center.opened
 
 
-SCENES = [home, github, vercel, calendar, tasks, system, network, ambience, workshop, closed]
+SCENES = [home, github, vercel, calendar, tasks, system, network, ambience, workshop, closed, hurry]
 
 
 def main():

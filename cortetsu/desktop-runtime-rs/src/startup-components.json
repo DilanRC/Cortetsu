@@ -1100,37 +1100,14 @@
     "manageable": false
   },
   {
-    "id": "cortetsu:center-plan",
-    "name": "Integrations Center plan",
-    "source": "modules/center/PlanDialog.qml",
+    "id": "cortetsu:center-task",
+    "name": "Integrations Center action",
+    "source": "modules/center/CenterTask.qml",
     "qmlId": "process",
     "startupPhase": "on-demand",
-    "condition": "Únicamente cuando el usuario pide una acción: primero el plan y, si acepta, la misma orden con su confirmación",
+    "condition": "Únicamente cuando el usuario pide algo: el plan de una acción y, si acepta, su aplicación; deshacer; la sesión de Google. Si cierra el Centro mientras se aplica, termina antes de irse",
     "command": [],
     "commandSource": "root.center.helper",
-    "manageable": false
-  },
-  {
-    "id": "cortetsu:center-undo",
-    "name": "Integrations Center undo",
-    "source": "modules/center/CenterNotice.qml",
-    "qmlId": "process",
-    "startupPhase": "on-demand",
-    "condition": "Únicamente al pulsar Deshacer en el aviso de una acción",
-    "command": [],
-    "commandSource": "root.center.helper",
-    "manageable": false
-  },
-  {
-    "id": "cortetsu:center-session",
-    "name": "Integrations Center Google session",
-    "source": "modules/center/Content.qml",
-    "qmlId": "google",
-    "startupPhase": "on-demand",
-    "condition": "Únicamente al pulsar Iniciar sesión, Permitir escribir o Cerrar sesión; termina al cerrar el Centro",
-    "command": [
-      "cortetsu-center"
-    ],
     "manageable": false
   },
   {

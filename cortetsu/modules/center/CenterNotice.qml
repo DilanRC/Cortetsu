@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Io
 import "../../components"
 import "../../theme"
 
@@ -15,7 +14,8 @@ Item {
     property string section: ""
     property bool failed: false
     property bool warned: false
-    readonly property bool busy: process.running
+    readonly property bool busy: task.running
+    readonly property bool writing: task.writing
 
     function say(text: string, undo: var, section: string, warned: bool): void {
         root.text = text;
@@ -30,8 +30,8 @@ Item {
     function undoLast(): void {
         if (!root.undo || root.busy) return;
         away.stop();
-        process.token = "";
-        process.ask();
+        task.applying = false;
+        task.ask(root.undo.args, true);
     }
     function fail(message: string): void {
         root.text = message;
@@ -41,38 +41,25 @@ Item {
         away.restart();
     }
 
-    // startup inventory: cortetsu:center-undo (user action only)
-    Process {
-        id: process
-        property string token: ""
-        property bool heard: true
-        function ask(): void {
-            heard = false;
-            command = [root.center.helper].concat(Array.from(root.undo.args), token ? ["--apply", token] : [], ["--json"]);
-            running = true;
-        }
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (process.heard) return;
-                process.heard = true;
-                let answer = null;
-                try { answer = JSON.parse(text); } catch (_) {}
-                if (answer?.ok && !process.token && answer.data?.plan) {
-                    process.token = answer.data.plan.token;
-                    Qt.callLater(process.ask);
-                } else if (answer?.ok) {
-                    const section = root.section;
-                    root.say(qsTr("Deshecho"), null, section);
-                    root.center.forget(section);
-                    root.center.page?.reload();
-                } else {
-                    root.fail(answer?.error?.message ?? qsTr("No se pudo deshacer"));
-                }
+    CenterTask {
+        id: task
+        center: root.center
+        property bool applying: false
+        onAnswered: answer => {
+            if (answer.ok && !applying && answer.data?.plan) {
+                applying = true;
+                ask(Array.from(root.undo.args).concat(["--apply", answer.data.plan.token]), true);
+            } else if (answer.ok) {
+                root.say(qsTr("Deshecho"), null, root.section);
+                root.center.tellClosed(root.text, false);
+                root.center.forget(root.section);
+                root.center.page?.reload();
+            } else {
+                root.fail(answer.error?.message ?? qsTr("No se pudo deshacer"));
+                root.center.tellClosed(root.text, true);
             }
         }
-        onRunningChanged: if (!running && !heard) silence.restart()
     }
-    Timer { id: silence; interval: 300; onTriggered: if (!process.heard && !process.running) { process.heard = true; root.fail(qsTr("No se pudo deshacer")); } }
     // Long enough to read it and reach the button; with the pointer on it, it stays.
     Timer { id: away; interval: root.undo || root.warned ? 12000 : 4000; onTriggered: if (hover.hovered || root.activeFocus) restart(); else { root.text = ""; root.undo = null; } }
     HoverHandler { id: hover }

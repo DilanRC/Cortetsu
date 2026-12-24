@@ -34,6 +34,11 @@ if "tiles" in answer:
     answer = {"data": {"attribution": "", "tiles": [{"x": x, "y": y, "path": answer["tiles"]} for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]}}
 if isinstance(answer, dict) and answer.get("sleep"):
     time.sleep(answer["sleep"])
+# A write that takes its time: only one that was not cut short gets to say so.
+if isinstance(answer, dict) and answer.get("lasts") and (token or "plan" not in answer):
+    time.sleep(answer["lasts"])
+    with open(os.environ["CENTER_LOG"], "a") as log:
+        log.write(json.dumps(["finished", *words]) + "\n")
 now = int(time.time())
 if "error" in answer:
     print(json.dumps({"schema": 1, "ok": False, "fetchedAt": now, "stale": False, "data": answer.get("data"), "error": answer["error"]}))

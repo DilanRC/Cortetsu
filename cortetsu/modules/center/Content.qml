@@ -2,7 +2,6 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import Quickshell
-import Quickshell.Io
 import ".."
 import "../../components"
 import "../../services"
@@ -139,8 +138,11 @@ FocusScope {
         Quickshell.clipboardText = text;
         notice.say(qsTr("%1: copiado").arg(what), null, "");
     }
+    // The browser opens under this window, so the window goes; it keeps its place.
     function openUrl(url: string): void {
-        if (/^https:\/\//.test(url)) CortetsuProcessLauncher.openUri(url);
+        if (!/^https:\/\//.test(url)) return;
+        CortetsuProcessLauncher.openUri(url);
+        root.close();
     }
     // Only what the helper can ask for, as an argument list: a login, or the
     // service it needs, whose password is asked by sudo in that terminal.
@@ -171,41 +173,42 @@ FocusScope {
         else if (client) client.reload();
         else root.page?.reload();
     }
-    // Google's consent, in the browser. Up to five minutes; closing the Center
-    // or asking again leaves the session as it was.
+    // Google's consent, in the browser, for up to five minutes. This window
+    // would cover it: it closes, and says how it went when it is over.
     signal authorized()
     function authorize(write: bool): void {
-        google.words = ["calendar", "authorize"].concat(write ? ["--write"] : []);
-        google.running = false;
-        notice.say(qsTr("Sigue en el navegador: elige la cuenta y acepta"), null, "");
-        Qt.callLater(() => google.running = true);
+        google.ask(["calendar", "authorize"].concat(write ? ["--write"] : []), true);
+        root.close();
+        root.tellClosed(qsTr("Sigue en el navegador: elige la cuenta y acepta"), false);
     }
-    function signOut(): void {
-        google.words = ["calendar", "logout"];
-        google.running = true;
-    }
-    // startup inventory: cortetsu:center-session (user action only)
-    Process {
+    function signOut(): void { google.ask(["calendar", "logout"], true); }
+    CenterTask {
         id: google
-        property var words: []
-        command: [root.helper].concat(words, ["--json"])
-        stdout: StdioCollector {
-            onStreamFinished: {
-                let answer = null;
-                try { answer = JSON.parse(text); } catch (_) { return; }
-                root.forget("calendar");
-                root.forget("tasks");
-                notice.say(!answer.ok ? answer.error?.message ?? qsTr("No se pudo") : answer.data?.signedIn ? qsTr("Sesión de Google lista") : qsTr("Sesión de Google cerrada"), null, "");
-                root.authorized();
-                root.page?.reload();
-            }
+        center: root
+        onAnswered: answer => {
+            root.forget("calendar");
+            root.forget("tasks");
+            const text = !answer.ok ? answer.error?.message ?? qsTr("No se pudo") : answer.data?.signedIn ? qsTr("Sesión de Google lista") : qsTr("Sesión de Google cerrada");
+            notice.say(text, null, "");
+            root.tellClosed(text, !answer.ok);
+            root.authorized();
+            root.page?.reload();
         }
+    }
+
+    // What the user asked to be done is finished before the window goes
+    // (Wrapper), and its end is said outside when there is no window to say it.
+    readonly property bool writing: dialog.writing || notice.writing || google.writing
+    function tellClosed(text: string, failed: bool): void {
+        if (root.screenState?.cortetsuState?.center) return;
+        CortetsuToaster.toast(qsTr("Centro de Integraciones"), text, failed ? "error" : "hub", failed ? 2 : 0);
     }
 
     // Something was written: say it, offer to undo it and read again.
     function finished(text: string, undo: var, section: string, warned: bool): void {
         root.forget(section || root.section.id);
         notice.say(text, undo, section || root.section.id, warned);
+        root.tellClosed(text, false);
         root.page?.reload();
     }
 

@@ -1,7 +1,6 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
-import Quickshell.Io
 import ".."
 import "../../components"
 import "../../theme"
@@ -25,6 +24,7 @@ FocusScope {
     // The plan on screen is a second one: what was shown first no longer holds.
     property bool changed: false
     property Item returnTo: null
+    readonly property bool writing: task.writing
 
     // options: { label, icon, danger, done(result, plan), text } . `text` is the
     // sentence of the notice when it is done.
@@ -41,7 +41,7 @@ FocusScope {
     function close(): void {
         if (root.phase === "applying") return;
         root.phase = "";
-        process.running = false;
+        task.cancel();
         root.returnTo?.forceActiveFocus();
         root.returnTo = null;
     }
@@ -50,18 +50,12 @@ FocusScope {
     }
     function run(phase: string, extra: var): void {
         root.phase = phase;
-        process.heard = false;
-        process.command = [root.center.helper].concat(Array.from(root.args), extra, ["--json"]);
-        process.running = true;
+        task.ask(Array.from(root.args).concat(extra), phase === "applying");
         root.forceActiveFocus();
     }
-    function listen(text: string): void {
-        if (process.heard) return;
-        process.heard = true;
-        let answer = null;
-        try { answer = JSON.parse(text); } catch (_) {}
+    function listen(answer: var): void {
         const applying = root.phase === "applying";
-        if (answer?.ok && applying) {
+        if (answer.ok && applying) {
             const options = root.options;
             const plan = answer.data.plan ?? root.plan;
             root.phase = "";
@@ -71,16 +65,18 @@ FocusScope {
             const warning = answer.data.result?.warning ?? "";
             root.center.finished([options.text ?? plan.title, warning].filter(part => part).join(". "), plan.undo ?? null, options.section ?? "", warning !== "");
             if (options.done) options.done(answer.data.result, plan);
-        } else if (answer?.ok && answer.data?.plan) {
+        } else if (answer.ok && answer.data?.plan) {
             root.plan = answer.data.plan;
             root.phase = "ready";
-        } else if (answer?.error?.code === "plan_stale" && answer.data?.plan) {
+        } else if (answer.error?.code === "plan_stale" && answer.data?.plan) {
             root.plan = answer.data.plan;
             root.changed = true;
             root.phase = "ready";
+            if (applying) root.center.tellClosed(answer.error.message, true);
         } else {
-            root.error = answer?.error ?? { code: "failed", message: qsTr("El Centro no pudo leer la respuesta"), next: null };
+            root.error = answer.error ?? { code: "failed", message: qsTr("El Centro no pudo leer la respuesta"), next: null };
             root.phase = "failed";
+            if (applying) root.center.tellClosed(root.error.message, true);
         }
     }
 
@@ -95,14 +91,7 @@ FocusScope {
     // Nothing behind the dialog hears a key.
     Keys.onPressed: event => event.accepted = event.key !== Qt.Key_Tab && event.key !== Qt.Key_Backtab
 
-    // startup inventory: cortetsu:center-plan (user action only)
-    Process {
-        id: process
-        property bool heard: true
-        stdout: StdioCollector { onStreamFinished: root.listen(text) }
-        onRunningChanged: if (!running && !heard && root.open) silence.restart()
-    }
-    Timer { id: silence; interval: 300; onTriggered: root.listen("") }
+    CenterTask { id: task; center: root.center; onAnswered: answer => root.listen(answer) }
 
     Rectangle {
         anchors.fill: parent
