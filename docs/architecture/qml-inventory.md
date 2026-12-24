@@ -334,7 +334,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/launcher/WallpaperItem.qml` | owned-first-party | modules/launcher | 91 | 1 | - | ratón | deshabilitado, movimiento | 4 |
 | `modules/launcher/WallpaperList.qml` | owned-first-party | modules/launcher | 87 | 1 | - | - | - | 5 |
 | `modules/launcher/Wrapper.qml` | owned-first-party | modules/launcher | 64 | 6 | - | - | movimiento | 57 |
-| `modules/launcher/services/Actions.qml` | owned-first-party | modules/launcher | 232 | 5 | Apps, CortetsuContexts, CortetsuProcessLauncher, CortetsuSession, Orbital | ratón | deshabilitado | 8 |
+| `modules/launcher/services/Actions.qml` | owned-first-party | modules/launcher | 232 | 5 | Apps, CortetsuContexts, CortetsuProcessLauncher, CortetsuSession, Orbital | ratón | deshabilitado | 9 |
 | `modules/launcher/services/Apps.qml` | owned-first-party | modules/launcher | 217 | 9 | CortetsuProcessLauncher, CortetsuToaster | - | - | 6 |
 | `modules/launcher/services/Calc.qml` | owned-first-party | modules/launcher | 114 | 1 | Files | - | - | 5 |
 | `modules/launcher/services/Emojis.qml` | owned-first-party | modules/launcher | 55 | 2 | CortetsuToaster | ratón | - | 0 |
