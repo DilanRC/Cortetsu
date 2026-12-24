@@ -39,6 +39,12 @@ required = false
 packages = ["clipse", "ddcutil"]
 commands = ["clipse", "ddcutil"]
 
+# Noticias de Arch, GitHub, Vercel and `cortetsu config` read JSON with it.
+[group.integrations]
+required = false
+packages = ["jq"]
+commands = ["jq"]
+
 [group.wallpaper-colours]
 required = false
 packages = ["imagemagick"]

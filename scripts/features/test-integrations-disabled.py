@@ -386,6 +386,8 @@ def run(folder: Path, label: str, enabled: list, *, vpn: str = "warp", mode: str
         assert marker not in output, f"{label}: " + "\n".join(line for line in output.splitlines() if marker in line)
     export = subprocess.run([str(ROOT / "bin/cortetsu-config-sync"), "export", str(home / "bundle.json")], env=env,
                             capture_output=True, text=True)
+    # 4 is "off"; any other failure (no jq, say) would pass for it.
+    assert export.returncode in (0, 4), f"{label}: export ended with {export.returncode}: {export.stderr}"
     return {"calls": log.read_text().splitlines(), "open": opened.names(), "ui": set(json.loads(match[1])), "pending": "INTEGRATIONS_PENDING" in output,
             "qml": {path.stem for path in (home / ".cache").rglob("*.qmlc")}, "folder": folder,
             "export": export.returncode == 0 and (home / "bundle.json").exists()}
