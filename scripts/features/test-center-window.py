@@ -156,6 +156,24 @@ def awaits(center, options):
                            'go("tasks")', 'wait(700)', 'check(sees("La API está apagada") && !sees("No se pudo actualizar"), "nothing was read: no hour to tell")'], table, **options)
 
 
+def ways_out(center, options):
+    """The button of «No se pudo leer» gets the click, in every view that has one."""
+    def broken(name):
+        return {"error": {"code": "failed", "message": "Roto", "next": {"label": "Arreglar", "action": f"url:https://example.com/{name}"}}}
+    places = {"tasks lists": '"tasks"', "warp status": '"warp"', "climate list": '"climate"', "calendar range": '"calendar"', "weather forecast": '"weather"',
+              "tailscale status": '"tailscale"', "news list": '"news"', "security list": '"security"', "aur installed": '{ section: "aur", tab: "installed" }',
+              "aur info": '{ section: "aur", view: "package", name: "yay" }', "sync files": '"sync"', "github repos": '"github"', "vercel projects": '"vercel"',
+              "github item": '{ section: "github", view: "item", repo: "taller/faro", number: 14, kind: "issue" }', "github run": '{ section: "github", view: "run", repo: "taller/faro", run: 71 }',
+              "vercel deployment": '{ section: "vercel", view: "deployment", project: "faro-web", id: "d2" }'}
+    names = {verb: verb.replace(" ", "-") for verb in places}
+    steps = []
+    for verb, place in places.items():
+        steps += ['open()', 'wait(300)', f'go({place})', 'wait(600)', f'check(sees("Roto"), "{verb}: it says why")', 'click("stateAction")', 'wait(400)', f'check(!content, "{verb}: the browser opens and the window goes")']
+    center.play("ways_out", steps, {key: value for key, value in TABLE.items() if not any(key == verb or key.startswith(verb + " ") for verb in places)} | {verb: broken(names[verb]) for verb in places}, **options)
+    missing = [name for name in names.values() if not any(line.endswith(f"https://example.com/{name}") for line in center.opened)]
+    assert not missing, (missing, center.opened)
+
+
 def closed(center, options):
     """Opened and closed without an integration on: nothing was asked to anyone."""
     said = center.play("closed", ['open()', 'wait(500)', 'go("github")', 'check(sees("GitHub está apagada"), "off says so")', 'shot("off")', 'content.close()', 'wait(700)',
@@ -238,7 +256,7 @@ def workshop(center, options):
     assert any("steam://url/CommunityFilePage/1000" in line for line in center.opened), center.opened
 
 
-SCENES = [home, github, awaits, vercel, calendar, tasks, system, network, ambience, workshop, closed, hurry, pictures]
+SCENES = [home, github, awaits, ways_out, vercel, calendar, tasks, system, network, ambience, workshop, closed, hurry, pictures]
 
 
 def main():

@@ -102,6 +102,16 @@ ShellRoot {
         return item.contentItem && item.contentItem !== item ? find(item.contentItem, name) : null;
     }
     // Every visible text under an item, to check what the reader would see.
+    // The one a hand can reach: a hidden view may have one with the same name.
+    function shown(item, name) {
+        if (!item || item.visible === false) return null;
+        if (item.objectName === name) return item;
+        for (const child of item.children ?? []) {
+            const found = shown(child, name);
+            if (found) return found;
+        }
+        return null;
+    }
     function texts(item) {
         if (!item || item.visible === false) return [];
         const own = typeof item.text === "string" && item.text ? [item.text] : [];
@@ -115,7 +125,7 @@ ShellRoot {
     function key(code, modifiers) { presses++; events.keyClick(code, modifiers ?? Qt.NoModifier, -1); }
     function type(text) { presses++; for (const letter of text) events.keyClickChar(letter, Qt.NoModifier, -1); }
     function click(name) {
-        const item = typeof name === "string" ? find(window.contentItem, name) : name;
+        const item = typeof name === "string" ? shown(window.contentItem, name) : name;
         if (!item) return fail(`nothing called ${name}`);
         presses++;
         events.mouseClick(item, item.width / 2, item.height / 2, Qt.LeftButton, Qt.NoModifier, -1);

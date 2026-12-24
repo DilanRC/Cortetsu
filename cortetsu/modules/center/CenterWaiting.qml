@@ -8,6 +8,8 @@ CortetsuStateMessage {
     required property var center
     required property var client
     anchors.centerIn: parent
+    // Whatever is declared after it (an empty board) would take its clicks.
+    z: 1
     width: Math.min(420, (parent?.width ?? 420) - 32)
     visible: !!client && !client.ready
     kind: client?.kind === "error" ? "error" : "loading"

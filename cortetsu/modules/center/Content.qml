@@ -297,7 +297,8 @@ FocusScope {
                     setSource(Qt.resolvedUrl(`sections/${Nav.find(wanted).file}.qml`), { center: root, ref: root.place });
                 }
                 onWantedChanged: fill()
-                Component.onCompleted: fill()
+                // `wanted` may have filled it already: a second page would ask everything twice.
+                Component.onCompleted: if (!item) fill()
                 onLoaded: {
                     item.restore(Nav.current(root.history).state);
                     Qt.callLater(root.focusPage);
