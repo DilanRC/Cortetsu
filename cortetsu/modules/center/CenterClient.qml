@@ -62,11 +62,14 @@ Scope {
     }
 
     function take(answer: var, kept: bool): void {
-        root.stale = answer.stale === true;
-        root.fetchedAt = answer.fetchedAt ?? 0;
         root.error = answer.error ?? null;
-        // A failure keeps what was already on screen: it says so beside it.
-        if (answer.ok) root.data = answer.data;
+        // A failure keeps what was already on screen, and the hour it is from:
+        // it says so beside it.
+        if (answer.ok) {
+            root.data = answer.data;
+            root.stale = answer.stale === true;
+            root.fetchedAt = answer.fetchedAt ?? 0;
+        }
         if (kept) return;
         if (answer.ok) {
             root.center?.keep(process.key, answer);
@@ -93,6 +96,7 @@ Scope {
         root.data = null;
         root.error = null;
         root.stale = false;
+        root.fetchedAt = 0;
         root.ask(false);
     }
     onActiveChanged: if (active && !ready) ask(false)

@@ -12,7 +12,7 @@ CenterPage {
     readonly property string repo: ref.repo ?? ""
     readonly property var part: loader.item
 
-    crumbs: view === "" ? [] : [{ label: repo, ref: { section: "github", view: "repo", repo, tab: ref.view === "run" ? "actions" : ref.kind === "issue" ? "issues" : "pulls" } }]
+    crumbs: view === "" ? [] : view === "waiting" ? [{ label: qsTr("Te espera"), ref }] : [{ label: repo, ref: { section: "github", view: "repo", repo, tab: ref.view === "run" ? "actions" : ref.kind === "issue" ? "issues" : "pulls" } }]
         .concat(view === "item" ? [{ label: `#${ref.number}`, ref }] : view === "run" ? [{ label: qsTr("Ejecución"), ref }] : [])
     client: part?.client ?? null
     list: part?.list ?? null

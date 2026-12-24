@@ -145,6 +145,17 @@ def github(center, options):
     assert len(writes) == 1 and writes[0][:4] == ["github", "rerun", "taller/faro", "71"], writes
 
 
+def awaits(center, options):
+    """More things waiting than fit at the top, and an answer that never came."""
+    many = [{"id": str(n), "title": f"Aviso número {n}", "repo": "taller/faro", "url": "https://github.com/x", "reason": "subscribed", "updatedAt": "2026-12-24T10:00:00Z"} for n in range(9)]
+    broken = {"error": {"code": "failed", "message": "La API está apagada", "next": {"label": "Activar la API", "action": "url:https://example.com"}}}
+    table = TABLE | {"github attention": {"data": {"notifications": many, "reviewRequests": [], "failingPulls": [], "failingRuns": []}}, "tasks lists": broken}
+    center.play("awaits", ['open()', 'wait(500)', 'go("github")', 'wait(700)', 'check(sees("Te espera · 9") && !sees("Aviso número 8") && sees("taller/faro"), "the first few and how many there are")',
+                           'click("centerSeeAll")', 'wait(600)', 'check(sees("Aviso número 8") && !sees("Repositorios"), "all of them")', 'key(Qt.Key_J)', 'check(page.list.currentIndex === 1, "J goes down among them")', 'shot("github-awaits")',
+                           'key(Qt.Key_Escape)', 'wait(500)', 'check(content.place.view === undefined && sees("Repositorios"), "Escape goes back up")',
+                           'go("tasks")', 'wait(700)', 'check(sees("La API está apagada") && !sees("No se pudo actualizar"), "nothing was read: no hour to tell")'], table, **options)
+
+
 def closed(center, options):
     """Opened and closed without an integration on: nothing was asked to anyone."""
     said = center.play("closed", ['open()', 'wait(500)', 'go("github")', 'check(sees("GitHub está apagada"), "off says so")', 'shot("off")', 'content.close()', 'wait(700)',
@@ -227,7 +238,7 @@ def workshop(center, options):
     assert any("steam://url/CommunityFilePage/1000" in line for line in center.opened), center.opened
 
 
-SCENES = [home, github, vercel, calendar, tasks, system, network, ambience, workshop, closed, hurry, pictures]
+SCENES = [home, github, awaits, vercel, calendar, tasks, system, network, ambience, workshop, closed, hurry, pictures]
 
 
 def main():

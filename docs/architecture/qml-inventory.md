@@ -9,7 +9,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | dead | 14 |
 | generated | 1 |
 | harness/test | 105 |
-| owned-first-party | 550 |
+| owned-first-party | 551 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuActionRow.qml` | owned-first-party | components | 159 | 1 | - | teclado, ratón | deshabilitado, movimiento | 5 |
 | `components/CortetsuActionTile.qml` | owned-first-party | components | 194 | 2 | - | teclado, ratón | deshabilitado, movimiento | 9 |
 | `components/CortetsuBrushStroke.qml` | owned-first-party | components | 30 | 5 | - | - | - | 0 |
-| `components/CortetsuButton.qml` | owned-first-party | components | 150 | 107 | - | teclado, ratón | deshabilitado, movimiento | 19 |
+| `components/CortetsuButton.qml` | owned-first-party | components | 150 | 108 | - | teclado, ratón | deshabilitado, movimiento | 19 |
 | `components/CortetsuChoiceCard.qml` | owned-first-party | components | 168 | 2 | - | teclado, ratón | deshabilitado, movimiento | 5 |
 | `components/CortetsuContextMenu.qml` | owned-first-party | components | 75 | 2 | - | - | movimiento | 0 |
 | `components/CortetsuDivider.qml` | owned-first-party | components | 15 | 18 | - | - | - | 3 |
@@ -177,12 +177,13 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/calendar/PomodoroCard.qml` | owned-first-party | modules/calendar | 110 | 1 | - | ratón | deshabilitado | 5 |
 | `modules/calendar/TasksChip.qml` | owned-first-party | modules/calendar | 17 | 1 | - | ratón | - | 1 |
 | `modules/calendar/Wrapper.qml` | owned-first-party | modules/calendar | 30 | 6 | - | teclado | movimiento | 57 |
+| `modules/center/CenterAwaits.qml` | owned-first-party | modules/center | 64 | 2 | - | ratón | - | 0 |
 | `modules/center/CenterBadge.qml` | owned-first-party | modules/center | 27 | 7 | - | - | - | 0 |
-| `modules/center/CenterClient.qml` | owned-first-party | modules/center | 115 | 25 | - | - | vacío/error | 0 |
+| `modules/center/CenterClient.qml` | owned-first-party | modules/center | 119 | 25 | - | - | vacío/error | 0 |
 | `modules/center/CenterFilter.qml` | owned-first-party | modules/center | 18 | 8 | - | teclado | - | 0 |
 | `modules/center/CenterHeader.qml` | owned-first-party | modules/center | 101 | 1 | - | teclado, ratón | deshabilitado | 0 |
-| `modules/center/CenterHeading.qml` | owned-first-party | modules/center | 17 | 11 | - | - | - | 0 |
-| `modules/center/CenterList.qml` | owned-first-party | modules/center | 77 | 13 | - | teclado | vacío/error | 0 |
+| `modules/center/CenterHeading.qml` | owned-first-party | modules/center | 17 | 12 | - | - | - | 0 |
+| `modules/center/CenterList.qml` | owned-first-party | modules/center | 77 | 14 | - | teclado | vacío/error | 0 |
 | `modules/center/CenterLog.qml` | owned-first-party | modules/center | 89 | 2 | CortetsuTokens | ratón | - | 0 |
 | `modules/center/CenterNotice.qml` | owned-first-party | modules/center | 97 | 1 | - | ratón | movimiento | 0 |
 | `modules/center/CenterOff.qml` | owned-first-party | modules/center | 85 | 1 | - | ratón | - | 0 |
@@ -208,7 +209,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/sections/AurSection.qml` | dead | modules/center | 208 | 0 | SystemUpgrade | teclado, ratón | deshabilitado | 1 |
 | `modules/center/sections/CalendarSection.qml` | dead | modules/center | 174 | 0 | - | teclado, ratón | - | 1 |
 | `modules/center/sections/ClimateSection.qml` | dead | modules/center | 158 | 0 | - | teclado, ratón | vacío/error | 1 |
-| `modules/center/sections/GitHubHome.qml` | owned-first-party | modules/center | 98 | 1 | - | teclado, ratón | - | 0 |
+| `modules/center/sections/GitHubHome.qml` | owned-first-party | modules/center | 80 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/sections/GitHubItem.qml` | owned-first-party | modules/center | 110 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/sections/GitHubRepo.qml` | owned-first-party | modules/center | 150 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/sections/GitHubRun.qml` | owned-first-party | modules/center | 107 | 1 | - | teclado, ratón | - | 0 |
@@ -221,7 +222,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/sections/TailscaleSection.qml` | dead | modules/center | 116 | 0 | - | teclado, ratón | deshabilitado | 1 |
 | `modules/center/sections/TasksSection.qml` | dead | modules/center | 135 | 0 | - | teclado, ratón | vacío/error | 1 |
 | `modules/center/sections/VercelDeployment.qml` | owned-first-party | modules/center | 67 | 1 | - | teclado, ratón | - | 0 |
-| `modules/center/sections/VercelHome.qml` | owned-first-party | modules/center | 140 | 1 | - | teclado, ratón | vacío/error | 0 |
+| `modules/center/sections/VercelHome.qml` | owned-first-party | modules/center | 124 | 1 | - | teclado, ratón | vacío/error | 0 |
 | `modules/center/sections/VercelProject.qml` | owned-first-party | modules/center | 87 | 1 | - | ratón | - | 0 |
 | `modules/center/sections/VercelSection.qml` | dead | modules/center | 48 | 0 | - | teclado | - | 1 |
 | `modules/center/sections/WarpSection.qml` | dead | modules/center | 97 | 0 | - | teclado, ratón | movimiento | 1 |
@@ -678,7 +679,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/wallpaper/fixture_WallpaperRotation.qml` | harness/test | tests | 199 | 0 | - | - | deshabilitado | 1 |
 | `tests/qml/wallpaper/tst_WallpaperRotation.qml` | harness/test | tests | 160 | 0 | - | - | deshabilitado | 0 |
 | `tests/realm/polkit-preview.qml` | harness/test | tests | 52 | 0 | CortetsuThemes | - | - | 2 |
-| `theme/CortetsuDesign.qml` | generated | theme | 179 | 325 | - | - | movimiento | 82 |
+| `theme/CortetsuDesign.qml` | generated | theme | 179 | 326 | - | - | movimiento | 82 |
 | `utils/Icons.qml` | owned-first-party | utils | 98 | 10 | - | - | - | 6 |
 | `utils/Paths.qml` | owned-first-party | utils | 32 | 5 | - | - | - | 5 |
 | `utils/Searcher.qml` | owned-first-party | utils | 59 | 3 | - | - | - | 1 |

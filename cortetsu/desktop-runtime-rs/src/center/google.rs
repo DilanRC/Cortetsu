@@ -208,14 +208,32 @@ fn refusal(status: u16, body: &Value, writing: bool, need: Need) -> Fail {
                 "Google limita las consultas; espera unos minutos",
             )
         }
-        403 if has(&["SERVICE_DISABLED", "accessNotConfigured"]) => Fail::new(
-            "failed",
-            "La API no está activada en tu proyecto de Google Cloud",
-        )
-        .next(
-            "Activar la API",
-            "url:https://console.cloud.google.com/apis/library",
-        ),
+        403 if has(&["SERVICE_DISABLED", "accessNotConfigured"]) => {
+            let (name, service) = match need {
+                Need::TasksRead | Need::TasksWrite => ("Google Tasks", "tasks"),
+                _ => ("Google Calendar", "calendar-json"),
+            };
+            // Google says which project: the person may have several.
+            let project = error["details"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|e| {
+                    e["metadata"]["consumer"]
+                        .as_str()?
+                        .strip_prefix("projects/")
+                })
+                .find(|p| p.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-'))
+                .map_or_else(String::new, |p| format!("?project={p}"));
+            Fail::new(
+                "failed",
+                format!("La API de {name} no está activada en tu proyecto de Google Cloud"),
+            )
+            .next(
+                "Activar la API",
+                format!("url:https://console.cloud.google.com/apis/library/{service}.googleapis.com{project}"),
+            )
+        }
         403 => Fail::new("failed", FORBIDDEN),
         404 | 410 => Fail::new("not_found", "Google no encuentra lo pedido"),
         _ => Fail::new("failed", format!("Google falló (HTTP {status})")),
@@ -396,6 +414,11 @@ mod tests {
         assert_eq!(code(403, "forbiddenForNonOrganizer"), "failed");
         assert_eq!(code(401, "authError"), "auth_required");
         assert_eq!(code(410, "deleted"), "not_found");
+        let off = json!({"error": {"details": [{"reason": "SERVICE_DISABLED", "metadata": {"consumer": "projects/42"}}]}});
+        assert_eq!(
+            refusal(403, &off, false, Need::TasksRead).value()["next"]["action"],
+            "url:https://console.cloud.google.com/apis/library/tasks.googleapis.com?project=42"
+        );
         assert_eq!(code(500, "backendError"), "failed");
     }
 

@@ -207,7 +207,7 @@ class Center:
                                          "integrationAlerts": []} | (preferences or {}),
                             scheme={"schema": 2, "themeId": theme, "name": theme, "flavour": "default", "variant": "tonal-spot",
                                     "origin": "theme", "colours": {}},
-                            local_files={"cortetsu-center": HELPER, **(files or {})}, timeout=45,
+                            local_files={"cortetsu-center": HELPER, **(files or {})}, timeout=int(os.environ.get("CENTER_TIMEOUT", 45)),
                             env={"CENTER_STEPS": json.dumps(steps), "CENTER_TABLE": str(room / "table.json"), "CENTER_LOG": str(room / "log"),
                                  "CORTETSU_RENDER_DIR": str(out) if out else "", "THEME_ID": theme,
                                  "PATH": f"{room / 'bin'}:{self.folder / f'home-{label}-{theme}' / 'bin'}:/usr/bin:/bin",

@@ -12,15 +12,20 @@ import "../CenterText.js" as Words
 CenterPage {
     id: root
 
-    client: projects
-    list: grid
+    client: awaits.all ? attention : projects
+    list: awaits.all ? awaits.list : grid
+    readonly property var waiting: (attention.data?.deployments ?? []).map(one => {
+        const said = Words.deployment(one.state);
+        return { title: one.commitMessage || one.name, detail: `${one.name} · ${one.branch}`, why: said.text, icon: said.icon, tone: said.tone, meta: Words.ago(one.createdAt),
+            ref: { section: "vercel", view: "deployment", project: one.name, id: one.id } };
+    })
     readonly property var shown: {
         const text = search.text.trim().toLowerCase();
         return (projects.data?.projects ?? []).filter(project => !text || `${project.name} ${project.repo ?? ""}`.toLowerCase().includes(text));
     }
-    function snapshot(): var { return { filter: search.text, index: grid.currentIndex, y: grid.contentY }; }
-    function restore(state: var): void { if (!state) return; search.text = state.filter ?? ""; grid.wanted = state; grid.settle(); }
-    onReload: attention.reload()
+    function snapshot(): var { return { filter: search.text, index: root.list.currentIndex, y: root.list.contentY }; }
+    function restore(state: var): void { if (!state) return; search.text = state.filter ?? ""; root.list.wanted = state; root.list.settle(); }
+    onReload: (awaits.all ? projects : attention).reload()
 
     CenterClient { id: projects; center: root.center; section: "vercel"; args: ["vercel", "projects"]; freshFor: 120 }
     CenterClient { id: attention; center: root.center; section: "vercel"; args: ["vercel", "attention"]; onAnswered: data => root.center.report("vercel", "", data.deployments.length) }
@@ -29,31 +34,9 @@ CenterPage {
         id: top
         width: parent.width
         spacing: CortetsuDesign.spacingStandard
-        CenterHeading { width: parent.width; visible: failed.count > 0; label: qsTr("Te espera"); count: failed.count }
-        Column {
-            width: parent.width
-            spacing: 2
-            Repeater {
-                id: failed
-                model: (attention.data?.deployments ?? []).slice(0, 3)
-                CenterRow {
-                    required property var modelData
-                    readonly property var said: Words.deployment(modelData.state)
-                    width: top.width
-                    activeFocusOnTab: true
-                    icon: said.icon
-                    iconColor: CenterTone.of(said.tone)
-                    title: modelData.commitMessage || modelData.name
-                    detail: `${modelData.name} · ${modelData.branch}`
-                    badge: said.text
-                    badgeColor: CenterTone.of(said.tone)
-                    meta: Words.ago(modelData.createdAt)
-                    Keys.onReturnPressed: clicked()
-                    onClicked: root.go({ section: "vercel", view: "deployment", project: modelData.name, id: modelData.id })
-                }
-            }
-        }
+        CenterAwaits { id: awaits; width: parent.width; page: root; client: attention; items: root.waiting; few: 3 }
         Row {
+            visible: !awaits.all
             width: parent.width
             spacing: CortetsuDesign.spacingStandard
             CenterHeading { anchors.verticalCenter: parent.verticalCenter; width: parent.width - search.width - parent.spacing; label: qsTr("Proyectos"); count: root.shown.length }
@@ -63,6 +46,7 @@ CenterPage {
     GridView {
         id: grid
         objectName: "vercelProjects"
+        visible: !awaits.all
         property var wanted: null
         readonly property int columns: Math.max(1, Math.floor(width / 340))
         function move(delta: int): void { if (count > 0) { currentIndex = Math.max(0, Math.min(count - 1, currentIndex + delta)); positionViewAtIndex(currentIndex, GridView.Contain); } }

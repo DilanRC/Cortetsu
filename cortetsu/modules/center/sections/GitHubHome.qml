@@ -11,8 +11,8 @@ import "../CenterText.js" as Words
 CenterPage {
     id: root
 
-    client: repos
-    list: rows
+    client: awaits.all ? attention : repos
+    list: awaits.all ? awaits.list : rows
     property alias filter: search.text
     readonly property var waiting: {
         const data = attention.data;
@@ -30,9 +30,9 @@ CenterPage {
         return (repos.data?.repos ?? []).filter(repo => !text || `${repo.fullName} ${repo.description ?? ""}`.toLowerCase().includes(text));
     }
 
-    function snapshot(): var { return { filter: root.filter, index: rows.currentIndex, y: rows.contentY }; }
-    function restore(state: var): void { if (!state) return; root.filter = state.filter ?? ""; rows.restore(state); }
-    onReload: attention.reload()
+    function snapshot(): var { return { filter: root.filter, index: root.list.currentIndex, y: root.list.contentY }; }
+    function restore(state: var): void { if (!state) return; root.filter = state.filter ?? ""; root.list.restore(state); }
+    onReload: (awaits.all ? repos : attention).reload()
     onWaitingChanged: if (attention.data) root.center.report("github", "", root.waiting.length)
 
     CenterClient { id: repos; center: root.center; section: "github"; args: ["github", "repos"]; freshFor: 300 }
@@ -43,28 +43,9 @@ CenterPage {
         width: parent.width
         spacing: CortetsuDesign.spacingStandard
 
-        CenterHeading { width: parent.width; visible: root.waiting.length > 0; label: qsTr("Te espera"); count: root.waiting.length }
-        Column {
-            width: parent.width
-            spacing: 2
-            Repeater {
-                model: root.waiting.slice(0, 4)
-                CenterRow {
-                    required property var modelData
-                    width: top.width
-                    activeFocusOnTab: true
-                    icon: modelData.icon
-                    iconColor: CenterTone.of(modelData.tone)
-                    title: modelData.title
-                    detail: modelData.detail
-                    badge: modelData.why
-                    badgeColor: CenterTone.of(modelData.tone)
-                    Keys.onReturnPressed: clicked()
-                    onClicked: modelData.ref ? root.go(modelData.ref) : root.center.openUrl(modelData.url)
-                }
-            }
-        }
+        CenterAwaits { id: awaits; width: parent.width; page: root; client: attention; items: root.waiting }
         Row {
+            visible: !awaits.all
             width: parent.width
             spacing: CortetsuDesign.spacingStandard
             CenterHeading { id: heading; anchors.verticalCenter: parent.verticalCenter; width: parent.width - search.width - parent.spacing; label: qsTr("Repositorios"); count: root.shown.length }
@@ -74,6 +55,7 @@ CenterPage {
     CenterList {
         id: rows
         objectName: "githubRepos"
+        visible: !awaits.all
         anchors { top: top.bottom; topMargin: CortetsuDesign.spacingCompact; bottom: parent.bottom; left: parent.left; right: parent.right }
         center: root.center
         client: repos
