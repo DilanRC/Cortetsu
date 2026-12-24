@@ -82,8 +82,10 @@ root_install() {
     [[ -f "$binary" && ! -L "$binary" ]] || fail "falta $binary"
     install -d -m 0755 /usr/local/libexec/cortetsu
     install -m 0755 "$binary" /usr/local/libexec/cortetsu/cortetsu-signal-helper
-    socket_unit "$uid" | install -m 0644 /dev/stdin /etc/systemd/system/cortetsu-signal.socket
-    service_unit "$uid" | install -m 0644 /dev/stdin /etc/systemd/system/cortetsu-signal.service
+    # Not `install /dev/stdin`: on Ubuntu 26.04 it fails when the file exists.
+    socket_unit "$uid" > /etc/systemd/system/cortetsu-signal.socket
+    service_unit "$uid" > /etc/systemd/system/cortetsu-signal.service
+    chmod 0644 /etc/systemd/system/cortetsu-signal.socket /etc/systemd/system/cortetsu-signal.service
     systemctl daemon-reload
     # A running helper would keep serving the previous binary, and a listening
     # socket could start it again before the restart below.
