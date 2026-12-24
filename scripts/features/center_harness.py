@@ -68,6 +68,9 @@ ShellRoot {
     readonly property string out: Quickshell.env("CORTETSU_RENDER_DIR") ?? ""
     readonly property string theme: Quickshell.env("THEME_ID") ?? "ink"
     readonly property var steps: JSON.parse(Quickshell.env("CENTER_STEPS"))
+    // Evaluated once, here. Qt 6.12.0 compiles a handler that runs often, and an
+    // `eval` in it leaves garbage where the collector looks: the shell crashes.
+    readonly property var actions: eval(`[${steps.map(step => `() => { ${step} }`).join(",")}]`)
     readonly property var colours: CortetsuColours
     property int at: 0
     property bool busy: false
@@ -101,7 +104,6 @@ ShellRoot {
         }
         return item.contentItem && item.contentItem !== item ? find(item.contentItem, name) : null;
     }
-    // Every visible text under an item, to check what the reader would see.
     // The one a hand can reach: a hidden view may have one with the same name.
     function shown(item, name) {
         if (!item || item.visible === false) return null;
@@ -112,6 +114,7 @@ ShellRoot {
         }
         return null;
     }
+    // Every visible text under an item, to check what the reader would see.
     function texts(item) {
         if (!item || item.visible === false) return [];
         const own = typeof item.text === "string" && item.text ? [item.text] : [];
@@ -151,10 +154,10 @@ ShellRoot {
             if (root.busy || Date.now() < root.until) return;
             if (root.at >= root.steps.length) { console.log("CENTER_DONE", root.presses); Qt.quit(); return; }
             root.busy = true;
-            const step = root.steps[root.at++];
+            const step = root.steps[root.at], act = root.actions[root.at++];
             console.log("CENTER_STEP", step);
             root.until = Date.now() + 140;
-            try { eval(step); } catch (error) { root.fail(`${step}: ${error}`); }
+            try { act(); } catch (error) { root.fail(`${step}: ${error}`); }
             root.busy = false;
         }
     }
