@@ -1,18 +1,18 @@
 # Continuación
 
 Estado para retomar sin historial de conversación. Solo hechos vigentes; las
-narrativas de sesión están en [history/](history/). Actualizado el 23 de
+narrativas de sesión están en [history/](history/). Actualizado el 24 de
 diciembre de 2026.
 
 ## Estado actual
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada el 2026-12-22. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261222-004829-2405759`, revisión `d4785fd6`. `cortetsu verify` PASS el 2026-12-22. Adoptada en la sesión real el 2026-12-23: popouts del Hub, lanzador, avisos, avisos breves y OSD responden por IPC, con la caché de QML en uso y sin errores en el registro |
-| Rollback | `cortetsu rollback` vuelve a `20261222-002358-2325383` (revisión `150e12dd`, sana), y después `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-22: `cortetsu verify` pasa en las dos y cada cambio deja la caché de QML lista. La única generación con el fallo del recolector de Qt que trajo `d06d0151` es `20261221-152520-450294` (`461b780f`); no volver a ella |
+| Rama y publicación | `main`, publicada el 2026-12-24. Todo push nuevo requiere autorización expresa de Dilan |
+| Generación instalada | shell `20261224-085613-192348`, revisión `70b3b1ee`, con el servicio de señales instalado. `cortetsu verify` PASS el 2026-12-24. Adoptada en la sesión real con `cortetsu shell reload` |
+| Rollback | `cortetsu rollback` vuelve a `20261224-084345-171935` (revisión `845af8c0`, sana) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-24: `cortetsu verify` pasa en las dos y no queda ningún archivo, unidad ni socket del servicio. Al volver hay que ejecutar `cortetsu signal-helper install`. La única generación con el fallo del recolector de Qt que trajo `d06d0151` es `20261221-152520-450294` (`461b780f`); no volver a ella |
 | Código posterior a la generación | ninguno en `main` salvo documentación |
-| CI remoto | los 5 workflows en verde sobre `d4785fd6` (2026-12-22); `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
+| CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
 
@@ -22,6 +22,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
+| Señales a cualquier proceso sin autorización, y `cortetsu kill` | `DONE`: servicio con el UID de Dilan y solo `CAP_KILL`, por socket de systemd. Hasta la entrega, n=20, mediana / p95: clic 9,3 / 10,1 ms y CLI 6,4 / 6,9 ms; con el servicio parado, 33,7 / 39,2 ms y 30,7 / 35,7 ms (objetivo: menos de 50). El clic se midió con la página real en un Hyprland anidado. `cortetsu realm qa`: 820 comprobaciones sin fallos | [HARDWARE_CENTER.md](HARDWARE_CENTER.md#señales-a-procesos-ajenos), [ADR-011](architecture/adr-011-signal-helper.md) |
 | Recursión de los popouts, arranque sin caché y rollback | `DONE_WITH_CONCERNS`: causa en Qt demostrada (QTBUG-152364, [evidencia](evidence/qt-gc-incremental/README.md)) y ciclo de QML eliminado; 11 QA completas sin fallos, 6 con `QV4_GC_TIMELIMIT=0` y 5 sin él. Arranque sin `~/.cache`: 5842 a 4121 ms ([comparativa](roadmap/caelestia-comparativa.md)). Bloq Mayús y Bloq Num probados por Dilan con el teclado físico el 2026-12-23. Reserva: el ajuste del recolector se conserva | [ARCHITECTURE.md](ARCHITECTURE.md), [RUNTIME.md](RUNTIME.md) |
 | Comparación con Caelestia (main) y cierre de sus reservas | `DONE`: medido en realm frente a `9275f094`: barra en caliente 1036 ms (antes 1378), 2,8 despertares/s en reposo (antes 14,2) y 57 ms por aviso con 1000 guardados (antes 215). `alarm_dbus` ya no es intermitente (0/150). Corregida una regresión de `d06d0151`: Qt soltaba propiedades de objetos vivos y los popouts dejaban de abrir ([ARCHITECTURE.md](ARCHITECTURE.md)). En la sesión real, el primer arranque tras instalar tarda lo mismo que los siguientes (1,32 y 1,31 s, con un juego en marcha) | [caelestia-comparativa.md](roadmap/caelestia-comparativa.md) |
 | Orbital 2.0: biblioteca, historial, Workshop sin cuenta, reproducción | `DONE`: QA física el 2026-12-04 en eDP-1; GPU/VRAM medidas en la iGPU con Orbital 2.1 | [orbital-2.0/ESTADO.md](roadmap/orbital-2.0/ESTADO.md) |
