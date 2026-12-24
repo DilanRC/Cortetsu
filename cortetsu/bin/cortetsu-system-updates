@@ -12,11 +12,13 @@ set -u
 # --skip-repo: Ajustes reads the official repositories with
 # `cortetsu-system-update plan` (sizes included); only AUR and Flatpak here.
 # --skip-aur: its integration (INT-DEV-05) is off; yay is not run at all.
-skip_repo=false; skip_aur=false
+# --skip-flatpak: `cortetsu center updates risk` covers repositories and AUR.
+skip_repo=false; skip_aur=false; skip_flatpak=false
 for arg in "$@"; do
     case "$arg" in
         --skip-repo) skip_repo=true ;;
         --skip-aur) skip_aur=true ;;
+        --skip-flatpak) skip_flatpak=true ;;
     esac
 done
 
@@ -62,7 +64,7 @@ if ! $skip_aur && command -v yay >/dev/null; then
 fi
 
 flatpak="[]"; flatpak_error=""; has_flatpak=false
-if command -v flatpak >/dev/null; then
+if ! $skip_flatpak && command -v flatpak >/dev/null; then
     has_flatpak=true
     text=$(LC_ALL=C timeout 120 flatpak remote-ls --system --updates --columns=application,version,branch 2>/dev/null); code=$?
     if [[ $code == 0 ]]; then

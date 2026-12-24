@@ -6,7 +6,9 @@
 //!   history (user)  the transactions in pacman's log, newest first: when,
 //!                   which command, the result and every package changed.
 //!   advisories (user)  Arch Security Tracker issue groups that affect
-//!                   installed packages, with the OSV summaries already cached.
+//!                   installed packages, with the OSV summaries already cached
+//!                   (`--all`: every group, installed or not).
+//!   cve     (user)  the whole OSV record of one CVE the user opened.
 //!   cves    (user)  OSV summaries for the CVEs of one advisory the user
 //!                   opened (advisories.rs says why only then).
 //!   start   (root, through pkexec)  launches `run` as a transient system
@@ -95,8 +97,13 @@ fn main() -> ExitCode {
             bridge::client(&rest)
         }
         ["history"] => history(),
-        ["advisories"] => advisories(false),
-        ["advisories", "--refresh"] => advisories(true),
+        ["advisories"] => advisories(false, false),
+        ["advisories", "--refresh"] => advisories(false, true),
+        ["advisories", "--all"] => advisories(true, false),
+        ["cve", id] => {
+            println!("{}", advisories::record(id));
+            0
+        }
         ["cves", ids @ ..] if !ids.is_empty() => {
             let ids: Vec<String> = ids.iter().map(|s| s.to_string()).collect();
             println!("{}", advisories::cves(&ids));
@@ -104,7 +111,7 @@ fn main() -> ExitCode {
         }
         _ => {
             eprintln!(
-                "usage: cortetsu-system-update plan|history|advisories [--refresh]|cves CVE…|setup-state|start|start-all [no-aur]|cancel|install repo|install all [no-aur]|run [all|all-no-aur UID]"
+                "usage: cortetsu-system-update plan|history|advisories [--refresh|--all]|cves CVE…|cve CVE|setup-state|start|start-all [no-aur]|cancel|install repo|install all [no-aur]|run [all|all-no-aur UID]"
             );
             2
         }
@@ -194,14 +201,14 @@ fn checkup_dir() -> Result<PathBuf, String> {
         .ok_or_else(|| "XDG_RUNTIME_DIR no está definido".to_string())
 }
 
-fn advisories(refresh: bool) -> u8 {
+fn advisories(all: bool, refresh: bool) -> u8 {
     // Whichever databases were synced last tell whether the fix is already
     // in the repositories: the private ones of `plan`, or the system's.
     let handle = alpmops::freshest(checkup_dir().ok().as_deref());
     let value = match handle {
         Ok(handle) => {
             let (installed, repo) = alpmops::versions(&handle);
-            advisories::report(refresh, &installed, &repo)
+            advisories::report(all, refresh, &installed, &repo)
         }
         Err(error) => json!({"advisories": [], "checked_ms": 0, "stale": false, "error": error}),
     };
@@ -249,6 +256,8 @@ mod tests {
             &["plan"],
             &["history"],
             &["advisories", "--refresh"],
+            &["advisories", "--all"],
+            &["cve", "CVE-2024-1234"],
             &["cves", "CVE-2024-1234"],
             &["start", "x"],
             &["run", "--refresh"],

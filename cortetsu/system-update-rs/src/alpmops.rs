@@ -269,7 +269,8 @@ pub fn prepare(handle: &mut Alpm, flags: TransFlag) -> Result<Vec<Value>, String
         .iter()
         .map(|p| {
             let from = local.pkg(p.name()).map(|l| l.version().to_string()).unwrap_or_default();
-            json!({"name": p.name(), "from": from, "to": p.version().to_string(), "size": p.download_size().max(0)})
+            let db = p.db().map(|db| db.name().to_owned());
+            json!({"name": p.name(), "from": from, "to": p.version().to_string(), "size": p.download_size().max(0), "repo": db})
         })
         .collect())
 }

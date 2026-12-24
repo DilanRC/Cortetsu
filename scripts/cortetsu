@@ -80,7 +80,7 @@ Usage:
   cortetsu config restore [ID]    Put a backup back (cortetsu config backups lists them)
   cortetsu screenshot [-r] [-f]   Open the Cortetsu regional screenshot picker
   cortetsu record <action>        status|stop for GPU Screen Recorder
-  cortetsu center SECTION VERB    Integrations Center data: github|vercel|calendar|tasks (cortetsu center help)
+  cortetsu center SECTION VERB    Integrations Center data: github, vercel, calendar, aur, security… (cortetsu center help)
   cortetsu realm <action>         doctor|build|up|relaunch|ipc|exec|shot|observe|qa|down|gc (cortetsu realm help)
   cortetsu kill PID|NAME [--signal TERM|KILL|INT|STOP|CONT] [--all] [--json]
                                   Signal any process, root's included, without a password

@@ -13,21 +13,28 @@
 #
 # One HTTPS request per run, only on request and only while enabled.
 #
-#   cortetsu-arch-news [--source FEED.xml] [--log pacman.log]   (tests)
+#   cortetsu-arch-news [--body] [--source FEED.xml] [--log pacman.log]
+#
+# --body adds each item's "body" (the feed's HTML) for `cortetsu center news`.
+# --source and --log are for tests.
 set -u
 trap 'kill $(jobs -p) 2>/dev/null; exit 143' TERM
 fail() { jq -cn --arg e "$1" '{news: [], lastUpgrade: "", error: $e}'; exit 0; }
 command -v jq >/dev/null || { printf '{"news":[],"lastUpgrade":"","error":"Falta jq"}\n'; exit 0; }
 command -v xmllint >/dev/null || fail "Falta xmllint (paquete libxml2)"
-source="" log=/var/log/pacman.log
-while (($#)); do case $1 in --source) source=${2:-}; shift 2;; --log) log=${2:-}; shift 2;; *) shift;; esac; done
+source="" log=/var/log/pacman.log with_body=false
+while (($#)); do case $1 in --source) source=${2:-}; shift 2;; --log) log=${2:-}; shift 2;; --body) with_body=true; shift;; *) shift;; esac; done
 
 feed=$(mktemp); trap 'rm -f "$feed"' EXIT
 if [[ -n $source ]]; then cp -- "$source" "$feed" 2>/dev/null || fail "No se pudo leer el feed de prueba"
 else
-    curl -fsSL --proto '=https' --proto-redir '=https' --compressed \
-        --max-time 30 --max-filesize 5000000 -o "$feed" https://archlinux.org/feeds/news/ &
-    wait $! || fail "No se pudieron descargar las noticias de Arch"
+    status=$(mktemp); trap 'rm -f "$feed" "$status"' EXIT
+    curl -fsSL -A Cortetsu --proto '=https' --proto-redir '=https' --compressed \
+        --max-time 30 --max-filesize 5000000 -w '%{http_code}' -o "$feed" https://archlinux.org/feeds/news/ >"$status" &
+    if ! wait $!; then
+        [[ $(<"$status") != 429 ]] || fail "archlinux.org limita las consultas"
+        fail "No se pudieron descargar las noticias de Arch"
+    fi
 fi
 count=$(xmllint --nonet --xpath 'count(/rss/channel/item)' "$feed" 2>/dev/null) || fail "El feed de noticias no es válido"
 [[ $count =~ ^[0-9]+$ && $count -gt 0 ]] || fail "El feed de noticias no es válido"
@@ -44,7 +51,10 @@ for ((i = 1; i <= count && i <= 5; i++)); do
     [[ $link =~ ^https://archlinux\.org/[^[:space:]]*$ ]] || link=""
     pub=$(xmllint --nonet --xpath "string(/rss/channel/item[$i]/pubDate)" "$feed")
     epoch=$(date -d "$pub" +%s 2>/dev/null) || fail "Fecha no válida en el feed"
+    body=""
+    if $with_body; then body=$(xmllint --nonet --xpath "string(/rss/channel/item[$i]/description)" "$feed"); fi
     rows+=$(jq -cn --arg t "$title" --arg l "$link" --argjson e "$epoch" --argjson u "$(( last_epoch > 0 && epoch > last_epoch ))" \
-        '{title: $t, link: $l, date: ($e | todate), unread: ($u == 1)}')$'\n'
+        --arg b "$body" --argjson wb "$with_body" \
+        '{title: $t, link: $l, date: ($e | todate), unread: ($u == 1)} + (if $wb then {body: $b} else {} end)')$'\n'
 done
 printf '%s' "$rows" | jq -cs --arg last "$last" '{news: ., lastUpgrade: $last, error: ""}'

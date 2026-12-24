@@ -129,6 +129,7 @@ mkdir -p "$XDG_RUNTIME_DIR"
 plan=$("$binary" plan)
 check "$plan" '.error == ""' "plan reported an error"
 check "$plan" '[.packages[] | [.name, .from, .to]] == [["cortetsu-probe", "1.0-1", "2.0-1"]]' "plan lists the probe 1.0 -> 2.0"
+check "$plan" '.packages[0].repo == "probe"' "plan names the repository"
 check "$plan" '.download > 0 and .download == .packages[0].size' "plan download is the package size"
 [[ $(cat "$root/usr/share/cortetsu-probe/version") == 1.0 ]] || { echo "plan changed the system"; exit 1; }
 
@@ -174,6 +175,11 @@ check "$advisories" '.advisories[0].cves == [{"id": "CVE-2099-0001", "summary": 
 cves=$("$binary" cves CVE-2099-0001 'CVE-2099-{1,2}')
 check "$cves" '. == {"summaries": {"CVE-2099-0001": "Probe overflow"}, "error": ""}' "cves: valid id only"
 check "$("$binary" advisories)" '.advisories[0].cves == [{"id": "CVE-2099-0001", "summary": "Probe overflow"}]' "summaries cached from then on"
+every=$("$binary" advisories --all)
+check "$every" '[.advisories[].avg] == ["AVG-9001", "AVG-9002"]' "--all keeps every group"
+check "$every" '.advisories[1].packages == [{"name": "cortetsu-probe", "installed": "2.0-1", "upgradeable": false, "affected": false}]' "--all says what is not affected"
+check "$("$binary" cve CVE-2099-0001)" '.error == "" and .record.summary == "Probe overflow"' "the whole OSV record"
+check "$("$binary" cve CVE-2099-0002)" '.record == null and .error != ""' "an unknown CVE says why"
 
 # Up to date: done, nothing changed.
 "$binary" run

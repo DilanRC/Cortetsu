@@ -28,7 +28,17 @@ impl Args {
                 } else {
                     return Err(format!("opción desconocida: --{name}"));
                 };
-                args.flags.insert(name.to_owned(), value);
+                // `--in` may be given more than once; NUL cannot be part of
+                // an argument.
+                match args.flags.get_mut(name) {
+                    Some(all) if name == "in" => {
+                        all.push('\0');
+                        all.push_str(&value);
+                    }
+                    _ => {
+                        args.flags.insert(name.to_owned(), value);
+                    }
+                }
             } else if word.starts_with('-') || word.is_empty() {
                 return Err(format!("argumento no admitido: «{word}»"));
             } else {
@@ -44,6 +54,12 @@ impl Args {
     }
     pub fn get(&self, name: &str) -> Option<&str> {
         self.flags.get(name).map(String::as_str)
+    }
+    /// Every value of a repeatable option.
+    pub fn all(&self, name: &str) -> Vec<String> {
+        self.get(name)
+            .map(|all| all.split('\0').map(str::to_owned).collect())
+            .unwrap_or_default()
     }
     pub fn has(&self, name: &str) -> bool {
         self.flags.contains_key(name)
@@ -145,7 +161,7 @@ pub fn sanitize(value: &mut Value, key: &str) {
         Value::String(text) => {
             *text = clean(
                 text,
-                matches!(key, "body" | "text" | "description" | "notes"),
+                matches!(key, "body" | "text" | "description" | "notes" | "details"),
             )
         }
         Value::Array(items) => items.iter_mut().for_each(|item| sanitize(item, key)),

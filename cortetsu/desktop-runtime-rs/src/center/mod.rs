@@ -3,21 +3,27 @@
 //! Vercel go through the user's own CLI logins; Google through the session of
 //! `cortetsu-calendar`. No token is ever printed or kept in an answer.
 mod args;
+mod aur;
 mod cli;
 mod gcal;
 mod github;
 mod github_branch;
 mod google;
 mod log;
+mod news;
 mod phrase;
+mod security;
+mod tailscale;
 mod tasks;
+mod updates;
 mod vercel;
+mod warp;
 mod when;
 
 use crate::common::{self, now, preferences_object};
 use args::sanitize;
 pub use args::{Args, branch_name, clean, deployment_id, number_id, project_name, repo_name};
-pub use cli::{array, exec, output, parse};
+pub use cli::{array, exec, helper, installed, iso, output, parse};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -29,6 +35,7 @@ use std::{
 
 const USAGE: &str = "uso: cortetsu-center SECCIÓN VERBO [argumentos] [--json] [--apply TOKEN]
   github repos | repo R | items R --kind pr|issue [--state open|closed|all] [--search T] [--mine]
+  github clones R [--in DIR]...
   github item R N | runs R [--branch B] [--status S] | run R ID | log R ID | attention
   github rerun R ID [--failed] | start R N --path DIR | start-undo R N --path DIR
   vercel projects | deployments [--project P] [--state S] [--target production|preview] [--branch B]
@@ -38,7 +45,13 @@ const USAGE: &str = "uso: cortetsu-center SECCIÓN VERBO [argumentos] [--json] [
   calendar create --title T (--start ISO --end ISO | --date AAAA-MM-DD) [--location L]
     [--description D] [--calendar ID] | delete ID --calendar CID
   tasks lists | add --title T [--due AAAA-MM-DD] [--notes N] [--list ID]
-  tasks done ID --list LID | undone ID --list LID | delete ID --list LID";
+  tasks done ID --list LID | undone ID --list LID | delete ID --list LID
+  tailscale status | ping NOMBRE | connect | disconnect
+  warp status | connect | disconnect | mode warp|doh|warp+doh|dot|warp+dot|proxy|tunnel_only
+  aur search TEXTO [--by name|name-desc|maintainer] [--sort votes|popularity|name|modified]
+  aur installed | info NOMBRE
+  security list [--all] [--severity S] [--status S] | cve CVE-AAAA-N
+  news list | updates risk";
 
 #[derive(Debug)]
 pub struct Fail {
@@ -46,6 +59,9 @@ pub struct Fail {
     pub message: String,
     label: String,
     action: String,
+    /// An older answer a source still holds, for when there is no network and
+    /// nothing was saved here: (when it was read, its data).
+    kept: Option<Box<(u64, Value)>>,
 }
 impl Fail {
     pub fn new(code: &'static str, message: impl Into<String>) -> Self {
@@ -59,7 +75,12 @@ impl Fail {
             message: message.into(),
             label: label.into(),
             action: action.into(),
+            kept: None,
         }
+    }
+    pub fn keeping(mut self, fetched: u64, data: Value) -> Self {
+        self.kept = Some(Box::new((fetched, data)));
+        self
     }
     /// What the UI offers instead of the default retry.
     pub fn next(mut self, label: &str, action: impl Into<String>) -> Self {
@@ -178,6 +199,13 @@ fn integration_enabled(preferences: &Value, id: &str) -> bool {
     enabled.contains(&id) && parent.is_none_or(|parent| enabled.contains(&parent))
 }
 
+/// Whether a source that needs `id` may be read, for the verbs that combine
+/// several and skip the ones that are off.
+pub fn enabled(id: &str) -> bool {
+    preferences_object(&common::config().join("cortetsu/preferences.json"))
+        .is_ok_and(|preferences| integration_enabled(&preferences, id))
+}
+
 fn gate(id: &str, name: &str) -> Result<(), Fail> {
     let path = common::config().join("cortetsu/preferences.json");
     let off = |message: String| {
@@ -265,7 +293,13 @@ fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
                 }
                 envelope
             }
-            Err(error) => match cache_load(&key).filter(|_| cache && error.code == "offline") {
+            Err(mut error) => match cache_load(&key)
+                .filter(|_| cache && error.code == "offline")
+                .or_else(|| {
+                    let (fetched, mut data) = *error.kept.take()?;
+                    sanitize(&mut data, "");
+                    Some((fetched, data))
+                }) {
                 Some((fetched, data)) => Envelope {
                     fetched,
                     stale: true,
@@ -335,6 +369,11 @@ fn label(key: &str) -> &str {
         "tasks" => "Tareas",
         "slots" => "Huecos libres",
         "understood" => "Entendido",
+        "clones" => "Copias locales",
+        "machines" => "Máquinas",
+        "results" => "Paquetes",
+        "advisories" => "Avisos",
+        "updates" => "Actualizaciones",
         other => other,
     }
 }
@@ -348,7 +387,7 @@ fn cell(value: &Value) -> Option<String> {
 }
 /// The short table of a terminal: one line per row, the columns that say most.
 fn render(value: &Value, indent: &str, out: &mut Vec<String>) {
-    const COLUMNS: [&str; 18] = [
+    const COLUMNS: [&str; 24] = [
         "number",
         "id",
         "fullName",
@@ -366,6 +405,12 @@ fn render(value: &Value, indent: &str, out: &mut Vec<String>) {
         "end",
         "due",
         "text",
+        "path",
+        "version",
+        "next",
+        "level",
+        "severity",
+        "online",
         "url",
     ];
     let Some(map) = value.as_object() else { return };
@@ -461,7 +506,7 @@ fn task(section: &str, verb: &str, raw: &[String]) -> Result<Parsed, String> {
     let (gates, values, switches): (&[_], &[&str], &[&str]) = match section {
         "github" => (
             &[("INT-DEV-01", "GitHub")],
-            &["kind", "state", "search", "branch", "status", "path"],
+            &["kind", "state", "search", "branch", "status", "path", "in"],
             &["mine", "failed"],
         ),
         "vercel" => (
@@ -493,6 +538,26 @@ fn task(section: &str, verb: &str, raw: &[String]) -> Result<Parsed, String> {
             &["title", "due", "notes", "list"],
             &[],
         ),
+        "tailscale" => (&[("INT-DISP-05", "Tailscale")], &[], &[]),
+        "warp" => (&[("INT-DEV-03", "Cloudflare WARP")], &[], &[]),
+        "aur" => (&[("INT-DEV-05", "AUR")], &["by", "sort"], &[]),
+        // OSV is its own switch: asking it says which CVE interests you.
+        "security" if verb == "cve" => (
+            &[
+                ("INT-DEV-07", "Avisos de seguridad"),
+                ("INT-DEV-06", "Detalle OSV"),
+            ],
+            &[],
+            &[],
+        ),
+        "security" => (
+            &[("INT-DEV-07", "Avisos de seguridad")],
+            &["severity", "status"],
+            &["all"],
+        ),
+        "news" => (&[("INT-DEV-04", "Noticias de Arch")], &[], &[]),
+        // No switch of its own: each source that is off is skipped.
+        "updates" => (&[], &[], &[]),
         _ => return Err(format!("sección desconocida: «{}»", clean(section, false))),
     };
     // Reading a phrase needs no account, so it has no switch either.
@@ -504,7 +569,13 @@ fn task(section: &str, verb: &str, raw: &[String]) -> Result<Parsed, String> {
         "github" => github::task(verb, &args)?,
         "vercel" => vercel::task(verb, &args)?,
         "calendar" => gcal::task(verb, &args)?,
-        _ => tasks::task(verb, &args)?,
+        "tasks" => tasks::task(verb, &args)?,
+        "tailscale" => tailscale::task(verb, &args)?,
+        "warp" => warp::task(verb, &args)?,
+        "aur" => aur::task(verb, &args)?,
+        "security" => security::task(verb, &args)?,
+        "news" => news::task(verb, &args)?,
+        _ => updates::task(verb, &args)?,
     };
     Ok((
         gates,

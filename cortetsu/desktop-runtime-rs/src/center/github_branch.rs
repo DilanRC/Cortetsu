@@ -1,9 +1,13 @@
 //! «Empezar a trabajar» on an issue: a local branch in the user's checkout,
 //! and the way back. Nothing is pushed and nothing is written on GitHub.
 use super::{Fail, Outcome, Prepared, branch_name, exec, github};
-use crate::common::expand;
+use crate::common::{expand, home};
 use serde_json::{Value, json};
-use std::path::Path;
+use std::{
+    collections::BTreeSet,
+    fs,
+    path::{Path, PathBuf},
+};
 
 const SLUG_CHARS: usize = 48;
 /// Kept in the repository's config: what `start` did, so undo only removes
@@ -137,14 +141,7 @@ impl Checkout {
         {
             return Err(pick(format!("{} no es un repositorio git", checkout.dir)));
         }
-        let wanted = repo.to_lowercase();
-        let raw = checkout.ask(&["config", "--get", "remote.origin.url"])?;
-        let resolved = checkout.ask(&["remote", "get-url", "origin"])?;
-        if ![raw, resolved]
-            .iter()
-            .flatten()
-            .any(|url| remote_repo(url).as_deref() == Some(&wanted))
-        {
+        if !checkout.points_at(repo)? {
             return Err(pick(format!(
                 "El remoto origin de {} no es {repo}",
                 checkout.dir
@@ -168,6 +165,16 @@ impl Checkout {
         }
         Ok(checkout)
     }
+    /// Whether origin is `repo`, as written or after git's rewrites.
+    fn points_at(&self, repo: &str) -> Result<bool, Fail> {
+        let wanted = repo.to_lowercase();
+        let raw = self.ask(&["config", "--get", "remote.origin.url"])?;
+        let resolved = self.ask(&["remote", "get-url", "origin"])?;
+        Ok([raw, resolved]
+            .iter()
+            .flatten()
+            .any(|url| remote_repo(url).as_deref() == Some(&wanted)))
+    }
     /// The current branch, or the commit when HEAD is detached.
     fn current(&self) -> Result<String, Fail> {
         match self.ask(&["symbolic-ref", "--quiet", "--short", "HEAD"])? {
@@ -187,6 +194,65 @@ impl Checkout {
             ])?
             .is_some())
     }
+}
+
+/// Where checkouts usually live, under the home folder.
+const ROOTS: [&str; 7] = [
+    "Documentos/GitHub",
+    "GitHub",
+    "Projects",
+    "Proyectos",
+    "src",
+    "dev",
+    "code",
+];
+const CLONES: usize = 20;
+/// ponytail: folders looked at per call; raise it if a clone goes unnoticed.
+const CANDIDATES: usize = 400;
+
+/// The checkouts of `repo` on this machine. Only reads: no network, and none
+/// of the git commands used runs a hook or a command of the repository.
+pub fn clones(repo: String, extra: Vec<String>) -> Outcome {
+    let mut candidates: Vec<PathBuf> = extra
+        .iter()
+        .map(|dir| expand(dir))
+        .filter(|dir| dir.is_absolute() && dir.is_dir())
+        .collect();
+    for root in ROOTS {
+        let Ok(entries) = fs::read_dir(home().join(root)) else {
+            continue;
+        };
+        let mut children: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.join(".git").exists())
+            .collect();
+        children.sort();
+        candidates.extend(children);
+    }
+    let (mut found, mut seen) = (Vec::new(), BTreeSet::new());
+    for dir in candidates.into_iter().take(CANDIDATES) {
+        if found.len() == CLONES {
+            break;
+        }
+        let checkout = Checkout {
+            dir: dir.to_string_lossy().into_owned(),
+        };
+        let Some(top) = checkout.ask(&["rev-parse", "--show-toplevel"])? else {
+            continue;
+        };
+        let real = fs::canonicalize(&top).unwrap_or_else(|_| PathBuf::from(&top));
+        if !seen.insert(real) {
+            continue;
+        }
+        let checkout = Checkout { dir: top };
+        if !checkout.points_at(&repo)? {
+            continue;
+        }
+        let branch = checkout.current()?;
+        found.push(json!({"path": checkout.dir, "branch": branch}));
+    }
+    Ok(json!({"repo": repo, "clones": found}))
 }
 
 fn command_line(dir: &str, args: &[&str]) -> String {

@@ -1,8 +1,10 @@
 //! One bounded run of gh, vercel or git, and what its failure means.
 use super::{Fail, Outcome, args::clean};
 use crate::common;
-use serde_json::Value;
+use chrono::{DateTime, SecondsFormat};
+use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     path::{Path, PathBuf},
     process::{Command, Output},
     time::Duration,
@@ -184,6 +186,33 @@ pub fn output(
         ));
     }
     Err(fail)
+}
+
+/// What one of Cortetsu's own helpers prints.
+pub fn helper(tool: &str, args: &[&str], seconds: u64) -> Outcome {
+    parse(&output(tool, args, &[], seconds)?)
+}
+
+/// `pacman -Q…` as (name, version). Exit 1 with nothing said is "none".
+pub fn installed(query: &str) -> Result<BTreeMap<String, String>, Fail> {
+    let out = exec("pacman", &[query], &[], 30)?;
+    if !out.status.success() && !out.stderr.is_empty() {
+        return Err(Fail::new("failed", "pacman no pudo listar los paquetes"));
+    }
+    Ok(String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter_map(|line| line.split_once(' '))
+        .map(|(name, version)| (name.to_owned(), version.to_owned()))
+        .collect())
+}
+
+/// Seconds since the epoch as ISO 8601, or null.
+pub fn iso(seconds: Option<i64>) -> Value {
+    seconds
+        .and_then(|s| DateTime::from_timestamp(s, 0))
+        .map_or(Value::Null, |at| {
+            json!(at.to_rfc3339_opts(SecondsFormat::Secs, true))
+        })
 }
 
 pub fn parse(bytes: &[u8]) -> Outcome {

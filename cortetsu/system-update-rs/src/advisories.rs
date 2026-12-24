@@ -42,28 +42,40 @@ fn severity_rank(severity: &str) -> u8 {
 }
 
 /// The issue groups that affect what is installed, most severe first.
-/// `installed` and `repo` map names to versions; `cmp` is vercmp.
+/// `installed` and `repo` map names to versions; `cmp` is vercmp. With `all`,
+/// every group of the tracker, each package saying whether it is installed
+/// and whether that version is affected.
 pub fn affected(
     groups: &[Value],
     installed: &BTreeMap<String, String>,
     repo: &BTreeMap<String, String>,
     cmp: impl Fn(&str, &str) -> Ordering,
+    all: bool,
 ) -> Vec<Value> {
     let mut out: Vec<Value> = groups
         .iter()
-        .filter(|g| g["status"].as_str() != Some("Not affected"))
+        .filter(|g| all || g["status"].as_str() != Some("Not affected"))
         .filter_map(|g| {
             let fixed = g["fixed"].as_str().unwrap_or("");
             let packages: Vec<Value> = g["packages"]
                 .as_array()?
                 .iter()
                 .filter_map(Value::as_str)
-                .filter_map(|name| installed.get(name).map(|v| (name, v)))
-                .filter(|(_, v)| fixed.is_empty() || cmp(v, fixed) == Ordering::Less)
-                .map(|(name, v)| {
-                    let upgradeable = !fixed.is_empty()
+                .filter_map(|name| {
+                    let version = installed.get(name);
+                    let open = g["status"].as_str() != Some("Not affected")
+                        && version.is_some_and(|v| {
+                            fixed.is_empty() || cmp(v, fixed) == Ordering::Less
+                        });
+                    let upgradeable = open
+                        && !fixed.is_empty()
                         && repo.get(name).is_some_and(|r| cmp(r, fixed) != Ordering::Less);
-                    json!({"name": name, "installed": v, "upgradeable": upgradeable})
+                    let mut package =
+                        json!({"name": name, "installed": version, "upgradeable": upgradeable});
+                    if all {
+                        package["affected"] = json!(open);
+                    }
+                    (all || open).then_some(package)
                 })
                 .collect();
             if packages.is_empty() {
@@ -71,7 +83,7 @@ pub fn affected(
             }
             Some(json!({
                 "avg": g["name"], "severity": g["severity"], "type": g["type"], "status": g["status"],
-                "fixed": fixed, "packages": packages,
+                "affected": g["affected"], "fixed": fixed, "packages": packages,
                 "cves": g["issues"].as_array().cloned().unwrap_or_default()
                     .into_iter().map(|id| json!({"id": id, "summary": ""})).collect::<Vec<_>>(),
             }))
@@ -129,10 +141,12 @@ fn get(url: &str) -> Result<Vec<u8>, String> {
             "5",
             "--max-time",
             "20",
+            "--max-filesize",
+            "20000000",
             "--proto",
             "=https",
         ])
-        .args(["-A", "cortetsu-system-update"])
+        .args(["-A", "Cortetsu"])
         .arg(url)
         .output()
         .map_err(|e| format!("curl: {e}"))?;
@@ -159,7 +173,9 @@ fn write(path: &Path, bytes: &[u8]) {
 
 /// The tracker list: fresh from the cache, else from the network, else a
 /// stale cache (said so), else the error.
-fn tracker(refresh: bool) -> Result<(Vec<Value>, SystemTime, bool), String> {
+type Tracker = (Vec<Value>, SystemTime, bool, String);
+
+fn tracker(refresh: bool) -> Result<Tracker, String> {
     let path = cache_dir().join("arch.json");
     let cached = || -> Option<(Vec<Value>, SystemTime)> {
         let list = serde_json::from_slice(&fs::read(&path).ok()?).ok()?;
@@ -169,19 +185,19 @@ fn tracker(refresh: bool) -> Result<(Vec<Value>, SystemTime, bool), String> {
         && age(&path).is_some_and(|a| a < FRESH)
         && let Some((list, at)) = cached()
     {
-        return Ok((list, at, false));
+        return Ok((list, at, false, String::new()));
     }
     match get(TRACKER).and_then(|b| {
         serde_json::from_slice::<Vec<Value>>(&b)
             .map(|l| (l, b))
-            .map_err(|e| e.to_string())
+            .map_err(|e| format!("respuesta no válida: {e}"))
     }) {
         Ok((list, bytes)) => {
             write(&path, &bytes);
-            Ok((list, SystemTime::now(), false))
+            Ok((list, SystemTime::now(), false, String::new()))
         }
         Err(error) => cached()
-            .map(|(list, at)| (list, at, true))
+            .map(|(list, at)| (list, at, true, error.clone()))
             .ok_or(format!("security.archlinux.org: {error}")),
     }
 }
@@ -257,20 +273,55 @@ pub fn cves(ids: &[String]) -> Value {
     json!({"summaries": found, "error": error})
 }
 
+/// The whole OSV record of one CVE, for the user who opened it. Kept as the
+/// summaries are; a saved one answers when the network does not.
+pub fn record(id: &str) -> Value {
+    if !is_cve(id) {
+        return json!({"record": null, "error": "identificador no válido"});
+    }
+    let path = cache_dir().join(format!("{id}.json"));
+    let parsed = |bytes: &[u8]| {
+        serde_json::from_slice::<Value>(bytes)
+            .ok()
+            .filter(|record| record["id"].is_string())
+    };
+    let cached = || fs::read(&path).ok().and_then(|b| parsed(&b));
+    if age(&path).is_some_and(|a| a < FRESH)
+        && let Some(record) = cached()
+    {
+        return json!({"record": record, "error": ""});
+    }
+    match get(&format!("{OSV}{id}")) {
+        Ok(bytes) => match parsed(&bytes) {
+            Some(record) => {
+                write(&path, &bytes);
+                json!({"record": record, "error": ""})
+            }
+            None => json!({"record": null, "error": "respuesta no válida de api.osv.dev"}),
+        },
+        Err(error) => {
+            let error = format!("api.osv.dev: {error}");
+            json!({"record": cached(), "error": error})
+        }
+    }
+}
+
 pub fn report(
+    all: bool,
     refresh: bool,
     installed: &BTreeMap<String, String>,
     repo: &BTreeMap<String, String>,
 ) -> Value {
     match tracker(refresh) {
-        Ok((list, at, stale)) => {
-            let mut groups = affected(&list, installed, repo, |a, b| alpm::vercmp(a, b));
+        Ok((list, at, stale, reason)) => {
+            let mut groups = affected(&list, installed, repo, |a, b| alpm::vercmp(a, b), all);
             summarize_cached(&mut groups);
             let checked = at
                 .duration_since(UNIX_EPOCH)
                 .map(|d| d.as_millis() as u64)
                 .unwrap_or(0);
-            json!({"advisories": groups, "checked_ms": checked, "stale": stale, "error": ""})
+            json!({"advisories": groups, "checked_ms": checked, "stale": stale, "error": "",
+                   "reason": reason})
         }
         Err(error) => json!({"advisories": [], "checked_ms": 0, "stale": false, "error": error}),
     }
@@ -308,7 +359,19 @@ mod tests {
             ("zsh", "5.9-1"),
         ]);
         let repo = versions(&[("openssl", "3.1-1")]);
-        let out = affected(&groups, &installed, &repo, |a, b| alpm::vercmp(a, b));
+        let every = affected(&groups, &installed, &repo, |a, b| alpm::vercmp(a, b), true);
+        assert_eq!(every.len(), 5, "--all keeps every group");
+        let bash = every.iter().find(|g| g["avg"] == "AVG-3").unwrap();
+        assert_eq!(
+            bash["packages"][0],
+            json!({"name": "bash", "installed": "5.2-1", "upgradeable": false, "affected": false})
+        );
+        let zsh = every.iter().find(|g| g["avg"] == "AVG-4").unwrap();
+        assert_eq!(
+            zsh["packages"][0]["affected"], false,
+            "not affected stays so"
+        );
+        let out = affected(&groups, &installed, &repo, |a, b| alpm::vercmp(a, b), false);
         let names: Vec<_> = out.iter().map(|g| g["avg"].as_str().unwrap()).collect();
         assert_eq!(
             names,

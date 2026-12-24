@@ -590,6 +590,14 @@ pub fn task(verb: &str, args: &Args) -> Result<Task, String> {
                 run: Box::new(move || run_log(&repo, &id)),
             }
         }
+        "clones" => {
+            let repo = repo_name(args.positional::<1>()?[0])?;
+            let extra = args.all("in");
+            Task::Read {
+                cache: false,
+                run: Box::new(move || github_branch::clones(repo, extra)),
+            }
+        }
         "attention" => {
             args.positional::<0>()?;
             Task::read(attention)
