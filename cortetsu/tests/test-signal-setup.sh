@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The signal helper: install leaves exactly three root files and an
-# enabled socket, remove leaves none, a rollback ends in remove, and a
+# enabled socket, remove leaves none, and a
 # temporary HOME never reaches the system. The system paths of a copy of the
 # script point at a temporary directory; sudo and systemctl are stand-ins.
 set -euo pipefail
@@ -101,26 +101,31 @@ setup remove >/dev/null || fail "remove"
 [[ ! -e "$tmp/active" ]] || fail "the socket still listens"
 setup remove | grep -q 'no está instalado' || fail "removing twice"
 
-# `cortetsu rollback` and `cortetsu system rollback` end in that remove; a
-# rollback that failed does not get there.
+# Every rollback retires the helper inside the platform and rescue binaries
+# (their own tests cover it). The CLI hands them the password, and an exit 3
+# (rolled back, helper still there) does not stop the steps that follow.
 cp "$root/scripts/cortetsu" "$bundle/cortetsu"
-printf '#!/bin/sh\n[ ! -e "%s/broken" ]\n' "$tmp" > "$bundle/cortetsu-platform"
+cat > "$bundle/cortetsu-platform" <<EOF
+#!/bin/sh
+echo "platform \$1 \$2 pass=\${CORTETSU_SUDO_PASS:-}" >> "$log"
+exit "\$(cat "$tmp/code")"
+EOF
 chmod +x "$bundle"/*
 for command in "rollback" "system rollback"; do
-    setup install >/dev/null
-    # shellcheck disable=SC2086
-    (cd "$tmp" && bash "$bundle/cortetsu" $command >/dev/null 2>&1) || fail "$command"
-    [[ $(files) == 1 ]] || fail "$command left the helper"
+    for code in 0 3 1; do
+        echo "$code" > "$tmp/code"; : > "$log"; status=0
+        # shellcheck disable=SC2086
+        (cd "$tmp" && CORTETSU_SUDO_PASS=s3cret bash "$bundle/cortetsu" $command >/dev/null 2>&1) || status=$?
+        [[ $status == "$code" ]] || fail "$command turns exit $code into $status"
+        grep -qx 'platform system rollback pass=s3cret' "$log" || fail "$command: $(cat "$log")"
+        [[ $command == rollback ]] || continue
+        if [[ $code == 1 ]]; then
+            ! grep -q daemon-reload "$log" || fail "a failed rollback went on"
+        else
+            grep -q daemon-reload "$log" || fail "exit $code stopped the rest of the rollback"
+        fi
+    done
 done
-setup install >/dev/null; touch "$tmp/broken"
-! (cd "$tmp" && bash "$bundle/cortetsu" rollback >/dev/null 2>&1) || fail "a broken rollback reports success"
-[[ $(files) == 4 ]] || fail "a rollback that did not happen removed the helper"
-# One that moves the generation and then fails its verification does.
-data="$tmp/home/.local/share/cortetsu/helpers"
-mkdir -p "$data/builds/new" "$data/builds/old"; ln -s builds/new "$data/current"
-printf '#!/bin/sh\nln -sfn builds/old "%s/current"\nexit 1\n' "$data" > "$bundle/cortetsu-platform"
-! (cd "$tmp" && bash "$bundle/cortetsu" rollback >/dev/null 2>&1) || fail "a rollback without verification reports success"
-[[ $(files) == 1 ]] || fail "a rollback that moved and failed left the helper"
 
 # `cortetsu kill` reaches the owner with its own --json, without the
 # repository or the platform binary.

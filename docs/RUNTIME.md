@@ -135,7 +135,7 @@ cortetsu signal-helper remove    # desinstalación: no deja nada con privilegios
 
 `cortetsu install` usa `sudo -n`; si sudo pide contraseña, toma la de la variable `CORTETSU_SUDO_PASS`, que pasa por una tubería y no llega a argumentos, registros ni compiladores. Sin ninguna de las dos, la instalación termina igual, con un aviso, y las señales solo alcanzan tus procesos.
 
-`cortetsu rollback` y `cortetsu system rollback` lo retiran siempre, también si la generación recuperada lo admite; volver a tenerlo es `cortetsu signal-helper install`, o la ruta que imprime el rollback si la CLI recuperada es anterior a esa orden. Si no se puede retirar, el rollback termina con código de error. Una instalación con otro `HOME` u otra carpeta de datos (pruebas, realms) no toca el sistema.
+Todo rollback lo retira, también si la generación recuperada lo admite: `cortetsu rollback`, `cortetsu system rollback`, `cortetsu-platform system rollback` y `cortetsu-rescue rollback`. Volver a tenerlo es `cortetsu signal-helper install`, o la ruta que imprime el rollback si la CLI recuperada es anterior a esa orden. Si el rollback se hizo pero el servicio no se pudo retirar, el código de salida es 3 y el error dice cómo quitarlo. Una instalación con otro `HOME` u otra carpeta de datos (pruebas, realms) no toca el sistema.
 
 ## Recolección de generaciones (`cortetsu gc`)
 

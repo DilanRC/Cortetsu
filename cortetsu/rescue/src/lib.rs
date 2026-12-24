@@ -517,6 +517,9 @@ pub mod transaction;
 /// Immutable helper bundle staging for schema-2 installation and rollback.
 pub mod helper_bundle;
 
+/// Retires the privileged signal helper after any rollback.
+pub mod signal_helper;
+
 /// Read-only cross-language exec/1 adapter; no mutation dispatch.
 pub mod exec_read;
 

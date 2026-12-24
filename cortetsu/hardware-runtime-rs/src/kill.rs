@@ -1,7 +1,8 @@
 //! `cortetsu kill PID|NAME [--signal S] [--all] [--json]`: one signal, no
 //! questions. Exit codes are part of the contract (docs/HARDWARE_CENTER.md):
 //! 0 sent, 1 no such process, 2 usage, 3 ambiguous name, 4 not permitted or
-//! signal helper missing, 5 the PID changed owner, 6 any other failure.
+//! signal helper missing, 5 the PID changed owner, 6 any other failure, 7 INT
+//! to PID 1, which is never sent.
 use cortetsu_signal::{Outcome, Request, SOCKET, Via, process_name, send, state_and_start};
 use serde_json::{Value, json};
 use std::{fs, path::Path};
@@ -11,7 +12,8 @@ const USAGE: &str =
   Sin --signal envía TERM. Un nombre debe coincidir entero; con varias
   coincidencias hace falta --all.
   Salida: 0 enviada, 1 no existe, 2 uso, 3 nombre ambiguo, 4 sin permiso o
-  sin servicio de señales, 5 el PID ya es otro proceso, 6 otro fallo.";
+  sin servicio de señales, 5 el PID ya es otro proceso, 6 otro fallo,
+  7 rechazada: INT al PID 1 reiniciaría el equipo.";
 
 #[derive(Debug, PartialEq)]
 struct Options {
@@ -106,6 +108,7 @@ fn code(outcome: Outcome) -> i32 {
         Outcome::Denied | Outcome::Unavailable => 4,
         Outcome::Replaced => 5,
         Outcome::Failed => 6,
+        Outcome::Refused => 7,
     }
 }
 
@@ -119,6 +122,9 @@ fn text(outcome: Outcome) -> &'static str {
         }
         Outcome::Replaced => "el PID ya es otro proceso; no se envió nada",
         Outcome::Failed => "no se pudo enviar",
+        Outcome::Refused => {
+            "rechazada; INT al PID 1 reiniciaría el equipo. Para reiniciar usa «systemctl reboot»"
+        }
     }
 }
 
@@ -242,5 +248,17 @@ mod tests {
         assert_eq!(worst(&[Gone]), 1);
         assert_eq!(worst(&[Sent, Unavailable, Gone]), 4);
         assert_eq!(worst(&[Replaced]), 5);
+        assert_eq!(worst(&[Sent, Refused]), 7);
+    }
+
+    // The start time is never PID 1's: without the refusal the answer would be
+    // `Replaced`, so this test cannot signal it even when it fails.
+    #[test]
+    fn int_to_pid_1_has_its_own_code_and_message() {
+        let request = Request::new(1, u64::MAX, "INT").unwrap();
+        let (outcome, via) = send(Path::new("/nonexistent"), &request);
+        assert_eq!((outcome, via), (Outcome::Refused, Via::Direct));
+        assert_eq!(code(outcome), 7);
+        assert!(text(outcome).contains("PID 1"));
     }
 }

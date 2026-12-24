@@ -144,3 +144,66 @@ fn refuses_corrupt_bundle_and_partial_schema2_manifest() {
     .unwrap();
     assert!(current(&f.roots).is_err());
 }
+
+// `cortetsu-rescue rollback` from a bundle whose signal setup is a stand-in.
+#[test]
+fn the_rescue_binary_retires_the_signal_helper() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::process::Command;
+    let f = Fixture::new();
+    let bin = f.path.join("bundle");
+    fs::create_dir_all(&bin).unwrap();
+    let rescue = bin.join("cortetsu-rescue");
+    fs::copy(env!("CARGO_BIN_EXE_cortetsu-rescue"), &rescue).unwrap();
+    let setup = bin.join("cortetsu-signal-setup");
+    let log = f.path.join("retired");
+    for (code, expected) in [(0, 0), (1, 3)] {
+        let _ = fs::remove_file(&log);
+        fs::write(
+            &setup,
+            format!(
+                "#!/bin/sh\necho \"$@\" > '{}'\necho hint\nexit {code}\n",
+                log.display()
+            ),
+        )
+        .unwrap();
+        fs::set_permissions(&setup, fs::Permissions::from_mode(0o755)).unwrap();
+        let before = capture_pointers(&f.roots).unwrap();
+        let run = |action| {
+            Command::new(&rescue)
+                .arg(action)
+                .env("CORTETSU_DATA_ROOT", &f.roots.data)
+                .env("CORTETSU_RUNTIME_ROOT", &f.roots.runtime)
+                .output()
+                .unwrap()
+        };
+        assert!(run("verify").status.success());
+        assert!(!log.exists(), "only a rollback retires it");
+        let out = run("rollback");
+        assert_eq!(out.status.code(), Some(expected));
+        assert_eq!(
+            fs::read_to_string(&log).unwrap(),
+            "remove --own-install-only\n"
+        );
+        // Whatever happened to the helper, the rollback is done and stdout
+        // holds one JSON document.
+        let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!(report["signal_helper_retired"], code == 0);
+        assert_ne!(capture_pointers(&f.roots).unwrap(), before);
+    }
+}
+
+// There is no signal setup beside this test binary, so an attempt to retire
+// the helper shows as `false`.
+#[test]
+fn a_rollback_that_failed_retires_the_helper_only_if_it_moved_something() {
+    use cortetsu_rescue::signal_helper::retire_after;
+    let f = Fixture::new();
+    let (result, retired) = retire_after(&f.roots, || Err::<(), _>("nothing moved"));
+    assert!(result.is_err() && retired);
+    let (result, retired) = retire_after(&f.roots, || {
+        rollback_pointers(&f.roots, true).unwrap();
+        Err::<(), _>("moved, then failed its verification")
+    });
+    assert!(result.is_err() && !retired);
+}

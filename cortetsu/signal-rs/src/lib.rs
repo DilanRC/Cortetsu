@@ -40,15 +40,18 @@ pub enum Outcome {
     Replaced,
     /// The process needs the privileged helper, and it did not answer.
     Unavailable,
+    /// INT to PID 1: systemd reboots the machine when it gets it.
+    Refused,
     Failed,
 }
 
-const OUTCOMES: [(Outcome, &str); 6] = [
+const OUTCOMES: [(Outcome, &str); 7] = [
     (Outcome::Sent, "sent"),
     (Outcome::Denied, "denied"),
     (Outcome::Gone, "gone"),
     (Outcome::Replaced, "replaced"),
     (Outcome::Unavailable, "unavailable"),
+    (Outcome::Refused, "refused"),
     (Outcome::Failed, "failed"),
 ];
 
@@ -131,7 +134,13 @@ pub fn process_name(pid: i32) -> String {
 /// The pidfd is opened before the start time is read. If the start matches,
 /// the pidfd is either that process or one that ended earlier, and signalling
 /// an ended process reaches nobody: a reused PID can never get the signal.
+///
+/// The one request it turns down by itself is INT to PID 1. Here, and not in
+/// the clients, so that neither they nor the helper can send it.
 pub fn deliver(request: &Request) -> Outcome {
+    if request.pid == 1 && request.signal == Signal::INT {
+        return Outcome::Refused;
+    }
     let Some(pid) = Pid::from_raw(request.pid) else {
         return Outcome::Failed;
     };

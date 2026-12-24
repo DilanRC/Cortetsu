@@ -19,8 +19,10 @@ también de root, sin contraseña ni confirmación, y poder automatizarlo.
   aunque el servicio tuviera un fallo, no podría escribir archivos de root.
 - Los procesos propios se señalan sin pasar por él.
 - No hay lista de procesos protegidos ni confirmaciones. Todo queda en el
-  journal.
-- `cortetsu rollback` lo retira siempre, para que una vuelta atrás no deje nada
+  journal. La única petición que se rechaza es `INT` al PID 1, porque systemd
+  reinicia el equipo al recibirla (decisión de Dilan, 2026-12-24).
+- Todo rollback lo retira siempre (`cortetsu`, `cortetsu-platform` y
+  `cortetsu-rescue`), para que una vuelta atrás no deje nada
   con privilegios.
 
 ## Alternativas descartadas
@@ -37,9 +39,8 @@ también de root, sin contraseña ni confirmación, y poder automatizarlo.
 ## Consecuencias
 
 - Cualquier programa que corra como Dilan puede terminar cualquier proceso del
-  equipo. Es un riesgo aceptado: puede parar servicios, cerrar la sesión o
-  reiniciar (`INT` a PID 1), pero el servicio no ejecuta
-  código ni lee datos por nadie. Pausar un proceso de root sí puede facilitar
+  equipo. Es un riesgo aceptado: puede parar servicios o cerrar la sesión, pero
+  el servicio no ejecuta código ni lee datos por nadie. Pausar un proceso de root sí puede facilitar
   explotar un fallo que ese proceso ya tuviera.
 - El socket existe mientras está instalado; el proceso con `CAP_KILL`, solo
   mientras se usa y 30 segundos más.

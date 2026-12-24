@@ -1,4 +1,5 @@
 use crate::{dotfiles, util::*};
+use cortetsu_rescue::signal_helper;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 use std::{
@@ -312,9 +313,15 @@ pub fn run(a: &Args) -> Result<i32> {
                     "native rollback of schema1 requires explicit legacy recovery; use cortetsu-rescue rollback-pointers --acknowledge-unmanaged-helpers",
                 );
             }
-            let status = cortetsu_rescue::transaction::rollback_pointers(&r, true)?;
-            verify()?;
-            println!("ROLLED BACK system {}", serde_json::to_string(&status)?);
+            let (result, retired) = signal_helper::retire_after(&r, || -> Result<_> {
+                let status = cortetsu_rescue::transaction::rollback_pointers(&r, true)?;
+                verify()?;
+                Ok(status)
+            });
+            println!("ROLLED BACK system {}", serde_json::to_string(&result?)?);
+            if !retired {
+                return Ok(signal_helper::RETAINED.into());
+            }
         }
         "gc" => println!(
             "GC system: sin borrados; la recolección es coordinada y explícita.\nRevisa el plan con: cortetsu gc --keep {}",

@@ -282,7 +282,7 @@ Pausar, Interrumpir, Terminar and Forzar cierre in Procesos, and `cortetsu kill`
 - **Who may ask.** One UID, written in the unit when it is installed. The socket is `0600` and owned by that user, so another user cannot even connect. The helper checks `SO_PEERCRED` again: anyone else who gets through, such as root, gets `denied`. Any program running as that user can use it.
 - **What it can do.** `STOP`, `CONT`, `INT`, `TERM` or `KILL`, to one PID. No command, path or free argument reaches it. The helper runs with your UID plus `CAP_KILL` and no other capability: it is not a root process, and your other processes cannot trace it.
 - **Reused PIDs.** The pidfd is opened before the start time is read, so the signal either reaches the process the client named or nobody (`replaced`, `gone`).
-- **No protected targets.** Hyprland, systemd and the shell get the signal like any other. `INT` to PID 1 reboots the machine: that is what systemd does with it.
+- **No protected targets, one refused request.** Hyprland, systemd and the shell get the signal like any other. Only `INT` to PID 1 is refused (`refused`), by the client and by the helper: systemd reboots the machine when it gets it.
 - **Journal.** `journalctl -t cortetsu-signal` has one line per signal: signal, PID, name and result, plus the UID that asked when the helper sent it. Signals to your own processes are logged too.
 - **CLI.** `cortetsu kill <pid|nombre> [--signal TERM|KILL|INT|STOP|CONT] [--all] [--json]`. TERM is the default; the `SIG` prefix and lower case are accepted. A name matches whole (the kernel's 15-byte name, or the program's file name when it is longer), and several matches need `--all`. An argument made only of digits is a PID.
 
@@ -295,13 +295,14 @@ Pausar, Interrumpir, Terminar and Forzar cierre in Procesos, and `cortetsu kill`
   | 4 | the process is not yours and the helper is missing or refused |
   | 5 | the PID became another process; nothing was sent |
   | 6 | any other failure |
+  | 7 | `INT` to PID 1: refused, because it would reboot the machine |
 
   `--json` prints `{"ok", "signal", "processes": [{"pid", "name", "outcome", "via"}]}`, or `{"ok": false, "error", "message"}` with `matches` when the name is ambiguous.
 - **Installing and removing.** `cortetsu install` puts it in place and `cortetsu rollback` takes it out: see [RUNTIME.md](RUNTIME.md#servicio-de-señales).
 
 Other actions of the center that need permissions were left as they are: the memory breakdown and the listening-port owner of other users' processes are not readable, system units in Arranque are read only, and mounting or ejecting a volume is decided by polkit without a dialog (`denied`).
 
-Tests: `cargo test` in `cortetsu/signal-rs` (the real helper behind a socket: the five signals, another UID, anything else in the request, a reused PID, an ended process, a silent client, idle exit), `cargo test --test kill` in `cortetsu/hardware-runtime-rs` (names, ambiguity, exit codes), `cortetsu/tests/test-signal-setup.sh` (install, removal and rollback on a temporary tree) and `scripts/features/test-cortetsu-hardware-home-runtime.py` (one press, one signal; nothing after the process ends).
+Tests: `cargo test` in `cortetsu/signal-rs` (the real helper behind a socket: the five signals, another UID, anything else in the request, a reused PID, `INT` to PID 1, an ended process, a silent client, idle exit), `cargo test --test kill` in `cortetsu/hardware-runtime-rs` (names, ambiguity, exit codes), `cortetsu/tests/test-signal-setup.sh` (install, removal and rollback on a temporary tree) and `scripts/features/test-cortetsu-hardware-home-runtime.py` (one press, one signal; nothing after the process ends).
 
 ## Removable volumes
 

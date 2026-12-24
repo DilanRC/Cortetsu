@@ -2,7 +2,7 @@ use cortetsu_rescue::{
     Roots, current, plan_rollback, previous,
     transaction::{recover, rollback_pointers},
 };
-use cortetsu_rescue::{exec_read, helper_bundle};
+use cortetsu_rescue::{exec_read, helper_bundle, signal_helper};
 use serde_json::json;
 use std::env;
 use std::io::{self, Read};
@@ -54,6 +54,7 @@ fn main() -> ExitCode {
             ExitCode::from(1)
         };
     }
+    let mut retired = true;
     let result = match args[1].as_str() {
         "verify" => current(&roots).map(|snapshot| json!({"verified":true,"current":snapshot})),
         "status" => current(&roots).map(|snapshot| {
@@ -64,7 +65,13 @@ fn main() -> ExitCode {
             json!({"operation":"ROLLBACK_PLAN_ONLY","current":now,"target":target,"applied":false})
         }),
         "recover" => recover(&roots).map(|receipt| json!({"verified":true,"recovery":receipt})),
-        "rollback" => rollback_pointers(&roots, is_explicit_rollback).map(|receipt| json!({"verified":true,"result":receipt,"helpers_restored":current(&roots).is_ok_and(|g| g.helpers.is_some())})),
+        "rollback" => {
+            let (result, gone) = signal_helper::retire_after(&roots, || {
+                rollback_pointers(&roots, is_explicit_rollback)
+            });
+            retired = gone;
+            result.map(|receipt| json!({"verified":true,"result":receipt,"helpers_restored":current(&roots).is_ok_and(|g| g.helpers.is_some()),"signal_helper_retired":gone}))
+        }
         "helpers-stage" => helper_bundle::stage(&roots, Path::new(args.last().expect("validated arguments")))
             .map(|bundle| json!({"verified":true,"bundle":bundle,"activated":false})),
         "helpers-verify" => helper_bundle::verify(&roots, &args[2])
@@ -74,7 +81,11 @@ fn main() -> ExitCode {
     match result {
         Ok(value) => {
             println!("{value}");
-            ExitCode::SUCCESS
+            if retired {
+                ExitCode::SUCCESS
+            } else {
+                ExitCode::from(signal_helper::RETAINED)
+            }
         }
         Err(e) => {
             eprintln!("ERROR: {e}");

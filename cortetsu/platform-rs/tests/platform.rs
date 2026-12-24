@@ -23,7 +23,35 @@ impl Sandbox {
         fs::write(d, s).unwrap()
     }
     fn run(&self, args: &[&str]) -> Output {
-        Command::new(env!("CARGO_BIN_EXE_cortetsu-platform"))
+        self.run_from(env!("CARGO_BIN_EXE_cortetsu-platform").as_ref(), args)
+    }
+    // A rollback from a bundle whose signal setup is a stand-in: it leaves its
+    // arguments in `retired` and exits with `code`.
+    fn rollback(&self, code: i32) -> Output {
+        use std::os::unix::fs::PermissionsExt;
+        let bundle = self.0.join("bundle");
+        fs::create_dir_all(&bundle).unwrap();
+        let platform = bundle.join("cortetsu-platform");
+        fs::copy(env!("CARGO_BIN_EXE_cortetsu-platform"), &platform).unwrap();
+        self.put(
+            "bundle/cortetsu-signal-setup",
+            &format!(
+                "#!/bin/sh\necho \"$@\" >> '{}'\necho hint\nexit {code}\n",
+                self.0.join("retired").display()
+            ),
+        );
+        fs::set_permissions(
+            bundle.join("cortetsu-signal-setup"),
+            fs::Permissions::from_mode(0o755),
+        )
+        .unwrap();
+        self.run_from(&platform, &["system", "rollback"])
+    }
+    fn retired(&self) -> String {
+        fs::read_to_string(self.0.join("retired")).unwrap_or_default()
+    }
+    fn run_from(&self, program: &std::path::Path, args: &[&str]) -> Output {
+        Command::new(program)
             .args(args)
             .env("HOME", self.0.join("home"))
             .env("XDG_CONFIG_HOME", self.0.join("home/.config"))
@@ -432,7 +460,7 @@ fn schema2_promotes_rolls_back_all_components_and_checks_launchers() {
     generation(&s, 1);
     generation(&s, 2);
     ok(s.run(&["system", "verify"]));
-    ok(s.run(&["system", "rollback"]));
+    ok(s.rollback(0));
     assert_eq!(
         fs::canonicalize(s.0.join("runtime/current")).unwrap(),
         s.0.join("data/builds/shell-1")
@@ -448,6 +476,34 @@ fn schema2_promotes_rolls_back_all_components_and_checks_launchers() {
     fs::remove_file(s.0.join("home/.local/bin/cortetsu-demo")).unwrap();
     s.put("home/.local/bin/cortetsu-demo", "replaced\n");
     assert!(!s.run(&["system", "verify"]).status.success());
+}
+#[test]
+fn a_rollback_retires_the_signal_helper() {
+    let s = Sandbox::new();
+    fixture(&s);
+    generation(&s, 1);
+    // Nothing to go back to: the helper stays.
+    assert_eq!(s.rollback(0).status.code(), Some(1));
+    assert_eq!(s.retired(), "");
+    generation(&s, 2);
+    ok(s.rollback(0));
+    assert_eq!(s.retired(), "remove --own-install-only\n");
+    // Rolled back, but the helper is still there: its own exit code.
+    let out = s.rollback(1);
+    assert_eq!(out.status.code(), Some(3));
+    let stdout = String::from_utf8(out.stdout).unwrap();
+    assert!(stdout.starts_with("ROLLED BACK system"));
+    assert!(!stdout.contains("hint"), "the setup writes to stderr");
+    assert_eq!(
+        fs::canonicalize(s.0.join("runtime/current")).unwrap(),
+        s.0.join("data/builds/shell-2")
+    );
+    // A bundle without the setup cannot tell, and says so.
+    fs::remove_file(s.0.join("bundle/cortetsu-signal-setup")).unwrap();
+    let platform = s.0.join("bundle/cortetsu-platform");
+    let out = s.run_from(&platform, &["system", "rollback"]);
+    assert_eq!(out.status.code(), Some(3));
+    assert!(String::from_utf8_lossy(&out.stderr).contains("cortetsu-signal-setup"));
 }
 #[test]
 fn gc_preserves_helper_references_and_requires_current_plan() {
@@ -685,7 +741,7 @@ fn legacy_schema1_upgrade_creates_immutable_helper_aware_rollback_checkpoint() {
         fs::read(original.join("SYSTEM.json")).unwrap(),
         original_bytes
     );
-    ok(s.run(&["system", "rollback"]));
+    ok(s.rollback(0));
     assert_eq!(
         fs::read_to_string(s.0.join("home/.local/bin/cortetsu-demo")).unwrap(),
         "#!/bin/sh\necho legacy\n"

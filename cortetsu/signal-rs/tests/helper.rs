@@ -223,6 +223,23 @@ fn a_reused_pid_gets_no_signal() {
     assert!(target.alive(), "the newcomer survives");
 }
 
+// A start time that is not PID 1's: if the refusal is missing the answer is
+// `replaced`, and nothing is ever sent to it.
+#[test]
+fn int_to_pid_1_is_refused_and_nothing_else_is() {
+    let helper = Helper::start(my_uid(), 30);
+    for signal in ["INT", "TERM", "KILL", "STOP", "CONT"] {
+        let request = Request::new(1, u64::MAX, signal).unwrap();
+        let expected = if signal == "INT" {
+            Outcome::Refused
+        } else {
+            Outcome::Replaced
+        };
+        assert_eq!(deliver(&request), expected, "{signal}");
+        assert_eq!(ask(&helper.socket, &request).unwrap(), expected, "{signal}");
+    }
+}
+
 #[test]
 fn a_process_that_ended_is_gone() {
     let helper = Helper::start(my_uid(), 30);

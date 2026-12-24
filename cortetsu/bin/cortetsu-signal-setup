@@ -180,7 +180,7 @@ case "$action" in
             # By path: after a rollback `cortetsu` may be one that predates this.
             fail "el servicio de señales sigue instalado y puede señalar a cualquier proceso; ejecuta «sudo -v» y después: $SELF remove"
         fi
-        printf 'Servicio de señales: retirado\n'
+        printf 'Servicio de señales: retirado. Para volver a tenerlo: %s install\n' "$SELF"
         ;;
     status)
         if ! present; then

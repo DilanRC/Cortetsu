@@ -200,24 +200,11 @@ signal_helper_cmd() {
     CORTETSU_SUDO_PASS="$sudo_password" "$setup" "$@"
 }
 
-# A rollback leaves nothing with privileges behind. Last, because a failure
-# here must not stop the rest of the rollback, only its exit code. The hint is
-# a path: the recovered CLI may predate the command.
-rollback_signal_helper() {
-    signal_helper_cmd remove --own-install-only || return
-    printf 'Para volver a señalar procesos ajenos: %s install\n' "$(helper_path cortetsu-signal-setup)"
-}
-
-# A rollback can move the generation and then fail its verification: the
-# helper goes too.
+# The platform moves the generation and retires the signal helper. Exit 3 means
+# that only the second failed: the rollback is done and its remaining steps
+# still apply.
 rollback_system() {
-    local before status=0
-    before="$(resolved_generation "$DATA_ROOT/helpers/current")"
-    system_cmd rollback "$@" || status=$?
-    if (( status != 0 )) && [[ "$(resolved_generation "$DATA_ROOT/helpers/current")" != "$before" ]]; then
-        rollback_signal_helper || true
-    fi
-    return "$status"
+    CORTETSU_SUDO_PASS="$sudo_password" system_cmd rollback "$@"
 }
 
 gc_cmd() {
@@ -623,9 +610,10 @@ doctor_cmd() {
 plan_cmd() { dotfiles_cmd plan "$@"; }
 apply_cmd() { dotfiles_cmd apply "$@"; }
 rollback_cmd() {
-    local warmer
+    local warmer status=0
     warmer="$(helper_path cortetsu-qml-cache 2>/dev/null || true)"
-    rollback_system "$@"
+    rollback_system "$@" || status=$?
+    (( status == 0 || status == 3 )) || return "$status"
     systemctl --user daemon-reload >/dev/null 2>&1 || true
     # Every generation starts from the same path, so the cache holds the QML of
     # the one just left. Bash already has this file open, and the warmer still
@@ -646,7 +634,7 @@ rollback_cmd() {
         && systemctl --user is-active --quiet cortetsu-power-auto.service 2>/dev/null; then
         systemctl --user restart cortetsu-power-auto.service || printf 'WARN: no se pudo reiniciar power-auto tras rollback\n' >&2
     fi
-    rollback_signal_helper
+    return "$status"
 }
 audit_cmd() { require_repo; status_cmd; printf '\n===== DOCTOR =====\n'; doctor_cmd; printf '\n===== REPOSITORY TESTS =====\n'; test_cmd; printf '\n===== PROMOTED SYSTEM =====\n'; verify_cmd; }
 install_cmd() { require_repo; require_file "$ROOT/scripts/install-cortetsu.sh"; printf 'Cortetsu: building shell, dotfiles and unified system generation.\n'; CORTETSU_SUDO_PASS="$sudo_password" bash "$ROOT/scripts/install-cortetsu.sh" "$@"; }
@@ -694,7 +682,6 @@ case "$command" in
         if [[ "${1:-}" == rollback ]]; then
             shift
             rollback_system "$@"
-            rollback_signal_helper
         else
             system_cmd "$@"
         fi ;;

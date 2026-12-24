@@ -4,7 +4,8 @@
 // its JSON line. A denied permission is not a process that ignores it, and a
 // reused PID is reported as such, never signalled.
 // "unavailable": the process needs the signal helper, which did not answer.
-const OUTCOMES = ["sent", "denied", "gone", "replaced", "unavailable"];
+// "refused": INT to PID 1, which would reboot the machine.
+const OUTCOMES = ["sent", "denied", "gone", "replaced", "unavailable", "refused"];
 
 function outcome(code, stdout) {
     if (code !== 0 || typeof stdout !== "string")

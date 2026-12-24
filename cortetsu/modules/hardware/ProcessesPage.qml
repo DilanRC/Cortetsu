@@ -182,6 +182,7 @@ Item {
                 : outcome === "denied" ? qsTr("Sin permiso para enviar la señal %1 al proceso %2").arg(t.signal).arg(t.pid)
                 : outcome === "unavailable" ? qsTr("El proceso %1 es de otro usuario y el servicio de señales no responde. Instálalo con «cortetsu signal-helper install»").arg(t.pid)
                 : outcome === "gone" ? qsTr("El proceso %1 terminó antes de recibir la señal").arg(t.pid)
+                : outcome === "refused" ? qsTr("Señal INT al PID 1 rechazada: reiniciaría el equipo")
                 : outcome === "replaced" ? qsTr("El PID %1 ya es otro proceso; no se envió ninguna señal").arg(t.pid)
                 : qsTr("No se pudo enviar la señal %1 al proceso %2").arg(t.signal).arg(t.pid);
         }

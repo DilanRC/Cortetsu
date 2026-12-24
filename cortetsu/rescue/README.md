@@ -3,7 +3,8 @@
 Se incluye en las generaciones nativas. `verify`, `status` y `plan-rollback`
 funcionan sin QML, Go, Python ni checkout. Schema 2 comprueba shell, dotfiles,
 helpers, manifiestos sellados y launchers. `rollback` restaura los punteros
-coordinadamente con journal, preflight y readback; `recover` repara su journal.
+coordinadamente con journal, preflight y readback, y retira el servicio de
+señales (salida 3 si se restauró pero el servicio sigue instalado); `recover` repara su journal.
 Para journals pendientes del instalador, dotfiles o promoción se utiliza
 `cortetsu recover`, antes de iniciar otro rollback.
 
