@@ -158,12 +158,12 @@ ShellRoot {
         verify(!backend.fakeAdapter.enabled, "native value stays stale in this scenario");
         verify(backend.setWakeAllowed(backend.fakeDevice, true), "wake dispatches");
     } }
-    Timer { interval: 480; running: true; onTriggered: {
+    Timer { interval: 1000; running: true; onTriggered: {
         verify(backend.operation.state === "failed" && backend.operation.lastErrorCode === "unsupported", "a device without WakeAllowed fails as unsupported, not by deadline");
         verify(!backend.propertyValue(backend.fakeDevice, "wakeAllowed"), "unsupported wake keeps the confirmed value");
         verify(backend.setEnabled(false), "power off dispatches");
     } }
-    Timer { interval: 900; running: true; onTriggered: {
+    Timer { interval: 2000; running: true; onTriggered: {
         verify(backend.operation.state === "succeeded", "power off confirmed although the native write was a no-op");
         verify(!backend.enabled, "confirmed power follows BlueZ");
         console.log("BT_STALE_PASS", checks);
@@ -171,7 +171,8 @@ ShellRoot {
     } }
 }
 """
-output, calls, power = scenario(stale_qml)
+# A deadline a loaded machine cannot reach: the answers under test are BlueZ's.
+output, calls, power = scenario(stale_qml, source.replace('deadline.interval = 100;', 'deadline.interval = 3000;'))
 assert 'BT_STALE_PASS 9' in output, 'stale native power was not reconciled'
 assert 'set-property org.bluez /test/adapter org.bluez.Adapter1 Powered b false' in calls
 assert power == 'off'

@@ -44,7 +44,8 @@ TestCase {
     function test_nobody_borrows_an_icon_data() {
         return [
             { tag: "a shell is not the entry that uses it", command: "bash" },
-            { tag: "a line given to a shell is not a script", command: "sh -c kitty" },
+            { tag: "a line given to a shell is not a script", command: "sh -lc kitty" },
+            { tag: "nor with the plain flag", command: ["sh", "-c", "kitty"].join(" ") },
             { tag: "the user's folder", command: "/home/kitty/bin/tool" },
             { tag: "similar name", command: "/usr/bin/kitty-helper" },
             { tag: "an entry without an icon", command: "bare" },
