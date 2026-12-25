@@ -316,6 +316,28 @@ qa_quick_settings() {  # qa_quick_settings NAME DIR TAG ; the shortcut path, a t
     sleep 0.5
 }
 
+# A fullscreen window, long enough for the drawers to leave the screen, and the
+# way out through another workspace: the shell maps them again there. What it
+# has to say about it is in the log (qa_log).
+fullscreen_is() { [[ "$(in_realm_bounded "$1" /usr/bin/hyprctl -j activewindow | jq -r '.fullscreen // 0')" == "$2" ]]; }
+qa_fullscreen() {  # qa_fullscreen NAME TAG
+    local name="$1" tag="$2" home toggle='hl.dsp.window.fullscreen({ mode = "fullscreen" })'
+    home="$(in_realm_bounded "$name" /usr/bin/hyprctl -j activeworkspace | jq -r .id)"
+    in_realm_bounded "$name" /usr/bin/hyprctl dispatch "$toggle" >/dev/null || true
+    wait_for 20 fullscreen_is "$name" 2 || true
+    check "$tag ventana a pantalla completa" true "$(fullscreen_is "$name" 2 && echo true || echo false)"
+    sleep 0.6
+    for _ in 1 2; do
+        in_realm_bounded "$name" /usr/bin/hyprctl dispatch "hl.dsp.focus({ workspace = \"$((home + 4))\" })" >/dev/null || true
+        sleep 0.4
+        in_realm_bounded "$name" /usr/bin/hyprctl dispatch "hl.dsp.focus({ workspace = \"$home\" })" >/dev/null || true
+        sleep 0.6
+    done
+    in_realm_bounded "$name" /usr/bin/hyprctl dispatch "$toggle" >/dev/null || true
+    wait_for 20 fullscreen_is "$name" 0 || true
+    check "$tag ventana sin pantalla completa" true "$(fullscreen_is "$name" 0 && echo true || echo false)"
+}
+
 # Every visual variant (SurfaceRegistry.js, components) on screen: each
 # mini OSD variant with a level and a state, each Alt+Tab variant over two
 # windows, each notification density with one popup, each Hub density and
@@ -429,6 +451,7 @@ qa_variants() {  # qa_variants NAME DIR TAG
         check "$tag Alt+Tab $variant cierra" false "$(ipc "$name" switcher isOpen)"
     done
     check "$tag Alt+Tab vuelve a su valor" ok "$(ipc "$name" variants set switcher "$(jq -r '.switcher.fallback' <<< "$list")")"
+    qa_fullscreen "$name" "$tag"
     for address in $(realm_clients "$name"); do
         in_realm_bounded "$name" /usr/bin/hyprctl dispatch "hl.dsp.window.close({ window = \"address:$address\" })" >/dev/null || true
     done
@@ -513,8 +536,8 @@ qa_notifications() {  # qa_notifications NAME DIR TAG
 }
 
 # Sorts the round's WARN/ERROR lines into the realm's known limitations
-# (tests/realm/known-warnings.txt) and the rest; a QML/JS error of the build
-# itself among the rest is a FAIL, anything else is listed for review.
+# (tests/realm/known-warnings.txt) and the rest. Any line of the rest is a FAIL;
+# a QML/JS error of the build itself is told apart.
 qa_log() {  # qa_log NAME DIR TAG
     local name="$1" dir="$2" tag="$3" own
     in_realm_bounded "$name" /usr/bin/qs log --path "$SHELL_QML" 2>/dev/null \
@@ -524,6 +547,7 @@ qa_log() {  # qa_log NAME DIR TAG
     own="$(grep -cE '/workspace/[^ ]*\.(qml|js)|TypeError|ReferenceError|Binding loop|is not a type|Cannot assign' \
         "$dir/$tag-unclassified.log" || true)"
     check "$tag sin errores QML propios" 0 "${own:-0}"
+    check "$tag sin avisos sin clasificar" 0 "$(grep -c . "$dir/$tag-unclassified.log")"
 }
 
 qa_round() {  # qa_round NAME WORKTREE DIR BACKGROUND TRANSPARENCY REDUCED_MOTION

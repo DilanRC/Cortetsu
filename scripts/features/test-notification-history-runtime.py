@@ -25,7 +25,10 @@ import "modules"
 import "services"
 
 ShellRoot {
+    id: root
     readonly property bool initialized: Notifs.loaded && CortetsuNotifications.loaded
+    property var held: null
+    Item { id: holder }
     IpcHandler {
         target: "harness"
         function state(): string {
@@ -49,6 +52,9 @@ ShellRoot {
         function toggleDnd(): void { CortetsuNotifications.toggleDnd(); }
         function clear(): void { CortetsuNotifications.clear(); }
         function close(summary: string): void { Notifs.notClosed().find(item => item.summary === summary).close(); }
+        // What a popup does while it leaves the screen.
+        function hold(summary: string): void { root.held = Notifs.notClosed().find(item => item.summary === summary); root.held.lock(holder); }
+        function release(): void { root.held.unlock(holder); }
         function invoke(summary: string): void { Notifs.notClosed().find(item => item.summary === summary).actions[0].invoke(); }
     }
 }
@@ -362,12 +368,15 @@ def main() -> int:
                     "invoked notification leaves the screen")
                 closing = notify("Retirada")
                 wait_for(lambda: (s := ipc()) and "Retirada" in s["popups"], "popup to be withdrawn shown")
+                assert ipc("hold", "Retirada") is True
                 subprocess.run(["gdbus", "call", "--session", "--dest", "org.freedesktop.Notifications",
                     "--object-path", "/org/freedesktop/Notifications",
                     "--method", "org.freedesktop.Notifications.CloseNotification", str(closing)],
                     env=env, check=True, timeout=4, capture_output=True)
                 wait_for(lambda: (s := ipc()) and "Retirada" not in s["popups"] and "Retirada" not in s["live"],
                     "notification withdrawn by its sender leaves the screen")
+                time.sleep(0.4)
+                assert ipc("release") is True
                 # The history is capped: past the limit the oldest are closed,
                 # the file still saves and the newest stay.
                 for number in range(1, 16):
@@ -402,6 +411,8 @@ def main() -> int:
                 log.flush()
                 output = (base / "qs.log").read_text()
                 assert "ReferenceError" not in output and "TypeError" not in output, output
+                # What its sender closed is not closed again.
+                assert "destroyed notification" not in output, output
             except Exception:
                 log.flush()
                 print((base / "qs.log").read_text()[-6000:])

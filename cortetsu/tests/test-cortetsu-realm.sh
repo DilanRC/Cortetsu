@@ -107,8 +107,8 @@ FAKE_LOG="$TMP/own.log"
 printf '%s\n' '  WARN qml: @/workspace/.realm-data/runtime/generations/x/modules/Foo.qml[12:5]: TypeError: Cannot read property of null' \
     '  WARN something.new: an unknown message' > "$FAKE_LOG"
 qa_log live "$TMP" own
-[[ "$(cut -f1,2 "$QA_REPORT")" == $'PASS\tknown sin errores QML propios\nFAIL\town sin errores QML propios' && "$QA_FAILS" == 1 ]] \
-    && ok "known realm limitations pass; the build's own QML error fails" || bad "triage: $(cat "$QA_REPORT")"
+[[ "$(cut -f1,2 "$QA_REPORT")" == $'PASS\tknown sin errores QML propios\nPASS\tknown sin avisos sin clasificar\nFAIL\town sin errores QML propios\nFAIL\town sin avisos sin clasificar' && "$QA_FAILS" == 2 ]] \
+    && ok "known realm limitations pass; the build's own QML error and an unknown message fail" || bad "triage: $(cat "$QA_REPORT")"
 [[ ! -s "$TMP/known-unclassified.log" && "$(wc -l < "$TMP/own-unclassified.log")" == 2 \
     && "$(wc -l < "$TMP/known-warnings.log")" == 2 ]] \
     && ok "ANSI colours stripped, qmlscanner and INFO dropped, the rest left for review" || bad "triage logs"

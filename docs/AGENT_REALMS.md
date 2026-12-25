@@ -145,7 +145,7 @@ de la ejecución.
 ~/.local/state/cortetsu/realm/evidence/<sha>-<fecha>/
   report.tsv                 una línea PASS/FAIL por comprobación, con esperado y obtenido
   summary.tsv                commit, comprobaciones, fallos, capturas, warnings
-  <ronda>-<superficie>.png   220 capturas (820 comprobaciones)
+  <ronda>-<superficie>.png   220 capturas (840 comprobaciones)
   <ronda>-shell.log          log completo del shell en esa ronda
   <ronda>-warnings.log       sus líneas WARN/ERROR
   <ronda>-unclassified.log   las que no son limitaciones conocidas del realm
@@ -167,10 +167,8 @@ rm -r ~/.local/state/cortetsu/realm/evidence/<sha>-<fecha>
 lista, con su motivo, lo que el realm no ofrece: servicios D-Bus de sistema
 (UPower, power-profiles, NetworkManager, BlueZ), PipeWire, tema de iconos,
 sesión logind para el agente polkit real, y el ruido de text-input-v3 de Qt.
-Esas líneas no fallan. Una línea que nombra un `.qml`/`.js` del build, un
-`TypeError`, `ReferenceError` o `Binding loop` falla la ronda. El resto queda en
-`*-unclassified.log` para revisarlo; si es del entorno, añádelo a la lista con
-su motivo.
+Esas líneas no fallan. Cualquier otra falla la ronda y queda en
+`*-unclassified.log`; si es del entorno, añádela a la lista con su motivo.
 
 ## Añadir una prueba
 
