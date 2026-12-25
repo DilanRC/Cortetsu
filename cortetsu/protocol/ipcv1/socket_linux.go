@@ -24,9 +24,6 @@ const (
 	clientDeadline       = 30 * time.Second
 )
 
-// requestWindow is how long maxRequestsPerWindow lasts; a variable for tests.
-var requestWindow = 10 * time.Second
-
 // TestListener implements the first-party, read-only IPC adapter *only* for
 // isolated tests. No systemd socket or production service launches it.
 // It intentionally cannot invoke Rust, Hyprland or any privileged operation.
@@ -42,6 +39,7 @@ type TestListener struct {
 	snapshot SnapshotSource
 	rules    []policy.Rule
 	rust     *execclient.Client
+	window   time.Duration // how long maxRequestsPerWindow lasts
 }
 
 // SetSnapshotSource configures the source before Serve starts. It must not be
@@ -119,7 +117,7 @@ func OpenIsolatedListener(privateRoot, session string, epoch uint64) (*TestListe
 		listener.Close()
 		return nil, fail("PERMISSION_DENIED")
 	}
-	return &TestListener{l: listener, path: name, session: session, epoch: epoch}, nil
+	return &TestListener{l: listener, path: name, session: session, epoch: epoch, window: 10 * time.Second}, nil
 }
 
 func (s *TestListener) Close() error {
@@ -217,7 +215,7 @@ func (s *TestListener) handle(conn *net.UnixConn) {
 		if err != nil {
 			return
 		}
-		if now := time.Now(); now.Sub(windowStart) >= requestWindow {
+		if now := time.Now(); now.Sub(windowStart) >= s.window {
 			windowStart, asked = now, 0
 		}
 		if asked++; asked > maxRequestsPerWindow {

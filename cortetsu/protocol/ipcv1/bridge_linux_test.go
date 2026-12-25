@@ -111,8 +111,6 @@ func TestReadOnlyBridgeCatalogSimulationAndExplanation(t *testing.T) {
 // The shell asks every 20 s for as long as the session lasts: only a flood may
 // cost it the connection.
 func TestTheConnectionOutlivesItsRequestsButNotAFlood(t *testing.T) {
-	before := requestWindow
-	requestWindow = 100 * time.Millisecond
 	dir := t.TempDir()
 	if err := os.Chmod(dir, 0700); err != nil {
 		t.Fatal(err)
@@ -121,10 +119,11 @@ func TestTheConnectionOutlivesItsRequestsButNotAFlood(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	listener.window = 100 * time.Millisecond
 	ctx, cancel := context.WithCancel(context.Background())
 	ended := make(chan error, 1)
 	go func() { ended <- listener.Serve(ctx) }()
-	defer func() { cancel(); _ = listener.Close(); <-ended; requestWindow = before }()
+	defer func() { cancel(); _ = listener.Close(); <-ended }()
 	c, err := net.Dial("unix", listener.Path())
 	if err != nil {
 		t.Fatal(err)
@@ -147,7 +146,7 @@ func TestTheConnectionOutlivesItsRequestsButNotAFlood(t *testing.T) {
 	}
 	for i := 0; i < 3*maxRequestsPerWindow; i++ {
 		if i%16 == 0 {
-			time.Sleep(requestWindow + 20*time.Millisecond)
+			time.Sleep(listener.window + 20*time.Millisecond)
 		}
 		if err := ask(); err != nil {
 			t.Fatalf("closed at request %d: %v", i+1, err)
