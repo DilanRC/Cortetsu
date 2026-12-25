@@ -9,7 +9,8 @@ final. El estado de cada pieza:
 | 1.2 Red de seguridad de la actualización | Instalada el 2026-12-24 |
 | 2.1 Trabajo largo | Implementada y probada; sin instalar |
 | 2.2 «Te espera» | Implementada y probada; sin instalar |
-| Fases 3 a 6 | Sin empezar |
+| 3.1 Texto y QR de la pantalla | Implementada y probada; sin instalar |
+| 3.2, 3.3 y fases 4 a 6 | Sin empezar |
 
 Idea central: el escritorio ya enseña el estado del equipo. 5.0 lo conecta con el
 trabajo: qué ha fallado, qué ha terminado, qué te espera y en qué proyecto estás.
@@ -141,6 +142,11 @@ agente. **Límite:** varias sesiones en una misma ventana cuentan como una.
 por el portal muestra en negro la ventana marcada; el búfer se detiene al salir del
 juego. **Presupuesto encendida:** OCR de una zona de 800×200 en menos de 1 s; el búfer,
 menos del 3 % de fotogramas en un juego medido con MangoHud, o no se entrega.
+
+**Cómo quedó 3.1.** Descrita en [UTILITY-SHORTCUTS.md](../../UTILITY-SHORTCUTS.md#leer-texto-y-códigos-qr).
+Es un botón más en la tarjeta de una captura, así que no lleva interruptor: sin pulsarlo
+no corre nada. La prueba arrastra una zona con texto y QR conocidos a escala 1 y 1,5 y
+compara el portapapeles con lo dibujado.
 
 ## Fase 4. El proyecto como unidad
 

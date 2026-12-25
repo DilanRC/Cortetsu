@@ -1,5 +1,5 @@
 use crate::common::*;
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::{
     env, fs,
     io::Write,
@@ -74,7 +74,7 @@ pub fn area(args: &[String]) -> Result<i32> {
 /// `cortetsu-shot-*.png`, so a wrong path never moves or deletes another file.
 /// Returns None when `action` is not one of them.
 fn shot_action(action: &str, path: &Path) -> Result<Option<i32>> {
-    if !["--copy", "--save", "--edit", "--discard"].contains(&action) {
+    if !["--copy", "--save", "--edit", "--discard", "--read"].contains(&action) {
         return Ok(None);
     }
     let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
@@ -94,6 +94,10 @@ fn shot_action(action: &str, path: &Path) -> Result<Option<i32>> {
             .arg("-o")
             .arg(path)
             .status()?,
+        "--read" => {
+            println!("{}", read_shot(path));
+            return Ok(Some(0));
+        }
         "--discard" => {
             fs::remove_file(path)?;
             return Ok(Some(0));
@@ -105,6 +109,142 @@ fn shot_action(action: &str, path: &Path) -> Result<Option<i32>> {
         }
     };
     Ok(Some(status.code().unwrap_or(1)))
+}
+
+/// The languages to read, among those installed: the ones of this desktop and
+/// of what programs say. Without any of them the engine uses its own.
+fn languages() -> String {
+    let folder = env::var_os("TESSDATA_PREFIX")
+        .map_or_else(|| PathBuf::from("/usr/share/tessdata"), PathBuf::from);
+    ["spa", "eng"]
+        .into_iter()
+        .filter(|name| folder.join(format!("{name}.traineddata")).is_file())
+        .collect::<Vec<_>>()
+        .join("+")
+}
+
+/// The lines of tesseract's table (block, paragraph, line, …, confidence, word)
+/// it is sure of: out of a picture or the squares of a QR it also makes letters.
+fn sure_lines(table: &str) -> String {
+    let mut lines: Vec<([&str; 3], f64, usize, String)> = Vec::new();
+    for row in table.lines() {
+        let cells: Vec<&str> = row.splitn(12, '\t').collect();
+        let ["5", _, block, paragraph, line, _, _, _, _, _, sure, word] = cells[..] else {
+            continue;
+        };
+        let (Ok(sure), size) = (sure.parse::<f64>(), word.chars().count()) else {
+            continue;
+        };
+        let place = [block, paragraph, line];
+        if lines.last().is_none_or(|last| last.0 != place) {
+            lines.push((place, 0.0, 0, String::new()));
+        }
+        let Some((_, total, letters, text)) = lines.last_mut() else {
+            continue;
+        };
+        *total += sure * size as f64;
+        *letters += size;
+        if !text.is_empty() {
+            text.push(' ');
+        }
+        text.push_str(word);
+    }
+    let mut text = String::new();
+    let mut before: Option<[&str; 3]> = None;
+    for (place, total, letters, line) in lines {
+        // Measured: what is written reads at 80 or more, what is not at 50 or less.
+        if letters == 0 || total / (letters as f64) < 65.0 {
+            continue;
+        }
+        if let Some(before) = before {
+            text.push_str(if before[..2] == place[..2] {
+                "\n"
+            } else {
+                "\n\n"
+            });
+        }
+        before = Some(place);
+        text.push_str(&line);
+    }
+    text
+}
+
+/// What a capture says: `{text, codes, missing}`. Nothing leaves this computer
+/// and nothing is written; `missing` names the programs it would have needed.
+fn read_shot(path: &Path) -> Value {
+    let mut missing = Vec::new();
+    // Trailing blanks are the engine's, not the page's.
+    let clean = |bytes: &[u8]| -> String {
+        let text = String::from_utf8_lossy(bytes);
+        text.trim_end()
+            .chars()
+            .filter(|c| !c.is_control() || matches!(c, '\n' | '\t'))
+            .collect()
+    };
+    let said = |command: &mut Command, input: Option<&[u8]>| {
+        run(command, input, Duration::from_secs(20))
+            .ok()
+            .filter(|out| out.status.success())
+            .map(|out| out.stdout)
+    };
+    let mut codes = Vec::new();
+    if let Some(zbar) = which("zbarimg") {
+        // Only QR: in the middle of a text it finds bars that are not there.
+        let scan = |form: &[&str]| {
+            said(
+                Command::new(&zbar)
+                    .args(["-q", "-Sdisable", "-Sqrcode.enable"])
+                    .args(form)
+                    .arg(path),
+                None,
+            )
+            .unwrap_or_default()
+        };
+        // It guesses the alphabet, and takes «ñ» for Chinese. The bytes as they
+        // are do not say where one code ends, so they serve when there is one.
+        // ponytail: two codes in one capture, with accents, keep the guess.
+        match String::from_utf8_lossy(&scan(&["--xml"]))
+            .matches("<symbol ")
+            .count()
+        {
+            0 => {}
+            1 => codes.push(clean(&scan(&["--raw", "-Sbinary"]))),
+            _ => codes.extend(clean(&scan(&["--raw"])).lines().map(str::to_owned)),
+        }
+    } else {
+        missing.push("zbar");
+    }
+    let mut text = String::new();
+    if let Some(tesseract) = which("tesseract") {
+        // Letters of a screen are a third as tall as the engine expects.
+        let large = which("magick").and_then(|magick| {
+            said(
+                Command::new(magick).arg(path).args([
+                    "-colorspace",
+                    "Gray",
+                    "-resize",
+                    "300%",
+                    "png:-",
+                ]),
+                None,
+            )
+        });
+        if let Some(image) = large.or_else(|| fs::read(path).ok()) {
+            // One block: a terminal or a page of code keeps its lines, where
+            // the engine's own layout sees columns between aligned words.
+            let mut command = Command::new(tesseract);
+            command.args(["-", "-", "--psm", "6"]);
+            let languages = languages();
+            if !languages.is_empty() {
+                command.args(["-l", &languages]);
+            }
+            let words = said(command.arg("tsv"), Some(&image)).unwrap_or_default();
+            text = clean(sure_lines(&String::from_utf8_lossy(&words)).as_bytes());
+        }
+    } else {
+        missing.push("tesseract");
+    }
+    json!({"text": text, "codes": codes, "missing": missing})
 }
 
 /// Moves a capture to the configured screenshot directory or <Pictures>/Capturas.

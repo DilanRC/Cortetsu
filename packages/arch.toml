@@ -50,6 +50,12 @@ required = false
 packages = ["imagemagick"]
 commands = ["magick"]
 
+# «Leer» on a capture: its text and its QR codes.
+[group.screen-reading]
+required = false
+packages = ["tesseract", "tesseract-data-spa", "tesseract-data-eng", "zbar"]
+commands = ["tesseract", "zbarimg"]
+
 # The shell renders icon ligatures using Material Symbols Rounded. Without
 # this font Qt paints the ligature names as visible text and breaks narrow UI.
 [group.ui-icons]

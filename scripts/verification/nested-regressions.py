@@ -55,6 +55,8 @@ CHECKS = (
     # A long command in a tab that is behind: its notice returns to the output, the window and the tab.
     "test-long-jobs-nested.py",
     "test-waiting-agents-nested.py",
+    # The text and the QR of an area, at scale 1 and 1.5: read exactly, and copied only when asked.
+    "test-screen-text-nested.py",
     "bench-osd-lock-latency.py",
 )
 

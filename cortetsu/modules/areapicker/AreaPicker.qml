@@ -88,6 +88,8 @@ Scope {
     property var shotScreen: null
     property bool editing: false
     property int shotRevision: 0
+    // What `shot` says, once asked: { text, codes, missing }.
+    property var said: null
     property var pendingCapture: null
 
     // Private to the user: the helper creates it 0700 if missing.
@@ -120,7 +122,13 @@ Scope {
         if (code !== 0) {
             CortetsuToaster.toast(qsTr("Captura"), flag === "--edit"
                 ? qsTr("No se pudo abrir el editor (swappy)")
+                : flag === "--read" ? qsTr("No se pudo leer la captura")
                 : qsTr("No se pudo completar la acción"), "error", 2);
+            return;
+        }
+        if (flag === "--read") {
+            // Nothing is copied yet: the card shows it first.
+            try { if (current) said = JSON.parse(output); } catch (_) {}
             return;
         }
         if (flag === "--edit") {
@@ -130,8 +138,10 @@ Scope {
                 Quickshell.execDetached(["cortetsu-area-capture", "--save", target]);
             return;
         }
-        if (current)
+        if (current) {
             shot = "";
+            said = null;
+        }
         if (flag === "--copy") {
             CortetsuToaster.toast(qsTr("Captura copiada"), qsTr("Está en el portapapeles"), "content_copy");
             // Called from the action's exit: let the process settle first.
@@ -171,6 +181,7 @@ Scope {
             // holds is left to that action (an edit saves it when it ends).
             if (root.shot && !(actions.running && actions.target === root.shot))
                 Quickshell.execDetached(["cortetsu-area-capture", "--save", root.shot]);
+            root.said = null;
             root.shot = request.path;
             root.shotScreen = request.screen;
         }
@@ -182,6 +193,34 @@ Scope {
         property string target: ""
         stdout: StdioCollector { id: actionOutput }
         onExited: code => root.finish(actions.flag, actions.target, code, actionOutput.text)
+    }
+
+    // This card never has the keyboard, and Qt only sets the clipboard with it.
+    // By its input, so the text is not in the list of processes.
+    Process {
+        id: copier
+        property string text: ""
+        function copy(words: string): void {
+            if (running) return;
+            text = words;
+            stdinEnabled = true;
+            running = true;
+        }
+        command: ["wl-copy", "--type", "text/plain;charset=utf-8"]
+        onStarted: {
+            write(text);
+            stdinEnabled = false;
+        }
+        onExited: code => {
+            text = "";
+            if (code !== 0) {
+                CortetsuToaster.toast(qsTr("Captura"), qsTr("No se pudo copiar el texto"), "error", 2);
+                return;
+            }
+            CortetsuToaster.toast(qsTr("Texto copiado"), qsTr("Está en el portapapeles"), "content_copy");
+            // Done with it, as when the image is copied.
+            Qt.callLater(() => root.act("--discard", root.shot));
+        }
     }
 
     LazyLoader {
@@ -214,6 +253,14 @@ Scope {
                 onSaveRequested: root.act("--save", root.shot)
                 onEditRequested: root.act("--edit", root.shot)
                 onDiscardRequested: root.act("--discard", root.shot)
+                said: root.said
+                onReadRequested: root.act("--read", root.shot)
+                onBackRequested: root.said = null
+                onTextRequested: text => copier.copy(text)
+                onLinkRequested: url => {
+                    CortetsuProcessLauncher.openUri(url);
+                    root.act("--discard", root.shot);
+                }
             }
         }
     }

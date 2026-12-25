@@ -50,6 +50,14 @@ TestCase {
         compare(CortetsuDesign.easeDrawer[1], 0.72);
     }
 
+    function test_a_control_that_hides_takes_its_tooltip_with_it() {
+        const pair = createTemporaryObject(tooltipPair, testCase);
+        pair.first.hovered = true;
+        tryVerify(() => pair.first.visible, 3000);
+        pair.first.target.visible = false;
+        tryVerify(() => !pair.first.visible, 1000, "still hovered, but there is nothing to tell about");
+    }
+
     function test_exits_are_shorter_and_budgets_hold() {
         verify(CortetsuDesign.motionPopoverExitMs < CortetsuDesign.motionPopoverMs);
         verify(CortetsuDesign.motionPanelExitMs < CortetsuDesign.motionPanelMs);

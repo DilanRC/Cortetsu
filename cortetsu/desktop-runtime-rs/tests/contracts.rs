@@ -643,6 +643,27 @@ fn area_capture_keeps_the_preview_image_and_runs_its_actions() {
     assert!(run(&["--edit", s]).status.success());
     assert_eq!(fs::read(&shot).unwrap(), b"EDITED");
 
+    // Reading it: one code comes as its own bytes, and of the text the lines
+    // the engine is sure of.
+    script(
+        &home,
+        "zbarimg",
+        "case \"$*\" in *--xml*) printf '<symbol type=\"QR-Code\">' ;; *-Sbinary*) printf 'ma\\303\\261ana\\033[0m\\n' ;; *) printf 'ma?ana' ;; esac",
+    );
+    script(&home, "magick", "printf 'LARGE'");
+    let words = "level\\tpage_num\\n5\\t1\\t1\\t1\\t1\\t1\\t0\\t0\\t9\\t9\\t92.5\\tHola\\n5\\t1\\t1\\t1\\t1\\t2\\t0\\t0\\t9\\t9\\t48\\t\\302\\241\\n5\\t1\\t1\\t1\\t2\\t1\\t0\\t0\\t9\\t9\\t31\\tEI%%\\n5\\t1\\t1\\t2\\t1\\t1\\t0\\t0\\t9\\t9\\t90\\tfin\\n";
+    script(
+        &home,
+        "tesseract",
+        &format!("[ \"$(cat)\" = LARGE ] && printf '{words}'"),
+    );
+    let said: Value = serde_json::from_slice(&run(&["--read", s]).stdout).unwrap();
+    assert_eq!(
+        said,
+        json!({"text": "Hola ¡\n\nfin", "codes": ["mañana[0m"], "missing": []})
+    );
+    assert_eq!(fs::read(&shot).unwrap(), b"EDITED");
+
     let out = run(&["--save", s]);
     assert!(out.status.success());
     let dest = PathBuf::from(String::from_utf8(out.stdout).unwrap().trim());

@@ -16,6 +16,8 @@ ToolTip {
     readonly property bool beside: placement === "right" || placement === "left"
 
     readonly property bool wanted: root.target !== null
+        // A control that hides under the pointer keeps saying it is hovered.
+        && root.target.visible
         && root.text.length > 0
         && (root.hovered || root.focused)
         && !(root.host?.tooltipsSuppressed ?? false)

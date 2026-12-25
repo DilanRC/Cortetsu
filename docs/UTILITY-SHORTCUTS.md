@@ -54,6 +54,7 @@ El filtro está en `modules/launcher/services/EmojiSearch.js` y lo prueba
 | Copiar | `--copy` y después `--discard` | La imagen va al portapapeles y se borra el archivo temporal. |
 | Guardar | `--save` | Se mueve a `<Imágenes>/Capturas/Captura_AAAA-MM-DD_HH-MM-SS.png` (`xdg-user-dir PICTURES`; si falla, `~/Pictures`). Si ese nombre ya existe, se añade `_2`, `_3`, etc. Un toast muestra la ruta. |
 | Editar | `--edit` | La vista previa se oculta mientras swappy está abierto (`swappy -f <png> -o <png>`). Al cerrarlo, vuelve con la imagen editada y el plazo de guardado empieza de cero. |
+| Leer (el escáner) | `--read` | La tarjeta enseña el texto de la imagen y lo que dicen sus códigos QR. |
 | Descartar | `--discard` | Borra el archivo temporal. |
 
 Si no eliges nada en 10 s, la captura se guarda. El plazo se detiene mientras
@@ -64,6 +65,23 @@ el editor. Cada acción recuerda su archivo, así que una captura nueva nunca
 recibe la acción de la anterior. El modo portapapeles (`picker openClip` y
 `openFreezeClip`) no abre vista previa: copia, avisa con una notificación y
 borra la imagen.
+
+### Leer texto y códigos QR
+
+«Leer» no copia ni abre nada: primero enseña lo que hay. Con «Copiar el texto» va al
+portapapeles (o solo lo que hayas elegido con el ratón) y la captura se borra. De un QR se
+ve el contenido entero; si es una dirección web, «Abrir la dirección» la abre en el
+navegador. Mientras lees, la captura no se guarda sola.
+
+Todo ocurre en este equipo: `magick` amplía la imagen al triple en gris, `tesseract` lee
+el texto con los idiomas instalados entre español e inglés, y `zbarimg` los códigos. Una
+zona de 560×230 tarda 0,7 s desde el botón hasta verla. Las líneas de las que
+`tesseract` no está seguro no salen, para no inventar letras a partir de una foto.
+
+Límites: dos códigos con acentos en la misma captura pueden salir mal escritos (con uno,
+no); un texto en dos columnas se lee de lado a lado; y un corchete junto a letras pequeñas
+a veces sale como paréntesis. Para leer mejor el inglés: `sudo pacman -S
+tesseract-data-eng`.
 
 El helper solo acepta en sus acciones archivos llamados
 `cortetsu-shot-*.png`, para no mover ni borrar otro archivo por un error. Lo
