@@ -71,7 +71,7 @@ sin el cambio.
 
 ## Estado
 
-En curso.
+Instalado el 2026-12-25 (`9eee2040`). Queda uso real: gestos con dedos y un juego.
 
 | Ola | Estado |
 | --- | --- |

@@ -9,9 +9,9 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-25. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261225-115814-538164`, código de `4f380809`: 6.0 hasta gestos, capturas, lanzador, Claude y juegos. Adoptada el 2026-12-25 sin cambiar el tema de Dilan. La anterior es `20261225-095230-3943438` (`451a0b1c`, Temas 2.0) |
-| Rollback | `cortetsu rollback` vuelve a `20261225-020036-3387109` (revisión `775845d9`) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`, y al volver, `cortetsu signal-helper install`. Probado de ida y vuelta el 2026-12-25 entre `775845d9` y `0e4dccdb`; con la actual no se ha repetido. Dos medidas de cada una a los 100 s de arrancar: 360 y 361 MiB de PSS `0e4dccdb`, 362 y 362 `775845d9`; en reposo gastan como mucho 0,05 % de CPU. Con la anterior, `cortetsu verify` lanzado desde el repositorio dice `STALE`: compara con el código nuevo. Preferencias de antes de activar las integraciones: `~/.config/cortetsu/preferences.json.pre-centro`. No volver a `20261221-152520-450294` (`461b780f`): tiene el fallo del recolector de Qt |
-| Código posterior a la generación | [Cortetsu 6.0](roadmap/6.0-borrador/README.md): iconos por tema, arranque y widgets. Publicado y sin instalar |
+| Generación instalada | shell `20261225-171815-620300`, código de `9eee2040`: Cortetsu 6.0 completo, con iconos por tema, arranque y widgets. CI en verde, `realm qa` 835 de 835, `cortetsu verify` PASS y adoptada el 2026-12-25 sin cambiar el tema de Dilan. En la sesión real carga en 0,71 s y gasta 0,04 s de CPU en 30 s de reposo |
+| Rollback | `cortetsu rollback` vuelve a `20261225-115814-538164` (`4f380809`); después, `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-25 |
+| Código posterior a la generación | Solo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
@@ -22,7 +22,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
-| Cortetsu 6.0: velocidad, sonido, gestos, capturas, iconos y Claude | `PARTIAL`: en curso, el estado por ola está en el encargo | [Cortetsu 6.0](roadmap/6.0-borrador/README.md) |
+| Cortetsu 6.0: velocidad, sonido, gestos, capturas, iconos y Claude | `DONE_WITH_CONCERNS`: instalado. Falta el uso real de los gestos con los dedos, Gaming en un juego y los ventiladores tras suspender | [Cortetsu 6.0](roadmap/6.0-borrador/README.md) |
 | Temas 2.0: doce temas, tres materiales e iconos | `DONE`: instalado y verificado el 2026-12-25 | [Temas 2.0](roadmap/temas-2.0/README.md) |
 | Cortetsu 5.0: avisos, trabajo largo, pantalla, proyectos, juegos y automatización | `DONE_WITH_CONCERNS`: 14 piezas instaladas y el recorte vivo cancelado tras medirlo. Falta el uso real de lo que viene apagado y del portal cautivo en una red pública | [5.0](roadmap/5.0-borrador/README.md) |
 | Centro 2.0: del listado a la decisión | `DONE`: las ocho olas instaladas el 2026-12-25 | [Centro 2.0](roadmap/centro-2.0/README.md) |
