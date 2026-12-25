@@ -22,7 +22,7 @@ Item {
     signal clicked()
 
     readonly property bool filled: root.active || root.tone === "accent" || root.tone === "danger"
-    property color ink: root.disabled ? We.textDisabled : We.text
+    property color ink: root.disabled ? We.textDisabled : root.filled ? We.onFill : We.text
 
     implicitWidth: row.implicitWidth + 24
     implicitHeight: We.controlHeight
@@ -38,7 +38,7 @@ Item {
         anchors.fill: parent
         radius: We.radius
         color: root.tone === "flat" && !root.active ? "transparent"
-            : root.tone === "danger" ? (mouse.containsMouse && !root.disabled ? We.dangerHover : We.danger)
+            : root.tone === "danger" ? (mouse.containsMouse && !root.disabled ? We.dangerFillHover : We.dangerFill)
             : root.filled ? (mouse.containsMouse && !root.disabled ? We.accentHover : We.accent)
             : (mouse.containsMouse && !root.disabled ? We.controlHover : We.control)
         border.width: root.activeFocus ? 2 : root.outlined ? 1 : 0

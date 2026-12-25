@@ -270,14 +270,15 @@ fn outputs(repo: &Path, v: &Value) -> Result<Vec<(PathBuf, String)>> {
                 }
             } else if value.starts_with('"') {
                 // A fixed colour used as text (vermillion errors) still has to
-                // read at 4.5:1 on whatever surface the scheme brings.
+                // read at 4.5:1 on whatever surface the scheme brings. Asked for
+                // 5: the grain of Washi darkens the ground under it.
                 let text_role = meta["READABLE_TEXT_ROLES"]
                     .as_array()
                     .is_some_and(|roles| roles.iter().any(|r| r == name));
                 if text_role {
                     (
                         "color",
-                        format!("readable(Defaults.{name}, [colorTetsu, colorSurfaceHigh])"),
+                        format!("readable(Defaults.{name}, [colorTetsu, colorSurfaceHigh], 5)"),
                     )
                 } else {
                     ("color", format!("Defaults.{name}"))

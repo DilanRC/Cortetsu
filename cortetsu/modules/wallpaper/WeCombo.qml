@@ -68,7 +68,7 @@ Column {
                 width: root.width
                 height: 28
                 color: String(option.modelData.key) === root.current ? We.accent : optionMouse.containsMouse ? We.control : We.popupBg
-                CortetsuText { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: option.modelData.label; textSize: We.fontNormal; color: We.text }
+                CortetsuText { anchors.left: parent.left; anchors.leftMargin: 10; anchors.verticalCenter: parent.verticalCenter; text: option.modelData.label; textSize: We.fontNormal; color: String(option.modelData.key) === root.current ? We.onFill : We.text }
                 MouseArea { id: optionMouse; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: { root.activated(String(option.modelData.key)); root.open = false; } }
             }
         }

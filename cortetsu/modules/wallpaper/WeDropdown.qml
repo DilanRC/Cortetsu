@@ -95,7 +95,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: option.modelData.label
                     textSize: root.textSize
-                    color: We.text
+                    color: !optionMouse.containsMouse && option.modelData.key === root.current ? We.onFill : We.text
                     font.weight: option.modelData.key === root.current ? Font.DemiBold : Font.Normal
                 }
                 MouseArea {

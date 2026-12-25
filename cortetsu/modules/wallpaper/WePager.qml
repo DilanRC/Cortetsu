@@ -54,7 +54,7 @@ Row {
             visible: box.glyph.length === 0
             text: box.label
             textSize: We.fontMedium
-            color: box.current ? We.pageActiveText : We.accent
+            color: box.current ? We.onFill : boxMouse.containsMouse ? We.text : We.author
         }
         MouseArea {
             id: boxMouse

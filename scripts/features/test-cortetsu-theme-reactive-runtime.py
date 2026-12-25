@@ -66,9 +66,9 @@ ShellRoot {
                 root.verify(root.same(surface.color, CortetsuDesign.colorSurface), "a live surface repaints");
                 root.verify(root.same(tinted.color, Qt.alpha(CortetsuDesign.colorPrimary, 0.5)), "derived colours repaint");
                 // Since 4186ef10 the danger tone is the ui.toml value made
-                // readable (4.5:1) on the scheme's surfaces, never a scheme colour.
+                // readable (5:1, so 4.5 over the grain) on the scheme's surfaces, never a scheme colour.
                 root.verify(root.same(CortetsuDesign.colorVermillion,
-                    CortetsuDesign.readable("#D64B32", [CortetsuDesign.colorTetsu, CortetsuDesign.colorSurfaceHigh])),
+                    CortetsuDesign.readable("#D64B32", [CortetsuDesign.colorTetsu, CortetsuDesign.colorSurfaceHigh], 5)),
                     "semantic danger keeps its ui.toml value, made readable");
                 root.verify(root.created === 1, "nothing was recreated");
                 CortetsuColours.load(JSON.stringify({ colours: { surface: "112233" }, mode: "dark" }), true);
