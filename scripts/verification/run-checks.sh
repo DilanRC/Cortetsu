@@ -10,6 +10,9 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$ROOT"
+# As cortetsu/shell.qml sets it for the real shell: the incremental collector of
+# Qt 6.12 frees functions and properties of live objects (QTBUG-152364).
+export QV4_GC_TIMELIMIT=0
 (( $# > 0 )) || { echo "usage: run-checks.sh LIST..." >&2; exit 2; }
 failed=()
 for list in "$@"; do

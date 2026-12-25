@@ -18,6 +18,8 @@ jobs:
     # removing the pin is described in docs/TESTING.md.
     container: archlinux:latest
     env:
+      # As cortetsu/shell.qml sets it for the real shell (QTBUG-152364).
+      QV4_GC_TIMELIMIT: "0"
       ARCH_SNAPSHOT: 2026/11/22
     steps:
       - name: Install cloud test dependencies

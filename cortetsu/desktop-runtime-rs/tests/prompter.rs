@@ -16,8 +16,16 @@ use std::{
 };
 
 fn script(path: &Path, body: &str) {
-    fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
-    fs::set_permissions(path, fs::Permissions::from_mode(0o755)).unwrap();
+    // Copied into place by another process. Written here, a child that another
+    // test forks meanwhile holds it open and running it says "Text file busy".
+    let draft = path.with_extension("draft");
+    fs::write(&draft, format!("#!/bin/sh\n{body}\n")).unwrap();
+    let copied = Command::new("install")
+        .arg("-m755")
+        .args([&draft, path])
+        .status()
+        .unwrap();
+    assert!(copied.success());
 }
 
 fn wait_for(what: &str, limit: Duration, mut ready: impl FnMut() -> bool) {
