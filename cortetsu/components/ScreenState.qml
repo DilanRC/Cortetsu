@@ -35,6 +35,7 @@ PersistentProperties {
     property bool wallpaperManager
     property bool keyboards
     property bool cheatsheet
+    property bool claude
     property bool desktopWidgets
 
     // Derived input/layer flags live only in cortetsuState.

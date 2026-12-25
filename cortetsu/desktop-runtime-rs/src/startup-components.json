@@ -1053,6 +1053,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:claude-talk",
+    "name": "Conversation with Claude",
+    "source": "services/CortetsuClaude.qml",
+    "qmlId": "talk",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al enviar una pregunta en el panel de Claude (SUPER+Y)",
+    "command": [
+      "claude",
+      "-p"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:cheatsheet-keybind-list",
     "name": "Keybind list for the cheatsheet",
     "source": "modules/cheatsheet/Content.qml",

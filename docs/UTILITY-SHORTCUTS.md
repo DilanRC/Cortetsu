@@ -129,3 +129,26 @@ cortetsu shell ipc toaster error "Título" "Mensaje"        # estilo urgente
 La usan el atajo de `hyprpicker` y `utils/functions.lua` cuando
 `~/.config/caelestia/cli.json` no es JSON válido. Antes ese aviso llamaba a
 `caelestia shell toaster`, que ya no existe.
+
+## Hablar con Claude
+
+`SUPER+Y`, la acción «Hablar con Claude» del lanzador o
+`cortetsu shell ipc claude toggle` abren un panel pequeño en la esquina. Intro
+envía, `Mayús+Intro` hace un salto de línea y `Escape` cierra.
+
+- Usa el programa `claude` y la sesión que ya tenga iniciada; Cortetsu no lee ni
+  guarda ninguna credencial.
+- Solo conversa: arranca con `--tools ""`, sin servidores MCP y sin tus ajustes
+  ni hooks. No puede leer archivos ni ejecutar nada.
+- Nada corre ni se envía hasta pulsar Intro. La pregunta va por la entrada del
+  programa, así que no aparece en la lista de procesos.
+- Cerrar el panel no corta la respuesta: al llegar avisa. «Detener» sí la corta.
+- El botón de la terminal sigue la misma conversación en Claude Code, ya con sus
+  herramientas y permisos normales.
+- Las respuestas no cargan imágenes ni HTML, y sus enlaces solo abren webs.
+
+La conversación del panel se olvida al reiniciar el shell; Claude Code guarda la
+suya, como cualquier otra. Consume del mismo límite de uso.
+
+Lo prueban `scripts/features/test-cortetsu-claude-runtime.py`, con un `claude`
+falso, y `tests/qml/claude`.

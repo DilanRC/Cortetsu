@@ -15,6 +15,7 @@ import "wallpaper" as Wallpaper
 import "calendar" as Calendar
 import "keyboards" as Keyboards
 import "cheatsheet" as Cheatsheet
+import "claude" as Claude
 import "desktop" as Desktop
 import "../theme"
 import "ScrimHit.js" as ScrimHit
@@ -124,6 +125,11 @@ Scope {
                     anchors.fill: parent
                 }
                 Cheatsheet.Wrapper {
+                    screen: window.modelData
+                    screenState: window.screenState
+                    anchors.fill: parent
+                }
+                Claude.Wrapper {
                     screen: window.modelData
                     screenState: window.screenState
                     anchors.fill: parent

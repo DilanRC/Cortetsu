@@ -133,6 +133,12 @@ hl.bind(
     hl.dsp.global("cortetsu:cheatsheet")
 )
 
+-- Conversación rápida con Claude
+hl.bind(
+    "SUPER + Y",
+    hl.dsp.global("cortetsu:claude")
+)
+
 -- Display Manager QML nativo
 hl.bind(
     "SUPER + SHIFT + O",

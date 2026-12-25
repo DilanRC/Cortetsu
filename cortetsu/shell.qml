@@ -113,6 +113,7 @@ ShellRoot {
     CenterController {}
     KeyboardsController {}
     CheatsheetController {}
+    ClaudeController {}
     DesktopWidgetsController {}
     DisplayController {}
     IdleMonitors { lock: lock }

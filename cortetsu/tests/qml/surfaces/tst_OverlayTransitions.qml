@@ -29,6 +29,7 @@ TestCase {
         property bool wallpaperManager
         property bool keyboards
         property bool cheatsheet
+        property bool claude
         property bool desktopWidgets
         property bool center
         readonly property CortetsuScreenState cortetsuState: CortetsuScreenState { legacyState: legacy }

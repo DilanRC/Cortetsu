@@ -63,6 +63,7 @@ test-cortetsu-media-island-runtime.py
 test-cortetsu-players.py
 test-cortetsu-gesture-shortcuts-runtime.py
 test-cortetsu-capture-edit-runtime.py
+test-cortetsu-claude-runtime.py
 test-cortetsu-theme-reactive-runtime.py
 test-hub-button-focus-runtime.py
 test-notification-input-region-runtime.py
