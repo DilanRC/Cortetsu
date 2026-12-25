@@ -89,4 +89,19 @@ Cada punto lleva una prueba que falla sin el cambio.
 
 ## Estado
 
-En curso.
+Publicado el 2026-12-25 (`6171c694` a `451a0b1c`). Sin instalar en la sesión real:
+falta verlo en las pantallas de Dilan.
+
+| Comprobación | Resultado |
+| --- | --- |
+| Contraste de Ajustes, 42 combinaciones de tema y condición | sin fallos |
+| Páginas de Ajustes, 1176 capturas; superficies compartidas con GL, 15 temas | miradas por muestreo en los doce nuevos |
+| `cortetsu realm qa` con Urushi y con Seiji | 835 comprobaciones cada uno, sin fallos |
+| Pruebas anidadas en Hyprland | sin fallos |
+| Memoria del shell en realm, siete arranques de cada versión | 333 MiB antes y 329 después de media; entre arranques varía más de 80 |
+| CPU en reposo, 30 s | 4 o 5 tics en las dos |
+| Revisión independiente | un hallazgo bloqueante, las cápsulas de los tres temas antiguos, revertido |
+
+Lo que la revisión anotó y se deja: el material se compara por número
+(`materialStyle === 2`) en una decena de archivos, y la muestra grande y la
+pequeña repiten una función de tres líneas.
