@@ -211,8 +211,8 @@ create_bind(vars.kbScreenshot, hl.dsp.exec_cmd("cortetsu screenshot -r -f"))
 -- The Cortetsu runtime exposes both names through its picker IPC handler.
 create_bind(vars.kbScreenshotFreeze, hl.dsp.global("cortetsu:screenshotFreeze"))
 create_bind(vars.kbScreenshotRegion, hl.dsp.global("cortetsu:screenshot"))
-create_bind(vars.kbRecord, hl.dsp.exec_cmd("cortetsu-record start"))
-create_bind(vars.kbRecordSound, hl.dsp.exec_cmd("cortetsu-record start -s"))
+create_bind(vars.kbRecord, hl.dsp.exec_cmd("cortetsu-record toggle"))
+create_bind(vars.kbRecordSound, hl.dsp.exec_cmd("cortetsu-record toggle -s"))
 create_bind(vars.kbRecordRegion, hl.dsp.global("cortetsu:recordRegion"))
 create_bind(vars.kbReplaySave, hl.dsp.global("cortetsu:replaySave"))
 -- hyprpicker copies the colour itself and prints it; Esc prints nothing.

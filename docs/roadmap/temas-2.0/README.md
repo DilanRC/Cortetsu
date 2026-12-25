@@ -89,8 +89,8 @@ Cada punto lleva una prueba que falla sin el cambio.
 
 ## Estado
 
-Publicado el 2026-12-25 (`6171c694` a `451a0b1c`). Sin instalar en la sesión real:
-falta verlo en las pantallas de Dilan.
+Publicado el 2026-12-25 (`6171c694` a `451a0b1c`) e instalado el mismo día; ya en
+reposo, el shell queda en 7 despertares por segundo.
 
 | Comprobación | Resultado |
 | --- | --- |

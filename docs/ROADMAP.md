@@ -13,7 +13,9 @@ el 2026-12-20; el estado por fase y la matriz de 1272 propuestas están en
 [roadmap/4.0-borrador/README.md](roadmap/4.0-borrador/README.md).
 
 [Temas 2.0](roadmap/temas-2.0/README.md) (doce temas nuevos, tres materiales e
-iconos con relleno, peso y tamaño óptico) está publicada y sin instalar.
+iconos con relleno, peso y tamaño óptico) se instaló el 2026-12-25.
+
+Abierta el mismo día: [Cortetsu 6.0](roadmap/6.0-borrador/README.md), por olas.
 
 Las comprobaciones de las misiones cerradas están en el
 [seguimiento](CONTINUATION.md#seguimiento) y no son misiones.

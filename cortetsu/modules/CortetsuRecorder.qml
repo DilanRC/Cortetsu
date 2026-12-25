@@ -11,6 +11,9 @@ Singleton {
 
     readonly property bool running: state.running
     readonly property bool paused: state.paused
+    // Between a press and what it does: the recorder takes a moment to start
+    // and to write the file.
+    property bool busy: false
     readonly property real elapsed: state.elapsed
     property list<string> startArgs: []
     // Where finished recordings land: the same rule as the native owner
@@ -30,7 +33,7 @@ Singleton {
             const value = JSON.parse(stateFile.text());
             state.running = Number.isInteger(value.pid) && value.pid > 1;
             state.paused = value.paused === true;
-            state.startedAt = value.startedAt || "";
+            state.startedAt = state.running ? value.startedAt || "" : "";
         } catch (error) {
             state.running = false;
             state.paused = false;
@@ -39,19 +42,25 @@ Singleton {
     }
 
     function start(extraArgs = []): void {
+        if (busy || running)
+            return;
         startArgs = extraArgs;
-        Quickshell.execDetached(["cortetsu-record", "start", ...extraArgs]);
-        refreshAfterAction.restart();
+        ask("start", ...extraArgs);
     }
 
     function stop(): void {
-        Quickshell.execDetached(["cortetsu-record", "stop"]);
-        refreshAfterAction.restart();
+        ask("stop");
     }
 
     function togglePause(): void {
-        Quickshell.execDetached(["cortetsu-record", "pause"]);
-        refreshAfterAction.restart();
+        ask("pause");
+    }
+
+    function ask(...args): void {
+        if (busy)
+            return;
+        busy = true;
+        action.exec(["cortetsu-record", ...args]);
     }
 
     QtObject {
@@ -67,19 +76,25 @@ Singleton {
     FileView {
         id: stateFile
         path: Paths.state + "/record/state.json"
-        // The state file is created by the CLI. Watching a missing file makes
-        // Quickshell rescan the path continuously; actions reload it explicitly.
-        watchChanges: false
+        // A shortcut or the launcher may start it as well as this shell, so the
+        // file says it. Watching a missing one makes Quickshell rescan the path
+        // continuously: `status` creates it, once.
+        watchChanges: loaded
         printErrors: false
         onLoaded: root.loadState()
-        onFileChanged: root.loadState()
+        onFileChanged: reload()
+        onLoadFailed: if (!status.running) status.running = true
     }
 
-    Timer {
-        id: refreshAfterAction
-        interval: 300
-        repeat: false
-        onTriggered: stateFile.reload()
+    Process {
+        id: action
+        // Not on `exited`: a helper that cannot start only stops running.
+        onRunningChanged: {
+            if (running)
+                return;
+            stateFile.reload();
+            root.busy = false;
+        }
     }
 
     Timer {
@@ -87,7 +102,8 @@ Singleton {
         repeat: true
         running: root.running
         onTriggered: {
-            status.running = true;
+            if (!root.busy)
+                status.running = true;
             if (state.startedAt)
                 state.elapsed = Math.max(0, (Date.now() - Date.parse(state.startedAt)) / 1000);
         }
@@ -98,11 +114,11 @@ Singleton {
         id: status
         command: ["cortetsu-record", "status"]
         onExited: code => {
-            if (code !== 0) {
-                state.running = false;
-                state.paused = false;
-                state.startedAt = "";
-            }
+            if (!stateFile.loaded)
+                stateFile.reload();
+            else if (code !== 0 && root.running && !root.busy)
+                // It ended on its own: keep what it wrote, or say why not.
+                root.stop();
         }
     }
 }

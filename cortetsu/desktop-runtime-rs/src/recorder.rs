@@ -7,7 +7,8 @@ use nix::{
 use serde_json::{Value, json};
 use std::{
     fs,
-    os::unix::process::CommandExt,
+    io::Write,
+    os::unix::{fs::OpenOptionsExt, process::CommandExt},
     path::PathBuf,
     process::{Command, Stdio},
     thread,
@@ -44,7 +45,7 @@ fn options(args: &[String]) -> Option<Options> {
                     "slurp".into()
                 });
             }
-            "status" | "start" | "stop" | "pause" if !action => {
+            "status" | "start" | "stop" | "pause" | "toggle" if !action => {
                 o.action = a.clone();
                 action = true;
             }
@@ -116,6 +117,25 @@ fn ours(state: &Value) -> bool {
                     .is_some_and(|n| n == RECORDER)
             })
     })
+}
+/// Nothing recording. The file stays: the shell watches it, and cannot watch one
+/// that is not there.
+fn clear() -> Result<()> {
+    json_save(&state_path(), &json!({}))
+}
+/// The last thing the recorder said, for the notice of a failure.
+fn reason(log: &std::path::Path) -> String {
+    fs::read(log)
+        .ok()
+        .and_then(|bytes| {
+            String::from_utf8_lossy(&bytes)
+                .lines()
+                .rev()
+                .map(str::trim)
+                .find(|line| !line.is_empty())
+                .map(|line| line.chars().take(160).collect())
+        })
+        .unwrap_or_default()
 }
 fn owned() -> Value {
     let s = load();
@@ -265,23 +285,37 @@ fn start(o: &Options) -> Result<i32> {
         std::process::id(),
         now() as u64
     ));
+    let log = directory().join("recorder.log");
     let mut process = Command::new(RECORDER)
         .args(start_args(o)?)
         .arg("-o")
         .arg(&output)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
-        .stderr(Stdio::null())
+        .stderr(fs::File::create(&log)?)
         .process_group(0)
         .spawn()?;
+    // Written at once: whoever pressed the button sees it, and a second press
+    // stops this recording instead of asking for another.
+    let mut s = json!({"pid":process.id(),"starttime":starttime(process.id()),"mode":if o.region.is_some(){"region"}else{"fullscreen"},"sound":o.sound,"region":o.region.as_deref().unwrap_or(""),"paused":false,"startedAt":Local::now().to_rfc3339(),"outputTempPath":output,"notificationId":""});
+    if let Err(e) = json_save(&state_path(), &s) {
+        signal(&s, Signal::SIGINT);
+        return Err(e);
+    }
     let start = Instant::now();
     while start.elapsed() < Duration::from_secs(1) {
         if let Some(status) = process.try_wait()? {
             let code = status.code().unwrap_or(1);
+            clear()?;
+            let said = reason(&log);
             notify(
                 &[
                     "No se pudo grabar",
-                    &format!("El grabador terminó con el código {code}"),
+                    &if said.is_empty() {
+                        format!("El grabador terminó con el código {code}")
+                    } else {
+                        said
+                    },
                 ],
                 false,
             );
@@ -289,26 +323,23 @@ fn start(o: &Options) -> Result<i32> {
         }
         thread::sleep(Duration::from_millis(20));
     }
-    let Some(starttime) = starttime(process.id()) else {
-        signal(&json!({"pid":process.id()}), Signal::SIGINT);
-        notify(
-            &[
-                "No se pudo grabar",
-                "No se pudo confirmar el proceso del grabador",
-            ],
-            false,
-        );
-        return Ok(1);
-    };
-    let s = json!({"pid":process.id(),"starttime":starttime,"mode":if o.region.is_some(){"region"}else{"fullscreen"},"sound":o.sound,"region":o.region.as_deref().unwrap_or(""),"paused":false,"startedAt":Local::now().to_rfc3339(),"outputTempPath":output,"notificationId":notify(&["-p","Grabando la pantalla","Detén la grabación desde el centro de control o el lanzador"],true)});
-    if let Err(e) = json_save(&state_path(), &s) {
-        signal(&s, Signal::SIGINT);
-        return Err(e);
-    }
+    s["notificationId"] = json!(notify(
+        &[
+            "-p",
+            "Grabando la pantalla",
+            "Detén la grabación desde el centro de control o el lanzador",
+        ],
+        true,
+    ));
+    json_save(&state_path(), &s)?;
     Ok(0)
 }
 fn stop(o: &Options) -> Result<i32> {
-    let _guard = lock(&directory().join("lock"), true)?;
+    if load().as_object().is_none_or(|m| m.is_empty()) {
+        return Ok(0);
+    }
+    // Waits for a start that is still confirming its recorder.
+    let _guard = lock(&directory().join("lock"), false)?;
     let s = load();
     if s.as_object().is_none_or(|m| m.is_empty()) {
         return Ok(0);
@@ -332,11 +363,16 @@ fn stop(o: &Options) -> Result<i32> {
         return Err("recording output is outside the owned state directory".into());
     }
     if !path.is_file() {
-        let _ = fs::remove_file(state_path());
+        clear()?;
+        let said = reason(&directory().join("recorder.log"));
         notify(
             &[
                 "No se pudo grabar",
-                &format!("No se escribió la grabación temporal en {}", path.display()),
+                &if said.is_empty() {
+                    format!("No se escribió la grabación temporal en {}", path.display())
+                } else {
+                    said
+                },
             ],
             false,
         );
@@ -375,7 +411,7 @@ fn stop(o: &Options) -> Result<i32> {
     } else {
         notify(&["Grabación terminada", &message], false);
     }
-    fs::remove_file(state_path())?;
+    clear()?;
     if o.clipboard {
         let uri = url::Url::from_file_path(fs::canonicalize(&target)?)
             .map_err(|_| "invalid recording URI")?;
@@ -450,12 +486,25 @@ pub fn main(args: &[String]) -> Result<i32> {
             return Ok(0);
         }
         match o.action.as_str() {
-            "status" => Ok(if owned().as_object().is_some_and(|m| !m.is_empty()) {
-                0
-            } else {
-                1
-            }),
+            "status" => {
+                // Only if missing, and without the lock: a start may hold it.
+                fs::create_dir_all(directory())?;
+                if let Ok(mut file) = fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .mode(0o600)
+                    .open(state_path())
+                {
+                    file.write_all(b"{}\n")?;
+                }
+                Ok(if owned().as_object().is_some_and(|m| !m.is_empty()) {
+                    0
+                } else {
+                    1
+                })
+            }
             "stop" => stop(&o),
+            "toggle" if load().as_object().is_some_and(|m| !m.is_empty()) => stop(&o),
             _ => start(&o),
         }
     })();

@@ -9,9 +9,9 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-25. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261225-025657-3454523`, revisión `2996dd0e` (Centro 2.0 y Cortetsu 5.0 completos, más un arreglo de «Limpiar» en los avisos), con el servicio de señales instalado. CI 5/5 y `cortetsu verify` PASS el 2026-12-25. Adoptada en la sesión real con `cortetsu shell restart`. `cortetsu test`, pruebas anidadas y `cortetsu realm qa` en los tres temas (835 comprobaciones cada uno, sin fallos) se pasaron sobre `775845d9`, la anterior |
+| Generación instalada | shell `20261225-095230-3943438`, código de `451a0b1c` (Temas 2.0) con la documentación de `9ab21e73`. `cortetsu verify` PASS y adoptada con `cortetsu shell restart` el 2026-12-25, sin cambiar el tema de Dilan. La anterior es `20261225-025657-3454523` (`2996dd0e`); antes de volver a ella hay que elegir Ink, Washi o Kurogane, porque no conoce los temas nuevos |
 | Rollback | `cortetsu rollback` vuelve a `20261225-020036-3387109` (revisión `775845d9`) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`, y al volver, `cortetsu signal-helper install`. Probado de ida y vuelta el 2026-12-25 entre `775845d9` y `0e4dccdb`; con la actual no se ha repetido. Dos medidas de cada una a los 100 s de arrancar: 360 y 361 MiB de PSS `0e4dccdb`, 362 y 362 `775845d9`; en reposo gastan como mucho 0,05 % de CPU. Con la anterior, `cortetsu verify` lanzado desde el repositorio dice `STALE`: compara con el código nuevo. Preferencias de antes de activar las integraciones: `~/.config/cortetsu/preferences.json.pre-centro`. No volver a `20261221-152520-450294` (`461b780f`): tiene el fallo del recolector de Qt |
-| Código posterior a la generación | [Temas 2.0](roadmap/temas-2.0/README.md) hasta `451a0b1c`, publicado y sin instalar. Antes de volver de esa versión a la actual hay que elegir Ink, Washi o Kurogane |
+| Código posterior a la generación | [Cortetsu 6.0](roadmap/6.0-borrador/README.md), por olas; publicado y sin instalar |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
@@ -22,7 +22,8 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
-| Temas 2.0: doce temas, tres materiales e iconos | `IMPLEMENTED_UNVERIFIED`: publicado y probado en realm y anidado; falta instalarlo y verlo en la sesión real | [Temas 2.0](roadmap/temas-2.0/README.md) |
+| Cortetsu 6.0: velocidad, sonido, gestos, capturas, iconos y Claude | `PARTIAL`: en curso, el estado por ola está en el encargo | [Cortetsu 6.0](roadmap/6.0-borrador/README.md) |
+| Temas 2.0: doce temas, tres materiales e iconos | `DONE`: instalado y verificado el 2026-12-25 | [Temas 2.0](roadmap/temas-2.0/README.md) |
 | Cortetsu 5.0: avisos, trabajo largo, pantalla, proyectos, juegos y automatización | `DONE_WITH_CONCERNS`: 14 piezas instaladas y el recorte vivo cancelado tras medirlo. Falta el uso real de lo que viene apagado y del portal cautivo en una red pública | [5.0](roadmap/5.0-borrador/README.md) |
 | Centro 2.0: del listado a la decisión | `DONE`: las ocho olas instaladas el 2026-12-25 | [Centro 2.0](roadmap/centro-2.0/README.md) |
 | Diseño y Centro de Integraciones (`SUPER + O`) | `DONE_WITH_CONCERNS`: instalado y con 15 integraciones activas en solo lectura. Las diez tareas frecuentes pasan de 118 a 43 pasos, medidos. QA de realm en Ink, Washi y Kurogane: 820 comprobaciones sin fallos en cada uno. Frente a `5709c9d0`, el arranque no cambia (barra en 750 ms) y en reposo la diferencia queda dentro del ruido (n=8: 42,3 y 44,4 ms de CPU por minuto, 2,6 y 2,8 despertares/s, 351 y 355 MiB de PSS). Reservas: ninguna escritura se ha probado contra una cuenta real, y lo que depende de Dilan está en el seguimiento | [INTEGRATIONS_CENTER.md](INTEGRATIONS_CENTER.md), [auditoría](design/AUDITORIA-2026-12-24.md), [integraciones.md](roadmap/4.0-borrador/integraciones.md#comprobado-con-las-cuentas-reales-2026-12-24) |

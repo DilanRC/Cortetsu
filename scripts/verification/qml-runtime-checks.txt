@@ -97,3 +97,4 @@ test-integrations-disabled.py
 # The Integrations Center: each section, a low screen, and the ten tasks counted.
 test-center-window.py
 test-center-routes.py
+scripts/features/test-cortetsu-recorder-runtime.py

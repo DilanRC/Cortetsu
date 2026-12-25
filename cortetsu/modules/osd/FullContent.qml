@@ -796,7 +796,8 @@ Item {
                 stacked: true
                 Layout.fillWidth: true
                 label: CortetsuRecorder.running ? qsTr("Detener grabación") : qsTr("Grabar pantalla")
-                detail: CortetsuRecorder.running ? qsTr("Grabando") : qsTr("Toda la pantalla")
+                detail: CortetsuRecorder.busy ? (CortetsuRecorder.running ? qsTr("Guardando…") : qsTr("Iniciando…"))
+                    : CortetsuRecorder.running ? qsTr("Grabando") : qsTr("Toda la pantalla")
                 icon: CortetsuRecorder.running ? "stop_circle" : "screen_record"
                 highlighted: CortetsuRecorder.running
                 warning: false

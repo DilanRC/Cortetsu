@@ -1239,12 +1239,97 @@ while :; do sleep 0.05; done
     let p = String::from_utf8(out.stdout).unwrap();
     assert_eq!(fs::read(p.trim()).unwrap(), b"recorded-video");
     assert_eq!(PathBuf::from(p.trim()).parent(), Some(recordings.as_path()));
-    assert!(
-        !home
-            .path()
-            .join("state/cortetsu/record/state.json")
-            .exists()
+    // Empty, not gone: the shell watches this file.
+    let state = fs::read(home.path().join("state/cortetsu/record/state.json")).unwrap();
+    assert_eq!(serde_json::from_slice::<Value>(&state).unwrap(), json!({}));
+}
+
+#[test]
+fn recorder_says_at_once_that_it_records_and_a_second_press_stops_it() {
+    let home = TempDir::new().unwrap();
+    script(
+        &home,
+        "hyprctl",
+        r#"printf '[{"name":"eDP-1","focused":true,"refreshRate":60}]'"#,
     );
+    script(
+        &home,
+        "notify-send",
+        r#"printf '%s\n' "$*" >> "$HOME/notices""#,
+    );
+    script(
+        &home,
+        "gpu-screen-recorder",
+        r#"
+if [ "$1" = --list-monitors ]; then printf 'eDP-1|1920x1080
+'; exit 0; fi
+echo run >> "$HOME/runs"
+while [ "$#" -gt 0 ]; do if [ "$1" = -o ]; then shift; printf 'video' > "$1"; break; fi; shift; done
+trap 'exit 0' INT TERM
+while :; do sleep 0.05; done
+"#,
+    );
+    let path = home.path().join("state/cortetsu/record/state.json");
+    let read = || -> Value {
+        fs::read(&path)
+            .ok()
+            .and_then(|b| serde_json::from_slice(&b).ok())
+            .unwrap_or(json!({}))
+    };
+    // What the shell asks first leaves a file to watch.
+    let status = isolated(&home, "cortetsu-record", &["status"]).status();
+    assert_eq!(status.unwrap().code(), Some(1));
+    assert_eq!(fs::read(&path).unwrap(), b"{}\n");
+
+    let mut first = isolated(&home, "cortetsu-record", &["toggle"])
+        .spawn()
+        .unwrap();
+    let begun = std::time::Instant::now();
+    while read()["pid"].is_null() {
+        assert!(begun.elapsed().as_millis() < 900, "said too late");
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(first.try_wait().unwrap().is_none(), "still confirming it");
+    // A second press while it starts: one recording, stopped and kept.
+    let second = isolated(&home, "cortetsu-record", &["toggle"])
+        .output()
+        .unwrap();
+    assert!(first.wait().unwrap().success());
+    let saved = String::from_utf8(second.stdout).unwrap();
+    assert_eq!(fs::read(saved.trim()).unwrap(), b"video");
+    assert_eq!(read(), json!({}));
+    assert_eq!(fs::read(home.path().join("runs")).unwrap(), b"run\n");
+}
+
+#[test]
+fn a_recorder_that_fails_says_why() {
+    let home = TempDir::new().unwrap();
+    script(
+        &home,
+        "hyprctl",
+        r#"printf '[{"name":"eDP-1","focused":true,"refreshRate":60}]'"#,
+    );
+    script(
+        &home,
+        "notify-send",
+        r#"printf '%s\n' "$*" >> "$HOME/notices""#,
+    );
+    script(
+        &home,
+        "gpu-screen-recorder",
+        r#"[ "$1" = --list-monitors ] && exit 0; echo 'gsr error: no encoder' >&2; exit 7"#,
+    );
+    let status = isolated(&home, "cortetsu-record", &["start"]).status();
+    assert_eq!(status.unwrap().code(), Some(7));
+    let state = fs::read(home.path().join("state/cortetsu/record/state.json")).unwrap();
+    assert_eq!(state, b"{}\n");
+    let notices = home.path().join("notices");
+    let begun = std::time::Instant::now();
+    while !notices.exists() && begun.elapsed().as_secs() < 3 {
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    let said = fs::read_to_string(notices).unwrap();
+    assert!(said.contains("gsr error: no encoder"), "{said}");
 }
 
 #[test]
