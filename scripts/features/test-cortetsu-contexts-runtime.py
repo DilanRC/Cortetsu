@@ -3,7 +3,7 @@
 
 Do not disturb, game mode, Orbital, the toaster and the automation
 coordinator are doubles that record what they are asked: nothing reaches
-the desktop. No context here touches the power profile, which would reach
+the desktop. The power profile is a double too: the real one would reach
 power-profiles-daemon over D-Bus.
 
 Checks: activation writes through the owners; deactivation gives back only
@@ -22,7 +22,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 
 DOUBLES = {
-    "CortetsuPower.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property bool onBattery: false }\n',
+    "CortetsuPower.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property bool onBattery: false; property string profile: "balanced"\n'
+                        '    function setProfile(name: string): void { profile = name; } }\n',
     # setDnd is answered later by the helper: dnd does not change here.
     "Notifs.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property bool dnd: false; property var calls: []\n'
                   '    function setDnd(on: bool): void { calls = calls.concat(["dnd:" + on]); } }\n',
@@ -57,6 +58,7 @@ ShellRoot {
             verify(GameMode.calls.join() === "game:true", `game mode asked on (${GameMode.calls})`);
             verify(Notifs.calls.join() === "dnd:true", `do not disturb asked on (${Notifs.calls})`);
             verify(Orbital.hold === true, "animated wallpapers held");
+            verify(CortetsuPower.profile === "performance", "performance with the charger");
             verify(CortetsuConfig.visualiserEnabled === false && CortetsuConfig.bottomHub.spacing === "compact"
                 && CortetsuConfig.bottomHub.windowThumbnails === false, "the shell settings changed through CortetsuConfig");
             verify(CortetsuContexts.activeId === "gaming", "Gaming is the active context");
@@ -68,7 +70,24 @@ ShellRoot {
             verify(CortetsuConfig.bottomHub.spacing === "standard" && CortetsuConfig.bottomHub.windowThumbnails === true,
                 "the rest comes back");
             verify(Orbital.hold === false, "the hold is released");
+            verify(CortetsuPower.profile === "balanced", "the power profile comes back");
             verify(Notifs.calls[Notifs.calls.length - 1] === "dnd:false" && GameMode.calls[GameMode.calls.length - 1] === "game:false", "do not disturb and game mode asked off");
+            return true;
+        },
+        () => {
+            // On battery the profile is left alone, and asked for when the
+            // charger is back and the AC service has set its own.
+            CortetsuPower.onBattery = true; CortetsuPower.profile = "power-saver";
+            CortetsuContexts.activate("gaming");
+            CortetsuContexts.boost();
+            verify(CortetsuPower.profile === "power-saver", "not on battery");
+            CortetsuPower.onBattery = false; CortetsuPower.profile = "balanced";
+            CortetsuContexts.boost();
+            verify(CortetsuPower.profile === "performance", "with the charger back");
+            CortetsuContexts.deactivate();
+            verify(CortetsuPower.profile === "balanced", "and it comes back to what the AC service set");
+            CortetsuContexts.boost();
+            verify(CortetsuPower.profile === "balanced", "nothing is asked for without a context");
             return true;
         },
         () => {

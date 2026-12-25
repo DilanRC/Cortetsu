@@ -34,6 +34,17 @@ Singleton {
         : root.device?.state === UPowerDeviceState.Charging ? "charging"
         : !root.onBattery ? "plugged" : "discharging"
     readonly property bool critical: root.hasBattery && root.onBattery && root.value <= 0.2
+    // The power profile by its power-profiles-daemon name.
+    readonly property string profile: PowerProfiles.profile === PowerProfile.PowerSaver ? "power-saver"
+        : PowerProfiles.profile === PowerProfile.Performance ? "performance" : "balanced"
+
+    function setProfile(name: string): void {
+        if (name === "performance" && !PowerProfiles.hasPerformanceProfile)
+            return;
+        PowerProfiles.profile = name === "power-saver" ? PowerProfile.PowerSaver
+            : name === "performance" ? PowerProfile.Performance : PowerProfile.Balanced;
+    }
+
     readonly property int timeToFull: Number(root.device?.timeToFull) || 0
     readonly property int timeToEmpty: Number(root.device?.timeToEmpty) || 0
 }

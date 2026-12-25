@@ -18,7 +18,7 @@ través de su dueño actual.
 | Tema, movimiento, transparencia, visualizador, avisos, Hub (vistas previas, miniaturas, separación entre islas), dashboard | `CortetsuConfig` (`preferences.json`) | El tema se aplica primero, porque `selectTheme` carga el movimiento y la transparencia propios de ese tema |
 | No molestar | `Notifs.setDnd` → `cortetsu-notifications dnd` | Asíncrono |
 | Modo juego | `GameMode.setEnabled` → `cortetsu-gamemode` | Asíncrono; sus fallos los avisa GameMode |
-| Perfil de energía | `PowerProfiles.profile` (power-profiles-daemon) | «Rendimiento» se ignora si el daemon no lo ofrece. No toca frecuencias ni otro hardware |
+| Perfil de energía | `CortetsuPower.setProfile` (power-profiles-daemon) | «Rendimiento» se ignora si el daemon no lo ofrece. No toca frecuencias ni otro hardware |
 | Pausar fondos animados | `CortetsuContexts.orbitalHold`, al que se enlaza `Orbital.hold` → `heartbeat` del supervisor | El supervisor pausa con el motivo `context` y reanuda al quitarlo. Orbital se crea al arrancar, así que la pausa vuelve con la sesión |
 
 ## Una sola autoridad
@@ -38,7 +38,7 @@ través de su dueño actual.
 | --- | --- |
 | `university` | Sin visualizador, sin aviso de lo que suena, avisos ocultos en pantalla completa, dashboard con clima y sin multimedia |
 | `development` | Vistas previas y miniaturas de ventanas, métricas en el dashboard, sin aviso de lo que suena |
-| `gaming` | Modo juego, No molestar, fondos animados en pausa, sin visualizador ni miniaturas, Hub compacto |
+| `gaming` | Perfil «Rendimiento» solo con el cargador (si lo conectas a mitad, a los 8 s), modo juego, No molestar, fondos animados en pausa, sin visualizador ni miniaturas, Hub compacto |
 | `battery` | Perfil de ahorro, fondos animados en pausa, sin visualizador ni miniaturas, dashboard cada 5 s. El tema no cambia |
 
 Los incluidos no se editan y Ajustes los muestra como una lista de valores;

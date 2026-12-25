@@ -3,7 +3,6 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import Quickshell.Services.UPower
 import "../modules"
 import "ContextModel.js" as Model
 
@@ -145,11 +144,6 @@ Singleton {
         return !!domain && ownedDomains().includes(domain);
     }
 
-    function profileName(profile): string {
-        return profile === PowerProfile.PowerSaver ? "power-saver"
-            : profile === PowerProfile.Performance ? "performance" : "balanced";
-    }
-
     // A CortetsuConfig setting by its dotted key: the object that holds it
     // and the property's name ("bottomHub.spacing" → bottomHub, "spacing").
     function configSlot(key: string): var {
@@ -164,7 +158,7 @@ Singleton {
         switch (key) {
         case "dnd": return Notifs.dnd;
         case "gameMode": return GameMode.desired ?? GameMode.enabled;
-        case "powerProfile": return profileName(PowerProfiles.profile);
+        case "powerProfile": return CortetsuPower.profile;
         case "orbitalHold": return root.orbitalHold;
         }
         const [target, name] = configSlot(key);
@@ -179,12 +173,7 @@ Singleton {
         // Orbital.hold follows `orbitalHold`, which the commit after
         // writeAll sets: there is nothing to write here.
         case "orbitalHold": return;
-        case "powerProfile":
-            if (value === "performance" && !PowerProfiles.hasPerformanceProfile)
-                return;
-            PowerProfiles.profile = value === "power-saver" ? PowerProfile.PowerSaver
-                : value === "performance" ? PowerProfile.Performance : PowerProfile.Balanced;
-            return;
+        case "powerProfile": CortetsuPower.setProfile(value); return;
         }
         const [target, name] = configSlot(key);
         target[name] = value;
@@ -214,7 +203,11 @@ Singleton {
         // just asked for counts as current, or a second context wanting the
         // same value would think it is already there.
         const pending = record.active.length > 0 ? deactivate(false) : ({});
-        const settings = context.settings;
+        const settings = Object.assign({}, context.settings);
+        // Gaming asks for performance with the charger only: on battery the
+        // power supply is the limit and the game lasts less.
+        if (context.builtin && settings.powerProfile === "performance" && CortetsuPower.onBattery)
+            delete settings.powerProfile;
         const current = Object.assign(currentValues(Object.keys(settings)), pending);
         const step = Model.plan(settings, current, ownedDomains());
         writeAll(step.apply);
@@ -242,6 +235,34 @@ Singleton {
             automatic: false, manualOverride: manual || manualOverride, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
         notice = qsTr("%1 desactivado; se restauraron %2 ajustes").arg(name).arg(Object.keys(back).length);
         return back;
+    }
+
+    // The charger came back with a context that wants performance: the AC and
+    // battery service has just set its own profile, so this asks after it.
+    function boost(): void {
+        if (active?.settings.powerProfile !== "performance" || CortetsuPower.onBattery
+                || ownedByAutomation("powerProfile") || CortetsuPower.profile === "performance")
+            return;
+        const before = CortetsuPower.profile;
+        CortetsuPower.setProfile("performance");
+        commit(Object.assign({}, record, { applied: Object.assign({}, record.applied, { powerProfile: "performance" }),
+            restore: Object.assign({}, record.restore, { powerProfile: before }) }));
+    }
+
+    Connections {
+        target: CortetsuPower
+        function onOnBatteryChanged(): void {
+            if (CortetsuPower.onBattery)
+                boostDelay.stop();
+            else
+                boostDelay.restart();
+        }
+    }
+    Timer {
+        id: boostDelay
+        // More than the 4 s that service takes to notice.
+        interval: 8000
+        onTriggered: root.boost()
     }
 
     function toggle(id: string): void {
