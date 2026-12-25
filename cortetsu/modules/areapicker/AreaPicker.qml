@@ -23,7 +23,12 @@ Scope {
     property bool recordSound: false
 
     onActiveChanged: CortetsuShellState.screenshotActive = active
-    Component.onDestruction: CortetsuShellState.screenshotActive = false
+    Component.onDestruction: {
+        CortetsuShellState.screenshotActive = false;
+        // A reload while a capture is on screen: it is in no other place.
+        if (root.shot && !(actions.running && actions.target === root.shot))
+            Quickshell.execDetached(["cortetsu-area-capture", "--save", root.shot]);
+    }
 
     function open(freezeFrame: bool, copyToClipboard: bool): void {
         mode = "capture";
@@ -83,11 +88,12 @@ Scope {
             handler(region);
     }
 
-    // The capture the preview shows, its screen, and whether swappy has it.
+    // The capture the preview shows, its screen, and whether it is being drawn on.
     property string shot: ""
     property var shotScreen: null
     property bool editing: false
-    property int shotRevision: 0
+    // What is drawn, here so that it outlives the window of a screen that goes.
+    property var strokes: []
     // What `shot` says, once asked: { text, codes, missing }.
     property var said: null
     property var pendingCapture: null
@@ -113,35 +119,24 @@ Scope {
         actions.target = path;
         actions.command = ["cortetsu-area-capture", flag, path];
         actions.running = true;
-        editing = flag === "--edit";
     }
 
     function finish(flag: string, target: string, code: int, output: string): void {
-        editing = false;
         const current = target === shot;
         if (code !== 0) {
-            CortetsuToaster.toast(qsTr("Captura"), flag === "--edit"
-                ? qsTr("No se pudo abrir el editor (swappy)")
-                : flag === "--read" ? qsTr("No se pudo leer la captura")
+            CortetsuToaster.toast(qsTr("Captura"), flag === "--read" ? qsTr("No se pudo leer la captura")
                 : qsTr("No se pudo completar la acción"), "error", 2);
             // Replaced meanwhile: nothing else on screen can keep it.
             if (!current && flag !== "--discard" && flag !== "--save")
-                Quickshell.execDetached(["cortetsu-area-capture", "--save", target]);
+                keeper.keep(target, false);
             return;
         }
         if (flag === "--read") {
             // Nothing is copied yet: the card shows it first.
             if (!current)
-                Quickshell.execDetached(["cortetsu-area-capture", "--save", target]);
+                keeper.keep(target, false);
             else
                 try { said = JSON.parse(output); } catch (_) {}
-            return;
-        }
-        if (flag === "--edit") {
-            if (current)
-                shotRevision++;
-            else
-                Quickshell.execDetached(["cortetsu-area-capture", "--save", target]);
             return;
         }
         if (current) {
@@ -155,6 +150,20 @@ Scope {
         } else if (flag === "--save") {
             CortetsuToaster.toast(qsTr("Captura guardada"), output.trim(), "save");
         }
+    }
+
+    // The drawn capture is a new file: the one underneath stays whole until
+    // the other is written, and only then goes.
+    function endEdit(copy: bool, path: string): void {
+        const before = shot;
+        editing = false;
+        strokes = [];
+        if (path) {
+            shot = path;
+            Quickshell.execDetached(["cortetsu-area-capture", "--discard", before]);
+        }
+        if (copy)
+            act("--copy", shot);
     }
 
     Timer {
@@ -183,10 +192,15 @@ Scope {
             }
             if (request.clipboard)
                 return;
+            // Taken while drawing on another: kept, and the drawing goes on.
+            if (root.editing) {
+                keeper.keep(request.path, true);
+                return;
+            }
             // A capture still on screen is kept, not replaced. One an action
             // holds is left to that action, which saves it when it ends.
             if (root.shot && !(actions.running && actions.target === root.shot))
-                Quickshell.execDetached(["cortetsu-area-capture", "--save", root.shot]);
+                keeper.keep(root.shot, false);
             root.said = null;
             root.shot = request.path;
             root.shotScreen = request.screen;
@@ -199,6 +213,69 @@ Scope {
         property string target: ""
         stdout: StdioCollector { id: actionOutput }
         onExited: code => root.finish(actions.flag, actions.target, code, actionOutput.text)
+    }
+
+    // Saves what is no longer on screen, one after another. A failure is said:
+    // the file stays where the session ends with it.
+    Process {
+        id: keeper
+        property var waiting: []
+        function keep(path: string, announce: bool): void {
+            waiting = waiting.concat([{ path, announce }]);
+            next();
+        }
+        function next(): void {
+            if (running || waiting.length === 0) return;
+            command = ["cortetsu-area-capture", "--save", waiting[0].path];
+            running = true;
+        }
+        stdout: StdioCollector { id: kept }
+        onExited: code => {
+            const done = waiting[0];
+            waiting = waiting.slice(1);
+            if (code !== 0)
+                CortetsuToaster.toast(qsTr("Captura"), qsTr("No se pudo guardar la captura: sigue en %1").arg(done.path), "error", 2);
+            else if (done.announce)
+                CortetsuToaster.toast(qsTr("Captura guardada"), kept.text.trim(), "save");
+            Qt.callLater(next);
+        }
+    }
+
+    // The drawn capture takes the place of the one underneath only once it is
+    // known to be the same size.
+    Process {
+        id: fitter
+        property bool copy: false
+        property string drawn: ""
+        property var refused: null
+        function fit(path: string, copyIt: bool, onRefused: var): void {
+            copy = copyIt;
+            drawn = path;
+            refused = onRefused;
+            command = ["cortetsu-area-capture", "--fit", path, root.shot];
+            running = true;
+        }
+        onExited: code => {
+            const refuse = refused;
+            refused = null;
+            if (code === 0) {
+                root.endEdit(copy, drawn);
+                return;
+            }
+            Quickshell.execDetached(["cortetsu-area-capture", "--discard", drawn]);
+            CortetsuToaster.toast(qsTr("Captura"), qsTr("No se pudo guardar lo dibujado"), "error", 2);
+            refuse();
+        }
+    }
+
+    // Unplugging the screen it is on would leave the capture with no card and
+    // no editor.
+    Connections {
+        target: CortetsuScreens
+        function onScreensChanged(): void {
+            if (root.shot && !CortetsuScreens.screens.includes(root.shotScreen))
+                root.shotScreen = CortetsuScreens.screens[0] ?? null;
+        }
     }
 
     // This card never has the keyboard, and Qt only sets the clipboard with it.
@@ -253,11 +330,11 @@ Scope {
             ScreenshotPreview {
                 id: preview
                 anchors.fill: parent
-                source: root.shot ? `file://${root.shot}?v=${root.shotRevision}` : ""
+                source: root.shot ? `file://${root.shot}` : ""
                 busy: actions.running
                 onCopyRequested: root.act("--copy", root.shot)
                 onSaveRequested: root.act("--save", root.shot)
-                onEditRequested: root.act("--edit", root.shot)
+                onEditRequested: root.editing = true
                 onDiscardRequested: root.act("--discard", root.shot)
                 said: root.said
                 onReadRequested: root.act("--read", root.shot)
@@ -267,6 +344,38 @@ Scope {
                     CortetsuProcessLauncher.openUri(url);
                     root.act("--discard", root.shot);
                 }
+            }
+        }
+    }
+
+    LazyLoader {
+        active: root.editing && !!root.shotScreen
+
+        StyledWindow {
+            id: drawing
+            screen: root.shotScreen
+            name: "annotation-editor"
+            WlrLayershell.exclusionMode: ExclusionMode.Ignore
+            WlrLayershell.layer: WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: root.active ? WlrKeyboardFocus.None : WlrKeyboardFocus.Exclusive
+            anchors.top: true
+            anchors.bottom: true
+            anchors.left: true
+            anchors.right: true
+            color: "transparent"
+
+            AnnotationEditor {
+                id: editor
+                anchors.fill: parent
+                ratio: drawing.devicePixelRatio
+                Component.onCompleted: shapes = root.strokes
+                onShapesChanged: root.strokes = shapes
+                source: `file://${root.shot}`
+                path: `${root.shotDir()}/cortetsu-shot-${Quickshell.processId}-${Date.now()}-e.png`
+                onFinished: (copy, written) => written ? fitter.fit(path, copy, () => { if (editor) editor.saving = false; })
+                    : root.endEdit(copy, "")
+                onCancelled: root.endEdit(false, "")
+                onFailed: CortetsuToaster.toast(qsTr("Captura"), qsTr("No se pudo guardar lo dibujado"), "error", 2)
             }
         }
     }

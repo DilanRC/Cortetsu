@@ -54,18 +54,43 @@ El filtro está en `modules/launcher/services/EmojiSearch.js` y lo prueba
 |---|---|---|
 | Copiar | `--copy` y después `--discard` | La imagen va al portapapeles y se borra el archivo temporal. |
 | Guardar | `--save` | Se mueve a `<Imágenes>/Capturas/Captura_AAAA-MM-DD_HH-MM-SS.png` (`xdg-user-dir PICTURES`; si falla, `~/Pictures`). Si ese nombre ya existe, se añade `_2`, `_3`, etc. Un toast muestra la ruta. |
-| Editar | `--edit` | La vista previa se oculta mientras swappy está abierto (`swappy -f <png> -o <png>`). Al cerrarlo, vuelve con la imagen editada y el plazo de guardado empieza de cero. |
+| Editar | ninguna | Abre el editor de Cortetsu sobre la captura. Lo dibujado va a un archivo nuevo y solo entonces se borra el anterior (`--discard`). |
 | Leer (el escáner) | `--read` | La tarjeta enseña el texto de la imagen y lo que dicen sus códigos QR. |
 | Descartar | `--discard` | Borra el archivo temporal. |
 
 Si no eliges nada en 10 s, la captura se guarda. El plazo se detiene mientras
 el puntero está sobre la tarjeta o hay una acción en marcha. Si haces otra
 captura con la vista previa abierta, la anterior se guarda y la tarjeta
-muestra la nueva. Si la anterior sigue abierta en swappy, se guarda al cerrar
-el editor. Cada acción recuerda su archivo, así que una captura nueva nunca
+muestra la nueva. Si estabas dibujando, es la nueva la que se guarda y el dibujo
+sigue. Cada acción recuerda su archivo, así que una captura nueva nunca
 recibe la acción de la anterior. El modo portapapeles (`picker openClip` y
 `openFreezeClip`) no abre vista previa: copia, avisa con una notificación y
 borra la imagen.
+
+### Dibujar sobre la captura
+
+`modules/areapicker/AnnotationEditor.qml`. Se dibuja sobre los píxeles de la captura,
+así que el archivo sale a su tamaño aunque la pantalla la enseñe más pequeña.
+Con una escala fraccionaria (1,25) Qt no puede guardar cualquier medida: el editor
+guarda la siguiente y `cortetsu-area-capture --fit` recorta lo que sobra. Si el
+archivo no queda del mismo tamaño que la captura, se avisa y no se borra nada.
+
+| Tecla | Herramienta | Tecla | Herramienta |
+|---|---|---|---|
+| 1 | Flecha | 6 | Marcador |
+| 2 | Línea | 7 | Texto |
+| 3 | Rectángulo | 8 | Número (cuenta solo) |
+| 4 | Elipse | 9 | Pixelar |
+| 5 | Lápiz | 0 | Tapar |
+
+- Mayús mantiene rectas las líneas y cuadradas las figuras.
+- Ctrl+Z deshace, Ctrl+Y o Ctrl+Mayús+Z rehace, Ctrl+C copia, Intro o Ctrl+S termina.
+- Escape sale; con algo dibujado pide confirmarlo con otro Escape.
+- «Pixelar» usa bloques de 8 píxeles como mínimo, y más grandes cuanto mayor es la
+  zona. Para una contraseña usa «Tapar»: del relleno no se puede deducir nada.
+  Los dos cubren píxeles enteros, también en el borde, y quedan bajo el resto del
+  dibujo.
+- Si desenchufas la pantalla, el editor pasa a otra con lo dibujado.
 
 ### Leer texto y códigos QR
 

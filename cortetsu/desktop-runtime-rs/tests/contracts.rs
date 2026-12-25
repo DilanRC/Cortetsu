@@ -603,11 +603,63 @@ fn area_capture_uses_argv_and_always_removes_temporary_image() {
 }
 
 #[test]
+fn a_drawn_capture_goes_back_to_the_size_of_the_original() {
+    let home = TempDir::new().unwrap();
+    script(
+        &home,
+        "magick",
+        "printf '%s\\n' \"$@\" > \"$HOME/args\"; for last; do :; done; cp \"$HOME/cut.png\" \"$last\"",
+    );
+    let png = |name: &str, width: u32, height: u32| {
+        let mut bytes = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        bytes.extend(width.to_be_bytes());
+        bytes.extend(height.to_be_bytes());
+        let path = home.path().join(name);
+        fs::write(&path, bytes).unwrap();
+        path.to_str().unwrap().to_owned()
+    };
+    let fit = |drawn: &str, original: &str| {
+        isolated(&home, "cortetsu-area-capture", &["--fit", drawn, original])
+            .status()
+            .unwrap()
+            .code()
+    };
+    let args = home.path().join("args");
+    let original = png("cortetsu-shot-1.png", 602, 401);
+    png("cut.png", 602, 401);
+
+    let same = png("cortetsu-shot-1-e.png", 602, 401);
+    assert_eq!(fit(&same, &original), Some(0));
+    assert!(!args.exists(), "nothing to cut");
+
+    let wide = png("cortetsu-shot-1-e.png", 603, 401);
+    assert_eq!(fit(&wide, &original), Some(0));
+    assert_eq!(
+        fs::read_to_string(&args).unwrap(),
+        format!("{wide}\n-crop\n602x401+0+0\n+repage\n{wide}\n")
+    );
+    // A cut that did not work is not taken for good.
+    png("cut.png", 603, 401);
+    let wide = png("cortetsu-shot-1-e.png", 603, 401);
+    assert_eq!(fit(&wide, &original), Some(1));
+
+    // Smaller, or much larger: it is not the capture.
+    for (width, height) in [(377, 251), (601, 401), (753, 501)] {
+        let other = png("cortetsu-shot-1-e.png", width, height);
+        assert_eq!(fit(&other, &original), Some(1), "{width}x{height}");
+    }
+    let foreign = png("mine.png", 602, 401);
+    assert_eq!(fit(&foreign, &original), Some(2));
+    assert_eq!(fit(&same, &foreign), Some(2));
+    fs::write(&same, "no").unwrap();
+    assert_ne!(fit(&same, &original), Some(0));
+}
+
+#[test]
 fn area_capture_keeps_the_preview_image_and_runs_its_actions() {
     let home = TempDir::new().unwrap();
     script(&home, "grim", "printf 'PNG' > \"$3\"");
     script(&home, "wl-copy", "cat > \"$HOME/copied\"");
-    script(&home, "swappy", "printf 'EDITED' > \"$4\"");
     let pictures = home.path().join("Imágenes");
     script(
         &home,
@@ -640,8 +692,6 @@ fn area_capture_keeps_the_preview_image_and_runs_its_actions() {
 
     assert!(run(&["--copy", s]).status.success());
     assert_eq!(fs::read(home.path().join("copied")).unwrap(), b"PNG");
-    assert!(run(&["--edit", s]).status.success());
-    assert_eq!(fs::read(&shot).unwrap(), b"EDITED");
 
     // Reading it: one code comes as its own bytes, and of the text the lines
     // the engine is sure of.
@@ -662,13 +712,13 @@ fn area_capture_keeps_the_preview_image_and_runs_its_actions() {
         said,
         json!({"text": "Hola ¡\n\nfin", "codes": ["mañana[0m"], "missing": []})
     );
-    assert_eq!(fs::read(&shot).unwrap(), b"EDITED");
+    assert_eq!(fs::read(&shot).unwrap(), b"PNG");
 
     let out = run(&["--save", s]);
     assert!(out.status.success());
     let dest = PathBuf::from(String::from_utf8(out.stdout).unwrap().trim());
     assert_eq!(dest.parent().unwrap(), home.path().join("Mis capturas"));
-    assert_eq!(fs::read(&dest).unwrap(), b"EDITED");
+    assert_eq!(fs::read(&dest).unwrap(), b"PNG");
     assert!(!shot.exists());
 
     // A second save in the same second gets its own name.
@@ -704,7 +754,7 @@ fn area_capture_keeps_the_preview_image_and_runs_its_actions() {
     // Actions refuse any file this helper did not capture.
     let other = home.path().join("notes.png");
     fs::write(&other, "keep").unwrap();
-    for action in ["--discard", "--save", "--copy", "--edit"] {
+    for action in ["--discard", "--save", "--copy"] {
         assert_eq!(
             run(&[action, other.to_str().unwrap()]).status.code(),
             Some(2)

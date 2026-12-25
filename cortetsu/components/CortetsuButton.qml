@@ -28,6 +28,7 @@ Item {
     // actions keep Kurogane's machined corners.
     property bool pill: false
     property string tooltipText: ""
+    readonly property alias hovered: mouse.containsMouse
     signal clicked()
 
     implicitWidth: row.implicitWidth + CortetsuDesign.spacingStandard * 2

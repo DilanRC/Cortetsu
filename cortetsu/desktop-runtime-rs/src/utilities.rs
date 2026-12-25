@@ -2,7 +2,7 @@ use crate::common::*;
 use serde_json::{Value, json};
 use std::{
     env, fs,
-    io::Write,
+    io::{Read, Write},
     os::unix::fs::DirBuilderExt,
     path::{Path, PathBuf},
     process::Command,
@@ -17,6 +17,11 @@ pub fn area(args: &[String]) -> Result<i32> {
         && let Some(code) = shot_action(action, Path::new(path))?
     {
         return Ok(code);
+    }
+    if let [flag, drawn, original] = args
+        && flag == "--fit"
+    {
+        return fit_shot(Path::new(drawn), Path::new(original));
     }
     let clipboard = args.iter().any(|a| a == "--clipboard");
     let values: Vec<_> = args
@@ -70,29 +75,69 @@ pub fn area(args: &[String]) -> Result<i32> {
     result
 }
 
+fn is_shot(path: &Path) -> bool {
+    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
+    let ours = name.starts_with("cortetsu-shot-") && name.ends_with(".png") && path.is_file();
+    if !ours {
+        eprintln!("not a Cortetsu capture: {}", path.display());
+    }
+    ours
+}
+
+/// Width and height, from the header every PNG starts with.
+fn png_size(path: &Path) -> Result<(u32, u32)> {
+    let mut head = [0; 24];
+    fs::File::open(path)?.read_exact(&mut head)?;
+    if head[..8] != *b"\x89PNG\r\n\x1a\n" || head[12..16] != *b"IHDR" {
+        return Err(format!("not a PNG: {}", path.display()).into());
+    }
+    let side = |at: usize| u32::from_be_bytes([head[at], head[at + 1], head[at + 2], head[at + 3]]);
+    Ok((side(16), side(20)))
+}
+
+/// The capture that was drawn on, back to the exact size of `original`. With a
+/// fractional scale the editor can only save the next size up, with an empty
+/// edge on the right and below. Anything else is not that capture: the one
+/// underneath must not be thrown away for it.
+fn fit_shot(drawn: &Path, original: &Path) -> Result<i32> {
+    if !is_shot(drawn) || !is_shot(original) {
+        return Ok(2);
+    }
+    let (size, wanted) = (png_size(drawn)?, png_size(original)?);
+    if size == wanted {
+        return Ok(0);
+    }
+    let edge = |has: u32, wants: u32| (wants..=wants + 4).contains(&has);
+    if !edge(size.0, wanted.0) || !edge(size.1, wanted.1) {
+        eprintln!("the drawn capture is {size:?} and the original {wanted:?}");
+        return Ok(1);
+    }
+    let status = Command::new("magick")
+        .arg(drawn)
+        .args([
+            "-crop",
+            &format!("{}x{}+0+0", wanted.0, wanted.1),
+            "+repage",
+        ])
+        .arg(drawn)
+        .status()?;
+    Ok(i32::from(!status.success() || png_size(drawn)? != wanted))
+}
+
 /// The preview's actions. Each takes only a capture this helper made, named
 /// `cortetsu-shot-*.png`, so a wrong path never moves or deletes another file.
 /// Returns None when `action` is not one of them.
 fn shot_action(action: &str, path: &Path) -> Result<Option<i32>> {
-    if !["--copy", "--save", "--edit", "--discard", "--read"].contains(&action) {
+    if !["--copy", "--save", "--discard", "--read"].contains(&action) {
         return Ok(None);
     }
-    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-    if !(name.starts_with("cortetsu-shot-") && name.ends_with(".png") && path.is_file()) {
-        eprintln!("not a Cortetsu capture: {}", path.display());
+    if !is_shot(path) {
         return Ok(Some(2));
     }
     let status = match action {
         "--copy" => Command::new("wl-copy")
             .args(["--type", "image/png"])
             .stdin(fs::File::open(path)?)
-            .status()?,
-        // swappy writes the edit back over the capture, so the preview shows it.
-        "--edit" => Command::new("swappy")
-            .arg("-f")
-            .arg(path)
-            .arg("-o")
-            .arg(path)
             .status()?,
         "--read" => {
             println!("{}", read_shot(path));

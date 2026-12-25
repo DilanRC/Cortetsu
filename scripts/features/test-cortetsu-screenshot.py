@@ -33,9 +33,9 @@ for method in ("open", "openFreeze", "openClip", "openFreezeClip"):
 assert "root.state.capture(`${x},${y} ${width}x${height}`, root.screen)" in picker_content
 assert "captureTimer" in picker and "interval: 120" in picker
 assert '"cortetsu-area-capture", request.geometry, path' in picker
-for action in ("--copy", "--save", "--edit", "--discard"):
+for action in ("--copy", "--save", "--discard"):
     assert f'root.act("{action}", root.shot)' in picker, action
-assert "ScreenshotPreview {" in picker
+assert "ScreenshotPreview {" in picker and "AnnotationEditor {" in picker
 assert "WlrKeyboardFocus.None" in picker
 assert "else if (!root.state.freeze)" in picker_content
 assert "dragThreshold" in picker_content
