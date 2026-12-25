@@ -1325,10 +1325,14 @@ fn a_recorder_that_fails_says_why() {
     assert_eq!(state, b"{}\n");
     let notices = home.path().join("notices");
     let begun = std::time::Instant::now();
-    while !notices.exists() && begun.elapsed().as_secs() < 3 {
+    // The notice is not waited for, and its file exists before its text does.
+    let said = loop {
+        let text = fs::read_to_string(&notices).unwrap_or_default();
+        if text.ends_with('\n') || begun.elapsed().as_secs() >= 3 {
+            break text;
+        }
         std::thread::sleep(std::time::Duration::from_millis(10));
-    }
-    let said = fs::read_to_string(notices).unwrap();
+    };
     assert!(said.contains("gsr error: no encoder"), "{said}");
 }
 

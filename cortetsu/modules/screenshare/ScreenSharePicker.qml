@@ -26,6 +26,7 @@ PanelWindow {
     screen: win.focusedScreen
     visible: win.shown
     color: "transparent"
+    BackgroundEffect.blurRegion: GlassRegion { content: win.contentItem }
     WlrLayershell.namespace: "cortetsu-share-picker"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.exclusionMode: ExclusionMode.Ignore

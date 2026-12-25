@@ -185,6 +185,18 @@ La luz de un borde sale de `light`: el color del texto en un fondo oscuro y el
 propio fondo aclarado en uno claro. Con el color del texto en los dos casos, un
 panel claro lleva una línea negra arriba.
 
+### Cristal
+
+Los fondos translúcidos (`CortetsuInkPanel` y las islas del Hub) se apuntan en
+`theme/CortetsuGlass.qml`, y su ventana pide al compositor que desenfoque lo que hay
+detrás de ellos, solo ahí (`components/containers/GlassRegion.qml`, protocolo
+`ext-background-effect-v1`). Una regla de capa desenfocaría la pantalla entera en cada
+fotograma de la ventana de abajo; por eso no hay ninguna.
+
+La opacidad mínima es la que mantiene el texto secundario a 4,5:1 con blanco o negro
+detrás: 0,84 en los temas oscuros y 0,89 en los claros. `test-cortetsu-glass.py` la
+recalcula para cada tema. Con el desenfoque apagado en Ajustes el mínimo sube a 0,94.
+
 ### Terminal
 
 Los tonos 1 a 6 y 9 a 14 de cada tema están en `theme-catalog.json` y llegan a

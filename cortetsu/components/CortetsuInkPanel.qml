@@ -33,7 +33,11 @@ Item {
     // thins with it: the wallpaper now tints the ink itself, and a full wash
     // on top lifted a light wallpaper's ground past AA for secondary text.
     property real transparencyFactor: CortetsuConfig.forScreen({ name: Screen.name, model: Screen.model, serialNumber: Screen.serialNumber }, "transparencyEnabled") ? CortetsuDesign.materialTransparencyFactor : 1
-    property real groundAlpha: CortetsuDesign.materialGroundAlpha * transparencyFactor
+    property real groundAlpha: Math.max(CortetsuDesign.materialGroundAlpha * transparencyFactor,
+        blurred ? CortetsuGlass.floor : CortetsuGlass.clearFloor)
+    // The compositor blurs what is behind a translucent ground (GlassRegion).
+    readonly property bool blurred: CortetsuConfig.windows?.blurEnabled !== false
+    readonly property bool glass: blurred && groundAlpha > 0 && groundAlpha < 1
     property color wash: CortetsuDesign.colorPrimary
     property real washAlpha: CortetsuDesign.materialWashAlpha
     // Where the wash bleeds from, in fractions of the panel.
@@ -63,6 +67,9 @@ Item {
     // What a lit edge is drawn in. On a light ground the text colour is dark,
     // and as a highlight it draws a black line across the panel.
     readonly property color light: root.lightGround ? Qt.lighter(root.ground, 1.12) : root.edge
+
+    Component.onCompleted: CortetsuGlass.add(root)
+    Component.onDestruction: CortetsuGlass.remove(root)
 
     // Paper and ceramic: a shadow falling below, wider and fainter outwards.
     Repeater {

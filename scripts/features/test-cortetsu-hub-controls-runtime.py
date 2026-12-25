@@ -93,11 +93,15 @@ ShellRoot {
         () => true,
         // The battery is a gauge of the real level: a bolt only while
         // charging, a plug on AC without charging, the fill proportional.
-        // A popout keeps text behind it out of its rows: its ground never
-        // drops under 0.94, even with transparent surfaces on.
+        // A popout keeps text behind it out of its rows: it is blurred, or
+        // its ground never drops under 0.94, even with transparent surfaces on.
         () => { CortetsuConfig.transparencyEnabled = true;
                 const ground = find(audio, c => c.groundAlpha !== undefined && c.washX !== undefined);
-                verify(ground && ground.groundAlpha >= 0.94, `popout ground ${ground?.groundAlpha}`);
+                verify(ground?.glass && ground.groundAlpha >= CortetsuGlass.floor, `popout glass ${ground?.groundAlpha}`);
+                verify(CortetsuGlass.grounds.includes(ground), "its window can find it to blur behind it");
+                CortetsuConfig.windows = { blurEnabled: false };
+                verify(!ground.glass && ground.groundAlpha >= 0.94, `popout ground ${ground.groundAlpha}`);
+                CortetsuConfig.windows = {};
                 return true; },
         () => { segment.batteryLevel = 1; segment.batteryState = "plugged"; return true; },
         () => { const mark = find(segment, c => c.objectName === "hubBatteryMark");

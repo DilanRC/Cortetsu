@@ -53,6 +53,10 @@ Rectangle {
     readonly property real materialAlpha:
         0.82 * CortetsuDesign.materialGroundAlpha / CortetsuDefaults.materialGroundAlpha * transparencyFactor
     readonly property real hairlineScale: CortetsuDesign.materialHairlineAlpha / CortetsuDefaults.materialHairlineAlpha
+    // The compositor blurs what is behind the island (GlassRegion).
+    readonly property bool glass: CortetsuConfig.windows?.blurEnabled !== false && !banded && materialAlpha < 1
+    Component.onCompleted: CortetsuGlass.add(root)
+    Component.onDestruction: CortetsuGlass.remove(root)
     radius: Math.min(height / 2, CortetsuDesign.radiusSurface)
     // The theme's material, exactly: a theme change repaints it at once.
     color: banded ? "transparent" : Qt.alpha(CortetsuDesign.colorSumi, materialAlpha)

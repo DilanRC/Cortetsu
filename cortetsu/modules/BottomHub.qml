@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell.Services.SystemTray
+import "../components/containers"
 import "../services"
 import "../utils"
 import "launcher/services"
@@ -759,6 +760,7 @@ Scope {
             screen: modelData
             visible: !remapping && (hubRoot.shown || toasts.visibleToasts.length > 0 || visibility.autoHideEnabled)
             color: "transparent"
+            BackgroundEffect.blurRegion: GlassRegion { content: win.contentItem }
 
             // Only the islands, the reveal strip and the toasts take the
             // pointer. The air between two islands belongs to what is behind,

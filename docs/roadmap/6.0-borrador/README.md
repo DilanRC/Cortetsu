@@ -74,5 +74,6 @@ En curso.
 
 | Ola | Estado |
 | --- | --- |
-| 1 | En el árbol: cuatro pruebas del ayudante y una del shell; `ydotool` activo |
-| 2 a 9 | Por empezar |
+| 1 | Publicada (`56934327`): cuatro pruebas del ayudante y una del shell; `ydotool` activo |
+| 2 | Publicada: desenfoque por zonas y opacidad mínima por tema, vista en un realm sobre texto |
+| 3 a 9 | Por empezar |
