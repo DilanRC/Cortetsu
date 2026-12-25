@@ -167,6 +167,7 @@ Item {
                 x: 10
                 width: parent.width - 20
                 text: root.extra
+                wrapMode: Text.WordWrap
                 textSize: We.fontSmall + 1
                 color: We.textSecondary
                 opacity: 0.8

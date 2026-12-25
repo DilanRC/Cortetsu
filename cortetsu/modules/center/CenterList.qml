@@ -46,6 +46,7 @@ ListView {
     }
 
     onCountChanged: settle()
+    readonly property CenterEntry entry: CenterEntry { scope: root }
     CenterKeep { client: root.client; view: root }
     clip: true
     spacing: 2

@@ -34,6 +34,7 @@ FocusScope {
     }
     onVisibleChanged: if (visible) Qt.callLater(settle)
     Component.onCompleted: Qt.callLater(settle)
+    readonly property CenterEntry entry: CenterEntry { scope: root }
     activeFocusOnTab: true
     Keys.onUpPressed: hours.contentY = Math.max(0, hours.contentY - root.hour)
     Keys.onDownPressed: hours.contentY = Math.min(hours.contentHeight - hours.height, hours.contentY + root.hour)

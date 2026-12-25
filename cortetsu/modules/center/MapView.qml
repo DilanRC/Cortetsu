@@ -50,6 +50,7 @@ FocusScope {
     }
 
     clip: true
+    readonly property CenterEntry entry: CenterEntry { scope: root }
     activeFocusOnTab: true
     Accessible.role: Accessible.Graphic
     Accessible.name: qsTr("Mapa. Flechas para moverlo, más y menos para acercar o alejar.")

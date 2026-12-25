@@ -122,9 +122,10 @@ CenterPage {
                     CortetsuButton { objectName: "calendarToday"; compact: true; label: qsTr("Hoy"); tooltipText: qsTr("Volver a hoy (T)"); onClicked: root.show(root.today) }
                     CortetsuButton { compact: true; icon: "chevron_left"; tooltipText: qsTr("Antes (←)"); onClicked: root.shift(-1) }
                     CortetsuButton { compact: true; icon: "chevron_right"; tooltipText: qsTr("Después (→)"); onClicked: root.shift(1) }
-                    CortetsuText { anchors.verticalCenter: parent.verticalCenter; text: Qt.locale().toString(root.day, root.mode === "day" ? "d 'de' MMMM yyyy" : "MMMM yyyy").replace(/^./, letter => letter.toUpperCase()); textSize: CortetsuTypography.titleMediumPx; font.weight: Font.DemiBold }
+                    CortetsuText { anchors.verticalCenter: parent.verticalCenter; width: Math.min(implicitWidth, modes.x - parent.x - x - CortetsuDesign.spacingStandard); elide: Text.ElideRight; text: Qt.locale().toString(root.day, root.mode === "day" ? "d 'de' MMMM yyyy" : "MMMM yyyy").replace(/^./, letter => letter.toUpperCase()); textSize: CortetsuTypography.titleMediumPx; font.weight: Font.DemiBold }
                 }
                 SettingSegmented {
+                    id: modes
                     anchors { right: parent.right; verticalCenter: parent.verticalCenter }
                     accessibleName: qsTr("Vista")
                     current: root.mode

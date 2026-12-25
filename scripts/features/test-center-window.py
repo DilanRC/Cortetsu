@@ -11,14 +11,12 @@ import json
 import concurrent.futures
 import copy
 import http.server
-import struct
 import sys
 import tempfile
 import threading
-import zlib
 from pathlib import Path
 
-from center_fixtures import EVENTS, ORBITAL, TABLE, ambient
+from center_fixtures import EVENTS, ORBITAL, TABLE, ambient, picture
 from center_harness import ALL, Center
 
 GITHUB = [
@@ -107,14 +105,6 @@ WORKSHOP = [
     'open()', 'wait(500)', 'go("workshop")', 'wait(1500)', 'check(sees("Faro 0"), "discover")', 'shot("workshop-discover")', 'page.tab = "workshop"', 'wait(1500)', 'check(find(window.contentItem, "workshopGrid").count > 0, "the grid")', 'shot("workshop")',
     'check(sees("Suscribirse"), "the way to subscribe")', 'click("workshopSubscribe")', 'wait(400)',
 ]
-
-
-def picture(path, side, colours):
-    """A PNG of `side` pixels in stripes, without any library."""
-    rows = b"".join(b"\0" + b"".join(bytes(colours[(x + y) // 32 % len(colours)]) for x in range(side)) for y in range(side))
-    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
-    return path
 
 
 HURRY = [
@@ -284,7 +274,20 @@ def workshop(center, options):
     assert any("steam://url/CommunityFilePage/1000" in line for line in center.opened), center.opened
 
 
-SCENES = [home, github, last_visit, awaits, ways_out, vercel, calendar, tasks, system, nothing_new, network, ambience, workshop, closed, hurry, pictures]
+def keyboard(center, options):
+    folder = center.folder / f"keyboard-{options['theme']}{options['tag']}"
+    folder.mkdir()
+    picture(folder / "tile.png", 256, [(210, 220, 205), (196, 210, 196)])
+    for name in ("wall", "a", "faro", "montaña"):
+        picture(folder / f"{name}.png", 256, [(40, 60, 90), (90, 110, 130)])
+    places = ["home", "github", "vercel", "calendar", "tasks", "aur", "security", "news", "sync", "tailscale", "warp", "weather", "climate"]
+    steps = ['open()', 'wait(500)']
+    for place in places:
+        steps += [f'go("{place}")', 'wait(900)', f'reach("{place}")']
+    center.play("keyboard", steps, TABLE | ambient(folder), env={"CENTER_LIBRARY": str(folder)}, **options)
+
+
+SCENES = [home, github, last_visit, awaits, ways_out, vercel, calendar, tasks, system, nothing_new, network, ambience, workshop, closed, hurry, pictures, keyboard]
 
 
 def main():
@@ -292,6 +295,7 @@ def main():
     parser.add_argument("--out", type=Path)
     parser.add_argument("--size", default="1920x1080", help="logical size of the screen")
     parser.add_argument("--themes", action="store_true")
+    parser.add_argument("--text", type=float, default=1, help="text size, from 0.85 to 1.25")
     parser.add_argument("scenes", nargs="*")
     args = parser.parse_args()
     if args.out:
@@ -300,13 +304,15 @@ def main():
     with tempfile.TemporaryDirectory(prefix="cortetsu-center-") as temporary:
         center = Center(Path(temporary))
         size = tuple(map(int, args.size.split("x")))
-        jobs = [(scene, theme, size) for scene in scenes for theme in (("ink", "washi", "kurogane") if args.themes else ("ink",))]
-        # The two that lay out the most, on a low screen (1080p at 150 %).
+        jobs = [(scene, theme, size, args.text) for scene in scenes for theme in (("ink", "washi", "kurogane") if args.themes else ("ink",))]
+        # The two that lay out the most, on a low screen (1080p at 150 %) and
+        # with the largest text; the rest, with it on a screen of any size.
         if not args.scenes:
-            jobs += [(scene, "ink", (1280, 720)) for scene in (calendar, ambience)]
+            jobs += [(scene, "ink", (1280, 720), 1.25) for scene in (calendar, ambience)]
+            jobs += [(scene, "ink", size, 1.25) for scene in (home, github, vercel, tasks, system, network, workshop)]
         with concurrent.futures.ThreadPoolExecutor(4) as pool:
-            futures = {pool.submit(scene, copy.copy(center), {"theme": theme, "out": args.out and args.out.resolve(), "size": size, "tag": f"-{size[1]}"}):
-                       f"{scene.__name__} {theme} {size[0]}x{size[1]}" for scene, theme, size in jobs}
+            futures = {pool.submit(scene, center.sized(text), {"theme": theme, "out": args.out and args.out.resolve(), "size": size, "tag": f"-{size[1]}-{text:g}"}):
+                       f"{scene.__name__} {theme} {size[0]}x{size[1]} {text:.0%}" for scene, theme, size, text in jobs}
             failed = 0
             for future in concurrent.futures.as_completed(futures):
                 error = future.exception()

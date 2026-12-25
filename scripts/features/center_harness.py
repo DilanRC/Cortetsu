@@ -5,6 +5,7 @@ A scenario is a list of steps, each a line of JavaScript run in SHELL below
 (`go("github")`, `key(Qt.Key_Escape)`, `click("planApply")`, `shot("repo")`,
 `check(condition, "what")`). A table maps the words of an order to its answer.
 """
+import copy
 import json
 import os
 import re
@@ -147,7 +148,68 @@ ShellRoot {
         if (button) click(button); else fail(`no ${label} in ${title}`);
     }
     function wait(ms) { until = Date.now() + ms; }
+    function under(item, test) { return !item || item.visible === false || item.opacity === 0 ? [] : (test(item) ? [item] : []).concat([...(item.children ?? [])].reduce((found, child) => found.concat(under(child, test)), [])); }
+    // What of an item is on screen, once cut by everything that clips it.
+    function seen(item, x, y, width, height) {
+        const at = item.mapToItem(window.contentItem, x, y);
+        let [left, top, right, bottom] = [at.x, at.y, at.x + width, at.y + height];
+        for (let box = item.parent; box; box = box.parent) {
+            if (!box.clip) continue;
+            const edge = box.mapToItem(window.contentItem, 0, 0);
+            [left, top, right, bottom] = [Math.max(left, edge.x), Math.max(top, edge.y), Math.min(right, edge.x + box.width), Math.min(bottom, edge.y + box.height)];
+        }
+        return { left, top, right, bottom };
+    }
+    // Every text whole: not out of its own room, of its button, or over another.
+    function fits(name) {
+        const isText = item => typeof item.text === "string" && item.text !== "" && item.paintedWidth !== undefined && item.lineCount !== undefined;
+        // Behind a dialog nothing is read; a tooltip and an icon are not text.
+        const dialog = shown(window.contentItem, "planDialog");
+        const all = under(dialog ?? content, isText).filter(item => item.iconSize === undefined).map(item => {
+            const free = [item.width - item.paintedWidth, item.height - item.paintedHeight];
+            const x = item.horizontalAlignment === Text.AlignHCenter ? free[0] / 2 : item.horizontalAlignment === Text.AlignRight ? free[0] : 0;
+            const y = item.verticalAlignment === Text.AlignVCenter ? free[1] / 2 : item.verticalAlignment === Text.AlignBottom ? free[1] : 0;
+            return { item, text: item.text.slice(0, 40), free, box: seen(item, x, y, item.paintedWidth, item.paintedHeight) };
+        }).filter(one => one.box.right - one.box.left > 2 && one.box.bottom - one.box.top > 2);
+        for (const { item, text, free } of all) {
+            if (free[0] < -2 || free[1] < -2) fail(`${name}: «${text}» does not fit in ${Math.round(item.width)}x${Math.round(item.height)}, it takes ${Math.round(item.paintedWidth)}x${Math.round(item.paintedHeight)}`);
+            for (let box = item.parent; box; box = box.parent) {
+                if (box.clicked === undefined || box.height <= 0) continue;
+                const at = item.mapToItem(box, 0, 0);
+                if (at.y < -2 || at.y + item.height > box.height + 2 || at.x < -2 || at.x + item.width > box.width + 2) fail(`${name}: «${text}» leaves its button`);
+                break;
+            }
+        }
+        for (let i = 0; i < all.length; i++)
+            for (let j = i + 1; j < all.length; j++) {
+                const a = all[i].box, b = all[j].box;
+                if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 3 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4) fail(`${name}: «${all[i].text}» is over «${all[j].text}»`);
+            }
+    }
+    // Tab goes through everything that takes the keyboard, always to something
+    // one can see, and goes round: what the round leaves out is behind a trap.
+    function reach(name) {
+        const within = item => { for (let one = item; one; one = one.parent) if (one === content) return true; return false; };
+        const label = item => `${String(item).split("(")[0]} «${item.Accessible?.name || item.label || item.title || item.placeholderText || item.objectName || ""}»`;
+        const wanted = under(content, item => item.activeFocusOnTab === true && item.enabled && item.width > 0 && item.height > 0);
+        const reached = [];
+        let round = [];
+        for (let i = 0; i < 400; i++) {
+            events.keyClick(Qt.Key_Tab, Qt.NoModifier, -1);
+            const now = window.activeFocusItem;
+            if (!now || !within(now)) { fail(`${name}: Tab leaves the window after ${reached.length ? label(reached[reached.length - 1]) : "nothing"}`); return; }
+            if (reached.includes(now)) { round = reached.slice(reached.indexOf(now)); break; }
+            reached.push(now);
+            const box = seen(now, 0, 0, now.width, now.height);
+            if (box.right - box.left < 4 || box.bottom - box.top < 4) fail(`${name}: Tab goes to ${label(now)}, which is out of sight`);
+        }
+        const has = item => round.some(one => { for (let up = one; up; up = up.parent) if (up === item) return true; return false; });
+        const lost = wanted.filter(item => !has(item));
+        if (lost.length) fail(`${name}: Tab never gets to ${lost.map(label).slice(0, 6).join(", ")}`);
+        console.log("CENTER_REACH", name, reached.length);
+    }
     function shot(name) {
+        fits(name);
         if (out) window.contentItem.grabToImage(result => result.saveToFile(`${out}/${name}-${theme}.png`));
         wait(250);
     }
@@ -191,6 +253,7 @@ BAD = ("TypeError", "ReferenceError", "SyntaxError", "is not a type", "Binding l
 class Center:
     def __init__(self, folder: Path):
         self.folder = Path(folder)
+        self.preferences = {}
         build_tree(self.folder)
         # Loaded by file: with its types named, as an installed generation is.
         for directory in {path.parent for path in self.folder.rglob("*.qml")}:
@@ -202,6 +265,12 @@ class Center:
         (self.folder / "center.qml").write_text(
             'import QtQuick\nimport Quickshell\nShellRoot { Loader { id: main; source: "file://" + Quickshell.shellPath("main.qml") }\n'
             '    Timer { interval: 100; running: main.status === Loader.Error; onTriggered: Qt.quit() } }\n', encoding="utf-8")
+
+    def sized(self, text):
+        """The same window with every text at that size."""
+        other = copy.copy(self)
+        other.preferences = {"textScale": dict.fromkeys(("secondary", "body", "title", "display"), text)}
+        return other
 
     def play(self, label, steps, table, *, enabled=ALL, theme="ink", out=None, size=(1920, 1080), preferences=None, files=None, env=None, programs=None, tag=""):
         """Runs the steps; returns the orders the window gave to the helper."""
@@ -223,7 +292,7 @@ class Center:
         try:
             output, _ = run(self.folder, "center.qml", "center", label=f"{label}-{theme}",
                             preferences={"schema": 1, "themeId": theme, "integrationsRevision": 3, "enabledIntegrations": list(enabled),
-                                         "integrationAlerts": []} | (preferences or {}),
+                                         "integrationAlerts": []} | self.preferences | (preferences or {}),
                             scheme={"schema": 2, "themeId": theme, "name": theme, "flavour": "default", "variant": "tonal-spot",
                                     "origin": "theme", "colours": {}},
                             local_files={"cortetsu-center": HELPER, **(files or {})}, timeout=int(os.environ.get("CENTER_TIMEOUT", 45)),

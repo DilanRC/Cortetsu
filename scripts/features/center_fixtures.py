@@ -1,6 +1,8 @@
 """Answers of `cortetsu-center` for the window tests: one invented account whose
 sections point at each other as the real ones do."""
 import datetime
+import struct
+import zlib
 
 NOW = datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0)
 
@@ -62,6 +64,7 @@ GITHUB = {
         {"source": "pruebas · Probar sombras", "text": "error: sombra fuera de rango en render/sombras.rs:88" if index == 41 else f"prueba {index} ... ok"}
         for index in range(60)]}},
     "github rerun taller/faro 71": {"plan": {"title": "Reintentar la ejecución CI #11", "account": "ana", "target": "taller/faro",
+                                             "why": "pruebas · Probar sombras: error: sombra fuera de rango en render/sombras.rs:88",
                                              "steps": ["GitHub repite los trabajos que fallaron en la rama sombras"]}, "result": {"runId": 71, "failedOnly": True}},
     "github clones taller/faro": {"data": {"repo": "taller/faro", "clones": [{"path": "/home/prueba/faro", "branch": "main"}]}},
     "github start taller/faro 14": {"plan": {"title": "Empezar la issue #14", "account": "ana", "target": "/home/prueba/faro",
@@ -89,7 +92,7 @@ VERCEL = {
                                                "readyAt": None, "durationSeconds": 48, "aliases": [], "creator": "ana"}},
     "vercel log d2": {"data": {"deploymentId": "d2", "total": 30, "truncated": False, "firstError": 22,
                                "lines": [{"source": "stderr" if n == 22 else "stdout", "text": "Error: no existe el módulo ./sombras" if n == 22 else f"paso {n}"} for n in range(30)]}},
-    "vercel redeploy d2": {"plan": {"title": "Volver a desplegar faro-web", "account": "ana", "target": "faro-web · vista previa", "steps": ["Vercel construye de nuevo a1b2c3d en la rama sombras"]},
+    "vercel redeploy d2": {"plan": {"title": "Volver a desplegar faro-web", "account": "ana", "target": "faro-web · vista previa", "why": "La orden «npm run build» terminó con 1", "steps": ["Vercel construye de nuevo a1b2c3d en la rama sombras"]},
                            "result": {"id": "d1", "url": "https://x", "state": "QUEUED", "target": "preview", "inspectorUrl": "https://vercel.com/x"}},
 }
 
@@ -147,8 +150,9 @@ RUN = {"section": "github", "view": "run", "repo": "taller/faro", "run": 71}
 HOME = {
     "home": {"data": {"items": [
         card("a", "github", "urgent", "Corrige el cálculo de sombras", "CI falló en sombras · taller/faro", RUN,
-             {"label": "Reintentar", "args": ["github", "rerun", "taller/faro", "71", "--failed"], "ref": None}, at(minutes=-42), "run"),
-        card("b", "vercel", "urgent", "faro-web no se desplegó", "La orden «npm run build» terminó con 1", {"section": "vercel", "view": "deployment", "project": "faro-web", "id": "d2"}, None, at(minutes=-40)),
+             {"label": "Reintentar", "args": ["github", "rerun", "taller/faro", "71", "--failed", "--why"], "ref": None}, at(minutes=-42), "run"),
+        card("b", "vercel", "urgent", "faro-web no se desplegó", "vista previa · sombras · Suaviza las sombras", {"section": "vercel", "view": "deployment", "project": "faro-web", "id": "d2"},
+             {"label": "Repetir", "args": ["vercel", "redeploy", "d2", "--why"], "ref": None}, at(minutes=-40)),
         card("c", "tasks", "today", "Entregar el informe de sombras", "Vence en 2 días y no tiene tiempo reservado", {"section": "tasks", "view": "task", "id": "t1", "listId": "l1"},
              {"label": "Reservar tiempo", "args": None, "ref": {"section": "tasks", "view": "task", "id": "t1", "listId": "l1"}}),
         card("e", "tasks", "today", "Repasar el tema 4", "Vence hoy", {"section": "tasks", "view": "task", "id": "t2", "listId": "l1"},
@@ -157,6 +161,8 @@ HOME = {
         "sources": [{"section": "github", "ok": True, "stale": False, "code": None, "message": None}, {"section": "news", "ok": False, "stale": False, "code": "offline", "message": "Sin conexión."}]}},
     "search": {"data": {"results": [{"section": "github", "kind": "Issue", "title": "Las sombras parpadean al rotar la cámara", "detail": "taller/faro #14",
                                      "ref": {"section": "github", "view": "item", "repo": "taller/faro", "number": 14, "kind": "issue"}}]}},
+    "search servidor": {"data": {"results": [{"section": "tailscale", "kind": "Máquina", "title": "servidor", "detail": "Linux · en línea",
+                                              "ref": {"section": "tailscale", "view": "machine", "id": "2"}}]}},
 }
 
 
@@ -215,6 +221,14 @@ def forecast(place, lat, lon):
 
 
 SKIES = [("despejado", "Despejado"), ("nublado", "Nublado"), ("niebla", "Niebla"), ("lluvia", "Lluvia"), ("nieve", "Nieve"), ("tormenta", "Tormenta")]
+
+
+def picture(path, side, colours):
+    """A PNG of `side` pixels in stripes, without any library."""
+    rows = b"".join(b"\0" + b"".join(bytes(colours[(x + y) // 32 % len(colours)]) for x in range(side)) for y in range(side))
+    chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", side, side, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b""))
+    return path
 
 
 def ambient(folder):

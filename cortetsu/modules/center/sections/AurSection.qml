@@ -179,8 +179,8 @@ CenterPage {
                 function forceActiveFocus(): void { install.forceActiveFocus(); }
                 width: parent.width
                 spacing: CortetsuDesign.spacingCompact
-                CortetsuButton { id: install; objectName: "aurInstall"; active: true; icon: "terminal"; label: root.pkg?.installed ? qsTr("Reinstalar en la terminal") : qsTr("Instalar en la terminal"); tooltipText: `yay -S ${root.pkg?.name ?? ""}`; onClicked: root.center.install(root.pkg.name) }
-                CortetsuButton { icon: "content_copy"; label: qsTr("Copiar la orden"); onClicked: root.center.copy(`yay -S ${root.pkg.name}`, qsTr("La orden")) }
+                CortetsuButton { id: install; objectName: "aurInstall"; active: true; icon: "terminal"; label: root.pkg?.installed ? qsTr("Reinstalar en la terminal") : qsTr("Instalar en la terminal"); onClicked: root.center.install(root.pkg.name) }
+                CortetsuButton { icon: "content_copy"; label: qsTr("Copiar la orden"); tooltipText: `yay -S ${root.pkg?.name ?? ""}`; onClicked: root.center.copy(`yay -S ${root.pkg.name}`, qsTr("La orden")) }
                 CortetsuButton { icon: "open_in_new"; label: qsTr("Ver en el AUR"); onClicked: root.center.openUrl(root.pkg.url) }
                 CortetsuButton { icon: "forum"; label: qsTr("Comentarios"); onClicked: root.center.openUrl(root.pkg.commentsUrl) }
                 CortetsuButton { visible: /^https:/.test(root.pkg?.upstream ?? ""); icon: "home"; label: qsTr("Su web"); onClicked: root.center.openUrl(root.pkg.upstream) }
