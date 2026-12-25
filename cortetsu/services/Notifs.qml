@@ -275,8 +275,10 @@ Singleton {
             root.clearStorageReady = false;
         }
     }
+    // Also while a clear is under way: its two writes come so close that the
+    // watcher can miss the second, and the clear would never end here.
     CortetsuRetryTimer {
-        running: !root.clearStorageReady
+        running: !root.clearStorageReady || root.clearState?.pending === true
         onRetry: clearStorage.reload()
     }
 

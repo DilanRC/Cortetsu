@@ -584,7 +584,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/Memory.qml` | owned-first-party | services | 40 | 9 | - | - | - | 4 |
 | `services/NetworkUsage.qml` | owned-first-party | services | 80 | 7 | - | - | - | 3 |
 | `services/NotifData.qml` | owned-first-party | services | 145 | 4 | Connectivity, CortetsuProcessLauncher, Notifs | - | - | 9 |
-| `services/Notifs.qml` | owned-first-party | services | 422 | 7 | CortetsuToaster | - | deshabilitado | 21 |
+| `services/Notifs.qml` | owned-first-party | services | 424 | 7 | CortetsuToaster | - | deshabilitado | 21 |
 | `services/Nvibrant.qml` | owned-first-party | services | 124 | 2 | - | - | - | 2 |
 | `services/Orbital.qml` | owned-first-party | services | 420 | 29 | CortetsuContexts, CortetsuPower, CortetsuToaster | - | - | 25 |
 | `services/Players.qml` | owned-first-party | services | 72 | 11 | CortetsuToaster | - | - | 8 |

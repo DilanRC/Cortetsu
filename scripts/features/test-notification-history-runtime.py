@@ -51,6 +51,7 @@ ShellRoot {
         function appLimit(value: int): void { CortetsuConfig.notificationHistoryAppLimit = value; }
         function toggleDnd(): void { CortetsuNotifications.toggleDnd(); }
         function clear(): void { CortetsuNotifications.clear(); }
+        function missClearEnd(): void { Notifs.clearState = {revision: Notifs.clearState.revision, pending: true}; }
         function close(summary: string): void { Notifs.notClosed().find(item => item.summary === summary).close(); }
         // What a popup does while it leaves the screen.
         function hold(summary: string): void { root.held = Notifs.notClosed().find(item => item.summary === summary); root.held.lock(holder); }
@@ -302,6 +303,10 @@ def main() -> int:
                 # notification's merge reads back the old empty array.
                 assert ipc("clear") is True
                 expect_live([])
+                # The end of a clear can go by unseen: two writes in a row, one
+                # notice of change. It is read again without anything else arriving.
+                assert ipc("missClearEnd") is True
+                wait_for(lambda: (s := ipc()) and not s["clearPending"], "the end of the clear, read again", timeout=5)
                 notify("Despues")
                 expect_live(["Despues"])
                 hold_next_merge()
