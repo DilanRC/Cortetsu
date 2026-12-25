@@ -39,9 +39,10 @@ Cada punto lleva su prueba, que falla sin el cambio.
 
 ### 2. Un buscador que llega a todo
 
-- Encuentra máquinas de Tailscale, secciones y paquetes instalados.
+- Encuentra máquinas de Tailscale, secciones y actualizaciones pendientes. Los
+  paquetes instalados de los repositorios no: no tienen ficha en el Centro.
 - Encuentra acciones («reintentar», «desconectar WARP») y las pasa por su plan previo.
-- Ordena por acierto en el título, y después por uso reciente.
+- Ordena por acierto en el título, y después por lo leído más recientemente.
 - Sigue sin red ni procesos, y no enseña nada de una sección apagada.
 
 ### 3. Registro limpio
@@ -101,4 +102,5 @@ bueno de Dilan.
 | --- | --- |
 | 1. Señal | Implementada y probada contra servidores simulados; sin instalar. En la cuenta real, «Atender ahora» pasa de 5 avisos a 1 |
 | 3. Registro | Corregido el corte cada 10 min; pendientes el bucle, el SVG y el control |
-| 2 y 4 a 8 | Pendiente |
+| 2. Buscador | Implementada y probada contra dobles; sin instalar |
+| 4 a 8 | Pendiente |

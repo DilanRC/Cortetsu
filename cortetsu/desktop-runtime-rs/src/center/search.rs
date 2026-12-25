@@ -122,15 +122,57 @@ fn entry(value: &Value, repo: &str) -> Option<(&'static str, String, String, Val
         let detail = join(&[text(value, "framework"), text(value, "repo")]);
         return Some(("Proyecto", own("name"), detail, reference));
     }
+    // A pending update: the tab that says what it brings.
+    if value["next"].is_string() && value["current"].is_string() && value.get("level").is_some() {
+        let detail = format!("{} → {}", text(value, "current"), text(value, "next"));
+        let reference = json!({"section": "aur", "tab": "updates", "filter": own("name")});
+        return Some(("Actualización", own("name"), detail, reference));
+    }
     None
+}
+
+/// What can be done with a thing from its row, as Inicio offers it.
+fn action(value: &Value, reference: &Value, repo: &str) -> Value {
+    let failed = matches!(
+        value["conclusion"].as_str(),
+        Some("failure" | "timed_out" | "startup_failure")
+    );
+    if reference["view"] == "run" && failed && value["rerunnable"] == true {
+        return json!({"label": "Reintentar",
+                      "args": ["github", "rerun", repo, value["id"].to_string(), "--failed"]});
+    }
+    if reference["section"] == "tasks" && reference["view"] == "task" && value["done"] == false {
+        return json!({"label": "Completar",
+                      "args": ["tasks", "done", value["id"], "--list", value["listId"]]});
+    }
+    Value::Null
+}
+
+/// How well a text answers: 0 it starts with what was asked, 1 each word
+/// starts one of its words, 2 it has them all, 3 only the detail does.
+fn closeness(words: &[String], head: &str, all: &str) -> Option<u8> {
+    let starts = |w: &String| {
+        head.match_indices(w.as_str())
+            .any(|(at, _)| !head[..at].ends_with(char::is_alphanumeric))
+    };
+    if !words.iter().all(|w| all.contains(w)) {
+        None
+    } else if head.starts_with(&words.join(" ")) {
+        Some(0)
+    } else if words.iter().all(starts) {
+        Some(1)
+    } else if words.iter().all(|w| head.contains(w)) {
+        Some(2)
+    } else {
+        Some(3)
+    }
 }
 
 struct Search {
     words: Vec<String>,
     seen: BTreeSet<String>,
-    /// Matches by title first.
-    by_title: Vec<Value>,
-    by_detail: Vec<Value>,
+    /// With how close each one is; between equals, the last read goes first.
+    found: Vec<(u8, Value)>,
 }
 impl Search {
     fn walk(&mut self, value: &Value, repo: &str) {
@@ -141,18 +183,18 @@ impl Search {
         if let Some((kind, title, detail, reference)) = entry(value, repo)
             && !title.is_empty()
         {
-            let (head, all) = (folded(&title), folded(&format!("{title} {detail}")));
-            if self.words.iter().all(|w| all.contains(w))
+            let act = action(value, &reference, repo);
+            // «reintentar» finds what can be: the word is on its button.
+            let said = format!("{title} {detail} {}", text(&act, "label"));
+            if let Some(near) = closeness(&self.words, &folded(&title), &folded(&said))
                 && open(&reference)
                 && self.seen.insert(digest(&reference))
             {
-                let found = json!({"section": reference["section"], "kind": kind, "title": title,
-                                   "detail": detail, "ref": reference});
-                if self.words.iter().all(|w| head.contains(w)) {
-                    self.by_title.push(found);
-                } else {
-                    self.by_detail.push(found);
-                }
+                self.found.push((
+                    near,
+                    json!({"section": reference["section"], "kind": kind, "title": title,
+                           "detail": detail, "ref": reference, "action": act}),
+                ));
             }
         }
         match value {
@@ -188,8 +230,7 @@ fn search(text: &str) -> Outcome {
     let mut found = Search {
         words: folded(text).split_whitespace().map(str::to_owned).collect(),
         seen: BTreeSet::new(),
-        by_title: Vec::new(),
-        by_detail: Vec::new(),
+        found: Vec::new(),
     };
     let root = common::cache().join("center");
     let mut saved = Vec::new();
@@ -200,12 +241,8 @@ fn search(text: &str) -> Outcome {
     for (_, data) in &saved {
         found.walk(data, "");
     }
-    let results: Vec<Value> = found
-        .by_title
-        .into_iter()
-        .chain(found.by_detail)
-        .take(MOST)
-        .collect();
+    found.found.sort_by_key(|(near, _)| *near);
+    let results: Vec<Value> = found.found.into_iter().take(MOST).map(|f| f.1).collect();
     Ok(json!({"results": results}))
 }
 
@@ -218,4 +255,43 @@ pub fn task(words: &[String]) -> Result<Task, String> {
         cache: false,
         run: Box::new(move || search(&text)),
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn near(asked: &str, head: &str, all: &str) -> Option<u8> {
+        let words: Vec<String> = asked.split(' ').map(str::to_owned).collect();
+        closeness(&words, head, all)
+    }
+
+    #[test]
+    fn what_starts_as_asked_goes_before_what_only_contains_it() {
+        assert_eq!(near("web", "web", "web"), Some(0));
+        assert_eq!(near("web", "faro-web", "faro-web"), Some(1));
+        assert_eq!(near("faro web", "web faro", "web faro"), Some(1));
+        assert_eq!(near("eb", "web", "web"), Some(2));
+        assert_eq!(near("rama", "web", "web rama"), Some(3));
+        assert_eq!(near("web zzz", "web", "web"), None);
+    }
+
+    #[test]
+    fn only_what_can_be_done_has_an_action() {
+        let place = json!({"section": "github", "view": "run"});
+        let run = |end: &str, again: bool| json!({"id": 7, "conclusion": end, "rerunnable": again});
+        assert_eq!(
+            action(&run("failure", true), &place, "o/r")["args"],
+            json!(["github", "rerun", "o/r", "7", "--failed"])
+        );
+        assert!(action(&run("success", true), &place, "o/r").is_null());
+        assert!(action(&run("failure", false), &place, "o/r").is_null());
+        let place = json!({"section": "tasks", "view": "task"});
+        let task = |done: bool| json!({"id": "t", "listId": "l", "done": done});
+        assert_eq!(
+            action(&task(false), &place, "")["args"],
+            json!(["tasks", "done", "t", "--list", "l"])
+        );
+        assert!(action(&task(true), &place, "").is_null());
+    }
 }

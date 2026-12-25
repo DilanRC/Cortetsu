@@ -208,16 +208,17 @@ fn switch(up: bool) -> Result<Prepared, Fail> {
 }
 
 pub fn task(verb: &str, args: &Args) -> Result<Task, String> {
-    // The state of a local service is never served from a cache.
-    let live = |run: Box<dyn FnOnce() -> Outcome>| Task::Read { cache: false, run };
     Ok(match verb {
         "status" => {
             args.positional::<0>()?;
-            live(Box::new(status))
+            Task::Live(Box::new(status))
         }
         "ping" => {
             let wanted = args.positional::<1>()?[0].to_owned();
-            live(Box::new(move || ping(&wanted)))
+            Task::Read {
+                cache: false,
+                run: Box::new(move || ping(&wanted)),
+            }
         }
         "connect" | "disconnect" => {
             args.positional::<0>()?;

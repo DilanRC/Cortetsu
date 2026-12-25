@@ -213,7 +213,7 @@ class Bench(H.Bench):
             (tools / name).chmod(0o755)
         self.env["CORTETSU_AUR_RPC"] = "http://127.0.0.1:8080"
         self.env["XDG_RUNTIME_DIR"] = str(folder)
-        self.preferences("INT-DEV-01", "INT-DEV-03", "INT-DEV-04", "INT-DEV-05", "INT-DEV-06", "INT-DEV-07", "INT-DISP-05")
+        self.preferences(*ON)
 
     def save(self):
         (self.folder / "state.json").write_text(json.dumps(self.state))
@@ -243,6 +243,7 @@ class Bench(H.Bench):
             self.env["PATH"] = path
 
 
+ON = ("INT-DEV-01", "INT-DEV-03", "INT-DEV-04", "INT-DEV-05", "INT-DEV-06", "INT-DEV-07", "INT-DISP-05")
 OFF = (("github", "clones", "o/r"), ("tailscale", "status"), ("tailscale", "ping", "equipo"), ("tailscale", "connect"),
        ("tailscale", "disconnect"), ("warp", "status"), ("warp", "connect"), ("warp", "mode", "doh"), ("aur", "search", "yay"),
        ("aur", "installed"), ("aur", "info", "yay"), ("security", "list"), ("security", "cve", "CVE-2026-1000"), ("news", "list"))
@@ -341,6 +342,13 @@ def tailscale(bench):
     for mode, code in (("garbage", "bad_response"), ("daemon", "failed")):
         bench.set(ts_mode=mode)
         assert bench.center("tailscale", "status", code=1, error=code)["data"] == {}
+    # The search knows the machines last listed, asks nobody and forgets a section that is off.
+    before = len(bench.ran())
+    (server,) = bench.center("search", "servid")["data"]["results"]
+    assert server["kind"] == "Máquina" and server["ref"] == {"section": "tailscale", "view": "machine", "id": "n2"}, server
+    bench.preferences("INT-DEV-05")
+    assert bench.center("search", "servid")["data"]["results"] == [] and len(bench.ran()) == before
+    bench.preferences(*ON)
     bench.center("tailscale", "ping", "-x", code=2, error="failed")
     assert bench.absent("tailscale", "status") == "install:tailscale"
 

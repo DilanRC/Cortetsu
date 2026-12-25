@@ -45,6 +45,7 @@ CenterPage {
         if (ref.tab || ref.query) root.chosen = true;
         if (ref.tab) root.tab = ({ search: 0, installed: 1, updates: 2 })[ref.tab] ?? 0;
         if (ref.query) { root.tab = 0; root.query = ref.query; }
+        if (ref.tab === "updates" && ref.filter) root.filter = ref.filter;
         field.text = root.tab === 0 ? root.query : root.filter;
     }
     onRefChanged: take()

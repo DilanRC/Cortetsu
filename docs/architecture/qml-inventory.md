@@ -8,7 +8,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | --- | --- |
 | dead | 14 |
 | generated | 1 |
-| harness/test | 105 |
+| harness/test | 106 |
 | owned-first-party | 551 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
@@ -29,7 +29,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuActionRow.qml` | owned-first-party | components | 159 | 1 | - | teclado, ratón | deshabilitado, movimiento | 5 |
 | `components/CortetsuActionTile.qml` | owned-first-party | components | 194 | 2 | - | teclado, ratón | deshabilitado, movimiento | 9 |
 | `components/CortetsuBrushStroke.qml` | owned-first-party | components | 30 | 5 | - | - | - | 0 |
-| `components/CortetsuButton.qml` | owned-first-party | components | 150 | 108 | - | teclado, ratón | deshabilitado, movimiento | 19 |
+| `components/CortetsuButton.qml` | owned-first-party | components | 150 | 109 | - | teclado, ratón | deshabilitado, movimiento | 19 |
 | `components/CortetsuChoiceCard.qml` | owned-first-party | components | 168 | 2 | - | teclado, ratón | deshabilitado, movimiento | 5 |
 | `components/CortetsuContextMenu.qml` | owned-first-party | components | 75 | 2 | - | - | movimiento | 0 |
 | `components/CortetsuDivider.qml` | owned-first-party | components | 15 | 18 | - | - | - | 3 |
@@ -190,23 +190,23 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/CenterOptions.qml` | owned-first-party | modules/center | 101 | 1 | - | - | deshabilitado | 0 |
 | `modules/center/CenterPage.qml` | owned-first-party | modules/center | 34 | 21 | - | teclado | - | 0 |
 | `modules/center/CenterRow.qml` | owned-first-party | modules/center | 146 | 19 | - | teclado, ratón | deshabilitado, movimiento | 0 |
-| `modules/center/CenterSearch.qml` | owned-first-party | modules/center | 58 | 1 | - | teclado, ratón | - | 0 |
+| `modules/center/CenterSearch.qml` | owned-first-party | modules/center | 76 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/CenterSidebar.qml` | owned-first-party | modules/center | 164 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/CenterTabs.qml` | owned-first-party | modules/center | 18 | 4 | - | - | - | 0 |
 | `modules/center/CenterTask.qml` | owned-first-party | modules/center | 64 | 3 | - | - | - | 0 |
 | `modules/center/CenterTone.qml` | owned-first-party | modules/center | 13 | 8 | - | - | - | 0 |
 | `modules/center/CenterWaiting.qml` | owned-first-party | modules/center | 21 | 11 | - | - | vacío/error | 0 |
-| `modules/center/Content.qml` | owned-first-party | modules/center | 366 | 27 | CortetsuProcessLauncher, CortetsuToaster | teclado, ratón | vacío/error | 81 |
+| `modules/center/Content.qml` | owned-first-party | modules/center | 367 | 27 | CortetsuProcessLauncher, CortetsuToaster | teclado, ratón | vacío/error | 81 |
 | `modules/center/EventPanel.qml` | owned-first-party | modules/center | 58 | 1 | - | ratón | vacío/error | 0 |
 | `modules/center/GoogleAccount.qml` | owned-first-party | modules/center | 41 | 2 | - | ratón | - | 0 |
 | `modules/center/MapView.qml` | owned-first-party | modules/center | 151 | 1 | - | teclado, ratón | - | 1 |
 | `modules/center/MiniMonth.qml` | owned-first-party | modules/center | 89 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/PlanDialog.qml` | owned-first-party | modules/center | 231 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 0 |
-| `modules/center/QuickAdd.qml` | owned-first-party | modules/center | 93 | 3 | - | teclado, ratón | deshabilitado | 0 |
+| `modules/center/QuickAdd.qml` | owned-first-party | modules/center | 94 | 3 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/center/StudyBlock.qml` | owned-first-party | modules/center | 62 | 2 | - | teclado, ratón | - | 0 |
 | `modules/center/WeekGrid.qml` | owned-first-party | modules/center | 167 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/Wrapper.qml` | owned-first-party | modules/center | 47 | 6 | - | - | movimiento | 57 |
-| `modules/center/sections/AurSection.qml` | dead | modules/center | 213 | 0 | SystemUpgrade | teclado, ratón | deshabilitado | 1 |
+| `modules/center/sections/AurSection.qml` | dead | modules/center | 214 | 0 | SystemUpgrade | teclado, ratón | deshabilitado | 1 |
 | `modules/center/sections/CalendarSection.qml` | dead | modules/center | 174 | 0 | - | teclado, ratón | - | 1 |
 | `modules/center/sections/ClimateSection.qml` | dead | modules/center | 158 | 0 | - | teclado, ratón | vacío/error | 1 |
 | `modules/center/sections/GitHubHome.qml` | owned-first-party | modules/center | 80 | 1 | - | teclado, ratón | - | 0 |
@@ -220,7 +220,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/sections/SecuritySection.qml` | dead | modules/center | 164 | 0 | - | teclado, ratón | vacío/error | 1 |
 | `modules/center/sections/SyncSection.qml` | dead | modules/center | 154 | 0 | CortetsuTokens | teclado, ratón | deshabilitado | 1 |
 | `modules/center/sections/TailscaleSection.qml` | dead | modules/center | 116 | 0 | - | teclado, ratón | deshabilitado | 1 |
-| `modules/center/sections/TasksSection.qml` | dead | modules/center | 135 | 0 | - | teclado, ratón | vacío/error | 1 |
+| `modules/center/sections/TasksSection.qml` | dead | modules/center | 136 | 0 | - | teclado, ratón | vacío/error | 1 |
 | `modules/center/sections/VercelDeployment.qml` | owned-first-party | modules/center | 67 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/sections/VercelHome.qml` | owned-first-party | modules/center | 124 | 1 | - | teclado, ratón | vacío/error | 0 |
 | `modules/center/sections/VercelProject.qml` | owned-first-party | modules/center | 87 | 1 | - | ratón | - | 0 |
@@ -604,6 +604,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/calendar/tst_CalendarModel.qml` | harness/test | tests | 123 | 0 | - | - | - | 0 |
 | `tests/qml/calendar/tst_WorldClockModel.qml` | harness/test | tests | 157 | 0 | - | - | - | 0 |
 | `tests/qml/center/tst_CalendarGrid.qml` | harness/test | tests | 86 | 0 | - | - | - | 0 |
+| `tests/qml/center/tst_CenterCommands.qml` | harness/test | tests | 30 | 0 | - | - | - | 0 |
 | `tests/qml/center/tst_CenterNav.qml` | harness/test | tests | 80 | 0 | - | - | - | 0 |
 | `tests/qml/center/tst_MapModel.qml` | harness/test | tests | 37 | 0 | - | - | - | 0 |
 | `tests/qml/components/tst_AccessibleControls.qml` | harness/test | tests | 159 | 0 | - | teclado, ratón | deshabilitado | 0 |

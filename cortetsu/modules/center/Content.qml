@@ -83,7 +83,8 @@ FocusScope {
     }
     function focusPage(): void {
         if (dialog.open) return;
-        if (root.page) root.page.focusFirst();
+        if (root.page?.creates && root.place.create) root.page.create();
+        else if (root.page) root.page.focusFirst();
         else (offState.visible ? offState : root).forceActiveFocus();
     }
     function close(): void { root.screenState?.cortetsuState?.setRetained("center", false); }

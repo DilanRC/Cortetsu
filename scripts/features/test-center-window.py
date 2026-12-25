@@ -48,6 +48,10 @@ HOME = [
     'check(content.place.section === "home" && page.list.currentIndex === 1, "back at the same row")',
     'key(Qt.Key_Slash)', 'type("sombras")', 'wait(700)', 'check(sees("taller/faro #14"), "the search finds what was read")', 'shot("search")',
     'key(Qt.Key_Return)', 'wait(600)', 'check(content.place.number === 14, "Enter opens the first result")',
+    # What can be done is found as well, and says its plan before it does anything.
+    'key(Qt.Key_Slash)', 'type("desconectar tail")', 'wait(500)', 'check(sees("Desconectar Tailscale") && sees("Acción"), "the search finds what can be done")', 'shot("search-action")',
+    'key(Qt.Key_Return)', 'wait(500)', 'check(sees("tailscale down"), "with its plan first")', 'key(Qt.Key_Escape)', 'wait(300)', 'check(sees("Desconectar Tailscale"), "without it, back at the search")', 'key(Qt.Key_Escape)', 'wait(200)',
+    'key(Qt.Key_Slash)', 'type("crear una tarea")', 'wait(500)', 'key(Qt.Key_Return)', 'wait(700)', 'check(content.place.section === "tasks" && window.activeFocusItem && "cursorPosition" in window.activeFocusItem, "to create is to be writing it")',
 ]
 VERCEL = [
     'open()', 'wait(500)', 'go("vercel")', 'wait(700)', 'check(sees("portafolio") && sees("Todavía no hay nada en producción"), "the projects")', 'shot("vercel")',
@@ -206,7 +210,8 @@ def pictures(center, options):
 
 
 def home(center, options):
-    center.play("home", HOME, TABLE, **options)
+    said = center.play("home", HOME, TABLE, **options)
+    assert not [words for words in said if "--apply" in words], said
 
 
 def vercel(center, options):

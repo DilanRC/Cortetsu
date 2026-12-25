@@ -130,6 +130,8 @@ pub enum Task {
         cache: bool,
         run: Box<dyn FnOnce() -> Outcome>,
     },
+    /// The state of a local service: saved for the search, never served as an answer.
+    Live(Box<dyn FnOnce() -> Outcome>),
     Write(Box<dyn FnOnce() -> Result<Prepared, Fail>>),
     /// A saved answer younger than `seconds` is served without asking.
     Fresh {
@@ -388,6 +390,15 @@ fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
                 ..Envelope::fresh(data)
             },
             None => execute(Task::Read { cache: true, run }, key, None),
+        },
+        Task::Live(run) => match run() {
+            Ok(mut data) => {
+                sanitize(&mut data, "");
+                let envelope = Envelope::fresh(data);
+                cache_save(&key, envelope.fetched, &envelope.data);
+                envelope
+            }
+            Err(error) => Envelope::failed(error),
         },
         Task::Read { cache, run } => match run() {
             Ok(mut data) => {

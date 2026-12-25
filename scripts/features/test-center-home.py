@@ -200,7 +200,10 @@ def search(bench):
     assert {r["kind"] for r in find("web")} == {"Proyecto", "Despliegue"}, find("web")
     many = find("monton")
     assert len(many) == 40 and len({json.dumps(r["ref"], sort_keys=True) for r in many}) == 40
-    assert all(set(r) == {"section", "kind", "title", "detail", "ref"} for r in many)
+    assert all(set(r) == {"section", "kind", "title", "detail", "ref", "action"} for r in many)
+    assert many[0]["action"]["args"][:2] == ["tasks", "done"], many[0]
+    again = find("reintentar")
+    assert again and all(r["kind"] == "Ejecución" and r["action"]["args"][:2] == ["github", "rerun"] for r in again), again
     assert find("sombras xyz") == []
     assert len(bench.server.seen) == seen and bench.launched.read_text() == ran, "a search asks nobody"
     bench.preferences("INT-PROD-01")

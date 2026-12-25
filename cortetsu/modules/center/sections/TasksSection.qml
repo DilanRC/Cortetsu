@@ -31,7 +31,8 @@ CenterPage {
     function focusFirst(): void { (columns.count > 0 ? columns.itemAt(0).rows : root).forceActiveFocus(); }
     // The columns come with the answer; the keyboard goes to the first then.
     readonly property bool built: columns.count > 0
-    onBuiltChanged: if (built && root.activeFocus) Qt.callLater(root.focusFirst)
+    // Whoever is already writing keeps it.
+    onBuiltChanged: if (built && root.activeFocus && !quick.writing) Qt.callLater(root.focusFirst)
 
     // Completing is the one write of every day, and it is undone with one press:
     // it still goes through the plan, which names the task and the account.

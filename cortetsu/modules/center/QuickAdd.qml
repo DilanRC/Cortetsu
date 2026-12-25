@@ -26,6 +26,7 @@ Column {
     readonly property string date: parsed?.date ?? (day ? Grid.iso(day) : "")
     readonly property bool complete: !!parsed && parsed.title.length > 0 && (kind === "task" || date !== "")
 
+    readonly property bool writing: field.activeFocus
     function focusField(): void { field.forceActiveFocus(); field.selectAll(); }
     function create(): void {
         if (!root.complete) return;
