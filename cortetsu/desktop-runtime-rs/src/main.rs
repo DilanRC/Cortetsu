@@ -25,6 +25,7 @@ mod theme_profile;
 mod theme_sync;
 mod toolkit_settings;
 mod utilities;
+mod waiting;
 mod worldclock;
 
 /// cortetsu-shell.service runs qs with MemoryTHP=disable (half its
@@ -57,6 +58,7 @@ fn main() {
         "cortetsu-calendar" => calendar::main(&args),
         "cortetsu-center" => center::main(&args),
         "cortetsu-crash" => crash::main(&args),
+        "cortetsu-waiting" => waiting::main(&args),
         "cortetsu-lyrics" => lyrics::main(&args),
         "cortetsu-scheme" => palette::scheme(&args),
         "cortetsu-scheme-posthook" => palette::posthook(),

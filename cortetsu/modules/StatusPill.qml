@@ -18,8 +18,11 @@ Item {
     property bool microphoneMuted: false
     property string microphoneUsers: ""
     signal toggleMicrophoneRequested()
+    // Agents that wait for their user (WaitingAgents.summary), or null.
+    property var waiting: null
+    signal waitingRequested()
 
-    readonly property bool hasStatus: recordingActive || microphoneActive || dndActive || idleInhibited
+    readonly property bool hasStatus: recordingActive || microphoneActive || dndActive || idleInhibited || waiting !== null
     // In a lateral Hub the states stack and show their glyph only; the
     // tooltip still names each one.
     property bool vertical: false
@@ -143,6 +146,20 @@ Item {
                 textColor: CortetsuDesign.colorWashi
                 onClicked: root.toggleIdleInhibitorRequested()
             }
+
+            StatusPillDivider {
+                visible: root.waiting !== null && (root.recordingActive || root.microphoneActive || root.dndActive || root.idleInhibited)
+            }
+
+            StatusPillItem {
+                objectName: "statusWaiting"
+                visible: root.waiting !== null
+                icon: root.waiting?.asks ? "front_hand" : "task_alt"
+                label: root.waiting?.label ?? ""
+                tooltip: root.waiting?.tooltip ?? ""
+                iconColor: root.waiting?.asks ? CortetsuDesign.colorWashi : CortetsuDesign.colorMuted
+                onClicked: root.waitingRequested()
+            }
         }
     }
 
@@ -218,6 +235,9 @@ Item {
             CortetsuText {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.vertical
+                // A project can have any name; the states of the shell are short.
+                width: Math.min(implicitWidth, 120)
+                elide: Text.ElideRight
                 text: item.label
                 color: item.textColor
                 textSize: CortetsuTypography.labelSmallPx

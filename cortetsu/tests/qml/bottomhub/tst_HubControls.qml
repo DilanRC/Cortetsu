@@ -28,6 +28,11 @@ TestCase {
         StatusPill {}
     }
 
+    Component {
+        id: waitingSpy
+        SignalSpy { signalName: "waitingRequested" }
+    }
+
     SignalSpy {
         id: requested
         signalName: "workspaceRequested"
@@ -119,6 +124,23 @@ TestCase {
         const item = find(pill, c => c.pulse !== undefined && c.visible && c.label === "DND");
         verify(item !== null);
         verify(item.implicitHeight >= 36, `status item is ${item.implicitHeight} px tall`);
+    }
+
+    function test_an_agent_that_waits_is_named_and_leaves_no_trace() {
+        const pill = createTemporaryObject(pillComponent, testCase);
+        const item = find(pill, c => c.objectName === "statusWaiting");
+        verify(!pill.hasStatus && !item.visible);
+        pill.waiting = { asks: true, label: "un-proyecto-con-un-nombre-que-no-cabe-en-el-hub", tooltip: "Claude Code necesita tu respuesta" };
+        verify(pill.hasStatus && item.visible);
+        compare(item.Accessible.name, "Claude Code necesita tu respuesta");
+        verify(item.width <= 160, `${item.width} px`);
+        requested.target = null;
+        const spy = createTemporaryObject(waitingSpy, testCase, { target: pill });
+        item.forceActiveFocus();
+        keyClick(Qt.Key_Return);
+        compare(spy.count, 1);
+        pill.waiting = null;
+        verify(!pill.hasStatus);
     }
 
     function test_the_recording_dot_is_opaque_again_when_recording_stops() {

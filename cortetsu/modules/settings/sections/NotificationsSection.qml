@@ -152,6 +152,8 @@ SettingsFlow {
         }
     }
 
+    WaitingAgentsGroup {}
+
     // Muted from a group in the notification center: these apps reach the
     // history without a popup, unless a notification is critical.
     SettingsGroup {

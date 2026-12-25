@@ -165,6 +165,12 @@ pub fn which(name: &str) -> Option<PathBuf> {
         .map(|d| d.join(name))
         .find(|p| executable(p))
 }
+/// Also in ~/.local/bin, where some tools install themselves and that the PATH
+/// of the shell may lack.
+pub fn installed(name: &str) -> Option<PathBuf> {
+    which(name)
+        .or_else(|| Some(home().join(".local/bin").join(name)).filter(|path| executable(path)))
+}
 pub fn executable(p: &Path) -> bool {
     fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
 }

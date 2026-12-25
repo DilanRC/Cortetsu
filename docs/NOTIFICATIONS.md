@@ -242,7 +242,8 @@ Ajustes › Notificaciones › «Avisar al terminar una orden larga» (`longJobS
 - Avisa solo si no estás en esa terminal, sea porque el foco está en otra ventana o
   porque la orden quedó en otra pestaña. Dice cómo acabó, cuánto tardó y en qué carpeta;
   «Ir a la terminal» vuelve a la pantalla, la ventana y la pestaña.
-- Solo nombra el programa. Los argumentos pueden ser privados y los avisos se guardan.
+- Solo nombra el programa. Los argumentos pueden ser privados y los avisos se guardan. Si
+  no distingue el nombre con seguridad, dice «Orden».
 - Encender crea un enlace, `~/.local/share/fish/vendor_conf.d/cortetsu-long-jobs.fish`, a
   un archivo de la generación (`data/long-jobs.fish`): no se edita tu configuración de
   Fish. Vale para las terminales que abras después. Apagar quita el enlace, y las que ya
@@ -256,6 +257,36 @@ Ajustes › Notificaciones › «Avisar al terminar una orden larga» (`longJobS
 
 Pruebas: `scripts/features/test-long-jobs.py` y, con kitty en dos pantallas,
 `test-long-jobs-nested.py`.
+
+## Agentes que te esperan
+
+Ajustes › Notificaciones › «Agentes que te esperan». Conecta Claude Code, Codex o los dos;
+ninguno de serie. El Hub enseña entonces el proyecto cuya sesión necesita tu respuesta
+(mano) o ha terminado (marca), o cuántas esperan. La etiqueta emergente las nombra todas,
+con su hora, y un clic lleva a la ventana de la primera: antes las que no pueden seguir.
+
+- Conectar añade ganchos a `~/.claude/settings.json` o `~/.codex/hooks.json`. Ajustes
+  enseña antes el archivo, los momentos y la orden exacta, y pide confirmar. Codex, además,
+  te pide aprobarlos con `/hooks`. Vale para las sesiones que abras después.
+- Desconectar devuelve el archivo byte a byte. Si su programa lo cambió entretanto, quita
+  solo lo nuestro. Un archivo que no es JSON válido no se toca y se dice.
+- No aparece lo que tienes delante, y verlo lo retira. Una ventana con varias sesiones
+  (pestañas, la aplicación de escritorio) cuenta como una: si la tienes delante, el Hub no
+  dice que otra de sus sesiones espera. En kitty llega a la ventana, no a la pestaña.
+- Si un programa tiene varias ventanas, va a la que tenías delante al escribir por última
+  vez en esa sesión; si aún no has escrito, a la última que usaste.
+- Dentro de tmux o por SSH se dice quién espera, pero no hay ventana a la que ir.
+- Se guarda quién, en qué carpeta, desde cuándo y en qué ventana, en
+  `$XDG_RUNTIME_DIR/cortetsu`. Nunca lo que se pregunta ni lo que respondes.
+- No hay procesos residentes. Cada gancho tarda unos 4 ms y el agente no espera por él,
+  salvo al interrumpir o cerrar una sesión. Sin nadie conectado no se vigila nada.
+- Si vuelves a una generación sin `cortetsu-waiting` o quitas Cortetsu, los ganchos que
+  queden no hacen nada. Para quitarlos sin Ajustes: `cortetsu-waiting disconnect claude`
+  (o `codex`) antes de volver. Con esa orden, la carpeta deja de vigilarse la próxima vez
+  que abras esa página de Ajustes.
+
+Pruebas: `scripts/features/test-waiting-agents.py` y, con un clic real en dos pantallas,
+`test-waiting-agents-nested.py`.
 
 ## Botón de la acción por defecto
 

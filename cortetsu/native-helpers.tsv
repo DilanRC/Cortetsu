@@ -20,6 +20,7 @@ cortetsu-pomodoro	cortetsu-desktop-runtime	cortetsu-pomodoro
 cortetsu-alarm	cortetsu-desktop-runtime	cortetsu-alarm
 cortetsu-worldclock	cortetsu-desktop-runtime	cortetsu-worldclock
 cortetsu-crash	cortetsu-desktop-runtime	cortetsu-crash
+cortetsu-waiting	cortetsu-desktop-runtime	cortetsu-waiting
 cortetsu-emoji	cortetsu-desktop-runtime	cortetsu-emoji
 cortetsu-startup	cortetsu-desktop-runtime	cortetsu-startup
 cortetsu-area-capture	cortetsu-desktop-runtime	cortetsu-area-capture

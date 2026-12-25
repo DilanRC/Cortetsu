@@ -112,6 +112,7 @@ Item {
     property bool microphoneActive: false
     property bool microphoneMuted: false
     property string microphoneUsers: ""
+    property var waiting: null
     required property bool dndActive
     required property bool idleInhibited
     required property date now
@@ -145,6 +146,7 @@ Item {
     signal stopRecordingRequested()
     signal toggleDndRequested()
     signal toggleMicrophoneRequested()
+    signal waitingRequested()
     signal toggleIdleInhibitorRequested()
     signal calendarRequested()
     signal sessionRequested()
@@ -442,6 +444,7 @@ Item {
         microphoneActive: root.microphoneActive
         microphoneMuted: root.microphoneMuted
         microphoneUsers: root.microphoneUsers
+        waiting: root.waiting
         dndActive: root.dndActive
         idleInhibited: root.idleInhibited
         now: root.now
@@ -457,6 +460,7 @@ Item {
         onStopRecordingRequested: root.stopRecordingRequested()
         onToggleDndRequested: root.toggleDndRequested()
         onToggleMicrophoneRequested: root.toggleMicrophoneRequested()
+        onWaitingRequested: root.waitingRequested()
         onToggleIdleInhibitorRequested: root.toggleIdleInhibitorRequested()
         onCalendarRequested: root.calendarRequested()
         onSessionRequested: root.sessionRequested()

@@ -8,7 +8,7 @@ final. El estado de cada pieza:
 | 1.1 Aviso de cierre inesperado | Instalada el 2026-12-24; apagada de serie |
 | 1.2 Red de seguridad de la actualización | Instalada el 2026-12-24 |
 | 2.1 Trabajo largo | Implementada y probada; sin instalar |
-| 2.2 «Te espera» | En curso |
+| 2.2 «Te espera» | Implementada y probada; sin instalar |
 | Fases 3 a 6 | Sin empezar |
 
 Idea central: el escritorio ya enseña el estado del equipo. 5.0 lo conecta con el
@@ -118,6 +118,10 @@ kitty ya sabe si tiene el foco y volver a su pestaña, así que el gancho de Fis
 manda el aviso: 5 µs por orden corta y 0,25 ms por una larga. **Fuera:** impedir la
 suspensión mientras corre. Fish no sabe de antemano qué orden será larga, y protegerlas
 todas costaría un proceso por orden.
+
+**Cómo quedó 2.2.** Descrita en [NOTIFICATIONS.md](../../NOTIFICATIONS.md#agentes-que-te-esperan).
+La señal aparece en el Hub en 0,1 s y cada gancho cuesta unos 4 ms sin hacer esperar al
+agente. **Límite:** varias sesiones en una misma ventana cuentan como una.
 
 ## Fase 3. Captura que se aprovecha
 

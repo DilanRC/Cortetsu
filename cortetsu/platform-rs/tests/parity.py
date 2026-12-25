@@ -78,7 +78,7 @@ def main():
             expected=prefs.payload_from_legacy(legacy)
             # The frozen Python migrator predates these Cortetsu preferences.
             # Rust migration emits their current defaults for new installs too.
-            for key in ('weatherRefreshInterval', 'screenRecordSavePath', 'screenSnipSavePath', 'audioProtectionEnabled', 'audioMaxIncrease', 'osdTimeoutMs', 'themeIntegrations', 'themePreferences', 'themeId', 'transparencyEnabled', 'reducedMotion', 'borderThickness', 'motionScale', 'textScale', 'iconTheme', 'windows', 'screens', 'overview', 'variants', 'notificationHistoryLimit', 'notificationHistoryAppLimit', 'crashNotice', 'longJobSeconds'):
+            for key in ('weatherRefreshInterval', 'screenRecordSavePath', 'screenSnipSavePath', 'audioProtectionEnabled', 'audioMaxIncrease', 'osdTimeoutMs', 'themeIntegrations', 'themePreferences', 'themeId', 'transparencyEnabled', 'reducedMotion', 'borderThickness', 'motionScale', 'textScale', 'iconTheme', 'windows', 'screens', 'overview', 'variants', 'notificationHistoryLimit', 'notificationHistoryAppLimit', 'crashNotice', 'longJobSeconds', 'waitingAgents'):
                 expected[key]=defaults[key]
             # A new installation starts with every integration off.
             expected['enabledIntegrations']=[];expected['integrationsRevision']=2

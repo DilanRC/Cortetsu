@@ -90,9 +90,12 @@ assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n
 # starts through polkit, never in a terminal.
 # UpdatesIntegrations adds the opt-in read-only Arch news helper,
 # started by the same «Buscar» only while enabled (INT-DEV-04).
+# WaitingAgentsGroup asks `cortetsu-waiting` how each agent is configured; its
+# connect and disconnect change that file only after the confirmation.
 with_process = sorted(path.name for path, text in sources.items() if re.search(r"\bProcess \{", text))
 assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesAdvisories.qml",
-                        "UpdatesHistory.qml", "UpdatesIntegrations.qml", "UpdatesSection.qml"], with_process
+                        "UpdatesHistory.qml", "UpdatesIntegrations.qml", "UpdatesSection.qml",
+                        "WaitingAgentsGroup.qml"], with_process
 # History reads a local log; advisories read the helper's six-hour cache.
 # Both open with the page and only read: neither runs pacman nor a terminal.
 for name in ("UpdatesHistory.qml", "UpdatesAdvisories.qml"):

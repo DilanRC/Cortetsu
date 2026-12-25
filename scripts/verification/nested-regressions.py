@@ -54,6 +54,7 @@ CHECKS = (
     "test-lock-keys-nested.py",
     # A long command in a tab that is behind: its notice returns to the output, the window and the tab.
     "test-long-jobs-nested.py",
+    "test-waiting-agents-nested.py",
     "bench-osd-lock-latency.py",
 )
 

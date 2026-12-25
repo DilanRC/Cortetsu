@@ -11,16 +11,10 @@ use std::{
 };
 
 fn tool_path(tool: &str) -> Result<PathBuf, Fail> {
-    // The shell's own PATH may lack ~/.local/bin, where vercel installs itself.
-    common::which(tool)
-        .or_else(|| {
-            let local = common::home().join(".local/bin").join(tool);
-            common::executable(&local).then_some(local)
-        })
-        .ok_or_else(|| {
-            Fail::new("missing_tool", format!("Falta «{tool}» en este equipo"))
-                .next("Instalar", format!("install:{tool}"))
-        })
+    common::installed(tool).ok_or_else(|| {
+        Fail::new("missing_tool", format!("Falta «{tool}» en este equipo"))
+            .next("Instalar", format!("install:{tool}"))
+    })
 }
 
 /// One bounded run of a CLI: no terminal, no colour, a neutral directory.

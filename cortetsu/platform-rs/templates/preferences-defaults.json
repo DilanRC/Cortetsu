@@ -66,6 +66,7 @@
   "toastNowPlaying": false,
   "crashNotice": false,
   "longJobSeconds": 0,
+  "waitingAgents": [],
   "notificationExpire": true,
   "suppressNotificationsInFullscreen": false,
   "notificationDefaultExpireTimeout": 5000,

@@ -97,6 +97,32 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:waiting-agents",
+    "name": "Sessions of agents that wait",
+    "source": "modules/WaitingAgents.qml",
+    "qmlId": "list",
+    "startupPhase": "conditional",
+    "condition": "Con algún agente conectado en «Agentes que te esperan»: al arrancar y cuando una sesión empieza o deja de esperar; termina enseguida",
+    "command": [
+      "cortetsu-waiting",
+      "list"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:settings-waiting-agents",
+    "name": "Hooks of each agent",
+    "source": "modules/settings/sections/WaitingAgentsGroup.qml",
+    "qmlId": "helper",
+    "startupPhase": "conditional",
+    "condition": "Al abrir Ajustes → Notificaciones e indicadores y al conectar o desconectar un agente; termina enseguida",
+    "command": [
+      "cortetsu-waiting",
+      "status"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:battery-sleep",
     "name": "Critical battery sleep",
     "source": "modules/BatteryMonitor.qml",

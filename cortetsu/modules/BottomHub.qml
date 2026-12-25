@@ -899,6 +899,7 @@ Scope {
                 microphoneActive: CortetsuAudio.microphoneInUse
                 microphoneMuted: CortetsuAudio.sourceMuted
                 microphoneUsers: CortetsuAudio.microphoneUserNames
+                waiting: WaitingAgents.summary
                 dndActive: CortetsuNotifications.dnd
                 idleInhibited: CortetsuIdleInhibitor.enabled
                 now: Time.date
@@ -952,6 +953,7 @@ Scope {
                 onStopRecordingRequested: CortetsuRecorder.stop()
                 onToggleDndRequested: CortetsuNotifications.toggleDnd()
                 onToggleMicrophoneRequested: CortetsuAudio.toggleSourceMuted()
+                onWaitingRequested: WaitingAgents.go()
                 onToggleIdleInhibitorRequested: CortetsuIdleInhibitor.enabled = !CortetsuIdleInhibitor.enabled
                 onCalendarRequested: hubRoot.openCalendarFor(win.modelData)
                 onSessionRequested: win.toggleSession()

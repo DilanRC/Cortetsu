@@ -11,7 +11,7 @@ diciembre de 2026.
 | Rama y publicación | `main`, publicada el 2026-12-24. Todo push nuevo requiere autorización expresa de Dilan |
 | Generación instalada | shell `20261224-194217-2678604`, revisión `0e4dccdb` (Centro 2.0, olas 1 y 2; Cortetsu 5.0, fase 1), con el servicio de señales instalado. `cortetsu verify` PASS el 2026-12-24. Adoptada en la sesión real con `cortetsu shell restart` |
 | Rollback | `cortetsu rollback` vuelve a `20261224-160512-1589439` (revisión `2a59e25f`) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`, y al volver, `cortetsu signal-helper install`. Probado de ida y vuelta el 2026-12-24 entre las dos. A la misma edad (73 s) ocupan 399 y 396 MiB de PSS y en reposo gastan 0,05 % de CPU las dos. Preferencias de antes de activar las integraciones: `~/.config/cortetsu/preferences.json.pre-centro`. No volver a `20261221-152520-450294` (`461b780f`): tiene el fallo del recolector de Qt |
-| Código posterior a la generación | 5.0, 2.1: aviso al terminar una orden larga ([estado](roadmap/5.0-borrador/README.md)) |
+| Código posterior a la generación | 5.0, fase 2: aviso al terminar una orden larga y agentes que te esperan ([estado](roadmap/5.0-borrador/README.md)) |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
