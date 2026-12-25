@@ -66,6 +66,7 @@ import Quickshell
 import Quickshell.Io
 import "modules"
 import "modules/hardware"
+import "modules/hardware/summary"
 import "theme"
 import "theme/ThemeProfiles.js" as Profiles
 
@@ -142,6 +143,12 @@ ShellRoot {
             screenState: screenState
             hardwareVisible: retained.hardware
         }
+        FailedUnits {
+            id: failedUnits
+            visible: false
+            width: 900
+            units: [{ unit: "docker.service", description: "", scope: "system" }, { unit: "cortetsu-shell.service", description: "", scope: "user" }]
+        }
         // The same center on a second screen where it is closed.
         Content {
             id: hidden
@@ -175,6 +182,13 @@ ShellRoot {
             verify(find(content, "gpuRows").count === 2, "one row per detected GPU");
             verify(find(content, "processBlock").visibleRows === 5, "the busiest processes are listed");
             verify(find(content, "healthIssues").count === 0, "nothing is flagged");
+            const own = find(find(content, "processRows").itemAt(2), "processIcon");
+            verify(own.pictured && own.source.endsWith("/brave-test.svg"), `an application shows its own icon (${own.source})`);
+            const kind = find(find(content, "processRows").itemAt(4), "processIcon");
+            verify(!kind.pictured && kind.glyph === "volume_up", `a program without one says what it does (${kind.glyph})`);
+            const broken = find(find(content, "processRows").itemAt(3), "processIcon");
+            verify(broken.source.length > 0 && !broken.pictured && find(broken, "appIconGlyph").visible,
+                "an icon file that is not there leaves the glyph, never a broken image");
             verify(find(content, "overviewState") === null, "the reading replaces the loading state");
             kept = {
                 gpu: find(content, "gpuRows").itemAt(0),
@@ -308,6 +322,21 @@ ShellRoot {
             verify(hidden.currentPage === 8, "the closed copy follows the seat's page");
             verify(typed(content, "StartupPage") !== null, "the visible copy builds Arranque");
             verify(typed(hidden, "StartupPage") === null, "the closed copy builds no page, so Arranque scans once");
+            typed(content, "StartupPage").acceptScan({ ok: true, entries: [
+                { id: "user-unit:pipewire.service", name: "Multimedia", description: "pipewire.service", icon: "settings_suggest", sourceType: "systemd-user", command: "" },
+                { id: "xdg:nube.desktop", name: "Nube", description: "Copias", icon: "", sourceType: "xdg-user", command: "brave --background" },
+                { id: "user-unit:cortetsu-shell.service", name: "Shell", description: "cortetsu-shell.service", icon: "settings_suggest", sourceType: "cortetsu", command: "" }
+                ].map(entry => Object.assign({ configured: true, modifiable: false, running: true }, entry)) });
+        }],
+        [() => find(content, "startupIcon") !== null, () => {
+            const list = typed(content, "StartupPage");
+            const icons = [];
+            const collect = item => { if (item.objectName === "startupIcon") icons.push(item); for (const child of item.children) collect(child); };
+            collect(list);
+            const said = icons.map(icon => icon.pictured ? icon.source.split("/").pop() : icon.glyph).join(",");
+            verify(said === "volume_up,brave-test.svg,cortetsu-mark-light.svg", `services and autostart entries show their icon (${said})`);
+            const failed = find(failedUnits, "failedUnitIcon");
+            verify(!failed.pictured && failed.glyph === "deployed_code", `a failed unit shows what it is (${failed.glyph})`);
             content.currentPage = 10;
             verify(typed(content, "GamingPage") !== null && typed(hidden, "GamingPage") === null,
                 "Gaming has its own visible page and uses the Hardware Center sampler");
@@ -348,6 +377,9 @@ ShellRoot {
             verify(list.itemAtIndex(0)?.modelData?.name === page.visibleProcesses[0].name, "the first row shows the first process after a re-sort");
             verify(page.visibleProcesses[0].name === "brave" && page.visibleProcesses[1].name === "qs", "the RSS column sorts by bytes");
             verify(page.visibleProcesses[2].name === "kitty", "bytes break the tie that equal rounded percentages made");
+            const icons = Array.from({ length: list.count }, (_, i) => find(list.itemAtIndex(i), "processIcon"));
+            verify(icons[0].source.endsWith("/brave-test.svg") && icons.every((icon, i) => icon.pictured || icon.glyph.length > 0),
+                "every row has an icon and it follows its process after a re-sort");
             page.selectedPid = 101;
             verify(page.detailText("pss_bytes") === "Leyendo…", "the breakdown is pending, not zero");
             verify(page.inspectorRssText() === "470.6 MiB", "until smaps arrives the inspector shows the table's statm RSS");
@@ -470,6 +502,7 @@ ShellRoot {
             verify(text("gpuVerdict") === "Despierta: dibuja HDMI-A-1. No puede dormir mientras siga conectado.", text("gpuVerdict"));
             const row = find(content, "gpuUser");
             verify(row.title === "ollama" && row.subtitle === "2.1 GiB de VRAM · PID 105", `${row.title} ${row.subtitle}`);
+            verify(row.icon === "terminal" && row.iconSource === "", "a program that is no application keeps a glyph");
             const said = text("game");
             verify(said.startsWith("Hades II · 94 FPS · 1 % peor: 25 · 74") && said.endsWith("24 dic"), said);
             verify(find(content, "gpuFreeOllama").visible && !find(content, "gpuFreeOrbital").visible, "only what is there can be freed");
@@ -575,11 +608,18 @@ def run(folder: Path, scenario: str, start_mode: str, with_probe: bool = True, t
         probe = home / ".local/bin/cortetsu-hardware-probe"
         probe.write_text(PROBE)
         probe.chmod(0o755)
+    # Brave has an icon; kitty names a file that is not there.
+    entries = home / ".local/share/applications"
+    entries.mkdir(parents=True)
+    icon = home / "brave-test.svg"
+    icon.write_text('<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><rect width="16" height="16" fill="#f60"/></svg>')
+    for name, path in (("brave", icon), ("kitty", home / "missing.svg")):
+        (entries / f"{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec={name}\nIcon={path}\n")
     (home / "state/cortetsu/games").mkdir(parents=True)
     (home / "state/cortetsu/games/history.json").write_text(json.dumps([
         {"game": "Hades II", "fps": 94.2, "low_fps": 25.0, "temp_c": 74.0, "seconds": 5400, "ended": 1798146000}, {"game": "roto"}]))
     env = {**os.environ, "QT_QPA_PLATFORM": os.environ.get("CORTETSU_TEST_QPA", "offscreen"), "HOME": str(home),
-           "XDG_STATE_HOME": str(home / "state"), "XDG_CACHE_HOME": str(home / "cache"),
+           "XDG_STATE_HOME": str(home / "state"), "XDG_DATA_HOME": str(home / ".local/share"), "XDG_CACHE_HOME": str(home / "cache"),
            "HARDWARE_FIXTURES": str(fixtures), "HARDWARE_SCENARIO": scenario, "CORTETSU_RENDER_DIR": RENDER_DIR,
            "HARDWARE_THEME": theme,
            # The dates of the page are the ones of the session: here, always Spanish.
@@ -653,19 +693,19 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
         (fixtures / f"ok.detail-{pid}.json").write_text(json.dumps({**readings["ok"], "process_detail": detail}))
 
     output, calls = run(folder, "summary", "ok")
-    assert "HARDWARE_RUNTIME_PASS 29" in output, output
+    assert "HARDWARE_RUNTIME_PASS 32" in output, output
     assert calls and calls[0] == "--top-processes 5", calls[:3]
     assert "" in calls, "the Processes page asks for the whole table"
     assert calls[-1] == "--top-processes 5", "leaving Processes returns to the trimmed reading"
 
     output, calls = run(folder, "processes", "ok")
-    assert "HARDWARE_RUNTIME_PASS 44" in output, output
+    assert "HARDWARE_RUNTIME_PASS 45" in output, output
     # The selection bar exists for light paper: prove it there and on one
     # theme of each other material.
     themes = ("washi", "kurogane", "urushi", "aizome", "raku")
     with ThreadPoolExecutor(5) as pool:
         for theme, (themed, _) in zip(themes, pool.map(lambda theme: run(folder, "processes", "ok", theme=theme), themes)):
-            assert "HARDWARE_RUNTIME_PASS 44" in themed, (theme, themed)
+            assert "HARDWARE_RUNTIME_PASS 45" in themed, (theme, themed)
     assert [c for c in calls if c.startswith("--signal")] == ["--signal 101:5001:KILL"], calls
     detail_calls = [c for c in calls if "--process-detail" in c]
     assert detail_calls and all(c.split()[-1] in ("101:5001", "102:5002", "103:5003") for c in detail_calls), calls
@@ -677,10 +717,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
     assert "HARDWARE_RUNTIME_PASS 8" in output, output
 
     output, calls = run(folder, "system", "ok")
-    assert "HARDWARE_RUNTIME_PASS 13" in output, output
+    assert "HARDWARE_RUNTIME_PASS 15" in output, output
 
     output, calls = run(folder, "gaming", "ok")
-    assert "HARDWARE_RUNTIME_PASS 7" in output, output
+    assert "HARDWARE_RUNTIME_PASS 8" in output, output
     # Once on opening and once after freeing: nobody asks in between.
     assert calls.count("--gpu-users") == 2 and calls.count("--free-ollama") == 1, calls
 

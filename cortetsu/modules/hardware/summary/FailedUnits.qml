@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import "../../../components"
+import "../../../services"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
 
@@ -48,6 +49,17 @@ Column {
 
             width: root.width
             height: CortetsuDesign.tabHeight
+
+            // Under the banner's own icon; the name keeps its column.
+            CortetsuAppIcon {
+                objectName: "failedUnitIcon"
+                anchors.right: nameText.left
+                anchors.rightMargin: CortetsuDesign.spacingStandard
+                anchors.verticalCenter: parent.verticalCenter
+                size: CortetsuTypography.iconSmallPx
+                source: ProcessIcons.unitSource(row.unit.unit ?? "", "")
+                glyph: ProcessIcons.unitGlyph(row.unit.unit ?? "", "")
+            }
 
             CortetsuText {
                 id: nameText
