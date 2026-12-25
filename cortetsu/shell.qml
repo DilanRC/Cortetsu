@@ -63,6 +63,10 @@ ShellRoot {
         active: root.policySessionAvailable
         source: "modules/CortetsuPolicyBridge.qml"
     }
+    Loader {
+        active: CortetsuConfig.crashNotice
+        source: "modules/CrashWatch.qml"
+    }
     ServiceLoader {}
     Background {}
     Drawers {}

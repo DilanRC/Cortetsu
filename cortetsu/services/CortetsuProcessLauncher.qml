@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQml
 import Quickshell
+import "../modules"
 
 QtObject {
     function launchPersistent(command: var, workingDirectory: var, label: var): bool {
@@ -15,6 +16,14 @@ QtObject {
         launch.push("--", ...argv);
         Quickshell.execDetached(launch);
         return true;
+    }
+
+    // The buttons of a `cortetsu-crash` notice. The helper is gone by then, so
+    // the shell answers them; any other identifier is its sender's. An id
+    // without a report of ours opens nothing.
+    function crashReport(identifier: string): bool {
+        const asked = /^cortetsu-crash:(trace|diagnose):(\d+-\d+)$/.exec(identifier);
+        return !!asked && launchPersistent([...CortetsuConfig.terminalCommand, "cortetsu-crash", asked[1], asked[2]], "", qsTr("Cierre inesperado"));
     }
 
     // Opens a file, folder or URI with its default application, in its own

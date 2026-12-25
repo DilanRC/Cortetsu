@@ -11,7 +11,7 @@ evidencia de una entrega cerrada.
 | Estado, generación instalada, pendientes y siguiente misión | [CONTINUATION.md](CONTINUATION.md) |
 | Hoja de ruta | [ROADMAP.md](ROADMAP.md) |
 | Cortetsu 4.0: plan, fases e integraciones | [roadmap/4.0-borrador/README.md](roadmap/4.0-borrador/README.md) |
-| Cortetsu 5.0: propuesta no aprobada | [roadmap/5.0-borrador/README.md](roadmap/5.0-borrador/README.md) |
+| Cortetsu 5.0: fases y estado | [roadmap/5.0-borrador/README.md](roadmap/5.0-borrador/README.md) |
 | Entrada para agentes (solo enruta) | [AGENTS.md](../AGENTS.md) |
 | Desarrollo, contribución y reglas para agentes | [DEVELOPMENT.md](DEVELOPMENT.md) |
 | Pruebas, CI, registro de comprobaciones y certificación | [TESTING.md](TESTING.md), [registro generado](../scripts/features/INDEX.md) |

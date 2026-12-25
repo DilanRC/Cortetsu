@@ -64,6 +64,7 @@
   "toastAudioOutputChanged": true,
   "toastAudioInputChanged": true,
   "toastNowPlaying": false,
+  "crashNotice": false,
   "notificationExpire": true,
   "suppressNotificationsInFullscreen": false,
   "notificationDefaultExpireTimeout": 5000,

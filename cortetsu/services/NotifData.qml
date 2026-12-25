@@ -110,7 +110,10 @@ QtObject {
             hints: notification.hints, urgency: notification.urgency,
             resident: notification.resident, hasActionIcons: notification.hasActionIcons,
             actions: notification.actions.map(action => ({
-                identifier: action.identifier, text: action.text, invoke: () => action.invoke()
+                identifier: action.identifier, text: action.text, invoke: () => {
+                    CortetsuProcessLauncher.crashReport(action.identifier);
+                    action.invoke();
+                }
             }))
         }
     }) : null

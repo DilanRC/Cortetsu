@@ -214,6 +214,26 @@ and game-mode toasts (`toastDndChanged`, `toastGameModeChanged`). One toast
 channel, confirmed by reading both call sites; no duplicate toast pipeline
 was introduced.
 
+## Cierres inesperados
+
+Ajustes › Notificaciones › «Avisar si un programa se cierra solo» (`crashNotice`, apagado
+de serie). Encendido, `modules/CrashWatch.qml` vigila con inotify la carpeta donde
+systemd deja los volcados y ejecuta `cortetsu-crash notice` cuando cambia. No queda
+ningún proceso en marcha. Apagado, `shell.qml` ni siquiera carga el archivo.
+
+- Avisa una vez por programa y vuelve a hacerlo tras una hora sin caídas. Los volcados
+  de otros usuarios (contenedores incluidos) y un `Ctrl+\` no avisan.
+- **Ver traza** abre el informe en una terminal. **Diagnosticar** lo enseña y pregunta a
+  qué agente enviarlo (Claude Code o Codex); con Intro no se envía nada.
+- Los 20 últimos informes están en `~/.local/state/cortetsu/crashes/`, solo legibles por
+  ti, porque el journal rota en horas. No guardan los argumentos ni el entorno del
+  programa. La traza puede llevar rutas y nombres: léela antes de enviarla.
+- El shell responde a los dos botones (`CortetsuProcessLauncher.crashReport`): quien
+  envió el aviso ya no existe.
+
+Prueba: `scripts/features/test-crash-notice.py`. Para quitarlo, apaga el interruptor y
+borra esa carpeta.
+
 ## Alarms use the notification server
 
 Unlike Pomodoro, `cortetsu-alarm daemon` does call `org.freedesktop.Notifications.Notify` (on the session bus, with

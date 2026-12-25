@@ -121,6 +121,15 @@ SettingsFlow {
         }
 
         SettingToggleRow {
+            objectName: "crashNotice"
+            title: qsTr("Avisar si un programa se cierra solo")
+            detail: qsTr("Con su traza a mano. Guarda las 20 últimas en este equipo; no envía nada")
+            checked: CortetsuConfig.crashNotice
+            preference: "crashNotice"
+            onToggled: value => { CortetsuConfig.crashNotice = value; CortetsuConfig.save(); }
+        }
+
+        SettingToggleRow {
             objectName: "notificationOpenExpanded"
             title: qsTr("Abrir avisos expandidos")
             detail: qsTr("Mostrar el cuerpo completo de cada aviso al llegar")

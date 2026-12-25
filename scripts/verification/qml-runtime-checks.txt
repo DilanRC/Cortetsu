@@ -74,6 +74,9 @@ test-cortetsu-kblayout-switch-runtime.py
 cortetsu/tests/test-alarm-service.py
 test-cortetsu-alarm-card-runtime.py
 
+# Unexpected closes (5.0, 1.1): the real helper, a double of the journal.
+test-crash-notice.py
+
 # World clock (F5 T-3): the real helper from dist/native too.
 test-cortetsu-worldclock-card-runtime.py
 

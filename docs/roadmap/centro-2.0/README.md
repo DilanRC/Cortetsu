@@ -93,8 +93,7 @@ Cada punto lleva su prueba, que falla sin el cambio.
 
 ## Fuera
 
-Las fases de [Cortetsu 5.0](../5.0-borrador/README.md): cada una necesita el visto
-bueno de Dilan.
+Las fases de [Cortetsu 5.0](../5.0-borrador/README.md): tienen su propio documento.
 
 ## Estado
 

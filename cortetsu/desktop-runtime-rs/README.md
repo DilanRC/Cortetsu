@@ -8,6 +8,8 @@
   announces them through the notification server (see docs/CALENDAR.md).
 - `cortetsu-worldclock`: time of any IANA zone from the system tz files (search, now, convert); no daemon and no
   network (see docs/CALENDAR.md).
+- `cortetsu-crash`: tells that a program closed by itself and keeps its trace; nothing resident (see
+  docs/NOTIFICATIONS.md).
 - `cortetsu-emoji`: picker, dump and Unicode catalog download.
 - `cortetsu-startup`: process/XDG/systemd inventory and explicit startup controls.
 - `cortetsu-area-capture` and `cortetsu-record`: capture and recorder lifecycle.

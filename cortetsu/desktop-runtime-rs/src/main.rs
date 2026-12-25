@@ -4,6 +4,7 @@ mod calendar;
 mod center;
 mod common;
 mod connectivity;
+mod crash;
 mod file_chooser;
 mod icon_theme;
 mod lyrics;
@@ -55,6 +56,7 @@ fn main() {
         "cortetsu-worldclock" => worldclock::main(&args),
         "cortetsu-calendar" => calendar::main(&args),
         "cortetsu-center" => center::main(&args),
+        "cortetsu-crash" => crash::main(&args),
         "cortetsu-lyrics" => lyrics::main(&args),
         "cortetsu-scheme" => palette::scheme(&args),
         "cortetsu-scheme-posthook" => palette::posthook(),

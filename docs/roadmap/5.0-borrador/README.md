@@ -1,7 +1,14 @@
-# Cortetsu 5.0: propuesta
+# Cortetsu 5.0
 
-**Propuesta no aprobada.** Investigada el 2026-12-24. Nada de esto está
-implementado ni autorizado como misión; cada fase necesita el visto bueno de Dilan.
+**En marcha desde el 2026-12-24**, por encargo de Dilan, en el orden recomendado al
+final. El estado de cada pieza:
+
+| Pieza | Estado |
+| --- | --- |
+| 1.1 Aviso de cierre inesperado | Implementada y probada; sin instalar |
+| 1.2 Red de seguridad de la actualización | Implementada y probada; sin instalar |
+| 2.1 y 2.2 | Siguientes |
+| Fases 3 a 6 | Sin empezar |
 
 Idea central: el escritorio ya enseña el estado del equipo. 5.0 lo conecta con el
 trabajo: qué ha fallado, qué ha terminado, qué te espera y en qué proyecto estás.
@@ -74,6 +81,17 @@ Poco riesgo y valor diario. Va primero porque también sirve para desarrollar el
 **Terminado:** una caída provocada en un realm avisa una sola vez en menos de 5 s, y
 una actualización simulada enseña el número de su instantánea. **Presupuesto
 encendida:** 0 despertares/s añadidos y menos de 3 MiB.
+
+**Cómo quedó.** El aviso se enciende en Ajustes › Notificaciones y viene apagado; está
+descrito en [NOTIFICATIONS.md](../../NOTIFICATIONS.md#cierres-inesperados). La red de
+seguridad son datos nuevos en una página que ya existía y por eso no lleva interruptor:
+[POLKIT.md](../../POLKIT.md#volver-atrás-tras-una-actualización). Los números de las
+instantáneas salen del registro de pacman, que cualquiera puede leer: preguntar a
+`snapper` exigiría la contraseña. Coste medido del aviso encendido, en un shell de
+prueba: 0 despertares/s añadidos y 0,01 MiB.
+
+**Límite.** Los hooks fallidos solo se conocen en lo que actualiza Ajustes: pacman no
+los escribe en su registro.
 
 ## Fase 2. Trabajo largo y agentes
 

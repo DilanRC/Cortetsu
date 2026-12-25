@@ -60,6 +60,7 @@ misión; se hacen cuando llegue la condición.
 | Orbital 2.2 en la sesión real | dos fondos silenciados con las mismas opciones | un solo `linux-wallpaperengine`; cambiar uno no deja hueco en el otro |
 | Selector Alt+Tab en la sesión real | uso diario | miniaturas reales y su fundido (en el anidado salen negras) y las insignias de audio y urgencia. Lo demás pasa en la prueba anidada, repetida el 2026-12-24 |
 | Selector de archivos con apps reales | uso diario | Firefox (subir y guardar) y una app Flatpak. El portal de extremo a extremo, el teclado, los tamaños de una escala 1,5 y la ventana real pasan en las pruebas del 2026-12-24 |
+| Diálogo del llavero que no se cierra | visto 14 veces en 600 diálogos simultáneos y 3 en 520 con menos carga; nunca en la sesión real | gnome-keyring 51.1 desbloquea tras una contraseña errónea y no pide cerrar (`StopPrompting`); pasa igual en versiones anteriores de Cortetsu |
 | Cambio de puerto de un monitor | otro puerto de vídeo | el monitor conserva sus excepciones; sin número de serie, dos monitores idénticos comparten clave (ADR-010) |
 | Wi-Fi entre dos redes guardadas | un segundo perfil de red | el cambio y el estado en el Hub |
 | Micrófono en caliente | un micrófono USB o Bluetooth | aparece, se elige y el OSD lo refleja |

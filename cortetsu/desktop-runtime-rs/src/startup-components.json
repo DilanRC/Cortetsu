@@ -69,6 +69,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:crash-notice",
+    "name": "Unexpected close notice",
+    "source": "modules/CrashWatch.qml",
+    "qmlId": null,
+    "startupPhase": "conditional",
+    "condition": "Con «Avisar si un programa se cierra solo»: al arrancar y al cambiar la carpeta de volcados; termina con la traza",
+    "command": [
+      "cortetsu-crash",
+      "notice"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:battery-sleep",
     "name": "Critical battery sleep",
     "source": "modules/BatteryMonitor.qml",
