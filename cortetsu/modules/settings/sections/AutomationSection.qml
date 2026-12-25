@@ -36,6 +36,8 @@ SettingsFlow {
         }
     }
 
+    HooksGroup {}
+
     function domainTitle(domain: string): string {
         return domains.find(item => item.id === domain)?.title || domain;
     }

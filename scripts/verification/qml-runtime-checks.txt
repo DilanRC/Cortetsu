@@ -80,6 +80,7 @@ test-crash-notice.py
 # The end of a long command (5.0, 2.1): the real hook in a real fish.
 test-long-jobs.py
 test-game-summary.py
+test-user-hooks.py
 
 # World clock (F5 T-3): the real helper from dist/native too.
 test-cortetsu-worldclock-card-runtime.py

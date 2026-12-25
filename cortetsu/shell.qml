@@ -79,6 +79,10 @@ ShellRoot {
         active: CortetsuConfig.gameReplay
         source: "modules/GameReplay.qml"
     }
+    Loader {
+        active: CortetsuConfig.hooks
+        source: "modules/HookEvents.qml"
+    }
     ServiceLoader {}
     Background {}
     Drawers {}

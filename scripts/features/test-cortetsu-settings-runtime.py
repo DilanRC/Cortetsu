@@ -1797,6 +1797,28 @@ ShellRoot {
         }],
         [() => CortetsuConfig.saveState === "saved", () => {}]
     ]
+    // Three switches that are off, and what the user's scripts are doing.
+    readonly property var gamesAndHooks: [
+        [() => CortetsuConfig.loaded, () => { select("contexts"); screenDouble.settings = true; }],
+        [() => !!content && !!page("gameReplay"), () => {
+            for (const name of ["gameSummary", "gameReplay"]) {
+                verify(!page(name).checked && !CortetsuConfig[name], `${name} comes off`);
+                page(name).request();
+                verify(page(name).checked && CortetsuConfig[name], `${name} on`);
+            }
+            select("automation");
+        }],
+        [() => !!page("hooksEnabled"), () => {
+            verify(!CortetsuConfig.hooks && !page("hookRow") && !page("hooksFolder").visible, "off, no script is listed");
+            page("hooksEnabled").request();
+            verify(CortetsuConfig.hooks, "scripts on");
+        }],
+        [() => !!page("hookRow") && CortetsuConfig.saveState === "saved", () => {
+            const row = page("hookRow");
+            compare(`${row.title}|${row.value}|${row.detail}`, "theme.d/10-luces|Rechazado|otros usuarios pueden escribir en 10-luces");
+            verify(row.attention && page("hooksFolder").detail === "/home/prueba/hooks", "why, and where");
+        }]
+    ]
     readonly property var windowStyleRestore: [
         [() => CortetsuConfig.loaded, () => {
             compare(CortetsuConfig.windows.gapsOut, 0);
@@ -2652,6 +2674,8 @@ def measured(output: str, marker: str) -> str:
 
 
 def passed(output: str) -> int:
+    # A page that forgot an import still opens, with a control that does nothing.
+    assert "ReferenceError" not in output, output
     for line in output.splitlines():
         if "SETTINGS_RUNTIME_PASS" in line:
             return int(line.rsplit(" ", 1)[1])
@@ -3024,6 +3048,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
         output, project_home = run(folder, "shell.qml", "projectSpace", preferences={"schema": 1, "projectSpace": ["otro", "terminal", 3]})
         assert passed(output) == 4, output
         assert json.loads((project_home / ".config/cortetsu/preferences.json").read_text())["projectSpace"] == ["browser"]
+
+    @chain
+    def _chain_games_and_hooks() -> None:
+        output, games_home = run(folder, "shell.qml", "gamesAndHooks", preferences={"schema": 1})
+        assert passed(output) == 8, output
+        saved = json.loads((games_home / ".config/cortetsu/preferences.json").read_text())
+        assert saved["gameSummary"] is saved["gameReplay"] is saved["hooks"] is True, saved
 
     @chain
     def _chain_26() -> None:

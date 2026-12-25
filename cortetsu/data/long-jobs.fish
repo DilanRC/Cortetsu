@@ -53,4 +53,9 @@ function __cortetsu_long_job --on-event fish_postexec
     printf '\e]99;%s:d=0:o=unfocused:a=focus;%s\e\\' $id (string sub -l 60 -- $title)
     printf '\e]99;%s:d=0:p=body;%s\e\\' $id (string sub -l 160 -- $body)
     printf '\e]99;%s:p=buttons;Ir a la terminal\e\\' $id
+
+    # The user's scripts of job.d, away from this terminal.
+    if string match -rq '"hooks"\s*:\s*true' -- $preferences
+        setsid -f cortetsu-hook run job name=$name seconds=$seconds code=$code folder=$PWD >/dev/null 2>&1
+    end
 end

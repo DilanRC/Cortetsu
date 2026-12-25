@@ -33,16 +33,16 @@ ShellRoot {
 NOTICE = re.compile(r"\x1b\]99;([^;]*);([^\x1b]*)\x1b\\")
 
 
-def ended(home, *commands, seconds=30, term="xterm-kitty"):
+def ended(home, *commands, seconds=30, term="xterm-kitty", hooks=False):
     """What the hook sends for each (milliseconds, exit code, command line)."""
     preferences = home / ".config/cortetsu/preferences.json"
     preferences.unlink(missing_ok=True)
     if seconds is not None:
-        preferences.write_text(json.dumps({"schema": 1, "longJobSeconds": seconds}, indent=2))
+        preferences.write_text(json.dumps({"schema": 1, "longJobSeconds": seconds, "hooks": hooks}, indent=2))
     script = [f"source {HOOK}", "cd ~/Mi\\ proyecto"]
     for index, (lasted, code, _) in enumerate(commands):
         script += [f"set -g CMD_DURATION {lasted}", f"command sh -c 'exit {code}'", f"emit fish_postexec $LINE{index}", "echo =END="]
-    env = {"PATH": os.environ["PATH"], "HOME": str(home), "TERM": term, "LANG": "C.UTF-8",
+    env = {"PATH": f"{home}/bin:{os.environ['PATH']}", "HOME": str(home), "TERM": term, "LANG": "C.UTF-8",
            **{f"LINE{index}": line for index, (_, _, line) in enumerate(commands)}}
     run = subprocess.run(["fish", "-i", "-c", "\n".join(script)], env=env, text=True, capture_output=True, timeout=20)
     assert run.returncode == 0 and not run.stderr, run.stderr
@@ -81,7 +81,22 @@ def hook(home):
         ["make terminó", "En 30 s · Mi proyecto", button],
         *[["Orden terminó", "En 30 s · Mi proyecto", button]] * 3,
         [], []], told
+    # The user's scripts of job.d: called only with their preference on.
+    called = home / "called"
+    (home / "bin").mkdir()
+    (home / "bin/cortetsu-hook").write_text(f'#!/bin/sh\nprintf "%s|" "$@" > "{called}.new"\nmv "{called}.new" "{called}"\n')
+    (home / "bin/cortetsu-hook").chmod(0o755)
     long = (900_000, 0, "cargo build")
+    ended(home, long)
+    ended(home, (900, 0, "ls"), hooks=True)
+    time.sleep(0.5)
+    assert not called.exists(), called.read_text()
+    ended(home, (65_000, 3, "make SECRETO"), hooks=True)
+    end = time.monotonic() + 5
+    while not called.exists():
+        assert time.monotonic() < end, "the scripts were not called"
+        time.sleep(0.05)
+    assert called.read_text() == f"run|job|name=make|seconds=65|code=3|folder={home}/Mi proyecto|", called.read_text()
     assert ended(home, long, seconds=0) == [[]], "off, a terminal that was open says nothing"
     assert ended(home, long, seconds=None) == [[]], "without preferences there is no notice"
     assert ended(home, long, seconds=1800) == [[]] and ended(home, long, seconds=300) != [[]]

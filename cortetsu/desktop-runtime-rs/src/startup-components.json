@@ -95,6 +95,32 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:hooks",
+    "name": "Scripts of the user",
+    "source": "modules/HookEvents.qml",
+    "qmlId": "settle",
+    "startupPhase": "conditional",
+    "condition": "Con «Ejecutar mis scripts»: al cambiar de contexto, tema o monitores, o al terminar una actualización",
+    "command": [
+      "cortetsu-hook",
+      "run"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:settings-hooks",
+    "name": "Scripts of the user in Settings",
+    "source": "modules/settings/sections/HooksGroup.qml",
+    "qmlId": "reader",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir Automatización en Ajustes",
+    "command": [
+      "cortetsu-hook",
+      "list"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:game-logs",
     "name": "How each game went",
     "source": "modules/GameLogs.qml",

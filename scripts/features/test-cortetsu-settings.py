@@ -92,8 +92,9 @@ assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n
 # started by the same «Buscar» only while enabled (INT-DEV-04).
 # WaitingAgentsGroup asks `cortetsu-waiting` how each agent is configured; its
 # connect and disconnect change that file only after the confirmation.
+# HooksGroup lists the user's scripts with `cortetsu-hook list`, which runs none.
 with_process = sorted(path.name for path, text in sources.items() if re.search(r"\bProcess \{", text))
-assert with_process == ["DiagnosticsSection.qml", "ShortcutsSection.qml", "UpdatesAdvisories.qml",
+assert with_process == ["DiagnosticsSection.qml", "HooksGroup.qml", "ShortcutsSection.qml", "UpdatesAdvisories.qml",
                         "UpdatesHistory.qml", "UpdatesIntegrations.qml", "UpdatesSection.qml",
                         "WaitingAgentsGroup.qml"], with_process
 # History reads a local log; advisories read the helper's six-hour cache.

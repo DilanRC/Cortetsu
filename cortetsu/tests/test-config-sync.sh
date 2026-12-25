@@ -44,14 +44,14 @@ jq -e '.other==1 and .reducedMotion==false' "$tmp/b/preferences.json" >/dev/null
 jq -n '{schema:1, kind:"cortetsu-config", files:{"preferences.json":{schema:1, reducedMotion:true,
     idleTimeouts:[{timeout:1000, idleAction:["sh","-c","id"]}], actions:[{name:"x", command:["id"]}],
     vpn:{enabled:true, providers:[{name:"x", connectCmd:["id"]}]}, terminalCommand:["id"],
-    audioCommand:["id"], playbackCommand:["id"], explorerCommand:["id"]}}}' > "$tmp/commands.json"
+    audioCommand:["id"], playbackCommand:["id"], explorerCommand:["id"], hooks:true, gameReplay:true, gameSummary:true}}}' > "$tmp/commands.json"
 cp "$tmp/b/preferences.json" "$tmp/plain.json"
-jq '. + {terminalCommand:["kitty"]}' "$tmp/plain.json" > "$tmp/b/preferences.json"
+jq '. + {terminalCommand:["kitty"], hooks:false}' "$tmp/plain.json" > "$tmp/b/preferences.json"
 run import "$tmp/commands.json" >/dev/null
-jq -e '.reducedMotion==true and .terminalCommand==["kitty"] and ([.. | strings | select(. == "id" or . == "sh")] == [])' \
+jq -e '.reducedMotion==true and .terminalCommand==["kitty"] and .hooks==false and (has("gameReplay") or has("gameSummary") | not) and ([.. | strings | select(. == "id" or . == "sh")] == [])' \
     "$tmp/b/preferences.json" >/dev/null || fail "a bundle brought a command: $(cat "$tmp/b/preferences.json")"
 run export "$tmp/out.json" >/dev/null
-jq -e '.files["preferences.json"] | has("terminalCommand") | not' "$tmp/out.json" >/dev/null || fail "a command key was exported"
+jq -e '.files["preferences.json"] | (has("terminalCommand") or has("hooks")) | not' "$tmp/out.json" >/dev/null || fail "a command key was exported"
 cp "$tmp/plain.json" "$tmp/b/preferences.json"
 
 # A backup of "there was no file" puts that back.

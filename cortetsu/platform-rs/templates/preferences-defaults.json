@@ -68,6 +68,7 @@
   "longJobSeconds": 0,
   "gameSummary": false,
   "gameReplay": false,
+  "hooks": false,
   "waitingAgents": [],
   "privateApps": [],
   "projectSpace": [],

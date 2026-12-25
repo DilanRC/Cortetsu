@@ -13,7 +13,8 @@
 # calibration, GPU) are dropped on export and kept from this machine on
 # import; so is which integrations are on, because a bundle never turns one on.
 # So is every key that ends in a command (idle actions, launcher actions, VPN,
-# terminal and players): a received bundle must not run code.
+# terminal and players) and whether the scripts of hooks/ run: a received bundle
+# must not run code.
 # Export and import work only while the integration itself is on (Ajustes →
 # Integraciones); restore and backups always do, to undo an import. Every import and restore first copies the current file to
 # $XDG_STATE_HOME/cortetsu/config-backups/<UTC timestamp>/; restoring twice
@@ -33,7 +34,7 @@ config=${CORTETSU_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/cortetsu}
 backups=${CORTETSU_CONFIG_BACKUPS:-${XDG_STATE_HOME:-$HOME/.local/state}/cortetsu/config-backups}
 name=preferences.json
 machine='["screens","displayCalibration","gpuType","enabledIntegrations","integrationsRevision","integrationAlerts",
-    "idleTimeouts","actions","vpn","terminalCommand","audioCommand","playbackCommand","explorerCommand",
+    "idleTimeouts","actions","vpn","terminalCommand","audioCommand","playbackCommand","explorerCommand","hooks",
     "gameReplay","gameSummary"]'
 # A shell on another schema would turn read-only; refuse instead.
 valid='type == "object" and ((has("schema") | not) or .schema == 1)'

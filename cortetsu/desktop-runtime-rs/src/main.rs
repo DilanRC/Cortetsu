@@ -6,6 +6,7 @@ mod common;
 mod connectivity;
 mod crash;
 mod file_chooser;
+mod hooks;
 mod icon_theme;
 mod lyrics;
 mod orbital;
@@ -61,6 +62,7 @@ fn main() {
         "cortetsu-crash" => crash::main(&args),
         "cortetsu-waiting" => waiting::main(&args),
         "cortetsu-project" => project::main(&args),
+        "cortetsu-hook" => hooks::main(&args),
         "cortetsu-lyrics" => lyrics::main(&args),
         "cortetsu-scheme" => palette::scheme(&args),
         "cortetsu-scheme-posthook" => palette::posthook(),

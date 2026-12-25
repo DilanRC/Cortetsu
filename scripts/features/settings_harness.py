@@ -430,6 +430,9 @@ COMMANDS = {
     "systemctl": '#!/bin/sh\nprintf "systemctl %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
                  'mode="$(cat "$SETTINGS_FIXTURES/systemctl-mode")"\n'
                  '[ "$mode" = ok ] || { sleep 0.25; echo "hyprsunset.service no existe" >&2; exit 5; }\n',
+    "cortetsu-hook": """#!/bin/sh
+echo '{"folder": "/home/prueba/hooks", "hooks": [{"event": "theme", "name": "10-luces", "state": "refused", "reason": "otros usuarios pueden escribir en 10-luces"}]}'
+""",
     "hyprctl": '#!/bin/sh\nprintf "hyprctl %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
                '[ "$1" = reload ] && echo ok\nexit 0\n',
     "cortetsu-keybinds": '#!/bin/sh\nprintf "cortetsu-keybinds %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
