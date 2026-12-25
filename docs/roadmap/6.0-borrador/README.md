@@ -79,7 +79,7 @@ En curso.
 | 2 | Publicada: desenfoque por zonas y opacidad mínima por tema, vista en un realm sobre texto |
 | 3 y 4 | Publicadas: isla, reproductor, seis formas y widget, vistos en un realm con música de prueba |
 | Gestos | Publicados (`7d3bae17`): se eligen en Ajustes. Sin probar con dedos reales |
-| Capturas | Publicadas: dibujar, señalar y tapar antes de guardar, exactas a escala 1,25. Sin medir en 4K |
+| Capturas | Publicadas: dibujar, señalar y tapar antes de guardar, exactas a escala 1,25. En 4K, sin aceleración gráfica: 21 ms por movimiento del trazo y 0,85 s en guardar |
 | Lanzador | Publicado: orden por parecido, acentos, iniciales y aproximación real |
 | Claude | Publicado: panel con `SUPER+Y`, sin herramientas, visto en un realm con un `claude` falso |
 | Juegos | Publicado: Gaming pide «Rendimiento» con el cargador. Sin medir en un juego |

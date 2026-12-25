@@ -66,7 +66,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuTooltip.qml` | owned-first-party | components | 155 | 14 | - | - | movimiento | 6 |
 | `components/ScreenState.qml` | owned-first-party | components | 54 | 6 | - | - | - | 20 |
 | `components/containers/CortetsuPopupHost.qml` | owned-first-party | components | 74 | 1 | - | teclado, ratón | deshabilitado, movimiento | 2 |
-| `components/containers/GlassRegion.qml` | owned-first-party | components | 41 | 6 | - | - | - | 1 |
+| `components/containers/GlassRegion.qml` | owned-first-party | components | 42 | 6 | - | - | - | 1 |
 | `components/containers/StyledWindow.qml` | owned-first-party | components | 11 | 12 | - | - | - | 10 |
 | `components/controls/CustomMouseArea.qml` | owned-first-party | components | 16 | 1 | - | ratón | - | 0 |
 | `components/misc/CustomShortcut.qml` | owned-first-party | components | 8 | 4 | - | - | - | 7 |
