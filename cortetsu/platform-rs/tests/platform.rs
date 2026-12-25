@@ -28,7 +28,6 @@ impl Sandbox {
     // A rollback from a bundle whose signal setup is a stand-in: it leaves its
     // arguments in `retired` and exits with `code`.
     fn rollback(&self, code: i32) -> Output {
-        use std::os::unix::fs::PermissionsExt;
         let bundle = self.0.join("bundle");
         fs::create_dir_all(&bundle).unwrap();
         let platform = bundle.join("cortetsu-platform");
