@@ -32,6 +32,21 @@ TestCase {
         compare(Model.parse(status({ state: "done", phase: "done", percent: 100 })).percent, 100);
     }
 
+    function test_only_what_came_after_the_boot_waits_for_a_reboot() {
+        const boot = Date.parse("2026-12-24T08:00:00-06:00");
+        const list = [{ finished: "2026-12-24T09:00:00-0600", reboot: ["linux", "systemd"] }, { started: "2026-12-24T08:30:00-0600", finished: "", reboot: ["linux"] },
+            { finished: "2026-12-24T07:41:00-0600", reboot: ["nvidia-utils"] }, { finished: "x", reboot: ["glibc"] }, null];
+        compare(Model.pendingReboot(list, boot), ["linux", "systemd"]);
+        compare(Model.pendingReboot(list, 0), [], "an unknown boot says nothing");
+        compare(Model.pendingReboot(undefined, boot), []);
+    }
+
+    function test_the_way_back_needs_a_snapshot() {
+        compare(Model.undoCommand({ before: 593, after: 594 }), "sudo snapper -c root undochange 593..594");
+        compare(Model.undoCommand({ before: 593, after: 0 }), "sudo snapper -c root undochange 593..0");
+        for (const none of [{}, null, { before: 0, after: 594 }, { before: "1; reboot", after: 2 }]) compare(Model.undoCommand(none), "");
+    }
+
     function test_hook_errors_reach_the_view() {
         compare(Model.parse(status({})).warnings, [], "older helpers without the key");
         compare(Model.parse(status({ state: "done", phase: "done", warnings: ["mkinitcpio failed", 3] })).warnings,

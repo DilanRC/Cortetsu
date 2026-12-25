@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Quickshell
 import Quickshell.Io
 import "../.."
 import "../../../components"
@@ -19,6 +20,12 @@ SettingsGroup {
     property string error: ""
     property bool loaded: false
     property int shown: 8
+    property var pacnew: []
+    property real bootMs: 0
+    property bool bootMenu: false
+    readonly property var reboot: UpgradeModel.pendingReboot(transactions, bootMs)
+    // The order just copied, for its button.
+    property string copied: ""
     // started time of the open transaction, "" when none is open.
     property string expanded: ""
 
@@ -31,11 +38,21 @@ SettingsGroup {
         try {
             const data = JSON.parse(text);
             root.transactions = Array.isArray(data.transactions) ? data.transactions : [];
+            root.pacnew = Array.isArray(data.pacnew) ? data.pacnew : [];
+            root.bootMs = Number(data.boot_ms) || 0;
+            root.bootMenu = data.boot_menu === true;
             root.error = data.error ?? "";
         } catch (e) {
             root.error = qsTr("El historial no se pudo leer");
         }
         root.loaded = true;
+    }
+
+    // Nothing here goes back or merges by itself: the order is copied, and it
+    // asks for the password where it is pasted.
+    function copy(order: string): void {
+        Quickshell.clipboardText = order;
+        root.copied = order;
     }
 
     objectName: "updatesHistory"
@@ -66,6 +83,25 @@ SettingsGroup {
         title: qsTr("Sin transacciones registradas")
     }
 
+    SettingValueRow {
+        objectName: "historyReboot"
+        visible: root.reboot.length > 0
+        title: qsTr("Falta reiniciar")
+        detail: qsTr("Hasta entonces sigue en uso la versión anterior de: %1").arg(root.reboot.join(", "))
+        attention: true
+    }
+
+    SettingActionRow {
+        objectName: "historyPacnew"
+        readonly property string order: "sudo pacdiff"
+        visible: root.pacnew.length > 0
+        title: qsTr("%n archivos de configuración por revisar", "", root.pacnew.length)
+        detail: qsTr("La actualización dejó su versión nueva al lado de la tuya: %1").arg(root.pacnew.join(", "))
+        actionLabel: root.copied === order ? qsTr("Copiada") : qsTr("Copiar orden")
+        actionIcon: root.copied === order ? "check" : "content_copy"
+        onActivated: root.copy(order)
+    }
+
     Repeater {
         model: root.transactions.slice(0, root.shown)
 
@@ -88,6 +124,7 @@ SettingsGroup {
                     : qsTr("%1 · %2 · %3").arg(CortetsuRegional.formatDate(entry.when, "longDay", true))
                         .arg(Qt.formatTime(entry.when, CortetsuRegional.clockPattern)).arg(UpgradeModel.origin(entry.modelData.command))
                 detail: UpgradeModel.changeSummary(entry.modelData.changes)
+                    + (entry.modelData.before > 0 ? qsTr(" · instantánea %1").arg(entry.modelData.before) : "")
                 status: ["failed", "interrupted"].includes(entry.modelData.result) ? "error" : ""
                 statusText: status === "error" ? qsTr("%1 · %2").arg(UpgradeModel.resultLabel(entry.modelData.result))
                     .arg(UpgradeModel.changeSummary(entry.modelData.changes)) : ""
@@ -103,6 +140,18 @@ SettingsGroup {
                     text: entry.open ? "expand_less" : "expand_more"
                     color: CortetsuDesign.colorOnSurfaceVariant
                 }
+            }
+
+            SettingActionRow {
+                objectName: "historyUndo"
+                readonly property string order: UpgradeModel.undoCommand(entry.modelData)
+                visible: entry.open && order !== ""
+                title: qsTr("Volver a como estaba")
+                detail: qsTr("La orden deshace en la raíz lo que cambió desde la instantánea %1, si snapper aún la guarda.").arg(entry.modelData.before)
+                    + (root.bootMenu ? qsTr(" Si el equipo no arranca, elígela en el menú de GRUB.") : "")
+                actionLabel: root.copied === order ? qsTr("Copiada") : qsTr("Copiar orden")
+                actionIcon: root.copied === order ? "check" : "content_copy"
+                onActivated: root.copy(order)
             }
 
             ListView {

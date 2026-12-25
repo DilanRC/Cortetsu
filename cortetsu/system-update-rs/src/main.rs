@@ -181,13 +181,33 @@ fn plan() -> u8 {
     0
 }
 
+/// When this boot began, 0 when unknown.
+fn boot_ms() -> u64 {
+    std::fs::read_to_string("/proc/stat")
+        .ok()
+        .and_then(|text| {
+            text.lines()
+                .find_map(|line| line.strip_prefix("btime ")?.trim().parse::<u64>().ok())
+        })
+        .map_or(0, |seconds| seconds * 1000)
+}
+
 fn history() -> u8 {
     const LIMIT: u64 = 4 << 20;
     let value = alpmops::log_file()
         .and_then(|path| {
             history::read_tail(&path, LIMIT).map_err(|e| format!("{}: {e}", path.display()))
         })
-        .map(|text| history::to_json(history::parse(&text), 50))
+        .map(|text| {
+            let mut value = history::to_json(history::parse(&text), 50, |path| {
+                std::path::Path::new(path).exists()
+            });
+            // What a reboot would still change is what came after the last one.
+            value["boot_ms"] = json!(boot_ms());
+            // grub-btrfs offers every snapshot in the boot menu.
+            value["boot_menu"] = json!(std::path::Path::new("/boot/grub/grub-btrfs.cfg").exists());
+            value
+        })
         .unwrap_or_else(|error| json!({"transactions": [], "error": error}));
     println!("{value}");
     0

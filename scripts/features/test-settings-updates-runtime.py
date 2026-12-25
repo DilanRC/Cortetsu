@@ -167,6 +167,12 @@ ShellRoot {
         }],
         [() => calls().length === 3, () => {
             verify(calls()[2] === "/fake/helper start-all", "start-all through the helper: " + calls()[2]);
+            // What pacman's log says after it: snap-pac's snapshots and a new configuration.
+            write("history.json", JSON.stringify({ boot_ms: Date.parse("2026-12-24T07:00:00-06:00"), boot_menu: true, pacnew: ["/etc/locale.gen.pacnew"], error: "", transactions: [
+                { started: "2026-12-24T09:00:00-0600", finished: "2026-12-24T09:01:00-0600", command: "Ajustes", result: "completed", before: 593, after: 594, reboot: ["linux"],
+                  changes: [{ op: "upgraded", name: "linux", from: "1-1", to: "2-1" }] },
+                { started: "2026-12-20T09:00:00-0600", finished: "2026-12-20T09:01:00-0600", command: "pacman -S foo", result: "completed", before: 0, after: 0, reboot: [],
+                  changes: [{ op: "installed", name: "foo", from: "", to: "1-1" }] }] }));
             publish({ state: "done", phase: "done", percent: 100, cancellable: false, reboot: ["linux"], started_ms: 2,
                       relogin: ["hyprland"], steps: { repo: "done", aur: "done", flatpak: "done" } });
         }],
@@ -175,6 +181,24 @@ ShellRoot {
             verify(get("upgradeRelogin").visible && get("upgradeRelogin").text.indexOf("hyprland") >= 0, "new session named");
             write("pkexec-mode", "denied");
         }],
+        [() => get("updatesHistory").transactions.length === 2, () => {
+            const history = get("updatesHistory");
+            verify(detail("historyEntry") === "1 actualizado · instantánea 593", "the snapshot before it: " + detail("historyEntry"));
+            verify(get("historyReboot").visible && detail("historyReboot").endsWith("linux"), "what waits for a reboot: " + detail("historyReboot"));
+            verify(get("historyPacnew").visible && detail("historyPacnew").indexOf("/etc/locale.gen.pacnew") >= 0, "what is left to review");
+            verify(!get("historyUndo").visible, "the way back is inside its transaction");
+            get("historyEntry").clicked();
+        }],
+        [() => get("historyUndo").visible, () => {
+            verify(detail("historyUndo").indexOf("593") >= 0 && detail("historyUndo").indexOf("GRUB") >= 0, "how to go back: " + detail("historyUndo"));
+            click("historyUndo");
+        }],
+        [() => get("updatesHistory").copied !== "", () => {
+            verify(get("updatesHistory").copied === "sudo snapper -c root undochange 593..594", "copied, never run: " + get("updatesHistory").copied);
+            verify(calls().length === 3, "going back asks for nothing by itself");
+            get("updatesHistory").expanded = "2026-12-20T09:00:00-0600";
+        }],
+        [() => !get("historyUndo").visible, () => verify(true, "without a snapshot there is no way back offered")],
         [() => true, () => click("updateRepo")],
         [() => SystemUpgrade.startState === "denied", () => {
             verify(calls()[3] === "/fake/helper start", "repositories only: " + calls()[3]);
@@ -214,7 +238,7 @@ case "$2" in cancel) echo '{"state":"cancelling"}' ;; *) echo '{"state":"started
 case "$1" in
 setup-state) cat "$SETTINGS_FIXTURES/setup.json" ;;
 plan) echo '{"packages":[],"download":0,"error":""}' ;;
-history) echo x >> "$SETTINGS_FIXTURES/history.log"; echo '{"transactions":[],"error":""}' ;;
+history) echo x >> "$SETTINGS_FIXTURES/history.log"; cat "$SETTINGS_FIXTURES/history.json" 2>/dev/null || echo '{"transactions":[],"error":""}' ;;
 advisories) echo x >> "$SETTINGS_FIXTURES/advisories.log"; [ -e "$SETTINGS_FIXTURES/slow" ] && sleep 0.6
     echo '{"advisories":[],"checked_ms":0,"stale":false,"error":""}' ;;
 *) echo "unexpected $*" >> "$SETTINGS_FIXTURES/forbidden.log"; exit 2 ;;

@@ -91,6 +91,21 @@ El helper trabaja con libalpm directamente (crates `alpm` y `alpm-utils`), la mi
 - El porcentaje llega a 100 solo después de los hooks y de comprobar con las bases de datos sincronizadas que no queda nada pendiente (`IgnorePkg` e `IgnoreGroup` no cuentan). Ajustes avisa de los `.pacnew` creados y de los paquetes que requieren reinicio (kernel, NVIDIA, glibc, systemd, microcódigo, DKMS).
 - Si el estado no cambia en 30 s, Ajustes lo muestra como «sin noticias», nunca como progreso.
 
+### Volver atrás tras una actualización
+
+El historial de Ajustes dice de cada transacción qué instantánea de snapper la precede,
+qué paquetes cambiados desde este arranque esperan a que reinicies y qué `.pacnew`
+siguen sin revisar. Sale del registro de pacman, donde los hooks de `snap-pac` escriben
+sus números, y no pide contraseña. Sin `snap-pac` no aparece nada de esto.
+
+- **Volver a como estaba**, dentro de cada transacción, copia
+  `sudo snapper -c root undochange ANTES..DESPUÉS`. Cortetsu no la ejecuta. Deshace en la
+  raíz lo que cambió entre las dos instantáneas; `/home` es otro subvolumen y no se toca.
+- Si el equipo no arranca y `grub-btrfs` está activo, la instantánea se elige en el menú
+  de GRUB.
+- snapper borra las antiguas: una transacción vieja puede citar una que ya no existe.
+- Si falla un hook en una actualización de Ajustes, el aviso dice cuál.
+
 Instalación de la parte root: Ajustes la hace sola la primera vez que se pulsa Actualizar (`install`, arriba). A mano, o para el modo sin contraseña:
 
 ```bash

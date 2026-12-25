@@ -117,7 +117,13 @@ impl Tracker {
             }
             Signal::Error(text) => {
                 if matches!(self.phase, Some(Phase::Install | Phase::Hooks)) {
-                    self.install_errors.push(text.clone());
+                    // libalpm says that a command failed, not whose it was.
+                    self.install_errors.push(match self.phase {
+                        Some(Phase::Hooks) if !self.current.is_empty() => {
+                            format!("{}: {text}", self.current)
+                        }
+                        _ => text.clone(),
+                    });
                 }
                 self.errors.push(text);
             }
@@ -248,7 +254,11 @@ mod tests {
         t.feed(Signal::Error(
             "failed to commit transaction (conflicting files)".into(),
         ));
-        assert_eq!(t.install_errors, t.errors, "raised while running hooks");
+        assert_eq!(
+            t.install_errors,
+            [format!("{}: {}", t.current, t.errors[0])],
+            "raised while running hooks, by the one that was running"
+        );
         assert_eq!(
             t.errors,
             ["failed to commit transaction (conflicting files)"]

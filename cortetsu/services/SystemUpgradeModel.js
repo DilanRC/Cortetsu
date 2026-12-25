@@ -145,6 +145,22 @@ function changeSummary(changes) {
     }).filter(Boolean).join(" · ") || "Sin cambios de paquetes";
 }
 
+// The packages changed since this boot that only a reboot puts to work.
+function pendingReboot(transactions, bootMs) {
+    const names = (transactions ?? []).filter(t => {
+        const end = logTime(t?.finished || t?.started);
+        return bootMs > 0 && end !== null && end.getTime() > bootMs;
+    }).reduce((all, t) => all.concat(strings(t.reboot)), []);
+    return names.filter((name, at) => names.indexOf(name) === at);
+}
+
+// The order that puts / back as it was before a transaction; "" without the
+// snapshot snap-pac takes. 0 is, for snapper, the system as it is now.
+function undoCommand(transaction) {
+    const before = Number(transaction?.before) || 0, after = Number(transaction?.after) || 0;
+    return before > 0 ? `sudo snapper -c root undochange ${before}..${after}` : "";
+}
+
 function resultLabel(result) {
     return ({ completed: "Completada", failed: "Falló", interrupted: "Interrumpida", open: "Sin terminar" })[result] ?? "";
 }
