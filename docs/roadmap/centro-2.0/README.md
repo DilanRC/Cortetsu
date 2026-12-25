@@ -1,0 +1,104 @@
+# Centro 2.0: del listado a la decisión
+
+Misión abierta el 2026-12-24. El Centro ya lee quince servicios; ahora debe decir
+qué importa, responder al instante y no ensuciar el registro. Se trabaja por olas,
+sin pausa entre ellas mientras la CI esté en verde.
+
+## De dónde sale
+
+Todo lo de aquí se vio o se midió el 2026-12-24 en la sesión real:
+
+| Hallazgo | Evidencia |
+| --- | --- |
+| «Atender ahora» enseña cinco avisos y cuatro llevan entre 7 y 12 semanas | Captura de Inicio |
+| Un mismo commit fallido sale tres veces: dos workflows y su notificación | Captura de Inicio |
+| Un título de fusión cortado por GitHub a 72 caracteres no dice qué workflow falló | Capturas de Inicio y GitHub |
+| Todos los avisos de GitHub llevan el mismo icono | Captura de Inicio |
+| Seguridad abre con una pantalla de avisos sin arreglo, donde no hay nada que hacer | Captura de Seguridad |
+| AUR abre en un buscador vacío aunque haya 15 actualizaciones | Captura de AUR |
+| El buscador no encuentra máquinas de Tailscale | `search.rs` no reconoce su forma y su lectura no se guarda |
+| Leer cuesta entre 0,9 y 2,1 s por sección con red | `cortetsu center`, once lecturas |
+| El puente de políticas pierde el socket cada 10 min exactos: 32 peticiones por conexión, una cada 20 s | 38 `PeerClosedError` |
+| `hasFullscreen` se evalúa en bucle | 19 avisos |
+| Un SVG tiene el trazado cortado | 12 avisos |
+| Sin lugar elegido, la ubicación se pide por HTTP sin cifrar | `ip-api.com` |
+
+## Olas
+
+Cada punto lleva su prueba, que falla sin el cambio.
+
+### 1. Señal, no ruido
+
+- Un fallo que ya no se puede repetir (más de 30 días) sale de «Atender ahora».
+- Un repositorio con varios fallos del mismo commit ocupa una fila que los cuenta.
+- Una notificación de GitHub que repite un fallo ya mostrado no sale.
+- El icono dice qué es: ejecución, PR, revisión o notificación.
+- El detalle nombra los workflows que fallaron.
+- Seguridad separa lo que se arregla actualizando de lo que aún no tiene arreglo.
+- AUR abre en Actualizaciones si las hay.
+
+### 2. Un buscador que llega a todo
+
+- Encuentra máquinas de Tailscale, secciones y paquetes instalados.
+- Encuentra acciones («reintentar», «desconectar WARP») y las pasa por su plan previo.
+- Ordena por acierto en el título, y después por uso reciente.
+- Sigue sin red ni procesos, y no enseña nada de una sección apagada.
+
+### 3. Registro limpio
+
+- Arreglar la causa del corte cada 10 min, del bucle, del SVG y del cierre de una
+  notificación destruida.
+- Un control que recorra las superficies en un realm y falle ante cualquier aviso
+  que no esté en una lista corta y explicada.
+
+### 4. Respuesta inmediata
+
+- Una sección visitada pinta lo último leído en menos de 100 ms y se actualiza detrás.
+- La hora dice siempre de cuándo es lo que se ve.
+- Presupuesto: ni un proceso, temporizador o despertar más en reposo.
+
+### 5. Privacidad
+
+- La ubicación automática sale de la zona horaria del equipo, sin red. `ip-api.com`
+  desaparece del código. La ficha dice qué ciudad se usa y cómo elegir otra.
+
+### 6. Acceso para cualquiera
+
+- Contraste AA en todo el texto que informa; hoy fallan 17 de 1175 palabras.
+- Todo el Centro con teclado, sin trampas de foco, y a escala de texto 125 %.
+- Movimiento reducido respetado en cada transición.
+
+### 7. Menos pasos
+
+- Repetir la medida de las diez tareas (43 pasos) y añadir cinco de esta misión.
+- Ninguna sube; el total baja.
+
+### 8. Cierre
+
+- Crítica visual de las quince secciones en Ink, Washi y Kurogane, a 1920×1080,
+  1280×720 y escala 1,25, con antes y después.
+- Un revisor independiente, `cortetsu realm qa` en los tres temas, gate completo.
+- Arranque, reposo y memoria antes y después; instalación, `verify` y rollback de
+  ida y vuelta.
+
+## Reglas
+
+- Google: solo la cuenta ya autorizada. Cuentas reales solo en lectura; las
+  escrituras, contra servidores simulados. Lo que escriba lo dispara Dilan.
+- Nada de teclas ni superficies abiertas en la sesión real.
+- Commits atómicos y CI en verde antes de la ola siguiente. No se afloja ninguna regla.
+- Nada es `VERIFIED` sin probarse, y una integración apagada no hace nada.
+- Ninguna integración ni destino de red nuevos.
+
+## Fuera
+
+Las fases de [Cortetsu 5.0](../5.0-borrador/README.md): cada una necesita el visto
+bueno de Dilan.
+
+## Estado
+
+| Ola | Estado |
+| --- | --- |
+| 1. Señal | Implementada y probada contra servidores simulados; sin instalar. En la cuenta real, «Atender ahora» pasa de 5 avisos a 1 |
+| 3. Registro | Corregido el corte cada 10 min; pendientes el bucle, el SVG y el control |
+| 2 y 4 a 8 | Pendiente |

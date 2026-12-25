@@ -394,6 +394,18 @@ fn last_failed(repo: &str, fields: &[(&str, &str)]) -> Result<Vec<Value>, Fail> 
     Ok(failed)
 }
 
+/// Whether a notification only repeats that `run` failed.
+fn tells_of(note: &Value, run: &Value) -> bool {
+    note["type"] == "CheckSuite"
+        && note["repo"] == run["repo"]
+        && match (note["title"].as_str(), run["workflow"].as_str()) {
+            (Some(title), Some(workflow)) => title
+                .strip_prefix(workflow)
+                .is_some_and(|rest| rest.starts_with(" workflow run failed")),
+            _ => false,
+        }
+}
+
 /// The one failed run of a pull request that this login can repeat. Two are
 /// not one button, and without an answer the row still opens the pull request.
 fn retry_of(pull: &Value) -> Option<Value> {
@@ -436,7 +448,7 @@ fn attention() -> Outcome {
             joined(recent)?,
         ))
     })?;
-    let notifications: Vec<Value> = array(&notifications)?
+    let mut notifications: Vec<Value> = array(&notifications)?
         .iter()
         .filter(|n| n["unread"] != json!(false))
         .map(|n| {
@@ -491,6 +503,7 @@ fn attention() -> Outcome {
     for (pull, run) in failing.iter_mut().zip(retries) {
         pull["retryRun"] = json!(run);
     }
+    notifications.retain(|note| !failing_runs.iter().any(|run| tells_of(note, run)));
     Ok(
         json!({"notifications": notifications, "reviewRequests": reviews,
                "failingPulls": failing, "failingRuns": failing_runs}),
@@ -656,6 +669,30 @@ pub fn task(verb: &str, args: &Args) -> Result<Task, String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_notification_of_a_failure_already_shown_is_dropped() {
+        let run = json!({"repo": "o/r", "workflow": "CI"});
+        let note = |repo: &str, kind: &str, title: &str| json!({"repo": repo, "type": kind, "title": title});
+        let failed = "CI workflow run failed for main branch";
+        assert!(tells_of(&note("o/r", "CheckSuite", failed), &run));
+        for other in [
+            note("o/x", "CheckSuite", failed),
+            note("o/r", "Issue", failed),
+            note(
+                "o/r",
+                "CheckSuite",
+                "CI workflow run succeeded for main branch",
+            ),
+            note(
+                "o/r",
+                "CheckSuite",
+                "CI2 workflow run failed for main branch",
+            ),
+        ] {
+            assert!(!tells_of(&other, &run), "{other}");
+        }
+    }
 
     #[test]
     fn a_run_is_rerunnable_for_thirty_days() {

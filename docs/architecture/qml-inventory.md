@@ -206,7 +206,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/StudyBlock.qml` | owned-first-party | modules/center | 62 | 2 | - | teclado, ratón | - | 0 |
 | `modules/center/WeekGrid.qml` | owned-first-party | modules/center | 167 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/Wrapper.qml` | owned-first-party | modules/center | 47 | 6 | - | - | movimiento | 57 |
-| `modules/center/sections/AurSection.qml` | dead | modules/center | 208 | 0 | SystemUpgrade | teclado, ratón | deshabilitado | 1 |
+| `modules/center/sections/AurSection.qml` | dead | modules/center | 213 | 0 | SystemUpgrade | teclado, ratón | deshabilitado | 1 |
 | `modules/center/sections/CalendarSection.qml` | dead | modules/center | 174 | 0 | - | teclado, ratón | - | 1 |
 | `modules/center/sections/ClimateSection.qml` | dead | modules/center | 158 | 0 | - | teclado, ratón | vacío/error | 1 |
 | `modules/center/sections/GitHubHome.qml` | owned-first-party | modules/center | 80 | 1 | - | teclado, ratón | - | 0 |
@@ -215,9 +215,9 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/center/sections/GitHubRun.qml` | owned-first-party | modules/center | 107 | 1 | - | teclado, ratón | - | 0 |
 | `modules/center/sections/GitHubSection.qml` | dead | modules/center | 48 | 0 | - | teclado | - | 1 |
 | `modules/center/sections/GitHubStart.qml` | owned-first-party | modules/center | 73 | 1 | CortetsuProcessLauncher, Projects | teclado, ratón | - | 0 |
-| `modules/center/sections/HomeSection.qml` | dead | modules/center | 101 | 0 | - | teclado, ratón | - | 0 |
+| `modules/center/sections/HomeSection.qml` | dead | modules/center | 103 | 0 | - | teclado, ratón | - | 0 |
 | `modules/center/sections/NewsSection.qml` | dead | modules/center | 89 | 0 | - | teclado, ratón | vacío/error | 1 |
-| `modules/center/sections/SecuritySection.qml` | dead | modules/center | 146 | 0 | - | teclado, ratón | vacío/error | 1 |
+| `modules/center/sections/SecuritySection.qml` | dead | modules/center | 164 | 0 | - | teclado, ratón | vacío/error | 1 |
 | `modules/center/sections/SyncSection.qml` | dead | modules/center | 154 | 0 | CortetsuTokens | teclado, ratón | deshabilitado | 1 |
 | `modules/center/sections/TailscaleSection.qml` | dead | modules/center | 116 | 0 | - | teclado, ratón | deshabilitado | 1 |
 | `modules/center/sections/TasksSection.qml` | dead | modules/center | 135 | 0 | - | teclado, ratón | vacío/error | 1 |

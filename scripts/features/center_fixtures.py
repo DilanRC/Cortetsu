@@ -139,15 +139,15 @@ GOOGLE = {
 }
 
 
-def card(identifier, section, level, title, detail, ref, action=None, when=None):
-    return {"id": identifier, "section": section, "level": level, "title": title, "detail": detail, "when": when, "ref": ref, "action": action}
+def card(identifier, section, level, title, detail, ref, action=None, when=None, kind=None):
+    return {"kind": kind or section, "id": identifier, "section": section, "level": level, "title": title, "detail": detail, "when": when, "ref": ref, "action": action}
 
 
 RUN = {"section": "github", "view": "run", "repo": "taller/faro", "run": 71}
 HOME = {
     "home": {"data": {"items": [
         card("a", "github", "urgent", "Corrige el cálculo de sombras", "CI falló en sombras · taller/faro", RUN,
-             {"label": "Reintentar", "args": ["github", "rerun", "taller/faro", "71", "--failed"], "ref": None}, at(minutes=-42)),
+             {"label": "Reintentar", "args": ["github", "rerun", "taller/faro", "71", "--failed"], "ref": None}, at(minutes=-42), "run"),
         card("b", "vercel", "urgent", "faro-web no se desplegó", "La orden «npm run build» terminó con 1", {"section": "vercel", "view": "deployment", "project": "faro-web", "id": "d2"}, None, at(minutes=-40)),
         card("c", "tasks", "today", "Entregar el informe de sombras", "Vence en 2 días y no tiene tiempo reservado", {"section": "tasks", "view": "task", "id": "t1", "listId": "l1"},
              {"label": "Reservar tiempo", "args": None, "ref": {"section": "tasks", "view": "task", "id": "t1", "listId": "l1"}}),

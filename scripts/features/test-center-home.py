@@ -117,7 +117,8 @@ def read(bench):
         action = by[identifier]["action"]
         assert action == {"label": "Reservar tiempo", "args": None, "ref": by[identifier]["ref"]}, action
     assert by["calendar-" + ME + "-feria"]["action"] is None
-    assert all(set(i) == {"id", "section", "level", "title", "detail", "when", "ref", "action"} for i in items)
+    assert all(set(i) == {"id", "section", "level", "title", "detail", "when", "ref", "action", "kind"} for i in items)
+    assert {i["kind"] for i in items if i["section"] == "github"} == {"run", "pull", "notification"}, items
     # What was just read is not asked again.
     seen, ran = len(bench.server.seen), bench.launched.read_text()
     assert bench.home_()[0] == items and len(bench.server.seen) == seen

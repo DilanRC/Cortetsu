@@ -78,13 +78,15 @@ impl Board {
         moment: Value,
         reference: Value,
         action: Value,
-    ) {
+    ) -> &mut Value {
         let level = ["urgent", "today", "info"][place.0 as usize];
         self.0.push(Card {
             place,
             value: json!({"id": id, "section": section, "level": level, "title": title,
-                          "detail": detail, "when": moment, "ref": reference, "action": action}),
+                          "detail": detail, "when": moment, "ref": reference, "action": action,
+                          "kind": section}),
         });
+        &mut self.0.last_mut().expect("just added").value
     }
     fn sorted(mut self) -> Vec<Value> {
         self.0.sort_by_key(|c| c.place);
@@ -124,29 +126,69 @@ fn rerun(repo: &str, run: &Value) -> Value {
            "args": ["github", "rerun", repo, run.to_string(), "--failed"]})
 }
 
-fn github(board: &mut Board, data: &Value) {
+/// What failed so long ago that GitHub no longer repeats it is not for now.
+const OLD: i64 = 30 * 24 * 3600;
+
+fn github(board: &mut Board, data: &Value, now: i64) {
+    // The runs of one commit are one thing to look at.
+    let mut commits: Vec<Vec<&Value>> = Vec::new();
     for run in list(data, "failingRuns") {
+        match commits
+            .iter_mut()
+            .find(|c| c[0]["repo"] == run["repo"] && c[0]["sha"] == run["sha"])
+        {
+            Some(commit) => commit.push(run),
+            None => commits.push(vec![run]),
+        }
+    }
+    for mut runs in commits {
+        // Beside one that can be repeated, the older ones only hide it.
+        let live = runs.iter().any(|r| r["rerunnable"] == true);
+        if live {
+            runs.retain(|r| r["rerunnable"] == true);
+        }
+        let run = runs[0];
         let (repo, id) = (text(run, "repo"), &run["id"]);
-        let action = if run["rerunnable"] == true {
-            rerun(repo, id)
-        } else {
-            Value::Null
+        let names: Vec<&str> = runs.iter().map(|r| text(r, "workflow")).collect();
+        let (fell, reference, action) = match runs.as_slice() {
+            [_] => {
+                let action = if live { rerun(repo, id) } else { Value::Null };
+                ("Falló", run_ref(run), action)
+            }
+            _ => (
+                "Fallaron",
+                json!({"section": "github", "view": "repo", "repo": repo, "tab": "actions"}),
+                Value::Null,
+            ),
         };
         board.add(
-            (URGENT, 2, -seconds(&run["updatedAt"])),
+            (
+                if live { URGENT } else { INFO },
+                2,
+                -seconds(&run["updatedAt"]),
+            ),
             format!("github-run-{repo}-{id}"),
             "github",
             text(run, "title"),
-            format!("CI en rojo en {} · {repo}", text(run, "branch")),
+            format!(
+                "{fell} {} en {} · {repo}",
+                names.join(", "),
+                text(run, "branch")
+            ),
             run["updatedAt"].clone(),
-            run_ref(run),
+            reference,
             action,
-        );
+        )["kind"] = json!("run");
     }
     for pull in list(data, "failingPulls") {
         let (repo, number) = (text(pull, "repo"), &pull["number"]);
+        let live = now - seconds(&pull["updatedAt"]) < OLD;
         board.add(
-            (URGENT, 3, -seconds(&pull["updatedAt"])),
+            (
+                if live { URGENT } else { INFO },
+                3,
+                -seconds(&pull["updatedAt"]),
+            ),
             format!("github-pr-{repo}-{number}"),
             "github",
             text(pull, "title"),
@@ -157,7 +199,7 @@ fn github(board: &mut Board, data: &Value) {
                 Value::Null => Value::Null,
                 run => rerun(repo, run),
             },
-        );
+        )["kind"] = json!("pull");
     }
     for pull in list(data, "reviewRequests") {
         let (repo, number) = (text(pull, "repo"), &pull["number"]);
@@ -170,7 +212,7 @@ fn github(board: &mut Board, data: &Value) {
             pull["updatedAt"].clone(),
             item_ref(pull),
             Value::Null,
-        );
+        )["kind"] = json!("review");
     }
     let notes: Vec<&Value> = list(data, "notifications").collect();
     let mut repos: BTreeMap<&str, Vec<&Value>> = BTreeMap::new();
@@ -194,7 +236,7 @@ fn github(board: &mut Board, data: &Value) {
                 newest,
                 json!({"section": "github", "view": "repo", "repo": repo}),
                 Value::Null,
-            );
+            )["kind"] = json!("notification");
             continue;
         }
         for note in found {
@@ -207,12 +249,12 @@ fn github(board: &mut Board, data: &Value) {
                 note["updatedAt"].clone(),
                 notification_ref(note),
                 Value::Null,
-            );
+            )["kind"] = json!("notification");
         }
     }
 }
 
-fn vercel(board: &mut Board, data: &Value) {
+fn vercel(board: &mut Board, data: &Value, now: i64) {
     let mut seen = Vec::new();
     // Newest first: one per project.
     for d in list(data, "deployments") {
@@ -230,7 +272,11 @@ fn vercel(board: &mut Board, data: &Value) {
         let message = text(d, "commitMessage").lines().next().unwrap_or("");
         board.add(
             (
-                URGENT,
+                if now - seconds(&d["createdAt"]) < OLD {
+                    URGENT
+                } else {
+                    INFO
+                },
                 if production { 1 } else { 6 },
                 -seconds(&d["createdAt"]),
             ),
@@ -401,8 +447,8 @@ fn news(board: &mut Board, data: &Value) {
 fn compose(data: &BTreeMap<&str, Value>, at: DateTime<Local>) -> Vec<Value> {
     let mut board = Board::default();
     let of = |name: &str| data.get(name).unwrap_or(&Value::Null);
-    github(&mut board, of("github"));
-    vercel(&mut board, of("vercel"));
+    github(&mut board, of("github"), at.timestamp());
+    vercel(&mut board, of("vercel"), at.timestamp());
     agenda(&mut board, of("calendar"), of("tasks"), at);
     security(&mut board, of("security"));
     news(&mut board, of("news"));
@@ -552,6 +598,50 @@ mod tests {
             json!(["tasks", "done", "now", "--list", "l"])
         );
         assert!(items[2]["action"].is_null());
+    }
+
+    #[test]
+    fn a_failure_is_told_once_and_only_while_it_can_be_acted_on() {
+        let now = Local::now();
+        let ago = |days: i64| (now - chrono::Duration::days(days)).to_rfc3339();
+        let run = |id: u32, repo: &str, sha: &str, workflow: &str, days: i64| {
+            json!({"id": id, "repo": repo, "sha": sha, "workflow": workflow, "title": "t",
+                   "branch": "main", "updatedAt": ago(days), "rerunnable": days < 30})
+        };
+        let github = json!({
+            "failingRuns": [run(1, "o/a", "x", "CI", 2), run(2, "o/a", "x", "Deploy", 2),
+                            run(3, "o/a", "y", "Nightly", 3), run(5, "o/a", "y", "Old", 60), run(4, "o/b", "x", "CI", 50)],
+            "failingPulls": [{"repo": "o/c", "number": 1, "title": "p", "updatedAt": ago(3)},
+                             {"repo": "o/c", "number": 2, "title": "p", "updatedAt": ago(80)}]});
+        let vercel = json!({"deployments": [
+            {"project": "web", "target": "production", "createdAt": ago(1)}, {"project": "old", "createdAt": ago(90)}]});
+        let items = compose(
+            &BTreeMap::from([("github", github), ("vercel", vercel)]),
+            now,
+        );
+        let of = |level: &str| -> Vec<&str> {
+            let at = items.iter().filter(|i| i["level"] == level);
+            at.map(|i| i["id"].as_str().unwrap()).collect()
+        };
+        assert_eq!(
+            of("urgent"),
+            [
+                "vercel-web",
+                "github-run-o/a-1",
+                "github-run-o/a-3",
+                "github-pr-o/c-1"
+            ]
+        );
+        assert_eq!(
+            of("info"),
+            ["github-run-o/b-4", "github-pr-o/c-2", "vercel-old"]
+        );
+        let both = &items[1];
+        assert_eq!(both["detail"], "Fallaron CI, Deploy en main · o/a");
+        assert_eq!(both["ref"]["tab"], "actions");
+        assert!(both["action"].is_null());
+        assert_eq!(items[2]["detail"], "Falló Nightly en main · o/a");
+        assert_eq!(items[2]["action"]["args"][3], "3");
     }
 
     #[test]

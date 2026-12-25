@@ -18,6 +18,8 @@ CenterPage {
     readonly property var items: ["urgent", "today", "info"].reduce((all, level) => all.concat((home.data?.items ?? []).filter(item => item.level === level)), [])
     readonly property var silent: (home.data?.sources ?? []).filter(source => !source.ok || source.stale)
     readonly property var on: Nav.all().filter(entry => entry.ids.length > 0 && root.center.sectionOn(entry.id))
+    // What a thing is, not only where it comes from.
+    readonly property var icons: ({ run: "cancel", pull: "call_merge", review: "rate_review", notification: "notifications" })
     readonly property bool agenda: root.center.sectionOn("calendar") || root.center.sectionOn("tasks")
 
     client: home
@@ -61,7 +63,7 @@ CenterPage {
                 width: parent.width
                 selected: false
                 current: entry.ListView.isCurrentItem && rows.activeFocus
-                icon: Nav.find(entry.modelData.section)?.icon ?? "info"
+                icon: root.icons[entry.modelData.kind] ?? Nav.find(entry.modelData.section)?.icon ?? "info"
                 iconColor: entry.modelData.level === "urgent" ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
                 title: entry.modelData.title
                 detail: entry.modelData.detail

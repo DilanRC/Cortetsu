@@ -14,7 +14,9 @@ import "../CenterText.js" as Words
 CenterPage {
     id: root
 
-    property int tab: 0
+    // The updates, unless there are none and nobody chose: then, the search.
+    property int tab: 2
+    property bool chosen: false
     property string query: ""
     property string by: "name-desc"
     property string sort: "votes"
@@ -33,18 +35,21 @@ CenterPage {
     function snapshot(): var { return { tab, query, by, sort, filter, index: rows.currentIndex, y: rows.contentY }; }
     function restore(state: var): void {
         if (!state) return;
-        root.tab = state.tab; root.by = state.by; root.sort = state.sort; root.query = state.query; root.filter = state.filter;
+        root.chosen = true; root.tab = state.tab; root.by = state.by; root.sort = state.sort; root.query = state.query; root.filter = state.filter;
         field.text = state.tab === 0 ? state.query : state.filter;
         rows.restore(state);
     }
     function focusFirst(): void { package_ ? actions.forceActiveFocus() : tab === 0 && shown.length === 0 ? field.forceActiveFocus() : rows.forceActiveFocus(); }
     // A link can name the tab or the search; it may come with the section open.
     function take(): void {
+        if (ref.tab || ref.query) root.chosen = true;
         if (ref.tab) root.tab = ({ search: 0, installed: 1, updates: 2 })[ref.tab] ?? 0;
         if (ref.query) { root.tab = 0; root.query = ref.query; }
         field.text = root.tab === 0 ? root.query : root.filter;
     }
     onRefChanged: take()
+    readonly property bool upToDate: risk.ready && updates.length === 0
+    onUpToDateChanged: if (upToDate && !chosen && !package_) { tab = 0; field.text = query; }
     Component.onCompleted: take()
 
     CenterClient { id: search; center: root.center; section: "aur"; freshFor: 600; args: root.query.trim().length >= 2 ? ["aur", "search", root.query.trim(), "--by", root.by, "--sort", root.sort] : [] }
@@ -62,7 +67,7 @@ CenterPage {
             accessibleName: qsTr("AUR")
             currentIndex: root.tab
             model: [{ label: qsTr("Buscar"), icon: "search" }, { label: qsTr("Instalados"), icon: "inventory_2" }, { label: qsTr("Actualizaciones"), icon: "update" }]
-            onSelected: index => { root.tab = index; field.text = index === 0 ? root.query : root.filter; root.focusFirst(); }
+            onSelected: index => { root.chosen = true; root.tab = index; field.text = index === 0 ? root.query : root.filter; root.focusFirst(); }
         }
         Flow {
             width: parent.width

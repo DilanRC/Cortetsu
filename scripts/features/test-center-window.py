@@ -74,13 +74,13 @@ TASKS = [
 
 
 SYSTEM = [
-    'open()', 'wait(500)', 'go("aur")', 'wait(500)', 'check(sees("Busca en el AUR"), "it asks for nothing by itself")', 'type("texturas")', 'key(Qt.Key_Return)', 'wait(600)',
+    'open()', 'wait(500)', 'go("aur")', 'wait(700)', 'check(page.shown[0].name === "openssl", "the updates first, when there are")', 'page.tab = 0', 'page.focusFirst()', 'check(sees("Busca en el AUR"), "the search asks for nothing by itself")', 'type("texturas")', 'key(Qt.Key_Return)', 'wait(600)',
     'check(sees("material-maker") && sees("Desactualizado"), "the table")', 'shot("aur")', 'key(Qt.Key_Return)', 'wait(600)', 'check(content.place.name === "material-maker" && sees("Reinstalar en la terminal"), "the package")', 'shot("aur-package")',
     'key(Qt.Key_Escape)', 'wait(500)', 'check(sees("Desactualizado"), "the search is still there")', 'go({ section: "aur", tab: "updates" })', 'wait(600)',
     'check(page.shown[0].name === "openssl" && sees("Sin contar: noticias"), "the risky one first, and what was not counted")', 'shot("updates")',
     'key(Qt.Key_Return)', 'wait(700)', 'check(content.place.id === "AVG-1" && sees("CVE-2026-1002"), "from the update to its advisory")', 'shot("advisory")',
     'go({ section: "security", view: "cve", id: "CVE-2026-1001", from: "AVG-1" })', 'wait(600)', 'check(sees("Lectura fuera de límites"), "from the advisory to its CVE")', 'shot("cve")',
-    'go("security")', 'wait(600)', 'check(page.shown[0].id === "AVG-1", "the critical one first")', 'shot("security")',
+    'go("security")', 'wait(600)', 'check(page.shown[0].id === "AVG-1", "the critical one first")', 'check(sees("Se arregla actualizando · 1") && sees("Sin arreglo todavía · 1"), "what can be done apart from what cannot")', 'shot("security")',
     'go("news")', 'wait(600)', 'check(sees("Tienes openssl"), "the news that name something installed")', 'shot("news")', 'key(Qt.Key_Return)', 'wait(400)', 'check(sees("Borra /etc/ssl/viejo"), "the whole text")', 'shot("news-item")',
 ]
 NETWORK = [
@@ -229,6 +229,13 @@ def system(center, options):
     center.play("system", SYSTEM, TABLE, **options)
 
 
+def nothing_new(center, options):
+    """No updates: the AUR opens at its search. And a choice is never taken back."""
+    center.play("nothing_new", ['open()', 'wait(500)', 'go("aur")', 'wait(900)', 'check(sees("Busca en el AUR") && page.tab === 0, "no updates: the search")',
+                                'go({ section: "aur", tab: "updates" })', 'wait(700)', 'check(sees("Todo al día") && page.tab === 2, "asked for, they stay")'],
+                TABLE | {"updates risk": {"data": {"updates": [], "checkedAt": None, "skipped": [], "failed": []}}}, **options)
+
+
 def network(center, options):
     said = center.play("network", NETWORK, TABLE, **options)
     assert not [words for words in said if "--apply" in words], said
@@ -256,7 +263,7 @@ def workshop(center, options):
     assert any("steam://url/CommunityFilePage/1000" in line for line in center.opened), center.opened
 
 
-SCENES = [home, github, awaits, ways_out, vercel, calendar, tasks, system, network, ambience, workshop, closed, hurry, pictures]
+SCENES = [home, github, awaits, ways_out, vercel, calendar, tasks, system, nothing_new, network, ambience, workshop, closed, hurry, pictures]
 
 
 def main():

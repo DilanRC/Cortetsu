@@ -20,12 +20,15 @@ CenterPage {
     property string filter: ""
     readonly property var advisories: listing.data?.advisories ?? []
     readonly property var shown: advisories.filter(one => (!severity || one.severity === severity) && (!filter || `${one.id} ${one.packages.join(" ")} ${one.cves.join(" ")}`.toLowerCase().includes(filter.toLowerCase())))
-        .sort((a, b) => root.rank(b) - root.rank(a))
+        .sort((a, b) => root.group(a) - root.group(b) || root.rank(b) - root.rank(a))
+    readonly property var groups: [qsTr("Se arregla actualizando"), root.all ? qsTr("El resto") : qsTr("Sin arreglo todavía")]
     readonly property var advisory: view === "advisory" ? advisories.find(one => one.id === ref.id) ?? null : null
     readonly property bool osv: CortetsuConfig.integrationEnabled("INT-DEV-06")
     readonly property string cve: view === "cve" ? ref.id : ""
 
     function rank(one: var): int { return ({ Critical: 4, High: 3, Medium: 2, Low: 1 })[one.severity] ?? 0; }
+    // What an update fixes goes first: it is the only thing to do here.
+    function group(one: var): int { return one.fixable ? 0 : 1; }
     function tone(severity: string): color { return severity === "Critical" || severity === "High" ? CortetsuDesign.colorVermillion : severity === "Medium" ? CortetsuDesign.colorWarning : CortetsuDesign.colorOnSurfaceVariant; }
 
     client: cve ? detail : listing
@@ -51,6 +54,7 @@ CenterPage {
             model: ["Critical", "High", "Medium", "Low"]
             CortetsuButton { required property string modelData; pill: true; active: root.severity === modelData; label: Upgrade.severityLabel(modelData); onClicked: root.severity = active ? "" : modelData }
         }
+        CortetsuButton { visible: root.advisories.some(one => one.fixable); active: true; icon: "system_update_alt"; label: qsTr("Actualizar"); tooltipText: qsTr("Ajustes, con su plan y su copia"); onClicked: root.center.openSettings("updates", "") }
     }
     CenterList {
         id: rows
@@ -65,16 +69,30 @@ CenterPage {
         emptyTitle: filtered ? qsTr("Ningún aviso con estos filtros") : qsTr("Ningún aviso toca lo que tienes instalado")
         emptyAction: filtered ? qsTr("Quitar los filtros") : root.all ? "" : qsTr("Ver todos los avisos")
         onEmptyActivated: { if (filtered) { root.severity = ""; root.filter = ""; field.clear(); } else root.all = true; }
-        delegate: CenterRow {
+        delegate: Column {
+            id: entry
             required property var modelData
-            icon: root.rank(modelData) >= 3 ? "gpp_bad" : "gpp_maybe"
-            iconColor: root.tone(modelData.severity)
-            title: modelData.packages.join(", ")
-            detail: `${modelData.id} · ${modelData.type ?? ""} · ${modelData.cves.length > 1 ? qsTr("%1 CVE").arg(modelData.cves.length) : modelData.cves[0] ?? ""}`
-            badge: Upgrade.severityLabel(modelData.severity)
-            badgeColor: root.tone(modelData.severity)
-            meta: modelData.fixable ? qsTr("Hay arreglo") : modelData.fixed ? qsTr("Arreglado en %1").arg(modelData.fixed) : qsTr("Sin arreglo todavía")
-            onClicked: root.go(root.all ? Object.assign({}, modelData.ref, { all: true }) : modelData.ref)
+            required property int index
+            readonly property int group: root.group(modelData)
+            readonly property bool first: index === 0 || root.group(root.shown[index - 1] ?? modelData) !== group
+            function clicked(): void { row.clicked(); }
+            width: ListView.view.width
+            CenterHeading { visible: entry.first; topPadding: entry.index > 0 ? CortetsuDesign.spacingStandard : 0; bottomPadding: CortetsuDesign.spacingUnit; label: root.groups[entry.group]; count: root.shown.filter(one => root.group(one) === entry.group).length }
+            CenterRow {
+                id: row
+                width: parent.width
+                selected: false
+                current: entry.ListView.isCurrentItem && rows.activeFocus
+                icon: root.rank(entry.modelData) >= 3 ? "gpp_bad" : "gpp_maybe"
+                iconColor: root.tone(entry.modelData.severity)
+                title: entry.modelData.packages.join(", ")
+                detail: `${entry.modelData.id} · ${entry.modelData.type ?? ""} · ${entry.modelData.cves.length > 1 ? qsTr("%1 CVE").arg(entry.modelData.cves.length) : entry.modelData.cves[0] ?? ""}`
+                badge: Upgrade.severityLabel(entry.modelData.severity)
+                badgeColor: root.tone(entry.modelData.severity)
+                meta: entry.modelData.fixable ? qsTr("Llega en %1").arg(entry.modelData.fixed ?? "") : entry.modelData.fixed ? qsTr("Arreglado en %1").arg(entry.modelData.fixed) : ""
+                keepActions: true
+                onClicked: root.go(root.all ? Object.assign({}, entry.modelData.ref, { all: true }) : entry.modelData.ref)
+            }
         }
     }
 

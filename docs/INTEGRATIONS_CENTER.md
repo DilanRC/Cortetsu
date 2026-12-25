@@ -121,6 +121,10 @@ La entrada en lenguaje natural es un analizador propio y local. No usa un modelo
 ni envía el texto a ninguna parte: las integraciones de IA siguen rechazadas en
 el registro. Lo que no entiende lo deja en el título y lo enseña antes de crear.
 
+«Atender ahora» solo lleva lo que aún se puede atender: un fallo de hace más de 30
+días, que GitHub ya no repite, baja a «Para saber». Los fallos de un mismo commit
+ocupan una fila, y no sale la notificación que repite uno ya mostrado.
+
 En Inicio, una PR tuya en rojo lleva «Reintentar» si falló un solo workflow, puedes
 escribir en el repositorio y la ejecución tiene menos de 30 días, el límite de GitHub.
 En otro caso la fila abre la PR, con cada comprobación. Solo se mira en las cinco
