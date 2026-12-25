@@ -177,10 +177,10 @@ def main() -> None:
     launcher_list = (MODULES / "launcher/ContentList.qml").read_text(encoding="utf-8")
     assert launcher_list.count("screenState: root.screenState") == 2
     null_safe = {
-        "launcher/Wrapper.qml": ("screenState?.launcher ?? false", "screenState?.dashboard"),
+        "LauncherHost.qml": ("screenState?.launcher ?? false",),
         "osd/Wrapper.qml": ("screenState?.osd", "readonly property bool fullVisible: !!screenState?.osd"),
         "session/Wrapper.qml": ("screenState?.session === true",),
-        "dashboard/Wrapper.qml": ("screenState?.dashboard === true",),
+        "DashboardHost.qml": ("screenState?.dashboard ?? false",),
         "sidebar/Wrapper.qml": ("screenState?.sidebar ?? false",),
         "wallpaper/Wrapper.qml": ("screenState?.cortetsuState",),
     }

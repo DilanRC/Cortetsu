@@ -118,7 +118,7 @@ and are unchanged.
 
 The drawer window's Escape closes its panels while the focus grab is active.
 It never fired: `Dash.qml`, instantiated in that window by `Dashboard.Wrapper`,
-had its own Escape shortcut, always enabled, so Qt found two enabled shortcuts
+(a hidden copy, gone since 6.0) had its own Escape shortcut, always enabled, so Qt found two enabled shortcuts
 for the key and ran neither (`activatedAmbiguously`). `DashboardHost` had the
 same pair. `Dash` no longer declares one; each host keeps its own. Keyboard
 modes and the grab do not change: the drawer window already held the keyboard

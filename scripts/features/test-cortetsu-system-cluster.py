@@ -57,6 +57,6 @@ print("PASS: system cluster exposes live status and stable trigger-to-popup hove
 # Content.current (the loaded popout) rather than search children by name.
 _wrapper = (Path(__file__).resolve().parents[2] / "cortetsu/modules/bar/popouts/Wrapper.qml").read_text(encoding="utf-8")
 _content = (Path(__file__).resolve().parents[2] / "cortetsu/modules/bar/popouts/Content.qml").read_text(encoding="utf-8")
-assert '(content.item as Content)?.current' in _wrapper and 'dialog.closeDialog()' in _wrapper
+assert 'content.item?.current' in _wrapper and 'dialog.closeDialog()' in _wrapper
 assert 'children.find(c => c.name === "wirelesspassword")' not in _wrapper
 assert 'readonly property Item current: currentPopout?.item ?? null' in _content

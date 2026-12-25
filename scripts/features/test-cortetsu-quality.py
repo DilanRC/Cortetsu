@@ -44,7 +44,6 @@ status = (modules / "StatusPill.qml").read_text(encoding="utf-8")
 surface = (modules.parent / "components/CortetsuSurface.qml").read_text(encoding="utf-8")
 design = (modules.parent / "theme/CortetsuDesignDefaults.js").read_text(encoding="utf-8")
 visualiser = (modules / "background/Visualiser.qml").read_text(encoding="utf-8")
-launcher = (modules / "launcher/Wrapper.qml").read_text(encoding="utf-8")
 bottom_hub = (modules / "BottomHub.qml").read_text(encoding="utf-8")
 
 # Shared controls remain in the tab order but must not claim focus while an
@@ -105,7 +104,6 @@ assert "root.active ? Forms.resample(CortetsuSpectrum.values" in spectrum_view
 # F7: bars follow the samples without a height animation, so a visible
 # visualiser repaints at cava's 30 Hz and not at the panel's refresh rate.
 assert "Behavior on height" not in visualiser + spectrum_view
-assert "screen?.height ?? 0" in launcher
 assert "modelData?.width ?? 0" in bottom_hub
 
 native = repo / "cortetsu/desktop-runtime-rs/src"

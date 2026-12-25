@@ -82,8 +82,8 @@ mutant "second keyboard-mode writer (focusable) is back" cortetsu/modules/drawer
     '    name: "drawers"' '    name: "drawers"
     focusable: panels.popouts.hasCurrent' -- py scripts/features/test-contentwindow-focusgrab-parity.py
 mutant "hidden Calendar copy in the drawer window" cortetsu/modules/drawers/Panels.qml \
-    '    Dashboard.Wrapper {' '    Calendar.Wrapper { visible: false; screenState: root.screenState }
-    Dashboard.Wrapper {' -- py scripts/features/test-retained-surfaces-host.py
+    '    BarPopouts.ClipWrapper {' '    Calendar.Wrapper { visible: false; screenState: root.screenState }
+    BarPopouts.ClipWrapper {' -- py scripts/features/test-retained-surfaces-host.py
 mutant "Pomodoro reset wipes the user's durations" cortetsu/bin/cortetsu-pomodoro \
     'state = {**DEFAULT, **{key: state[key] for key in CONFIG_KEYS}}' 'state = {**DEFAULT}' -- py cortetsu/tests/test-pomodoro.py
 mutant "a command's phase end is not announced" cortetsu/bin/cortetsu-pomodoro \

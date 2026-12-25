@@ -87,11 +87,12 @@ Scope {
                     anchors.fill: parent
                     active: false
                     focus: true
-                    sourceComponent: Content {
-                        screenState: window.screenState
-                        screen: window.modelData
+                    // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+                    Component.onCompleted: setSource(Qt.resolvedUrl("settings/Content.qml"), {
+                        screenState: Qt.binding(() => window.screenState),
+                        screen: window.modelData,
                         controller: SettingsController
-                    }
+                    })
                     onLoaded: {
                         const loaded = item;
                         Qt.callLater(() => {

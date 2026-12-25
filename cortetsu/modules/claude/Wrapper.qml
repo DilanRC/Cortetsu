@@ -33,9 +33,10 @@ Item {
         width: Math.min(480, parent.width - CortetsuDesign.spacingSection * 2)
         height: Math.min(620, parent.height - 88 - CortetsuDesign.spacingSection)
         active: root.shouldBeActive || item !== null
-        sourceComponent: Content {
-            screenState: root.screenState
-        }
+        // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+        Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {
+            screenState: Qt.binding(() => root.screenState)
+        })
     }
 
     onShouldBeActiveChanged: {

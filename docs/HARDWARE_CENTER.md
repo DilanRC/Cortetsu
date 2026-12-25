@@ -11,7 +11,8 @@ uses the same native surface as Launcher, Overview and Clipboard.
 ## Resource model
 
 - `HardwareController.qml` is always loaded and only tracks open/close state.
-- `hardware/Wrapper.qml` keeps `Content.qml` loaded on each screen. The page
+- `hardware/Wrapper.qml` creates `Content.qml` the first time it opens on a
+  screen and keeps it. `WarmUp.qml` compiles it once the shell is up. The page
   shown is created on demand and destroyed when another tab is selected.
 - `hardware/HardwareTelemetry.qml` is the only source of main telemetry. It owns
   the probe process, its timer, the reading and the histories; pages bind to it

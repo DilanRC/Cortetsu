@@ -37,16 +37,8 @@ Region {
     // an empty hole is right then.
     Region {
         intersection: Intersection.Subtract
-        x: (root.panels.dashboard?.x ?? 0) + root.left
-        y: 0
-        width: root.panels.dashboard?.width ?? 0
-        height: (root.panels.dashboard?.height ?? 0) * (1 - (root.panels.dashboard?.offsetScale ?? 1)) + root.borderThickness
-    }
-
-    Region {
-        intersection: Intersection.Subtract
         x: (root.panels.launcher?.x ?? 0) + root.left
-        y: root.win.height - height - (root.panels.launcher?.dockOffset ?? 0)
+        y: root.win.height - height
         width: root.panels.launcher?.width ?? 0
         height: (root.panels.launcher?.height ?? 0) * (1 - (root.panels.launcher?.offsetScale ?? 1)) + root.borderThickness
     }

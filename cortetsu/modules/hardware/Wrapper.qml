@@ -32,13 +32,14 @@ Item {
     Loader {
         id: contentLoader
         anchors.fill: parent
-        active: true
+        active: root.shouldBeActive || item !== null
 
-        sourceComponent: Content {
-            screen: root.screen
-            screenState: root.screenState
-            hardwareVisible: root.shouldBeActive
-        }
+        // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+        Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {
+            screen: root.screen,
+            screenState: Qt.binding(() => root.screenState),
+            hardwareVisible: Qt.binding(() => root.shouldBeActive)
+        })
     }
 
     onShouldBeActiveChanged: {

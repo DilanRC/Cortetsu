@@ -31,11 +31,12 @@ Item {
         id: contentLoader
         anchors.fill: parent
         active: root.shouldBeActive || item !== null
-        sourceComponent: Content {
-            screen: root.screen
-            screenState: root.screenState
-            surfaceVisible: root.shouldBeActive
-        }
+        // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+        Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {
+            screen: root.screen,
+            screenState: Qt.binding(() => root.screenState),
+            surfaceVisible: Qt.binding(() => root.shouldBeActive)
+        })
     }
 
     onShouldBeActiveChanged: {

@@ -82,7 +82,7 @@ assert 'if (root.statusPopoutsEnabled)\n                    root.attachedControl
 assert 'if (root.statusPopoutsEnabled)\n                    root.attachedControlRequested("bluetooth", root.centerFor(bluetoothButton))' in status_segment
 assert 'onClicked: root.detachedControlRequested("network")' not in status_segment
 assert 'onClicked: root.detachedControlRequested("bluetooth")' not in status_segment
-assert "sourceComponent: CortetsuDetachedPopup" in wrapper
+assert 'setSource(Qt.resolvedUrl("CortetsuDetachedPopup.qml")' in wrapper
 assert 'root.currentName = "";' in wrapper
 assert "sourceComponent: Rectangle" not in wrapper
 assert "Nexus" not in wrapper

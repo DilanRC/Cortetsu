@@ -44,10 +44,11 @@ Item {
         id: contentLoader
         anchors.fill: parent
         active: root.shouldBeActive || root.opacity > 0.001
-        sourceComponent: Content {
-            screen: root.screen
-            screenState: root.screenState
-        }
+        // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+        Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {
+            screen: root.screen,
+            screenState: Qt.binding(() => root.screenState)
+        })
     }
 
     onShouldBeActiveChanged: {

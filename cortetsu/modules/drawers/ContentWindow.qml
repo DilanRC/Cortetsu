@@ -228,8 +228,6 @@ StyledWindow {
 
     Item {
         anchors.fill: parent
-        PanelBg { id: dashBg; panel: panels.dashboard; deformAmount: 0.1 }
-        PanelBg { id: launcherBg; panel: panels.launcher; deformAmount: 0.1 }
         PanelBg {
             id: sessionBg
             panel: panels.sessionWrapper

@@ -1,8 +1,6 @@
 import QtQuick
 import Quickshell
 import "../bar" as Bar
-import "../dashboard" as Dashboard
-import "../launcher" as Launcher
 import "../notifications" as Notifications
 import "../osd" as Osd
 import "../session" as Session
@@ -30,7 +28,6 @@ Item {
     readonly property alias session: session
     readonly property alias sessionWrapper: sessionWrapper
     readonly property alias launcher: launcher
-    readonly property alias dashboard: dashboard
     readonly property alias popouts: popoutsWrapper.content
     readonly property alias popoutsWrapper: popoutsWrapper
     readonly property alias sidebar: sidebar
@@ -249,22 +246,17 @@ Item {
         }
     }
 
-    Launcher.Wrapper {
+    // Where the launcher is reached from the bottom edge (Interactions): the
+    // strip that opens it, and while it is open the way up to it. The launcher
+    // itself is LauncherHost's and the dashboard DashboardHost's; a second
+    // copy of each was built here per screen and never shown.
+    Item {
         id: launcher
-        visible: false
-        screen: root.screen
-        screenState: root.screenState
-        panels: root
+        readonly property real offsetScale: root.screenState?.launcher ? 0 : 1
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.verticalCenter: parent.verticalCenter
-    }
-    Dashboard.Wrapper {
-        id: dashboard
-        visible: false
-        screenState: root.screenState
-        hubReserved: root.hubReserved
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.top: parent.top
+        anchors.bottom: parent.bottom
+        width: root.screenState?.cortetsuState?.launcherWindow?.panelSize?.width ?? 0
+        height: root.screenState?.cortetsuState?.launcherWindow?.panelSize?.height ?? 0
     }
     BarPopouts.ClipWrapper { id: popoutsWrapper; screen: root.screen; borderThickness: root.borderThickness }
     BarPopouts.CortetsuWindowInfoPopup {

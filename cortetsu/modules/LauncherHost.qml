@@ -18,6 +18,8 @@ Scope {
             id: window
             required property ShellScreen modelData
             readonly property var screenState: CortetsuShellState.forScreen(modelData)
+            // The drawer window opens it from the bottom edge, along this width.
+            readonly property size panelSize: Qt.size(launcher.width, launcher.height)
             readonly property bool preview: SurfacePolicy.isPreview(screenState, "launcher")
             readonly property string keyboardFocusPolicyName: screenState?.launcher
                 ? (preview ? "none" : "exclusive") : "none"

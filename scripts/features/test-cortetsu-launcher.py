@@ -22,7 +22,6 @@ REQUIRED_FILES = (
     "AppList.qml",
     "Content.qml",
     "ContentList.qml",
-    "Wrapper.qml",
     "services/Apps.qml",
     "services/Actions.qml",
     "services/Schemes.qml",
@@ -104,9 +103,9 @@ assert "useFuzzy: CortetsuConfig.useFuzzyVariants" in texts["services/M3Variants
 assert "CortetsuConfig.terminalCommand" in app_list
 assert "CortetsuConfig.terminalCommand" in texts["services/Apps.qml"]
 
-wrapper = texts["Wrapper.qml"]
-assert "active: true" in wrapper
-assert "root.shouldBeActive || root.visible" not in wrapper
+# Its host builds it with the shell, so the first opening does not wait.
+launcher_host = (repo / "cortetsu/modules/LauncherHost.qml").read_text(encoding="utf-8")
+assert "            Content {\n                id: launcher\n" in launcher_host
 
 # CortetsuConfig itself must actually own these fields with write support.
 config = (repo / "cortetsu/modules/CortetsuConfig.qml").read_text(encoding="utf-8")

@@ -84,6 +84,7 @@ ShellRoot {
         source: "modules/HookEvents.qml"
     }
     ServiceLoader {}
+    WarmUp {}
     Background {}
     Drawers {}
     BottomHub {}

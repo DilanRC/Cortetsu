@@ -77,7 +77,7 @@ for key, text in native_preferences.items():
 assert not unread, f"Settings writes preferences nothing reads: {unread}"
 
 # The content is built only while the window is open; a page only while selected.
-assert "active: false" in host and "sourceComponent: Content {" in host
+assert "active: false" in host and 'setSource(Qt.resolvedUrl("settings/Content.qml")' in host
 assert "sourceComponent: registry.component(pageId)" in content
 assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n".join(sources.values()))
 

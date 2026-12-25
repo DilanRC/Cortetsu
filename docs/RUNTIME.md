@@ -58,6 +58,8 @@ El shell solo lee esa caché (`QML_DISK_CACHE=aot,qmlc-read` en `shell.qml`). La
 
 `--ensure` compara `qmlcache/cortetsu.stamp` (generación, Qt y Quickshell) y termina si coincide. La caché se puede borrar sin riesgo: solo el arranque siguiente compila. `journalctl --user -u cortetsu-qml-cache` dice cuándo se rehízo.
 
+Las superficies cerradas (Ajustes, Hardware, Orbital, portapapeles, teclados, atajos, Claude, el editor de widgets y los paneles del Hub) se cargan por URL al abrirlas, y `modules/WarmUp.qml` las compila de una en una, sin crear nada, a los 2,5 s de arrancar. Una superficie nueva que se cargue así se añade a esa lista: `test-dashboard-wrapper.py` falla si falta.
+
 Qt no comprueba el cuerpo de esos archivos: uno dañado tira `qs` con SIGSEGV. Por eso la unidad la borra tras una caída por señal (`ExecStopPost`) y el reinicio automático arranca limpio. Si `main.qml` no carga por esa vía, el journal muestra `CORTETSU_SHELL_UNCACHED` y el shell arranca por `qs:`. Si tampoco carga, muestra `CORTETSU_SHELL_EMPTY` y `cortetsu shell reload` reinicia la unidad.
 
 La unidad arranca Quickshell con `QS_DISABLE_CRASH_HANDLER=1` y `Restart=on-failure`. El gestor de fallos de Quickshell reinicia con `execve` dentro del mismo PID, así que los helpers de la imagen anterior (`nmcli monitor`, el inhibidor de suspensión) seguían vivos sin dueño y el fork del volcado quedaba zombi. Sin él, un fallo termina la unidad, systemd mata el cgroup entero y la relanza en un segundo. La evidencia queda en `coredumpctl list qs` y `journalctl --user -u cortetsu-shell`.

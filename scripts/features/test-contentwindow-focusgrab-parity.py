@@ -173,7 +173,7 @@ def main() -> None:
     # The holes declare no property: Qt can lose the storage of a declared one
     # while the object lives, and the hole then lets clicks through.
     holes = regions[regions.index("    Region {"):]
-    assert holes.count("    Region {") == 7 and holes.count("Intersection.Subtract") == 7
+    assert holes.count("    Region {") == 6 and holes.count("Intersection.Subtract") == 6
     assert not re.search(r"\bproperty\b", re.sub(r"//.*", "", holes)), "a hole declares a property"
     panels = re.findall(r"root\.panels\.\w+(\??\.)", holes)
     assert panels and set(panels) == {"?."}, "a panel is read without a null guard"

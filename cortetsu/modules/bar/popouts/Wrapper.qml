@@ -17,7 +17,7 @@ Item {
     readonly property alias nexus: nexus
     readonly property real nonAnimWidth: children.find(c => c.shouldBeActive)?.implicitWidth ?? content.implicitWidth
     readonly property real nonAnimHeight: children.find(c => c.shouldBeActive)?.implicitHeight ?? content.implicitHeight
-    readonly property Item current: (content.item as Content)?.current ?? null
+    readonly property Item current: content.item?.current ?? null
     readonly property bool isDetached: detachedMode.length > 0
     readonly property bool pointerInside: popupHover.hovered && bottomAttached && hasCurrent && !closing
 
@@ -137,7 +137,7 @@ Item {
     Keys.onEscapePressed: {
         // The password dialog backs out to the network list instead of
         // closing every popout. Content.current is the loaded popout item.
-        const dialog = currentName === "wirelesspassword" ? (content.item as Content)?.current : null;
+        const dialog = currentName === "wirelesspassword" ? content.item?.current : null;
         if (dialog?.closeDialog) {
             dialog.closeDialog();
             return;
@@ -162,17 +162,18 @@ Item {
         id: content
         shouldBeActive: root.hasCurrent && !root.detachedMode
         anchors.fill: parent
-        sourceComponent: Content { popouts: popoutState }
+        // By URL: compiled by WarmUp once the shell is up, or by the first popout.
+        Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), { popouts: popoutState })
     }
 
     Comp {
         id: nexus
         shouldBeActive: root.detachedMode === "any"
         anchors.centerIn: parent
-        sourceComponent: CortetsuDetachedPopup {
-            mode: root.queuedMode
+        Component.onCompleted: setSource(Qt.resolvedUrl("CortetsuDetachedPopup.qml"), {
+            mode: Qt.binding(() => root.queuedMode),
             popouts: root
-        }
+        })
     }
 
     // The placement reads the final size, so an attached popup snaps to it;

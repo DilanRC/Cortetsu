@@ -31,10 +31,11 @@ Item {
         id: editorLoader
         anchors.fill: parent
         active: root.shouldBeActive
-        sourceComponent: Editor {
-            screen: root.screen
-            screenState: root.screenState
-        }
+        // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+        Component.onCompleted: setSource(Qt.resolvedUrl("Editor.qml"), {
+            screen: root.screen,
+            screenState: Qt.binding(() => root.screenState)
+        })
         onLoaded: Qt.callLater(() => editorLoader.item?.openSurface())
     }
 
