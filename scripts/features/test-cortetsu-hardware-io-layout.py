@@ -108,7 +108,9 @@ ShellRoot {
         () => CortetsuConfig.loaded && named("volumesList") !== null && named("portsList") !== null
             && (root.volumesEmpty || named("volumesList").count > 0) && named("portsList").count > 0
             && (!root.volumesEmpty || named("volumesState").visible),
-        () => true,
+        // The daemon has its own deadline: on a loaded machine the first reading
+        // may name no container, and the next one does.
+        () => !!named("portsPanel").selected?.container,
         () => {
             const scroller = named("ioScroller");
             const panels = ["volumesPanel", "portsPanel"].map(name => named(name));

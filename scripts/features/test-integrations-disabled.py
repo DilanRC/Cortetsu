@@ -450,7 +450,11 @@ def check_absent() -> None:
     for path in files:
         relative = str(path.relative_to(REPO))
         if path.is_file() and "/tests/" not in relative:
-            texts[relative] = path.read_text(encoding="utf-8", errors="ignore")
+            data = path.read_bytes()
+            # Git's rule for text. The bytes of a picture spell any three
+            # letters sooner or later: a texture "named" rbw.
+            if b"\0" not in data[:8000]:
+                texts[relative] = data.decode("utf-8", errors="ignore")
     assert len(texts) > 500, "the list of shipped files is not the tree"
     for identifier, pattern in ABSENT.items():
         search = re.compile(f"{identifier}|{pattern}", re.I)

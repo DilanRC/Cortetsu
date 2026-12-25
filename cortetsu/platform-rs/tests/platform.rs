@@ -32,19 +32,18 @@ impl Sandbox {
         let bundle = self.0.join("bundle");
         fs::create_dir_all(&bundle).unwrap();
         let platform = bundle.join("cortetsu-platform");
-        fs::copy(env!("CARGO_BIN_EXE_cortetsu-platform"), &platform).unwrap();
+        install(env!("CARGO_BIN_EXE_cortetsu-platform").as_ref(), &platform);
         self.put(
-            "bundle/cortetsu-signal-setup",
+            "signal-setup.source",
             &format!(
                 "#!/bin/sh\necho \"$@\" >> '{}'\necho hint\nexit {code}\n",
                 self.0.join("retired").display()
             ),
         );
-        fs::set_permissions(
-            bundle.join("cortetsu-signal-setup"),
-            fs::Permissions::from_mode(0o755),
-        )
-        .unwrap();
+        install(
+            &self.0.join("signal-setup.source"),
+            &bundle.join("cortetsu-signal-setup"),
+        );
         self.run_from(&platform, &["system", "rollback"])
     }
     fn retired(&self) -> String {
@@ -71,6 +70,17 @@ impl Drop for Sandbox {
     fn drop(&mut self) {
         let _ = fs::remove_dir_all(&self.0);
     }
+}
+/// Puts an executable in place from another process. Written by this one, its
+/// open descriptor leaks into whatever another test forks at that moment, and
+/// running it fails with "Text file busy".
+fn install(from: &std::path::Path, to: &std::path::Path) {
+    let done = Command::new("install")
+        .args(["-m", "755"])
+        .args([from, to])
+        .status()
+        .unwrap();
+    assert!(done.success());
 }
 fn ok(out: Output) -> String {
     assert!(
