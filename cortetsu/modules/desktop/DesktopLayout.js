@@ -14,24 +14,31 @@ var snapReach = 10;
 var maxWidgets = 24;
 var maxNoteLength = 4000;
 
-var types = ["clock", "date", "weather", "battery", "system", "storage", "network", "media", "note", "monitors", "orbital", "actions", "cpu", "memory", "radeon", "nvidia", "temperature", "sound"];
+var types = ["clock", "date", "weather", "battery", "system", "storage", "network", "media", "note", "monitors", "orbital", "actions", "cpu", "memory", "radeon", "nvidia", "temperature", "sound", "agenda", "focus"];
 var sizes = ["s", "m", "l"];
 var scales = { s: 0.8, m: 1, l: 1.3 };
 var baseSizes = {
     clock: [360, 156], date: [272, 294], weather: [300, 186], battery: [232, 154],
-    system: [320, 218], storage: [300, 162], network: [300, 162], media: [348, 162], note: [264, 230],
+    system: [320, 218], storage: [300, 162], network: [300, 206], media: [348, 162], note: [264, 230],
     monitors: [420, 200], orbital: [300, 170], actions: [310, 154],
-    cpu: [270, 170], memory: [270, 170], radeon: [270, 170], nvidia: [270, 170], temperature: [280, 178], sound: [260, 292]
+    cpu: [270, 170], memory: [270, 170], radeon: [270, 170], nvidia: [270, 170], temperature: [280, 178], sound: [260, 292],
+    agenda: [340, 204], focus: [320, 170]
 };
+// The faces of the clock, and the box of the ones that are not a line.
+var faces = ["line", "stack", "dial"];
+var faceSizes = { stack: [240, 330], dial: [250, 250] };
+// What the next hours add under the weather.
+var hoursHeight = 130;
 
 function validType(type) {
     return types.indexOf(type) >= 0;
 }
 
-function sizeOf(type, size) {
-    var base = baseSizes[type] || [240, 140];
-    var scale = scales[size] || 1;
-    return { w: Math.round(base[0] * scale), h: Math.round(base[1] * scale) };
+function sizeOf(entry) {
+    var base = (entry.type === "clock" && faceSizes[entry.face]) || baseSizes[entry.type] || [240, 140];
+    var extra = entry.type === "weather" && entry.hours ? hoursHeight : 0;
+    var scale = scales[entry.size] || 1;
+    return { w: Math.round(base[0] * scale), h: Math.round((base[1] + extra) * scale) };
 }
 
 // The part of the monitor widgets may use: a margin on every side plus what
@@ -58,7 +65,7 @@ function clampBox(x, y, w, h, a) {
 }
 
 function rectFor(entry, screenW, screenH, reserved) {
-    var s = sizeOf(entry.type, entry.size);
+    var s = sizeOf(entry);
     var x = (isFinite(entry.cx) ? Number(entry.cx) : 0.5) * screenW - s.w / 2;
     var y = (isFinite(entry.cy) ? Number(entry.cy) : 0.5) * screenH - s.h / 2;
     return clampBox(x, y, s.w, s.h, area(screenW, screenH, reserved));
@@ -139,6 +146,10 @@ function sanitise(entry) {
         out.hidden = true;
     if (entry.type === "clock")
         out.showDate = entry.showDate !== false;
+    if (entry.type === "clock" && faces.indexOf(entry.face) > 0)
+        out.face = entry.face;
+    if (entry.type === "weather" && entry.hours === true)
+        out.hours = true;
     if (entry.type === "note")
         out.text = typeof entry.text === "string" ? entry.text.slice(0, maxNoteLength) : "";
     return out;

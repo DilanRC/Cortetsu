@@ -18,6 +18,7 @@ import "services"
 ShellRoot {
     id: root
     readonly property bool reload: Quickshell.env("WIDGET_RELOAD") === "1"
+    property bool optionsRead: false
 
     FloatingWindow {
         implicitWidth: 900; implicitHeight: 640
@@ -37,6 +38,41 @@ ShellRoot {
         }
     }
     // Every type the service offers has a view behind it.
+    // The faces of a clock and the hours of the weather are drawn from what is
+    // stored, and only what the layout knows is stored.
+    Column {
+        visible: false
+        Repeater {
+            id: options
+            model: [{ type: "clock", size: "m", face: "stack" }, { type: "clock", size: "s", face: "dial" }, { type: "weather", size: "m", hours: true }]
+            delegate: DesktopWidget {
+                required property var modelData
+                item: DesktopLayout.sanitise(modelData)
+                live: false
+            }
+        }
+    }
+    function wrongOptions(): string {
+        const [stack, dial, weather] = [0, 1, 2].map(index => options.itemAt(index));
+        const plain = DesktopLayout.sizeOf({ type: "weather", size: "m" });
+        if (!(stack.height > stack.width) || dial.width !== dial.height)
+            return "faces keep the box of the line";
+        if (weather.height !== plain.h + DesktopLayout.hoursHeight)
+            return "the hours have no room";
+        if (DesktopLayout.sanitise({ type: "clock", face: "cuckoo" }).face !== undefined
+            || DesktopLayout.sanitise({ type: "note", face: "dial", hours: true }).face !== undefined)
+            return "an unknown face was stored";
+        // The agenda is offered only with Google Calendar on.
+        const wasOn = CortetsuConfig.integrationEnabled("INT-PROD-01");
+        const offered = [false, true].map(on => {
+            CortetsuConfig.setIntegrationEnabled("INT-PROD-01", on);
+            return DesktopWidgets.info("agenda") !== null;
+        });
+        CortetsuConfig.setIntegrationEnabled("INT-PROD-01", wasOn);
+        if (offered[0] || !offered[1] || DesktopWidgets.info("focus") === null)
+            return `catalogue ${offered}`;
+        return "";
+    }
     function undrawn(): string {
         const missing = [];
         for (let i = 0; i < widgets.count; i++) {
@@ -57,8 +93,10 @@ ShellRoot {
         onTriggered: {
             if (!CortetsuConfig.loaded)
                 return;
-            if (root.undrawn() !== "") {
-                console.log("WIDGETS_UNDRAWN", root.undrawn());
+            const wrong = root.undrawn() || (root.optionsRead ? "" : root.wrongOptions());
+            root.optionsRead = true;
+            if (wrong !== "") {
+                console.log("WIDGETS_UNDRAWN", wrong);
                 Qt.quit();
                 return;
             }
@@ -99,6 +137,8 @@ QtObject {
     property string temp: ""
     property string description: ""
     property string city: ""
+    property bool available: true
+    property var hourlyForecast: []
 }
 """)
     home = folder / "home"

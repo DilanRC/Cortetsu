@@ -45,6 +45,13 @@ function eventsOn(events, day) {
     return (events || []).filter(event => isValidEvent(event) && occursOn(event, day));
 }
 
+// The next `limit` events that have not ended, soonest first. What is already
+// going on comes before what has yet to start.
+function upcoming(events, now, limit) {
+    return (events || []).filter(event => isValidEvent(event) && eventLastInstant(event) >= now)
+        .sort((a, b) => eventStart(a) - eventStart(b)).slice(0, limit);
+}
+
 function daysInMonth(year, month) {
     return new Date(year, month + 1, 0).getDate();
 }

@@ -27,7 +27,7 @@ Item {
 
     readonly property string type: item?.type ?? ""
     readonly property real ui: DesktopLayout.scales[item?.size] ?? 1
-    readonly property var box: DesktopLayout.sizeOf(type, item?.size ?? "m")
+    readonly property var box: DesktopLayout.sizeOf(item ?? {})
     readonly property real pad: Math.round(CortetsuDesign.spacingComfortable * ui)
 
     function px(value: real): int {
@@ -85,7 +85,8 @@ Item {
             clock: clockView, date: dateView, weather: weatherView, battery: batteryView,
             system: systemView, storage: storageView, network: networkView, media: mediaView, note: noteView, monitors: monitorsView,
             orbital: orbitalView, actions: actionsView, cpu: metricView, memory: metricView,
-            radeon: metricView, nvidia: metricView, temperature: temperatureView, sound: soundView
+            radeon: metricView, nvidia: metricView, temperature: temperatureView, sound: soundView,
+            agenda: agendaView, focus: focusView
         })[root.type] ?? null
     }
     Component {
@@ -147,6 +148,18 @@ Item {
     Component {
         id: soundView
         SoundWidget { widget: root }
+    }
+    Component {
+        id: agendaView
+        // By URL, like the weather: the calendar's service exists only where it is shown.
+        Loader {
+            readonly property var widget: root
+            Component.onCompleted: setSource(Qt.resolvedUrl("widgets/AgendaWidget.qml"), { widget })
+        }
+    }
+    Component {
+        id: focusView
+        FocusWidget { widget: root }
     }
     Component {
         id: noteView

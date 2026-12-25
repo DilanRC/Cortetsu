@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Shapes
 import ".."
 import "../.."
 import "../../../components"
@@ -53,6 +54,33 @@ ColumnLayout {
                 textSize: widget.px(CortetsuTypography.bodyLargePx)
                 font.features: ({ "tnum": 1 })
             }
+        }
+    }
+
+    // The last minute of both, on one scale.
+    Shape {
+        id: trace
+        Layout.fillWidth: true
+        Layout.fillHeight: true
+        preferredRendererType: Shape.CurveRenderer
+        readonly property real peak: Math.max(1024, ...NetworkUsage.downloadHistory, ...NetworkUsage.uploadHistory)
+        function path(samples: var): var {
+            const step = width / Math.max(1, NetworkUsage.historyLength - 1);
+            return samples.map((value, i) => Qt.point(width - (samples.length - 1 - i) * step, height - 1 - value / peak * (height - 2)));
+        }
+        ShapePath {
+            strokeWidth: 2
+            strokeColor: CortetsuDesign.colorPrimary
+            fillColor: "transparent"
+            joinStyle: ShapePath.RoundJoin
+            PathPolyline { path: trace.path(NetworkUsage.downloadHistory) }
+        }
+        ShapePath {
+            strokeWidth: 1.5
+            strokeColor: Qt.alpha(CortetsuDesign.colorOnSurfaceVariant, 0.8)
+            fillColor: "transparent"
+            joinStyle: ShapePath.RoundJoin
+            PathPolyline { path: trace.path(NetworkUsage.uploadHistory) }
         }
     }
 }

@@ -15,6 +15,22 @@ TestCase {
         return { allDay: false, start: start.toISOString(), end: end.toISOString(), title: "timed" };
     }
 
+    function test_upcoming_looks_ahead_and_keeps_what_is_going_on() {
+        const now = new Date(2026, 11, 25, 12, 0);
+        const at = (title, start, end) => ({ title: title, start: start, end: end, allDay: start.length === 10 });
+        const events = [
+            at("mañana", "2026-12-26T09:00:00", "2026-12-26T10:00:00"),
+            at("terminado", "2026-12-25T08:00:00", "2026-12-25T09:00:00"),
+            at("en curso", "2026-12-25T11:30:00", "2026-12-25T12:30:00"),
+            at("hoy entero", "2026-12-25", "2026-12-26"),
+            at("ayer entero", "2026-12-24", "2026-12-25"),
+            { title: "sin fecha" }
+        ];
+        compare(Model.upcoming(events, now, 4).map(event => event.title), ["hoy entero", "en curso", "mañana"]);
+        compare(Model.upcoming(events, now, 1).length, 1);
+        compare(Model.upcoming(undefined, now, 4), []);
+    }
+
     function test_month_grid_is_monday_first() {
         // October 2026 starts on a Thursday and has 31 days.
         const cells = Model.monthCells(2026, 9);

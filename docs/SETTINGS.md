@@ -339,6 +339,13 @@ el filtro de PipeWire descrito en [AUDIO_EQ.md](AUDIO_EQ.md).
 El editor de widgets permite **Ocultar en escritorio** y volver a mostrar
 cada widget en su mismo monitor, tamaño y posición.
 
+El reloj tiene tres caras (en línea, apilado y agujas) y el clima puede mostrar
+las próximas seis horas; las dos opciones están en el editor, al seleccionar el
+widget. **Agenda** enseña los cuatro próximos eventos y tareas de Google
+Calendar, y solo se ofrece con esa integración encendida. **Concentración** es
+el pomodoro del Calendario y del panel, con su botón. **Red** dibuja el último
+minuto de bajada y subida.
+
 
 ## Settings 2.0 (diciembre de 2026)
 

@@ -387,6 +387,37 @@ FocusScope {
                             }
                         }
 
+                        CortetsuTabBar {
+                            objectName: "desktopEditorFace"
+                            Layout.fillWidth: true
+                            visible: root.selectedItem?.type === "clock"
+                            accessibleName: qsTr("Esfera del reloj")
+                            model: [{ label: qsTr("En línea") }, { label: qsTr("Apilado") }, { label: qsTr("Agujas") }]
+                            currentIndex: Math.max(0, DesktopLayout.faces.indexOf(root.selectedItem?.face))
+                            onSelected: index => {
+                                DesktopWidgets.update(DesktopWidgets.selected, { face: DesktopLayout.faces[index] });
+                                DesktopWidgets.record();
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            visible: root.selectedItem?.type === "weather"
+                            CortetsuText {
+                                Layout.fillWidth: true
+                                text: qsTr("Mostrar las próximas horas")
+                                textSize: CortetsuTypography.bodyPx
+                            }
+                            CortetsuToggle {
+                                accessibleName: qsTr("Mostrar las próximas horas")
+                                checked: root.selectedItem?.hours === true
+                                onToggled: value => {
+                                    DesktopWidgets.update(DesktopWidgets.selected, { hours: value });
+                                    DesktopWidgets.record();
+                                }
+                            }
+                        }
+
                         TextArea {
                             id: noteField
                             objectName: "desktopEditorNote"

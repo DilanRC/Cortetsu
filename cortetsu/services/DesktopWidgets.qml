@@ -22,6 +22,8 @@ QtObject {
     readonly property var catalogue: [
         { type: "clock", title: qsTr("Reloj"), icon: "schedule", detail: qsTr("Hora y fecha"), available: true },
         { type: "date", title: qsTr("Calendario"), icon: "calendar_month", detail: qsTr("El mes, con hoy marcado"), available: true },
+        { type: "agenda", title: qsTr("Agenda"), icon: "event", detail: qsTr("Lo próximo en Google Calendar"), available: true },
+        { type: "focus", title: qsTr("Concentración"), icon: "timer", detail: qsTr("Pomodoro y temporizador"), available: true },
         { type: "weather", title: qsTr("Clima"), icon: "partly_cloudy_day", detail: qsTr("Temperatura y cielo de Ajustes → Clima"), available: true },
         { type: "battery", title: qsTr("Batería"), icon: "battery_horiz_075", detail: qsTr("Carga y tiempo restante"), available: CortetsuPower.laptopBattery },
         { type: "system", title: qsTr("Sistema"), icon: "memory", detail: qsTr("CPU, memoria y GPU"), available: true },
@@ -38,7 +40,7 @@ QtObject {
         { type: "sound", title: qsTr("Anillo de sonido"), icon: "graphic_eq", detail: qsTr("La carátula dentro de lo que suena"), available: true },
         { type: "orbital", title: qsTr("Orbital"), icon: "wallpaper", detail: qsTr("Estado del fondo en este monitor"), available: true },
         { type: "actions", title: qsTr("Acciones rápidas"), icon: "bolt", detail: qsTr("Paleta de comandos y centro de notificaciones"), available: true }
-    ].filter(kind => kind.type !== "weather" || Weather.available)
+    ].filter(kind => (kind.type !== "weather" || Weather.available) && (kind.type !== "agenda" || CortetsuConfig.integrationEnabled("INT-PROD-01")))
 
     readonly property var items: CortetsuConfig.desktopWidgets
     readonly property bool full: items.length >= DesktopLayout.maxWidgets
