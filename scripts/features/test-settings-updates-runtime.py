@@ -171,7 +171,7 @@ ShellRoot {
             write("history.json", JSON.stringify({ boot_ms: Date.parse("2026-12-24T07:00:00-06:00"), boot_menu: true, pacnew: ["/etc/locale.gen.pacnew"], error: "", transactions: [
                 { started: "2026-12-24T09:00:00-0600", finished: "2026-12-24T09:01:00-0600", command: "Ajustes", result: "completed", before: 593, after: 594, reboot: ["linux"],
                   changes: [{ op: "upgraded", name: "linux", from: "1-1", to: "2-1" }] },
-                { started: "2026-12-20T09:00:00-0600", finished: "2026-12-20T09:01:00-0600", command: "pacman -S foo", result: "completed", before: 0, after: 0, reboot: [],
+                { started: "2026-12-20T09:00:00-0600", finished: "2026-12-20T09:01:00-0600", command: "pacman -S foo", result: "completed", before: 591, after: 592, reboot: [],
                   changes: [{ op: "installed", name: "foo", from: "", to: "1-1" }] }] }));
             publish({ state: "done", phase: "done", percent: 100, cancellable: false, reboot: ["linux"], started_ms: 2,
                       relogin: ["hyprland"], steps: { repo: "done", aur: "done", flatpak: "done" } });
@@ -198,7 +198,7 @@ ShellRoot {
             verify(calls().length === 3, "going back asks for nothing by itself");
             get("updatesHistory").expanded = "2026-12-20T09:00:00-0600";
         }],
-        [() => !get("historyUndo").visible, () => verify(true, "without a snapshot there is no way back offered")],
+        [() => !get("historyUndo").visible, () => verify(detail("historyEntry") !== "", "an older one has its snapshot, but undoing it alone would mix versions")],
         [() => true, () => click("updateRepo")],
         [() => SystemUpgrade.startState === "denied", () => {
             verify(calls()[3] === "/fake/helper start", "repositories only: " + calls()[3]);

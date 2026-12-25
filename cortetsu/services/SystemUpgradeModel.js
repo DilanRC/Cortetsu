@@ -154,11 +154,14 @@ function pendingReboot(transactions, bootMs) {
     return names.filter((name, at) => names.indexOf(name) === at);
 }
 
-// The order that puts / back as it was before a transaction; "" without the
-// snapshot snap-pac takes. 0 is, for snapper, the system as it is now.
-function undoCommand(transaction) {
-    const before = Number(transaction?.before) || 0, after = Number(transaction?.after) || 0;
-    return before > 0 ? `sudo snapper -c root undochange ${before}..${after}` : "";
+// The order that takes back what the last transaction changed in /; "" without
+// the snapshot snap-pac takes. Only the last one: undoing an older one alone
+// would mix its files with those of the later ones, pacman's database included.
+// 0 is, for snapper, the system as it is now.
+function undoCommand(transactions) {
+    const last = (transactions ?? [])[0];
+    const before = Number(last?.before) || 0, after = Number(last?.after) || 0;
+    return before > 0 && last.result !== "open" ? `sudo snapper -c root undochange ${before}..${after}` : "";
 }
 
 // The orders Ajustes offers to copy, and never runs: this one compares each

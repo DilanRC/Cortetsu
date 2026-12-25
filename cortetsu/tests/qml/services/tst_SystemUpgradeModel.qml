@@ -42,9 +42,9 @@ TestCase {
     }
 
     function test_the_way_back_needs_a_snapshot() {
-        compare(Model.undoCommand({ before: 593, after: 594 }), "sudo snapper -c root undochange 593..594");
-        compare(Model.undoCommand({ before: 593, after: 0 }), "sudo snapper -c root undochange 593..0");
-        for (const none of [{}, null, { before: 0, after: 594 }, { before: "1; reboot", after: 2 }]) compare(Model.undoCommand(none), "");
+        compare(Model.undoCommand([{ before: 593, after: 594 }, { before: 591, after: 592 }]), "sudo snapper -c root undochange 593..594");
+        compare(Model.undoCommand([{ before: 593, after: 0, result: "failed" }]), "sudo snapper -c root undochange 593..0");
+        for (const none of [[], null, [{ before: 0, after: 594 }], [{ before: "1; reboot", after: 2 }], [{ before: 593, after: 0, result: "open" }], [{ before: 0 }, { before: 591, after: 592 }]]) compare(Model.undoCommand(none), "");
     }
 
     function test_hook_errors_reach_the_view() {

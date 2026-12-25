@@ -98,9 +98,11 @@ qué paquetes cambiados desde este arranque esperan a que reinicies y qué `.pac
 siguen sin revisar. Sale del registro de pacman, donde los hooks de `snap-pac` escriben
 sus números, y no pide contraseña. Sin `snap-pac` no aparece nada de esto.
 
-- **Volver a como estaba**, dentro de cada transacción, copia
+- **Volver a como estaba**, dentro de la última transacción, copia
   `sudo snapper -c root undochange ANTES..DESPUÉS`. Cortetsu no la ejecuta. Deshace en la
   raíz lo que cambió entre las dos instantáneas; `/home` es otro subvolumen y no se toca.
+  Las anteriores solo dicen su instantánea: deshacer una suelta mezclaría sus archivos
+  con los de las posteriores, base de datos de pacman incluida.
 - Si el equipo no arranca y `grub-btrfs` está activo, la instantánea se elige en el menú
   de GRUB.
 - snapper borra las antiguas: una transacción vieja puede citar una que ya no existe.

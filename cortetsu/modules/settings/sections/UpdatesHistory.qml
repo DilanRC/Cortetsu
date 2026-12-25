@@ -108,6 +108,7 @@ SettingsGroup {
         delegate: ColumnLayout {
             id: entry
             required property var modelData
+            required property int index
             readonly property bool open: root.expanded === modelData.started
             readonly property date when: UpgradeModel.logTime(modelData.started) ?? new Date(NaN)
             Layout.fillWidth: true
@@ -144,10 +145,10 @@ SettingsGroup {
 
             SettingActionRow {
                 objectName: "historyUndo"
-                readonly property string order: UpgradeModel.undoCommand(entry.modelData)
+                readonly property string order: entry.index === 0 ? UpgradeModel.undoCommand(root.transactions) : ""
                 visible: entry.open && order !== ""
                 title: qsTr("Volver a como estaba")
-                detail: qsTr("La orden deshace en la raíz lo que cambió desde la instantánea %1, si snapper aún la guarda.").arg(entry.modelData.before)
+                detail: qsTr("La orden deshace en la raíz lo que cambió durante esta actualización y deja la instantánea %1, si snapper aún la guarda.").arg(entry.modelData.before)
                     + (root.bootMenu ? qsTr(" Si el equipo no arranca, elígela en el menú de GRUB.") : "")
                 actionLabel: root.copied === order ? qsTr("Copiada") : qsTr("Copiar orden")
                 actionIcon: root.copied === order ? "check" : "content_copy"
