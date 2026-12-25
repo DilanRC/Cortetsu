@@ -59,6 +59,8 @@ test-lid-status-runtime.py
 test-lid-monitor-runtime.py
 test-cortetsu-sidebar-clear-runtime.py
 test-cortetsu-spectrum-runtime.py
+test-cortetsu-media-island-runtime.py
+test-cortetsu-players.py
 test-cortetsu-theme-reactive-runtime.py
 test-hub-button-focus-runtime.py
 test-notification-input-region-runtime.py

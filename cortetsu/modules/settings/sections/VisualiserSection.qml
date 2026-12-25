@@ -7,7 +7,7 @@ import "../controls"
 SettingsGroup {
     title: qsTr("Visualizador de audio")
     icon: "graphic_eq"
-    detail: qsTr("Barras sobre el fondo mientras suena algo")
+    detail: qsTr("Sobre el fondo mientras suena algo")
 
     SettingToggleRow {
         objectName: "visualiserEnabled"
@@ -24,6 +24,24 @@ SettingsGroup {
         preference: "visualiserAutoHide"
         disabled: !CortetsuConfig.visualiserEnabled
         onToggled: value => { CortetsuConfig.visualiserAutoHide = value; CortetsuConfig.save(); }
+    }
+
+    SettingSelectRow {
+        objectName: "visualiserForm"
+        presentation: "dropdown"
+        title: qsTr("Forma")
+        detail: qsTr("También la usa el reproductor del Hub")
+        options: [
+            { value: "bars", label: qsTr("Barras") },
+            { value: "mirror", label: qsTr("Espejo") },
+            { value: "dots", label: qsTr("Puntos") },
+            { value: "wave", label: qsTr("Onda") },
+            { value: "ring", label: qsTr("Anillo") },
+            { value: "horizon", label: qsTr("Horizonte") }
+        ]
+        current: CortetsuConfig.visualiserForm
+        preference: "visualiserForm"
+        onChosen: value => { CortetsuConfig.visualiserForm = value; CortetsuConfig.save(); }
     }
 
     SettingSliderRow {

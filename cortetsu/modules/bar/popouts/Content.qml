@@ -91,6 +91,13 @@ Item {
         }
 
         Popout {
+            name: "media"
+            sourceComponent: CortetsuMediaPopup {
+                popouts: root.popouts
+            }
+        }
+
+        Popout {
             name: "kblayout"
             sourceComponent: CortetsuKeyboardPopup {
                 popouts: root.popouts

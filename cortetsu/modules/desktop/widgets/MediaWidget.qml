@@ -19,8 +19,8 @@ CortetsuMediaCard {
     spacing: widget.px(CortetsuDesign.spacingStandard)
     lineSpacing: widget.px(2)
     coverVisible: art.length > 0
-    coverSize: widget.height - widget.pad * 2
-    cover: CortetsuRoundedImage { source: media.art }
+    coverSize: widget.height - widget.pad * 2 - widget.headerHeight
+    cover: CortetsuRoundedImage { source: media.art; radius: CortetsuDesign.radiusSmall }
     title: player ? (player.trackTitle || qsTr("Sin título")) : qsTr("Nada suena")
     subtitle: player ? (player.trackArtist || Players.getIdentity(player)) : qsTr("Reproduce algo en una aplicación de música o vídeo")
     titleSize: widget.px(CortetsuTypography.bodyLargePx)

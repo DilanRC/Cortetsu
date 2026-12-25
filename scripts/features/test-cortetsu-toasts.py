@@ -18,7 +18,7 @@ for source in (toaster, view, item, panels, hub):
 
 assert "pragma Singleton" in toaster
 assert "function toast" in toaster
-assert "function toast(title, message, icon, type = 0)" in toaster
+assert "function toast(title, message, icon, type = 0, image = \"\")" in toaster
 assert "function dismiss" in toaster
 assert "CortetsuToaster.toasts" in view
 assert "onDismissed: CortetsuToaster.dismiss" in view
@@ -80,7 +80,7 @@ assert 'name: "lockKeys"' in hypr and "/class/leds" not in hypr
 assert "CortetsuConfig.toastDndChanged" in notifs
 assert "CortetsuToaster.toast(qsTr(\"No molestar\")" in notifs
 assert "CortetsuConfig.toastNowPlaying" in players
-assert "CortetsuToaster.toast(qsTr(\"Reproduciendo ahora\")" in players
+assert "root.getArtUrl(player)))" in players, "the notice carries the cover"
 assert 'name: "focusToast"' in (repo / "cortetsu/modules/Shortcuts.qml").read_text(encoding="utf-8")
 keybinds = (repo / "dotfiles/home/.config/hypr/hyprland/keybinds.lua").read_text(encoding="utf-8")
 variables = (repo / "dotfiles/home/.config/hypr/variables.lua").read_text(encoding="utf-8")

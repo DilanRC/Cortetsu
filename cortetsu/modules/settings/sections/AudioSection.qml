@@ -275,23 +275,13 @@ SettingsFlow {
             visible: root.spectrumRequested && CortetsuSpectrum.available
             Accessible.role: Accessible.Graphic
             Accessible.name: qsTr("Espectro del audio activo")
-            Row {
-                id: spectrum
+            CortetsuSpectrumView {
                 anchors.fill: parent
-                spacing: CortetsuDesign.spacingUnit
-                readonly property int bins: Math.min(32, CortetsuSpectrum.barCount)
-                Repeater {
-                    model: spectrum.visible ? spectrum.bins : 0
-                    delegate: Rectangle {
-                        required property int index
-                        anchors.bottom: parent.bottom
-                        width: Math.max(1, (spectrum.width - spectrum.spacing * (spectrum.bins - 1)) / spectrum.bins)
-                        height: Math.max(2, spectrum.height * (CortetsuSpectrum.values[
-                            Math.floor(index * CortetsuSpectrum.barCount / spectrum.bins)] ?? 0))
-                        color: CortetsuDesign.colorPrimary
-                        radius: width / 2
-                    }
-                }
+                count: 32
+                gap: CortetsuDesign.spacingUnit
+                form: CortetsuConfig.visualiserForm === "ring" ? "bars" : CortetsuConfig.visualiserForm
+                // ServiceUse above holds the analyser for the whole section.
+                active: parent.visible
             }
         }
     }

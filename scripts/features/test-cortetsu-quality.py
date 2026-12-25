@@ -99,10 +99,12 @@ assert "mouse.containsMouse ? 1.06 : 1" not in hub
 assert "duration: 110" not in hub
 assert "root.screen?.height ?? 0" in visualiser
 # F7: a faded-out visualiser is not painted and its bars stop reading the 30 Hz samples.
-assert "visible: opacity > 0" in visualiser and "root.visible ? (CortetsuSpectrum.values[index]" in visualiser
+spectrum_view = (repo / "cortetsu/modules/CortetsuSpectrumView.qml").read_text(encoding="utf-8")
+assert "visible: opacity > 0" in visualiser and "active: root.visible" in visualiser
+assert "root.active ? Forms.resample(CortetsuSpectrum.values" in spectrum_view
 # F7: bars follow the samples without a height animation, so a visible
 # visualiser repaints at cava's 30 Hz and not at the panel's refresh rate.
-assert "Behavior on height" not in visualiser
+assert "Behavior on height" not in visualiser + spectrum_view
 assert "screen?.height ?? 0" in launcher
 assert "modelData?.width ?? 0" in bottom_hub
 

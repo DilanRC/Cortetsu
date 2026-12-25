@@ -77,6 +77,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-stream-check-") as temporary:
         shutil.copy(ROOT / "modules" / helper, folder / "modules" / helper)
     shutil.copy(ROOT / "modules/desktop/DesktopLayout.js", folder / "modules/desktop/DesktopLayout.js")
     shutil.copy(ROOT / "theme/ThemeProfiles.js", folder / "theme/ThemeProfiles.js")
+    shutil.copy(ROOT / "services/SpectrumForms.js", folder / "services/SpectrumForms.js")
     shutil.copy(ROOT / "services/CortetsuToaster.qml", folder / "services/CortetsuToaster.qml")
     fake = folder / "bin/hyprctl"
     fake.write_text("""#!/bin/sh

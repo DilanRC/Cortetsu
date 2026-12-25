@@ -21,6 +21,8 @@ No existe un camino soportado que escriba directamente en `/etc/xdg/quickshell/c
 - `CortetsuBottomHubView.qml`: composición y geometría general.
 - `CortetsuModeSegment.qml`: launcher, wallpaper, Clipboard y workspaces.
 - `CortetsuWorkspaceDots.qml`: indicador/selector de workspaces.
+- `CortetsuMediaSegment.qml`: lo que suena, junto a Núcleo.
+- `CortetsuSpectrumView.qml`: el sonido dibujado, compartido con el fondo, el reproductor y los widgets.
 - `CortetsuAppRail.qml`: favoritas y aplicaciones abiertas.
 - `CortetsuTraySegment.qml`: bandeja SNI proyectada como datos simples.
 - `CortetsuStatusSegment.qml`: volumen, red, Bluetooth, batería, notificaciones, reloj y sesión.
@@ -33,6 +35,32 @@ No existe un camino soportado que escriba directamente en `/etc/xdg/quickshell/c
 - `CortetsuTypography.js`: tipografía e icon font.
 
 Las vistas no pueden depender de `Hypr`, `SystemTray`, `Audio`, `Nmcli`, `Bluetooth`, `UPower`, `Notifs`, `Recorder`, `DesktopEntries`, `GlobalConfig`, `Apps`, `Wallpapers`, `qs.services`, `Caelestia.Config`, `Colours`, `Tokens`, `StyledRect`, `StyledText`, `MaterialIcon` o `ColouredIcon`. El gate `scripts/features/test-native-bottom-hub.py` hace cumplir esta frontera.
+
+## Isla de sonido
+
+Aparece junto a Núcleo mientras algo suena y durante cinco minutos después de
+pausarlo. Muestra carátula, título, artista y el sonido; sin nada que mostrar no
+ocupa sitio ni lee el audio.
+
+| Gesto | Resultado |
+| --- | --- |
+| Clic, `Intro` o `Espacio` | pausa o reproduce |
+| Rueda | cambia de pista, una por gesto |
+| Clic derecho, tecla Menú o dejar el puntero encima | abre el reproductor |
+
+Al cambiar de pista se ensancha cuatro segundos con el título en color: ese es
+el aviso. El reproductor (`qs ipc call bottomHub control media`) tiene la posición
+de la pista, los controles, el verso que suena y los demás reproductores abiertos.
+Manda el que suena; elegir otro a mano gana mientras siga abierto.
+
+- Apagarla: Ajustes → Hub → Segmentos → Lo que suena
+  (`bottomHub.segments.media`).
+- El espectro usa `cava`, que solo corre mientras alguien lo muestra. Con el
+  perfil de ahorro de energía o el Hub oculto, la isla lo suelta.
+- La forma se elige en Ajustes → Visualizador de audio (`visualiserForm`):
+  `bars`, `mirror`, `dots`, `wave`, `ring` u `horizon`. Vale para el fondo y el
+  reproductor; donde un anillo no cabe se dibujan barras o espejo.
+- El widget de escritorio «Anillo de sonido» pone la carátula dentro del anillo.
 
 ## Posición
 

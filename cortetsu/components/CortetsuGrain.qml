@@ -38,8 +38,9 @@ Item {
         anchors.fill: parent
         visible: root.visible
         source: grain
-        maskEnabled: true
-        maskSource: mask
+        maskEnabled: maskSource !== null
+        // Taken again on every show (CortetsuRoundedImage.qml).
+        maskSource: mask.layer.enabled ? mask : null
         opacity: root.strength
     }
 }

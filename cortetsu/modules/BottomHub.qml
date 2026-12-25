@@ -6,6 +6,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import Quickshell.Bluetooth
 import Quickshell.Services.SystemTray
+import Quickshell.Services.UPower
 import "../components/containers"
 import "../services"
 import "../utils"
@@ -356,8 +357,6 @@ Scope {
                     ?? qsTr("Batería %1%").arg(CortetsuPower.percent)
                 : qsTr("Perfil de energía")
 
-            property var pendingFocusClient: null
-
             function desktopEntryForClient(client): var {
                 return BottomHubResolver.desktopEntryForWindow(
                     client.lastIpcObject ?? {},
@@ -477,8 +476,7 @@ Scope {
                 if (!client)
                     return;
 
-                pendingFocusClient = client;
-                cursorPosProcess.exec(["hyprctl", "cursorpos"]);
+                cursorKeeper.run(client);
             }
 
             function closeWindow(client): void {
@@ -714,47 +712,9 @@ Scope {
                 OverlayPolicy.toggleOn(CortetsuShellState.allStates(), screenState, "session");
             }
 
-            Process {
-                id: cursorPosProcess
-
-                stdout: StdioCollector {
-                    onStreamFinished: {
-                        const client = win.pendingFocusClient;
-                        win.pendingFocusClient = null;
-
-                        if (!client)
-                            return;
-
-                        const parts = this.text.trim().split(",");
-                        let restoreX = NaN;
-                        let restoreY = NaN;
-
-                        if (parts.length >= 2) {
-                            restoreX = Number(parts[0].trim());
-                            restoreY = Number(parts[1].trim());
-                        }
-
-                        win.focusWindowNow(client);
-
-                        if (Number.isFinite(restoreX) && Number.isFinite(restoreY)) {
-                            restoreCursorTimer.restoreX = Math.round(restoreX);
-                            restoreCursorTimer.restoreY = Math.round(restoreY);
-                            restoreCursorTimer.restart();
-                        }
-                    }
-                }
-            }
-
-            Timer {
-                id: restoreCursorTimer
-                interval: 12
-                repeat: false
-                property int restoreX: 0
-                property int restoreY: 0
-
-                onTriggered: {
-                    CortetsuHypr.moveCursor(restoreX, restoreY);
-                }
+            CursorKeeper {
+                id: cursorKeeper
+                onReady: client => win.focusWindowNow(client)
             }
 
             screen: modelData
@@ -770,6 +730,7 @@ Scope {
                 Region { item: hubRoot.shown && bottomHubView.islands[1].visible ? bottomHubView.islands[1] : null }
                 Region { item: hubRoot.shown && bottomHubView.islands[2].visible ? bottomHubView.islands[2] : null }
                 Region { item: hubRoot.shown && bottomHubView.islands[3].visible ? bottomHubView.islands[3] : null }
+                Region { item: hubRoot.shown && bottomHubView.islands[4].visible ? bottomHubView.islands[4] : null }
                 // The band is one surface: a click between two groups lands on it, not on the window below.
                 Region { item: hubRoot.shown && bottomHubView.band.visible ? bottomHubView.band : null }
                 Region {
@@ -823,6 +784,10 @@ Scope {
                 ? (modelData?.height ?? 0) - hubMargin * 2
                 : bottomHubView.thickness + innerRoom
 
+            // Where the player opens when nobody pointed at its island (IPC).
+            readonly property real mediaCentre: bottomHubView.mediaLength > 0
+                ? win.alongScreen(bottomHubView.mediaAt + bottomHubView.mediaLength / 2) : -1
+
             // The notification center opens out of the system island, so it
             // follows the Hub wherever it is moved.
             Binding {
@@ -872,6 +837,9 @@ Scope {
                 appsVisible: CortetsuConfig.bottomHub.segments.apps
                 trayVisible: CortetsuConfig.bottomHub.segments.tray
                 statusVisible: CortetsuConfig.bottomHub.segments.status
+                mediaTrack: CortetsuConfig.bottomHub.segments.media ? Players.track : null
+                mediaLively: hubRoot.shown && PowerProfiles.profile !== PowerProfile.PowerSaver
+                    && !Orbital.locked && !CortetsuHypr.fullscreenOn(win.modelData)
                 spacing: CortetsuConfig.forScreen(win.modelData, "bottomHub.spacing")
                 compact: CortetsuConfig.hubCompactOn(win.modelData)
                 banded: CortetsuConfig.hubBandedOn(win.modelData)
@@ -959,6 +927,15 @@ Scope {
                 onToggleIdleInhibitorRequested: CortetsuIdleInhibitor.enabled = !CortetsuIdleInhibitor.enabled
                 onCalendarRequested: hubRoot.openCalendarFor(win.modelData)
                 onSessionRequested: win.toggleSession()
+                onMediaToggleRequested: Players.active?.togglePlaying()
+                onMediaStepRequested: direction => direction > 0 ? Players.active?.next() : Players.active?.previous()
+                onMediaOpenRequested: centerX => hubRoot.showAttachedControlFor(win.modelData, "media", win.alongScreen(centerX))
+                onMediaHoverRequested: centerX => {
+                    hoverSurfaceController.enterTrigger("media");
+                    if (CortetsuConfig.bar.popouts.statusIcons)
+                        hubRoot.enterAttachedControl(win.modelData, "media", win.alongScreen(centerX), 350);
+                }
+                onMediaHoverEnded: hoverSurfaceController.leaveTrigger("media")
             }
 
             CortetsuBottomHubHoverTarget {

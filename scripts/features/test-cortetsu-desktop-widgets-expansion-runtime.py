@@ -46,6 +46,9 @@ ShellRoot {
             const view = loader?.item?.setSource ? loader.item.item : loader?.item;
             if (view?.widget !== widget)
                 missing.push(widget.type);
+            // The cover ends inside its card, under the header.
+            if (view?.coverSize > widget.height - widget.pad * 2 - widget.headerHeight)
+                missing.push(widget.type + " (cover out of its card)");
         }
         return widgets.count > 0 && widgets.count === DesktopLayout.types.length ? missing.join(",") : `count ${widgets.count}`;
     }

@@ -42,9 +42,9 @@ Item {
     Accessible.role: Accessible.Grouping
     Accessible.name: DesktopWidgets.info(type)?.title ?? type
 
-    // 08-widgets: the clock stands on the wallpaper, the protagonist; every
-    // other widget is a card with its icon and name over its content.
-    readonly property bool framed: type !== "clock"
+    // 08-widgets: the clock stands on the wallpaper, the protagonist, and so
+    // does the ring of sound; every other widget is a card with its icon and name over its content.
+    readonly property bool framed: type !== "clock" && type !== "sound"
     readonly property real headerHeight: framed ? px(30) : 0
 
     CortetsuSurface {
@@ -85,7 +85,7 @@ Item {
             clock: clockView, date: dateView, weather: weatherView, battery: batteryView,
             system: systemView, storage: storageView, network: networkView, media: mediaView, note: noteView, monitors: monitorsView,
             orbital: orbitalView, actions: actionsView, cpu: metricView, memory: metricView,
-            radeon: metricView, nvidia: metricView, temperature: temperatureView
+            radeon: metricView, nvidia: metricView, temperature: temperatureView, sound: soundView
         })[root.type] ?? null
     }
     Component {
@@ -143,6 +143,10 @@ Item {
     Component {
         id: mediaView
         MediaWidget { widget: root }
+    }
+    Component {
+        id: soundView
+        SoundWidget { widget: root }
     }
     Component {
         id: noteView

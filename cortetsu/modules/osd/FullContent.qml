@@ -11,6 +11,7 @@ import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "../CortetsuOverlayPolicy.js" as OverlayPolicy
 import "../settings" as SettingsModule
+import "../MediaTime.js" as MediaTime
 
 // The control center (level 2 of ADR-008): several domains at once, each
 // a card with its frequent operation in reach and a chevron to its page in
@@ -121,11 +122,6 @@ Item {
         interval: 1000
         repeat: true
         onTriggered: root.player.positionChanged()
-    }
-
-    function clock(seconds: real): string {
-        const s = Math.max(0, Math.floor(seconds));
-        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     }
 
     function nodeName(node): string {
@@ -622,14 +618,14 @@ Item {
                 visible: (root.player?.lengthSupported ?? false) && (root.player?.length ?? 0) > 0
                 spacing: CortetsuDesign.spacingCompact
                 CortetsuText {
-                    text: root.clock(root.player?.position ?? 0)
+                    text: MediaTime.clock(root.player?.position ?? 0)
                     textSize: CortetsuTypography.labelSmallPx
                     color: CortetsuDesign.colorOnSurfaceVariant
                 }
                 CortetsuSlider {
                     Layout.fillWidth: true
                     accessibleName: qsTr("Posición de la pista")
-                    accessibleValue: root.clock(root.player?.position ?? 0)
+                    accessibleValue: MediaTime.clock(root.player?.position ?? 0)
                     value: root.player?.position ?? 0
                     to: Math.max(1, root.player?.length ?? 1)
                     step: 5
@@ -637,7 +633,7 @@ Item {
                     onMoved: nextValue => { if (root.player) root.player.position = nextValue; }
                 }
                 CortetsuText {
-                    text: root.clock(root.player?.length ?? 0)
+                    text: MediaTime.clock(root.player?.length ?? 0)
                     textSize: CortetsuTypography.labelSmallPx
                     color: CortetsuDesign.colorOnSurfaceVariant
                 }

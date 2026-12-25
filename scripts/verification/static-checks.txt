@@ -90,7 +90,6 @@ test-cortetsu-notification-actions.py
 test-cortetsu-notifications.py
 test-cortetsu-osd-identity.py
 test-cortetsu-osd-state.py
-test-cortetsu-players.py
 test-cortetsu-product-design-foundation.py
 test-cortetsu-session-host.py
 test-cortetsu-state-boundary.py

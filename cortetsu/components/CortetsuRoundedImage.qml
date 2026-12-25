@@ -40,7 +40,9 @@ Item {
         anchors.fill: parent
         visible: root.visible
         source: image
-        maskEnabled: true
-        maskSource: mask
+        maskEnabled: maskSource !== null
+        // Taken again on every show: an effect that got the mask while its layer
+        // was off keeps drawing nothing once the layer is on.
+        maskSource: mask.layer.enabled ? mask : null
     }
 }

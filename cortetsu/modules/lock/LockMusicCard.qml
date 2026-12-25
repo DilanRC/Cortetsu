@@ -7,6 +7,7 @@ import "../../components"
 import "../../services"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "../MediaTime.js" as MediaTime
 
 // What plays, as a tall card at the clock's side (Nebula's music wing): the
 // cover large, title, artist and the controls the player supports. A
@@ -102,11 +103,6 @@ Item {
     Component.onCompleted: Lyrics.consumers += 1
     Component.onDestruction: Lyrics.consumers -= 1
 
-    function clock(seconds: real): string {
-        const s = Math.max(0, Math.floor(seconds));
-        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-    }
-
     // The foot: the line being sung, then a real seek bar (drag or click to
     // move through the track, when the player allows it) with its times.
     Column {
@@ -137,7 +133,7 @@ Item {
             readonly property real progress: length > 0 ? Math.min(1, (root.player?.position ?? 0) / length) : 0
 
             CortetsuText {
-                text: root.clock(seek.pressed ? seek.preview * parent.length : (root.player?.position ?? 0))
+                text: MediaTime.clock(seek.pressed ? seek.preview * parent.length : (root.player?.position ?? 0))
                 textSize: CortetsuTypography.labelSmallPx
                 font.features: ({ "tnum": 1 })
                 color: CortetsuDesign.colorOnPrimaryContainer
@@ -187,7 +183,7 @@ Item {
                 }
             }
             CortetsuText {
-                text: root.clock(parent.length)
+                text: MediaTime.clock(parent.length)
                 textSize: CortetsuTypography.labelSmallPx
                 font.features: ({ "tnum": 1 })
                 color: CortetsuDesign.colorOnPrimaryContainer

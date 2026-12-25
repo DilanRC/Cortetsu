@@ -2,8 +2,8 @@ import QtQuick
 import "../.."
 
 // The real Hub (CortetsuBottomHubView) with sample data, for the Hub's
-// variant pickers: three workspaces, two apps, one tray icon and the status
-// island. Its controls emit nowhere; the status island still reads the
+// variant pickers: three workspaces, two apps, a track, one tray icon and the
+// status island. Its controls emit nowhere; the status island still reads the
 // battery charge and the clock format of the session.
 CortetsuBottomHubView {
     width: 900
@@ -20,6 +20,8 @@ CortetsuBottomHubView {
     ]
     trayItems: [{ key: "sample", id: "sample", title: qsTr("Bandeja"), needsAttention: false, iconSource: "image://icon/input-keyboard", onlyMenu: false, hasMenu: true }]
     modeVisible: true; appsVisible: true; trayVisible: true; statusVisible: true
+    // A sample track: the analyser stays off.
+    mediaTrack: ({ title: qsTr("Canción"), artist: qsTr("Artista"), art: "", playing: true }); mediaLively: false
     volumeIcon: "volume_up"; volumeMuted: false; networkIcon: "wifi"; networkTooltip: ""; networkActive: true
     bluetoothIcon: "bluetooth"; bluetoothActive: false; batteryIcon: "battery_5_bar"; batteryLevel: 0.72; batteryState: "discharging"
     batteryCritical: false; batteryTooltip: ""

@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import "../../theme"
-import "../CortetsuTypography.js" as CortetsuTypography
 import "../../services"
 import ".."
 
@@ -19,42 +18,29 @@ Item {
         CortetsuConfig.visualiserEnabled
         && (!CortetsuConfig.visualiserAutoHide || root.hasFloatingWorkspace)
     property real offset: root.shouldBeActive ? 0 : (root.screen?.height ?? 0) * 0.2
+    readonly property string form: CortetsuConfig.visualiserForm
+    // The ring and the mirror hang in the middle; the rest stand on the edge.
+    readonly property bool centred: form === "ring" || form === "mirror"
 
     opacity: root.shouldBeActive ? 1 : 0
-    // Faded out (auto-hide on a tiled workspace) it is not painted at all.
+    // Faded out (auto-hide on a tiled workspace) it is not painted at all,
+    // and it lets go of the analyser.
     visible: opacity > 0
     anchors.fill: parent
 
-    Row {
-        id: bars
-        anchors.fill: parent
-        anchors.margins: CortetsuConfig.borderThickness
-        anchors.leftMargin: CortetsuConfig.borderThickness + 4 * CortetsuConfig.visualiserSpacing
-        anchors.topMargin: root.offset
-        anchors.bottomMargin: -root.offset
-        spacing: Math.max(1, 2 * CortetsuConfig.visualiserSpacing)
-
-        // The model is the bar count, not the sample list: a new sample
-        // updates heights without recreating the bars.
-        Repeater {
-            model: CortetsuSpectrum.barCount
-
-            Rectangle {
-                required property int index
-                // Once hidden the binding stops reading the samples, so the 30 Hz
-                // feed no longer re-evaluates every bar; while fading it follows them.
-                readonly property real level: root.visible ? (CortetsuSpectrum.values[index] ?? 0) : 0
-                width: Math.max(1, (bars.width - bars.spacing * (CortetsuSpectrum.barCount - 1)) / Math.max(1, CortetsuSpectrum.barCount))
-                height: Math.max(1, bars.height * level)
-                anchors.bottom: parent.bottom
-                radius: Math.max(0, 4 * CortetsuConfig.visualiserRounding)
-                color: index % 2 ? CortetsuDesign.colorSecondary : CortetsuDesign.colorPrimary
-                opacity: 0.7
-                // Heights are not animated: cava already smooths its 30 Hz frames,
-                // and animating 60 bars repainted at the panel's 144 Hz
-                // (16 s CPU/min against 6 s/min without, measured 2026-12-16).
-            }
-        }
+    CortetsuSpectrumView {
+        objectName: "visualiserSpectrum"
+        x: (parent.width - width) / 2
+        y: (root.centred ? (parent.height - height) / 2 : parent.height - height - CortetsuConfig.borderThickness) + root.offset
+        width: root.form === "ring" ? height
+            : parent.width - 2 * CortetsuConfig.borderThickness - 8 * CortetsuConfig.visualiserSpacing
+        height: Math.round(parent.height * (root.form === "ring" ? 0.62 : root.form === "mirror" ? 0.4 : 0.45))
+        active: root.visible
+        form: root.form
+        count: CortetsuSpectrum.barCount
+        gap: Math.max(1, 2 * CortetsuConfig.visualiserSpacing)
+        rounding: CortetsuConfig.visualiserRounding
+        opacity: 0.7
     }
 
     Behavior on opacity { NumberAnimation { duration: CortetsuDesign.motionStandardMs } }

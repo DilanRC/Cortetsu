@@ -35,6 +35,7 @@ QtObject {
         { type: "radeon", title: qsTr("Radeon"), icon: "view_in_ar", detail: qsTr("Estado y carga de la Radeon"), available: true },
         { type: "nvidia", title: qsTr("NVIDIA"), icon: "view_in_ar", detail: qsTr("Estado y carga de NVIDIA"), available: true },
         { type: "temperature", title: qsTr("Temperaturas"), icon: "device_thermostat", detail: qsTr("Sensores disponibles de CPU y GPU"), available: true },
+        { type: "sound", title: qsTr("Anillo de sonido"), icon: "graphic_eq", detail: qsTr("La carátula dentro de lo que suena"), available: true },
         { type: "orbital", title: qsTr("Orbital"), icon: "wallpaper", detail: qsTr("Estado del fondo en este monitor"), available: true },
         { type: "actions", title: qsTr("Acciones rápidas"), icon: "bolt", detail: qsTr("Paleta de comandos y centro de notificaciones"), available: true }
     ].filter(kind => kind.type !== "weather" || Weather.available)

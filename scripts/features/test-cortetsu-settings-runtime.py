@@ -2767,7 +2767,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     saved = json.loads((home / ".config/cortetsu/preferences.json").read_text())
     assert saved["transparencyEnabled"] is True and saved["borderThickness"] == 4, saved
     # One write holds every section, and what Settings does not show survives it.
-    assert saved["bottomHub"]["segments"] == {"mode": True, "apps": True, "tray": False, "status": True}, saved["bottomHub"]
+    assert saved["bottomHub"]["segments"] == {"mode": True, "apps": True, "tray": False, "status": True, "media": True}, saved["bottomHub"]
     # The night-light schedule (2dd6c60b) is saved with its defaults, off.
     assert saved["displayCalibration"] == {"enabled": False, "temperature": 4500, "gamma": 90,
                                            "schedule": {"enabled": False, "from": "20:00", "to": "07:00"}}, saved["displayCalibration"]

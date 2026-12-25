@@ -52,6 +52,14 @@ CortetsuSurface {
             icon: root.toast.icon || "info"
             iconSize: CortetsuDesign.iconMediumPx
             tone: root.urgent ? CortetsuDesign.colorVermillion : CortetsuDesign.colorIndicator
+
+            CortetsuRoundedImage {
+                objectName: "toastImage"
+                anchors.fill: parent
+                radius: parent.radius
+                visible: status === Image.Ready
+                source: root.toast.image ?? ""
+            }
         }
 
         Column {

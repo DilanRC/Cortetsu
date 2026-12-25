@@ -9,8 +9,27 @@ import "../modules"
 Singleton {
     id: root
     readonly property list<MprisPlayer> list: Mpris.players.values
-    readonly property MprisPlayer active: manualActive ?? list.find(p => getIdentity(p) === CortetsuConfig.defaultPlayer) ?? list[0] ?? null
+    // The one chosen by hand; else what sounds (the default player first),
+    // else the last that did.
+    readonly property MprisPlayer active: list.find(p => p === manualActive)
+        ?? list.find(p => p.isPlaying && getIdentity(p) === CortetsuConfig.defaultPlayer)
+        ?? list.find(p => p.isPlaying)
+        ?? list.find(p => p === lastPlaying)
+        ?? list.find(p => getIdentity(p) === CortetsuConfig.defaultPlayer) ?? list[0] ?? null
     property MprisPlayer manualActive: null
+    property MprisPlayer lastPlaying: null
+
+    // Something to show in the Hub: a track that plays, or that stopped less
+    // than five minutes ago. A browser tab paused in the morning is neither.
+    readonly property bool present: (active?.trackTitle ?? "").length > 0 && (active.isPlaying || (active === lastPlaying && pausedLately.running))
+    readonly property bool playing: active?.isPlaying ?? false
+    // What the Hub's media island draws.
+    readonly property var track: present && active ? ({ title: active.trackTitle, artist: active.trackArtist ?? "", art: getArtUrl(active), playing: playing }) : null
+    onPlayingChanged: playing ? pausedLately.stop() : pausedLately.restart()
+    // Also when the turn passes between two that play.
+    readonly property MprisPlayer sounding: playing ? active : null
+    onSoundingChanged: if (sounding) lastPlaying = sounding
+    readonly property Timer pausedLately: Timer { interval: 5 * 60 * 1000 }
     property bool activePlayerKnown: false
     property string lastAnnouncedTrack: ""
 
@@ -23,7 +42,8 @@ Singleton {
             return;
         lastAnnouncedTrack = key;
         if (CortetsuConfig.toastNowPlaying)
-            CortetsuToaster.toast(qsTr("Reproduciendo ahora"), title, "music_note");
+            // Later: a player may send the cover just after the title.
+            Qt.callLater(() => CortetsuToaster.toast(title, player?.trackArtist || root.getIdentity(player), "music_note", 0, root.getArtUrl(player)));
     }
 
     readonly property Connections trackAnnouncements: Connections {

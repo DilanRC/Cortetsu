@@ -11,8 +11,9 @@ Singleton {
     property var toasts: []
     property int nextId: 0
     signal focusRequested(int id)
-    function toast(title, message, icon, type = 0) {
-        const item = { id: nextId++, title, message, icon, type };
+    // `image` takes the place of the icon: the cover of a track.
+    function toast(title, message, icon, type = 0, image = "") {
+        const item = { id: nextId++, title, message, icon, type, image };
         toasts = [item, ...toasts];
     }
 

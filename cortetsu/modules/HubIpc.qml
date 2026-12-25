@@ -172,7 +172,7 @@ Scope {
             hub.toggleUtilitiesFor(state?.modelData);
         }
         function control(mode: string): bool {
-            const allowed = ["activewindow", "audio", "network", "bluetooth", "battery", "kblayout", "lockstatus", "winfo"];
+            const allowed = ["activewindow", "audio", "media", "network", "bluetooth", "battery", "kblayout", "lockstatus", "winfo"];
             const screen = CortetsuShellState.forActive()?.modelData;
             if (!screen || !allowed.includes(mode))
                 return false;
@@ -183,13 +183,19 @@ Scope {
                 hub.toggleDetachedControlFor(screen, mode);
                 return true;
             }
+            if (mode === "media" && !Players.active)
+                return false;
             // A second call with the same mode closes it, and a popup opened
             // here never stays behind on another monitor.
             const wasOpen = popouts.hasCurrent && !popouts.closing && !popouts.isDetached
                 && popouts.currentName === mode;
             hub.closeAllPopouts();
+            // A hidden Hub has no island to anchor to.
+            if (!wasOpen && mode === "media")
+                hub.setShown(true);
             if (!wasOpen)
-                hub.showAttachedControlFor(screen, mode);
+                hub.showAttachedControlFor(screen, mode, mode === "media"
+                    ? CortetsuShellState.forActive()?.cortetsuState?.bottomHub?.mediaCentre ?? -1 : -1);
             return true;
         }
         function closeControl(): void {

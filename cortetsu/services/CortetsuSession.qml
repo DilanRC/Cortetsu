@@ -188,7 +188,8 @@ Singleton {
     // A bus that never answers must not leave the last reading on screen.
     Timer {
         interval: root.lidReadTimeoutMs
-        running: lidProbe.running || inhibitorProbe.running
+        // `?? false`: while the shell closes, the probes can go first.
+        running: (lidProbe?.running || inhibitorProbe?.running) ?? false
         onTriggered: {
             lidProbe.running = false;
             inhibitorProbe.running = false;

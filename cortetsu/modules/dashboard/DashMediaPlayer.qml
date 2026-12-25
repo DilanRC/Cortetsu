@@ -10,6 +10,7 @@ import "../../utils"
 import ".."
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "../MediaTime.js" as MediaTime
 
 // What is playing. Compact, it is a margin note: a small cover, the title in
 // ink and the line being sung. Full, the cover and controls stand on the
@@ -26,11 +27,6 @@ Item {
         interval: 1000
         repeat: true
         onTriggered: player.active.positionChanged()
-    }
-
-    function clock(seconds: real): string {
-        const s = Math.max(0, Math.floor(seconds));
-        return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
     }
 
     // ------------------------------------------------------------ nothing on
@@ -134,28 +130,15 @@ Item {
             RowLayout {
                 Layout.fillWidth: true
                 visible: (player.active?.length ?? 0) > 0
-                CortetsuText { text: player.clock(player.active?.position ?? 0); color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.bodySmallPx }
+                CortetsuText { text: MediaTime.clock(player.active?.position ?? 0); color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.bodySmallPx }
                 Item { Layout.fillWidth: true }
-                CortetsuText { text: player.clock(player.active?.length ?? 0); color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.bodySmallPx }
+                CortetsuText { text: MediaTime.clock(player.active?.length ?? 0); color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.bodySmallPx }
             }
             RowLayout {
                 Layout.fillWidth: true
                 CortetsuMediaTransport { player: player.active; emphasised: true }
                 Item { Layout.fillWidth: true }
-                // Other players, by name; the one in control is in ink.
-                Repeater {
-                    model: Players.list.length > 1 ? Players.list : []
-                    CortetsuButton {
-                        id: chip
-                        required property MprisPlayer modelData
-                        compact: true
-                        active: chip.modelData === player.active
-                        icon: ""
-                        label: Players.getIdentity(chip.modelData)
-                        tooltipText: qsTr("Controlar %1").arg(Players.getIdentity(chip.modelData))
-                        onClicked: Players.manualActive = chip.modelData
-                    }
-                }
+                CortetsuPlayerPicker {}
             }
         }
 

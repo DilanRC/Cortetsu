@@ -51,7 +51,8 @@ Rectangle {
         ? CortetsuDesign.materialTransparencyFactor
         : 1
     readonly property real materialAlpha:
-        0.82 * CortetsuDesign.materialGroundAlpha / CortetsuDefaults.materialGroundAlpha * transparencyFactor
+        Math.max(0.82 * CortetsuDesign.materialGroundAlpha / CortetsuDefaults.materialGroundAlpha * transparencyFactor,
+            CortetsuConfig.windows?.blurEnabled !== false ? CortetsuGlass.floor : CortetsuGlass.clearFloor)
     readonly property real hairlineScale: CortetsuDesign.materialHairlineAlpha / CortetsuDefaults.materialHairlineAlpha
     // The compositor blurs what is behind the island (GlassRegion).
     readonly property bool glass: CortetsuConfig.windows?.blurEnabled !== false && !banded && materialAlpha < 1

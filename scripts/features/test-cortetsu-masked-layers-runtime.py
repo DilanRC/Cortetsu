@@ -88,6 +88,7 @@ ShellRoot {
             if (root.step === 0) {
                 root.result.hidden = root.total();
                 root.result.nestedHidden = root.layers(nested);
+                root.result.looseHidden = [nested, grain, tiles.itemAt(0)].every(item => root.find(item, "effect").maskSource === null);
                 holder.visible = true;
                 for (let i = 0; i < tiles.count; i++) tiles.itemAt(i).visible = true;
                 grain.visible = true;
@@ -132,6 +133,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-masked-") as raw:
     assert result["hidden"] == 0, f"hidden instances still hold a layer: {result}"
     assert result["hiddenAgain"] == 0, f"hiding does not release the layer: {result}"
     assert result["nestedHidden"] == 0 and result["nestedShown"] == 1, f"an ancestor's visibility is not followed: {result}"
+    # An effect handed the mask while its layer was off stays blank when shown
+    # (seen in the Hub's media island, whose cover arrives with the first track).
+    assert result["looseHidden"], f"a hidden effect already holds its mask: {result}"
     assert result["shown"] == 7, f"shown instances lack their mask layer: {result}"
     # Offscreen the software renderer paints a MultiEffect black, so the clip is
     # checked as wiring (mask radius, maskEnabled, maskSource), not as pixels.

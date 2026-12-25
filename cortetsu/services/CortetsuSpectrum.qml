@@ -19,15 +19,21 @@ QtObject {
     property list<real> values: Array(barCount).fill(0)
     property bool available: false
     property int consumers: 0
-    // Eager singleton construction must never spawn cava while disabled.
-    readonly property bool shouldRun: CortetsuConfig.visualiserEnabled || consumers > 0
+    property int retries: 0
+    property bool resting: false
+    // cava runs while a spectrum is on screen and for nobody else: a
+    // visualiser hidden by the windows over it holds no count.
+    readonly property bool shouldRun: consumers > 0
     // The configuration file for the current bar count is on disk.
     property bool configReady: false
     readonly property string configPath: `${Quickshell.env("XDG_RUNTIME_DIR") || "/tmp"}/cortetsu-cava.conf`
     readonly property string config: [
         "[general]", `bars = ${barCount}`, "framerate = 30",
+        // Three seconds of silence and it stops reading until there is sound.
+        "sleep_timer = 3",
         "[input]", "method = pulse",
-        "[output]", "method = raw", "raw_target = /dev/stdout", "data_format = ascii",
+        // Bass first, treble last; stereo would mirror both halves.
+        "[output]", "channels = mono", "mono_option = average", "method = raw", "raw_target = /dev/stdout", "data_format = ascii",
         "ascii_max_range = 100", "bar_delimiter = 59", "frame_delimiter = 10", ""
     ].join("\n")
 
@@ -44,6 +50,8 @@ QtObject {
     }
 
     onShouldRunChanged: {
+        root.retries = 0;
+        root.resting = false;
         if (!shouldRun) {
             root.configReady = false;
             root.available = false;
@@ -53,7 +61,12 @@ QtObject {
         }
     }
     // A new bar count restarts cava with a matching file.
-    onConfigChanged: if (shouldRun) writeConfig()
+    onConfigChanged: {
+        retries = 0;
+        resting = false;
+        if (shouldRun)
+            writeConfig();
+    }
     Component.onCompleted: if (shouldRun) writeConfig()
 
     function consume(line: string): void {
@@ -65,8 +78,11 @@ QtObject {
         const next = parsed.slice(0, barCount).map(value => Math.max(0, Math.min(1, value / 100)));
         while (next.length < barCount)
             next.push(0);
-        values = next;
         available = true;
+        retries = 0;
+        // Silence after silence changes nothing on screen.
+        if (next.some(value => value > 0) || values.some(value => value > 0))
+            values = next;
     }
 
     property FileView configFile: FileView {
@@ -80,14 +96,34 @@ QtObject {
     property Process cavaProcess: Process {
         // Without cava the process fails to start once and running turns false.
         command: ["cava", "-p", root.configPath]
-        running: root.shouldRun && root.configReady
+        readonly property bool wanted: root.shouldRun && root.configReady && !root.resting
+        // An exit asked for here is not a failure, even if by the time it
+        // arrives somebody wants the spectrum again.
+        property bool stopping: false
+        onWantedChanged: if (!wanted) stopping = running
+        running: wanted
         onRunningChanged: if (!running) {
             root.available = false;
             root.values = Array(root.barCount).fill(0);
         }
+        // The audio server restarted under it: again after a rest, a few times.
+        onExited: {
+            if (!stopping && wanted)
+                root.resting = true;
+            stopping = false;
+        }
         stdout: SplitParser {
             splitMarker: "\n"
             onRead: data => root.consume(data)
+        }
+    }
+
+    property Timer rest: Timer {
+        interval: 2000 * Math.pow(2, root.retries)
+        running: root.resting && root.retries < 5
+        onTriggered: {
+            root.retries++;
+            root.resting = false;
         }
     }
 }

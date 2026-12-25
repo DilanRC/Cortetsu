@@ -139,7 +139,7 @@ ShellRoot {
         // A corner Hub whose apps change: the islands glide, the band follows.
         Sections.HubSample { id: glideBand; anchor: "bottom-right"; banded: true; width: 1400; y: 0; opacity: 0 }
         // No group shown: no band. It lies under the first Hub, which is all it shows.
-        Sections.HubSample { id: emptyBand; banded: true; width: 1400; y: 0; z: -1; modeVisible: false; appsVisible: false; trayVisible: false; statusVisible: false }
+        Sections.HubSample { id: emptyBand; banded: true; width: 1400; y: 0; z: -1; modeVisible: false; appsVisible: false; trayVisible: false; statusVisible: false; mediaTrack: null }
     }
 
     Window {

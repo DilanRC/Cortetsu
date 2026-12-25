@@ -28,6 +28,7 @@ RUNTIME_FILES = (
     "modules/CortetsuTypography.js",
     "modules/desktop/DesktopLayout.js",
     "theme/ThemeProfiles.js",
+    "services/SpectrumForms.js",
     "modules/CortetsuRegional.qml",
     "modules/CortetsuRegional.js",
 )

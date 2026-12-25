@@ -41,10 +41,11 @@ sin el cambio.
 3. **Isla de sonido.** Una isla del Hub con carátula, título y espectro mientras hay
    algo que suena o está en pausa. Clic: pausa. Rueda: pista. Clic derecho: el panel
    completo. Al cambiar de pista se despliega unos segundos: ese es el aviso nuevo.
-   Con el Hub oculto, el aviso es una tarjeta con carátula.
-4. **Visualizador.** Un solo rectángulo dibujado en la GPU en vez de uno por barra, y
-   seis formas: barras, espejo, onda, puntos, anillo y horizonte. Las mismas en el
-   fondo, en la isla y en un widget con la carátula en el centro.
+   El aviso emergente opcional lleva la carátula.
+4. **Visualizador.** Seis formas: barras, espejo, onda, puntos, anillo y horizonte. Las mismas en el
+   fondo, en el reproductor y en un widget con la carátula en el centro. Medido con 60
+   barras a 30 Hz, un sombreador gasta 25 ms/s de CPU y los rectángulos 28: no compensa
+   añadir una dependencia para compilarlo.
 5. **Gestos.** Página en Ajustes para añadir, cambiar y quitar gestos de tres, cuatro
    y cinco dedos, con las acciones de Cortetsu y de Hyprland. Se ve la configuración
    antes de aplicarla y se vuelve a la de serie con un botón.
@@ -76,4 +77,5 @@ En curso.
 | --- | --- |
 | 1 | Publicada (`56934327`): cuatro pruebas del ayudante y una del shell; `ydotool` activo |
 | 2 | Publicada: desenfoque por zonas y opacidad mínima por tema, vista en un realm sobre texto |
-| 3 a 9 | Por empezar |
+| 3 y 4 | Publicadas: isla, reproductor, seis formas y widget, vistos en un realm con música de prueba |
+| 5 a 9 | Por empezar |

@@ -165,7 +165,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hub-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "HUB_RUNTIME_PASS 20" in output, output
+    assert "HUB_RUNTIME_PASS 22" in output, output
     for marker in ("HUB_FAIL", "TypeError", "ReferenceError", "Binding loop", "is not a type"):
         assert marker not in output, output
 

@@ -87,6 +87,10 @@ Item {
     required property bool appsVisible
     required property bool trayVisible
     required property bool statusVisible
+    // The media island (CortetsuMediaSegment.track); optional like the rest of
+    // what older callers do not know.
+    property var mediaTrack: null
+    property bool mediaLively: true
 
     required property string volumeIcon
     required property bool volumeMuted
@@ -150,6 +154,11 @@ Item {
     signal toggleIdleInhibitorRequested()
     signal calendarRequested()
     signal sessionRequested()
+    signal mediaToggleRequested()
+    signal mediaStepRequested(int direction)
+    signal mediaOpenRequested(real centerX)
+    signal mediaHoverRequested(real centerX)
+    signal mediaHoverEnded()
 
     readonly property Item notificationsButton: statusSegment.notificationsButton
     readonly property Item batteryControl: statusSegment.batteryControl
@@ -171,7 +180,8 @@ Item {
     readonly property var statusModes: ["audio", "network", "bluetooth", "battery", "kblayout", "lockstatus", "activewindow"]
     readonly property real edgeGap: 8
     // Between the three groups (Núcleo, Aplicaciones, Sistema), and between
-    // the two islands of Sistema (tray and status), which belong together.
+    // the two islands of Sistema (tray and status) and the two of Núcleo
+    // (mode and media), which belong together.
     // Settings → Hub: "compact" | "standard" | "airy". Optional so older
     // callers and tests keep the standard rhythm.
     property string spacing: "standard"
@@ -190,7 +200,7 @@ Item {
     // The islands the pointer can reach, in this item's coordinates. The
     // window's input mask is exactly these, so the air between two islands
     // belongs to whatever is behind the Hub.
-    readonly property var islands: [leftSegment, appSegment, traySegment, statusSegment]
+    readonly property var islands: [leftSegment, appSegment, traySegment, statusSegment, mediaSegment]
     function along(item: Item): real { return !item.visible ? 0 : root.vertical ? item.height : item.width; }
     function across(item: Item): real {
         return Math.round(((root.vertical ? root.width : root.height) - (root.vertical ? item.width : item.height)) / 2);
@@ -198,7 +208,8 @@ Item {
     function step(item: Item): real { return root.along(item) > 0 ? root.along(item) + root.gap : 0; }
 
     readonly property real length: vertical ? height : width
-    readonly property real modeLength: along(leftSegment)
+    readonly property real mediaLength: along(mediaSegment)
+    readonly property real coreLength: along(leftSegment) + mediaLength + (along(leftSegment) > 0 && mediaLength > 0 ? pairGap : 0)
     readonly property real appsLength: along(appSegment)
     readonly property real trayLength: along(traySegment)
     readonly property real statusLength: along(statusSegment)
@@ -219,7 +230,7 @@ Item {
     // Every position below is read from lengths only, never from another
     // island's position: a pack, edge or order change cannot form a loop.
     function groupLength(group: string): real {
-        return group === "core" ? modeLength : group === "apps" ? appsLength : systemLength;
+        return group === "core" ? coreLength : group === "apps" ? appsLength : systemLength;
     }
     function groupStep(group: string): real {
         const size = groupLength(group);
@@ -250,6 +261,7 @@ Item {
     }
 
     readonly property real modeAt: groupAt("core")
+    readonly property real mediaAt: modeAt + (along(leftSegment) > 0 ? along(leftSegment) + pairGap : 0)
     readonly property real appsAt: groupAt("apps")
     // Inside Sistema the tray comes first, then the status island.
     readonly property real trayAt: groupAt("system")
@@ -341,6 +353,32 @@ Item {
         onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)
     }
 
+    CortetsuMediaSegment {
+        id: mediaSegment
+
+        engaged: root.engagedPopout === "media"
+        transform: HubLean { engaged: mediaSegment.engaged; inward: root.inward }
+        // design-lint: allow motion-layout-property: an island glides to the place its neighbours left it; the input mask follows
+        Behavior on x { enabled: root.glide; HubGlide {} }
+        // design-lint: allow motion-layout-property: same glide along a lateral Hub
+        Behavior on y { enabled: root.glide; HubGlide {} }
+
+        vertical: root.vertical
+        compact: root.compact
+        banded: root.banded
+        tooltipPlacement: root.tooltipPlacement
+        x: root.vertical ? root.across(mediaSegment) : root.mediaAt
+        y: root.vertical ? root.mediaAt : root.across(mediaSegment)
+        track: root.mediaTrack
+        lively: root.mediaLively && root.visible
+        textRoom: Math.min(200, Math.round(root.length * 0.09))
+        onToggleRequested: root.mediaToggleRequested()
+        onStepRequested: direction => root.mediaStepRequested(direction)
+        onOpenRequested: centerX => root.mediaOpenRequested(root.mediaAt + centerX)
+        onHoverRequested: centerX => root.mediaHoverRequested(root.mediaAt + centerX)
+        onHoverEnded: root.mediaHoverEnded()
+    }
+
     CortetsuAppRail {
         id: appSegment
 
@@ -362,7 +400,7 @@ Item {
         delegateModel: root.dockDelegateModel
         maxWidth: root.position < 0 ? root.appRailMaxWidth : Math.min(root.appRailMaxWidth,
             Math.max(root.thickness + CortetsuDesign.spacingStandard,
-                root.length - root.edgeGap * 2 - root.modeLength - root.systemLength
+                root.length - root.edgeGap * 2 - root.coreLength - root.systemLength
                 - root.gap * 2 - HubAnchor.dragTravel(root.length)))
         onActivateRequested: key => root.appActivateRequested(key)
         onTogglePinnedRequested: key => root.appTogglePinnedRequested(key)

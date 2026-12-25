@@ -143,6 +143,15 @@ SettingsColumns {
         }
 
         SettingToggleRow {
+            objectName: "segmentMedia"
+            title: qsTr("Lo que suena")
+            detail: qsTr("Carátula, título y sonido mientras hay música o vídeo. Clic: pausa; rueda: cambia de pista; clic derecho: reproductor")
+            checked: CortetsuConfig.bottomHub.segments.media
+            preference: "bottomHub.segments.media"
+            onToggled: value => { CortetsuConfig.bottomHub.segments.media = value; CortetsuConfig.save(); }
+        }
+
+        SettingToggleRow {
             objectName: "appsSegment"
             title: qsTr("Aplicaciones")
             detail: qsTr("Abiertas y fijadas")
