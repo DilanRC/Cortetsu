@@ -60,7 +60,8 @@ CortetsuSurface {
     readonly property string timeLabel: hasModelData ? modelData.timeStr : ""
     readonly property string imagePath: hasModelData ? modelData.image : ""
     readonly property string bodyText: hasModelData ? modelData.body : ""
-    readonly property var notificationActions: !hidden && hasModelData && modelData.actions ? modelData.actions : []
+    readonly property var notificationActions: !hidden && hasModelData && modelData.actions
+        ? NotificationKind.buttons(modelData.actions, qsTr("Abrir")) : []
     readonly property bool urgent: urgency >= 2
     // The card's shape follows what the sender declares (NotificationKind.js).
     readonly property var players: Players.list

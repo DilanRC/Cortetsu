@@ -67,6 +67,10 @@ ShellRoot {
         active: CortetsuConfig.crashNotice
         source: "modules/CrashWatch.qml"
     }
+    Loader {
+        active: CortetsuConfig.longJobSeconds > 0
+        source: "modules/LongJobs.qml"
+    }
     ServiceLoader {}
     Background {}
     Drawers {}

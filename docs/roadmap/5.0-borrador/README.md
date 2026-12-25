@@ -5,9 +5,10 @@ final. El estado de cada pieza:
 
 | Pieza | Estado |
 | --- | --- |
-| 1.1 Aviso de cierre inesperado | Implementada y probada; sin instalar |
-| 1.2 Red de seguridad de la actualización | Implementada y probada; sin instalar |
-| 2.1 y 2.2 | Siguientes |
+| 1.1 Aviso de cierre inesperado | Instalada el 2026-12-24; apagada de serie |
+| 1.2 Red de seguridad de la actualización | Instalada el 2026-12-24 |
+| 2.1 Trabajo largo | Implementada y probada; sin instalar |
+| 2.2 «Te espera» | En curso |
 | Fases 3 a 6 | Sin empezar |
 
 Idea central: el escritorio ya enseña el estado del equipo. 5.0 lo conecta con el
@@ -111,6 +112,12 @@ los escribe en su registro.
 la ventana correcta entre dos monitores; al desinstalar, la configuración ajena queda
 idéntica byte a byte. **Presupuesto encendida:** menos de 5 ms añadidos por orden de
 Fish y ningún proceso residente.
+
+**Cómo quedó 2.1.** Descrita en [NOTIFICATIONS.md](../../NOTIFICATIONS.md#órdenes-largas).
+kitty ya sabe si tiene el foco y volver a su pestaña, así que el gancho de Fish solo le
+manda el aviso: 5 µs por orden corta y 0,25 ms por una larga. **Fuera:** impedir la
+suspensión mientras corre. Fish no sabe de antemano qué orden será larga, y protegerlas
+todas costaría un proceso por orden.
 
 ## Fase 3. Captura que se aprovecha
 

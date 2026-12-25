@@ -52,3 +52,13 @@ function icon(kind, note) {
     default: return "notifications";
     }
 }
+
+// The buttons to draw. The action of pressing the notice itself ("default")
+// often comes without a text: it is a button only when it is the only way in.
+function buttons(actions, open) {
+    const named = actions.filter(action => action.text);
+    if (named.length > 0 || actions.length === 0)
+        return named;
+    const { identifier, invoke } = actions[0];
+    return [{ identifier, text: open, invoke }];
+}

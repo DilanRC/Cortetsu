@@ -129,6 +129,19 @@ SettingsFlow {
             onToggled: value => { CortetsuConfig.crashNotice = value; CortetsuConfig.save(); }
         }
 
+        SettingSelectRow {
+            objectName: "longJobSeconds"
+            title: qsTr("Avisar al terminar una orden larga")
+            detail: qsTr("En kitty con Fish, si no estás en esa terminal. Vale para las terminales que abras desde ahora")
+            options: [
+                { value: 0, label: qsTr("Nunca") }, { value: 10, label: qsTr("10 s") }, { value: 30, label: qsTr("30 s") },
+                { value: 60, label: qsTr("1 min") }, { value: 300, label: qsTr("5 min") }
+            ]
+            current: CortetsuConfig.longJobSeconds
+            preference: "longJobSeconds"
+            onChosen: value => { CortetsuConfig.longJobSeconds = value; CortetsuConfig.save(); }
+        }
+
         SettingToggleRow {
             objectName: "notificationOpenExpanded"
             title: qsTr("Abrir avisos expandidos")

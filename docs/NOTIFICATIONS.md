@@ -234,6 +234,34 @@ ningún proceso en marcha. Apagado, `shell.qml` ni siquiera carga el archivo.
 Prueba: `scripts/features/test-crash-notice.py`. Para quitarlo, apaga el interruptor y
 borra esa carpeta.
 
+## Órdenes largas
+
+Ajustes › Notificaciones › «Avisar al terminar una orden larga» (`longJobSeconds`, 0 y
+«Nunca» de serie; 10 s, 30 s, 1 min o 5 min). Vale para kitty con Fish.
+
+- Avisa solo si no estás en esa terminal, sea porque el foco está en otra ventana o
+  porque la orden quedó en otra pestaña. Dice cómo acabó, cuánto tardó y en qué carpeta;
+  «Ir a la terminal» vuelve a la pantalla, la ventana y la pestaña.
+- Solo nombra el programa. Los argumentos pueden ser privados y los avisos se guardan.
+- Encender crea un enlace, `~/.local/share/fish/vendor_conf.d/cortetsu-long-jobs.fish`, a
+  un archivo de la generación (`data/long-jobs.fish`): no se edita tu configuración de
+  Fish. Vale para las terminales que abras después. Apagar quita el enlace, y las que ya
+  estaban abiertas callan al momento.
+- No hay procesos: Fish mide cada orden y kitty sabe si tiene el foco (OSC 99). Añade
+  5 µs a una orden corta y 0,25 ms a una larga.
+- Dentro de tmux y en otras terminales no hace nada.
+- Mientras una orden corre, el equipo se suspende como siempre: Fish no sabe de antemano
+  cuál será larga, y proteger todas costaría un proceso por orden. «Mantener despierto»,
+  en los ajustes rápidos, sigue ahí para eso.
+
+Pruebas: `scripts/features/test-long-jobs.py` y, con kitty en dos pantallas,
+`test-long-jobs-nested.py`.
+
+## Botón de la acción por defecto
+
+La acción de pulsar el propio aviso (`default`) suele llegar sin texto. Si es la única,
+la tarjeta la ofrece como «Abrir»; si el aviso trae otros botones, no se dibuja.
+
 ## Alarms use the notification server
 
 Unlike Pomodoro, `cortetsu-alarm daemon` does call `org.freedesktop.Notifications.Notify` (on the session bus, with

@@ -99,7 +99,7 @@ Las fases de [Cortetsu 5.0](../5.0-borrador/README.md): tienen su propio documen
 
 | Ola | Estado |
 | --- | --- |
-| 1. Señal | Implementada y probada contra servidores simulados; sin instalar. En la cuenta real, «Atender ahora» pasa de 5 avisos a 1 |
+| 1. Señal | Instalada el 2026-12-24; probada contra servidores simulados. En la cuenta real, «Atender ahora» pasa de 5 avisos a 1 |
 | 3. Registro | Corregido el corte cada 10 min; pendientes el bucle, el SVG y el control |
-| 2. Buscador | Implementada y probada contra dobles; sin instalar |
+| 2. Buscador | Instalada el 2026-12-24; probada contra dobles |
 | 4 a 8 | Pendiente |

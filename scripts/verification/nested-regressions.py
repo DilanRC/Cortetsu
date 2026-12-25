@@ -52,6 +52,8 @@ CHECKS = (
     "test-session-dismiss-nested.py",
     # Caps Lock and Num Lock reach the shell as an event and still reach the window.
     "test-lock-keys-nested.py",
+    # A long command in a tab that is behind: its notice returns to the output, the window and the tab.
+    "test-long-jobs-nested.py",
     "bench-osd-lock-latency.py",
 )
 
