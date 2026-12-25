@@ -17,11 +17,13 @@ echo 1 > "$drm/card2/device/boot_vga"
 # A weston that logs its arguments and follows a script of exit codes.
 cat > "$WORK/weston" <<'FAKE'
 #!/usr/bin/env bash
+# Before the log says it started: the signal may come right after.
+trap 'echo terminated >> "$FAKE_LOG"; exit 0' TERM
 echo "$*" >> "$FAKE_LOG"
 n=$(wc -l < "$FAKE_LOG")
 code=$(sed -n "${n}p" "$FAKE_PLAN")
 case "${code:-0}" in
-    hang) trap 'echo terminated >> "$FAKE_LOG"; exit 0' TERM; sleep 30 & wait ;;
+    hang) sleep 30 & wait ;;
     *) exit "${code:-0}" ;;
 esac
 FAKE
