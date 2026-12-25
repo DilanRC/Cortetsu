@@ -99,6 +99,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             visible: root.icon.length > 0
             text: root.icon
+            fill: root.selected ? 1 : 0
             color: root.selected
                 ? CortetsuDesign.colorOnPrimaryContainer
                 : CortetsuDesign.colorOnSurfaceVariant

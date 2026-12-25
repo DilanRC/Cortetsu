@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import "../modules"
+import "../theme/ThemeProfiles.js" as ThemeProfiles
 
 Singleton {
     id: root
@@ -62,7 +63,7 @@ Singleton {
         CortetsuColours.clearPreview();
     }
     function previewTheme(id: string): void {
-        if (busy || !["ink", "washi", "kurogane"].includes(id)) return;
+        if (busy || !ThemeProfiles.has(id)) return;
         previewRequested = id;
         pendingPreviewScheme = ({});
         preview.command = ["cortetsu-scheme", "preview-theme", id];
@@ -113,7 +114,7 @@ Singleton {
             return;
         // The native scheme commit precedes the preference write. Recover a
         // process interruption between them from the committed native state.
-        if (["ink", "washi", "kurogane"].includes(savedTheme))
+        if (ThemeProfiles.has(savedTheme))
             CortetsuConfig.selectTheme(savedTheme);
         reconciled = true;
     }
@@ -163,7 +164,7 @@ Singleton {
     }
 
     function select(id: string): void {
-        if (!reconciled || busy || !["ink", "washi", "kurogane"].includes(id) || id === CortetsuConfig.themeId)
+        if (!reconciled || busy || !ThemeProfiles.has(id) || id === CortetsuConfig.themeId)
             return;
         error = "";
         cancelPreview();

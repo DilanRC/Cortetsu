@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQml
 import "Navigation.js" as Navigation
+import "../../theme/ThemeProfiles.js" as ThemeProfiles
 
 // Where Settings is and how it got there. Categories hold subpages, grouped
 // by what the user comes looking for: Apariencia › Temas y colores. A category has no
@@ -53,9 +54,9 @@ QtObject {
               keywords: qsTr("atajos teclas combinaciones keybinds"), settings: [qsTr("Cambiar o añadir atajos")] }
         ] },
         { id: "personalization", title: qsTr("Apariencia"), icon: "palette", keywords: qsTr("personalizar personalización apariencia"), pages: [
-            { id: "themes", title: qsTr("Temas y colores"), icon: "style", summary: "look", detail: qsTr("Ink, Washi y Kurogane; esquema de color, paleta y materiales"),
-              keywords: qsTr("tema ink washi kurogane material tipografía fuente radio geometría transparencia claro oscuro color colores esquema scheme paleta variante"),
-              settings: [qsTr("Ink"), qsTr("Washi"), qsTr("Kurogane"), qsTr("Modo"), qsTr("Superficies transparentes"), qsTr("Fuente de interfaz"), qsTr("Fuente de títulos"), qsTr("Radio de paneles"), qsTr("Altura de filas"), qsTr("Opacidad del material"), qsTr("Esquema activo"), qsTr("Esquema según el fondo"), qsTr("Variante de paleta"), qsTr("Previsualizar esquemas antes de aplicar")] },
+            { id: "themes", title: qsTr("Temas y colores"), icon: "style", summary: "look", detail: qsTr("%1 temas con su material; esquema de color y paleta").arg(ThemeProfiles.ids.length),
+              keywords: ThemeProfiles.ids.join(" ") + " " + qsTr("tema temas apariencia alto contraste material tipografía fuente radio geometría transparencia claro oscuro color colores esquema scheme paleta variante"),
+              settings: [...ThemeProfiles.catalog.map(theme => theme.name), qsTr("Modo"), qsTr("Superficies transparentes"), qsTr("Fuente de interfaz"), qsTr("Fuente de títulos"), qsTr("Radio de paneles"), qsTr("Altura de filas"), qsTr("Opacidad del material"), qsTr("Esquema activo"), qsTr("Esquema según el fondo"), qsTr("Variante de paleta"), qsTr("Previsualizar esquemas antes de aplicar")] },
             { id: "background", title: qsTr("Fondo y widgets"), icon: "wallpaper", summary: "wallpaper", detail: qsTr("Fondo de escritorio, visualizador y widgets"),
               keywords: qsTr("fondo wallpaper imagen atenuar oscurecer oscuro brillo rotar rotación automático cambiar orbital escritorio visualizador barras widgets reloj calendario clima batería cpu memoria gpu disco red música nota editar galería"),
               settings: [qsTr("Fondo actual"), qsTr("Elegir otro fondo"), qsTr("Atenuar el fondo"), qsTr("Cambiar el fondo solo"), qsTr("Espacios por monitor"), qsTr("Visualizador de audio"), qsTr("Número de barras"), qsTr("Editar el escritorio"), qsTr("Tipos de widget")] },

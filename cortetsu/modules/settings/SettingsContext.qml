@@ -7,6 +7,7 @@ import ".."
 import "../../services"
 import "../launcher/services"
 import "../CortetsuOverlayPolicy.js" as OverlayPolicy
+import "../../theme/ThemeProfiles.js" as ThemeProfiles
 
 // What every Settings page reads: the live state of each domain, one line
 // that sums it up for the Nexus, and whether it needs attention. The
@@ -116,9 +117,11 @@ QtObject {
                 ? qsTr("1 guardada")
                 : CortetsuNotifications.count > 1 ? qsTr("%1 guardadas").arg(CortetsuNotifications.count) : ""
         readonly property string input: root.keyboardLayout
-        readonly property string appearance: Schemes.currentScheme
+        // A theme with its own colours names no scheme: "Urushi · urushi
+        // default" said the theme twice.
+        readonly property string appearance: Schemes.currentScheme === `${CortetsuConfig.themeId} default` ? "" : Schemes.currentScheme
         readonly property string look: [theme, appearance].filter(Boolean).join(" · ")
-        readonly property string theme: ({ ink: "Ink", washi: "Washi", kurogane: "Kurogane" })[CortetsuConfig.themeId] ?? CortetsuConfig.themeId
+        readonly property string theme: ThemeProfiles.nameOf(CortetsuConfig.themeId)
         readonly property string wallpaper: root.wallpaperName
         readonly property string desktop: CortetsuConfig.dashboard.enabled ? "" : qsTr("Sin Dashboard")
         readonly property string bottomhub: ""

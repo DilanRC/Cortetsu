@@ -58,6 +58,7 @@ Item {
 
         CortetsuIcon {
             text: card.icon
+            fill: card.checked ? 1 : 0
             iconSize: CortetsuTypography.iconMediumPx
             color: card.checked ? CortetsuDesign.colorPrimary : CortetsuDesign.colorOnSurfaceVariant
         }

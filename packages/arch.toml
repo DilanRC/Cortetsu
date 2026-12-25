@@ -56,9 +56,17 @@ required = false
 packages = ["tesseract", "tesseract-data-spa", "tesseract-data-eng", "zbar"]
 commands = ["tesseract", "zbarimg"]
 
-# The shell renders icon ligatures using Material Symbols Rounded. Without
-# this font Qt paints the ligature names as visible text and breaks narrow UI.
+# The shell renders icon ligatures using Material Symbols (Rounded,
+# Sharp or Outlined, by theme; one package). Without it Qt paints the ligature
+# names as visible text and breaks narrow UI.
 [group.ui-icons]
 required = true
 packages = ["ttf-material-symbols-variable", "fontconfig"]
 commands = ["fc-match"]
+
+# Titles and interface text of the themes. Without one of them its theme still
+# works, in the font fontconfig puts in its place.
+[group.theme-fonts]
+required = false
+packages = ["ttf-rubik-vf", "noto-fonts", "adwaita-fonts", "cantarell-fonts"]
+commands = []

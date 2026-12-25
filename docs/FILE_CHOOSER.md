@@ -445,7 +445,7 @@ diálogo nunca llegaba a verse, y Brave se quedaba esperando.
   ImageMagick). Cubre teclado, filtros por glob y MIME, selección múltiple, modo
   carpeta, guardar con confirmación, recientes, estados, vista previa y la
   geometría en 1280×720 y 853×480. `CORTETSU_RENDER_DIR=<dir>` guarda una captura
-  de cada estado en los tres temas (`ink`, `washi`, `kurogane`).
+  de cada estado en todos los temas.
 - `scripts/features/test-cortetsu-file-chooser-e2e.py`: el helper real en un bus
   privado y el `FileChooserHost` real en un `quickshell` aislado (HOME y
   `XDG_RUNTIME_DIR` temporales, `qs ipc` real). Un arnés responde en lugar de la

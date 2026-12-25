@@ -143,7 +143,8 @@ Never:
 
 ## Theme identity and colour precedence
 
-A theme is more than a palette. `theme-profiles.json` sets, per theme:
+A theme is more than a palette. `theme-profiles.json` sets, per theme (the three
+classics here; the fifteen are in [THEMING.md](THEMING.md#los-quince-temas)):
 
 | | Ink | Washi | Kurogane |
 | --- | --- | --- | --- |
@@ -153,7 +154,7 @@ A theme is more than a palette. `theme-profiles.json` sets, per theme:
 | Density | row 52 | airy, row 58, sections 40 | compact, row 44, control 30 |
 | Motion | 200 ms | 240 ms | 120 ms |
 
-`CortetsuInkPanel` draws the three materials and is under every large
+`CortetsuInkPanel` draws the six materials and is under every large
 surface and popout, so the identity reaches Settings, Bottom Hub, Dashboard,
 launcher, Hardware Center, OSD, popouts and dialogs together.
 
@@ -162,11 +163,11 @@ QML and the native projections:
 
 1. The theme's palette is the base.
 2. A selected scheme (manual or from the wallpaper) overrides it. In Ink it
-   overrides every role. Washi and Kurogane **own their ground** (background,
-   surfaces, text, outlines and terminal colours): the scheme only sets their
+   overrides every role. Every other theme **owns its ground** (background,
+   surfaces, text, outlines and terminal colours): the scheme only sets its
    accents, toned until they keep 3:1 on that ground, with containers rebuilt
-   from them. Washi stays paper and Kurogane steel with any scheme, and their
-   mode is fixed (light and dark respectively).
+   from them. Washi stays paper and Kurogane steel with any scheme, and the
+   light or dark mode of a theme is fixed.
 3. The user's per-theme tokens (Apariencia › Temas y colores › Material,
    tipografía y geometría) win over both.
 

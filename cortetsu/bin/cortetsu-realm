@@ -31,7 +31,7 @@ Usage:
   cortetsu realm exec [--name N] -- CMD  Run CMD inside the realm and print its stdout
   cortetsu realm shot [--name N] FILE    Screenshot the realm
   cortetsu realm observe [--name N]      Open the read-only observer in the browser
-  cortetsu realm qa [REV] [--out DIR] [--name N] [--theme ink|washi|kurogane] [--keep-realm]
+  cortetsu realm qa [REV] [--out DIR] [--name N] [--theme ID] [--keep-realm]
                                          Visual and functional matrix of one theme (default ink):
                                          dark/light wallpaper, transparency off/on, reduced motion;
                                          screenshots, logs and report (default under
@@ -619,7 +619,8 @@ qa_cmd() {
         esac
     done
     [[ "$name" =~ ^[A-Za-z0-9_-]+$ ]] || fail "nombre de realm inválido: $name"
-    [[ "$QA_THEME" =~ ^(ink|washi|kurogane)$ ]] || fail "tema desconocido: $QA_THEME (ink, washi o kurogane)"
+    jq -e --arg id "$QA_THEME" 'has($id)' "$(repo_root)/cortetsu/theme/ThemePalettes.json" >/dev/null \
+        || fail "tema desconocido: $QA_THEME ($(jq -r 'keys | join(", ")' "$(repo_root)/cortetsu/theme/ThemePalettes.json"))"
     require_realms
     command -v magick >/dev/null || fail "falta ImageMagick (magick) para los fondos de prueba"
     if [[ -n "$(realm_field "$name" workspace)" ]]; then

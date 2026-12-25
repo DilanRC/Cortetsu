@@ -95,7 +95,7 @@ salidas no conectadas esperan en el mapa. Un archivo anterior a 3.0 no tiene
 nada de esto y se comporta como `bottom-center`.
 
 Prueba con compositor real: `scripts/integration/test-hub-anchors.py`, bajo
-`ws2_run.py` (`--theme ink|washi|kurogane --shots DIR` guarda una captura por anclaje). Recorre los ocho anclajes en un Hyprland anidado y comprueba la
+`ws2_run.py` (`--theme ID --shots DIR` guarda una captura por anclaje). Recorre los ocho anclajes en un Hyprland anidado y comprueba la
 capa, la zona reservada, la posición del popout, el anclaje por monitor, el
 rechazo de un valor desconocido y que el log de QML quede limpio.
 

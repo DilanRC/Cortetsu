@@ -12,6 +12,7 @@ import "ScreenPrefs.js" as ScreenPrefs
 import "SurfaceRegistry.js" as SurfaceRegistry
 import "CortetsuTypography.js" as Typography
 import "desktop/DesktopLayout.js" as DesktopLayout
+import "../theme/ThemeProfiles.js" as ThemeProfiles
 
 // Functional preferences owned by Cortetsu. Design tokens remain separate.
 QtObject {
@@ -217,7 +218,7 @@ QtObject {
         save();
     }
     function selectTheme(id: string): void {
-        if (!["ink", "washi", "kurogane"].includes(id) || id === themeId)
+        if (!ThemeProfiles.has(id) || id === themeId)
             return;
         const saved = Object.assign({}, themePreferences);
         saved[themeId] = Object.assign({}, saved[themeId] || {}, { transparencyEnabled, reducedMotion, smartScheme, borderThickness });
@@ -1042,7 +1043,7 @@ QtObject {
                 transparencyEnabled = data.transparencyEnabled;
             if (data.themePreferences && typeof data.themePreferences === "object" && !Array.isArray(data.themePreferences))
                 themePreferences = data.themePreferences;
-            if (["ink", "washi", "kurogane"].includes(data.themeId))
+            if (ThemeProfiles.has(data.themeId))
                 themeId = data.themeId;
             if (typeof data.reducedMotion === "boolean")
                 reducedMotion = data.reducedMotion;

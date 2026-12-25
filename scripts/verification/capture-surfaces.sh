@@ -10,7 +10,7 @@
 set -euo pipefail
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 out="$(realpath -m "${1:?uso: capture-surfaces.sh DIR [REV]}")"; rev="${2:-.}"
-themes="${CAPTURE_THEMES:-ink washi kurogane}"
+themes="${CAPTURE_THEMES:-$(jq -r 'keys_unsorted | join(" ")' "$root/cortetsu/theme/ThemePalettes.json")}"
 modes="${CAPTURE_MODES:-1920x1080@1 1366x768@1 1920x1080@1.5 2560x1440@1}"
 surfaces="${CAPTURE_SURFACES:-dashboard calendar launcher hardware settings wallpaperManager sidebar session overview center}"
 realm="$root/cortetsu/bin/cortetsu-realm"

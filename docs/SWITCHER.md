@@ -73,7 +73,7 @@ como primera pulsación abre en la más antigua.
 
 ## Visual y coste
 
-Un `CortetsuPopupSurface` (el material Ink/Washi/Kurogane) centrado, con hasta
+Un `CortetsuPopupSurface` (el material del tema) centrado, con hasta
 nueve tarjetas a la vez y desplazamiento si hay más; la selección se desliza con
 `motionStandardMs` y `easeOut` (sin rebote). Las tarjetas son propias, no
 `WindowCard`: ese componente arrastra, selecciona al pasar el puntero y trae

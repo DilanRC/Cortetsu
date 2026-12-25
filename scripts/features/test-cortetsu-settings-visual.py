@@ -10,9 +10,25 @@ import json
 import os
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from settings_harness import REPO, ROOT, build_tree, run
+
+VARIANTS = (
+    ("default", 1368, 900, "1", False, False),
+    ("narrow", 880, 620, "1", False, True),
+    ("fractional", 1100, 720, "1.25", True, False),
+    ("transparent", 1368, 900, "1", True, True),
+    ("aura-dark", 1368, 900, "1", False, False),
+    ("aura-light", 1368, 900, "1", False, True),
+)
+# One theme per ground and density meets every condition; the rest, the two
+# that depend on their own colours.
+FULL = ("ink", "washi", "kurogane")
+THEMES = tuple(json.loads((ROOT / "theme/ThemePalettes.json").read_text()))
+CONDITIONS = [(theme, variant) for theme in THEMES for variant in VARIANTS
+              if theme in FULL or variant[0] in ("default", "transparent")]
 
 
 def main():
@@ -45,8 +61,11 @@ def main():
             "XDG_STATE_HOME": str(seed / "state"), "XDG_DATA_HOME": str(seed / "data"),
             "CORTETSU_REPO_ROOT": str(REPO), "CORTETSU_SKIP_RELOAD": "1", "GSETTINGS_BACKEND": "keyfile"}
         scheme_path = seed / "state/cortetsu/scheme.json"
+        jobs = []
         subprocess.run(command + ["reset-theme"], env=palette_env, check=True, capture_output=True)
-        for theme in ("ink", "washi", "kurogane"):
+        for theme in THEMES:
+            if args.only and not any(label.startswith(theme + "-") for label in args.only):
+                continue
             subprocess.run(command + ["theme", theme], env=palette_env, check=True, capture_output=True)
             subprocess.run(command + ["reset-theme"], env=palette_env, check=True, capture_output=True)
             base = json.loads(scheme_path.read_text())
@@ -57,29 +76,29 @@ def main():
                 subprocess.run(command + ["set", "--mode", mode], env=palette_env,
                                check=True, capture_output=True)
                 schemes[mode] = json.loads(scheme_path.read_text())
-            for variant, width, height, scale, transparent, reduced in (
-                ("default", 1368, 900, "1", False, False),
-                ("narrow", 880, 620, "1", False, True),
-                ("fractional", 1100, 720, "1.25", True, False),
-                ("transparent", 1368, 900, "1", True, True),
-                ("aura-dark", 1368, 900, "1", False, False),
-                ("aura-light", 1368, 900, "1", False, True),
-            ):
+            for _, (variant, width, height, scale, transparent, reduced) in (c for c in CONDITIONS if c[0] == theme):
                 label = f"{theme}-{variant}"
                 if args.only and label not in args.only:
                     continue
                 scheme = schemes[variant.removeprefix("aura-")] if variant.startswith("aura-") else base
-                output, _ = run(folder, "shell.qml", args.scenario, label=label,
-                    preferences={"schema": 1, "themeId": theme,
-                                 "transparencyEnabled": transparent, "reducedMotion": reduced},
-                    scheme=scheme,
-                    env={"CORTETSU_RENDER_DIR": str(args.out.resolve()),
-                         "SETTINGS_RENDER_SUFFIX": "-" + label,
-                         "SETTINGS_WIDTH": str(width), "SETTINGS_HEIGHT": str(height),
-                         "QT_SCALE_FACTOR": scale})
-                assert "SETTINGS_RUNTIME_PASS" in output and "SETTINGS_FAIL" not in output, (label, [l for l in output.splitlines() if "SETTINGS_FAIL" in l] or output)
-                (args.out / f"{label}.log").write_text(output)
-                print("PASS", label, flush=True)
+                jobs.append((label, scheme, theme, width, height, scale, transparent, reduced))
+
+        def condition(job) -> None:
+            label, scheme, theme, width, height, scale, transparent, reduced = job
+            output, _ = run(folder, "shell.qml", args.scenario, label=label,
+                preferences={"schema": 1, "themeId": theme,
+                             "transparencyEnabled": transparent, "reducedMotion": reduced},
+                scheme=scheme,
+                env={"CORTETSU_RENDER_DIR": str(args.out.resolve()),
+                     "SETTINGS_RENDER_SUFFIX": "-" + label,
+                     "SETTINGS_WIDTH": str(width), "SETTINGS_HEIGHT": str(height),
+                     "QT_SCALE_FACTOR": scale})
+            assert "SETTINGS_RUNTIME_PASS" in output and "SETTINGS_FAIL" not in output, (label, [l for l in output.splitlines() if "SETTINGS_FAIL" in l] or output)
+            (args.out / f"{label}.log").write_text(output)
+            print("PASS", label, flush=True)
+
+        with ThreadPoolExecutor(min(4, os.cpu_count() or 1)) as pool:
+            list(pool.map(condition, jobs))
     if args.scenario == "contrast":
         print("PASS: contrast gate in every theme and condition")
         return
@@ -88,8 +107,7 @@ def main():
         print(f"PASS: {len(images)} Settings screenshots for {', '.join(args.only)}")
         return
     counts = {label: len(list(args.out.glob(f"*-{label}.png"))) for label in
-              (f"{t}-{v}" for t in ("ink", "washi", "kurogane")
-               for v in ("default", "narrow", "fractional", "transparent", "aura-dark", "aura-light"))}
+              (f"{theme}-{variant[0]}" for theme, variant in CONDITIONS)}
     assert len(set(counts.values())) == 1 and min(counts.values()) >= 25, counts
     print(f"PASS: {len(images)} Settings screenshots, {min(counts.values())} destinations in each of "
           f"{len(counts)} conditions; visual inspection remains required")

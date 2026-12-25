@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Render the shared surfaces of the shell in Ink, Washi and Kurogane.
+"""Render the shared surfaces of the shell in every theme.
 
 The same real components, data and size in each theme: a Bottom Hub
 segment, an audio popout, a notification, the compact OSD and a panel of
@@ -9,10 +9,13 @@ services are the Settings harness doubles, so nothing touches the host.
     render-cortetsu-theme-surfaces.py --out DIR
 """
 import argparse
+import json
 import tempfile
 from pathlib import Path
 
-from settings_harness import build_tree, run
+from settings_harness import ROOT, build_tree, run
+
+THEMES = list(json.loads((ROOT / "theme/ThemePalettes.json").read_text()))
 
 SHELL = r"""import QtQuick
 import QtQuick.Layouts
@@ -24,6 +27,7 @@ import "modules/osd" as Osd
 import "components"
 import "services"
 import "theme"
+import "theme/ThemeProfiles.js" as ThemeProfiles
 import "modules/CortetsuTypography.js" as CortetsuTypography
 
 ShellRoot {
@@ -33,7 +37,7 @@ ShellRoot {
     // The shell always holds these; here nothing else would create them.
     readonly property var palette: CortetsuColours
     readonly property bool ready: CortetsuConfig.loaded && CortetsuThemes.reconciled
-        && CortetsuDesign.materialStyle === ({ ink: 0, washi: 1, kurogane: 2 })[theme]
+        && CortetsuDesign.materialStyle === (ThemeProfiles.tokens(theme).materialStyle ?? 0)
 
     QtObject { id: screenDouble; property bool settings: false }
     QtObject {
@@ -140,7 +144,7 @@ ShellRoot {
             }
         }
         Rectangle {
-            x: 600; y: 352; width: 300; height: 52; radius: 26
+            x: 600; y: 352; width: 300; height: 52; radius: Math.min(26, CortetsuDesign.radiusSurface)
             color: Qt.alpha(CortetsuDesign.colorSumi, 0.82)
             CortetsuWorkspaceDots {
                 anchors.centerIn: parent
@@ -167,13 +171,14 @@ ShellRoot {
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--theme", action="append", choices=THEMES, help="only this theme (repeatable)")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="cortetsu-surfaces-") as temporary:
         folder = Path(temporary)
         build_tree(folder)
         (folder / "surfaces.qml").write_text(SHELL, encoding="utf-8")
-        for theme in ("ink", "washi", "kurogane"):
+        for theme in args.theme or THEMES:
             output, _ = run(folder, "surfaces.qml", "surfaces", label=theme,
                             preferences={"schema": 1, "themeId": theme},
                             scheme={"schema": 2, "themeId": theme, "name": theme, "flavour": "default",

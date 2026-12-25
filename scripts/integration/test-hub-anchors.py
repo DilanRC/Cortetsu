@@ -66,7 +66,7 @@ def inspect(session: H.Session, monitor: str) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--shots", type=Path, help="save one screenshot per anchor here")
-    parser.add_argument("--theme", choices=("ink", "washi", "kurogane"), help="theme of the nested shell")
+    parser.add_argument("--theme", choices=tuple(json.loads((Path(__file__).resolve().parents[2] / "cortetsu/theme/ThemePalettes.json").read_text())), help="theme of the nested shell")
     args = parser.parse_args()
     if not os.environ.get("WAYLAND_DISPLAY"):
         print("SKIP: requiere una sesión Wayland para anidar Hyprland")

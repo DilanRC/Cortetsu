@@ -80,7 +80,7 @@ Rectangle {
         anchors.bottomMargin: -2
         z: -1
         radius: parent.radius
-        color: Qt.alpha(CortetsuDesign.colorOnSurface, CortetsuDesign.materialShadowAlpha * 0.5)
+        color: Qt.alpha(CortetsuDesign.shadowTone, CortetsuDesign.materialShadowAlpha * 0.5)
     }
     Rectangle {
         visible: CortetsuDesign.materialShadowAlpha > 0 && !root.banded
@@ -90,7 +90,7 @@ Rectangle {
         anchors.bottomMargin: -4
         z: -2
         radius: parent.radius + 1
-        color: Qt.alpha(CortetsuDesign.colorOnSurface, CortetsuDesign.materialShadowAlpha * 0.25)
+        color: Qt.alpha(CortetsuDesign.shadowTone, CortetsuDesign.materialShadowAlpha * 0.25)
     }
 
     // Light along the top edge, inside the hairline.

@@ -159,7 +159,8 @@ esquemas dinámicos; el linter comprueba los pares de tokens.
 ## Typography
 
 **Body Font:** Rubik (con la sans-serif configurada como respaldo)
-**Icon Font:** Material Symbols Rounded (obligatoria; otra familia convierte iconos en palabras).
+**Icon Font:** Material Symbols Rounded, o Sharp u Outlined si el tema lo pide (obligatoria;
+otra familia convierte iconos en palabras).
 En Arch es `ttf-material-symbols-variable`, no `ttf-material-icons`. Se comprueba con
 `fc-match --format='%{family[0]}' 'Material Symbols Rounded'`.
 
@@ -194,6 +195,24 @@ sólido como sustituto de elevación.
 ### Named Rules
 **La regla de una sola superficie.** No se anida `CortetsuSurface` dentro de otra:
 dentro de una superficie se separa con espacio, divisores finos o vidrio fuerte.
+
+## Materiales
+
+El material distingue un tema de otro tanto como el color: tinta, papel, acero,
+laca, tela y cerámica (`CortetsuInkPanel`, [docs/THEMING.md](docs/THEMING.md#materiales)).
+Los valores de esta página son los de Ink; los otros catorce temas cambian letra,
+geometría, iconos y color con los mismos tokens. Una superficie nunca pregunta en
+qué tema está: usa el token y, si dibuja algo propio, mira el material.
+
+## Iconos
+
+`CortetsuIcon` es el único que dibuja un icono y aplica los ejes de la fuente:
+
+- **Relleno (`fill`)**: elegido o encendido, y nada más. Un icono en reposo va
+  siempre en contorno.
+- **Peso**: el del tema (`iconWeight`), entre 300 y 500.
+- **Tamaño óptico**: 20, 24 o 40 según el tamaño, para que uno grande no salga
+  grueso. Son tres valores y no uno por tamaño porque cada uno abre otra fuente.
 
 ## Shapes
 

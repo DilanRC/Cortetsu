@@ -190,7 +190,7 @@ pub fn scheme(args: &[String]) -> Result<i32> {
         a.pop();
     }
     let expected_theme = if let ["theme", _, "--from", previous] = a.as_slice() {
-        if !["ink", "washi", "kurogane"].contains(previous) {
+        if !crate::theme_sync::known(previous) {
             return Err("invalid previous theme".into());
         }
         let expected = (*previous).to_owned();
@@ -258,7 +258,7 @@ pub fn scheme(args: &[String]) -> Result<i32> {
                 &json!({"committed":true,"name":name,"flavour":flavour,"projectionApplied":error.is_none(),"projectionError":error,"projections":projections}),
             )?;
         }
-        ["theme", id] if ["ink", "washi", "kurogane"].contains(id) => {
+        ["theme", id] if crate::theme_sync::known(id) => {
             let guard = lock(&path.with_file_name("scheme.lock"), false)?;
             let mut current = optional_json_object(&path)
                 .map_err(|_| "scheme.json is not a readable JSON object")?
@@ -431,7 +431,7 @@ pub fn scheme(args: &[String]) -> Result<i32> {
         }
         _ => {
             eprintln!(
-                "usage: cortetsu-scheme {{list|get -nfv|set -n NAME FLAVOUR|set -v VARIANT|theme ink|washi|kurogane|apply-wallpaper-colors|sync-kitty}}"
+                "usage: cortetsu-scheme {{list|get -nfv|set -n NAME FLAVOUR|set -v VARIANT|theme ID|apply-wallpaper-colors|sync-kitty}}"
             );
             return Ok(2);
         }

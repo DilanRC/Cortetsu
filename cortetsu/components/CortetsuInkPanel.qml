@@ -15,6 +15,12 @@ import "../modules"
 //               the desk by light, not by a line.
 //   2 Kurogane  matte steel darkening downwards, brushed streaks, a crisp
 //               outline with a bevel highlight and corner marks.
+//   3 Lacquer   a polished dark ground: one still reflection crossing the
+//               top corner and an edge in the accent, like a gold rim.
+//   4 Cloth     dyed cotton: the weave shows, and a running stitch in the
+//               accent follows the edge of a panel.
+//   5 Ceramic   glaze over clay: lit from above, a fine crackle, a bright
+//               rim inside the edge and a soft shadow under it.
 //
 // Every layer is static: no animation and no shader runs while it shows.
 Item {
@@ -26,7 +32,7 @@ Item {
     // transparency factor, the same one CortetsuSurface uses. The wash
     // thins with it: the wallpaper now tints the ink itself, and a full wash
     // on top lifted a light wallpaper's ground past AA for secondary text.
-    readonly property real transparencyFactor: CortetsuConfig.forScreen({ name: Screen.name, model: Screen.model, serialNumber: Screen.serialNumber }, "transparencyEnabled") ? CortetsuDesign.materialTransparencyFactor : 1
+    property real transparencyFactor: CortetsuConfig.forScreen({ name: Screen.name, model: Screen.model, serialNumber: Screen.serialNumber }, "transparencyEnabled") ? CortetsuDesign.materialTransparencyFactor : 1
     property real groundAlpha: CortetsuDesign.materialGroundAlpha * transparencyFactor
     property color wash: CortetsuDesign.colorPrimary
     property real washAlpha: CortetsuDesign.materialWashAlpha
@@ -38,6 +44,8 @@ Item {
     property real washReach: root.washi ? 0.6 : 0.75
     property real grain: CortetsuDesign.materialGrain
     property bool hairline: true
+    property real hairlineAlpha: CortetsuDesign.materialHairlineAlpha
+    property color outline: CortetsuDesign.colorOutlineVariant
     property color edge: CortetsuDesign.colorWashi
     property color accent: CortetsuDesign.colorIndicator
     property real shadowAlpha: CortetsuDesign.materialShadowAlpha
@@ -47,10 +55,18 @@ Item {
     readonly property bool ink: style === 0
     readonly property bool washi: style === 1
     readonly property bool steel: style === 2
+    readonly property bool lacquer: style === 3
+    readonly property bool cloth: style === 4
+    readonly property bool ceramic: style === 5
+    // Its own ground decides, not the active theme's: a preview draws another.
+    readonly property bool lightGround: CortetsuDesign.isLight(root.ground)
+    // What a lit edge is drawn in. On a light ground the text colour is dark,
+    // and as a highlight it draws a black line across the panel.
+    readonly property color light: root.lightGround ? Qt.lighter(root.ground, 1.12) : root.edge
 
-    // Washi: a shadow falling below the sheet, wider and fainter outwards.
+    // Paper and ceramic: a shadow falling below, wider and fainter outwards.
     Repeater {
-        model: root.washi && root.shadowAlpha > 0 ? 3 : 0
+        model: (root.washi || root.ceramic) && root.shadowAlpha > 0 ? 3 : 0
         Rectangle {
             required property int index
             readonly property real spread: 2 + index * 4
@@ -59,7 +75,7 @@ Item {
             width: root.width + spread
             height: root.height + spread
             radius: root.radius + spread / 2
-            color: Qt.alpha(CortetsuDesign.colorOnSurface, root.shadowAlpha * (0.5 - index * 0.14) * root.transparencyFactor)
+            color: Qt.alpha(root.lightGround ? root.edge : Qt.darker(root.ground, 3), root.shadowAlpha * (0.5 - index * 0.14) * root.transparencyFactor)
         }
     }
 
@@ -67,27 +83,28 @@ Item {
         anchors.fill: parent
         radius: root.radius
         color: Qt.alpha(root.ground, root.groundAlpha)
-        visible: root.ink
+        visible: root.ink || root.cloth
     }
 
-    // Paper and steel are lit: the ground is a vertical gradient. Paper
-    // brightens at the top edge; steel darkens towards its foot.
+    // The rest are lit: the ground is a vertical gradient. Paper and pale
+    // glaze brighten at the top edge; steel, lacquer and dark glaze darken
+    // towards the foot.
     Rectangle {
         anchors.fill: parent
         radius: root.radius
-        visible: !root.ink
+        visible: !root.ink && !root.cloth
         gradient: Gradient {
             GradientStop {
                 position: 0
-                color: Qt.alpha(root.washi ? Qt.lighter(root.ground, 1.035) : Qt.lighter(root.ground, 1.22), root.groundAlpha)
+                color: Qt.alpha(root.lightGround ? Qt.lighter(root.ground, 1.035) : Qt.lighter(root.ground, 1.22), root.groundAlpha)
             }
             GradientStop {
-                position: root.washi ? 0.35 : 0.5
+                position: root.lightGround ? 0.35 : 0.5
                 color: Qt.alpha(root.ground, root.groundAlpha)
             }
             GradientStop {
                 position: 1
-                color: Qt.alpha(root.washi ? Qt.darker(root.ground, 1.025) : Qt.darker(root.ground, 1.18), root.groundAlpha)
+                color: Qt.alpha(root.lightGround ? Qt.darker(root.ground, 1.025) : Qt.darker(root.ground, 1.18), root.groundAlpha)
             }
         }
     }
@@ -118,18 +135,69 @@ Item {
         sourceComponent: CortetsuGrain {
             radius: root.radius
             strength: root.grain
-            texture: root.steel ? Qt.resolvedUrl("../assets/texture/brushed.png") : Qt.resolvedUrl("../assets/texture/grain.png")
+            texture: Qt.resolvedUrl("../assets/texture/" + (root.steel ? "brushed" : root.cloth ? "weave" : root.ceramic ? "crackle" : "grain") + ".png")
         }
     }
 
-    // Ink and Washi: one hairline. On paper it is barely there.
+    // Lacquer: the reflection of one window on a polished lid. It stops at a
+    // line, because a blurred one would read as fog.
+    Loader {
+        anchors.fill: parent
+        active: root.lacquer
+        sourceComponent: Shape {
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: -1
+                fillGradient: LinearGradient {
+                    x1: 0; y1: 0
+                    x2: Math.min(root.width, 520) * 0.62; y2: Math.min(root.width, 520) * 0.5
+                    GradientStop { position: 0; color: Qt.alpha(root.edge, 0.085 * root.transparencyFactor) }
+                    GradientStop { position: 0.72; color: Qt.alpha(root.edge, 0.028 * root.transparencyFactor) }
+                    GradientStop { position: 0.735; color: Qt.alpha(root.edge, 0) }
+                    GradientStop { position: 1; color: Qt.alpha(root.edge, 0) }
+                }
+                PathRectangle { x: 0; y: 0; width: root.width; height: root.height; radius: root.radius }
+            }
+        }
+    }
+
+    // One hairline. On paper it is barely there; on lacquer it is the rim.
     Rectangle {
         anchors.fill: parent
         visible: root.hairline && !root.steel
         radius: root.radius
         color: "transparent"
         border.width: 1
-        border.color: Qt.alpha(root.edge, CortetsuDesign.materialHairlineAlpha)
+        border.color: Qt.alpha(root.lacquer ? root.accent : root.edge, root.hairlineAlpha * (root.lacquer ? 2 : 1))
+    }
+
+    // Cloth: a running stitch inside the edge. Panels only.
+    Loader {
+        anchors.fill: parent
+        active: root.cloth && root.marks
+        sourceComponent: Shape {
+            preferredRendererType: Shape.CurveRenderer
+            ShapePath {
+                strokeWidth: 1.2
+                strokeColor: Qt.alpha(root.accent, 0.42)
+                strokeStyle: ShapePath.DashLine
+                dashPattern: [5, 4]
+                capStyle: ShapePath.FlatCap
+                fillColor: "transparent"
+                PathRectangle { x: 5; y: 5; width: root.width - 10; height: root.height - 10; radius: Math.max(0, root.radius - 5) }
+            }
+        }
+    }
+
+    // Ceramic: the glaze pools into a bright rim just inside the edge.
+    Rectangle {
+        visible: root.ceramic && root.hairline
+        anchors.fill: parent
+        anchors.margins: 1
+        radius: Math.max(0, root.radius - 1)
+        color: "transparent"
+        border.width: 1
+        border.color: Qt.alpha(root.light, (root.lightGround ? 0.75 : 0.10) * root.transparencyFactor)
     }
 
     // Ink: glass catches light along its top edge, brightest in the middle
@@ -148,18 +216,14 @@ Item {
         }
     }
 
-    // Washi: the top edge of the sheet catches the light. The light is the
-    // lighter of the two paper tones: Washi's own `colorWashi` is its dark
-    // ink, and as a highlight it drew a black line across every panel.
+    // Washi: the top edge of the sheet catches the light.
     Rectangle {
-        readonly property color light: CortetsuDesign.luminance(CortetsuDesign.colorTetsu) > CortetsuDesign.luminance(CortetsuDesign.colorWashi)
-            ? CortetsuDesign.colorTetsu : CortetsuDesign.colorWashi
         visible: root.washi
         x: root.radius
         width: root.width - root.radius * 2
         y: 1
         height: 1
-        color: Qt.alpha(light, 0.7 * root.transparencyFactor)
+        color: Qt.alpha(root.light, 0.7 * root.transparencyFactor)
     }
 
     // Kurogane: a precise outline, a bevel highlight just inside it, and
@@ -170,7 +234,7 @@ Item {
         radius: root.radius
         color: "transparent"
         border.width: 1
-        border.color: Qt.alpha(CortetsuDesign.colorOutlineVariant, 0.95)
+        border.color: Qt.alpha(root.outline, 0.95)
     }
 
     Rectangle {
@@ -180,7 +244,7 @@ Item {
         radius: Math.max(0, root.radius - 1)
         color: "transparent"
         border.width: 1
-        border.color: Qt.alpha(CortetsuDesign.colorWashi, 0.05)
+        border.color: Qt.alpha(root.light, root.lightGround ? 0.5 : 0.05)
     }
 
     Rectangle {
@@ -189,7 +253,7 @@ Item {
         width: root.width - root.radius * 2 - 2
         y: 1
         height: 1
-        color: Qt.alpha(CortetsuDesign.colorWashi, 0.14)
+        color: Qt.alpha(root.light, root.lightGround ? 0.9 : 0.14)
     }
 
     Repeater {

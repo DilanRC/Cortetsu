@@ -117,6 +117,7 @@ Item {
         anchors.verticalCenterOffset: root.indicator && !root.active ? -1 : 0
         visible: root.imageSource.length === 0 && root.evolvingMarkPhase.length === 0
         text: root.icon
+        fill: root.active ? 1 : 0
         color: root.iconColor
         iconSize: root.iconSize
         scale: root.visualScale

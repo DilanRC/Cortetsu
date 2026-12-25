@@ -1,4 +1,5 @@
 .pragma library
+.import "../theme/ThemeProfiles.js" as Profiles
 
 // Contexts: named sets of existing settings that are applied together and
 // undone together. This file is pure: it validates, plans and merges. The
@@ -10,7 +11,7 @@
 // coordinator domain that already owns the resource: while that domain is
 // enabled the context leaves it alone, so there is never a second authority.
 var KEYS = {
-    themeId: { kind: "enum", values: ["ink", "washi", "kurogane"] },
+    themeId: { kind: "enum", values: Profiles.ids },
     reducedMotion: { kind: "bool" },
     transparencyEnabled: { kind: "bool" },
     visualiserEnabled: { kind: "bool" },

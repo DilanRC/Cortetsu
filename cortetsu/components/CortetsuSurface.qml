@@ -24,8 +24,8 @@ Rectangle {
     property color outlineColor: focused ? CortetsuDesign.colorWashi
         : danger ? CortetsuDesign.colorVermillion
         : active ? CortetsuDesign.colorIndicator
-        : Qt.alpha(CortetsuDesign.colorOutlineVariant, CortetsuDesign.materialStyle === 1 ? 0.3
-            : CortetsuDesign.materialStyle === 2 ? 0.9 : 0.56)
+        : Qt.alpha(CortetsuDesign.colorOutlineVariant, CortetsuDesign.materialStyle === 2 ? 0.9
+            : CortetsuDesign.lightGround ? 0.3 : 0.56)
 
     readonly property real transparencyFactor: CortetsuConfig.forScreen({ name: Screen.name, model: Screen.model, serialNumber: Screen.serialNumber }, "transparencyEnabled") ? CortetsuDesign.materialTransparencyFactor : 1
 

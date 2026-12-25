@@ -63,6 +63,7 @@ Item {
         visible: root.icon.length > 0 && appImage.status !== Image.Ready
         width: root.icon.length > 0 || root.image.length > 0 ? CortetsuTypography.iconMediumPx : 0
         text: root.icon
+        fill: root.selected ? 1 : 0
         iconSize: CortetsuTypography.iconMediumPx
         color: root.selected ? CortetsuDesign.colorWashi : CortetsuDesign.colorPrimary
     }

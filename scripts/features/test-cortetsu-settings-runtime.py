@@ -629,13 +629,18 @@ ShellRoot {
             key(Qt.Key_Right);
             const stops = [];
             const stopItems = new Set();
+            const disabledStops = [];
             for (let i = 0; i < 80 && content.within(frame.Window.activeFocusItem, content.page); ++i) {
                 const item = frame.Window.activeFocusItem;
                 stopItems.add(item);
                 stops.push(item.objectName || item.Accessible.name || "?");
-                verify(item.enabled, `a Tab stop is enabled (${stops[stops.length - 1]})`);
+                if (!item.enabled)
+                    disabledStops.push(stops[stops.length - 1]);
                 key(Qt.Key_Tab);
             }
+            // Counted once: how many controls there are depends on which
+            // agents (Claude Code, Codex) this machine has installed.
+            verify(disabledStops.length === 0, `every Tab stop is enabled (${disabledStops.join(",")})`);
             verify(stops.includes("dnd") && stops.includes("action") && stopItems.size === stops.length,
                 `Tab reaches every notification control (${stops.join(",")})`);
             memo.clear = page("clearHistory");
@@ -1852,7 +1857,7 @@ ShellRoot {
 
     readonly property var globalPersonalisation: [
         [() => CortetsuConfig.loaded && CortetsuThemes.reconciled, () => { select("themes"); screenDouble.settings = true; }],
-        [() => !!page("themePreview-washi"), () => { page("themePreview-washi").request(); }],
+        [() => !!page("theme-washi"), () => { page("theme-washi").clicked(); page("themeTry").clicked(); }],
         [() => CortetsuThemes.previewId === "washi" && !CortetsuThemes.busy, () => {
             verify(CortetsuConfig.themeId === "ink", "preview never saves its theme");
             compare(CortetsuDesign.radiusSurface, 24);
@@ -1947,7 +1952,7 @@ ShellRoot {
             select("themes"); screenDouble.settings = true;
         }],
         [() => !!content && !!page("theme-washi"), () => { stateFile.setText("{broken"); }],
-        [() => waitedMs >= 200, () => { page("theme-washi").clicked(); }],
+        [() => waitedMs >= 200, () => { page("theme-washi").clicked(); page("themeApply").clicked(); }],
         [() => !CortetsuThemes.busy && CortetsuThemes.error.length > 0, () => {
             verify(CortetsuConfig.themeId === "ink", "a failed native restore cannot change the confirmed theme");
             verify(page("themeStatus").status === "error", "the theme control exposes the native failure");
@@ -1959,7 +1964,7 @@ ShellRoot {
         [() => CortetsuConfig.loaded && CortetsuThemes.reconciled && Schemes.catalogCount > 0, () => {
             select("themes"); screenDouble.settings = true;
         }],
-        [() => !!content && !!page("theme-washi"), () => { page("theme-washi").clicked(); }],
+        [() => !!content && !!page("theme-washi"), () => { page("theme-washi").clicked(); page("themeApply").clicked(); }],
         [() => CortetsuConfig.themeId === "washi" && !CortetsuThemes.busy, () => {
             verify(CortetsuThemes.slowNoticeShown, "the progress notice does not kill a helper waiting on the state lock");
             verify(!CortetsuThemes.error.includes("esperando"),
@@ -1972,7 +1977,7 @@ ShellRoot {
         [() => CortetsuConfig.loaded && CortetsuThemes.reconciled, () => {
             select("themes"); screenDouble.settings = true;
         }],
-        [() => !!content && !!page("theme-washi"), () => { page("theme-washi").clicked(); }],
+        [() => !!content && !!page("theme-washi"), () => { page("theme-washi").clicked(); page("themeApply").clicked(); }],
         [() => CortetsuConfig.themeId === "washi" && !CortetsuThemes.busy, () => {
             verify(CortetsuThemes.error.length > 0,
                 "Settings reports a projection that starts but fails instead of claiming complete application");
@@ -1984,10 +1989,40 @@ ShellRoot {
         [() => CortetsuConfig.loaded && CortetsuThemes.reconciled && Schemes.catalogCount > 0, () => {
             select("themes"); screenDouble.settings = true;
         }],
-        [() => !!content && !!page("theme-washi"), () => { page("theme-washi").clicked(); }],
+        [() => !!content && !!page("theme-washi"), () => { page("theme-washi").clicked(); page("themeApply").clicked(); }],
         [() => CortetsuConfig.themeId === "washi" && CortetsuConfig.saveState === "saved" && !CortetsuThemes.busy, () => {
             verify(CortetsuThemes.error === "", "a fresh install without a selected scheme applies its product theme without a false Kitty projection error");
             verify(CortetsuDesign.radiusSurface === 24 && CortetsuDesign.materialStyle === 1, "the fresh-install theme updates Cortetsu's active design tokens");
+        }]
+    ]
+
+    // The gallery looks at a theme without applying it, by click or by key,
+    // and the tone filter never hides the way in.
+    readonly property var themeBrowse: [
+        [() => CortetsuConfig.loaded && Schemes.catalogCount > 0, () => {
+            select("themes"); screenDouble.settings = true;
+        }],
+        [() => !!content && !!page("theme-shirokuro"), () => {
+            const shown = id => !!page("theme-" + id);
+            verify(page("theme-ink").selected && page("theme-ink").activeFocusOnTab && !page("theme-washi").activeFocusOnTab,
+                "the themes are one Tab stop, on the one shown");
+            page("theme-ink").forceActiveFocus();
+            page("theme-ink").Keys.rightPressed(null);
+            verify(page("theme-washi").selected && page("theme-washi").activeFocus && page("themeName").text === "Washi",
+                "Right looks at the next theme and keeps the focus with it");
+            verify(!page("themeTry").disabled && !page("themeApply").disabled, "another theme can be tried and applied");
+            page("themeTone").chosen("light");
+            verify(shown("washi") && shown("yuki") && !shown("ink") && !shown("shirokuro"), "Claros lists only light grounds");
+            page("themeTone").chosen("dark");
+            verify(shown("ink") && shown("urushi") && !shown("washi") && page("themeName").text === "Washi",
+                "the filter keeps the theme being looked at");
+            verify(page("theme-ink").activeFocusOnTab, "with the shown theme filtered out, the first takes Tab");
+            page("themeTone").chosen("all");
+            page("theme-shirokuro").clicked();
+            verify(page("themeCount").text.startsWith("15 "), "all of them are counted");
+            page("theme-ink").clicked();
+            verify(page("themeTry").disabled && page("themeApply").disabled, "the theme in use offers nothing to apply");
+            verify(CortetsuConfig.themeId === "ink" && CortetsuThemes.previewId === "" && !CortetsuThemes.busy, "looking changed nothing");
         }]
     ]
 
@@ -1998,13 +2033,16 @@ ShellRoot {
         [() => !!content && !!page("theme-" + Quickshell.env("THEME_ID")), () => {
             const id = Quickshell.env("THEME_ID");
             page("theme-" + id).clicked();
+            verify(CortetsuConfig.themeId === "ink" && !CortetsuThemes.busy, "choosing a theme in the grid only looks at it");
+            verify(page("themeName").text.toLowerCase() === id, "the large sample follows the chosen theme");
+            page("themeApply").clicked();
         }],
         [() => CortetsuConfig.themeId === Quickshell.env("THEME_ID") && CortetsuConfig.saveState === "saved" && !CortetsuThemes.busy, () => {
             const id = Quickshell.env("THEME_ID");
             verify(CortetsuConfig.themeId === id, "the theme control changes the persistent owner after native confirmation");
             verify(CortetsuThemes.error === "", "successful external projections clear the pending and failure status");
-            verify(page("theme-" + id).disabled, "the active theme is confirmed in Settings");
-            verify(CortetsuDesign.radiusSurface === (id === "washi" ? 24 : 8) && CortetsuDesign.materialStyle === (id === "washi" ? 1 : 2), "the selected material updates live");
+            verify(page("themeApply").disabled && page("theme-" + id).inUse, "the active theme is confirmed in Settings");
+            verify(CortetsuDesign.radiusSurface === ({ washi: 24, kurogane: 8, urushi: 18 })[id] && CortetsuDesign.materialStyle === ({ washi: 1, kurogane: 2, urushi: 3 })[id], "the selected material updates live");
             render("theme-" + id);
             CortetsuConfig.transparencyEnabled = true;
             CortetsuConfig.reducedMotion = true;
@@ -2030,7 +2068,7 @@ ShellRoot {
             CortetsuConfig.selectTheme("ink");
             verify(!CortetsuConfig.transparencyEnabled && !CortetsuConfig.reducedMotion && CortetsuConfig.smartScheme, "the inactive theme also survives process restart");
             CortetsuConfig.selectTheme(Quickshell.env("THEME_ID"));
-            verify(CortetsuDesign.radiusSurface === (CortetsuConfig.themeId === "washi" ? 24 : 8), "restored preferences reach the design tokens");
+            verify(CortetsuDesign.radiusSurface === ({ washi: 24, kurogane: 8, urushi: 18 })[CortetsuConfig.themeId], "restored preferences reach the design tokens");
         }]
     ]
 
@@ -2578,8 +2616,8 @@ ShellRoot {
         const d = CortetsuDesign;
         const factor = CortetsuConfig.transparencyEnabled ? d.materialTransparencyFactor : 1;
         const windowAlpha = d.materialGroundAlpha * factor;
-        const panelAlpha = SettingsMaterial.panelAlpha(d.materialStyle);
-        const groupAlpha = SettingsMaterial.groupAlpha(d.materialStyle) * factor;
+        const panelAlpha = SettingsMaterial.panelAlpha(d.lightGround);
+        const groupAlpha = SettingsMaterial.groupAlpha(d.lightGround) * factor;
         const grounds = {};
         for (const [end, wallpaper] of [["black", Qt.rgba(0, 0, 0, 1)], ["white", Qt.rgba(1, 1, 1, 1)]]) {
             const panel = over(d.colorTetsu, panelAlpha, over(d.colorSumi, windowAlpha, wallpaper));
@@ -3137,10 +3175,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
         theme_colours = fixture_colours["cases"][0]["colours"]
         theme_scheme = {"schema": 2, "name": "dynamic", "flavour": "default", "variant": "tonal-spot",
                         "mode": "dark", "origin": "manual", "colours": theme_colours}
-        for theme in ("washi", "kurogane"):
+        assert passed(run(folder, "shell.qml", "themeBrowse", preferences={"schema": 1})[0]) == 9
+        for theme in ("washi", "kurogane", "urushi"):
             output, theme_home = run(folder, "shell.qml", "themeSelect", label=f"select-{theme}",
                                      preferences={"schema": 1}, scheme=theme_scheme, env={"THEME_ID": theme})
-            assert passed(output) == 6, output
+            assert passed(output) == 8, output
             theme_saved = json.loads((theme_home / ".config/cortetsu/preferences.json").read_text())
             assert theme_saved["themeId"] == theme, theme_saved
             restored, _ = run(folder, "shell.qml", "themeRestore", label=f"restore-{theme}",
@@ -3225,7 +3264,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # pages 257 -> 260: Inicio, Wi-Fi and Bluetooth assert their column count.
     # Appearance and Desktop merged 12 pages into 7 (fewer destinations to lay out)
     # and Reloj y unidades joined Sistema (more rows for the keyboard walk).
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 71, 77, 3, 228), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 51, 77, 3, 228), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

@@ -73,7 +73,7 @@ for path in QML.rglob("*.qml"):
     if "/tests/" in f"/{rel}":
         continue
     for family in re.findall(r'font\.family:\s*"([^"]+)"', path.read_text(encoding="utf-8")):
-        assert family == "Material Symbols Rounded", f"{rel} hard-codes the font {family}"
+        raise AssertionError(f"{rel} hard-codes the font {family}")
 
 # Inside the Calendar the day agenda and the pomodoro are ink wells, not flat
 # container blocks laid over the ink.

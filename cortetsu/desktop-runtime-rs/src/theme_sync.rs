@@ -27,17 +27,29 @@ const ACCENT_ROLES: [(&str, f64); 4] = [
     ("inversePrimary", 3.0),
 ];
 
+/// The palettes the theme compiler wrote: every theme has one.
+fn palettes() -> &'static Value {
+    static PALETTES: std::sync::LazyLock<Value> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../theme/ThemePalettes.json"))
+            .expect("ThemePalettes.json is generated and checked at build time")
+    });
+    &PALETTES
+}
+
+pub fn known(id: &str) -> bool {
+    palettes().get(id).is_some()
+}
+
 fn owns_ground(id: &str) -> bool {
     id != "ink"
 }
 
 pub fn effective(saved: &Value) -> Result<Value> {
     let id = saved["themeId"].as_str().unwrap_or("ink");
-    if !["ink", "washi", "kurogane"].contains(&id) {
+    if !known(id) {
         return Err("invalid saved theme identity".into());
     }
-    let palettes: Value = serde_json::from_str(include_str!("../../theme/ThemePalettes.json"))?;
-    let mut colours = palettes.get(id).unwrap_or(&palettes["ink"]).clone();
+    let mut colours = palettes()[id].clone();
     let owned = owns_ground(id);
     let mut accented = false;
     // Explicit selections override theme defaults. Invalid colours never reach a file.
@@ -650,7 +662,7 @@ pub fn command(args: &[String]) -> Option<Result<i32>> {
             ["effective"] => {
                 emit(&effective(&s)?)?;
             }
-            ["preview-theme", id] if ["ink", "washi", "kurogane"].contains(id) => {
+            ["preview-theme", id] if known(id) => {
                 let mut preview = s["themeProfiles"][*id]
                     .as_object()
                     .map(|v| Value::Object(v.clone()))

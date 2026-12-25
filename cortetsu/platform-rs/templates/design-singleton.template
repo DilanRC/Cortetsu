@@ -57,6 +57,12 @@ QtObject {
         return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
     }
 
+    // Paper, snow and pale glaze against every dark ground, scheme included.
+    function isLight(value) { return luminance(value) >= 0.18; }
+    readonly property bool lightGround: isLight(colorSurface)
+    // A shadow is dark on every ground; the text colour is only on light ones.
+    readonly property color shadowTone: lightGround ? colorOnSurface : Qt.darker(colorSumi, 3)
+
     // A scheme role, moved toward white (dark surfaces) or black (light
     // ones) only as far as it needs to reach `ratio` on every one of
     // `surfaces`: 4.5:1 for text, 3:1 for indicators. Bundled schemes ship

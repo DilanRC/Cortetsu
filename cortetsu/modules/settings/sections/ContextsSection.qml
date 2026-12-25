@@ -7,6 +7,7 @@ import "../../../services"
 import "../../../theme"
 import "../.."
 import "../controls"
+import "../../../theme/ThemeProfiles.js" as ThemeProfiles
 
 // Ajustes → Contextos. Pick a context to see what it changes; activate,
 // deactivate, copy, edit, export and import. Built-in contexts are read
@@ -30,7 +31,7 @@ ColumnLayout {
         if (spec.kind === "bool")
             return keep.concat([{ value: true, label: qsTr("Activar") }, { value: false, label: qsTr("Desactivar") }]);
         if (key === "themeId")
-            return keep.concat([{ value: "ink", label: "Ink" }, { value: "washi", label: "Washi" }, { value: "kurogane", label: "Kurogane" }]);
+            return keep.concat(ThemeProfiles.catalog.map(theme => ({ value: theme.id, label: theme.name })));
         if (key === "bottomHub.spacing")
             return keep.concat([{ value: "compact", label: qsTr("Compacta") }, { value: "standard", label: qsTr("Normal") }, { value: "airy", label: qsTr("Amplia") }]);
         if (key === "powerProfile")

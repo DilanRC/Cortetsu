@@ -19,15 +19,15 @@ Item {
     implicitWidth: 320
     implicitHeight: body.implicitHeight + padding * 2
 
-    // Washi lifts a sheet with a shadow that falls straight down, kept
+    // Paper and ceramic lift a sheet with a shadow that falls straight down, kept
     // inside the block's width so it never leaves its column.
     Rectangle {
-        visible: CortetsuDesign.materialStyle === 1
+        visible: CortetsuDesign.materialShadowAlpha > 0
         anchors.fill: parent
         anchors.topMargin: 3
         anchors.bottomMargin: -3
         radius: CortetsuDesign.radiusLarge
-        color: Qt.alpha(CortetsuDesign.colorOnSurface, CortetsuDesign.materialShadowAlpha * 0.4)
+        color: Qt.alpha(CortetsuDesign.shadowTone, CortetsuDesign.materialShadowAlpha * 0.4)
     }
 
     CortetsuInkPanel {

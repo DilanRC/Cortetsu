@@ -1,7 +1,7 @@
 name: Settings visual matrix
-# The full Settings matrix: 30 pages in Ink, Washi and Kurogane under six
-# conditions (540 renders, about an hour). Run on demand; the renders are an
-# artifact, not commits. Push CI already keeps the scenario renders.
+# The full Settings matrix: 28 pages in the fifteen themes, the three classics
+# under six conditions and the rest under two (1176 renders). Run on demand; the
+# renders are an artifact, not commits. Push CI already keeps the scenario renders.
 on:
   workflow_dispatch:
 permissions:

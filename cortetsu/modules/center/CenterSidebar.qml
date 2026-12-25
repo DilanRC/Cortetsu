@@ -110,6 +110,7 @@ Item {
                                 x: root.collapsed ? (row.width - width) / 2 : CortetsuDesign.spacingStandard
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: row.modelData.icon
+                                fill: row.selected ? 1 : 0
                                 iconSize: CortetsuTypography.iconSmallPx
                                 color: row.selected ? CortetsuDesign.colorOnPrimaryContainer : CortetsuDesign.colorOnSurfaceVariant
                             }

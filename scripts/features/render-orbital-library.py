@@ -17,7 +17,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from settings_harness import ORBITAL_QUALITY_API, build_tree, run
+from settings_harness import ORBITAL_QUALITY_API, ROOT, build_tree, run
 
 FEATURES = Path(__file__).resolve().parent
 ORBITAL = (FEATURES / "bench-orbital-library.py").read_text().split('ORBITAL = """', 1)[1].split('"""', 1)[0]
@@ -39,6 +39,7 @@ import "modules/wallpaper"
 import "components"
 import "services"
 import "theme"
+import "theme/ThemeProfiles.js" as ThemeProfiles
 
 ShellRoot {
     id: root
@@ -47,7 +48,7 @@ ShellRoot {
     // Creating the singleton is what hands the theme its tokens.
     readonly property var colours: CortetsuColours
     readonly property bool ready: CortetsuConfig.loaded && CortetsuThemes.reconciled
-        && CortetsuDesign.materialStyle === ({ ink: 0, washi: 1, kurogane: 2 })[theme]
+        && CortetsuDesign.materialStyle === (ThemeProfiles.tokens(theme).materialStyle ?? 0)
     property int step: 0
     property int failures: 0
     function check(ok, reason) { if (!ok) { failures++; console.log("LIBRARY_FAIL", reason); } }
@@ -261,7 +262,7 @@ def main():
         (folder / "orbital.qml").write_text(SHELL, encoding="utf-8")
         (folder / "catalog.json").write_text(json.dumps(catalog), encoding="utf-8")
         helper = workshop_fixtures(folder, catalog)
-        for theme in ("ink", "washi", "kurogane"):
+        for theme in json.loads((ROOT / "theme/ThemePalettes.json").read_text()):
             output, _ = run(folder, "orbital.qml", "orbital", label=theme,
                             preferences={"schema": 1, "themeId": theme},
                             scheme={"schema": 2, "themeId": theme, "name": theme, "flavour": "default",

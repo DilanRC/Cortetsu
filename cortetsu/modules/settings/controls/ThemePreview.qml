@@ -59,9 +59,12 @@ Item {
         washAlpha: root.token("materialWashAlpha")
         grain: root.token("materialGrain")
         edge: root.text
+        hairlineAlpha: root.token("materialHairlineAlpha")
+        outline: root.outline
+        transparencyFactor: 1
         accent: root.primary
         shadowAlpha: root.token("materialShadowAlpha")
-        marks: root.style === 2
+        marks: true
     }
 
     ColumnLayout {
@@ -94,7 +97,7 @@ Item {
             Rectangle {
                 implicitWidth: 28
                 implicitHeight: 15
-                radius: root.style === 2 ? 2 : height / 2
+                radius: height / 2
                 color: root.primary
 
                 Rectangle {
@@ -102,7 +105,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 11
                     height: 11
-                    radius: root.style === 2 ? 1 : width / 2
+                    radius: width / 2
                     color: root.token("colorOnPrimary")
                 }
             }
@@ -119,6 +122,26 @@ Item {
                 height: parent.height
                 radius: parent.radius
                 color: root.primary
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: CortetsuDesign.spacingStandard
+
+            Repeater {
+                model: ["home", "wifi", "notifications", "tune"]
+
+                // The first is chosen, so it is filled as in the shell.
+                Text {
+                    required property string modelData
+                    required property int index
+                    text: modelData
+                    Accessible.ignored: true
+                    color: index === 0 ? root.token("colorIndicator") : root.muted
+                    font: Qt.font({ family: root.token("fontIcon"), pixelSize: 20,
+                        variableAxes: { FILL: index === 0 ? 1 : 0, wght: root.token("iconWeight"), opsz: 20 } })
+                }
             }
         }
 

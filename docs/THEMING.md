@@ -3,7 +3,8 @@
 ## State and precedence
 
 The compiled defaults come from `dotfiles/home/.config/cortetsu/ui.toml`.
-`platform-rs/templates/theme-profiles.json` supplies Ink, Washi and Kurogane.
+`platform-rs/templates/theme-profiles.json` supplies the tokens of the fifteen themes and
+`theme-catalog.json`, next to it, their order, name, one-line description and terminal hues.
 The theme compiler emits `CortetsuDesignDefaults.js`, `CortetsuDesign.qml`,
 `ThemeProfiles.js` and `ThemePalettes.json`; generated files are committed.
 `cortetsu theme check` checks all of them against their sources.
@@ -30,7 +31,7 @@ roles. The UI, preference sanitizer and profile importer share that contract.
 No second user configuration file is introduced.
 
 `cortetsu-scheme effective` reports the resolved palette without writing it.
-`cortetsu-scheme theme ink|washi|kurogane` saves the current colour snapshot and
+`cortetsu-scheme theme ID` saves the current colour snapshot and
 restores the selected theme's previous selection. A theme's first selection uses
 its own defaults, rather than inheriting another theme's colours. The QML theme
 owner waits for the durable native acknowledgement; a projection error cannot
@@ -142,9 +143,77 @@ baseline, or reapply the desired palette after a generation rollback.
 - `scripts/verification/build-regressions.sh STAGED_RUNTIME`: use a sealed staged
   runtime, never the source tree.
 
+## Los quince temas
+
+Un tema cambia cinco cosas a la vez: material, letra, geometría, iconos y color.
+
+| Tema | Tono | Material | Títulos / interfaz | Iconos (peso) |
+| --- | --- | --- | --- | --- |
+| Ink | oscuro | tinta | Rubik / Rubik | redondos (400) |
+| Washi | claro | papel | Noto Serif / Noto Sans | redondos (400) |
+| Kurogane | oscuro | acero | Adwaita Sans / Adwaita Sans | rectos (400) |
+| Urushi | oscuro | laca | Noto Serif Display / Noto Sans | de contorno (300) |
+| Aizome | oscuro | tela | Cantarell / Cantarell | redondos (400) |
+| Raku | oscuro | cerámica | Noto Serif / Noto Sans | redondos (500) |
+| Koke | oscuro | tinta | Rubik / Rubik | redondos (300) |
+| Fuji | oscuro | tinta | Noto Serif / Cantarell | redondos (300) |
+| Yoru | oscuro | tinta | Adwaita Sans / Adwaita Sans | redondos (400) |
+| Shinkai | oscuro | laca | Noto Sans / Noto Sans | redondos (300) |
+| Matcha | claro | papel | Noto Serif / Noto Sans | redondos (400) |
+| Sakura | claro | papel | Noto Serif Display / Cantarell | redondos (300) |
+| Seiji | claro | cerámica | Adwaita Sans / Adwaita Sans | redondos (400) |
+| Yuki | claro | acero | Adwaita Sans / Adwaita Sans | rectos (300) |
+| Shirokuro | oscuro | acero | Noto Sans / Noto Sans | rectos (500) |
+
+Shirokuro es el de alto contraste: su texto y su acento llegan a 7:1.
+
+### Materiales
+
+`materialStyle` elige cómo dibuja `CortetsuInkPanel` un panel. Ninguno anima ni
+usa un sombreador propio.
+
+| Valor | Material | Qué se ve |
+| --- | --- | --- |
+| 0 | tinta | Aguada, grano fino y un filo de luz arriba |
+| 1 | papel | Luz desde arriba, fibras y sombra blanda, sin borde |
+| 2 | acero | Degradado mate, vetas, contorno exacto y marcas en las esquinas |
+| 3 | laca | Fondo profundo, un reflejo en diagonal y filo del acento |
+| 4 | tela | Trama (`weave.png`) y una puntada discontinua junto al borde |
+| 5 | cerámica | Esmalte que se aclara arriba y cuarteado (`crackle.png`) |
+
+La luz de un borde sale de `light`: el color del texto en un fondo oscuro y el
+propio fondo aclarado en uno claro. Con el color del texto en los dos casos, un
+panel claro lleva una línea negra arriba.
+
+### Terminal
+
+Los tonos 1 a 6 y 9 a 14 de cada tema están en `theme-catalog.json` y llegan a
+4,5:1 sobre el fondo y sobre la superficie. Negros y blancos salen de los roles.
+Antes, el amarillo de Washi se leía a 1,9:1 y el azul de Ink a 2,3:1.
+
+### Añadir un tema
+
+1. Una entrada en `theme-catalog.json` y otra con el mismo identificador en
+   `theme-profiles.json`.
+2. `cargo build --release` en `cortetsu/platform-rs` y
+   `cortetsu/platform-rs/target/release/cortetsu-platform theme compile --repo .`.
+3. `python3 scripts/features/test-cortetsu-theme-catalog.py`,
+   `python3 scripts/verification/qml-design-lint.py --strict` y
+   `python3 scripts/features/test-cortetsu-settings-visual.py --out DIR --scenario contrast`.
+
+No hay más listas: la galería, el selector de contextos, `cortetsu-scheme`,
+`cortetsu realm qa --theme` y las pruebas leen el catálogo. Una lista escrita a
+mano hace fallar `test-cortetsu-theme-catalog.py`.
+
+### Volver a una versión anterior
+
+Las versiones anteriores al 2026-12-25 solo conocen Ink, Washi y Kurogane. Elige
+uno de los tres antes de `cortetsu rollback`; los colores guardados de los demás
+siguen en `scheme.json` para cuando vuelvas.
+
 ## Pulido visual (2026-12-04)
 
-Los tres temas se midieron con renders del arnés (superficies compartidas,
+Los tres temas de entonces se midieron con renders del arnés (superficies compartidas,
 menú del Launcher, Ajustes, Hardware, avisos, bloqueo), no con la sesión real.
 Defectos corregidos, con su medida:
 
@@ -163,7 +232,7 @@ se corrige en ejecución con `readable()`.
 
 Regresiones: `qml-design-lint.py` (en `build-regressions.sh --strict` y
 `test-qml-design-lint.py`) y `test-cortetsu-panel-edge-runtime.py` (renderiza el
-panel real en los tres temas y lee el píxel del filo; falla con el código
+panel real en todos los temas y lee el píxel del filo; falla con el código
 anterior). Para regenerar los tokens: editar `theme-profiles.json`, compilar
 `cortetsu-platform` y ejecutar `cortetsu-platform theme compile --repo .`.
 

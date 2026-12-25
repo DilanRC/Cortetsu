@@ -11,6 +11,7 @@ import "../../launcher/services"
 import "../../CortetsuTypography.js" as CortetsuTypography
 import "../controls"
 import "../Navigation.js" as Navigation
+import "../../../theme/ThemeProfiles.js" as ThemeProfiles
 
 // The palette inside the theme: where it comes from, how Material derives
 // its tones, and the installed schemes to choose from.
@@ -58,7 +59,8 @@ ColumnLayout {
                 detail: Schemes.applyStatus === "applied" ? qsTr("Aplicado a todas las superficies") : ""
                 status: Schemes.applyError ? "error" : ""
                 statusText: Schemes.applyError
-                value: Schemes.applying ? Schemes.pendingScheme : Schemes.currentScheme
+                value: Schemes.applying ? Schemes.pendingScheme
+                    : Schemes.currentScheme === `${CortetsuConfig.themeId} default` ? qsTr("Colores del tema") : Schemes.currentScheme
             }
 
             SettingToggleRow {
@@ -95,7 +97,7 @@ ColumnLayout {
             layoutMode: "boxed"
             title: qsTr("Variante de paleta")
             detail: CortetsuConfig.themeId !== "ink"
-                ? qsTr("En %1 la variante tiñe los acentos; el fondo es el del tema").arg(CortetsuConfig.themeId === "washi" ? "Washi" : "Kurogane")
+                ? qsTr("En %1 la variante tiñe los acentos; el fondo es el del tema").arg(ThemeProfiles.nameOf(CortetsuConfig.themeId))
                 : qsTr("Cómo el color del fondo genera los tonos Material")
 
             SettingSelectRow {

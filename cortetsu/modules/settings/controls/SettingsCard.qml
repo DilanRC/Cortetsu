@@ -7,8 +7,8 @@ import "../Material.js" as Material
 // with tone, Kurogane with a firmer line.
 CortetsuSurface {
     radiusValue: Material.cardRadius
-    baseColor: Qt.alpha(CortetsuDesign.colorSurfaceGlass, Material.groupAlpha(CortetsuDesign.materialStyle))
+    baseColor: Qt.alpha(CortetsuDesign.colorSurfaceGlass, Material.groupAlpha(CortetsuDesign.lightGround))
     outlined: true
     outlineColor: Qt.alpha(CortetsuDesign.colorOutlineVariant,
-        CortetsuDesign.materialStyle === 2 ? 0.6 : CortetsuDesign.materialStyle === 1 ? 0.3 : 0.28)
+        CortetsuDesign.materialStyle === 2 ? 0.6 : CortetsuDesign.lightGround ? 0.3 : 0.28)
 }

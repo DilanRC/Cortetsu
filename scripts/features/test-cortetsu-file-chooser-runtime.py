@@ -11,8 +11,9 @@ files, the empty, denied and missing states, the path field, hidden files, a
 bounded image preview and a layout that stays inside 1280x720 and 853x480
 (1280x720 at scale 1.5).
 
-Set CORTETSU_RENDER_DIR to keep a PNG of each state in each of the three themes.
+Set CORTETSU_RENDER_DIR to keep a PNG of each state in every theme.
 """
+import json
 import os
 import shutil
 import struct
@@ -75,7 +76,7 @@ ShellRoot {
     property bool shooting: false
     function grab(name) {
         if (!renderDir) return;
-        for (const theme of ["ink", "washi", "kurogane"]) queued.push({ theme, name });
+        for (const theme of ThemeProfiles.ids) queued.push({ theme, name });
     }
     function shoot() {
         if (shooting || queued.length === 0) return;
@@ -381,7 +382,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-file-chooser-") as temporary:
            "T_HOME": str(home), "T_ROOT": "1" if is_root else "0", "CORTETSU_RENDER_DIR": RENDER_DIR}
     env.pop("WAYLAND_DISPLAY", None)
     if RENDER_DIR:
-        for theme in ("ink", "washi", "kurogane"):
+        for theme in json.loads((ROOT / "theme/ThemePalettes.json").read_text()):
             Path(RENDER_DIR, theme).mkdir(parents=True, exist_ok=True)
     try:
         result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,

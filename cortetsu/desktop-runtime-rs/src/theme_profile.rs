@@ -198,16 +198,16 @@ pub fn run(args: &[String]) -> Result<i32> {
             }
             let mut next = imported["scheme"].clone();
             validate_saved_theme_scheme(&next)?;
-            if !["ink", "washi", "kurogane"].contains(&next["themeId"].as_str().unwrap_or("ink")) {
+            if !crate::theme_sync::known(next["themeId"].as_str().unwrap_or("ink")) {
                 return Err("invalid profile theme".into());
             }
             if next.get("themeProfiles").is_some_and(|v| !v.is_object()) {
                 return Err("invalid saved theme profiles".into());
             }
-            if next["themeProfiles"].as_object().is_some_and(|m| {
-                m.keys()
-                    .any(|k| !["ink", "washi", "kurogane"].contains(&k.as_str()))
-            }) {
+            if next["themeProfiles"]
+                .as_object()
+                .is_some_and(|m| m.keys().any(|k| !crate::theme_sync::known(k)))
+            {
                 return Err("unknown archived theme".into());
             }
             for profile in next["themeProfiles"]
@@ -227,9 +227,7 @@ pub fn run(args: &[String]) -> Result<i32> {
             for key in KEYS {
                 if let Some(value) = visual.get(*key) {
                     let valid = match *key {
-                        "themeId" => {
-                            ["ink", "washi", "kurogane"].contains(&value.as_str().unwrap_or(""))
-                        }
+                        "themeId" => crate::theme_sync::known(value.as_str().unwrap_or("")),
                         "themePreferences" => valid_preferences(value),
                         "themeIntegrations" => valid_integrations(value),
                         "borderThickness" => value.as_i64().is_some_and(|n| (0..=20).contains(&n)),
@@ -345,7 +343,7 @@ fn valid_preferences(value: &Value) -> bool {
     .expect("theme metadata");
     value.as_object().is_some_and(|profiles| {
         profiles.iter().all(|(id, profile)| {
-            ["ink", "washi", "kurogane"].contains(&id.as_str())
+            crate::theme_sync::known(id)
                 && profile.as_object().is_some_and(|p| {
                     p.iter().all(|(key, value)| match key.as_str() {
                         "borderThickness" => value.as_i64().is_some_and(|n| (0..=20).contains(&n)),

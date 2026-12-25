@@ -61,9 +61,15 @@ var materialTransparencyFactor = {{material.transparency_factor}}
 var materialSeparatorAlpha = {{material.separator_alpha}}
 var materialHeroWashAlpha = {{material.hero_wash_alpha}}
 
+// The icons' voice: the Material Symbols family (Rounded, Sharp or Outlined,
+// all three in the same package) and the weight of the stroke.
+var fontIcon = "Material Symbols Rounded"
+var iconWeight = 400
+
 // A theme's identity beyond colour. materialStyle picks how surfaces are
-// drawn (0 ink wash, 1 washi paper, 2 kurogane steel); the heading and label
-// tokens give each theme its own typographic voice.
+// drawn (0 ink wash, 1 washi paper, 2 kurogane steel, 3 lacquer, 4 dyed
+// cloth, 5 glazed ceramic); the heading and label tokens give each theme its
+// own typographic voice.
 var materialStyle = 0
 var materialShadowAlpha = 0
 var fontHeading = "{{typography.ui_family}}"

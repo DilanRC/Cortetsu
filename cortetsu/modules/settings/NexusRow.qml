@@ -81,6 +81,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         x: root.collapsed ? (root.width - width) / 2 : CortetsuDesign.spacingStandard + (root.nested ? CortetsuDesign.spacingComfortable : 2)
         text: root.icon
+        fill: root.marked || root.selected ? 1 : 0
         iconSize: CortetsuTypography.iconSmallPx
         color: root.marked ? CortetsuDesign.colorOnPrimaryContainer
             : root.selected ? CortetsuDesign.colorIndicator : CortetsuDesign.colorOnSurfaceVariant

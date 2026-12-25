@@ -4,18 +4,20 @@
 CortetsuInkPanel draws a one-pixel highlight along the top edge of a Washi
 sheet. It once used `colorWashi`, which is Washi's dark ink, so every Washi
 panel (Settings, Hardware, the Hub popouts) carried a black line across its
-top. This renders the real panel in Ink, Washi and Kurogane and reads the
-pixels: the edge row must not be darker than the ground just below it.
+top. This renders the real panel in every theme and reads the pixels: on a
+light ground the edge row must not be darker than the ground just below it.
 
 Needs ImageMagick (`magick`), as `cortetsu realm qa` does.
 """
+import json
 import subprocess
 import zlib
 import struct
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from settings_harness import build_tree, run
+from settings_harness import ROOT, build_tree, run
 
 SHELL = r"""import QtQuick
 import QtQuick.Window
@@ -24,6 +26,7 @@ import "modules"
 import "components"
 import "services"
 import "theme"
+import "theme/ThemeProfiles.js" as ThemeProfiles
 
 ShellRoot {
     id: root
@@ -31,7 +34,7 @@ ShellRoot {
     readonly property string theme: Quickshell.env("THEME_ID")
     readonly property var palette: CortetsuColours
     readonly property bool ready: CortetsuConfig.loaded && CortetsuThemes.reconciled
-        && CortetsuDesign.materialStyle === ({ ink: 0, washi: 1, kurogane: 2 })[theme]
+        && CortetsuDesign.materialStyle === (ThemeProfiles.tokens(theme).materialStyle ?? 0)
     Window {
         id: window
         width: 400; height: 240; visible: true; color: CortetsuDesign.colorSumi
@@ -100,7 +103,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-panel-edge-") as temporary:
     folder = Path(temporary)
     build_tree(folder)
     (folder / "panel.qml").write_text(SHELL, encoding="utf-8")
-    for theme in ("ink", "washi", "kurogane"):
+    palettes = json.loads((ROOT / "theme/ThemePalettes.json").read_text())
+
+    def check(theme: str) -> None:
         output, _ = run(folder, "panel.qml", "panel", label=theme,
                         preferences={"schema": 1, "themeId": theme},
                         scheme={"schema": 2, "themeId": theme, "name": theme, "flavour": "default",
@@ -110,9 +115,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-panel-edge-") as temporary:
         image = folder / f"panel-{theme}.png"
         # Panel at (40, 40): the highlight is the row at y = 1, mid-width.
         edge, below = pixel(image, 200, 41), pixel(image, 200, 60)
-        if theme == "washi":
-            assert luminance(edge) >= luminance(below), f"washi: the top edge ({edge}) is darker than the paper below it ({below})"
+        ground = palettes[theme]["surface"].lstrip("#")
+        if luminance(tuple(int(ground[k:k + 2], 16) for k in (0, 2, 4))) > 0.18:
+            assert luminance(edge) >= luminance(below), f"{theme}: the top edge ({edge}) is darker than the paper below it ({below})"
         else:
             assert luminance(edge) > 0 and luminance(edge) <= 1
 
-print("PASS: the Washi panel edge is light, not a dark line")
+    with ThreadPoolExecutor(4) as pool:
+        list(pool.map(check, palettes))
+
+print(f"PASS: the top edge of a light panel is never a dark line, in {len(palettes)} themes")

@@ -101,6 +101,7 @@ Item {
             CortetsuIcon {
                 anchors.centerIn: parent
                 text: root.icon
+                fill: root.selected ? 1 : 0
                 iconSize: CortetsuDesign.iconMediumPx
                 color: root.selected
                     ? CortetsuDesign.colorWashi

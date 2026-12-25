@@ -12,7 +12,8 @@ se instalaron completas el 2026-12-25. Cortetsu 4.0 (F0 a F5) está cerrada por 
 el 2026-12-20; el estado por fase y la matriz de 1272 propuestas están en
 [roadmap/4.0-borrador/README.md](roadmap/4.0-borrador/README.md).
 
-No hay misión abierta: la siguiente la elige Dilan.
+Abierta el 2026-12-25: [Temas 2.0](roadmap/temas-2.0/README.md), doce temas
+nuevos, tres materiales e iconos con relleno, peso y tamaño óptico.
 
 Las comprobaciones de las misiones cerradas están en el
 [seguimiento](CONTINUATION.md#seguimiento) y no son misiones.

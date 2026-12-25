@@ -94,6 +94,7 @@ Item {
         CortetsuIcon {
             Layout.alignment: Qt.AlignHCenter
             text: root.icon
+            fill: root.highlighted ? 1 : 0
             iconSize: CortetsuTypography.iconMediumPx
             color: root.warning ? CortetsuDesign.colorWarning
                 : root.highlighted ? CortetsuDesign.colorPrimary : CortetsuDesign.colorOnSurface
@@ -136,6 +137,7 @@ Item {
 
         CortetsuIcon {
             text: root.icon
+            fill: root.highlighted ? 1 : 0
             iconSize: root.compact ? CortetsuTypography.iconSmallPx : CortetsuTypography.iconMediumPx
             color: root.warning
                 ? CortetsuDesign.colorWarning

@@ -14,6 +14,7 @@ import shutil
 import subprocess
 import tempfile
 import time
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
@@ -659,10 +660,12 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
 
     output, calls = run(folder, "processes", "ok")
     assert "HARDWARE_RUNTIME_PASS 44" in output, output
-    # The selection bar exists for light paper: prove it there and on steel.
-    for theme in ("washi", "kurogane"):
-        themed, _ = run(folder, "processes", "ok", theme=theme)
-        assert "HARDWARE_RUNTIME_PASS 44" in themed, (theme, themed)
+    # The selection bar exists for light paper: prove it there and on one
+    # theme of each other material.
+    themes = ("washi", "kurogane", "urushi", "aizome", "raku")
+    with ThreadPoolExecutor(5) as pool:
+        for theme, (themed, _) in zip(themes, pool.map(lambda theme: run(folder, "processes", "ok", theme=theme), themes)):
+            assert "HARDWARE_RUNTIME_PASS 44" in themed, (theme, themed)
     assert [c for c in calls if c.startswith("--signal")] == ["--signal 101:5001:KILL"], calls
     detail_calls = [c for c in calls if "--process-detail" in c]
     assert detail_calls and all(c.split()[-1] in ("101:5001", "102:5002", "103:5003") for c in detail_calls), calls

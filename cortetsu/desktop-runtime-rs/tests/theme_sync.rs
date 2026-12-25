@@ -31,10 +31,20 @@ fn effective_theme_palette_and_projection_failures_are_independent() {
     let initial = payload(command(&home, "cortetsu-scheme", &["effective"]));
     assert_eq!(initial["themeId"], "ink");
     assert!(initial["colours"]["surface"].is_string());
-    for theme in ["washi", "kurogane", "ink"] {
+    let palettes: Value =
+        serde_json::from_str(include_str!("../../theme/ThemePalettes.json")).unwrap();
+    let mut themes: Vec<&String> = palettes.as_object().unwrap().keys().collect();
+    // Ink last: the checks below start from it.
+    themes.sort_by_key(|theme| *theme == "ink");
+    assert!(themes.len() >= 15);
+    for theme in themes {
         payload(command(&home, "cortetsu-scheme", &["theme", theme]));
         let palette = payload(command(&home, "cortetsu-scheme", &["effective"]));
-        assert_eq!(palette["themeId"], theme);
+        assert_eq!(palette["themeId"], theme.as_str());
+        assert_eq!(
+            palette["colours"]["surface"], palettes[theme]["surface"],
+            "{theme}"
+        );
         if theme == "washi" {
             assert_eq!(palette["colours"]["surface"], "#F5EFE4");
         }

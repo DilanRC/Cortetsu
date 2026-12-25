@@ -65,6 +65,7 @@ Item {
         anchors.leftMargin: CortetsuDesign.spacingStandard
         anchors.verticalCenter: parent.verticalCenter
         text: root.busy ? "progress_activity" : root.glyph
+        fill: root.selected && !root.busy ? 1 : 0
         color: root.selected ? CortetsuDesign.colorOnPrimaryContainer : CortetsuDesign.colorOnSurfaceMuted
         iconSize: CortetsuTypography.iconMediumPx
 

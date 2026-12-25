@@ -3,7 +3,7 @@
 one section to another and back, and with everything that can go wrong. The
 helper is a double (center_harness.py): nothing here has a network or an account.
 
-`--out DIR` also draws each view, in the three themes with `--themes` and on a
+`--out DIR` also draws each view, in every theme with `--themes` and on a
 screen of `--size`.
 """
 import argparse
@@ -18,6 +18,8 @@ from pathlib import Path
 
 from center_fixtures import EVENTS, ORBITAL, TABLE, ambient, picture
 from center_harness import ALL, Center
+
+ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 
 GITHUB = [
     'open()', 'wait(600)', 'check(content && content.place.section === "home", "it opens at home")',
@@ -321,7 +323,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="cortetsu-center-") as temporary:
         center = Center(Path(temporary))
         size = tuple(map(int, args.size.split("x")))
-        jobs = [(scene, theme, size, args.text) for scene in scenes for theme in (("ink", "washi", "kurogane") if args.themes else ("ink",))]
+        jobs = [(scene, theme, size, args.text) for scene in scenes for theme in (json.loads((ROOT / "theme/ThemePalettes.json").read_text()) if args.themes else ("ink",))]
         # The two that lay out the most, on a low screen (1080p at 150 %) and
         # with the largest text; the rest, with it on a screen of any size.
         if not args.scenes:

@@ -120,6 +120,7 @@ test-osd-hover-contract.py
 test-overview-design.py
 test-overview-popout-exclusivity.py
 test-package-independence.py
+test-cortetsu-theme-catalog.py
 test-panel-popout-exclusivity.py
 test-patch-debt-audit.py
 test-performance-baseline.py

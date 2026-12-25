@@ -12,6 +12,7 @@ test-cortetsu-hardware-home-runtime.py
 test-cortetsu-keyboards-devices-runtime.py
 test-cortetsu-keyboards-runtime.py
 test-cortetsu-scheme.py
+test-cortetsu-icon-names.py
 test-cortetsu-screenshare-runtime.py
 test-cortetsu-wallpaper-catalog-runtime.py
 test-cortetsu-wallpaper-orbital-runtime.py

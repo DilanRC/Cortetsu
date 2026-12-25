@@ -271,7 +271,7 @@ FocusScope {
                 anchors.bottomMargin: 1
                 topRightRadius: CortetsuDesign.radiusSurface - 1
                 bottomRightRadius: CortetsuDesign.radiusSurface - 1
-                color: Qt.alpha(CortetsuDesign.colorTetsu, Material.panelAlpha(CortetsuDesign.materialStyle))
+                color: Qt.alpha(CortetsuDesign.colorTetsu, Material.panelAlpha(CortetsuDesign.lightGround))
             }
 
             ColumnLayout {

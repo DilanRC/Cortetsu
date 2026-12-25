@@ -4,6 +4,7 @@ import QtQuick
 import "../../../services"
 import "../.."
 import "../controls"
+import "../../../theme/ThemeProfiles.js" as ThemeProfiles
 
 // The choices people change most after the theme itself. Washi is paper
 // and Kurogane steel whatever the mode, so only Ink follows light or dark.
@@ -21,7 +22,7 @@ SettingsGroup {
         detail: root.modeFree
             ? qsTr("Regenera los tonos Material conservando el tema y la variante")
             : qsTr("%1 tiene su propio fondo; el modo claro u oscuro solo se aplica en Ink")
-                .arg(CortetsuConfig.themeId === "washi" ? "Washi" : "Kurogane")
+                .arg(ThemeProfiles.nameOf(CortetsuConfig.themeId))
         disabled: !root.modeFree || CortetsuThemes.busy
         current: CortetsuColours.currentLight ? "light" : "dark"
         options: [

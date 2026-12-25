@@ -1,8 +1,8 @@
 .pragma library
 
 // Text families are theme tokens (ui.toml [typography] ->
-// CortetsuDesign.fontUi / fontInk / fontKanji). Icons are not themed.
-var iconFamily = "Material Symbols Rounded"
+// CortetsuDesign.fontUi / fontInk / fontKanji), and so is the icon family
+// (fontIcon, iconWeight).
 
 // Settings > Accessibility > Text size, by role. A size token belongs to
 // the role its range serves: labels and secondary text (12 px and less),

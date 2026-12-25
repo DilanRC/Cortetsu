@@ -158,7 +158,8 @@ cd "$REPO"
 
 # A Cortetsu-shaped scratch repository with two "built" worktrees in the cache.
 CR="$TMP/cortetsu"
-mkdir -p "$CR/scripts" "$CR/cortetsu/tests/realm"
+mkdir -p "$CR/scripts" "$CR/cortetsu/tests/realm" "$CR/cortetsu/theme"
+cp "$REPO/cortetsu/theme/ThemePalettes.json" "$CR/cortetsu/theme/"
 : > "$CR/cortetsu.toml"; : > "$CR/scripts/build-native.sh"
 cp "$REPO/cortetsu/tests/realm/known-warnings.txt" "$REPO/cortetsu/tests/realm/polkit-preview.qml" "$CR/cortetsu/tests/realm/"
 git -C "$CR" init -q; git -C "$CR" -c user.email=t@t -c user.name=t commit -qm init --allow-empty
@@ -177,8 +178,8 @@ chmod -R a-w "$idle_wt"  # sealed generations are read-only
 # An unknown theme is refused before any realm starts.
 : > "$STUB_LOG"
 status=0; out="$(CORTETSU_REPO_ROOT="$CR" "$HELPER" qa "$sha" --name qa-theme --theme sepia 2>&1)" || status=$?
-((status != 0)) && [[ "$out" == *"tema desconocido: sepia"* && ! -s "$STUB_LOG" ]] \
-    && ok "qa --theme accepts only ink, washi and kurogane" || bad "qa theme: status=$status out=$out log=$(cat "$STUB_LOG")"
+((status != 0)) && [[ "$out" == *"tema desconocido: sepia ("*urushi* && ! -s "$STUB_LOG" ]] \
+    && ok "qa --theme accepts only the themes there are, and lists them" || bad "qa theme: status=$status out=$out log=$(cat "$STUB_LOG")"
 
 # Ctrl+C or a kill in the middle of a QA run still stops the realm.
 : > "$STUB_LOG"

@@ -12,9 +12,11 @@ const vm = require("vm");
 const modulePath = path.join(__dirname, "..", "services", "ContextModel.js");
 const source = fs.readFileSync(modulePath, "utf8");
 assert.ok(source.startsWith(".pragma library\n"), "ContextModel.js must start with .pragma library");
-const context = {};
+const profiles = fs.readFileSync(path.join(__dirname, "..", "theme", "ThemeProfiles.js"), "utf8");
+const context = { Profiles: {} };
 vm.createContext(context);
-vm.runInContext(source.replace(/^\.pragma library\r?\n/, "") +
+vm.runInContext(profiles.replace(/^\.pragma library$/m, "") + "\nProfiles.ids = ids;", context);
+vm.runInContext(source.replace(/^\.(pragma|import) .*$/gm, "") +
     "\nglobalThis.__M__ = { KEYS, ORDER, BUILTIN, validValue, cleanSettings, clean, emptyState, parseState, newId, plan, undo, describe, exportText, importText, cleanAutomation, automaticContext };",
     context, { filename: "ContextModel.js" });
 const M = context.__M__;
