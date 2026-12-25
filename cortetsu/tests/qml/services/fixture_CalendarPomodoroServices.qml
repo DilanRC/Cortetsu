@@ -86,12 +86,14 @@ ShellRoot {
             // A command sent while another runs is ignored, as the buttons do:
             // the state file changes a moment before its helper exits.
             const ok = condition() && !Pomodoro.busy;
+            // Read once: with two reads, a deadline that fell between them failed a step that held.
+            const due = Date.now() >= shell.deadline;
             // A settle step must still hold when its time is up; a wait step passes as soon as it holds.
-            if ((ok && settle === undefined) || (settle !== undefined && Date.now() >= shell.deadline && ok)) {
+            if ((ok && settle === undefined) || (settle !== undefined && due && ok)) {
                 shell.log = shell.log.concat([`ok ${name}`]);
                 shell.step += 1;
                 shell.acted = false;
-            } else if (Date.now() >= shell.deadline) {
+            } else if (due) {
                 stop();
                 console.error(`SERVICES_FAIL ${name}: phase=${Pomodoro.phase} toasts=${CortetsuToaster.toasts.length} events=${CalendarService.events.length} status=${CalendarService.syncStatus}`);
                 Qt.quit();
