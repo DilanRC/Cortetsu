@@ -43,6 +43,17 @@ fn field(message: &str, key: &str) -> Option<Vec<u8>> {
     None
 }
 
+/// The shared value as long as the prime, zeros in front: gnome-keyring and
+/// gcr 4 derive the key from it so. Without them one dialog in 256 sent a
+/// password that the keyring could not read.
+fn shared_secret(peer: &BigUint, private: &BigUint, p: &BigUint) -> Zeroizing<Vec<u8>> {
+    let value = Zeroizing::new(peer.modpow(private, p).to_bytes_be());
+    let mut padded = Zeroizing::new(vec![0u8; PRIME.len() / 2]);
+    let from = padded.len() - value.len();
+    padded[from..].copy_from_slice(&value);
+    padded
+}
+
 /// HKDF-SHA256 (RFC 5869) with gcr's parameters; 16 bytes fit in one block.
 fn transport_key(shared: &[u8]) -> Zeroizing<[u8; 16]> {
     let mut extract = <Hmac<Sha256> as Mac>::new_from_slice(&[0u8; 32]).expect("any key length");
@@ -107,9 +118,7 @@ impl Exchange {
         if peer <= BigUint::from(1u8) || peer >= &p - 1u8 {
             return false;
         }
-        let shared = Zeroizing::new(peer.modpow(&self.private, &p).to_bytes_be());
-        let key = transport_key(&shared);
-        self.key = Some(key);
+        self.key = Some(transport_key(&shared_secret(&peer, &self.private, &p)));
         true
     }
 
@@ -142,7 +151,7 @@ impl Exchange {
 pub fn client_decrypt(client_private: &BigUint, reply: &str) -> Option<String> {
     let p = prime();
     let peer = BigUint::from_bytes_be(&field(reply, "public")?);
-    let key = transport_key(&peer.modpow(client_private, &p).to_bytes_be());
+    let key = transport_key(&shared_secret(&peer, client_private, &p));
     use aes::cipher::BlockDecrypt;
     let cipher = Aes128::new(GenericArray::from_slice(&key[..]));
     let iv = field(reply, "iv")?;
@@ -187,6 +196,17 @@ mod tests {
         }
         let cancel = ours.send(None).unwrap();
         assert!(!cancel.contains("secret="));
+    }
+
+    #[test]
+    fn a_short_shared_value_keeps_its_zeros() {
+        let mut ours = Exchange::new().unwrap();
+        // With 1 as the private value, what is shared is the peer's public one.
+        ours.private = BigUint::from(1u8);
+        assert!(ours.receive("[sx-aes-1]\npublic=Ag==\n"));
+        let mut expected = [0u8; 192];
+        expected[191] = 2;
+        assert_eq!(ours.key.unwrap()[..], transport_key(&expected)[..]);
     }
 
     #[test]
