@@ -92,7 +92,7 @@ Searcher {
                     CortetsuHypr.focusWindow(address);
                 });
             });
-        const apps = (category && category !== "app") || !on("apps") ? [] : Apps.entries().filter(app => contains(app.name, app.comment, app.genericName))
+        const apps = (category && category !== "app") || !on("apps") ? [] : Apps.find(needle)
             .map(app => entry(`app:${app.id}`, app.name, "apps", qsTr("Aplicación"), list => {
                 list.screenState.launcher = false;
                 Apps.launch(app);
@@ -143,6 +143,7 @@ Searcher {
             { name: qsTr("Sesiones de tmux"), icon: "terminal", description: qsTr("Va a la terminal que tiene cada una, o abre una"), command: ["autocomplete", "tmux"] },
             { name: qsTr("Editar el escritorio"), icon: "widgets", description: qsTr("Añadir, mover y quitar widgets"), command: surface("desktopWidgets") },
             { name: qsTr("Hoja de atajos"), icon: "keyboard_command_key", description: qsTr("Todas las combinaciones, con búsqueda (SUPER+F1)"), command: surface("cheatsheet") },
+            { name: qsTr("Hablar con Claude"), icon: "forum", description: qsTr("Una conversación rápida, sin abrir la aplicación (SUPER+Y)"), command: surface("claude") },
             { name: qsTr("Portapapeles"), icon: "content_paste", description: qsTr("Historial del portapapeles"), command: surface("clipboard") },
             { name: qsTr("Calendario"), icon: "calendar_month", description: qsTr("Calendario y pomodoro"), command: surface("calendar") },
             { name: qsTr("Vista general"), icon: "overview", description: qsTr("Todas las ventanas y espacios de trabajo"), command: surface("overview") },

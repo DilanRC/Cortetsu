@@ -44,7 +44,9 @@ staging directory.
 ## Fuzzy search preferences
 
 Upstream `GlobalConfig.launcher.useFuzzy` was a four-key object. Cortetsu keeps
-`useFuzzyApps` for applications and variants, `useFuzzyWallpapers` for the
+`useFuzzyApps` for applications (ranking in `services/AppSearch.js`: name, words,
+initials, generic name and keywords, loose letters, comment; recent ones break
+ties), `useFuzzyWallpapers` for the
 wallpaper picker, and the existing `useFuzzyActions` and `useFuzzySchemes`
 preferences now control their matching live launcher searchers. Their
 defaults are `true`, matching the prior fuzzy behavior.

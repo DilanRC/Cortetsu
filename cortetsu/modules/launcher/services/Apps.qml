@@ -6,6 +6,7 @@ import QtQml
 import "../.."
 import "../../../services"
 import "../../../utils"
+import "AppSearch.js" as AppSearch
 
 // First-party desktop-entry search and launch. DesktopEntry.command is already
 // parsed by Quickshell; the helper moves the persistent child into its own
@@ -138,10 +139,19 @@ QtObject {
             a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
     }
 
+    // Worked out when an application or the hidden list changes, not on every
+    // key: each one runs the regular expressions of the settings.
+    readonly property var launchable: applications.filter(entry =>
+        isLaunchable(entry) && !Strings.testRegexList(CortetsuConfig.hiddenApps, entry.id))
+    readonly property var searchIndex: AppSearch.index(launchable)
+
+    // By what it says alone, without the selectors of `search`.
+    function find(text: string): var {
+        return AppSearch.search(searchIndex, text, useFuzzyApps, recentIds);
+    }
+
     function entries(): var {
-        return applications.filter(entry =>
-            isLaunchable(entry)
-            && !Strings.testRegexList(CortetsuConfig.hiddenApps, entry.id));
+        return launchable;
     }
 
     // True when the launch was handed to the system; false when the entry has
@@ -206,6 +216,8 @@ QtObject {
             field = selectors[text[1]];
             query = text.slice(prefix.length + 2);
         }
+        if (query === text)
+            return find(text);
         const needle = query.toLowerCase();
         return entries().filter(entry => {
             if (text.startsWith(`${prefix}t `) && !entry.runInTerminal)

@@ -169,15 +169,22 @@ Item {
             : tmux && TmuxSessions.all.length === 0 ? qsTr("Las sesiones que dejes abiertas aparecen aquí")
             : files ? qsTr("Busca por nombre en tu carpeta personal, sin carpetas ocultas; el índice se actualiza una vez al día")
             : qsTr("Prueba con otra búsqueda")
+        // An application that is not there may be a file that is.
+        readonly property bool tryFiles: !root.providerOff && root.state !== "wallpapers"
+            && root.search.text.trim().length > 1 && !root.search.text.startsWith(CortetsuConfig.actionPrefix)
+            && Providers.on(CortetsuConfig.launcherProvidersOff, "files")
         actionLabel: root.providerOff ? qsTr("Volver a encenderla")
+            : tryFiles ? qsTr("Buscarlo en tus archivos")
             : root.state === "wallpapers" && CortetsuWallpapers.list.length === 0 ? qsTr("Abrir la biblioteca")
             : root.search.text.length > 0 && !textCase ? qsTr("Borrar la búsqueda") : ""
-        actionIcon: root.providerOff ? "toggle_on" : root.state === "wallpapers" ? "wallpaper" : "close"
+        actionIcon: root.providerOff ? "toggle_on" : tryFiles ? "folder_open" : root.state === "wallpapers" ? "wallpaper" : "close"
         onActivated: {
             if (root.providerOff)
                 CortetsuConfig.launcherProvidersOff = CortetsuConfig.launcherProvidersOff.filter(id => id !== Providers.modeFor(root.search.text, CortetsuConfig.actionPrefix));
             else if (root.state === "wallpapers" && CortetsuWallpapers.list.length === 0)
                 OverlayPolicy.open(CortetsuShellState.allStates(), root.screenState, "wallpaperManager");
+            else if (tryFiles)
+                root.search.text = `${Files.prefixFor()}${root.search.text.trim()}`;
             else
                 root.search.clear();
             root.search.forceActiveFocus();
