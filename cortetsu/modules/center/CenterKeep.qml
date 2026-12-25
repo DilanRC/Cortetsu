@@ -13,7 +13,7 @@ QtObject {
 
     function name(item: var): string {
         const one = item?.event ?? item;
-        return String(one?.id ?? one?.number ?? one?.fullName ?? one?.name ?? one?.url ?? one?.title ?? "");
+        return String(one?.id ?? one?.number ?? one?.fullName ?? one?.name ?? one?.url ?? (one?.ref ? JSON.stringify(one.ref) : one?.title) ?? "");
     }
 
     property Connections reading: Connections {

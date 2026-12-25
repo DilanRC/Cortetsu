@@ -42,8 +42,14 @@ FocusScope {
         if (root.phase === "applying") return;
         root.phase = "";
         task.cancel();
-        root.returnTo?.forceActiveFocus();
+        root.giveBack();
+    }
+    // The row it was asked from may be gone: its list was read again meanwhile.
+    function giveBack(): void {
+        const item = root.returnTo;
         root.returnTo = null;
+        if (item) item.forceActiveFocus();
+        else root.center.focusPage();
     }
     function apply(): void {
         if (root.phase === "ready" && root.plan) root.run("applying", ["--apply", root.plan.token]);
@@ -59,8 +65,7 @@ FocusScope {
             const options = root.options;
             const plan = answer.data.plan ?? root.plan;
             root.phase = "";
-            root.returnTo?.forceActiveFocus();
-            root.returnTo = null;
+            root.giveBack();
             // Done, with something left for the person to know.
             const warning = answer.data.result?.warning ?? "";
             root.center.finished([options.text ?? plan.title, warning].filter(part => part).join(". "), plan.undo ?? null, options.section ?? "", warning !== "");

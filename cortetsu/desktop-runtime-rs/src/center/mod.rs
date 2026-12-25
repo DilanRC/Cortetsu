@@ -38,8 +38,12 @@ use std::{
     fs::{self, Permissions},
     os::unix::fs::PermissionsExt,
     path::PathBuf,
+    sync::mpsc,
+    time::{Duration, Instant},
 };
 
+/// How long a plan waits for the reason of what it repeats.
+const WHY_WAIT: Duration = Duration::from_secs(6);
 const USAGE: &str =
     "uso: cortetsu-center SECCIÓN VERBO [argumentos] [--json [--early]] [--apply TOKEN]
   github repos | repo R | items R --kind pr|issue [--state open|closed|all] [--search T] [--mine]
@@ -436,6 +440,11 @@ fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
                 }
                 envelope
             }
+            Err(error) if error.code == "auth_required" => {
+                // Without its session, not even the next visit shows it.
+                let _ = fs::remove_file(cache_file(&key));
+                Envelope::failed(error)
+            }
             Err(mut error) => match cache_load(&key)
                 .filter(|_| cache && error.code == "offline")
                 .or_else(|| {
@@ -454,7 +463,12 @@ fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
         },
         Task::Write { prepare, why } => {
             // Beside the plan, not after it.
-            let why = why.filter(|_| apply.is_none()).map(std::thread::spawn);
+            let asked = Instant::now();
+            let why = why.filter(|_| apply.is_none()).map(|why| {
+                let (tell, told) = mpsc::channel();
+                std::thread::spawn(move || tell.send(why()));
+                told
+            });
             let prepared = match prepare() {
                 Ok(prepared) => prepared,
                 Err(error) => return Envelope::failed(error),
@@ -464,7 +478,9 @@ fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
             let mut plan = json!({"title": prepared.title, "account": prepared.account,
                 "target": prepared.target, "steps": prepared.steps, "undo": prepared.undo,
                 "token": token});
-            if let Some(why) = why.and_then(|why| why.join().ok()).flatten() {
+            // The plan is worth more on time than with its reason.
+            let left = WHY_WAIT.saturating_sub(asked.elapsed());
+            if let Some(why) = why.and_then(|told| told.recv_timeout(left).ok()).flatten() {
                 plan["why"] = json!(why);
             }
             sanitize(&mut plan, "");

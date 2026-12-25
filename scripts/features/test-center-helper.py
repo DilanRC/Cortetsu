@@ -90,7 +90,7 @@ def deployment(identifier, state, target="production", name="web", commit=SHA):
 class Server(SIM.Server):
     def __init__(self, folder):
         super().__init__(folder)
-        self.slow = 0
+        self.slow = self.slow_log = 0
         self.writes, self.unknown, self.issue_title, self.attempt, self.old, self.live = [], [], None, 1, False, "dpl_web1"
         # The runs of the head of pull request 2, newest first, and whether this login may repeat them.
         self.pull_runs, self.push = [run(17), run(16)], True
@@ -150,6 +150,7 @@ class Server(SIM.Server):
             return 200, {}, run(created=OLD if self.old else NEW, attempt=self.attempt)
         if path in ("/repos/o/r/actions/runs/7/jobs", "/repos/o/r/actions/runs/7/attempts/1/jobs"):
             return 200, {}, {"total_count": 1, "jobs": [JOB]}
+        time.sleep(self.slow_log if path.endswith("/logs") else 0)
         if path in ("/repos/o/r/actions/runs/7/logs", "/repos/o/r/actions/runs/7/attempts/1/logs"):
             return 200, {"Content-Type": "application/zip"}, zipped_log()
         if path.startswith("/repos/o/r/actions/runs/7/rerun"):
@@ -255,6 +256,10 @@ def failures(bench, words, cached, expected):
     for mode, code in expected:
         bench.server.mode = mode
         assert bench.center(*words, code=1, error=code)["data"] == {}, mode
+        if code == "auth_required":
+            # Without its session, what it read is not kept for the next visit.
+            bench.server.mode = "offline"
+            assert bench.center(*words, code=1, error="offline")["data"] == {}, "read with a session that is gone"
     bench.server.mode = "ok"
     assert bench.center(*words)["data"] == good["data"]
 
@@ -300,6 +305,13 @@ def github_write(bench):
     why = ("github", "rerun", "o/r", "7", "--failed", "--why")
     explained = bench.center(*why)["data"]["plan"]
     assert explained["why"] == "build · Test: error[E0425]: cannot find value `x`" and explained["steps"] == plan["steps"], explained
+    # A log that does not arrive costs the reason, not the plan.
+    bench.server.slow_log = 9
+    start = time.monotonic()
+    late = bench.center(*why)["data"]["plan"]
+    took = time.monotonic() - start
+    assert "why" not in late and late["steps"] == plan["steps"] and 5 < took < 8, f"{took:.1f} s: {late}"
+    bench.server.slow_log = 0
     bench.server.unknown.clear()
     assert not bench.server.writes, "a plan writes nothing"
     bench.server.attempt = 2

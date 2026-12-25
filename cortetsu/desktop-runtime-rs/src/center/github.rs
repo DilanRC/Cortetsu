@@ -5,7 +5,7 @@ use super::{
 };
 use chrono::{DateTime, Utc};
 use serde_json::{Value, json};
-use std::thread;
+use std::{env, fs, thread};
 
 const BODY_CHARS: usize = 8000;
 /// Repositories whose default branch `attention` looks at, and red pull
@@ -333,15 +333,31 @@ fn log_lines(text: &str, windows: &[Window]) -> Vec<(String, String)> {
 }
 
 /// The failed steps of a run, as `gh run view --log-failed` prints them.
-fn run_log(repo: &str, id: &str, seconds: u64) -> Outcome {
-    // gh keeps downloaded logs in its cache: a directory that dies with the call.
-    let cache = tempfile::tempdir()
+fn run_log(repo: &str, id: &str) -> Outcome {
+    // gh keeps downloaded logs in its cache: a directory that dies with the
+    // call, or with the next one if this was ended halfway.
+    const FOLDER: &str = "cortetsu-ci-log-";
+    for entry in fs::read_dir(env::temp_dir())
+        .into_iter()
+        .flatten()
+        .flatten()
+    {
+        let old = || entry.metadata().ok()?.modified().ok()?.elapsed().ok();
+        if entry.file_name().to_string_lossy().starts_with(FOLDER)
+            && old().is_some_and(|age| age.as_secs() > 300)
+        {
+            let _ = fs::remove_dir_all(entry.path());
+        }
+    }
+    let cache = tempfile::Builder::new()
+        .prefix(FOLDER)
+        .tempdir()
         .map_err(|_| Fail::new("failed", "No se pudo crear un directorio temporal"))?;
     let out = output(
         "gh",
         &["run", "view", id, "--repo", repo, "--log-failed"],
         &[("XDG_CACHE_HOME", cache.path())],
-        seconds,
+        60,
     )?;
     let text = String::from_utf8_lossy(&out);
     // gh cannot always tell the steps of a log apart and hands over the whole
@@ -515,10 +531,9 @@ fn attention() -> Outcome {
     )
 }
 
-/// «job · step: the first line with the error». A long log is not waited for:
-/// the plan is worth more on time than with its reason.
+/// «job · step: the first line with the error».
 fn why(repo: &str, id: &str) -> Option<String> {
-    let log = run_log(repo, id, 6).ok()?;
+    let log = run_log(repo, id).ok()?;
     let line = &log["lines"][usize::try_from(log["firstError"].as_u64()?).ok()?];
     let said: String = line["text"].as_str()?.trim().chars().take(200).collect();
     Some(format!("{}: {said}", line["source"].as_str()?))
@@ -642,7 +657,7 @@ pub fn task(verb: &str, args: &Args) -> Result<Task, String> {
             let (repo, id) = repo_and()?;
             Task::Read {
                 cache: false,
-                run: Box::new(move || run_log(&repo, &id, 60)),
+                run: Box::new(move || run_log(&repo, &id)),
             }
         }
         "clones" => {

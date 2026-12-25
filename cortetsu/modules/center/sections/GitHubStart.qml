@@ -26,7 +26,8 @@ Column {
     function offer(): void {
         if (!visible || offered || folders.length !== 1) return;
         offered = true;
-        begin(folders[0].path);
+        // Never over another plan being read.
+        if (!center.deciding) begin(folders[0].path);
     }
     onFoldersChanged: offer()
     onVisibleChanged: {

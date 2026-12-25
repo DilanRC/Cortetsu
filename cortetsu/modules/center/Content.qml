@@ -124,6 +124,11 @@ FocusScope {
         for (const old of keys.slice(0, Math.max(0, keys.length - 60))) delete next[old];
         root.answers = next;
     }
+    function drop(key: string): void {
+        const next = Object.assign({}, root.answers);
+        delete next[key];
+        root.answers = next;
+    }
     // After a write, what was read of that section no longer counts.
     function forget(section: string): void {
         const next = {};
@@ -141,6 +146,7 @@ FocusScope {
         root.states = next;
     }
     function plan(args: var, options: var): void { dialog.ask(args, options); }
+    readonly property bool deciding: dialog.open
     function copy(text: string, what: string): void {
         Quickshell.clipboardText = text;
         notice.say(qsTr("%1: copiado").arg(what), null, "");

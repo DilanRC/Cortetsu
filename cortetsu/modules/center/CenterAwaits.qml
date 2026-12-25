@@ -24,7 +24,10 @@ Item {
     CenterHeading {
         id: heading
         anchors { left: parent.left; right: more.left; verticalCenter: more.verticalCenter }
+        // The header tells the hour of what is below; this list has its own.
+        readonly property bool old: !!root.client.error && root.client.ready && !root.all
         label: qsTr("Te espera")
+        text: qsTr("%1 · %2").arg(label).arg(count) + (old ? qsTr(" · sin actualizar") : "")
         count: root.items.length
     }
     CortetsuButton {
