@@ -125,6 +125,8 @@ pub struct Prepared {
     pub apply: Box<dyn FnOnce() -> Outcome>,
 }
 
+type Why = Box<dyn FnOnce() -> Option<String> + Send>;
+
 pub enum Task {
     /// `cache`: keep the answer to show it when there is no network.
     Read {
@@ -133,7 +135,12 @@ pub enum Task {
     },
     /// The state of a local service: saved for the search, never served as an answer.
     Live(Box<dyn FnOnce() -> Outcome>),
-    Write(Box<dyn FnOnce() -> Result<Prepared, Fail>>),
+    Write {
+        prepare: Box<dyn FnOnce() -> Result<Prepared, Fail>>,
+        /// What went wrong, for a plan that repeats something: only words, so
+        /// it is no part of the token and is not read again to apply it.
+        why: Option<Why>,
+    },
     /// A saved answer younger than `seconds` is served without asking.
     Fresh {
         seconds: u64,
@@ -148,7 +155,10 @@ impl Task {
         }
     }
     pub fn write(prepare: impl FnOnce() -> Result<Prepared, Fail> + 'static) -> Self {
-        Task::Write(Box::new(prepare))
+        Task::Write {
+            prepare: Box::new(prepare),
+            why: None,
+        }
     }
 }
 
@@ -442,7 +452,9 @@ fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
                 None => Envelope::failed(error),
             },
         },
-        Task::Write(prepare) => {
+        Task::Write { prepare, why } => {
+            // Beside the plan, not after it.
+            let why = why.filter(|_| apply.is_none()).map(std::thread::spawn);
             let prepared = match prepare() {
                 Ok(prepared) => prepared,
                 Err(error) => return Envelope::failed(error),
@@ -452,6 +464,9 @@ fn execute(task: Task, key: Value, apply: Option<&str>) -> Envelope {
             let mut plan = json!({"title": prepared.title, "account": prepared.account,
                 "target": prepared.target, "steps": prepared.steps, "undo": prepared.undo,
                 "token": token});
+            if let Some(why) = why.and_then(|why| why.join().ok()).flatten() {
+                plan["why"] = json!(why);
+            }
             sanitize(&mut plan, "");
             match apply {
                 None => Envelope::fresh(json!({"plan": plan})),
@@ -651,12 +666,12 @@ fn task(section: &str, verb: &str, raw: &[String]) -> Result<Parsed, String> {
         "github" => (
             &[("INT-DEV-01", "GitHub")],
             &["kind", "state", "search", "branch", "status", "path", "in"],
-            &["mine", "failed"],
+            &["mine", "failed", "why"],
         ),
         "vercel" => (
             &[("INT-DEV-02", "Vercel")],
             &["project", "state", "target", "branch"],
-            &[],
+            &["why"],
         ),
         "calendar" => (
             &[("INT-PROD-01", "Calendario")],
@@ -772,7 +787,7 @@ pub fn main(raw: &[String]) -> common::Result<i32> {
         }
     }
     let parsed = section(&rest).and_then(|parsed| {
-        if apply.is_some() && !matches!(parsed.1, Task::Write(_)) {
+        if apply.is_some() && !matches!(parsed.1, Task::Write { .. }) {
             Err("--apply solo vale en un verbo que escribe".into())
         } else {
             Ok(parsed)

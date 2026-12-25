@@ -176,6 +176,8 @@ class Server(SIM.Server):
             return 200, {}, {"deployments": found, "pagination": {"count": 3, "next": None, "prev": None}}
         if path == "/v13/deployments/dpl_web1":
             return 200, {}, deployment("dpl_web1", "READY")
+        if path == "/v13/deployments/dpl_web2":
+            return 200, {}, deployment("dpl_web2", "ERROR", "preview")
         if path == "/v13/deployments/dpl_doc1":
             blocked = deployment("dpl_doc1", "BLOCKED", name="doc") | {"errorMessage": None, "readyStateReason": "sin acceso",
                       "seatBlock": {"blockCode": "TEAM_ACCESS_REQUIRED"}, "errorLink": "https://vercel.com/docs"}
@@ -294,6 +296,11 @@ def github_failures(bench):
 def github_write(bench):
     plan = bench.center("github", "rerun", "o/r", "7", "--failed")["data"]["plan"]
     assert plan["account"] == "prueba" and plan["undo"] is None and "rerun-failed-jobs" in plan["steps"][0], plan
+    assert "why" not in plan, "asked for only where the failure is not on screen"
+    why = ("github", "rerun", "o/r", "7", "--failed", "--why")
+    explained = bench.center(*why)["data"]["plan"]
+    assert explained["why"] == "build · Test: error[E0425]: cannot find value `x`" and explained["steps"] == plan["steps"], explained
+    bench.server.unknown.clear()
     assert not bench.server.writes, "a plan writes nothing"
     bench.server.attempt = 2
     stale = bench.center("github", "rerun", "o/r", "7", "--failed", "--apply", plan["token"], code=1, error="plan_stale")
@@ -403,6 +410,7 @@ def vercel_write(bench):
     plan = bench.center(*redeploy)["data"]["plan"]
     assert "producción" in plan["title"] and plan["undo"] is None and any("dpl_web9" in step for step in plan["steps"]), plan
     assert not bench.server.writes, "a plan writes nothing"
+    assert bench.center("vercel", "redeploy", "dpl_web2", "--why")["data"]["plan"]["why"] == "Command failed"
     bench.server.live = "dpl_web1"
     stale = bench.center(*redeploy, "--apply", plan["token"], code=1, error="plan_stale")
     assert not bench.server.writes

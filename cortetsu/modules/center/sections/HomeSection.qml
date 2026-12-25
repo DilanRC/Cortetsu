@@ -20,6 +20,7 @@ CenterPage {
     readonly property var on: Nav.all().filter(entry => entry.ids.length > 0 && root.center.sectionOn(entry.id))
     // What a thing is, not only where it comes from.
     readonly property var icons: ({ run: "cancel", pull: "call_merge", review: "rate_review", notification: "notifications" })
+    readonly property var done: ({ github: qsTr("Reintento pedido a GitHub"), vercel: qsTr("Despliegue pedido a Vercel"), tasks: qsTr("Tarea completada") })
     readonly property bool agenda: root.center.sectionOn("calendar") || root.center.sectionOn("tasks")
 
     client: home
@@ -52,7 +53,7 @@ CenterPage {
             function act(): void {
                 const action = modelData.action;
                 if (!action) return;
-                if (action.args) root.center.plan(action.args, { section: modelData.section });
+                if (action.args) root.center.plan(action.args, { section: modelData.section, label: action.label, danger: action.danger === true, text: root.done[modelData.section] });
                 // An action that is a place: the gaps to study in are open there.
                 else root.go(Object.assign({ study: true }, action.ref));
             }

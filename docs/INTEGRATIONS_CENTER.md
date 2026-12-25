@@ -51,6 +51,10 @@ apagada, sin sesión, lista, con avisos o con error.
 
 Las letras sueltas no actúan mientras se escribe en un campo.
 
+`Tab` recorre todo lo que se puede usar y entra en una lista, en el calendario o en el
+mapa por el principio. `test-center-window.py` lo comprueba en cada sección, y en cada
+captura que ningún texto se corte ni pise a otro, también con el texto al 125 %.
+
 ## Reglas de comportamiento
 
 1. **Apagada o cerrada, cero.** El QML de una sección se carga por URL al
@@ -137,6 +141,8 @@ PR en rojo más recientes.
 
 ## Medida de las diez tareas
 
+Son quince desde Centro 2.0; el nombre se queda por los enlaces.
+
 Medido el 2026-12-24 con `scripts/features/test-center-routes.py`, que hace cada
 tarea con teclas y clics reales y los cuenta. El servicio de detrás es simulado:
 mide el recorrido, no la espera de la red. Un paso es una tecla o combinación, un
@@ -146,18 +152,31 @@ midió están en la [auditoría](design/AUDITORIA-2026-12-24.md#las-diez-tareas)
 | # | Tarea | Pasos antes | Pasos ahora | Ventanas antes | Ventanas ahora |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Qué requiere mi atención | 16 | 1 | 2 | 1 |
-| 2 | Por qué falló una CI y reintentar | 10 | 4 | 1 | 1 |
-| 3 | Por qué falló un despliegue y repetirlo | 12 | 5 | 1 | 1 |
-| 4 | Empezar un issue | 26 | 9 | 4 | 1 |
+| 2 | Por qué falló una CI y reintentar | 10 | 3 | 1 | 1 |
+| 3 | Por qué falló un despliegue y repetirlo | 12 | 4 | 1 | 1 |
+| 4 | Empezar un issue | 26 | 8 | 4 | 1 |
 | 5 | Apuntar un evento con fecha y hora | 12 | 5 | 1 | 1 |
 | 6 | Reservar estudio antes de una entrega | 8 | 4 | 1 | 1 |
 | 7 | Completar una tarea | 5 | 3 | 1 | 1 |
 | 8 | Actualizar conociendo los riesgos | 5 | 4 | 1 | 1 |
 | 9 | Encontrar algo sin saber dónde está | 19 | 4 | 1 | 1 |
 | 10 | Copiar la IP de una máquina | 5 | 4 | 1 | 1 |
+| 11 | Ver qué hay que actualizar del AUR | 4 | 3 | 1 | 1 |
+| 12 | Abrir una máquina por su nombre | 7 | 4 | 1 | 1 |
+| 13 | Desconectar Tailscale | 5 | 5 | 1 | 1 |
+| 14 | Ir a instalar los arreglos de seguridad | 5 | 4 | 1 | 1 |
+| 15 | Poner mi lugar en el tiempo | 8 | 8 | 1 | 1 |
+
+En las diez primeras, «antes» es la web de cada servicio. En las otras cinco es el
+propio Centro antes de Centro 2.0 (`89ceebbb`), recorrido con el mismo arnés.
 
 Donde la mejora depende del caso:
 
+- **2 y 3:** «Reintentar» y «Repetir» están en la fila de Inicio (`Espacio`), y el plan
+  dice qué falló antes de confirmar. Si el registro tarda más de 6 s, el plan sale
+  sin el motivo. Un despliegue bloqueado por permisos no ofrece repetirse.
+- **4:** si el repositorio está clonado en una sola carpeta no se pregunta cuál: el
+  plan la nombra. Con varias se elige, y son 9.
 - **7:** son 3 pasos si la tarea vence hoy o ya venció, porque sale en Inicio.
   Cualquier otra cuesta 5 (`G T`, `Espacio`, `Enter`), los mismos que en la web;
   la ganancia ahí es no salir del escritorio.

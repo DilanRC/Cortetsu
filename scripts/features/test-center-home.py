@@ -105,10 +105,10 @@ def read(bench):
     by = {i["id"]: i for i in items}
     run = by["github-run-o/r-7"]
     assert run["ref"] == {"section": "github", "view": "run", "repo": "o/r", "run": 7}, run
-    assert run["action"] == {"label": "Reintentar", "ref": None, "args": ["github", "rerun", "o/r", "7", "--failed"]}, run
+    assert run["action"] == {"label": "Reintentar", "ref": None, "args": ["github", "rerun", "o/r", "7", "--failed", "--why"]}, run
     pull = by["github-pr-o/r-2"]
     assert pull["ref"] == {"section": "github", "view": "item", "repo": "o/r", "number": 2, "kind": "pr"}, pull
-    assert pull["action"] == {"label": "Reintentar", "ref": None, "args": ["github", "rerun", "o/r", "17", "--failed"]}, pull
+    assert pull["action"] == {"label": "Reintentar", "ref": None, "args": ["github", "rerun", "o/r", "17", "--failed", "--why"]}, pull
     assert by["vercel-web"]["ref"] == {"section": "vercel", "view": "deployment", "project": "web", "id": "dpl_web2"}
     for identifier in ("vencida", "hoy"):
         action = by[f"task-lista-{identifier}"]["action"]

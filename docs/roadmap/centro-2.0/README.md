@@ -104,7 +104,9 @@ Las fases de [Cortetsu 5.0](../5.0-borrador/README.md): tienen su propio documen
 | 3. Registro | Hecha, sin instalar. `cortetsu realm qa` falla ante un aviso sin explicar |
 | 4. Respuesta | Hecha, sin instalar. Del clic al dato, 14 ms; antes, de 0,9 a 3,5 s |
 | 5. Privacidad | Hecha, sin instalar |
-| 6 a 8 | Pendiente |
+| 6. Acceso | Hecha, sin instalar. 0 palabras bajo 4,5:1 de 4029 leídas en 111 capturas y tres temas |
+| 7. Pasos | Hecha, sin instalar. Las diez tareas, de 43 a 40; cinco nuevas, de 29 a 24 |
+| 8. Cierre | Pendiente |
 
 De la ola 3 quedan dos cosas dichas y no arregladas. El SVG cortado es
 `devices/64/printer.svg` del tema de iconos Breeze, no nuestro, y avisa una vez al

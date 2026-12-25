@@ -54,7 +54,7 @@ CenterPage {
             model: ["Critical", "High", "Medium", "Low"]
             CortetsuButton { required property string modelData; pill: true; active: root.severity === modelData; label: Upgrade.severityLabel(modelData); onClicked: root.severity = active ? "" : modelData }
         }
-        CortetsuButton { visible: root.advisories.some(one => one.fixable); active: true; icon: "system_update_alt"; label: qsTr("Actualizar"); tooltipText: qsTr("Ajustes, con su plan y su copia"); onClicked: root.center.openSettings("updates", "") }
+        CortetsuButton { objectName: "securityUpdate"; visible: root.advisories.some(one => one.fixable); active: true; icon: "system_update_alt"; label: qsTr("Actualizar"); tooltipText: qsTr("Ajustes, con su plan y su copia"); onClicked: root.center.openSettings("updates", "") }
     }
     CenterList {
         id: rows

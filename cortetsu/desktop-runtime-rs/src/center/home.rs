@@ -123,7 +123,7 @@ fn notification_ref(note: &Value) -> Value {
 
 fn rerun(repo: &str, run: &Value) -> Value {
     json!({"label": "Reintentar", "ref": null,
-           "args": ["github", "rerun", repo, run.to_string(), "--failed"]})
+           "args": ["github", "rerun", repo, run.to_string(), "--failed", "--why"]})
 }
 
 /// What failed so long ago that GitHub no longer repeats it is not for now.
@@ -290,7 +290,12 @@ fn vercel(board: &mut Board, data: &Value, now: i64) {
                 .join(" · "),
             d["createdAt"].clone(),
             json!({"section": "vercel", "view": "deployment", "project": project, "id": d["id"]}),
-            Value::Null,
+            // A blocked one waits for access: repeating it changes nothing.
+            if d["state"] == "ERROR" && d["id"].is_string() {
+                json!({"label": "Repetir", "ref": null, "danger": production, "args": ["vercel", "redeploy", d["id"], "--why"]})
+            } else {
+                Value::Null
+            },
         );
     }
 }
@@ -641,7 +646,8 @@ mod tests {
             "failingPulls": [{"repo": "o/c", "number": 1, "title": "p", "updatedAt": ago(3)},
                              {"repo": "o/c", "number": 2, "title": "p", "updatedAt": ago(80)}]});
         let vercel = json!({"deployments": [
-            {"project": "web", "target": "production", "createdAt": ago(1)}, {"project": "old", "createdAt": ago(90)}]});
+            {"id": "dpl_1", "project": "web", "state": "ERROR", "target": "production", "createdAt": ago(1)},
+            {"id": "dpl_2", "project": "old", "state": "BLOCKED", "createdAt": ago(90)}]});
         let items = compose(
             &BTreeMap::from([("github", github), ("vercel", vercel)]),
             now,
@@ -663,6 +669,11 @@ mod tests {
             of("info"),
             ["github-run-o/b-4", "github-pr-o/c-2", "vercel-old"]
         );
+        assert_eq!(
+            items[0]["action"]["args"],
+            json!(["vercel", "redeploy", "dpl_1", "--why"])
+        );
+        assert!(items[6]["action"].is_null(), "blocked is not repeated");
         let both = &items[1];
         assert_eq!(both["detail"], "Fallaron CI, Deploy en main · o/a");
         assert_eq!(both["ref"]["tab"], "actions");

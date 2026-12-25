@@ -333,7 +333,7 @@ fn log_lines(text: &str, windows: &[Window]) -> Vec<(String, String)> {
 }
 
 /// The failed steps of a run, as `gh run view --log-failed` prints them.
-fn run_log(repo: &str, id: &str) -> Outcome {
+fn run_log(repo: &str, id: &str, seconds: u64) -> Outcome {
     // gh keeps downloaded logs in its cache: a directory that dies with the call.
     let cache = tempfile::tempdir()
         .map_err(|_| Fail::new("failed", "No se pudo crear un directorio temporal"))?;
@@ -341,7 +341,7 @@ fn run_log(repo: &str, id: &str) -> Outcome {
         "gh",
         &["run", "view", id, "--repo", repo, "--log-failed"],
         &[("XDG_CACHE_HOME", cache.path())],
-        60,
+        seconds,
     )?;
     let text = String::from_utf8_lossy(&out);
     // gh cannot always tell the steps of a log apart and hands over the whole
@@ -515,6 +515,15 @@ fn attention() -> Outcome {
     )
 }
 
+/// «job · step: the first line with the error». A long log is not waited for:
+/// the plan is worth more on time than with its reason.
+fn why(repo: &str, id: &str) -> Option<String> {
+    let log = run_log(repo, id, 6).ok()?;
+    let line = &log["lines"][usize::try_from(log["firstError"].as_u64()?).ok()?];
+    let said: String = line["text"].as_str()?.trim().chars().take(200).collect();
+    Some(format!("{}: {said}", line["source"].as_str()?))
+}
+
 fn rerun(repo: String, id: String, failed: bool) -> Result<Prepared, Fail> {
     let raw = get(&format!("repos/{repo}/actions/runs/{id}"), &[])?;
     let run = run_summary(&raw)?;
@@ -633,7 +642,7 @@ pub fn task(verb: &str, args: &Args) -> Result<Task, String> {
             let (repo, id) = repo_and()?;
             Task::Read {
                 cache: false,
-                run: Box::new(move || run_log(&repo, &id)),
+                run: Box::new(move || run_log(&repo, &id, 60)),
             }
         }
         "clones" => {
@@ -651,7 +660,14 @@ pub fn task(verb: &str, args: &Args) -> Result<Task, String> {
         "rerun" => {
             let (repo, id) = repo_and()?;
             let failed = args.has("failed");
-            Task::write(move || rerun(repo, id, failed))
+            let explained = args.has("why").then(|| {
+                let (repo, id) = (repo.clone(), id.clone());
+                Box::new(move || why(&repo, &id)) as super::Why
+            });
+            Task::Write {
+                prepare: Box::new(move || rerun(repo, id, failed)),
+                why: explained,
+            }
         }
         "start" | "start-undo" => {
             let (repo, number) = repo_and()?;

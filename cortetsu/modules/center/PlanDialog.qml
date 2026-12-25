@@ -153,6 +153,15 @@ FocusScope {
                     wrapMode: Text.WordWrap
                 }
                 CortetsuText {
+                    objectName: "planWhy"
+                    width: parent.width
+                    visible: root.phase !== "failed" && root.phase !== "planning" && !!root.plan?.why
+                    text: qsTr("Falló: %1").arg(root.plan?.why ?? "")
+                    textFormat: Text.PlainText
+                    color: CortetsuDesign.colorVermillion
+                    wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                }
+                CortetsuText {
                     width: parent.width
                     visible: root.changed && root.phase !== "failed"
                     text: qsTr("Algo cambió desde que lo abriste. Este es el plan de ahora.")

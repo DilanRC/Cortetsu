@@ -20,7 +20,20 @@ Column {
     readonly property var folders: clones.data?.clones ?? []
 
     spacing: CortetsuDesign.spacingUnit
-    onVisibleChanged: if (visible && Launcher.Projects.status === "idle") Launcher.Projects.load()
+    // Only one place to work in: nothing to choose, the plan names it. Once
+    // each time this opens, not when the folder is read again.
+    property bool offered: false
+    function offer(): void {
+        if (!visible || offered || folders.length !== 1) return;
+        offered = true;
+        begin(folders[0].path);
+    }
+    onFoldersChanged: offer()
+    onVisibleChanged: {
+        offered = false;
+        if (visible && Launcher.Projects.status === "idle") Launcher.Projects.load();
+        offer();
+    }
 
     function begin(folder: string): void {
         root.center.plan(["github", "start", root.item.repo, String(root.item.number), "--path", folder], {

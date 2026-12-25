@@ -336,7 +336,18 @@ pub fn task(verb: &str, args: &Args) -> Result<Task, String> {
         }
         "redeploy" => {
             let id = id()?;
-            Task::write(move || redeploy(id))
+            let explained = args.has("why").then(|| {
+                let id = id.clone();
+                Box::new(move || {
+                    detail(&id).ok()?.0["errorMessage"]
+                        .as_str()
+                        .map(str::to_owned)
+                }) as super::Why
+            });
+            Task::Write {
+                prepare: Box::new(move || redeploy(id)),
+                why: explained,
+            }
         }
         _ => {
             return Err(format!(
