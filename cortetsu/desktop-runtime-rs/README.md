@@ -12,6 +12,8 @@
   [NOTIFICATIONS.md](../../docs/NOTIFICATIONS.md#agentes-que-te-esperan)).
 - `cortetsu-crash`: tells that a program closed by itself and keeps its trace; nothing resident (see
   docs/NOTIFICATIONS.md).
+- `cortetsu-project`: opens a project's editor, terminal and page in one workspace, or goes back to them; lists tmux
+  sessions; nothing resident (see [LAUNCHER_MIGRATION.md](../../docs/LAUNCHER_MIGRATION.md#project-space)).
 - `cortetsu-emoji`: picker, dump and Unicode catalog download.
 - `cortetsu-startup`: process/XDG/systemd inventory and explicit startup controls.
 - `cortetsu-area-capture` and `cortetsu-record`: capture and recorder lifecycle.

@@ -143,6 +143,7 @@ Item {
         readonly property bool longCase: TextCase.tooLong(root.search.text.slice(`${CortetsuConfig.actionPrefix}caso `.length))
         readonly property bool textCase: root.search.text.startsWith(`${CortetsuConfig.actionPrefix}caso `)
         readonly property bool projects: root.search.text.startsWith(Projects.prefixFor())
+        readonly property bool tmux: root.search.text.startsWith(TmuxSessions.prefixFor())
         title: root.providerOff ? qsTr("Esta búsqueda está apagada")
             : textCase && longCase ? qsTr("El texto es demasiado largo")
             : textCase ? qsTr("Escribe el texto a transformar")
@@ -153,6 +154,8 @@ Item {
             : projects && Projects.status === "loading" ? qsTr("Leyendo proyectos recientes…")
             : projects && Projects.all.length > 0 ? qsTr("Sin resultados")
             : projects ? qsTr("No hay proyectos recientes")
+            : tmux && TmuxSessions.status === "loading" ? qsTr("Preguntando a tmux…")
+            : tmux && TmuxSessions.all.length === 0 ? qsTr("No hay sesiones de tmux")
             : qsTr("Sin resultados")
         detail: root.providerOff ? qsTr("Vuelve a encenderla en Ajustes › Lanzador › Proveedores")
             : root.state === "wallpapers" && CortetsuWallpapers.list.length === 0
@@ -163,6 +166,7 @@ Item {
             : projects && Projects.all.length > 0 ? qsTr("Prueba con otra búsqueda")
             : projects && Projects.note ? Projects.note
             : projects ? qsTr("Se leen de VS Code y de JetBrains; solo se listan los editores que están en el PATH y las carpetas que aún existen")
+            : tmux && TmuxSessions.all.length === 0 ? qsTr("Las sesiones que dejes abiertas aparecen aquí")
             : files ? qsTr("Busca por nombre en tu carpeta personal, sin carpetas ocultas; el índice se actualiza una vez al día")
             : qsTr("Prueba con otra búsqueda")
         actionLabel: root.providerOff ? qsTr("Volver a encenderla")

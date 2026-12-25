@@ -140,6 +140,7 @@ Searcher {
             { name: qsTr("Teclados"), icon: "keyboard", description: qsTr("Distribuciones y atajos"), command: surface("keyboards") },
             { name: qsTr("Buscar archivos"), icon: "folder_open", description: qsTr("Por nombre, en tu carpeta personal (índice de plocate)"), command: ["autocomplete", "files"] },
             { name: qsTr("Proyectos recientes"), icon: "code", description: qsTr("De VS Code y JetBrains, con el editor que los abre"), command: ["autocomplete", "proy"] },
+            { name: qsTr("Sesiones de tmux"), icon: "terminal", description: qsTr("Va a la terminal que tiene cada una, o abre una"), command: ["autocomplete", "tmux"] },
             { name: qsTr("Editar el escritorio"), icon: "widgets", description: qsTr("Añadir, mover y quitar widgets"), command: surface("desktopWidgets") },
             { name: qsTr("Hoja de atajos"), icon: "keyboard_command_key", description: qsTr("Todas las combinaciones, con búsqueda (SUPER+F1)"), command: surface("cheatsheet") },
             { name: qsTr("Portapapeles"), icon: "content_paste", description: qsTr("Historial del portapapeles"), command: surface("clipboard") },

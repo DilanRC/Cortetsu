@@ -13,7 +13,9 @@ import "ProjectRecents.js" as Recents
 // once when the mode is entered (and again only if the last read is older
 // than `cacheMs`); typing filters the cached list. Nothing is read while the
 // mode is off. Only editors with an executable on PATH are listed, and only
-// paths that still exist.
+// paths that still exist. With Ajustes › Lanzador › «Al abrir un proyecto»
+// the editor opens with its terminal or its page in a workspace of their own
+// (`cortetsu-project`), and a second time goes back to them.
 QtObject {
     id: root
 
@@ -78,10 +80,24 @@ QtObject {
                 } },
                 onClicked: list => {
                     list.screenState.launcher = false;
-                    CortetsuProcessLauncher.launchPersistent([item.exe, item.path], "", item.ide);
+                    root.open(item);
                 }
             };
         });
+    }
+
+    function open(item: var): void {
+        const extra = CortetsuConfig.projectSpace;
+        if (extra.length === 0) {
+            CortetsuProcessLauncher.launchPersistent([item.exe, item.path], "", item.ide);
+            return;
+        }
+        Quickshell.execDetached(["cortetsu-project", "open", JSON.stringify({
+            path: item.path,
+            editor: item.exe,
+            terminal: extra.includes("terminal") ? [...CortetsuConfig.terminalCommand] : [],
+            browser: extra.includes("browser")
+        })]);
     }
 
     // The reading is a short chain of argv commands, one at a time:

@@ -52,6 +52,7 @@ GridView {
         case "palette":
         case "files":
         case "proy":
+        case "tmux":
             return root.classic ? 1 : 2;
         case "caso":
             return 1;
@@ -68,10 +69,10 @@ GridView {
     }
 
     // List view (03-launcher's «Ver»): two columns of rows, icon beside name.
-    readonly property bool listView: (classic || CortetsuConfig.launcherListView) && state !== "actions" && state !== "palette" && state !== "files" && state !== "proy"
+    readonly property bool listView: (classic || CortetsuConfig.launcherListView) && state !== "actions" && state !== "palette" && state !== "files" && state !== "proy" && state !== "tmux"
         && state !== "calc" && state !== "caso" && state !== "emoji" && state !== "scheme" && state !== "variant"
-    // The rows that are an icon and two lines: actions, palette, files and projects.
-    readonly property bool commandRows: state === "actions" || state === "palette" || state === "files" || state === "proy"
+    // The rows that are an icon and two lines: actions, palette, files, projects and tmux.
+    readonly property bool commandRows: state === "actions" || state === "palette" || state === "files" || state === "proy" || state === "tmux"
     // «calc » with nothing typed lists the saved calculations.
     function historyFor(text: string): bool {
         return Calc.history.length > 0 && stateForText(text) === "calc"
@@ -96,7 +97,7 @@ GridView {
         if (text.startsWith(prefix)) {
             if (text.startsWith(`${prefix}paleta `))
                 return "palette";
-            for (const action of ["calc", "caso", "emoji", "scheme", "variant", "files", "proy"])
+            for (const action of ["calc", "caso", "emoji", "scheme", "variant", "files", "proy", "tmux"])
                 if (text.startsWith(`${prefix}${action} `))
                     return action;
 
@@ -137,6 +138,8 @@ GridView {
             return Files.results;
         case "proy":
             return Projects.results;
+        case "tmux":
+            return TmuxSessions.results;
         case "emoji":
             return Emojis.query(text);
         case "scheme":
@@ -243,6 +246,7 @@ GridView {
     function updateProbes(): void {
         Files.update(Providers.on(providersOff, "files") ? search.text : "");
         Projects.update(Providers.on(providersOff, "files") ? search.text : "");
+        TmuxSessions.update(Providers.on(providersOff, "windows") ? search.text : "");
         Calc.update(Providers.on(providersOff, "calc") ? search.text : "");
     }
 
@@ -333,6 +337,7 @@ GridView {
         case "palette":
         case "files":
         case "proy":
+        case "tmux":
             return root.classic ? 56 : 88;
         case "calc":
             return 118;
@@ -366,7 +371,7 @@ GridView {
     // on modelData, GridView.isCurrentItem or the live list settings.
     reuseItems: true
 
-    delegate: root.state === "actions" || root.state === "palette" || root.state === "files" || root.state === "proy" || root.state === "caso" || root.calcHistoryShown
+    delegate: root.commandRows || root.state === "caso" || root.calcHistoryShown
         ? actionDelegate
         : root.state === "calc"
             ? calcDelegate

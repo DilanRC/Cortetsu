@@ -59,6 +59,8 @@ CHECKS = (
     "test-screen-text-nested.py",
     # A private application is black through the real portal, and the rest is not.
     "test-private-windows-nested.py",
+    # A project opens its windows together, once, on two outputs; a tmux session goes to the terminal that has it.
+    "test-project-space-nested.py",
     "bench-osd-lock-latency.py",
 )
 

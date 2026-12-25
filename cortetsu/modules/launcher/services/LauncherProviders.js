@@ -9,7 +9,8 @@ var ids = Object.freeze(["wallpapers", "actions", "calc", "files", "emoji", "sch
 // `caso` (text-case transforms) is one more command, so it follows "actions".
 // ">proy" (recent projects) hangs from "files": a new id would need its own
 // row in Ajustes and in the saved order, and both are local file lookups.
-var modes = Object.freeze({ wallpaper: "wallpapers", calc: "calc", caso: "actions", files: "files", proy: "files", emoji: "emoji", scheme: "schemes", variant: "schemes" });
+// ">tmux" hangs from "windows": a session is one more thing that is open.
+var modes = Object.freeze({ wallpaper: "wallpapers", calc: "calc", caso: "actions", files: "files", proy: "files", tmux: "windows", emoji: "emoji", scheme: "schemes", variant: "schemes" });
 
 function known(list) {
     var result = [];

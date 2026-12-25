@@ -14,6 +14,7 @@ mod orbital_wallhaven;
 mod orbital_workshop;
 mod palette;
 mod pomodoro;
+mod project;
 mod prompter;
 mod quantizer;
 mod recorder;
@@ -59,6 +60,7 @@ fn main() {
         "cortetsu-center" => center::main(&args),
         "cortetsu-crash" => crash::main(&args),
         "cortetsu-waiting" => waiting::main(&args),
+        "cortetsu-project" => project::main(&args),
         "cortetsu-lyrics" => lyrics::main(&args),
         "cortetsu-scheme" => palette::scheme(&args),
         "cortetsu-scheme-posthook" => palette::posthook(),

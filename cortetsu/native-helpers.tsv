@@ -21,6 +21,7 @@ cortetsu-alarm	cortetsu-desktop-runtime	cortetsu-alarm
 cortetsu-worldclock	cortetsu-desktop-runtime	cortetsu-worldclock
 cortetsu-crash	cortetsu-desktop-runtime	cortetsu-crash
 cortetsu-waiting	cortetsu-desktop-runtime	cortetsu-waiting
+cortetsu-project	cortetsu-desktop-runtime	cortetsu-project
 cortetsu-emoji	cortetsu-desktop-runtime	cortetsu-emoji
 cortetsu-startup	cortetsu-desktop-runtime	cortetsu-startup
 cortetsu-area-capture	cortetsu-desktop-runtime	cortetsu-area-capture

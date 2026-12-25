@@ -68,6 +68,7 @@
   "longJobSeconds": 0,
   "waitingAgents": [],
   "privateApps": [],
+  "projectSpace": [],
   "notificationExpire": true,
   "suppressNotificationsInFullscreen": false,
   "notificationDefaultExpireTimeout": 5000,

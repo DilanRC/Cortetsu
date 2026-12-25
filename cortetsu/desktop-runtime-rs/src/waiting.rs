@@ -136,10 +136,9 @@ fn process(pid: u32) -> Option<(String, u32, u64)> {
     ))
 }
 
-/// This process and those above it, nearest first.
-fn ancestors() -> Vec<u32> {
+/// A process and those above it, nearest first.
+pub fn ancestors(mut pid: u32) -> Vec<u32> {
     let mut all = vec![];
-    let mut pid = std::process::id();
     while pid > 1 && all.len() < 64 {
         all.push(pid);
         match process(pid) {
@@ -158,7 +157,7 @@ fn owner(above: &[u32]) -> Option<(u32, u64)> {
     })
 }
 
-fn hyprland(what: &str) -> Value {
+pub fn hyprland(what: &str) -> Value {
     call("hyprctl", &["-j", what], 2)
         .ok()
         .and_then(|output| serde_json::from_slice(&output.stdout).ok())
@@ -193,7 +192,7 @@ fn typed(entry: &Path) -> PathBuf {
 
 /// Whoever writes to a session does it in its window, that is in front.
 fn remember(entry: &Path) -> Result<()> {
-    let above = ancestors();
+    let above = ancestors(std::process::id());
     let active = hyprland("activewindow");
     if !above
         .iter()
@@ -237,7 +236,7 @@ fn hook(agent: &Agent) -> Result<()> {
         Change::Asks => "asks",
         Change::Ended => "ended",
     };
-    let above = ancestors();
+    let above = ancestors(std::process::id());
     let last = json_load(&typed(&path), Value::Null);
     let window = window(&above, &hyprland("clients"), last["window"].as_str());
     // What is in front needs no sign in the Hub. A window with several sessions

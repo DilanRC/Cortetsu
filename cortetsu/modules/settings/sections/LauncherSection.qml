@@ -91,7 +91,7 @@ SettingsFlow {
                 emoji: [qsTr("Emojis"), qsTr("%1emoji nombre").arg(p)],
                 schemes: [qsTr("Esquemas de color"), qsTr("%1scheme y %1variant").arg(p)],
                 pages: [qsTr("Páginas de Ajustes"), qsTr("En la paleta")],
-                windows: [qsTr("Ventanas abiertas"), qsTr("En la paleta")],
+                windows: [qsTr("Ventanas abiertas y tmux"), qsTr("En la paleta, y %1tmux nombre").arg(p)],
                 apps: [qsTr("Aplicaciones en la paleta"), qsTr("Sin prefijo, el lanzador siempre busca aplicaciones")]
             };
         }
@@ -141,6 +141,34 @@ SettingsFlow {
                     onClicked: CortetsuConfig.launcherProviderOrder = Providers.moved(providers.order, providerRow.modelData, 1)
                 }
             }
+        }
+    }
+
+    SettingsGroup {
+        id: projectSpace
+        title: qsTr("Al abrir un proyecto")
+        icon: "code"
+        detail: qsTr("Con %1proy. Lo que marques se abre con el editor en un escritorio libre; la próxima vez vuelves a esas ventanas").arg(CortetsuConfig.actionPrefix)
+
+        function mark(part: string, on: bool): void {
+            const rest = CortetsuConfig.projectSpace.filter(other => other !== part);
+            CortetsuConfig.projectSpace = on ? rest.concat([part]) : rest;
+            CortetsuConfig.save();
+        }
+
+        SettingToggleRow {
+            objectName: "projectTerminal"
+            title: qsTr("Terminal en su carpeta")
+            checked: CortetsuConfig.projectSpace.includes("terminal")
+            onToggled: value => projectSpace.mark("terminal", value)
+        }
+
+        SettingToggleRow {
+            objectName: "projectBrowser"
+            title: qsTr("Navegador en la página del repositorio")
+            detail: qsTr("La del remoto «origin»; sin él, una ventana vacía")
+            checked: CortetsuConfig.projectSpace.includes("browser")
+            onToggled: value => projectSpace.mark("browser", value)
         }
     }
 

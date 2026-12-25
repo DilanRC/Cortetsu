@@ -1133,6 +1133,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:launcher-tmux",
+    "name": "Launcher tmux sessions",
+    "source": "modules/launcher/services/TmuxSessions.qml",
+    "qmlId": "job",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al escribir >tmux en el lanzador; no arranca tmux",
+    "command": [
+      "cortetsu-project",
+      "sessions"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:launcher-app-info",
     "name": "Launcher application details",
     "source": "modules/launcher/AppList.qml",

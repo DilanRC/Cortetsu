@@ -1784,6 +1784,19 @@ ShellRoot {
             verify(HyprWindowStyle.applied === HyprWindowStyle.wanted, "Hyprland was asked to read the written file");
         }]
     ]
+    // What opens with a project: each switch keeps the other, in a fixed order.
+    readonly property var projectSpace: [
+        [() => CortetsuConfig.loaded, () => { select("launcher"); screenDouble.settings = true; }],
+        [() => !!content && !!page("projectBrowser"), () => {
+            compare(JSON.stringify(CortetsuConfig.projectSpace), JSON.stringify(["terminal"]));
+            verify(page("projectTerminal").checked && !page("projectBrowser").checked, "what was saved");
+            page("projectBrowser").request();
+            verify(page("projectTerminal").checked && page("projectBrowser").checked, "both");
+            page("projectTerminal").request();
+            verify(!page("projectTerminal").checked && page("projectBrowser").checked, "only the browser");
+        }],
+        [() => CortetsuConfig.saveState === "saved", () => {}]
+    ]
     readonly property var windowStyleRestore: [
         [() => CortetsuConfig.loaded, () => {
             compare(CortetsuConfig.windows.gapsOut, 0);
@@ -3005,6 +3018,12 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
         assert passed(output) == 5, output
         assert json.loads((private_home / ".config/cortetsu/preferences.json").read_text())["privateApps"] == []
         assert (private_home / "fixtures/calls.log").read_text().splitlines().count("hyprctl reload config-only") == 1
+
+    @chain
+    def _chain_project_space() -> None:
+        output, project_home = run(folder, "shell.qml", "projectSpace", preferences={"schema": 1, "projectSpace": ["otro", "terminal", 3]})
+        assert passed(output) == 4, output
+        assert json.loads((project_home / ".config/cortetsu/preferences.json").read_text())["projectSpace"] == ["browser"]
 
     @chain
     def _chain_26() -> None:

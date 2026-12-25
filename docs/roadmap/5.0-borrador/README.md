@@ -11,7 +11,11 @@ final. El estado de cada pieza:
 | 2.2 «Te espera» | Implementada y probada; sin instalar |
 | 3.1 Texto y QR de la pantalla | Implementada y probada; sin instalar |
 | 3.2 Ventanas privadas al compartir | Implementada y probada; sin instalar |
-| 3.3 y fases 4 a 6 | Sin empezar |
+| 3.3 Últimos 30 segundos | Midiendo su coste |
+| 4.1 Espacio de proyecto | Implementada y probada; sin instalar |
+| 4.2 Sesiones de tmux | Implementada y probada; sin instalar |
+| 4.3 Puerto con nombre | Implementada y probada; sin instalar |
+| Fases 5 y 6 | Sin empezar |
 
 Idea central: el escritorio ya enseña el estado del equipo. 5.0 lo conecta con el
 trabajo: qué ha fallado, qué ha terminado, qué te espera y en qué proyecto estás.
@@ -170,6 +174,18 @@ grabadora de Cortetsu sí graba esas ventanas.
 **Terminado:** abrir dos veces un proyecto no duplica ventanas; funciona con los dos
 monitores y tras desconectar uno; sin Docker en marcha, la página no lo arranca.
 **Presupuesto encendida:** la lista de proyectos sigue abriendo en menos de 120 ms.
+
+**Cómo quedó 4.1.** Descrita en [LAUNCHER_MIGRATION.md](../../LAUNCHER_MIGRATION.md#project-space);
+viene apagada. La lista abre en 16 ms. De paso, `>proy` volvía vacío en este equipo:
+VS Code 1.151 movió su historial de sitio, y ahora se lee del nuevo.
+**Límite:** una ventana que tarda más de 25 s, o que no se reconoce, se queda donde salió.
+
+**Cómo quedó 4.2.** Descrita en [LAUNCHER_MIGRATION.md](../../LAUNCHER_MIGRATION.md#tmux-sessions-tmux).
+Cuelga de «Ventanas abiertas» y solo consulta al escribir `>tmux`.
+
+**Cómo quedó 4.3.** Descrita en [HARDWARE_CENTER.md](../../HARDWARE_CENTER.md#listening-ports).
+Son datos nuevos en una página que ya existía, así que no lleva interruptor: 32 ms por
+lectura con contenedores reales, y no conecta si Docker no está en marcha.
 
 ## Fase 5. Juegos, GPU y experimentos
 

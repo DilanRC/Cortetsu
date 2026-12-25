@@ -142,7 +142,8 @@ from before this change. Ajustes › Lanzador › Proveedores edits them.
 | `files` | `>files` and `>proy` do nothing, `plocate` and the project readers never start; the action rows go |
 | `emoji` | `>emoji` does nothing and `cortetsu-emoji` never starts |
 | `schemes` | `>scheme` and `>variant` do nothing and `cortetsu-scheme` never starts |
-| `pages`, `windows` | that section leaves the palette |
+| `pages` | that section leaves the palette |
+| `windows` | that section leaves the palette; `>tmux` does nothing and `cortetsu-project` never starts for it |
 | `apps` | that section leaves the palette; a search without prefix always finds applications |
 
 The order is the order of the palette's sections (recently chosen rows still
@@ -239,3 +240,41 @@ and hostile input, a red control for remote URIs) and
 `scripts/features/test-cortetsu-launcher-projects.py` (the real service in
 Quickshell over a temporary home with a real SQLite history, a corrupt file,
 a missing editor and a vanished folder).
+
+## Project space
+
+Ajustes › Lanzador › «Al abrir un proyecto» marks what opens with the editor:
+«Terminal en su carpeta» and «Navegador en la página del repositorio»
+(preference `projectSpace`, a list of `terminal` and `browser`). Empty, the
+default, `>proy` behaves as above and `cortetsu-project` is never called.
+
+With something marked, Enter calls `cortetsu-project open JSON`
+(`cortetsu/desktop-runtime-rs/src/project.rs`):
+
+- **First time.** The parts open in a free workspace of the focused output. If a
+  window of that editor already shows the project, its workspace is used.
+- **Again.** It goes back to those windows and opens only the part that was
+  closed. A window is known by its address, process and stable identifier, kept
+  in `$XDG_RUNTIME_DIR/cortetsu/projects.json`, so nothing survives a restart.
+- **The page** is the one of the `origin` remote, always `https` and without the
+  credentials the remote may hold. With no remote, a new empty window. The
+  browser is the default of the session.
+- **Slow programs.** Windows are recognised as Hyprland announces them, for 25 s
+  at most, and moved to the project without changing where you are. The helper
+  then ends; nothing stays resident.
+
+Limits: a program that opens later than that, or whose class has nothing to do
+with its executable, stays where it appeared and is not remembered. Two projects
+with the same folder name and the same editor can be confused, because the title
+is the only thing the editor tells.
+
+## tmux sessions (`>tmux`)
+
+`>tmux texto` lists the sessions of the user's tmux server: name, windows, folder and
+whether a terminal shows them. Enter goes to that terminal, also in another output or
+workspace, or opens one attached to the session. The list is read once when the mode
+is entered; with no server running it is empty, and asking does not start one.
+Shift+Enter copies the name.
+
+Regression for both: `scripts/features/test-project-space-nested.py` (nested Hyprland
+with two outputs, one of them removed halfway; the real tmux with its own server).
