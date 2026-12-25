@@ -25,7 +25,7 @@ TextField {
     placeholderTextColor: CortetsuDesign.colorOnSurfaceVariant
     selectionColor: Qt.alpha(CortetsuDesign.colorPrimary, 0.56)
     selectedTextColor: CortetsuDesign.colorWashi
-    font.pixelSize: compact ? CortetsuTypography.bodyPx : CortetsuTypography.bodyLargePx
+    font.pixelSize: CortetsuConfig.textPx(compact ? CortetsuTypography.bodyPx : CortetsuTypography.bodyLargePx)
     selectByMouse: true
 
     CortetsuIcon {

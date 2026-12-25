@@ -62,7 +62,7 @@ FocusScope {
             y: 3
             width: parent.width - 12
             CortetsuText { width: parent.width; text: block.event.title || qsTr("(Sin título)"); textFormat: Text.PlainText; textSize: CortetsuTypography.labelMediumPx; font.weight: Font.DemiBold; elide: Text.ElideRight; wrapMode: block.height > 60 ? Text.Wrap : Text.NoWrap; maximumLineCount: 2 }
-            CortetsuText { width: parent.width; visible: block.height > 34 && text.length > 0; text: block.hourText; textSize: CortetsuTypography.labelSmallPx; elide: Text.ElideRight }
+            CortetsuText { width: parent.width; visible: block.height > 34 && text.length > 0 && implicitWidth <= width; text: block.hourText; textSize: CortetsuTypography.labelSmallPx; elide: Text.ElideRight }
         }
         MouseArea { id: press; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; Accessible.ignored: true; onClicked: root.opened(block.event) }
     }

@@ -217,7 +217,8 @@ credencial y de abrir ninguna conexión.
 
 Con `--json --early` sale antes otra línea igual, con `"early": true`, si queda guardado lo
 de la última visita: el Centro lo pinta mientras llega la respuesta y dice de cuándo es. No
-sale lo leído antes de una escritura ni el estado de un servicio local.
+sale lo leído antes de una escritura ni el estado de un servicio local, y si la sesión ya no
+vale se borra también lo guardado.
 
 Un verbo que escribe responde primero `data.plan` con `title`, `account`, `target`,
 `steps`, `undo` (o `null`) y `token`; se ejecuta repitiendo la orden con

@@ -172,6 +172,42 @@ function resultLabel(result) {
     return ({ completed: "Completada", failed: "Falló", interrupted: "Interrumpida", open: "Sin terminar" })[result] ?? "";
 }
 
+// The types the Arch Security Tracker uses; one it adds later is shown as it comes.
+const advisoryTypes = {
+    "arbitrary code execution": "ejecución de código",
+    "arbitrary command execution": "ejecución de órdenes",
+    "arbitrary file overwrite": "sobrescritura de archivos",
+    "arbitrary filesystem access": "acceso al sistema de archivos",
+    "access restriction bypass": "evasión de restricciones",
+    "authentication bypass": "evasión de la autenticación",
+    "certificate verification bypass": "certificados sin comprobar",
+    "content spoofing": "contenido falsificado",
+    "cross-site request forgery": "petición falsificada entre sitios",
+    "cross-site scripting": "scripts entre sitios",
+    "denial of service": "denegación de servicio",
+    "directory traversal": "acceso a carpetas ajenas",
+    "incorrect calculation": "cálculo incorrecto",
+    "information disclosure": "fuga de información",
+    "insufficient validation": "validación insuficiente",
+    "man-in-the-middle": "interceptación de la conexión",
+    "multiple issues": "varios problemas",
+    "open redirect": "redirección abierta",
+    "private key recovery": "recuperación de la clave privada",
+    "privilege escalation": "escalada de privilegios",
+    "same-origin policy bypass": "evasión del mismo origen",
+    "sandbox escape": "salida del aislamiento",
+    "session hijacking": "robo de sesión",
+    "signature forgery": "firma falsificada",
+    "silent downgrade": "degradación silenciosa",
+    "time alteration": "alteración de la hora",
+    "url request injection": "inyección en la URL",
+    "xml external entity injection": "inyección de entidades XML",
+    "unknown": "sin precisar"
+};
+function advisoryType(type) {
+    return advisoryTypes[String(type ?? "").toLowerCase()] ?? String(type ?? "");
+}
+
 function severityLabel(severity) {
     return ({ Critical: "Crítica", High: "Alta", Medium: "Media", Low: "Baja" })[severity] ?? "Sin clasificar";
 }

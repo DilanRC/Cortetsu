@@ -21,7 +21,8 @@ Item {
     property string suffix: ""
     signal clicked()
 
-    readonly property bool filled: root.active || root.tone === "accent" || root.tone === "danger"
+    // One that cannot be pressed does not call with the accent.
+    readonly property bool filled: !root.disabled && (root.active || root.tone === "accent" || root.tone === "danger")
     property color ink: root.disabled ? We.textDisabled : root.filled ? We.onFill : We.text
 
     implicitWidth: row.implicitWidth + 24

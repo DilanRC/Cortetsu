@@ -41,7 +41,7 @@ GITHUB = [
 
 
 HOME = [
-    'open()', 'wait(700)', 'check(sees("Corrige el cálculo de sombras") && sees("Noticias de Arch no respondió"), "what waits, and who did not answer")', 'shot("home")',
+    'open()', 'wait(700)', 'check(sees("Corrige el cálculo de sombras") && sees("Noticias de Arch no respondió"), "what waits, and who did not answer")', 'check(find(window.contentItem, "centerSearchField").font.pixelSize === CortetsuConfig.textPx(13), "the text of a field follows the size one chose")', 'shot("home")',
     'key(Qt.Key_J)', 'key(Qt.Key_Return)', 'wait(600)', 'check(content.place.view === "deployment", "Enter opens the second thing")', 'key(Qt.Key_Escape)', 'wait(400)',
     'check(content.place.section === "home" && page.list.currentIndex === 1, "back at the same row")',
     'key(Qt.Key_Slash)', 'type("sombras")', 'wait(700)', 'check(sees("taller/faro #14"), "the search finds what was read")', 'shot("search")',
@@ -82,13 +82,13 @@ SYSTEM = [
     'check(page.shown[0].name === "openssl" && sees("Sin contar: noticias"), "the risky one first, and what was not counted")', 'shot("updates")',
     'key(Qt.Key_Return)', 'wait(700)', 'check(content.place.id === "AVG-1" && sees("CVE-2026-1002"), "from the update to its advisory")', 'shot("advisory")',
     'go({ section: "security", view: "cve", id: "CVE-2026-1001", from: "AVG-1" })', 'wait(600)', 'check(sees("Lectura fuera de límites"), "from the advisory to its CVE")', 'shot("cve")',
-    'go("security")', 'wait(600)', 'check(page.shown[0].id === "AVG-1", "the critical one first")', 'check(sees("Se arregla actualizando · 1") && sees("Sin arreglo todavía · 1"), "what can be done apart from what cannot")', 'shot("security")',
+    'go("security")', 'wait(600)', 'check(page.shown[0].id === "AVG-1", "the critical one first")', 'check(sees("ejecución de código") && !sees("arbitrary code"), "the type of an advisory is in Spanish")', 'check(sees("Se arregla actualizando · 1") && sees("Sin arreglo todavía · 1"), "what can be done apart from what cannot")', 'shot("security")',
     'go("news")', 'wait(600)', 'check(sees("Tienes openssl"), "the news that name something installed")', 'shot("news")', 'key(Qt.Key_Return)', 'wait(400)', 'check(sees("Borra /etc/ssl/viejo"), "the whole text")', 'shot("news-item")',
 ]
 NETWORK = [
     'open()', 'wait(500)', 'go("tailscale")', 'wait(700)', 'check(sees("servidor") && sees("2 en línea de 3"), "the machines")', 'key(Qt.Key_Return)', 'wait(400)',
     'check(content.place.id === "2" && sees("servidor.red.example.invalid"), "the machine")', 'shot("tailscale")', 'click("tailscaleToggle")', 'wait(500)', 'check(sees("tailscale down"), "it says what it would run")', 'key(Qt.Key_Escape)', 'wait(300)',
-    'go("warp")', 'wait(600)', 'check(sees("Desconectado"), "the state")', 'shot("warp")', 'key(Qt.Key_Return)', 'wait(500)', 'check(sees("warp-cli connect"), "the plan")', 'key(Qt.Key_Escape)',
+    'go("warp")', 'wait(600)', 'check(sees("Desconectado") && sees("Pulsa para conectar"), "the state and what pressing does")', 'shot("warp")', 'key(Qt.Key_Return)', 'wait(500)', 'check(sees("warp-cli connect"), "the plan")', 'key(Qt.Key_Escape)',
 ]
 
 
@@ -153,6 +153,23 @@ def last_visit(center, options):
                                'go("tasks")', 'wait(300)', 'check(sees("Antes: "), "the tasks of the last visit")', 'first = window.activeFocusItem.title.replace("Antes: ", "")', 'key(Qt.Key_Down)', 'second = window.activeFocusItem.title.replace("Antes: ", ""); check(second !== first, "down goes to the second")', 'wait(1300)',
                                'check(!sees("Antes: ") && window.activeFocusItem?.title === second, "the keyboard is still at the second task")', 'go("vercel")', 'wait(700)', 'check(sees("portafolio") && sees("No se pudo actualizar · leído"), "a failure leaves it, and says so")', 'shot("last-visit-failed")'],
                 TABLE | {"github repos": {"early": before, "sleep": 1.2, "data": now}, "tasks lists": {"early": old, "sleep": 1.2, "data": lists}, "vercel projects": failing}, **options)
+
+
+def signed_out(center, options):
+    """What a session read goes with the session, and the way back in shows."""
+    gone = {"error": {"code": "auth_required", "message": "No has iniciado sesión en GitHub", "next": {"label": "Iniciar sesión", "action": "terminal:gh auth login"}}, "early": TABLE["github repos"]["data"], "sleep": 0.6}
+    center.play("signed_out", ['open()', 'wait(500)', 'go("github")', 'wait(300)', 'check(sees("ana/puntos"), "the last visit")', 'wait(900)',
+                               'check(!sees("ana/puntos") && sees("Iniciar sesión"), "nothing of the session that is gone")', 'shot("signed-out")'],
+                TABLE | {"github repos": gone}, **options)
+
+
+def read_again(center, options):
+    """The row a plan was asked from is made anew behind it: the keyboard goes back to the list."""
+    home = TABLE["home"]["data"]
+    before = {**home, "items": [{**one, "detail": f"Antes: {one['detail']}"} for one in home["items"]]}
+    center.play("read_again", ['open()', 'wait(400)', 'check(sees("Antes: "), "the last visit")', 'key(Qt.Key_Space)', 'wait(300)', 'check(sees("Cancelar"), "the plan over it")', 'wait(1300)',
+                               'key(Qt.Key_Escape)', 'wait(300)', 'check(!sees("Antes: "), "what there is now")', 'const at = page.list.currentIndex; key(Qt.Key_Down); check(page.list.currentIndex !== at, "the list hears the keyboard")'],
+                TABLE | {"home": {"early": before, "sleep": 1.2, "data": home}}, **options)
 
 
 def awaits(center, options):
@@ -287,7 +304,7 @@ def keyboard(center, options):
     center.play("keyboard", steps, TABLE | ambient(folder), env={"CENTER_LIBRARY": str(folder)}, **options)
 
 
-SCENES = [home, github, last_visit, awaits, ways_out, vercel, calendar, tasks, system, nothing_new, network, ambience, workshop, closed, hurry, pictures, keyboard]
+SCENES = [home, github, last_visit, signed_out, read_again, awaits, ways_out, vercel, calendar, tasks, system, nothing_new, network, ambience, workshop, closed, hurry, pictures, keyboard]
 
 
 def main():

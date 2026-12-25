@@ -86,7 +86,7 @@ CenterPage {
                 icon: root.rank(entry.modelData) >= 3 ? "gpp_bad" : "gpp_maybe"
                 iconColor: root.tone(entry.modelData.severity)
                 title: entry.modelData.packages.join(", ")
-                detail: `${entry.modelData.id} · ${entry.modelData.type ?? ""} · ${entry.modelData.cves.length > 1 ? qsTr("%1 CVE").arg(entry.modelData.cves.length) : entry.modelData.cves[0] ?? ""}`
+                detail: `${entry.modelData.id} · ${Upgrade.advisoryType(entry.modelData.type)} · ${entry.modelData.cves.length > 1 ? qsTr("%1 CVE").arg(entry.modelData.cves.length) : entry.modelData.cves[0] ?? ""}`
                 badge: Upgrade.severityLabel(entry.modelData.severity)
                 badgeColor: root.tone(entry.modelData.severity)
                 meta: entry.modelData.fixable ? qsTr("Llega en %1").arg(entry.modelData.fixed ?? "") : entry.modelData.fixed ? qsTr("Arreglado en %1").arg(entry.modelData.fixed) : ""

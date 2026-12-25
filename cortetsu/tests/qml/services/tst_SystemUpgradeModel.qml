@@ -126,4 +126,11 @@ TestCase {
         compare(Model.severityLabel("High"), "Alta");
         compare(Model.severityLabel("Unknown"), "Sin clasificar");
     }
+
+    function test_advisory_types_are_in_spanish_and_a_new_one_is_kept() {
+        compare(Model.advisoryType("arbitrary code execution"), "ejecución de código");
+        compare(Model.advisoryType("Multiple Issues"), "varios problemas");
+        compare(Model.advisoryType("something new"), "something new");
+        compare(Model.advisoryType(undefined), "");
+    }
 }

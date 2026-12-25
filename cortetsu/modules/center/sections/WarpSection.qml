@@ -69,7 +69,7 @@ CenterPage {
         Column {
             width: parent.width
             CortetsuText { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: !root.warp?.registered ? qsTr("Sin registrar") : root.on ? qsTr("Conectado") : qsTr("Desconectado"); textSize: CortetsuTypography.displaySmallPx; font.weight: Font.DemiBold }
-            CortetsuText { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: toggle.action + (root.warp?.account ? ` · ${root.warp.account}` : ""); color: CortetsuDesign.colorOnSurfaceVariant }
+            CortetsuText { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: [root.warp?.registered ? root.on ? qsTr("Pulsa para desconectar") : qsTr("Pulsa para conectar") : qsTr("Pulsa para registrar este equipo"), root.warp?.account ? qsTr("cuenta %1").arg(root.warp.account) : ""].filter(part => part).join(" · "); color: CortetsuDesign.colorOnSurfaceVariant }
         }
         Column {
             visible: root.warp?.registered === true

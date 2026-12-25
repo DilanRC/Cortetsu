@@ -200,7 +200,7 @@ SettingsGroup {
                 leadingIcon: advisory.modelData.severity === "Critical" || advisory.modelData.severity === "High" ? "gpp_bad" : "gpp_maybe"
                 title: qsTr("%1 · %2").arg(advisory.modelData.packages.map(p => `${p.name} ${p.installed}`).join(", "))
                     .arg(UpgradeModel.severityLabel(advisory.modelData.severity))
-                detail: [advisory.modelData.type,
+                detail: [UpgradeModel.advisoryType(advisory.modelData.type),
                     advisory.modelData.fixed === "" ? qsTr("sin corrección publicada")
                         : advisory.fixable ? qsTr("corregido en %1, se aplica al actualizar").arg(advisory.modelData.fixed)
                         : qsTr("corregido en %1, aún no en tus repositorios").arg(advisory.modelData.fixed)].join(" · ")

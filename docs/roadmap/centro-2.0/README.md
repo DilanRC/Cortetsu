@@ -106,9 +106,17 @@ Las fases de [Cortetsu 5.0](../5.0-borrador/README.md): tienen su propio documen
 | 5. Privacidad | Hecha, sin instalar |
 | 6. Acceso | Hecha, sin instalar. 0 palabras bajo 4,5:1 de 4029 leídas en 111 capturas y tres temas |
 | 7. Pasos | Hecha, sin instalar. Las diez tareas, de 43 a 40; cinco nuevas, de 29 a 24 |
-| 8. Cierre | Pendiente |
+| 8. Cierre | Crítica visual y revisión independiente hechas y corregidas; falta instalar y medir |
 
 De la ola 3 quedan dos cosas dichas y no arregladas. El SVG cortado es
 `devices/64/printer.svg` del tema de iconos Breeze, no nuestro, y avisa una vez al
 arrancar. El cierre de una notificación destruida no se ha podido repetir ni aparece en
 el registro del último mes; `test-notification-history-runtime.py` lo vigila.
+
+**Ola 8.** La prueba de la ventana revisó 358 capturas (tres temas; 1920×1080, 1280×720 y
+texto al 125 %) y 39 se miraron a ojo. Se corrigieron cinco cosas: los campos de texto no seguían el tamaño elegido, los
+tipos de aviso de seguridad salían en inglés, WARP decía «Conectar · Free», un botón
+apagado de Workshop no se leía y la hora de un evento estrecho quedaba en «1…». La
+revisión independiente no encontró nada grave; se corrigieron tres hallazgos medios y
+cuatro leves. Los textos del lanzador, del portapapeles y
+de otras superficies de fuera del Centro que no siguen el tamaño elegido quedan anotados.
