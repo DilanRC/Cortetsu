@@ -1,25 +1,25 @@
 # Cortetsu 5.0
 
-**En marcha desde el 2026-12-24**, por encargo de Dilan, en el orden recomendado al
+**Instalada completa el 2026-12-25**, por encargo de Dilan, en el orden recomendado al
 final. El estado de cada pieza:
 
 | Pieza | Estado |
 | --- | --- |
 | 1.1 Aviso de cierre inesperado | Instalada el 2026-12-24; apagada de serie |
 | 1.2 Red de seguridad de la actualización | Instalada el 2026-12-24 |
-| 2.1 Trabajo largo | Implementada y probada; sin instalar |
-| 2.2 «Te espera» | Implementada y probada; sin instalar |
-| 3.1 Texto y QR de la pantalla | Implementada y probada; sin instalar |
-| 3.2 Ventanas privadas al compartir | Implementada y probada; sin instalar |
-| 3.3 Últimos 30 segundos | Implementada y probada; sin instalar |
-| 4.1 Espacio de proyecto | Implementada y probada; sin instalar |
-| 4.2 Sesiones de tmux | Implementada y probada; sin instalar |
-| 4.3 Puerto con nombre | Implementada y probada; sin instalar |
-| 5.1 Resumen de la partida | Implementada y probada; sin instalar |
-| 5.2 Quién usa la GPU | Implementada y probada; sin instalar |
+| 2.1 Trabajo largo | Instalada el 2026-12-25 |
+| 2.2 «Te espera» | Instalada el 2026-12-25 |
+| 3.1 Texto y QR de la pantalla | Instalada el 2026-12-25 |
+| 3.2 Ventanas privadas al compartir | Instalada el 2026-12-25 |
+| 3.3 Últimos 30 segundos | Instalada el 2026-12-25 |
+| 4.1 Espacio de proyecto | Instalada el 2026-12-25 |
+| 4.2 Sesiones de tmux | Instalada el 2026-12-25 |
+| 4.3 Puerto con nombre | Instalada el 2026-12-25 |
+| 5.1 Resumen de la partida | Instalada el 2026-12-25 |
+| 5.2 Quién usa la GPU | Instalada el 2026-12-25 |
 | 5.3 Recorte vivo | Cancelada tras medirla |
-| 6.1 Ganchos propios | Implementada y probada; sin instalar |
-| 6.2 Portal cautivo | Implementada y probada; sin instalar |
+| 6.1 Ganchos propios | Instalada el 2026-12-25 |
+| 6.2 Portal cautivo | Instalada el 2026-12-25 |
 
 Idea central: el escritorio ya enseña el estado del equipo. 5.0 lo conecta con el
 trabajo: qué ha fallado, qué ha terminado, qué te espera y en qué proyecto estás.

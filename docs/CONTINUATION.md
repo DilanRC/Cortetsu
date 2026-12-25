@@ -1,17 +1,17 @@
 # Continuación
 
 Estado para retomar sin historial de conversación. Solo hechos vigentes; las
-narrativas de sesión están en [history/](history/). Actualizado el 24 de
+narrativas de sesión están en [history/](history/). Actualizado el 25 de
 diciembre de 2026.
 
 ## Estado actual
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada el 2026-12-24. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261224-194217-2678604`, revisión `0e4dccdb` (Centro 2.0, olas 1 y 2; Cortetsu 5.0, fase 1), con el servicio de señales instalado. `cortetsu verify` PASS el 2026-12-24. Adoptada en la sesión real con `cortetsu shell restart` |
-| Rollback | `cortetsu rollback` vuelve a `20261224-160512-1589439` (revisión `2a59e25f`) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`, y al volver, `cortetsu signal-helper install`. Probado de ida y vuelta el 2026-12-24 entre las dos. A la misma edad (73 s) ocupan 399 y 396 MiB de PSS y en reposo gastan 0,05 % de CPU las dos. Preferencias de antes de activar las integraciones: `~/.config/cortetsu/preferences.json.pre-centro`. No volver a `20261221-152520-450294` (`461b780f`): tiene el fallo del recolector de Qt |
-| Código posterior a la generación | 5.0, fase 2: aviso al terminar una orden larga y agentes que te esperan ([estado](roadmap/5.0-borrador/README.md)) |
+| Rama y publicación | `main`, publicada el 2026-12-25. Todo push nuevo requiere autorización expresa de Dilan |
+| Generación instalada | shell `20261225-020036-3387109`, revisión `775845d9` (Centro 2.0 y Cortetsu 5.0 completos), con el servicio de señales instalado. Antes: CI 5/5, `cortetsu test`, pruebas anidadas y `cortetsu realm qa` en los tres temas (835 comprobaciones cada uno, sin fallos). `cortetsu verify` PASS el 2026-12-25. Adoptada en la sesión real con `cortetsu shell restart` |
+| Rollback | `cortetsu rollback` vuelve a `20261224-194217-2678604` (revisión `0e4dccdb`) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`, y al volver, `cortetsu signal-helper install`. Probado de ida y vuelta el 2026-12-25. Dos medidas de cada una a los 100 s de arrancar: 360 y 361 MiB de PSS la anterior, 362 y 362 la nueva; en reposo gastan como mucho 0,05 % de CPU. Con la anterior, `cortetsu verify` lanzado desde el repositorio dice `STALE`: compara con el código nuevo. Preferencias de antes de activar las integraciones: `~/.config/cortetsu/preferences.json.pre-centro`. No volver a `20261221-152520-450294` (`461b780f`): tiene el fallo del recolector de Qt |
+| Código posterior a la generación | Ninguno; solo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
@@ -22,6 +22,8 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
+| Cortetsu 5.0: avisos, trabajo largo, pantalla, proyectos, juegos y automatización | `DONE_WITH_CONCERNS`: 14 piezas instaladas y el recorte vivo cancelado tras medirlo. Falta el uso real de lo que viene apagado y del portal cautivo en una red pública | [5.0](roadmap/5.0-borrador/README.md) |
+| Centro 2.0: del listado a la decisión | `DONE`: las ocho olas instaladas el 2026-12-25 | [Centro 2.0](roadmap/centro-2.0/README.md) |
 | Diseño y Centro de Integraciones (`SUPER + O`) | `DONE_WITH_CONCERNS`: instalado y con 15 integraciones activas en solo lectura. Las diez tareas frecuentes pasan de 118 a 43 pasos, medidos. QA de realm en Ink, Washi y Kurogane: 820 comprobaciones sin fallos en cada uno. Frente a `5709c9d0`, el arranque no cambia (barra en 750 ms) y en reposo la diferencia queda dentro del ruido (n=8: 42,3 y 44,4 ms de CPU por minuto, 2,6 y 2,8 despertares/s, 351 y 355 MiB de PSS). Reservas: ninguna escritura se ha probado contra una cuenta real, y lo que depende de Dilan está en el seguimiento | [INTEGRATIONS_CENTER.md](INTEGRATIONS_CENTER.md), [auditoría](design/AUDITORIA-2026-12-24.md), [integraciones.md](roadmap/4.0-borrador/integraciones.md#comprobado-con-las-cuentas-reales-2026-12-24) |
 | Señales a cualquier proceso sin autorización, y `cortetsu kill` | `DONE`: servicio con el UID de Dilan y solo `CAP_KILL`, por socket de systemd. Hasta la entrega, n=20, mediana / p95: clic 9,3 / 10,1 ms y CLI 6,4 / 6,9 ms; con el servicio parado, 33,7 / 39,2 ms y 30,7 / 35,7 ms (objetivo: menos de 50). El clic se midió con la página real en un Hyprland anidado. `cortetsu realm qa`: 820 comprobaciones sin fallos | [HARDWARE_CENTER.md](HARDWARE_CENTER.md#señales-a-procesos-ajenos), [ADR-011](architecture/adr-011-signal-helper.md) |
 | Recursión de los popouts, arranque sin caché y rollback | `DONE_WITH_CONCERNS`: causa en Qt demostrada (QTBUG-152364, [evidencia](evidence/qt-gc-incremental/README.md)) y ciclo de QML eliminado; 11 QA completas sin fallos, 6 con `QV4_GC_TIMELIMIT=0` y 5 sin él. Arranque sin `~/.cache`: 5842 a 4121 ms ([comparativa](roadmap/caelestia-comparativa.md)). Bloq Mayús y Bloq Num probados por Dilan con el teclado físico el 2026-12-23. Reserva: el ajuste del recolector se conserva | [ARCHITECTURE.md](ARCHITECTURE.md), [RUNTIME.md](RUNTIME.md) |
@@ -54,6 +56,8 @@ misión; se hacen cuando llegue la condición.
 
 | Comprobación | Condición | Qué confirmar |
 | --- | --- | --- |
+| Portal cautivo | una red pública que pida iniciar sesión | sale un solo aviso y «Abrir la página» lleva a ella |
+| Funciones de 5.0 apagadas de serie | que Dilan las encienda | órdenes largas, agentes, ventanas privadas, espacio de proyecto, resumen de partida, últimos 30 segundos y scripts, en uso real |
 | GPU NVIDIA con Orbital | NVML responde desde el reinicio del 2026-12-05 | `bench-orbital-renderer.py` con la política `system` |
 | Un solo monitor con audio en Orbital | un fondo con sonido en los dos monitores | solo un renderer lleva `--volume` (`/proc/<pid>/cmdline`); cubierto por prueba unitaria |
 | Consumo con la sesión bloqueada | una medición con batería | descarga en reposo bloqueado frente a desbloqueado |

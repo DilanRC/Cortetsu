@@ -6,13 +6,13 @@ Qué viene y qué queda fuera. El estado de cada misión cerrada está en
 ## Siguiente
 
 El [Centro de Integraciones](INTEGRATIONS_CENTER.md) está instalado; lo que
-depende de Dilan está en el [seguimiento](CONTINUATION.md#seguimiento). Misión
-abierta: [Centro 2.0](roadmap/centro-2.0/README.md). Cortetsu 4.0 (F0 a F5) está cerrada por decisión de Dilan
+depende de Dilan está en el [seguimiento](CONTINUATION.md#seguimiento).
+[Centro 2.0](roadmap/centro-2.0/README.md) y [Cortetsu 5.0](roadmap/5.0-borrador/README.md)
+se instalaron completas el 2026-12-25. Cortetsu 4.0 (F0 a F5) está cerrada por decisión de Dilan
 el 2026-12-20; el estado por fase y la matriz de 1272 propuestas están en
 [roadmap/4.0-borrador/README.md](roadmap/4.0-borrador/README.md).
 
-**En marcha:** [Cortetsu 5.0](roadmap/5.0-borrador/README.md), seis fases ordenadas
-por valor y riesgo. Empieza por la fase 1; el estado por pieza está en ese documento.
+No hay misión abierta: la siguiente la elige Dilan.
 
 Las comprobaciones de las misiones cerradas están en el
 [seguimiento](CONTINUATION.md#seguimiento) y no son misiones.
