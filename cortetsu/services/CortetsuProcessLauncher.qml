@@ -19,8 +19,8 @@ QtObject {
     }
 
     // The buttons of a `cortetsu-crash` notice. The helper is gone by then, so
-    // the shell answers them; any other identifier is its sender's. An id
-    // without a report of ours opens nothing.
+    // the shell answers them; any other identifier is its sender's. Only a
+    // number goes through, and the helper opens nothing but a report of ours.
     function crashReport(identifier: string): bool {
         const asked = /^cortetsu-crash:(trace|diagnose):(\d+-\d+)$/.exec(identifier);
         return !!asked && launchPersistent([...CortetsuConfig.terminalCommand, "cortetsu-crash", asked[1], asked[2]], "", qsTr("Cierre inesperado"));

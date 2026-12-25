@@ -17,7 +17,7 @@ use std::{
         fs::{DirBuilderExt, OpenOptionsExt},
         process::CommandExt,
     },
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::Command,
     thread::sleep,
     time::{Duration, Instant},
@@ -55,7 +55,14 @@ impl Dump {
             return None;
         };
         Some(Self {
-            comm: plain(&comm.join(".")),
+            // systemd escapes the three that its name could not hold.
+            comm: plain(
+                &comm
+                    .join(".")
+                    .replace("\\x2e", ".")
+                    .replace("\\x20", " ")
+                    .replace("\\x2f", "/"),
+            ),
             uid: uid.parse().ok()?,
             pid: pid.parse().ok()?,
             at: at.parse().ok()?,
@@ -83,8 +90,35 @@ fn report(id: &str) -> Option<PathBuf> {
     (digits(at) && digits(pid)).then(|| folder().join(format!("{id}.txt")))
 }
 
-/// (time, program) of every kept report, oldest first.
-fn kept() -> Vec<(u64, String, PathBuf)> {
+/// What a kept report is about. The name of the process can be a thread's
+/// (`QQmlThread`), so the program counts as soon as the journal has said it.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord, Clone)]
+struct Kept {
+    at: u64,
+    path: PathBuf,
+    comm: String,
+    exe: Option<String>,
+}
+
+impl Kept {
+    fn same_program(&self, other: &Self) -> bool {
+        match (&self.exe, &other.exe) {
+            (Some(mine), Some(its)) => mine == its,
+            _ => self.comm == other.comm,
+        }
+    }
+}
+
+/// Whether this program already fell a while ago, as far as the reports say.
+fn told_lately(this: &Path, all: &[Kept]) -> bool {
+    all.iter().find(|one| one.path == this).is_some_and(|me| {
+        all.iter()
+            .any(|one| one < me && me.at - one.at < QUIET_US && one.same_program(me))
+    })
+}
+
+/// Every kept report, oldest first.
+fn kept() -> Vec<Kept> {
     let mut all: Vec<_> = fs::read_dir(folder())
         .into_iter()
         .flatten()
@@ -99,8 +133,14 @@ fn kept() -> Vec<(u64, String, PathBuf)> {
                 .parse()
                 .ok()?;
             let text = fs::read_to_string(&path).ok()?;
-            let comm = text.lines().next()?.strip_prefix("Proceso: ")?.to_owned();
-            Some((at, comm, path))
+            let line =
+                |name: &str| Some(text.lines().find_map(|l| l.strip_prefix(name))?.to_owned());
+            Some(Kept {
+                at,
+                comm: line("Proceso: ")?,
+                exe: line("Programa: "),
+                path,
+            })
         })
         .collect();
     all.sort();
@@ -268,16 +308,13 @@ fn tell(dump: &Dump, entry: Option<&Value>) -> Result<()> {
     Ok(())
 }
 
-/// The first report of a dump, and whether to tell it. `None`: another one did.
-fn claim(dump: &Dump) -> Result<Option<bool>> {
+/// Makes the first report of a dump. False: another one did.
+fn claim(dump: &Dump) -> Result<bool> {
     let folder = folder();
     fs::DirBuilder::new()
         .recursive(true)
         .mode(0o700)
         .create(&folder)?;
-    let told_lately = kept()
-        .iter()
-        .any(|(at, comm, _)| *comm == dump.comm && dump.at.saturating_sub(*at) < QUIET_US);
     let path = report(&dump.id()).ok_or("invalid dump")?;
     // Whoever creates the report gives the notice: the shell can start twice.
     match OpenOptions::new()
@@ -286,14 +323,15 @@ fn claim(dump: &Dump) -> Result<Option<bool>> {
         .mode(0o600)
         .open(&path)
     {
-        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(None),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => return Ok(false),
         file => file?.write_all(compose(dump, None).as_bytes())?,
     }
-    Ok(Some(!told_lately))
+    Ok(true)
 }
 
 /// Tells it, and completes its report when systemd has the trace.
-fn follow(dump: &Dump, mut tell_it: bool) -> Result<()> {
+fn follow(dump: &Dump) -> Result<()> {
+    let mut pending = true;
     let path = report(&dump.id()).ok_or("invalid dump")?;
     let started = Instant::now();
     loop {
@@ -308,36 +346,38 @@ fn follow(dump: &Dump, mut tell_it: bool) -> Result<()> {
         if entry.is_some() {
             atomic(&path, compose(dump, entry.as_ref()).as_bytes(), 0o600)?;
         }
-        if tell_it && (entry.is_some() || started.elapsed() >= PATIENCE) {
-            tell(dump, entry.as_ref())?;
-            tell_it = false;
+        if pending && (entry.is_some() || started.elapsed() >= PATIENCE) {
+            pending = false;
+            if !told_lately(&path, &kept()) {
+                tell(dump, entry.as_ref())?;
+            }
         }
         if entry.is_some() || started.elapsed() >= TRACE_WAIT {
             return Ok(());
         }
-        sleep(Duration::from_millis(if tell_it { 400 } else { 2000 }));
+        sleep(Duration::from_millis(if pending { 400 } else { 2000 }));
     }
 }
 
 fn notice() -> Result<()> {
     let mut mine = Vec::new();
     for dump in fresh() {
-        if let Some(tell_it) = claim(&dump)? {
-            mine.push((dump, tell_it));
+        if claim(&dump)? {
+            mine.push(dump);
         }
     }
     // Together: the one that takes long to dump does not hold the others.
     std::thread::scope(|scope| {
-        for (dump, tell_it) in &mine {
+        for dump in &mine {
             scope.spawn(move || {
-                if let Err(e) = follow(dump, *tell_it) {
+                if let Err(e) = follow(dump) {
                     eprintln!("cortetsu-crash: {}: {e}", dump.comm);
                 }
             });
         }
     });
-    for (_, _, old) in kept().iter().rev().skip(KEPT) {
-        let _ = fs::remove_file(old);
+    for old in kept().iter().rev().skip(KEPT) {
+        let _ = fs::remove_file(&old.path);
     }
     Ok(())
 }
@@ -426,6 +466,10 @@ mod tests {
                 "a.b.c",
             ),
             (format!("core.qs.1000.{boot}.42.1798137242000000"), "qs"),
+            (
+                format!("core.Web\\x20Content\\x2e1.1000.{boot}.42.1798137242000000.zst"),
+                "Web Content.1",
+            ),
         ] {
             assert_eq!(Dump::parse(&file), Some(dump(comm)), "{file}");
         }
@@ -439,6 +483,35 @@ mod tests {
         ] {
             assert_eq!(Dump::parse(bad), None, "{bad}");
         }
+    }
+
+    #[test]
+    fn a_program_is_quiet_for_an_hour_and_a_thread_is_not_a_program() {
+        let one = |at: u64, comm: &str, exe: Option<&str>| Kept {
+            at,
+            path: format!("{at}").into(),
+            comm: comm.into(),
+            exe: exe.map(str::to_owned),
+        };
+        let qs = one(5, "QQmlThread", Some("/usr/bin/qs"));
+        for (before, quiet) in [
+            (one(1, "QQmlThread", Some("/usr/bin/qs")), true),
+            (one(1, "MainThread", Some("/usr/bin/qs")), true),
+            (one(1, "QQmlThread", Some("/usr/bin/otra")), false),
+            // Without the journal, the name is all there is.
+            (one(1, "QQmlThread", None), true),
+            (one(1, "otra", None), false),
+            // The first of two together is the one that speaks.
+            (one(6, "QQmlThread", Some("/usr/bin/qs")), false),
+        ] {
+            assert_eq!(
+                told_lately(&qs.path, &[before.clone(), qs.clone()]),
+                quiet,
+                "{before:?}"
+            );
+        }
+        let later = one(5 + QUIET_US, "QQmlThread", Some("/usr/bin/qs"));
+        assert!(!told_lately(&later.path, &[qs, later.clone()]));
     }
 
     #[test]

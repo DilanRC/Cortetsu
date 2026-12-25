@@ -61,7 +61,7 @@ STUBS = {
     # Global compositor shortcuts are unrelated to the private D-Bus server.
     "modules/CortetsuShortcut.qml": "import QtQuick\nQtObject { property string name; property string description; signal pressed() }\n",
 }
-COPIES = ("services/Notifs.qml", "services/NotifData.qml", "modules/CortetsuNotifications.qml",
+COPIES = ("services/Notifs.qml", "services/NotifData.qml", "services/CortetsuProcessLauncher.qml", "modules/CortetsuNotifications.qml",
           "modules/CortetsuNotificationModel.js", "modules/CortetsuRetryTimer.qml")
 
 WRAPPER = r'''

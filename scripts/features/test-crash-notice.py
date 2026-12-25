@@ -50,6 +50,8 @@ entry = base / ("entry-" + want.pop() + ".json")
 if entry.exists(): print(entry.read_text())
 """
 RECORD = "#!/bin/sh\nprintf '%s\\n' \"$@\" >> \"$DOUBLES/{}.log\"\n"
+# The notice runs apart from the shell; anything else would be a terminal.
+LAUNCH = RECORD.format("terminal").replace("\n", "\ncase \"$*\" in *" + '" cortetsu-crash notice") shift 3; exec "$@";; esac\n', 1)
 PACMAN = "#!/bin/sh\necho \"$3 is owned by faro 2.1-1\"\n"
 
 
@@ -65,7 +67,7 @@ class Bench:
             shutil.copytree(ROOT / name, shell / name)
         (shell / "shell.qml").write_text(SHELL)
         for name, text in (("journalctl", JOURNAL), ("pacman", PACMAN), ("claude", RECORD.format("agent")),
-                           ("cortetsu-launch-persistent", RECORD.format("terminal"))):
+                           ("cortetsu-launch-persistent", LAUNCH)):
             (base / "bin" / name).write_text(text)
             (base / "bin" / name).chmod(0o755)
         (base / "bin/cortetsu-crash").symlink_to(ROOT / "bin/cortetsu-crash")

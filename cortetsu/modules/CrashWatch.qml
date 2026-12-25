@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../services"
 
 // Tells that a program closed by itself. It watches the folder where systemd
 // leaves the dumps (inotify, nothing runs meanwhile); `cortetsu-crash` says
@@ -21,7 +22,7 @@ Scope {
     Timer {
         id: settle
         interval: 200
-        // Apart from the shell, that can leave before the trace arrives.
-        onTriggered: Quickshell.execDetached(["cortetsu-crash", "notice"])
+        // In its own scope: the shell can leave before the trace arrives.
+        onTriggered: CortetsuProcessLauncher.launchPersistent(["cortetsu-crash", "notice"], "", "")
     }
 }

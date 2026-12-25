@@ -3144,12 +3144,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # walks to the next page, and the collapsed rail keeps the page marked.
     # navigation 63 -> 64: the sidebar does not take back a focus that left it.
     # navigation 67 -> 69: the two history limits in Notificaciones.
+    # navigation 69 -> 70: «Avisar si un programa se cierra solo» in Notificaciones.
     # pages 229 -> 257: no category landing pages, and every destination also
     # passes LayoutAudit and shows its page names whole in the sidebar.
     # pages 257 -> 260: Inicio, Wi-Fi and Bluetooth assert their column count.
     # Appearance and Desktop merged 12 pages into 7 (fewer destinations to lay out)
     # and Reloj y unidades joined Sistema (more rows for the keyboard walk).
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 69, 77, 3, 228), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 70, 77, 3, 228), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")
