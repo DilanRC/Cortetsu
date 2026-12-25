@@ -32,7 +32,8 @@ Region {
             y: Math.ceil(box.y)
             width: Math.max(0, Math.floor(box.x + box.width) - x)
             height: Math.max(0, Math.floor(box.y + box.height) - y)
-            radius: Math.round(area.modelData.radius)
+            // Null for a moment when its ground is destroyed, before this goes too.
+            radius: Math.round(area.modelData?.radius ?? 0)
         }
     }
 

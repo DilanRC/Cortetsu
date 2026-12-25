@@ -43,6 +43,9 @@ for name, tokens in PROFILES.items():
 # whole-layer rule would blur the full screen on each frame of what is below.
 for path in ("components/containers/StyledWindow.qml", "modules/BottomHub.qml", "modules/screenshare/ScreenSharePicker.qml"):
     assert "BackgroundEffect.blurRegion: GlassRegion" in (QML / path).read_text(), path
+# A destroyed ground leaves its area with nothing to measure until it goes.
+region = (QML / "components/containers/GlassRegion.qml").read_text()
+assert "modelData?.radius" in region and "modelData.radius" not in region, "a destroyed ground is read"
 rules = (REPO / "dotfiles/home/.config/hypr/hyprland/rules.lua").read_text()
 assert not re.search(r'namespace = "cortetsu-[^\n]*blur', rules), "a layer rule blurs a whole Cortetsu window"
 for path in ("components/CortetsuInkPanel.qml", "modules/CortetsuIsland.qml"):
