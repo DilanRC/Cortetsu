@@ -1,7 +1,13 @@
 mod common;
 use common::*;
 use serde_json::Value;
-use std::{fs, os::unix::fs::symlink, path::Path, process::Command};
+use std::{
+    fs,
+    io::{Read, Write},
+    os::unix::{fs::symlink, net::UnixListener},
+    path::Path,
+    process::Command,
+};
 
 // F5 H-3: the --ports probe on captured /proc/net tables. CORTETSU_PROCFS_ROOT
 // points at a temporary tree: net/ from the fixtures (their uid column 1000 is
@@ -178,4 +184,145 @@ fn a_missing_services_file_only_drops_the_names() {
             .iter()
             .all(|p| p["service"].is_null())
     );
+}
+
+// A daemon that answers one request with `answer` and hands back what it was
+// asked; `comm` is the program the PID file points at.
+struct Daemon {
+    listener: UnixListener,
+    dir: std::path::PathBuf,
+}
+fn daemon(t: &tempfile::TempDir, proc: &Path, comm: &str) -> Daemon {
+    fs::create_dir_all(proc.join("777")).unwrap();
+    fs::write(proc.join("777/comm"), format!("{comm}\n")).unwrap();
+    fs::write(t.path().join("docker.pid"), "777").unwrap();
+    Daemon {
+        listener: UnixListener::bind(t.path().join("docker.sock")).unwrap(),
+        dir: t.path().into(),
+    }
+}
+impl Daemon {
+    fn ask(&self, proc: &Path, args: &[&str], answer: &'static str) -> (Value, Option<String>) {
+        self.listener.set_nonblocking(true).unwrap();
+        let listener = self.listener.try_clone().unwrap();
+        let (done, over) = std::sync::mpsc::channel::<()>();
+        let serve = std::thread::spawn(move || {
+            loop {
+                if let Ok((mut client, _)) = listener.accept() {
+                    client.set_nonblocking(false).unwrap();
+                    let mut asked = [0u8; 512];
+                    let n = client.read(&mut asked).unwrap();
+                    client.write_all(answer.as_bytes()).unwrap();
+                    return Some(String::from_utf8_lossy(&asked[..n]).into_owned());
+                }
+                if over
+                    .recv_timeout(std::time::Duration::from_millis(5))
+                    .is_ok()
+                {
+                    return None;
+                }
+            }
+        });
+        let out = Command::new(env!("CARGO_BIN_EXE_cortetsu-hardware-runtime"))
+            .arg("cortetsu-hardware-probe")
+            .args(args)
+            .env("HOME", &self.dir)
+            .env("CORTETSU_PROCFS_ROOT", proc)
+            .env("CORTETSU_DOCKER_PIDFILE", self.dir.join("docker.pid"))
+            .env("CORTETSU_DOCKER_SOCKET", self.dir.join("docker.sock"))
+            .output()
+            .unwrap();
+        let _ = done.send(());
+        (
+            serde_json::from_slice(&out.stdout).unwrap_or(Value::Null),
+            serve.join().unwrap(),
+        )
+    }
+}
+const CONTAINERS: &str = concat!(
+    "HTTP/1.0 200 OK\r\nContent-Type: application/json\r\n\r\n",
+    r#"[{"Id":"aa","Names":["/tienda-web-1"],"Image":"nginx:1.29","Labels":{"com.docker.compose.project":"tienda","com.docker.compose.project.working_dir":"/home/x/tienda"},"#,
+    r#""Ports":[{"IP":"0.0.0.0","PrivatePort":80,"PublicPort":22,"Type":"tcp"},{"PrivatePort":443,"Type":"tcp"},{"IP":"127.0.0.1","PrivatePort":80,"PublicPort":8080,"Type":"tcp"}]}]"#
+);
+
+#[test]
+fn a_published_port_names_its_container_and_a_process_its_repository() {
+    let t = setup();
+    let proc = tree(&t, &["tcp", "tcp6"]);
+    hold(&proc, 4242, "python3", 1, &[50001]);
+    let repo = t.path().join("code/shop");
+    fs::create_dir_all(repo.join("src")).unwrap();
+    fs::create_dir_all(repo.join(".git")).unwrap();
+    symlink(repo.join("src"), proc.join("4242/cwd")).unwrap();
+    let (v, asked) = daemon(&t, &proc, "dockerd").ask(&proc, &["--ports"], CONTAINERS);
+    assert!(asked.unwrap().starts_with("GET /containers/json HTTP/1.0"));
+    let by = |endpoint: &str| {
+        v["ports"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|p| p["endpoint"] == endpoint)
+            .unwrap()
+    };
+    let web = by("0.0.0.0:22");
+    assert_eq!(web["container"]["name"], "tienda-web-1");
+    assert_eq!(web["container"]["image"], "nginx:1.29");
+    assert_eq!(web["project"]["name"], "tienda");
+    // The same number on another address is another port.
+    assert!(by("[::]:22").get("container").is_none());
+    // Mine: its process and its repository, whatever Docker publishes.
+    let mine = by("127.0.0.1:8080");
+    assert!(mine.get("container").is_none());
+    assert_eq!(mine["project"]["name"], "shop");
+}
+
+#[test]
+fn docker_is_never_asked_unless_its_daemon_is_already_running() {
+    let t = setup();
+    let proc = tree(&t, &["tcp"]);
+    let daemon = daemon(&t, &proc, "bash");
+    let (v, asked) = daemon.ask(&proc, &["--ports"], CONTAINERS);
+    assert_eq!(asked, None);
+    assert_eq!(v["ports"].as_array().unwrap().len(), 4);
+    let id = "ab".repeat(32);
+    let (v, asked) = daemon.ask(&proc, &["--container", &format!("stop:{id}")], "");
+    assert_eq!((v["outcome"].as_str(), asked), (Some("gone"), None));
+}
+
+#[test]
+fn stopping_names_one_container_by_its_full_id() {
+    let t = setup();
+    let proc = tree(&t, &["tcp"]);
+    let daemon = daemon(&t, &proc, "dockerd");
+    let id = "ab".repeat(32);
+    let stop = format!("stop:{id}");
+    let (v, asked) = daemon.ask(
+        &proc,
+        &["--container", &stop],
+        "HTTP/1.0 204 No Content\r\n\r\n",
+    );
+    assert_eq!(v["outcome"], "ok");
+    assert!(
+        asked
+            .unwrap()
+            .starts_with(&format!("POST /containers/{id}/stop HTTP/1.0\r\n"))
+    );
+    let (v, _) = daemon.ask(
+        &proc,
+        &["--container", &stop],
+        "HTTP/1.0 500 Oops\r\n\r\n{\"message\":\"no se deja\"}",
+    );
+    assert_eq!(
+        (v["outcome"].as_str(), v["detail"].as_str()),
+        (Some("failed"), Some("no se deja"))
+    );
+    for bad in [
+        "stop:abc",
+        "kill:x",
+        &format!("stop:{}/../x", &id[5..]),
+        &format!("stop:{}", id.to_uppercase()),
+    ] {
+        let (v, asked) = daemon.ask(&proc, &["--container", bad], "");
+        assert_eq!((v, asked), (Value::Null, None), "{bad}");
+    }
 }

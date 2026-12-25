@@ -29,6 +29,19 @@ Item {
         StandardPaths.writableLocation(StandardPaths.HomeLocation) +
         "/.local/bin/cortetsu-hardware-probe"
 
+    // Stopping a container: what it is called while it stops, and how it ended.
+    property string stopping: ""
+    property string notice: ""
+
+    function stopContainer(container): void {
+        if (stopper.running)
+            return;
+        root.notice = "";
+        root.stopping = container.name;
+        stopper.command = [root.probePath, "--container", `stop:${container.id}`];
+        stopper.running = true;
+    }
+
     function refresh(): void {
         if (probe.running)
             return;
@@ -94,6 +107,24 @@ Item {
             root.accept(result);
         }
         onStarted: watchdog.restart()
+    }
+
+    // startup inventory: cortetsu:hardware-container-stop
+    Process {
+        id: stopper
+        stdout: StdioCollector { id: stopped }
+        onExited: code => {
+            root.notice = Ports.stopMessage(code, stopped.text, root.stopping);
+            root.stopping = "";
+            root.refresh();
+        }
+        // A probe that never started exits without a code.
+        onRunningChanged: if (!running && root.stopping !== "") Qt.callLater(() => {
+            if (!stopper.running && root.stopping !== "") {
+                root.notice = Ports.stopMessage(1, "", root.stopping);
+                root.stopping = "";
+            }
+        })
     }
 
     Timer {

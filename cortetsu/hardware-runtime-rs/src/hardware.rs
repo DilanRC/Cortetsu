@@ -981,6 +981,12 @@ pub fn main(args: &[String]) -> (Value, i32) {
     {
         return crate::ports::probe();
     }
+    // Stops the container behind one of those ports.
+    if let [option, target] = args
+        && option == "--container"
+    {
+        return crate::docker::act(target);
+    }
     let mut top = 0_i64;
     let mut reading: Option<fn() -> Value> = None;
     let mut period = None;
@@ -1014,7 +1020,7 @@ pub fn main(args: &[String]) -> (Value, i32) {
             },
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: cortetsu-hardware-probe [(--gpus | --cpu-temp | --disk) [--watch SECONDS] | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME | --health | --ports] [--top-processes N]"
+                    "usage: cortetsu-hardware-probe [(--gpus | --cpu-temp | --disk) [--watch SECONDS] | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME | --health | --ports | --container stop:ID] [--top-processes N]"
                 );
                 return (Value::Null, 0);
             }

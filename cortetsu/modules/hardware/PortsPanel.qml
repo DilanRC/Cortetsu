@@ -8,10 +8,11 @@ import "summary"
 import "Ports.js" as Ports
 
 // F5 H-3: what listens on this machine. A view only: the probe lists, the
-// page decides what copying and opening a process mean (see IOPage). Nothing
-// here stops a process; Procesos has the signals, with the identity check.
-// Up/Down (or J/K) choose, C copies "address:port", Enter opens the owner in
-// Procesos when it is one of your own processes, A refreshes.
+// page decides what each request means (see IOPage). A container can be
+// stopped from here, asking twice; a process cannot: Procesos has the signals,
+// with the identity check. Up/Down (or J/K) choose, O opens it in the browser,
+// C copies "address:port", Enter opens the owner in Procesos when it is one of
+// your own processes, P stops the container, A refreshes.
 Panel {
     id: root
 
@@ -32,11 +33,21 @@ Panel {
     readonly property int selectedIndex: Ports.indexOf(ports, selectedKey)
     readonly property var selected: selectedIndex >= 0 ? ports[selectedIndex] : null
     readonly property bool canJump: Ports.canJump(selected)
+    readonly property bool canStop: Ports.canStop(selected)
+    readonly property string webAddress: Ports.webAddress(selected)
+    // The container being stopped now, and how the last one ended.
+    property string stopping: ""
+    property string notice: ""
+    // The row whose container the next press stops.
+    property string armedKey: ""
+    readonly property bool armed: armedKey !== "" && armedKey === selectedKey
 
     signal refreshRequested()
     signal copyRequested(string text)
     // The start time (clock ticks, -1 when unknown) with the PID names one process.
     signal processRequested(int pid, real startTicks)
+    signal openRequested(string address)
+    signal stopRequested(var container)
 
     height: Math.min(availableHeight, body.implicitHeight + padding * 2)
     // What the panel draws never leaves it: the list takes the budget below.
@@ -67,6 +78,25 @@ Panel {
             copiedKey = "";
     }
 
+    onSelectedKeyChanged: armedKey = ""
+
+    function open(): void {
+        if (root.webAddress !== "")
+            root.openRequested(root.webAddress);
+    }
+
+    function stop(): void {
+        if (!root.canStop || root.stopping !== "")
+            return;
+        if (!root.armed) {
+            root.armedKey = root.selectedKey;
+            disarm.restart();
+            return;
+        }
+        root.armedKey = "";
+        root.stopRequested(selected.container);
+    }
+
     function move(delta): void {
         if (ports.length === 0)
             return;
@@ -92,6 +122,12 @@ Panel {
         id: copiedReset
         interval: 2000
         onTriggered: root.copiedKey = ""
+    }
+
+    Timer {
+        id: disarm
+        interval: 4000
+        onTriggered: root.armedKey = ""
     }
 
     Column {
@@ -166,6 +202,10 @@ Panel {
                     root.move(-1);
                 } else if (event.key === Qt.Key_C) {
                     root.copy();
+                } else if (event.key === Qt.Key_O) {
+                    root.open();
+                } else if (event.key === Qt.Key_P) {
+                    root.stop();
                 } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
                     root.jump();
                 } else if (event.key === Qt.Key_A) {
@@ -260,10 +300,35 @@ Panel {
             wrapMode: Text.WordWrap
         }
 
+        CortetsuText {
+            objectName: "portsNotice"
+            width: parent.width
+            visible: text !== ""
+            text: root.armed ? qsTr("Pulsa Confirmar para parar %1. Lo que dependa de él dejará de responder.").arg(root.selected?.container?.name ?? "")
+                : root.stopping !== "" ? qsTr("Parando %1…").arg(root.stopping)
+                : root.notice
+            color: root.armed ? CortetsuDesign.colorOnSurface : CortetsuDesign.colorOnSurfaceMuted
+            textSize: CortetsuTypography.labelSmallPx
+            wrapMode: Text.WordWrap
+            Accessible.role: Accessible.StaticText
+            Accessible.name: text
+        }
+
         Row {
             width: parent.width
             spacing: CortetsuDesign.spacingCompact
-            readonly property real cell: (width - spacing * 2) / 3
+            readonly property real cell: (width - refresh.width - spacing * 3) / 3
+
+            CortetsuButton {
+                objectName: "portOpen"
+                width: parent.cell
+                disabled: root.webAddress === ""
+                icon: "open_in_new"
+                label: qsTr("Abrir")
+                tooltipText: root.webAddress !== "" ? qsTr("O: abre %1 en el navegador").arg(root.webAddress)
+                    : qsTr("Un puerto UDP no se abre en el navegador")
+                onClicked: root.open()
+            }
 
             CortetsuButton {
                 objectName: "portCopy"
@@ -276,6 +341,7 @@ Panel {
             }
             CortetsuButton {
                 objectName: "portJump"
+                visible: !root.canStop
                 width: parent.cell
                 disabled: !root.canJump
                 icon: "memory"
@@ -285,11 +351,21 @@ Panel {
                 onClicked: root.jump()
             }
             CortetsuButton {
-                objectName: "portRefresh"
+                objectName: "portStop"
+                visible: root.canStop
                 width: parent.cell
+                disabled: root.stopping !== ""
+                danger: root.armed
+                icon: root.armed ? "warning" : "stop_circle"
+                label: root.armed ? qsTr("Confirmar") : qsTr("Parar")
+                tooltipText: qsTr("P: para el contenedor %1").arg(root.selected?.container?.name ?? "")
+                onClicked: root.stop()
+            }
+            CortetsuButton {
+                id: refresh
+                objectName: "portRefresh"
                 icon: "sync"
-                label: qsTr("Actualizar")
-                tooltipText: qsTr("A")
+                tooltipText: qsTr("A: actualiza la lista")
                 onClicked: root.refreshRequested()
             }
         }

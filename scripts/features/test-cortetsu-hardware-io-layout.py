@@ -7,17 +7,21 @@ a 768 px and a 600 px tall screen, with four disks and a network that is up.
 lsblk and udevadm are doubles on PATH, /proc is a temporary tree built from
 the ports fixtures, and HOME, state and runtime are temporary: no real device
 or socket is read. The test measures that no panel's content reaches below
-the page, and that the lists scroll inside their panels instead.
+the page, and that the lists scroll inside their panels instead. A double of
+Docker's daemon holds port 22: its container is named, and stopped from the panel.
 
 Needs the native hardware runtime: dist/native (scripts/build-native.sh) or a
 cargo build of cortetsu/hardware-runtime-rs. Set CORTETSU_RENDER_DIR to keep
 PNGs of the page.
 """
 import os
+import json
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -50,6 +54,7 @@ ShellRoot {
     property int step: 0
     property int waitedMs: 0
     property bool busy: false
+    property bool grabbed: false
     readonly property string renderDir: Quickshell.env("CORTETSU_RENDER_DIR")
     readonly property int pageHeight: parseInt(Quickshell.env("PAGE_HEIGHT"))
     readonly property int pageWidth: parseInt(Quickshell.env("PAGE_WIDTH"))
@@ -142,8 +147,29 @@ ShellRoot {
                 check(scroller.contentY + scroller.height >= last.mapToItem(scroller.contentItem, 0, last.height).y - 0.5,
                     "the focused list's panel is scrolled into view");
             }
-            if (renderDir) page.grabToImage(result => result.saveToFile(`${renderDir}/io-${root.pageHeight}.png`));
-            console.log(ok ? "LAYOUT_PASS" : "LAYOUT_DONE");
+            // The container of port 22, and room for every button's text.
+            const ports = panels[1];
+            check(ports.selected?.container?.name === "tienda-web-1", `the container is named (${JSON.stringify(ports.selected)})`);
+            for (const name of ["portOpen", "portCopy", "portStop", "portRefresh"]) {
+                const button = named(name);
+                check(button.visible && button.implicitWidth <= button.width + 0.5, `${name} fits (${button.implicitWidth} > ${button.width})`);
+            }
+            if (!ok) { console.log("LAYOUT_DONE"); Qt.quit(); }
+            if (renderDir) page.grabToImage(result => { result.saveToFile(`${renderDir}/io-${root.pageHeight}.png`); root.grabbed = true; });
+            else root.grabbed = true;
+            return true;
+        },
+        () => root.grabbed,
+        () => {
+            named("portsPanel").stop();
+            if (named("portsPanel").stopping !== "") { console.log("LAYOUT_FAIL the first press already stops"); Qt.quit(); }
+            named("portsPanel").stop();
+            return true;
+        },
+        () => {
+            if (named("portsNotice").text !== "tienda-web-1 está parado")
+                return false;
+            console.log("LAYOUT_PASS");
             Qt.quit();
             return true;
         }
@@ -188,6 +214,29 @@ def page_size(screen_width, screen_height):
     return panel_w - 2 * MARGIN, panel_h - 2 * MARGIN - HEADER - TABS - 2 * GAP
 
 
+CONTAINER = "ab" * 32
+asked = []
+
+
+def docker(listener):
+    """The daemon: one container, tienda-web-1, on 0.0.0.0:22 and [::]:22."""
+    while True:
+        try:
+            client, _ = listener.accept()
+        except OSError:
+            return
+        with client:
+            line = client.recv(4096).decode().split("\r\n")[0]
+            asked.append(line)
+            if line.startswith("GET "):
+                body = json.dumps([{"Id": CONTAINER, "Names": ["/tienda-web-1"], "Image": "nginx",
+                                    "Labels": {"com.docker.compose.project": "tienda"},
+                                    "Ports": [{"IP": ip, "PublicPort": 22, "Type": "tcp"} for ip in ("0.0.0.0", "::")]}])
+                client.sendall(f"HTTP/1.0 200 OK\r\n\r\n{body}".encode())
+            else:
+                client.sendall(b"HTTP/1.0 204 No Content\r\n\r\n")
+
+
 failures = []
 with tempfile.TemporaryDirectory(prefix="cortetsu-iolayout-") as temporary:
     folder = Path(temporary)
@@ -212,6 +261,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-iolayout-") as temporary:
     for table in ("tcp", "tcp6", "udp", "udp6"):
         text = (PORTS / table).read_text()
         (proc / "net" / table).write_text(text.replace("  1000 ", f"  {uid} "))
+    (proc / "777").mkdir()
+    (proc / "777/comm").write_text("dockerd\n")
+    (folder / "docker.pid").write_text("777")
+    listener = socket.socket(socket.AF_UNIX)
+    listener.bind(str(folder / "docker.sock"))
+    listener.listen()
+    threading.Thread(target=docker, args=(listener,), daemon=True).start()
     (home / ".local/state/cortetsu").mkdir(parents=True)
     (home / ".config/cortetsu").mkdir(parents=True)
     (home / ".cache/cortetsu").mkdir(parents=True)
@@ -230,6 +286,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-iolayout-") as temporary:
                "XDG_CONFIG_HOME": str(home / ".config"), "XDG_STATE_HOME": str(home / ".local/state"),
                "XDG_RUNTIME_DIR": str(run), "DBUS_SESSION_BUS_ADDRESS": "unix:path=/nonexistent",
                "PATH": f"{doubles}:{os.environ['PATH']}", "LAYOUT_STATE": str(state),
+               "CORTETSU_DOCKER_PIDFILE": str(folder / "docker.pid"), "CORTETSU_DOCKER_SOCKET": str(folder / "docker.sock"),
                "CORTETSU_PROCFS_ROOT": str(proc), "CORTETSU_SERVICES_FILE": str(PORTS / "services"),
                "CORTETSU_RENDER_DIR": RENDER_DIR, "PAGE_HEIGHT": str(height), "PAGE_WIDTH": str(width),
                "VOLUMES_EMPTY": "" if with_volumes else "1", "EXPECT_SCROLL": "no" if fits else ""}
@@ -244,6 +301,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-iolayout-") as temporary:
                 failures.append(f"{label}: {marker}")
         if "LAYOUT_PASS" not in output:
             failures.append(f"{label}: layout")
+        stops = [line for line in asked if line.startswith("POST ")]
+        asked.clear()
+        if stops != [f"POST /containers/{CONTAINER}/stop HTTP/1.0"]:
+            failures.append(f"{label}: stopped {stops}")
 
 EMPTY.unlink(missing_ok=True)
 assert not failures, failures

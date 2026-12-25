@@ -634,6 +634,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:hardware-container-stop",
+    "name": "Stop the container behind a port",
+    "source": "modules/hardware/PortsProbe.qml",
+    "qmlId": "stopper",
+    "startupPhase": "on-demand",
+    "condition": "Al parar un contenedor desde Puertos en escucha, tras confirmarlo",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--container"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:hardware-volumes-watch",
     "name": "Removable volumes udev watch",
     "source": "modules/hardware/VolumesPanel.qml",

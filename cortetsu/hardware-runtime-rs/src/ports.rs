@@ -9,15 +9,18 @@
 // it ("system" below uid 1000, "other" above), never with a PID.
 //
 // TCP listens in state 0A. UDP has no listen state: a socket bound and not
-// connected is state 07 (TCP_CLOSE). Nothing here
-// changes anything; the page offers no kill.
+// connected is state 07 (TCP_CLOSE). Nothing here changes anything.
+//
+// A port of a container belongs to root here (docker-proxy), so its name and
+// its project come from Docker, when it is running (docker.rs). The project of
+// one of your own processes is the repository it runs in.
 use crate::util::*;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap},
     net::{IpAddr, Ipv4Addr, Ipv6Addr},
     os::unix::fs::MetadataExt,
-    path::Path,
+    path::{Path, PathBuf},
 };
 
 const MAX_PORTS: usize = 500;
@@ -248,6 +251,19 @@ pub fn rows(
     (keyed.into_values().take(MAX_PORTS).collect(), truncated)
 }
 
+// The repository a process of yours runs in, under your home folder.
+fn project_of(proc: &Path, pid: u64, home: &Path) -> Value {
+    let cwd: PathBuf =
+        std::fs::read_link(proc.join(pid.to_string()).join("cwd")).unwrap_or_default();
+    cwd.ancestors()
+        .take_while(|dir| *dir != home && dir.starts_with(home))
+        .find(|dir| dir.join(".git").exists())
+        .map_or(
+            Value::Null,
+            |dir| json!({"name": basename(dir), "directory": dir}),
+        )
+}
+
 pub fn probe() -> (Value, i32) {
     let proc = procfs();
     let my_uid = nix::unistd::Uid::current().as_raw();
@@ -282,7 +298,21 @@ pub fn probe() -> (Value, i32) {
         .map(std::path::PathBuf::from)
         .unwrap_or_else(|| "/etc/services".into());
     let services = parse_services(&read(&services_path));
-    let (ports, truncated) = rows(&sockets, &owners, &services, my_uid);
+    let (mut ports, truncated) = rows(&sockets, &owners, &services, my_uid);
+    let published = crate::docker::ports();
+    for row in &mut ports {
+        if let Some(pid) = row["pid"].as_u64() {
+            row["project"] = project_of(&proc, pid, &home());
+        } else if let Some(held) = crate::docker::holder(
+            &published,
+            &text(row, "proto", ""),
+            &text(row, "address", ""),
+            row["port"].as_u64().unwrap_or(0),
+        ) {
+            row["container"] = held.container.clone();
+            row["project"] = held.project.clone();
+        }
+    }
     (json!({"ports": ports, "truncated": truncated}), 0)
 }
 

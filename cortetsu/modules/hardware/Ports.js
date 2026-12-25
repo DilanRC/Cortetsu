@@ -60,6 +60,8 @@ function scopeText(port) {
 }
 
 function ownerText(port) {
+    if (port?.container)
+        return qsTr("Contenedor %1").arg(port.container.name);
     switch (port?.owner) {
     case "self":
         return port.process ? `${port.process} (${port.pid})` : qsTr("PID %1").arg(port.pid);
@@ -76,9 +78,49 @@ function protoText(port) {
     return port?.proto === "udp" ? "UDP" : "TCP";
 }
 
-// Second line of a row: protocol, reach, owner.
+// The project behind the port, unless the container's name already says it.
+function projectText(port) {
+    const name = port?.project?.name ?? "";
+    return name && !(port.container?.name ?? "").startsWith(name) ? qsTr("Proyecto %1").arg(name) : "";
+}
+
+// Second line of a row: protocol, owner, project and reach.
 function detail(port) {
-    return [protoText(port), scopeText(port), ownerText(port)].join(" · ");
+    return [protoText(port), ownerText(port), projectText(port), scopeText(port)].filter(part => part !== "").join(" · ");
+}
+
+// The page behind a TCP port, or "" for what a browser cannot open. "Every
+// interface" is not an address to visit: this machine answers it as localhost.
+function webAddress(port) {
+    if (port?.proto !== "tcp")
+        return "";
+    const host = port.scope === "all" || port.address === "127.0.0.1" ? "localhost"
+        : port.family === "ipv6" ? `[${port.address}]` : port.address;
+    return `http://${host}:${port.port}`;
+}
+
+function canStop(port) {
+    return !!port?.container?.id;
+}
+
+// What the probe's --container answered, as the panel says it.
+function stopMessage(code, stdout, name) {
+    let result = null;
+    try {
+        result = JSON.parse(stdout);
+    } catch (error) {
+        result = null;
+    }
+    switch (code === 0 ? result?.outcome : "") {
+    case "ok":
+        return qsTr("%1 está parado").arg(name);
+    case "gone":
+        return qsTr("%1 ya no estaba en marcha").arg(name);
+    case "denied":
+        return qsTr("Docker no te deja parar %1").arg(name);
+    default:
+        return [qsTr("No se pudo parar %1").arg(name), result?.detail ?? ""].filter(part => part !== "").join(": ");
+    }
 }
 
 // Title of a row: the endpoint, then the well-known service when /etc/services has one.

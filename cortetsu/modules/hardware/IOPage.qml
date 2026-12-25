@@ -6,6 +6,7 @@ import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "summary"
 import "Format.js" as Format
+import "../../services"
 import Quickshell
 
 // Storage and network: how full the root disk is, what each device is moving
@@ -318,6 +319,10 @@ Item {
                     onRefreshRequested: portsProbe.refresh()
                     onCopyRequested: text => Quickshell.clipboardText = text
                     onProcessRequested: (pid, startTicks) => root.processRequested(pid, startTicks)
+                    stopping: portsProbe.stopping
+                    notice: portsProbe.notice
+                    onOpenRequested: address => CortetsuProcessLauncher.openUri(address)
+                    onStopRequested: container => portsProbe.stopContainer(container)
                 }
 
                 // F5 H-1: sticks and cards share the space under the network card.

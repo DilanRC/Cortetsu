@@ -53,7 +53,8 @@ TestCase {
     function test_text_names_reach_owner_and_service() {
         compare(Ports.title(web), "127.0.0.1:8080 · http-alt");
         compare(Ports.title({ endpoint: "[::]:9", service: null }), "[::]:9");
-        compare(Ports.detail(web), "TCP · Solo este equipo · python3 (4242)");
+        compare(Ports.detail(web), "TCP · python3 (4242) · Solo este equipo");
+        compare(Ports.detail(Object.assign({ project: { name: "tienda" } }, web)), "TCP · python3 (4242) · Proyecto tienda · Solo este equipo");
         compare(Ports.scopeText(ssh), "Todas las interfaces");
         compare(Ports.scopeText({ scope: "specific", address: "192.168.1.5" }), "Solo 192.168.1.5");
         compare(Ports.ownerText({ owner: "other" }).indexOf("Otro usuario"), 0);
@@ -75,5 +76,31 @@ TestCase {
         compare(Ports.summary([]), "");
         compare(Ports.summary([web, ssh]), "2 en escucha · 1 expuestos");
         compare(Ports.summary([web]), "1 en escucha · ninguno expuesto");
+    }
+
+    function test_a_container_is_named_with_its_project_once() {
+        const port = Object.assign({}, ssh, { container: { id: "a", name: "tienda-web-1" }, project: { name: "tienda" } });
+        compare(Ports.detail(port), "TCP · Contenedor tienda-web-1 · Todas las interfaces");
+        port.container = { id: "a", name: "web" };
+        compare(Ports.detail(port), "TCP · Contenedor web · Proyecto tienda · Todas las interfaces");
+        verify(Ports.canStop(port));
+        verify(!Ports.canStop(web));
+        verify(!Ports.canStop(null));
+    }
+
+    function test_the_address_to_visit() {
+        compare(Ports.webAddress(ssh), "http://localhost:22");
+        compare(Ports.webAddress(web), "http://localhost:8080");
+        compare(Ports.webAddress({ proto: "tcp", scope: "specific", family: "ipv4", address: "192.168.1.5", port: 80 }), "http://192.168.1.5:80");
+        compare(Ports.webAddress({ proto: "tcp", scope: "loopback", family: "ipv6", address: "::1", port: 631 }), "http://[::1]:631");
+        compare(Ports.webAddress({ proto: "udp", scope: "all", address: "0.0.0.0", port: 53 }), "");
+        compare(Ports.webAddress(null), "");
+    }
+
+    function test_how_a_stop_ended() {
+        compare(Ports.stopMessage(0, '{"outcome":"ok","detail":""}', "web"), "web está parado");
+        compare(Ports.stopMessage(0, '{"outcome":"gone"}', "web"), "web ya no estaba en marcha");
+        compare(Ports.stopMessage(0, '{"outcome":"failed","detail":"x"}', "web"), "No se pudo parar web: x");
+        compare(Ports.stopMessage(1, "", "web"), "No se pudo parar web");
     }
 }

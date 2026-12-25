@@ -29,6 +29,8 @@ TestCase {
             onRefreshRequested: requests.push(["refresh"])
             onCopyRequested: text => requests.push(["copy", text])
             onProcessRequested: (pid, start) => requests.push(["process", pid, start])
+            onOpenRequested: address => requests.push(["open", address])
+            onStopRequested: container => requests.push(["stop", container.id])
         }
     }
 
@@ -134,5 +136,45 @@ TestCase {
         verify(panel.height <= 400);
         verify(child(panel, "portsList").interactive);
         verify(child(panel, "portsTruncated").visible);
+    }
+
+    function test_a_container_stops_only_after_asking_twice() {
+        const box = Object.assign({}, ssh, { container: { id: "abc", name: "tienda-web-1" } });
+        const panel = make({ loadState: "ready", ports: [box, web] });
+        const stop = child(panel, "portStop");
+        verify(stop.visible && !child(panel, "portJump").visible);
+        stop.clicked();
+        verify(panel.armed && stop.danger);
+        compare(panel.requests.length, 0);
+        verify(child(panel, "portsNotice").text.indexOf("tienda-web-1") >= 0);
+        // Another row is another question.
+        panel.move(1);
+        verify(!panel.armed);
+        verify(!stop.visible && child(panel, "portJump").visible);
+        panel.stop();
+        panel.stop();
+        compare(panel.requests.length, 0);
+        panel.move(-1);
+        verify(!panel.armed);
+        child(panel, "portsList").forceActiveFocus();
+        keyClick(Qt.Key_P);
+        keyClick(Qt.Key_P);
+        compare(JSON.stringify(panel.requests), JSON.stringify([["stop", "abc"]]));
+        // While it stops there is nothing more to ask for.
+        panel.stopping = "tienda-web-1";
+        verify(stop.disabled);
+        panel.stop();
+        verify(!panel.armed);
+    }
+
+    function test_open_sends_the_address_to_visit() {
+        const panel = make({ loadState: "ready", ports: [web, Object.assign({}, ssh, { proto: "udp" })] });
+        child(panel, "portsList").forceActiveFocus();
+        keyClick(Qt.Key_O);
+        compare(JSON.stringify(panel.requests), JSON.stringify([["open", "http://localhost:8080"]]));
+        panel.move(1);
+        verify(child(panel, "portOpen").disabled);
+        panel.open();
+        compare(panel.requests.length, 1);
     }
 }
