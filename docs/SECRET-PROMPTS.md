@@ -39,7 +39,12 @@ prompter del sistema de gcr.
    cancelación.
 5. El helper cifra la contraseña con la clave `sx-aes-1` que comparte con el
    cliente (Diffie-Hellman de 1536 bits del RFC 3526, HKDF-SHA256 y
-   AES-128-CBC) y se la devuelve con `PromptReady`.
+   AES-128-CBC) y se la devuelve con `PromptReady`. Uno de cada 256 valores
+   compartidos es más corto que el primo. gcr lo usa tal cual, también para
+   desbloquear un llavero y en pinentry; el diálogo propio de gnome-keyring,
+   que crea un llavero o cambia su contraseña, le repone los ceros. El helper
+   hace lo mismo cuando el cliente posee `org.freedesktop.secrets` y no manda
+   `choice-chosen`, que el diálogo de desbloqueo envía siempre.
 6. Tras una contraseña incorrecta, el cliente vuelve a preguntar por el mismo
    socket con un aviso. El diálogo sigue abierto, muestra el aviso en
    bermellón y devuelve el foco al campo.

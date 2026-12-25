@@ -43,11 +43,15 @@ fn field(message: &str, key: &str) -> Option<Vec<u8>> {
     None
 }
 
-/// The shared value as long as the prime, zeros in front: gnome-keyring and
-/// gcr 4 derive the key from it so. Without them one dialog in 256 sent a
-/// password that the keyring could not read.
-fn shared_secret(peer: &BigUint, private: &BigUint, p: &BigUint) -> Zeroizing<Vec<u8>> {
+/// The shared value the key comes from. One in 256 is shorter than the prime,
+/// and there the clients differ: gcr (3.41, and 4 over GnuTLS, that is
+/// pinentry) uses it as it is, and gnome-keyring's own exchange `pads` it with
+/// zeros in front. The wrong form sends a password that the client cannot read.
+fn shared_secret(peer: &BigUint, private: &BigUint, p: &BigUint, pads: bool) -> Zeroizing<Vec<u8>> {
     let value = Zeroizing::new(peer.modpow(private, p).to_bytes_be());
+    if !pads {
+        return value;
+    }
     let mut padded = Zeroizing::new(vec![0u8; PRIME.len() / 2]);
     let from = padded.len() - value.len();
     padded[from..].copy_from_slice(&value);
@@ -108,8 +112,9 @@ impl Exchange {
     }
 
     /// Takes the client's message and derives the transport key from its
-    /// public value. False for a malformed message or an out-of-range value.
-    pub fn receive(&mut self, message: &str) -> bool {
+    /// public value; for `pads` see `shared_secret`. False for a malformed
+    /// message or an out-of-range value.
+    pub fn receive(&mut self, message: &str, pads: bool) -> bool {
         let Some(peer) = field(message, "public") else {
             return false;
         };
@@ -118,7 +123,12 @@ impl Exchange {
         if peer <= BigUint::from(1u8) || peer >= &p - 1u8 {
             return false;
         }
-        self.key = Some(transport_key(&shared_secret(&peer, &self.private, &p)));
+        self.key = Some(transport_key(&shared_secret(
+            &peer,
+            &self.private,
+            &p,
+            pads,
+        )));
         true
     }
 
@@ -151,7 +161,7 @@ impl Exchange {
 pub fn client_decrypt(client_private: &BigUint, reply: &str) -> Option<String> {
     let p = prime();
     let peer = BigUint::from_bytes_be(&field(reply, "public")?);
-    let key = transport_key(&shared_secret(&peer, client_private, &p));
+    let key = transport_key(&shared_secret(&peer, client_private, &p, false));
     use aes::cipher::BlockDecrypt;
     let cipher = Aes128::new(GenericArray::from_slice(&key[..]));
     let iv = field(reply, "iv")?;
@@ -189,7 +199,7 @@ mod tests {
         assert!(ours.begin().starts_with("[sx-aes-1]\npublic="));
         assert_eq!(ours.send(Some("x")), None, "no key before receive");
         let (private, hello) = client();
-        assert!(ours.receive(&hello));
+        assert!(ours.receive(&hello, false));
         for secret in ["", "contraseña", "exactly16bytes!!", &"x".repeat(300)] {
             let reply = ours.send(Some(secret)).unwrap();
             assert_eq!(client_decrypt(&private, &reply).as_deref(), Some(secret));
@@ -199,26 +209,28 @@ mod tests {
     }
 
     #[test]
-    fn a_short_shared_value_keeps_its_zeros() {
-        let mut ours = Exchange::new().unwrap();
-        // With 1 as the private value, what is shared is the peer's public one.
-        ours.private = BigUint::from(1u8);
-        assert!(ours.receive("[sx-aes-1]\npublic=Ag==\n"));
-        let mut expected = [0u8; 192];
-        expected[191] = 2;
-        assert_eq!(ours.key.unwrap()[..], transport_key(&expected)[..]);
+    fn a_short_shared_value_has_its_zeros_only_for_gnome_keyring() {
+        let mut padded = [0u8; 192];
+        padded[191] = 2;
+        for (pads, expected) in [(true, &padded[..]), (false, &[2u8][..])] {
+            let mut ours = Exchange::new().unwrap();
+            // With 1 as the private value, what is shared is the peer's public one.
+            ours.private = BigUint::from(1u8);
+            assert!(ours.receive("[sx-aes-1]\npublic=Ag==\n", pads));
+            assert_eq!(ours.key.unwrap()[..], transport_key(expected)[..]);
+        }
     }
 
     #[test]
     fn refuses_bad_peer_values() {
         let mut ours = Exchange::new().unwrap();
-        assert!(!ours.receive("no group"));
-        assert!(!ours.receive("[other]\npublic=AQ==\n"));
+        assert!(!ours.receive("no group", false));
+        assert!(!ours.receive("[other]\npublic=AQ==\n", false));
         assert!(
-            !ours.receive("[sx-aes-1]\npublic=AQ==\n"),
+            !ours.receive("[sx-aes-1]\npublic=AQ==\n", false),
             "1 is a weak public value"
         );
         let p_minus_1 = B64.encode((prime() - 1u8).to_bytes_be());
-        assert!(!ours.receive(&format!("[sx-aes-1]\npublic={p_minus_1}\n")));
+        assert!(!ours.receive(&format!("[sx-aes-1]\npublic={p_minus_1}\n"), false));
     }
 }

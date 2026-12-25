@@ -55,6 +55,8 @@ enum Event {
 
 struct Active {
     client: Client,
+    /// The client is gnome-keyring.
+    keyring: bool,
     exchange: Exchange,
     kind: String,
     props: HashMap<String, Value>,
@@ -137,7 +139,13 @@ impl Prompter {
         if kind != "password" && kind != "confirm" {
             return Err(fdo::Error::InvalidArgs("Invalid type argument".into()));
         }
-        if !active.exchange.receive(exchange) {
+        // gnome-keyring has two dialogs. The one that unlocks is plain gcr and
+        // always sends its checkbox; the one that creates a keyring or changes
+        // its password has none, and brings an exchange of its own.
+        let checkbox = "choice-chosen";
+        let pads = active.keyring
+            && !(properties.contains_key(checkbox) || active.props.contains_key(checkbox));
+        if !active.exchange.receive(exchange, pads) {
             return Err(fdo::Error::InvalidArgs(
                 "Invalid secret exchange received".into(),
             ));
@@ -274,6 +282,7 @@ impl Worker {
             let begin = exchange.begin();
             state.active = Some(Active {
                 client: client.clone(),
+                keyring: false,
                 exchange,
                 kind: String::new(),
                 props: HashMap::new(),
@@ -282,7 +291,24 @@ impl Worker {
             });
             (client, begin)
         };
+        // Before PromptReady, that the client waits for to send its half; and
+        // not under the lock, that the D-Bus handlers take.
+        if self.is_keyring(&client)
+            && let Some(active) = &mut self.state.lock().unwrap().active
+            && active.client == client
+        {
+            active.keyring = true;
+        }
         self.ready(&client, "", HashMap::new(), &begin);
+    }
+
+    /// Whether the client is the service of the keyrings, gnome-keyring.
+    fn is_keyring(&self, client: &Client) -> bool {
+        let owner = || {
+            let name = "org.freedesktop.secrets".try_into().ok()?;
+            DBusProxy::new(&self.conn).ok()?.get_name_owner(name).ok()
+        };
+        owner().is_some_and(|owner| owner.as_str() == client.0)
     }
 
     fn perform(&self, client: Client) {
