@@ -149,6 +149,22 @@ def github(center, options):
     assert len(writes) == 1 and writes[0][:4] == ["github", "rerun", "taller/faro", "71"], writes
 
 
+def last_visit(center, options):
+    """What the last visit read shows at once, says when it was read and is replaced without moving the hands."""
+    now = TABLE["github repos"]["data"]
+    # Then the second was the first: its row is another now.
+    before = {**now, "repos": [{**one, "description": "Lo de la última visita"} for one in now["repos"][1:]]}
+    lists = TABLE["tasks lists"]["data"]
+    old = {**lists, "lists": [{**one, "tasks": [{**task, "title": f"Antes: {task['title']}"} for task in one["tasks"]]} for one in lists["lists"]]}
+    failing = {"error": {"code": "rate_limited", "message": "GitHub pide esperar", "next": {"label": "Reintentar", "action": "retry"}}, "early": TABLE["vercel projects"]["data"]}
+    center.play("last_visit", ['open()', 'wait(500)', 'go("github")', 'wait(250)', 'check(sees("Lo de la última visita") && sees("Actualizando · leído"), "the last visit, and its hour")', 'shot("last-visit")',
+                               'page.list.currentIndex = 1', 'wait(1500)', 'check(!sees("Lo de la última visita") && sees("Leído a las"), "then what there is now")',
+                               'check(page.list.currentIndex === 2 && page.list.currentItem.title === "ana/puntos", "at the same row, wherever it is")',
+                               'go("tasks")', 'wait(300)', 'check(sees("Antes: "), "the tasks of the last visit")', 'first = window.activeFocusItem.title.replace("Antes: ", "")', 'key(Qt.Key_Down)', 'second = window.activeFocusItem.title.replace("Antes: ", ""); check(second !== first, "down goes to the second")', 'wait(1300)',
+                               'check(!sees("Antes: ") && window.activeFocusItem?.title === second, "the keyboard is still at the second task")', 'go("vercel")', 'wait(700)', 'check(sees("portafolio") && sees("No se pudo actualizar · leído"), "a failure leaves it, and says so")', 'shot("last-visit-failed")'],
+                TABLE | {"github repos": {"early": before, "sleep": 1.2, "data": now}, "tasks lists": {"early": old, "sleep": 1.2, "data": lists}, "vercel projects": failing}, **options)
+
+
 def awaits(center, options):
     """More things waiting than fit at the top, and an answer that never came."""
     many = [{"id": str(n), "title": f"Aviso número {n}", "repo": "taller/faro", "url": "https://github.com/x", "reason": "subscribed", "updatedAt": "2026-12-24T10:00:00Z"} for n in range(9)]
@@ -268,7 +284,7 @@ def workshop(center, options):
     assert any("steam://url/CommunityFilePage/1000" in line for line in center.opened), center.opened
 
 
-SCENES = [home, github, awaits, ways_out, vercel, calendar, tasks, system, nothing_new, network, ambience, workshop, closed, hurry, pictures]
+SCENES = [home, github, last_visit, awaits, ways_out, vercel, calendar, tasks, system, nothing_new, network, ambience, workshop, closed, hurry, pictures]
 
 
 def main():

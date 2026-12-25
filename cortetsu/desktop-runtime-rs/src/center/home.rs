@@ -459,30 +459,53 @@ fn words(list: &[&str]) -> Vec<String> {
     list.iter().map(|w| w.to_string()).collect()
 }
 
-fn gather() -> Outcome {
-    let at = Local::now();
+/// What each source that is on is asked, and where its answer is saved.
+fn sources(at: DateTime<Local>) -> Vec<(Vec<String>, Value)> {
     let today = at.date_naive().to_string();
     let days = (DAYS + 1).to_string();
-    let sources = [
+    [
         words(&["github", "attention"]),
         words(&["vercel", "attention"]),
         words(&["calendar", "range", "--from", &today, "--days", &days]),
         words(&["tasks", "lists"]),
         words(&["security", "list"]),
         words(&["news", "list"]),
-    ];
+    ]
+    .into_iter()
+    .filter_map(|source| {
+        let (gates, _, mut key) = section(&source).ok()?;
+        enabled_all(gates).then(|| {
+            scope(&mut key);
+            (source, key)
+        })
+    })
+    .collect()
+}
+
+/// What the sources said the last time, as old as the oldest. One that never
+/// answered could be the one with something urgent: then nothing is said.
+pub fn remembered() -> Option<(u64, Value)> {
+    let at = Local::now();
+    let mut answers = BTreeMap::new();
+    for (source, key) in sources(at) {
+        let (fetched, data) = super::cache_load(&key)?;
+        let envelope = Envelope {
+            fetched,
+            ..Envelope::fresh(data)
+        };
+        answers.insert(source[0].clone(), envelope);
+    }
+    let oldest = answers.values().map(|envelope| envelope.fetched).min()?;
+    Some((oldest, board(answers, at)))
+}
+
+fn gather() -> Outcome {
+    let at = Local::now();
     // After a write, what was read before it says nothing.
     let written = super::written_at();
     let (send, receive) = mpsc::channel();
     let mut waiting = BTreeMap::new();
-    for source in sources {
-        let Ok((gates, _, mut key)) = section(&source) else {
-            continue;
-        };
-        if !enabled_all(gates) {
-            continue;
-        }
-        scope(&mut key);
+    for (source, key) in sources(at) {
         let name = source[0].clone();
         waiting.insert(name.clone(), key);
         let send = send.clone();
@@ -506,6 +529,10 @@ fn gather() -> Outcome {
             .entry(name.clone())
             .or_insert_with(|| super::late(key, Fail::new("offline", "No respondió a tiempo")));
     }
+    Ok(board(answers, at))
+}
+
+fn board(mut answers: BTreeMap<String, Envelope>, at: DateTime<Local>) -> Value {
     let mut data = BTreeMap::new();
     let mut said = Vec::new();
     for name in ["github", "vercel", "calendar", "tasks", "security", "news"] {
@@ -522,7 +549,7 @@ fn gather() -> Outcome {
             data.insert(name, envelope.data);
         }
     }
-    Ok(json!({"items": compose(&data, at), "sources": said}))
+    json!({"items": compose(&data, at), "sources": said})
 }
 
 pub fn task(args: &Args) -> Result<Task, String> {

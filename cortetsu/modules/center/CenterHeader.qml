@@ -69,14 +69,17 @@ Item {
         id: age
         anchors { right: buttons.left; rightMargin: CortetsuDesign.spacingStandard; verticalCenter: parent.verticalCenter }
         visible: !!root.client && !root.center.searching && text.length > 0
-        // The hour of the reading, and whether it is the copy kept from before.
+        // When what is on screen was read, always, and what happened since.
         text: {
             if (!root.client) return "";
-            if (root.client.loading) return qsTr("Leyendo…");
-            if (!root.client.fetchedAt) return "";
-            const when = Qt.formatTime(new Date(root.client.fetchedAt * 1000), CortetsuConfig.useTwelveHourClock ? "h:mm ap" : "hh:mm");
-            return root.client.stale ? qsTr("Sin conexión · copia de las %1").arg(when)
-                : root.client.error ? qsTr("No se pudo actualizar · de las %1").arg(when) : qsTr("Leído a las %1").arg(when);
+            if (!root.client.fetchedAt) return root.client.loading ? qsTr("Leyendo…") : "";
+            const at = new Date(root.client.fetchedAt * 1000);
+            const hour = Qt.formatTime(at, CortetsuConfig.useTwelveHourClock ? "h:mm ap" : "hh:mm");
+            const when = at.toDateString() === new Date().toDateString() ? qsTr("leído a las %1").arg(hour)
+                : qsTr("leído el %1 a las %2").arg(CortetsuRegional.formatDate(at, "dayMonth", false)).arg(hour);
+            return root.client.loading ? qsTr("Actualizando · %1").arg(when)
+                : root.client.stale ? qsTr("Sin conexión · %1").arg(when)
+                : root.client.error ? qsTr("No se pudo actualizar · %1").arg(when) : when.charAt(0).toUpperCase() + when.slice(1);
         }
         textSize: CortetsuTypography.labelMediumPx
         color: root.client && !root.client.loading && (root.client.stale || root.client.error) ? CortetsuDesign.colorWarning : CortetsuDesign.colorOnSurfaceVariant

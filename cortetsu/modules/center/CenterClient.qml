@@ -5,8 +5,8 @@ import Quickshell
 import Quickshell.Io
 
 // One question to `cortetsu-center` and its answer. Setting `args` asks; an
-// answer already read in this window shows at once and is read again behind it
-// when it is old. It lives with the view that needs it: gone with it, and its
+// answer already read in this window, or in the last visit, shows at once and is
+// read again behind it when it is old. It lives with the view that needs it: gone with it, and its
 // process too.
 Scope {
     id: root
@@ -29,6 +29,9 @@ Scope {
     // For a CortetsuStateMessage: what to draw while there is nothing to list.
     readonly property string kind: ready ? "empty" : error ? "error" : "loading"
 
+    // Around the change of what a list shows (CenterKeep).
+    signal replacing()
+    signal replaced()
     signal answered(var data)
     signal failed(var error)
 
@@ -57,7 +60,7 @@ Scope {
         root.pending = false;
         root.heard = false;
         process.key = root.key;
-        process.command = [root.center.helper].concat(Array.from(root.args), ["--json"]);
+        process.command = [root.center.helper].concat(Array.from(root.args), root.ready ? ["--json"] : ["--json", "--early"]);
         process.running = true;
     }
 
@@ -66,7 +69,12 @@ Scope {
         // A failure keeps what was already on screen, and the hour it is from:
         // it says so beside it.
         if (answer.ok) {
-            root.data = answer.data;
+            // The same again: nothing on screen has to be made anew.
+            if (JSON.stringify(answer.data) !== JSON.stringify(root.data)) {
+                root.replacing();
+                root.data = answer.data;
+                root.replaced();
+            }
             root.stale = answer.stale === true;
             root.fetchedAt = answer.fetchedAt ?? 0;
         }
@@ -82,9 +90,11 @@ Scope {
 
     function listen(text: string): void {
         if (root.heard || root.pending || process.key !== root.key) return;
-        root.heard = true;
         let answer = null;
         try { answer = JSON.parse(text); } catch (_) {}
+        // What the last visit read; the answer comes behind it.
+        if (answer?.early && answer.ok) return root.take(answer, true);
+        root.heard = true;
         if (!answer || typeof answer !== "object" || typeof answer.ok !== "boolean")
             answer = { ok: false, data: null, stale: false, fetchedAt: 0, error: {
                 code: "failed", message: qsTr("El Centro no pudo leer la respuesta"),
@@ -106,7 +116,7 @@ Scope {
     Process {
         id: process
         property string key: ""
-        stdout: StdioCollector { onStreamFinished: root.listen(text) }
+        stdout: SplitParser { onRead: line => root.listen(line) }
         onRunningChanged: {
             if (running) return;
             if (root.pending) Qt.callLater(root.start);

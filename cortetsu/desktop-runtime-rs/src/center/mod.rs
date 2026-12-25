@@ -40,7 +40,8 @@ use std::{
     path::PathBuf,
 };
 
-const USAGE: &str = "uso: cortetsu-center SECCIÓN VERBO [argumentos] [--json] [--apply TOKEN]
+const USAGE: &str =
+    "uso: cortetsu-center SECCIÓN VERBO [argumentos] [--json [--early]] [--apply TOKEN]
   github repos | repo R | items R --kind pr|issue [--state open|closed|all] [--search T] [--mine]
   github clones R [--in DIR]...
   github item R N | runs R [--branch B] [--status S] | run R ID | log R ID | attention
@@ -330,6 +331,22 @@ fn read_source(words: &[String], after: u64, fresh: u64) -> Envelope {
         },
         None => execute(task, key, None),
     }
+}
+
+/// What the last visit read, to show while it is asked again. Not what was read
+/// before a write: that is known to be old. Nor the state of a local service,
+/// that is quick to ask and wrong to guess.
+fn remembered(task: &Task, key: &Value) -> Option<Envelope> {
+    let (fetched, data) = match task {
+        Task::Read { cache: true, .. } => cache_load(key)?,
+        Task::Fresh { seconds, .. } if recent(key, *seconds).is_none() => cache_load(key)?,
+        _ if key["section"] == "home" => home::remembered()?,
+        _ => return None,
+    };
+    (fetched > written_at()).then(|| Envelope {
+        fetched,
+        ..Envelope::fresh(data)
+    })
 }
 
 /// The answer of a source that did not arrive: the saved one, if any.
@@ -740,11 +757,12 @@ fn task(section: &str, verb: &str, raw: &[String]) -> Result<Parsed, String> {
 
 pub fn main(raw: &[String]) -> common::Result<i32> {
     let mut rest = Vec::new();
-    let (mut as_json, mut apply) = (false, None);
+    let (mut as_json, mut early, mut apply) = (false, false, None);
     let mut words = raw.iter();
     while let Some(word) = words.next() {
         match word.as_str() {
             "--json" | "-j" => as_json = true,
+            "--early" => early = true,
             "--apply" => apply = Some(words.next().cloned().unwrap_or_default()),
             "-h" | "--help" | "help" if rest.is_empty() => {
                 println!("{USAGE}");
@@ -766,6 +784,14 @@ pub fn main(raw: &[String]) -> common::Result<i32> {
                 Ok(()) => {
                     // Only now: an integration that is off reads nothing.
                     scope(&mut key);
+                    if as_json
+                        && early
+                        && let Some(envelope) = remembered(&task, &key)
+                    {
+                        let mut line = envelope.value();
+                        line["early"] = json!(true);
+                        common::emit(&line)?;
+                    }
                     execute(task, key, apply.as_deref())
                 }
                 Err(error) => Envelope::failed(error),

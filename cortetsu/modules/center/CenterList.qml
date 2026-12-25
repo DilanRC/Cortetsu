@@ -46,6 +46,7 @@ ListView {
     }
 
     onCountChanged: settle()
+    CenterKeep { client: root.client; view: root }
     clip: true
     spacing: 2
     boundsBehavior: Flickable.StopAtBounds

@@ -47,6 +47,26 @@ CenterPage {
     onListsChanged: root.center.report("tasks", listing.error?.code ?? "", lists.reduce((sum, one) => sum + one.tasks.filter(task => !task.done && task.due && task.due <= today).length, 0))
 
     CenterClient { id: listing; center: root.center; section: "tasks"; args: ["tasks", "lists"]; freshFor: 60 }
+    property var kept: null
+    // A change makes the columns anew: the keyboard goes back to where it was.
+    Connections {
+        target: listing
+        function onReplacing(): void {
+            root.kept = null;
+            for (let i = 0; i < columns.count; i++) {
+                const { rows, modelData } = columns.itemAt(i);
+                if (rows.activeFocus) root.kept = { list: modelData.id, row: { index: rows.currentIndex, y: rows.contentY } };
+            }
+        }
+        function onReplaced(): void {
+            for (let i = 0; root.kept && i < columns.count; i++) {
+                const { rows, modelData } = columns.itemAt(i);
+                if (modelData.id !== root.kept.list) continue;
+                rows.restore(root.kept.row);
+                rows.forceActiveFocus();
+            }
+        }
+    }
 
     Item {
         id: top

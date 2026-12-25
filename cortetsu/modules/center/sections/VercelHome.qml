@@ -58,6 +58,7 @@ CenterPage {
             Qt.callLater(() => contentY = Math.max(0, Math.min(state.y ?? 0, contentHeight - height)));
         }
         onCountChanged: settle()
+        CenterKeep { client: projects; view: grid }
         anchors { top: top.bottom; topMargin: CortetsuDesign.spacingStandard; bottom: parent.bottom; left: parent.left; right: parent.right }
         clip: true
         activeFocusOnTab: true

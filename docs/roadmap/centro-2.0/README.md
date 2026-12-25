@@ -100,6 +100,13 @@ Las fases de [Cortetsu 5.0](../5.0-borrador/README.md): tienen su propio documen
 | Ola | Estado |
 | --- | --- |
 | 1. Señal | Instalada el 2026-12-24; probada contra servidores simulados. En la cuenta real, «Atender ahora» pasa de 5 avisos a 1 |
-| 3. Registro | Corregido el corte cada 10 min; pendientes el bucle, el SVG y el control |
 | 2. Buscador | Instalada el 2026-12-24; probada contra dobles |
-| 4 a 8 | Pendiente |
+| 3. Registro | Hecha, sin instalar. `cortetsu realm qa` falla ante un aviso sin explicar |
+| 4. Respuesta | Hecha, sin instalar. Del clic al dato, 14 ms; antes, de 0,9 a 3,5 s |
+| 5. Privacidad | Hecha, sin instalar |
+| 6 a 8 | Pendiente |
+
+De la ola 3 quedan dos cosas dichas y no arregladas. El SVG cortado es
+`devices/64/printer.svg` del tema de iconos Breeze, no nuestro, y avisa una vez al
+arrancar. El cierre de una notificación destruida no se ha podido repetir ni aparece en
+el registro del último mes; `test-notification-history-runtime.py` lo vigila.

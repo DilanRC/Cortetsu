@@ -16,7 +16,7 @@ from settings_harness import build_tree, run
 
 HELPER = r'''#!/usr/bin/python3 -I
 import json, os, sys, time
-words = [word for word in sys.argv[1:] if word != "--json"]
+words = [word for word in sys.argv[1:] if word not in ("--json", "--early")]
 with open(os.environ["CENTER_LOG"], "a") as log:
     log.write(json.dumps(words) + "\n")
 table = json.load(open(os.environ["CENTER_TABLE"]))
@@ -32,6 +32,9 @@ answer = table.get(found) if found else {"error": {"code": "failed", "message": 
 if "tiles" in answer:
     x0, y0, x1, y1 = map(int, words[3:7])
     answer = {"data": {"attribution": "", "tiles": [{"x": x, "y": y, "path": answer["tiles"]} for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]}}
+# What the last visit read, two hours ago.
+if "early" in answer and "--early" in sys.argv:
+    print(json.dumps({"schema": 1, "ok": True, "fetchedAt": int(time.time()) - 7200, "stale": False, "data": answer["early"], "error": None, "early": True}), flush=True)
 if isinstance(answer, dict) and answer.get("sleep"):
     time.sleep(answer["sleep"])
 # A write that takes its time: only one that was not cut short gets to say so.
@@ -123,6 +126,9 @@ ShellRoot {
     function sees(text) { return texts(window.contentItem).some(one => one.includes(text)); }
     // What the hands do is counted: a key or a chord, a click, a text.
     property int presses: 0
+    // What a step leaves for a later one.
+    property string first: ""
+    property string second: ""
     function open() { presses++; cortetsuState.center = true; }
     function go(ref) { content.go(ref); }
     function key(code, modifiers) { presses++; events.keyClick(code, modifiers ?? Qt.NoModifier, -1); }

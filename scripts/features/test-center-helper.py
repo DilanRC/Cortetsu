@@ -90,6 +90,7 @@ def deployment(identifier, state, target="production", name="web", commit=SHA):
 class Server(SIM.Server):
     def __init__(self, folder):
         super().__init__(folder)
+        self.slow = 0
         self.writes, self.unknown, self.issue_title, self.attempt, self.old, self.live = [], [], None, 1, False, "dpl_web1"
         # The runs of the head of pull request 2, newest first, and whether this login may repeat them.
         self.pull_runs, self.push = [run(17), run(16)], True
@@ -99,6 +100,7 @@ class Server(SIM.Server):
 
             class Handler(base):
                 def do_GET(self, base=base):
+                    time.sleep(outer.slow)
                     body = self.rfile.read(int(self.headers.get("Content-Length") or 0))
                     if self.command != "GET":
                         outer.writes.append((self.command, self.path, body.decode()))

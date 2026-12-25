@@ -169,6 +169,52 @@ def late(bench):
     assert any(i["section"] == "news" for i in items), "the saved answer of the late one"
 
 
+def early(bench):
+    """The window shows the last visit while it asks again."""
+    def lines(*words, code=0):
+        start = time.monotonic()
+        bench.network()
+        process = subprocess.Popen([str(bench.native), "cortetsu-center", *words, "--json", "--early"], env=bench.env, stdout=subprocess.PIPE, text=True)
+        first = process.stdout.readline()
+        took = time.monotonic() - start
+        rest = process.stdout.read().splitlines()
+        assert process.wait() == code, words
+        return [json.loads(line) for line in [first, *rest]], took
+
+    places = (("home",), ("github", "attention"), ("security", "list"))
+    for words in places:
+        assert len(lines(*words)[0]) == (1 if words[0] == "home" else 2), f"{words}: nothing to remember yet"
+    bench.age()
+    bench.server.slow = 0.6
+    for words in places[1:] + places[:1]:
+        (before, now), took = lines(*words)
+        assert before.pop("early") is True and "early" not in now and set(before) == set(now), words
+        assert before["ok"] and before["error"] is None and now["ok"], words
+        if words[0] != "home":
+            assert before["data"] == now["data"], words
+        assert before["fetchedAt"] <= now["fetchedAt"], words
+        assert took < 0.25, f"{words}: {took * 1000:.0f} ms"
+        print(f"{' '.join(words)}: lo último leído en {took * 1000:.0f} ms")
+    bench.server.slow = 0
+    # As old as the oldest source.
+    bench.age()
+    assert time.time() - lines("home")[0][0]["fetchedAt"] > 900
+    # Without a network the copy says so after it.
+    bench.server.mode = "offline"
+    (before, now), _ = lines("github", "attention")
+    assert before["early"] and not before["stale"] and now["stale"] and now["error"]["code"] == "offline"
+    bench.server.mode = "ok"
+    # Only for a window: in a terminal it would be the same table twice.
+    assert bench.raw("home", "--early").stdout == bench.raw("home").stdout
+    # What was read before a write is known to be old.
+    time.sleep(1.1)
+    words = ["tasks", "done", "hoy", "--list", "lista"]
+    bench.center(*words, "--apply", bench.center(*words)["data"]["plan"]["token"])
+    assert len(lines("tasks", "lists")[0]) == 1 and len(lines("home")[0]) == 1
+    bench.preferences()
+    assert [line["error"]["code"] for line in lines("github", "attention", code=4)[0]] == ["disabled"]
+
+
 def switched_off(bench):
     bench.preferences()
     assert bench.center("home")["data"] == {"items": [], "sources": []}
@@ -229,7 +275,7 @@ def pulls(bench):
     assert all(path == "/token" for _, path, _ in bench.server.writes), "a read never writes"
 
 
-CASES = {"read": (read,), "pulls": (pulls,), "failures": (failures,), "offline": (offline,), "never": (never_read,), "late": (late,), "off": (switched_off,), "search": (search,)}
+CASES = {"read": (read,), "pulls": (pulls,), "failures": (failures,), "offline": (offline,), "never": (never_read,), "late": (late,), "early": (early,), "off": (switched_off,), "search": (search,)}
 H.CASES, H.Bench = CASES, Bench
 
 if __name__ == "__main__":
