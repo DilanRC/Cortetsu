@@ -38,7 +38,9 @@ safe_label="$(printf '%s' "$label" | tr -c 'A-Za-z0-9_.@-' '-' | cut -c1-80)"
 safe_label="${safe_label:-app}"
 unit="cortetsu-app-${safe_label}-$(date +%s%N)-$$"
 
-args=(/usr/bin/systemd-run --user --scope --collect --quiet "--unit=$unit")
+# The command goes through untouched: systemd-run would put the value of a variable
+# in the place of ${NAME}, also in an address that came from outside.
+args=(/usr/bin/systemd-run --user --scope --collect --quiet --expand-environment=no "--unit=$unit")
 if [[ -n "$working_directory" ]]; then
     args+=("--working-directory=$working_directory")
 fi

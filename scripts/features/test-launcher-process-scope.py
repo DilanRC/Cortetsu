@@ -62,6 +62,15 @@ with tempfile.TemporaryDirectory() as tmp:
     ran = subprocess.run([str(fake / "cortetsu-thp-exec"), "echo", "launched"], capture_output=True, text=True,
                          env={**os.environ, "CORTETSU_RESOURCE_ROOT": tmp})
     assert ran.returncode == 0 and ran.stdout == "launched\n", ran
+# A command reaches the app as it was asked for. systemd-run puts the value of a
+# variable in the place of ${NAME}: an address from a QR code or a notice would
+# carry it to its site, and the tmux session `$0` would vanish.
+assert "--expand-environment=no" in launcher
+if subprocess.run(["systemctl", "--user", "show-environment"], capture_output=True).returncode == 0:
+    asked = ["$0", "https://example.org/?k=${CORTETSU_CANARY}", "a$$b", "%h"]
+    ran = subprocess.run([str(SCRIPT), "--label", "test", "--", "printf", "%s\\n", *asked],
+                         capture_output=True, text=True, timeout=20, env={**os.environ, "CORTETSU_CANARY": "leaked"})
+    assert ran.stdout.splitlines() == asked, ran
 # Only CortetsuProcessLauncher runs xdg-open: everything else calls openUri,
 # so the apps it opens get their own scope and the system THP policy.
 launcher_qml = repo / "cortetsu/services/CortetsuProcessLauncher.qml"
