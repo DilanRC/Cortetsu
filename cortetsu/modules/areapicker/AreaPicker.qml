@@ -124,11 +124,17 @@ Scope {
                 ? qsTr("No se pudo abrir el editor (swappy)")
                 : flag === "--read" ? qsTr("No se pudo leer la captura")
                 : qsTr("No se pudo completar la acción"), "error", 2);
+            // Replaced meanwhile: nothing else on screen can keep it.
+            if (!current && flag !== "--discard" && flag !== "--save")
+                Quickshell.execDetached(["cortetsu-area-capture", "--save", target]);
             return;
         }
         if (flag === "--read") {
             // Nothing is copied yet: the card shows it first.
-            try { if (current) said = JSON.parse(output); } catch (_) {}
+            if (!current)
+                Quickshell.execDetached(["cortetsu-area-capture", "--save", target]);
+            else
+                try { said = JSON.parse(output); } catch (_) {}
             return;
         }
         if (flag === "--edit") {
@@ -178,7 +184,7 @@ Scope {
             if (request.clipboard)
                 return;
             // A capture still on screen is kept, not replaced. One an action
-            // holds is left to that action (an edit saves it when it ends).
+            // holds is left to that action, which saves it when it ends.
             if (root.shot && !(actions.running && actions.target === root.shot))
                 Quickshell.execDetached(["cortetsu-area-capture", "--save", root.shot]);
             root.said = null;

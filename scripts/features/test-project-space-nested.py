@@ -89,7 +89,7 @@ def main() -> int:
         (session.base / "share/applications/navegador-web.desktop").write_text(
             "[Desktop Entry]\nType=Application\nName=Navegador\nExec=navegador %U\n")
         work = session.home / "work"
-        for name in ("tienda", "api", "lento"):
+        for name in ("tienda", "api", "lento", "uno", "dos"):
             (work / name).mkdir(parents=True)
         subprocess.run(["git", "init", "-q", str(work / "tienda")], check=True)
         subprocess.run(["git", "-C", str(work / "tienda"), "remote", "add", "origin", "https://yo:secreto@github.com/yo/tienda.git"], check=True)
@@ -179,6 +179,16 @@ def main() -> int:
             H.wait_for(lambda: windows(space) == [("Code", space), ("kitty", space)], "el editor lento en su sitio")
             finished()
             assert front() == away, "opening does not take anyone from where they went"
+
+            # Another one is asked for while a slow one opens: it waits its turn and opens too.
+            ask("open", str(work / "uno"))
+            time.sleep(0.6)
+            ask("open", str(work / "dos"))
+            H.wait_for(lambda: {str(work / "uno"), str(work / "dos")} <= set(log("editor.log")), "los dos editores", timeout=30)
+            finished()
+            ends = [c["workspace"]["id"] for c in session.hjson("clients")
+                    if c["class"] == "kitty" and Path(f"/proc/{c['pid']}/cwd").resolve().name in ("uno", "dos")]
+            assert len(set(ends)) == 2 and all(windows(id) == [("Code", id), ("kitty", id)] for id in ends), windows()
 
             # The output of that project is unplugged: its windows are still one press away.
             session.focus_monitor(first)

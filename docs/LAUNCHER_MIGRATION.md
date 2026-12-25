@@ -261,7 +261,8 @@ With something marked, Enter calls `cortetsu-project open JSON`
   browser is the default of the session.
 - **Slow programs.** Windows are recognised as Hyprland announces them, for 25 s
   at most, and moved to the project without changing where you are. The helper
-  then ends; nothing stays resident.
+  then ends; nothing stays resident. Another project asked for meanwhile waits for
+  that, so it can take as long to open.
 
 Limits: a program that opens later than that, or whose class has nothing to do
 with its executable, stays where it appeared and is not remembered. Two projects

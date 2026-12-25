@@ -76,7 +76,7 @@ def main() -> int:
         code = session.base / "code.png"
         subprocess.run(["qrencode", "-s", "3", "-m", "3", "-o", code, LINK], check=True)
         helper = session.base / "bin/cortetsu-area-capture"
-        helper.write_text(f'#!/bin/sh\nexec "{native}" cortetsu-area-capture "$@"\n')
+        helper.write_text(f'#!/bin/sh\n[ "$1" = --read ] && [ -e "{session.base}/slow" ] && sleep 2.5\nexec "{native}" cortetsu-area-capture "$@"\n')
         helper.chmod(0o755)
         shell = session.shell_dir.resolve()
         main_file, card = shell / "shell.qml", shell / "modules/areapicker/ScreenshotPreview.qml"
@@ -115,20 +115,25 @@ def main() -> int:
                 button(1)
                 button(0)
 
+            def capture(left, top):
+                session.ipc("picker", "open")
+                time.sleep(0.8)
+                pointer(left + 4, top + 4)
+                button(1)
+                pointer(left + 200, top + 100)
+                pointer(left + SAMPLE[2] - 4, top + SAMPLE[3] - 4)
+                button(0)
+
+            def current():
+                return session.ipc("reading", "shot").stdout.strip()
+
             for name, scale in session.scaled.items():
                 monitor = next(m for m in session.monitors() if m["name"] == name)
                 left, top = monitor["x"] + SAMPLE[0], monitor["y"] + SAMPLE[1]
                 for wanted, chosen in ((TEXT, "copyText"), (LINK, "copyCode0")):
                     subprocess.run(["wl-copy", "antes"], env=session.env(), check=True, timeout=5)
-                    session.ipc("picker", "open")
-                    time.sleep(0.8)
-                    pointer(left + 4, top + 4)
-                    button(1)
-                    pointer(left + 200, top + 100)
-                    pointer(left + SAMPLE[2] - 4, top + SAMPLE[3] - 4)
-                    button(0)
-                    H.wait_for(lambda: session.ipc("reading", "shot").stdout.strip(), "la captura")
-                    shot = Path(session.ipc("reading", "shot").stdout.strip())
+                    capture(left, top)
+                    shot = Path(H.wait_for(current, "la captura"))
                     start = time.monotonic()
                     press(name, "read")
                     said = H.wait_for(lambda: json.loads(session.ipc("reading", "said").stdout or "null"), "la lectura")
@@ -142,6 +147,18 @@ def main() -> int:
                     H.wait_for(lambda: paste() == wanted, f"el portapapeles con {chosen}", timeout=5)
                     H.wait_for(lambda: not shot.exists(), "la captura borrada", timeout=5)
                 print(f"escala {scale}: texto y QR exactos; de pulsar «Leer» a verlo, {took:.1f} s")
+
+            # A new one while the old one is being read: the old one is kept.
+            kept = lambda: [path for path in session.home.rglob("*.png") if path.stat().st_size > 1000]
+            before = len(kept())
+            (session.base / "slow").touch()
+            capture(left, top)
+            old = H.wait_for(current, "la primera captura")
+            press(name, "read")
+            capture(left, top)
+            H.wait_for(lambda: current() not in ("", old), "la segunda captura")
+            H.wait_for(lambda: not Path(old).exists() and len(kept()) == before + 1, "la primera, guardada")
+            print("una captura sustituida mientras se lee se guarda")
             wrong = [line for line in (session.logs / "qs.log").read_text(errors="replace").splitlines()
                      if "areapicker" in line and any(word in line for word in ("TypeError", "ReferenceError", "Binding loop"))]
             assert not wrong, wrong[:5]

@@ -38,9 +38,10 @@ Panel {
     // The container being stopped now, and how the last one ended.
     property string stopping: ""
     property string notice: ""
-    // The row whose container the next press stops.
+    // The container the next press stops: another one can take its port meanwhile.
     property string armedKey: ""
-    readonly property bool armed: armedKey !== "" && armedKey === selectedKey
+    readonly property string stopKey: `${selectedKey} ${selected?.container?.id ?? ""}`
+    readonly property bool armed: armedKey !== "" && armedKey === stopKey
 
     signal refreshRequested()
     signal copyRequested(string text)
@@ -89,7 +90,7 @@ Panel {
         if (!root.canStop || root.stopping !== "")
             return;
         if (!root.armed) {
-            root.armedKey = root.selectedKey;
+            root.armedKey = root.stopKey;
             disarm.restart();
             return;
         }

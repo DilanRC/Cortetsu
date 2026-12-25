@@ -11,6 +11,7 @@ use crate::waiting::{ancestors, hyprland};
 use serde_json::{Map, Value, json};
 use std::{
     env, fs,
+    hash::{DefaultHasher, Hash, Hasher},
     io::{BufRead, BufReader},
     os::unix::{net::UnixStream, process::CommandExt},
     path::{Path, PathBuf},
@@ -41,6 +42,8 @@ fn same_program(class: &str, program: &str) -> bool {
         && (program.contains(&class)
             || program
                 .split(['-', '.', '_'])
+                // org.mozilla.firefox is not every window of org.kde.
+                .filter(|word| !["org", "com", "net", "app", "browser"].contains(word))
                 .any(|word| word.len() > 2 && class.contains(word)))
 }
 
@@ -289,16 +292,21 @@ fn open(request: &Value) -> Result<i32> {
     let state = env::var_os("XDG_RUNTIME_DIR")
         .map_or_else(env::temp_dir, PathBuf::from)
         .join("cortetsu/projects.json");
+    let key = path.to_string_lossy().into_owned();
+    let mut hash = DefaultHasher::new();
+    key.hash(&mut hash);
+    let own = state.with_extension(format!("{:x}.lock", hash.finish()));
     // Asked again while it is still opening: the first one goes on.
-    let Ok(_lock) = common::lock(&state.with_extension("lock"), true) else {
+    let Ok(_own) = common::lock(&own, true) else {
         return Ok(0);
     };
+    // One at a time, or two that share an editor would take each other's window.
+    let _turn = common::lock(&state.with_extension("lock"), false)?;
     let mut events = events();
     let mut saved: Map<String, Value> = match json_load(&state, json!({})) {
         Value::Object(saved) => saved,
         _ => Map::new(),
     };
-    let key = path.to_string_lossy().into_owned();
     let clients = hyprland("clients");
     let clients: Vec<Value> = clients.as_array().cloned().unwrap_or_default();
     let of_others: Vec<&Value> = saved
@@ -500,10 +508,17 @@ mod tests {
             ("jetbrains-pycharm", "pycharm-professional"),
             ("com.mitchellh.ghostty", "ghostty"),
             ("brave-browser", "brave-browser"),
+            ("firefox", "org.mozilla.firefox"),
         ] {
             assert!(same_program(class, program), "{class} {program}");
         }
-        for (class, program) in [("kitty", "code"), ("codium", "code"), ("", "code")] {
+        for (class, program) in [
+            ("kitty", "code"),
+            ("codium", "code"),
+            ("", "code"),
+            ("org.kde.dolphin", "org.mozilla.firefox"),
+            ("tor-browser", "brave-browser"),
+        ] {
             assert!(!same_program(class, program), "{class} {program}");
         }
     }

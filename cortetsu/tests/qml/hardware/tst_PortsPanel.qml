@@ -167,6 +167,19 @@ TestCase {
         verify(!panel.armed);
     }
 
+    function test_another_container_on_the_port_is_another_question() {
+        const box = id => Object.assign({}, ssh, { container: { id, name: "tienda-web-1" } });
+        const panel = make({ loadState: "ready", ports: [box("abc")] });
+        panel.stop();
+        verify(panel.armed);
+        panel.ports = [box("def")];
+        verify(!panel.armed);
+        panel.stop();
+        compare(panel.requests.length, 0);
+        panel.stop();
+        compare(JSON.stringify(panel.requests), JSON.stringify([["stop", "def"]]));
+    }
+
     function test_open_sends_the_address_to_visit() {
         const panel = make({ loadState: "ready", ports: [web, Object.assign({}, ssh, { proto: "udp" })] });
         child(panel, "portsList").forceActiveFocus();
