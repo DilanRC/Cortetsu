@@ -9,9 +9,9 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-25. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261225-020036-3387109`, revisión `775845d9` (Centro 2.0 y Cortetsu 5.0 completos), con el servicio de señales instalado. Antes: CI 5/5, `cortetsu test`, pruebas anidadas y `cortetsu realm qa` en los tres temas (835 comprobaciones cada uno, sin fallos). `cortetsu verify` PASS el 2026-12-25. Adoptada en la sesión real con `cortetsu shell restart` |
-| Rollback | `cortetsu rollback` vuelve a `20261224-194217-2678604` (revisión `0e4dccdb`) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`, y al volver, `cortetsu signal-helper install`. Probado de ida y vuelta el 2026-12-25. Dos medidas de cada una a los 100 s de arrancar: 360 y 361 MiB de PSS la anterior, 362 y 362 la nueva; en reposo gastan como mucho 0,05 % de CPU. Con la anterior, `cortetsu verify` lanzado desde el repositorio dice `STALE`: compara con el código nuevo. Preferencias de antes de activar las integraciones: `~/.config/cortetsu/preferences.json.pre-centro`. No volver a `20261221-152520-450294` (`461b780f`): tiene el fallo del recolector de Qt |
-| Código posterior a la generación | Un arreglo sin instalar: tras «Limpiar», el servicio de avisos podía creer que el borrado seguía en curso hasta el siguiente aviso |
+| Generación instalada | shell `20261225-025657-3454523`, revisión `2996dd0e` (Centro 2.0 y Cortetsu 5.0 completos, más un arreglo de «Limpiar» en los avisos), con el servicio de señales instalado. CI 5/5 y `cortetsu verify` PASS el 2026-12-25. Adoptada en la sesión real con `cortetsu shell restart`. `cortetsu test`, pruebas anidadas y `cortetsu realm qa` en los tres temas (835 comprobaciones cada uno, sin fallos) se pasaron sobre `775845d9`, la anterior |
+| Rollback | `cortetsu rollback` vuelve a `20261225-020036-3387109` (revisión `775845d9`) y retira el servicio de señales; después, `hyprctl reload && cortetsu shell restart`, y al volver, `cortetsu signal-helper install`. Probado de ida y vuelta el 2026-12-25 entre `775845d9` y `0e4dccdb`; con la actual no se ha repetido. Dos medidas de cada una a los 100 s de arrancar: 360 y 361 MiB de PSS `0e4dccdb`, 362 y 362 `775845d9`; en reposo gastan como mucho 0,05 % de CPU. Con la anterior, `cortetsu verify` lanzado desde el repositorio dice `STALE`: compara con el código nuevo. Preferencias de antes de activar las integraciones: `~/.config/cortetsu/preferences.json.pre-centro`. No volver a `20261221-152520-450294` (`461b780f`): tiene el fallo del recolector de Qt |
+| Código posterior a la generación | Ninguno; solo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
@@ -57,7 +57,7 @@ misión; se hacen cuando llegue la condición.
 | Comprobación | Condición | Qué confirmar |
 | --- | --- | --- |
 | Portal cautivo | una red pública que pida iniciar sesión | sale un solo aviso y «Abrir la página» lleva a ella |
-| Funciones de 5.0 apagadas de serie | que Dilan las encienda | órdenes largas, agentes, ventanas privadas, espacio de proyecto, resumen de partida, últimos 30 segundos y scripts, en uso real |
+| Funciones de 5.0 apagadas de serie | uso diario; Dilan las encendió el 2026-12-25, salvo «Ventanas privadas» y los agentes de Codex | órdenes largas, Claude que te espera, espacio de proyecto, resumen de partida, últimos 30 segundos y scripts. Ajustes de antes: `~/.config/cortetsu/preferences.json.pre-5.0` y `~/.claude/settings.json.pre-cortetsu` |
 | GPU NVIDIA con Orbital | NVML responde desde el reinicio del 2026-12-05 | `bench-orbital-renderer.py` con la política `system` |
 | Un solo monitor con audio en Orbital | un fondo con sonido en los dos monitores | solo un renderer lleva `--volume` (`/proc/<pid>/cmdline`); cubierto por prueba unitaria |
 | Consumo con la sesión bloqueada | una medición con batería | descarga en reposo bloqueado frente a desbloqueado |
