@@ -592,7 +592,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/ShellState.qml` | owned-first-party | services | 88 | 6 | - | - | - | 14 |
 | `services/Storage.qml` | owned-first-party | services | 29 | 6 | - | - | - | 4 |
 | `services/SystemUpgrade.qml` | owned-first-party | services | 151 | 5 | - | - | - | 4 |
-| `services/Time.qml` | owned-first-party | services | 27 | 10 | - | - | deshabilitado | 6 |
+| `services/Time.qml` | owned-first-party | services | 27 | 10 | - | - | deshabilitado | 7 |
 | `services/VPN.qml` | owned-first-party | services | 500 | 1 | CortetsuToaster | - | - | 2 |
 | `services/WatchProcess.qml` | owned-first-party | services | 33 | 3 | - | - | - | 2 |
 | `services/Weather.qml` | owned-first-party | services | 60 | 11 | Integrations | - | - | 11 |

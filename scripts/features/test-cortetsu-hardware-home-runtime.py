@@ -580,9 +580,13 @@ def run(folder: Path, scenario: str, start_mode: str, with_probe: bool = True, t
     env = {**os.environ, "QT_QPA_PLATFORM": os.environ.get("CORTETSU_TEST_QPA", "offscreen"), "HOME": str(home),
            "XDG_STATE_HOME": str(home / "state"), "XDG_CACHE_HOME": str(home / "cache"),
            "HARDWARE_FIXTURES": str(fixtures), "HARDWARE_SCENARIO": scenario, "CORTETSU_RENDER_DIR": RENDER_DIR,
-           "HARDWARE_THEME": theme}
+           "HARDWARE_THEME": theme,
+           # The dates of the page are the ones of the session: here, always Spanish.
+           "LANG": "es_CR.UTF-8", "LC_ALL": "es_CR.UTF-8"}
     if env["QT_QPA_PLATFORM"] == "offscreen":
-        env.pop("WAYLAND_DISPLAY", None)
+        # Nor the Hyprland of whoever runs this: its events arrive while the shell closes.
+        for name in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE"):
+            env.pop(name, None)
     result = subprocess.run(
         ["quickshell", "-p", str(folder / "shell.qml")], env=env,
         capture_output=True, text=True, timeout=90,

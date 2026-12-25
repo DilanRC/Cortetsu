@@ -203,7 +203,9 @@ def main() -> int:
 
             wait(lambda: "context.d/50-hung: se cortó a los 30 s" in read("notices"), "that it was cut", 40)
             assert 28 < time.monotonic() - began < 36, time.monotonic() - began
-            assert not Path(f"/proc/{read('child').strip()}").exists(), "its child is still there"
+            # Dead is dead, although PID 1 (in a container) does not collect it.
+            child = subprocess.run(["ps", "-o", "stat=", "-p", read("child").strip()], text=True, capture_output=True).stdout.strip()
+            assert not child or child.startswith("Z"), f"its child is still there: {child}"
             wait(lambda: "10-a context normal" in read("ran"), "the turn of the second")
 
             ask("on", "false")
