@@ -67,7 +67,8 @@ Column {
             required property var modelData
             objectName: "gpuUser"
             width: root.width
-            icon: "memory"
+            icon: ProcessIcons.processGlyph(modelData)
+            iconSource: ProcessIcons.processSource(modelData)
             title: modelData.name
             subtitle: GpuUsers.detail(modelData)
             tooltipText: modelData.mine ? qsTr("Ver en Procesos") : ""

@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import "../../../components"
+import "../../../services"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
 import "../Format.js" as Format
@@ -76,8 +77,19 @@ NavBlock {
                 width: parent.width
                 height: root.rowHeight
 
-                CortetsuText {
+                CortetsuAppIcon {
+                    id: processIcon
+                    objectName: "processIcon"
                     anchors.left: parent.left
+                    anchors.verticalCenter: parent.verticalCenter
+                    size: CortetsuTypography.iconSmallPx
+                    source: ProcessIcons.processSource(row.process)
+                    glyph: ProcessIcons.processGlyph(row.process)
+                }
+
+                CortetsuText {
+                    anchors.left: processIcon.right
+                    anchors.leftMargin: CortetsuDesign.spacingCompact
                     anchors.right: parent.right
                     anchors.rightMargin: 148
                     anchors.verticalCenter: parent.verticalCenter

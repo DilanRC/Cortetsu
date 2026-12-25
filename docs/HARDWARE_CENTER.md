@@ -41,6 +41,29 @@ uses the same native surface as Launcher, Overview and Clipboard.
 9. **Arranque** — inventory of XDG autostart, user/system systemd units, Hyprland Lua startup callbacks and Cortetsu-owned processes, filtered by source and state chips. XDG user entries and manageable user units can be disabled for future logins; system units and source-owned entries are read only.
 10. **Sistema** — what the machine is: manufacturer, model, SKU, board, chassis and BIOS read once from `/sys/class/dmi/id` (world-readable; the serial number is root-only and not read), the OS from `/etc/os-release`, and kernel, host, uptime, CPU, memory, GPUs and screens from the shared reading. **Copiar información** puts it on the clipboard as `label: value` lines, missing facts left out. `Fn+Esc` opens the center here.
 
+### Icons of processes and services
+
+Procesos, «Mayor consumo», «Quién usa la NVIDIA», the failed units and Arranque
+put an icon beside each name. `services/ProcessIcon.js` decides it:
+
+1. An installed application shows its own icon. The match is by exact name (the
+   program, its folder, a script behind a shell or Electron, Steam's `AppId`)
+   against the desktop entries, never by resemblance.
+2. Cortetsu's own programs show the Cortetsu mark.
+3. Anything else shows a Material glyph for what it does: audio, network, keys,
+   disks, containers, kernel threads and so on. A program it does not know shows
+   the terminal; a unit it does not know, the settings glyph.
+
+In Arranque, a Cortetsu component that runs someone else's program (`nmcli
+monitor`, `cava`) shows the glyph of that program: the source filter already
+says whose it is.
+
+`services/ProcessIcons.qml` indexes the entries once per finished scan.
+`CortetsuAppIcon` falls back to the glyph when an icon file cannot be read.
+To teach it a subject, add a line to `KINDS`; for a helper whose name does not
+contain its application's, add it to `ALIASES`. **Puertos en escucha** keeps its
+own icon, which tells whether the port is exposed.
+
 Every page is built from the same three pieces: `Panel.qml` (the glass
 surface), `FactRow.qml` (label and value, "No disponible" when the value is
 empty) and `HistoryGraph.qml`. Values go through `Format.js`, so an unknown

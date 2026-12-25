@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import ".."
 import "../../components"
+import "../../services"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "summary"
@@ -424,7 +425,16 @@ Item {
                         anchors.leftMargin: CortetsuDesign.spacingCompact
                         anchors.rightMargin: CortetsuDesign.spacingCompact
 
-                        Cell { x: 0; width: parent.width * 0.42; text: processRow.modelData?.name ?? ""; strong: true }
+                        CortetsuAppIcon {
+                            id: processIcon
+                            objectName: "processIcon"
+                            anchors.verticalCenter: parent.verticalCenter
+                            size: CortetsuTypography.iconSmallPx
+                            source: ProcessIcons.processSource(processRow.modelData)
+                            glyph: ProcessIcons.processGlyph(processRow.modelData)
+                        }
+
+                        Cell { x: processIcon.width + CortetsuDesign.spacingCompact; width: parent.width * 0.42 - x; text: processRow.modelData?.name ?? ""; strong: true }
                         Cell { x: parent.width * 0.42; width: parent.width * 0.16; text: processRow.modelData?.user ?? "" }
                         Cell { x: parent.width * 0.58; width: parent.width * 0.12; text: String(processRow.modelData?.pid ?? ""); alignRight: true }
                         Cell { x: parent.width * 0.70; width: parent.width * 0.15; text: root.cpuText(processRow.modelData); alignRight: true; strong: Number(processRow.modelData?.cpu ?? 0) >= 50 }
@@ -458,7 +468,9 @@ Item {
                 spacing: CortetsuDesign.spacingCompact
 
                 SummaryLabel {
-                    icon: "terminal"
+                    objectName: "selectedProcessLabel"
+                    icon: root.hasSelection ? ProcessIcons.processGlyph(root.selectedProcess) : "terminal"
+                    iconSource: root.hasSelection ? ProcessIcons.processSource(root.selectedProcess) : ""
                     text: root.hasSelection ? (root.selectedProcess.name ?? "") : qsTr("Sin selección")
                     detail: root.hasSelection ? qsTr("PID %1 · %2").arg(root.selectedProcess.pid).arg(root.selectedProcess.user ?? "") : ""
                     anchors.rightMargin: 0

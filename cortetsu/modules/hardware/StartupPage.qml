@@ -5,11 +5,11 @@ import QtQuick.Controls
 import QtCore
 import Quickshell
 import Quickshell.Io
-import Quickshell.Widgets
 import ".."
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "../../components"
+import "../../services"
 import "summary"
 import "Format.js" as Format
 
@@ -287,7 +287,13 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool current: root.selected?.id === entryRow.modelData.id
-                    readonly property string iconSource: entryRow.modelData.icon ? Quickshell.iconPath(entryRow.modelData.icon, true) : ""
+                    // An autostart file names its icon; a unit is matched by
+                    // its name (the inventory's description) and program.
+                    readonly property bool isUnit: String(entryRow.modelData.id ?? "").includes("-unit:")
+                    readonly property string unitName: entryRow.isUnit ? String(entryRow.modelData.description ?? "") : ""
+                    readonly property string command: String(entryRow.modelData.command ?? "")
+                    readonly property string iconSource: (!entryRow.isUnit && entryRow.modelData.icon ? Quickshell.iconPath(entryRow.modelData.icon, true) : "")
+                        || ProcessIcons.unitSource(entryRow.unitName, entryRow.command)
 
                     width: list.width
                     height: CortetsuDesign.twoLineRowHeight
@@ -317,29 +323,18 @@ Item {
                     Keys.onEnterPressed: root.selected = entryRow.modelData
                     Keys.onSpacePressed: root.selected = entryRow.modelData
 
-                    Item {
+                    CortetsuAppIcon {
                         id: glyph
+                        objectName: "startupIcon"
                         anchors.left: parent.left
                         anchors.leftMargin: CortetsuDesign.spacingStandard
                         anchors.verticalCenter: parent.verticalCenter
-                        width: 26
-                        height: 26
-
-                        IconImage {
-                            anchors.fill: parent
-                            visible: entryRow.iconSource.length > 0
-                            source: entryRow.iconSource
-                        }
-
-                        // An entry without an icon of its own gets a glyph
-                        // for its kind, never a broken image.
-                        CortetsuIcon {
-                            anchors.centerIn: parent
-                            visible: entryRow.iconSource.length === 0
-                            text: String(entryRow.modelData.sourceType ?? "").startsWith("systemd") ? "settings_applications" : "terminal"
-                            color: CortetsuDesign.colorOnSurfaceMuted
-                            iconSize: CortetsuTypography.iconMediumPx
-                        }
+                        size: 26
+                        glyphSize: CortetsuTypography.iconMediumPx
+                        source: entryRow.iconSource
+                        glyph: entryRow.isUnit
+                            ? ProcessIcons.unitGlyph(entryRow.unitName, entryRow.command)
+                            : ProcessIcons.processGlyph({ command: entryRow.command })
                     }
 
                     Column {

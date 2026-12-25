@@ -18,6 +18,8 @@ Item {
     Accessible.onPressAction: if (!root.disabled) root.clicked()
 
     property string icon
+    // An application's own picture, shown instead of the glyph.
+    property string iconSource: ""
     property string title
     property string subtitle
     property bool compact: false
@@ -98,11 +100,12 @@ Item {
                 outlined: false
             }
 
-            CortetsuIcon {
+            CortetsuAppIcon {
                 anchors.centerIn: parent
-                text: root.icon
+                size: CortetsuDesign.iconMediumPx
+                source: root.iconSource
+                glyph: root.icon
                 fill: root.selected ? 1 : 0
-                iconSize: CortetsuDesign.iconMediumPx
                 color: root.selected
                     ? CortetsuDesign.colorWashi
                     : CortetsuDesign.colorPrimary

@@ -8,6 +8,8 @@ Row {
     id: root
 
     property string icon: ""
+    // An application's own picture, shown instead of the glyph.
+    property string iconSource: ""
     property string text: ""
     property string detail: ""
 
@@ -18,12 +20,12 @@ Row {
     height: 20
     spacing: CortetsuDesign.spacingCompact
 
-    CortetsuIcon {
+    CortetsuAppIcon {
         id: labelIcon
         anchors.verticalCenter: parent.verticalCenter
-        text: root.icon
-        color: CortetsuDesign.colorOnSurfaceMuted
-        iconSize: CortetsuTypography.iconSmallPx
+        size: CortetsuTypography.iconSmallPx
+        source: root.iconSource
+        glyph: root.icon
     }
 
     CortetsuText {
