@@ -27,11 +27,6 @@ SettingsGroup {
     property string tone: "all"
     readonly property var listed: ThemeProfiles.catalog.filter(theme => tone === "all" || theme.light === (tone === "light"))
     readonly property var materials: [qsTr("Tinta"), qsTr("Papel"), qsTr("Acero"), qsTr("Laca"), qsTr("Tela"), qsTr("Cerámica")]
-    readonly property var iconVoices: ({
-        "Material Symbols Rounded": qsTr("Redondeados"),
-        "Material Symbols Sharp": qsTr("Rectos"),
-        "Material Symbols Outlined": qsTr("De contorno")
-    })
 
     function look(id: string): void {
         if (ThemeProfiles.has(id))
@@ -133,7 +128,7 @@ SettingsGroup {
                     model: [
                         { label: qsTr("Material"), value: root.materials[large.token("materialStyle")] },
                         { label: qsTr("Letra"), value: [...new Set([large.token("fontHeading"), large.token("fontUi")])].join(" · ") },
-                        { label: qsTr("Iconos"), value: root.iconVoices[large.token("fontIcon")] }
+                        { label: qsTr("Iconos"), value: root.shown.icons }
                     ]
 
                     RowLayout {

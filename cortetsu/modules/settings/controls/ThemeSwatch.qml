@@ -17,6 +17,11 @@ Rectangle {
         return t[name] !== undefined ? t[name] : Defaults[name];
     }
 
+    CortetsuIconFont {
+        id: iconFont
+        hand: root.token("iconHand")
+    }
+
     // The card around it says the name; nothing in here is read aloud.
     Accessible.ignored: true
     height: 64
@@ -53,7 +58,7 @@ Rectangle {
             text: "palette"
             Accessible.ignored: true
             color: root.token("colorOnSurfaceVariant")
-            font: Qt.font({ family: root.token("fontIcon"), pixelSize: 20, variableAxes: { wght: root.token("iconWeight"), opsz: 20 } })
+            font: iconFont.glyph(text, 20, false) ?? Qt.font({ family: root.token("fontIcon"), pixelSize: 20, variableAxes: { wght: root.token("iconWeight"), opsz: 20 } })
         }
 
         Rectangle {

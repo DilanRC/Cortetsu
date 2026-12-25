@@ -149,7 +149,7 @@ SettingsPage {
                 }
                 SettingValueRow {
                     title: "Material Symbols"
-                    detail: qsTr("Iconografía de Google, licencia Apache 2.0")
+                    detail: qsTr("Iconos de Google, licencia Apache 2.0, donde Cortetsu no tiene dibujo propio")
                 }
             },
 

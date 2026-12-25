@@ -51,7 +51,8 @@
     "fontHeading": "Noto Serif",
     "headingWeight": 500,
     "fontIcon": "Material Symbols Rounded",
-    "iconWeight": 400
+    "iconWeight": 400,
+    "iconHand": "washi"
   },
   "kurogane": {
     "colorSumi": "#0E1012",
@@ -104,7 +105,8 @@
     "labelCaps": 1,
     "labelTracking": 1.1,
     "fontIcon": "Material Symbols Sharp",
-    "iconWeight": 400
+    "iconWeight": 400,
+    "iconHand": "kurogane"
   },
   "urushi": {
     "colorSumi": "#100706",
@@ -160,7 +162,8 @@
     "fontIcon": "Material Symbols Outlined",
     "iconWeight": 300,
     "motionStandardMs": 200,
-    "motionPanelMs": 320
+    "motionPanelMs": 320,
+    "iconHand": "urushi"
   },
   "aizome": {
     "colorSumi": "#040B1F",
@@ -216,7 +219,8 @@
     "fontIcon": "Material Symbols Rounded",
     "iconWeight": 400,
     "motionStandardMs": 180,
-    "motionPanelMs": 300
+    "motionPanelMs": 300,
+    "iconHand": "aizome"
   },
   "raku": {
     "colorSumi": "#100B08",
@@ -272,7 +276,8 @@
     "fontIcon": "Material Symbols Rounded",
     "iconWeight": 500,
     "motionStandardMs": 220,
-    "motionPanelMs": 340
+    "motionPanelMs": 340,
+    "iconHand": "raku"
   },
   "koke": {
     "colorSumi": "#070E07",
@@ -328,7 +333,8 @@
     "fontIcon": "Material Symbols Rounded",
     "iconWeight": 300,
     "motionStandardMs": 200,
-    "motionPanelMs": 340
+    "motionPanelMs": 340,
+    "iconHand": "koke"
   },
   "fuji": {
     "colorSumi": "#0E0916",
@@ -384,7 +390,8 @@
     "fontIcon": "Material Symbols Rounded",
     "iconWeight": 300,
     "motionStandardMs": 220,
-    "motionPanelMs": 340
+    "motionPanelMs": 340,
+    "iconHand": "fuji"
   },
   "yoru": {
     "colorSumi": "#0A0603",
@@ -440,7 +447,8 @@
     "fontIcon": "Material Symbols Rounded",
     "iconWeight": 400,
     "motionStandardMs": 240,
-    "motionPanelMs": 320
+    "motionPanelMs": 320,
+    "iconHand": "yoru"
   },
   "shinkai": {
     "colorSumi": "#000E12",
@@ -496,7 +504,8 @@
     "fontIcon": "Material Symbols Rounded",
     "iconWeight": 300,
     "motionStandardMs": 220,
-    "motionPanelMs": 340
+    "motionPanelMs": 340,
+    "iconHand": "shinkai"
   },
   "matcha": {
     "colorSumi": "#DFE2CF",
@@ -552,7 +561,8 @@
     "fontIcon": "Material Symbols Rounded",
     "iconWeight": 400,
     "motionStandardMs": 240,
-    "motionPanelMs": 340
+    "motionPanelMs": 340,
+    "iconHand": "matcha"
   },
   "sakura": {
     "colorSumi": "#EBDBDD",
@@ -608,7 +618,8 @@
     "fontIcon": "Material Symbols Rounded",
     "iconWeight": 300,
     "motionStandardMs": 240,
-    "motionPanelMs": 340
+    "motionPanelMs": 340,
+    "iconHand": "sakura"
   },
   "seiji": {
     "colorSumi": "#D1E5E0",
@@ -664,7 +675,8 @@
     "fontIcon": "Material Symbols Rounded",
     "iconWeight": 400,
     "motionStandardMs": 220,
-    "motionPanelMs": 320
+    "motionPanelMs": 320,
+    "iconHand": "seiji"
   },
   "yuki": {
     "colorSumi": "#DFE4E9",
@@ -720,7 +732,8 @@
     "fontIcon": "Material Symbols Sharp",
     "iconWeight": 300,
     "motionStandardMs": 120,
-    "motionPanelMs": 180
+    "motionPanelMs": 180,
+    "iconHand": "yuki"
   },
   "shirokuro": {
     "colorSumi": "#050504",
@@ -776,6 +789,7 @@
     "fontIcon": "Material Symbols Sharp",
     "iconWeight": 500,
     "motionStandardMs": 100,
-    "motionPanelMs": 150
+    "motionPanelMs": 150,
+    "iconHand": "shirokuro"
   }
 }

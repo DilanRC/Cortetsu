@@ -10,6 +10,7 @@ import json
 import math
 import re
 import subprocess
+import sys
 import tomllib
 from itertools import combinations
 from pathlib import Path
@@ -103,8 +104,15 @@ for a, b in combinations(IDS, 2):
 shapes = {}
 for name, tokens in themes.items():
     key = tuple(tokens[k] for k in ("materialStyle", "fontHeading", "fontUi", "radiusSurface", "rowHeight", "fontIcon", "iconWeight"))
+    assert tokens["iconHand"] == name, f"{name} draws its icons with the hand of {tokens['iconHand']}"
     assert key not in shapes, f"{name} is {shapes[key]} in other colours"
     shapes[key] = name
+
+# One font per theme, from the drawings that are here, and nothing by hand.
+subprocess.run([sys.executable, "scripts/assets/build-icon-fonts.py", "--check"], cwd=REPO, check=True)
+fonts = {path.stem: path for path in (REPO / "cortetsu/assets/icons").iterdir()}
+assert set(fonts) == set(IDS), set(fonts) ^ set(IDS)
+assert len({path.read_bytes() for path in fonts.values()}) == len(IDS), "two themes ship the same icon font"
 
 high = themes["shirokuro"]
 worst = min(contrast(high[fg], high[bg]) for fg in ("colorOnSurface", "colorOnSurfaceVariant", "colorVermillion", "colorOutline")

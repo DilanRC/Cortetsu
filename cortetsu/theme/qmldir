@@ -1,2 +1,4 @@
 singleton CortetsuDesign CortetsuDesign.qml
 singleton CortetsuGlass CortetsuGlass.qml
+singleton CortetsuIcons CortetsuIcons.qml
+CortetsuIconFont CortetsuIconFont.qml

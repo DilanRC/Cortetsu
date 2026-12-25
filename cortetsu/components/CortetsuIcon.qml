@@ -2,9 +2,10 @@ import QtQuick
 import "../theme"
 import "../modules/CortetsuTypography.js" as CortetsuTypography
 
-// One Material Symbols glyph. The theme picks the family and the weight of the
-// stroke; the caller, the size and whether it is filled. Filled means chosen or
-// switched on, never decoration.
+// One icon, by its Material Symbols name. Cortetsu's own drawing in the hand of
+// the theme when there is one; if not, the Material glyph in the family and
+// weight the theme picks. The caller says the size and whether it is filled:
+// filled means chosen or switched on, never decoration.
 Text {
     id: root
 
@@ -16,7 +17,7 @@ Text {
     // and weak at 18. Three steps, not one per size, because Qt opens the font
     // again for every combination of axes.
     readonly property int opticalSize: iconSize <= 20 ? 20 : iconSize <= 30 ? 24 : 40
-    property font fontStyle: Qt.font({
+    property font fontStyle: CortetsuIcons.glyph(text, iconSize, fill > 0.5) ?? Qt.font({
         family: CortetsuDesign.fontIcon,
         pixelSize: iconSize,
         variableAxes: {

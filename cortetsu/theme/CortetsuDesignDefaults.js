@@ -65,6 +65,8 @@ var materialHeroWashAlpha = 0.3
 // all three in the same package) and the weight of the stroke.
 var fontIcon = "Material Symbols Rounded"
 var iconWeight = 400
+// The hand that draws Cortetsu's own icons: a font of assets/icons.
+var iconHand = "ink"
 
 // A theme's identity beyond colour. materialStyle picks how surfaces are
 // drawn (0 ink wash, 1 washi paper, 2 kurogane steel, 3 lacquer, 4 dyed

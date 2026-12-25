@@ -167,6 +167,27 @@ Un tema cambia cinco cosas a la vez: material, letra, geometría, iconos y color
 
 Shirokuro es el de alto contraste: su texto y su acento llegan a 7:1.
 
+### Iconos propios
+
+Cortetsu dibuja sus iconos: un esqueleto por icono (213 dibujos, 239 nombres) y
+una mano por tema. Ink los traza con el pincel cargado, Kurogane los corta en
+chapa, Aizome los borda con puntadas, Raku los repara, y así los quince. Cada
+mano es una fuente en `cortetsu/assets/icons/<tema>.ttf`, elegida por el token
+`iconHand`. El relleno del icono activo es otra versión del mismo dibujo.
+
+`CortetsuIcon` pide el icono por su nombre de siempre. Si no está dibujado, sale
+de Material Symbols con el peso de la tabla: no hay que hacer nada al usar un
+nombre nuevo.
+
+| Quieres | Edita |
+| --- | --- |
+| Dibujar un icono o corregirlo | `scripts/assets/icon_skeletons.py`: trazos en una rejilla de 24, con el nombre de Material Symbols |
+| Cambiar cómo dibuja un tema | `HANDS` en `scripts/assets/build-icon-fonts.py` |
+| Regenerar las fuentes y `theme/IconGlyphs.js` | `python3 scripts/assets/build-icon-fonts.py` (medio minuto; necesita `numpy` y `fonttools`) |
+
+`--check` avisa si los dibujos cambiaron y las fuentes no. Los iconos de
+aplicaciones y los del clima no pasan por aquí.
+
 ### Materiales
 
 `materialStyle` elige cómo dibuja `CortetsuInkPanel` un panel. Ninguno anima ni

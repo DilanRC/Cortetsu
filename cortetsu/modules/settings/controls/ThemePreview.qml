@@ -129,8 +129,13 @@ Item {
             Layout.fillWidth: true
             spacing: CortetsuDesign.spacingStandard
 
+            CortetsuIconFont {
+                id: iconFont
+                hand: root.token("iconHand")
+            }
+
             Repeater {
-                model: ["home", "wifi", "notifications", "tune"]
+                model: ["home", "wifi", "notifications", "settings"]
 
                 // The first is chosen, so it is filled as in the shell.
                 Text {
@@ -139,7 +144,7 @@ Item {
                     text: modelData
                     Accessible.ignored: true
                     color: index === 0 ? root.token("colorIndicator") : root.muted
-                    font: Qt.font({ family: root.token("fontIcon"), pixelSize: 20,
+                    font: iconFont.glyph(modelData, 20, index === 0) ?? Qt.font({ family: root.token("fontIcon"), pixelSize: 20,
                         variableAxes: { FILL: index === 0 ? 1 : 0, wght: root.token("iconWeight"), opsz: 20 } })
                 }
             }

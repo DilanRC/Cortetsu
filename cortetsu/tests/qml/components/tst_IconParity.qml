@@ -56,7 +56,7 @@ TestCase {
     // `fill` and `grade` were declared for months and reached no font: who
     // asked for a solid icon got an outline.
     function test_the_axes_reach_the_font() {
-        const icon = createTemporaryObject(iconNative, testCase);
+        const icon = createTemporaryObject(iconNative, testCase, { text: "pin" });
         compare(icon.font.variableAxes.FILL, 0);
         icon.fill = 1;
         icon.grade = 50;
@@ -72,11 +72,65 @@ TestCase {
     }
 
     function test_the_theme_picks_the_family_and_the_weight() {
-        const icon = createTemporaryObject(iconNative, testCase);
+        const icon = createTemporaryObject(iconNative, testCase, { text: "pin" });
         compare(icon.font.family, "Material Symbols Rounded");
         CortetsuDesign.themeTokens = Profiles.tokens("yuki");
         compare(icon.font.family, "Material Symbols Sharp");
         compare(icon.font.variableAxes.wght, 300);
+    }
+
+    function ink(image) {
+        let dark = 0;
+        for (let y = 0; y < image.height; ++y)
+            for (let x = 0; x < image.width; ++x)
+                dark += image.pixel(x, y).r > 0.5 ? 1 : 0;
+        return dark;
+    }
+
+    // By pixels: a ligature the font does not know paints nothing, and a
+    // solid one that is never asked for looks like the outline.
+    function test_every_theme_draws_with_its_own_hand() {
+        const box = createTemporaryObject(boxComponent, testCase);
+        const icon = box.icon;
+        const seen = [];
+        for (const id of Profiles.ids) {
+            CortetsuDesign.themeTokens = Profiles.tokens(id);
+            compare(icon.font.family, `Cortetsu ${id[0].toUpperCase()}${id.slice(1)}`);
+            icon.fill = 0;
+            const line = grabImage(box);
+            icon.fill = 1;
+            const solid = grabImage(box);
+            verify(ink(line) > 60, `${id} draws nothing`);
+            verify(ink(solid) > ink(line) * 1.15, `${id}: chosen ${ink(solid)}, not ${ink(line)}`);
+            for (const other of seen)
+                verify(!line.equals(other.image), `${id} draws like ${other.id}`);
+            seen.push({ id: id, image: line });
+        }
+    }
+
+    function test_a_name_without_a_drawing_stays_in_material_symbols() {
+        const icon = createTemporaryObject(iconNative, testCase);
+        compare(icon.font.family, "Cortetsu Ink");
+        const height = icon.implicitHeight;
+        fuzzyCompare(icon.implicitWidth, 24, 0.1);
+        icon.text = "pin";
+        compare(icon.font.family, "Material Symbols Rounded");
+        fuzzyCompare(icon.implicitWidth, 24, 0.1);
+        fuzzyCompare(icon.implicitHeight, height, 1);
+        CortetsuDesign.themeTokens = ({ iconHand: "nobody" });
+        icon.text = "wifi";
+        compare(icon.font.family, "Material Symbols Rounded");
+    }
+
+    Component {
+        id: boxComponent
+        Rectangle {
+            property alias icon: drawn
+            width: 48
+            height: 48
+            color: "black"
+            Native.CortetsuIcon { id: drawn; anchors.centerIn: parent; text: "folder"; iconSize: 40; color: "white" }
+        }
     }
 
     function test_a_chosen_tab_is_filled() {

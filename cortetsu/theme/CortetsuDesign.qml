@@ -135,6 +135,7 @@ QtObject {
     readonly property real materialHeroWashAlpha: token("materialHeroWashAlpha", Defaults.materialHeroWashAlpha)
     readonly property string fontIcon: token("fontIcon", Defaults.fontIcon)
     readonly property real iconWeight: token("iconWeight", Defaults.iconWeight)
+    readonly property string iconHand: token("iconHand", Defaults.iconHand)
     readonly property real materialStyle: token("materialStyle", Defaults.materialStyle)
     readonly property real materialShadowAlpha: token("materialShadowAlpha", Defaults.materialShadowAlpha)
     readonly property string fontHeading: token("fontHeading", Defaults.fontHeading)

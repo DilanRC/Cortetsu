@@ -3,90 +3,105 @@
 // Every theme, in the order they are offered.
 var catalog = [
   {
+    "icons": "Pincel cargado",
     "id": "ink",
     "light": false,
     "line": "Tinta, índigo y bermellón sobre carbón",
     "name": "Ink"
   },
   {
+    "icons": "Papel recortado",
     "id": "washi",
     "light": true,
     "line": "Papel claro, serif editorial y sombra suave",
     "name": "Washi"
   },
   {
+    "icons": "Chapa de acero",
     "id": "kurogane",
     "light": false,
     "line": "Acero mate, contornos precisos y densidad técnica",
     "name": "Kurogane"
   },
   {
+    "icons": "Hilo de oro",
     "id": "urushi",
     "light": false,
     "line": "Laca negra pulida con filo de oro",
     "name": "Urushi"
   },
   {
+    "icons": "Puntadas de sashiko",
     "id": "aizome",
     "light": false,
     "line": "Algodón teñido de índigo, cosido a puntadas",
     "name": "Aizome"
   },
   {
+    "icons": "Barro reparado",
     "id": "raku",
     "light": false,
     "line": "Barro ahumado, esmalte cuarteado y cobre",
     "name": "Raku"
   },
   {
+    "icons": "Tallos con brote",
     "id": "koke",
     "light": false,
     "line": "Musgo a la sombra, tinta con grano",
     "name": "Koke"
   },
   {
+    "icons": "Hojas de glicinia",
     "id": "fuji",
     "light": false,
     "line": "Glicina de noche y serif delicada",
     "name": "Fuji"
   },
   {
+    "icons": "Luz de un lado",
     "id": "yoru",
     "light": false,
     "line": "Lámpara baja: poca luz y casi nada de azul",
     "name": "Yoru"
   },
   {
+    "icons": "Burbujas",
     "id": "shinkai",
     "light": false,
     "line": "Agua profunda bajo una superficie en calma",
     "name": "Shinkai"
   },
   {
+    "icons": "Brocha plana",
     "id": "matcha",
     "light": true,
     "line": "Té molido sobre papel verde pálido",
     "name": "Matcha"
   },
   {
+    "icons": "Pétalos",
     "id": "sakura",
     "light": true,
     "line": "Papel rosado y ciruela, con curvas amplias",
     "name": "Sakura"
   },
   {
+    "icons": "Esmalte abierto",
     "id": "seiji",
     "light": true,
     "line": "Celadón: esmalte verde azulado y cuarteado fino",
     "name": "Seiji"
   },
   {
+    "icons": "Agujas de hielo",
     "id": "yuki",
     "light": true,
     "line": "Nieve: blanco frío y líneas exactas",
     "name": "Yuki"
   },
   {
+    "icons": "Alto contraste",
     "id": "shirokuro",
     "light": false,
     "line": "Alto contraste: todo el texto a 7:1 o más",
@@ -129,6 +144,7 @@ var profiles = {
     "fontInk": "Cantarell",
     "fontUi": "Cantarell",
     "headingWeight": 700,
+    "iconHand": "aizome",
     "iconWeight": 400,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -185,6 +201,7 @@ var profiles = {
     "fontInk": "Noto Serif",
     "fontUi": "Cantarell",
     "headingWeight": 500,
+    "iconHand": "fuji",
     "iconWeight": 300,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -242,6 +259,7 @@ var profiles = {
     "fontInk": "Rubik",
     "fontUi": "Rubik",
     "headingWeight": 500,
+    "iconHand": "koke",
     "iconWeight": 300,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -295,6 +313,7 @@ var profiles = {
     "fontInk": "Adwaita Sans",
     "fontUi": "Adwaita Sans",
     "headingWeight": 600,
+    "iconHand": "kurogane",
     "iconWeight": 400,
     "labelCaps": 1,
     "labelTracking": 1.1,
@@ -351,6 +370,7 @@ var profiles = {
     "fontInk": "Noto Serif",
     "fontUi": "Noto Sans",
     "headingWeight": 600,
+    "iconHand": "matcha",
     "iconWeight": 400,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -407,6 +427,7 @@ var profiles = {
     "fontInk": "Noto Serif",
     "fontUi": "Noto Sans",
     "headingWeight": 600,
+    "iconHand": "raku",
     "iconWeight": 500,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -463,6 +484,7 @@ var profiles = {
     "fontInk": "Noto Serif Display",
     "fontUi": "Cantarell",
     "headingWeight": 600,
+    "iconHand": "sakura",
     "iconWeight": 300,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -519,6 +541,7 @@ var profiles = {
     "fontInk": "Adwaita Sans",
     "fontUi": "Adwaita Sans",
     "headingWeight": 600,
+    "iconHand": "seiji",
     "iconWeight": 400,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -575,6 +598,7 @@ var profiles = {
     "fontInk": "Noto Sans",
     "fontUi": "Noto Sans",
     "headingWeight": 600,
+    "iconHand": "shinkai",
     "iconWeight": 300,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -631,6 +655,7 @@ var profiles = {
     "fontInk": "Noto Sans",
     "fontUi": "Noto Sans",
     "headingWeight": 700,
+    "iconHand": "shirokuro",
     "iconWeight": 500,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -687,6 +712,7 @@ var profiles = {
     "fontInk": "Noto Serif Display",
     "fontUi": "Noto Sans",
     "headingWeight": 600,
+    "iconHand": "urushi",
     "iconWeight": 300,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -742,6 +768,7 @@ var profiles = {
     "fontInk": "Noto Serif",
     "fontUi": "Noto Sans",
     "headingWeight": 500,
+    "iconHand": "washi",
     "iconWeight": 400,
     "materialGrain": 0.12,
     "materialGroundAlpha": 0.96,
@@ -796,6 +823,7 @@ var profiles = {
     "fontInk": "Adwaita Sans",
     "fontUi": "Adwaita Sans",
     "headingWeight": 500,
+    "iconHand": "yoru",
     "iconWeight": 400,
     "labelCaps": 0,
     "labelTracking": 0,
@@ -852,6 +880,7 @@ var profiles = {
     "fontInk": "Adwaita Sans",
     "fontUi": "Adwaita Sans",
     "headingWeight": 600,
+    "iconHand": "yuki",
     "iconWeight": 300,
     "labelCaps": 1,
     "labelTracking": 0.8,
