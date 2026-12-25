@@ -161,6 +161,10 @@ function undoCommand(transaction) {
     return before > 0 ? `sudo snapper -c root undochange ${before}..${after}` : "";
 }
 
+// The orders Ajustes offers to copy, and never runs: this one compares each
+// .pacnew with the file in use.
+const MERGE_COMMAND = "sudo pacdiff";
+
 function resultLabel(result) {
     return ({ completed: "Completada", failed: "Falló", interrupted: "Interrumpida", open: "Sin terminar" })[result] ?? "";
 }

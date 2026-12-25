@@ -93,7 +93,7 @@ SettingsGroup {
 
     SettingActionRow {
         objectName: "historyPacnew"
-        readonly property string order: "sudo pacdiff"
+        readonly property string order: UpgradeModel.MERGE_COMMAND
         visible: root.pacnew.length > 0
         title: qsTr("%n archivos de configuración por revisar", "", root.pacnew.length)
         detail: qsTr("La actualización dejó su versión nueva al lado de la tuya: %1").arg(root.pacnew.join(", "))
