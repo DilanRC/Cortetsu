@@ -152,6 +152,9 @@ QtObject {
     readonly property var wifi: ConnectivityWifi
     readonly property var bluetooth: ConnectivityBluetooth
     readonly property string internetLabel: wifi.connectivity === "full" ? "Acceso a Internet" : "Internet sin comprobar"
+    property bool portal: false
+    property int opened: 0
+    function openPortal(): void { opened += 1; }
 }
 """
 

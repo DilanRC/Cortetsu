@@ -125,6 +125,16 @@ CortetsuPopupSurface {
             }
         }
 
+        CortetsuButton {
+            objectName: "networkPortal"
+            Layout.fillWidth: true
+            visible: Connectivity.portal
+            active: true
+            icon: "login"
+            label: qsTr("Iniciar sesión en esta red")
+            onClicked: Connectivity.openPortal()
+        }
+
         CortetsuStateMessage {
             Layout.fillWidth: true
             visible: CortetsuNetwork.connecting || (!root.device && !root.wiredActive)

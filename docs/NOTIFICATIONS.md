@@ -288,6 +288,16 @@ con su hora, y un clic lleva a la ventana de la primera: antes las que no pueden
 Pruebas: `scripts/features/test-waiting-agents.py` y, con un clic real en dos pantallas,
 `test-waiting-agents-nested.py`.
 
+## Redes que piden iniciar sesión
+
+Cuando NetworkManager detecta un portal cautivo, un aviso lo dice con el nombre de la
+red y el botón **Abrir la página**. El mismo botón está en la ventana de red del Hub.
+Nada se abre solo.
+
+La página es la que NetworkManager ya usa para comprobar la conexión
+(`ConnectivityCheckUri`): la red la sustituye por la suya. Cortetsu no hace ninguna
+petición propia, así que con esa comprobación desactivada no hay aviso.
+
 ## Botón de la acción por defecto
 
 La acción de pulsar el propio aviso (`default`) suele llegar sin texto. Si es la única,

@@ -121,6 +121,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:connectivity-portal",
+    "name": "Login page of a network",
+    "source": "services/Connectivity.qml",
+    "qmlId": "portalPage",
+    "startupPhase": "on-demand",
+    "condition": "Al pulsar «Abrir la página» en una red que pide iniciar sesión",
+    "command": [
+      "busctl",
+      "get-property"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:game-logs",
     "name": "How each game went",
     "source": "modules/GameLogs.qml",

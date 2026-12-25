@@ -81,6 +81,7 @@ test-crash-notice.py
 test-long-jobs.py
 test-game-summary.py
 test-user-hooks.py
+test-captive-portal.py
 
 # World clock (F5 T-3): the real helper from dist/native too.
 test-cortetsu-worldclock-card-runtime.py

@@ -8,8 +8,8 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | --- | --- |
 | dead | 14 |
 | generated | 1 |
-| harness/test | 108 |
-| owned-first-party | 559 |
+| harness/test | 109 |
+| owned-first-party | 565 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuActionRow.qml` | owned-first-party | components | 159 | 1 | - | teclado, ratón | deshabilitado, movimiento | 5 |
 | `components/CortetsuActionTile.qml` | owned-first-party | components | 194 | 2 | - | teclado, ratón | deshabilitado, movimiento | 9 |
 | `components/CortetsuBrushStroke.qml` | owned-first-party | components | 30 | 5 | - | - | - | 0 |
-| `components/CortetsuButton.qml` | owned-first-party | components | 150 | 109 | - | teclado, ratón | deshabilitado, movimiento | 19 |
+| `components/CortetsuButton.qml` | owned-first-party | components | 150 | 110 | - | teclado, ratón | deshabilitado, movimiento | 19 |
 | `components/CortetsuChoiceCard.qml` | owned-first-party | components | 168 | 2 | - | teclado, ratón | deshabilitado, movimiento | 5 |
 | `components/CortetsuContextMenu.qml` | owned-first-party | components | 75 | 2 | - | - | movimiento | 0 |
 | `components/CortetsuDivider.qml` | owned-first-party | components | 15 | 18 | - | - | - | 3 |
@@ -43,7 +43,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuIconBadge.qml` | owned-first-party | components | 26 | 5 | - | - | - | 2 |
 | `components/CortetsuInkPanel.qml` | owned-first-party | components | 223 | 19 | - | - | - | 8 |
 | `components/CortetsuInkWell.qml` | owned-first-party | components | 13 | 5 | - | - | - | 1 |
-| `components/CortetsuListRow.qml` | owned-first-party | components | 162 | 13 | - | teclado, ratón | deshabilitado, movimiento | 8 |
+| `components/CortetsuListRow.qml` | owned-first-party | components | 162 | 14 | - | teclado, ratón | deshabilitado, movimiento | 8 |
 | `components/CortetsuMediaCard.qml` | owned-first-party | components | 73 | 3 | - | - | - | 2 |
 | `components/CortetsuMediaPlayButton.qml` | owned-first-party | components | 18 | 2 | - | ratón | deshabilitado | 1 |
 | `components/CortetsuMediaTransport.qml` | owned-first-party | components | 56 | 5 | - | teclado, ratón | deshabilitado | 1 |
@@ -53,14 +53,14 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `components/CortetsuProgressBar.qml` | owned-first-party | components | 46 | 14 | - | - | movimiento | 5 |
 | `components/CortetsuRingGauge.qml` | owned-first-party | components | 64 | 3 | - | - | - | 0 |
 | `components/CortetsuRoundedImage.qml` | owned-first-party | components | 47 | 8 | - | - | deshabilitado | 1 |
-| `components/CortetsuSectionHeader.qml` | owned-first-party | components | 30 | 9 | - | - | - | 1 |
+| `components/CortetsuSectionHeader.qml` | owned-first-party | components | 30 | 11 | - | - | - | 1 |
 | `components/CortetsuSlider.qml` | owned-first-party | components | 197 | 3 | - | teclado, ratón | deshabilitado, movimiento | 10 |
 | `components/CortetsuStateLayer.qml` | owned-first-party | components | 45 | 4 | - | ratón | deshabilitado, movimiento | 4 |
 | `components/CortetsuStateMessage.qml` | owned-first-party | components | 81 | 42 | - | ratón | deshabilitado, movimiento | 6 |
 | `components/CortetsuSurface.qml` | owned-first-party | components | 56 | 66 | - | - | deshabilitado, movimiento | 13 |
 | `components/CortetsuTab.qml` | owned-first-party | components | 135 | 5 | - | teclado, ratón | deshabilitado, movimiento | 6 |
 | `components/CortetsuTabBar.qml` | owned-first-party | components | 77 | 9 | - | teclado | - | 2 |
-| `components/CortetsuText.qml` | owned-first-party | components | 40 | 220 | - | - | deshabilitado, movimiento | 10 |
+| `components/CortetsuText.qml` | owned-first-party | components | 40 | 222 | - | - | deshabilitado, movimiento | 10 |
 | `components/CortetsuToggle.qml` | owned-first-party | components | 130 | 16 | - | teclado, ratón | deshabilitado, movimiento | 7 |
 | `components/CortetsuTooltip.qml` | owned-first-party | components | 155 | 14 | - | - | movimiento | 6 |
 | `components/ScreenState.qml` | owned-first-party | components | 53 | 6 | - | - | - | 20 |
@@ -80,9 +80,9 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuBottomHubHoverTarget.qml` | owned-first-party | modules | 21 | 2 | - | ratón | deshabilitado | 1 |
 | `modules/CortetsuBottomHubView.qml` | owned-first-party | modules | 469 | 3 | - | ratón | deshabilitado, movimiento | 10 |
 | `modules/CortetsuBottomHubVisibility.qml` | owned-first-party | modules | 73 | 1 | - | - | - | 1 |
-| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1378 | 148 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 94 |
+| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1390 | 153 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 97 |
 | `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 130 | 2 | - | - | - | 6 |
-| `modules/CortetsuHypr.qml` | owned-first-party | modules | 485 | 45 | CortetsuToaster | - | - | 24 |
+| `modules/CortetsuHypr.qml` | owned-first-party | modules | 485 | 46 | CortetsuToaster | - | - | 24 |
 | `modules/CortetsuHyprEventStream.qml` | owned-first-party | modules | 85 | 1 | - | - | - | 2 |
 | `modules/CortetsuIcon.qml` | owned-first-party | modules | 7 | 122 | - | - | - | 7 |
 | `modules/CortetsuIdleInhibitor.qml` | owned-first-party | modules | 42 | 4 | - | - | deshabilitado | 10 |
@@ -94,17 +94,17 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuOverlayConfig.qml` | owned-first-party | modules | 36 | 3 | - | - | deshabilitado | 2 |
 | `modules/CortetsuPolicyBridge.qml` | owned-first-party | modules | 345 | 1 | - | - | deshabilitado | 2 |
 | `modules/CortetsuRecorder.qml` | owned-first-party | modules | 109 | 5 | - | - | - | 6 |
-| `modules/CortetsuRegional.qml` | owned-first-party | modules | 76 | 30 | - | - | - | 4 |
+| `modules/CortetsuRegional.qml` | owned-first-party | modules | 76 | 31 | - | - | - | 4 |
 | `modules/CortetsuRetryTimer.qml` | owned-first-party | modules | 24 | 2 | - | - | - | 2 |
 | `modules/CortetsuScreenState.qml` | owned-first-party | modules | 109 | 1 | - | - | - | 10 |
 | `modules/CortetsuScreens.qml` | owned-first-party | modules | 15 | 24 | - | - | - | 11 |
 | `modules/CortetsuSearchBar.qml` | owned-first-party | modules | 103 | 18 | - | teclado, ratón | movimiento | 5 |
 | `modules/CortetsuShellState.qml` | owned-first-party | modules | 125 | 56 | - | - | - | 37 |
-| `modules/CortetsuShortcut.qml` | owned-first-party | modules | 8 | 9 | - | - | - | 10 |
+| `modules/CortetsuShortcut.qml` | owned-first-party | modules | 8 | 10 | - | - | - | 10 |
 | `modules/CortetsuStateLayer.qml` | owned-first-party | modules | 11 | 3 | - | ratón | deshabilitado | 4 |
 | `modules/CortetsuStatusSegment.qml` | owned-first-party | modules | 448 | 1 | CortetsuPower, Time | teclado, ratón | deshabilitado | 16 |
 | `modules/CortetsuSurface.qml` | owned-first-party | modules | 8 | 65 | - | - | - | 13 |
-| `modules/CortetsuText.qml` | owned-first-party | modules | 8 | 219 | - | - | - | 10 |
+| `modules/CortetsuText.qml` | owned-first-party | modules | 8 | 221 | - | - | - | 10 |
 | `modules/CortetsuTraySegment.qml` | owned-first-party | modules | 194 | 1 | - | teclado, ratón | deshabilitado | 13 |
 | `modules/CortetsuWallpapers.qml` | owned-first-party | modules | 380 | 17 | CortetsuColours, GameMode, Orbital | - | deshabilitado | 27 |
 | `modules/CortetsuWorkspaceDots.qml` | owned-first-party | modules | 172 | 1 | - | teclado, ratón | deshabilitado, movimiento | 11 |
@@ -113,7 +113,10 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/DesktopWidgetsController.qml` | owned-first-party | modules | 11 | 1 | - | - | - | 1 |
 | `modules/DisplayController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 8 |
 | `modules/FileChooserHost.qml` | owned-first-party | modules | 175 | 1 | - | - | - | 2 |
+| `modules/GameLogs.qml` | owned-first-party | modules | 66 | 3 | - | - | - | 1 |
+| `modules/GameReplay.qml` | owned-first-party | modules | 68 | 2 | CortetsuToaster | - | - | 1 |
 | `modules/HardwareController.qml` | owned-first-party | modules | 76 | 1 | - | - | - | 7 |
+| `modules/HookEvents.qml` | owned-first-party | modules | 65 | 2 | CortetsuColours, CortetsuContexts, CortetsuProcessLauncher, SystemUpgrade | - | - | 1 |
 | `modules/HubButton.qml` | owned-first-party | modules | 237 | 3 | - | teclado, ratón | deshabilitado, movimiento | 11 |
 | `modules/HubEditHost.qml` | owned-first-party | modules | 48 | 2 | CortetsuToaster | - | - | 0 |
 | `modules/HubEditMode.qml` | owned-first-party | modules | 272 | 2 | - | teclado, ratón | deshabilitado, movimiento | 0 |
@@ -135,10 +138,10 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/RetainedSurfaceController.qml` | owned-first-party | modules | 59 | 9 | - | - | - | 11 |
 | `modules/RetainedSurfacesHost.qml` | owned-first-party | modules | 165 | 2 | - | ratón | deshabilitado | 12 |
 | `modules/SecretPromptHost.qml` | owned-first-party | modules | 194 | 1 | - | - | - | 1 |
-| `modules/ServiceLoader.qml` | owned-first-party | modules | 23 | 1 | - | - | - | 3 |
+| `modules/ServiceLoader.qml` | owned-first-party | modules | 23 | 1 | - | - | - | 4 |
 | `modules/SessionHost.qml` | owned-first-party | modules | 140 | 1 | - | ratón | deshabilitado | 11 |
 | `modules/SettingsHost.qml` | owned-first-party | modules | 107 | 1 | - | - | - | 5 |
-| `modules/ShellLifecycle.qml` | owned-first-party | modules | 184 | 1 | - | - | - | 7 |
+| `modules/ShellLifecycle.qml` | owned-first-party | modules | 184 | 1 | - | - | - | 8 |
 | `modules/Shortcuts.qml` | owned-first-party | modules | 121 | 2 | CortetsuToaster | - | - | 20 |
 | `modules/StatusPill.qml` | owned-first-party | modules | 270 | 1 | - | teclado, ratón | movimiento | 8 |
 | `modules/SwitcherController.qml` | owned-first-party | modules | 380 | 3 | - | - | deshabilitado | 3 |
@@ -148,7 +151,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/alarm/Alarm.qml` | owned-first-party | modules/alarm | 121 | 3 | - | - | - | 3 |
 | `modules/alarm/AlarmCard.qml` | owned-first-party | modules/alarm | 263 | 1 | - | ratón | deshabilitado | 1 |
 | `modules/alarm/AlarmField.qml` | owned-first-party | modules/alarm | 44 | 2 | - | teclado | - | 0 |
-| `modules/areapicker/AreaPicker.qml` | owned-first-party | modules/areapicker | 305 | 3 | CortetsuProcessLauncher, CortetsuToaster | - | - | 3 |
+| `modules/areapicker/AreaPicker.qml` | owned-first-party | modules/areapicker | 311 | 3 | CortetsuProcessLauncher, CortetsuToaster | - | - | 3 |
 | `modules/areapicker/Picker.qml` | owned-first-party | modules/areapicker | 278 | 1 | - | teclado, ratón | deshabilitado, movimiento | 2 |
 | `modules/areapicker/ScreenshotPreview.qml` | owned-first-party | modules/areapicker | 231 | 1 | - | ratón | deshabilitado | 3 |
 | `modules/background/Background.qml` | owned-first-party | modules/background | 105 | 3 | Orbital, ShellState | - | - | 8 |
@@ -166,7 +169,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/bar/popouts/CortetsuDetachedPopup.qml` | owned-first-party | modules/bar/popouts | 49 | 1 | - | ratón | - | 1 |
 | `modules/bar/popouts/CortetsuKeyboardPopup.qml` | owned-first-party | modules/bar/popouts | 55 | 3 | - | ratón | vacío/error, deshabilitado | 2 |
 | `modules/bar/popouts/CortetsuLockStatusPopup.qml` | owned-first-party | modules/bar/popouts | 49 | 2 | Hypr | - | - | 2 |
-| `modules/bar/popouts/CortetsuNetworkPopup.qml` | owned-first-party | modules/bar/popouts | 188 | 2 | Connectivity | ratón | vacío/error, deshabilitado | 5 |
+| `modules/bar/popouts/CortetsuNetworkPopup.qml` | owned-first-party | modules/bar/popouts | 198 | 2 | Connectivity | ratón | vacío/error, deshabilitado | 5 |
 | `modules/bar/popouts/CortetsuPopoutHeader.qml` | owned-first-party | modules/bar/popouts | 77 | 7 | - | ratón | - | 2 |
 | `modules/bar/popouts/CortetsuTrayMenu.qml` | owned-first-party | modules/bar/popouts | 429 | 1 | - | teclado, ratón | deshabilitado, movimiento | 7 |
 | `modules/bar/popouts/CortetsuWifiPasswordPopup.qml` | owned-first-party | modules/bar/popouts | 141 | 1 | Connectivity | teclado, ratón | deshabilitado | 2 |
@@ -286,10 +289,12 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/filechooser/FileChooserCycle.qml` | owned-first-party | modules/filechooser | 88 | 1 | - | teclado, ratón | - | 0 |
 | `modules/filechooser/FileChooserDialog.qml` | owned-first-party | modules/filechooser | 1060 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 1 |
 | `modules/filechooser/FileChooserRow.qml` | owned-first-party | modules/filechooser | 100 | 1 | - | ratón | - | 0 |
-| `modules/hardware/Content.qml` | owned-first-party | modules/hardware | 408 | 27 | CortetsuProcessLauncher | teclado, ratón | - | 81 |
+| `modules/hardware/Content.qml` | owned-first-party | modules/hardware | 411 | 27 | CortetsuProcessLauncher | teclado, ratón | - | 81 |
 | `modules/hardware/EnergyPage.qml` | owned-first-party | modules/hardware | 269 | 1 | - | - | - | 1 |
 | `modules/hardware/FactRow.qml` | owned-first-party | modules/hardware | 54 | 6 | - | ratón | deshabilitado | 0 |
-| `modules/hardware/GamingPage.qml` | owned-first-party | modules/hardware | 167 | 1 | CortetsuContexts, GameMode, Orbital | ratón | deshabilitado | 1 |
+| `modules/hardware/GamesList.qml` | owned-first-party | modules/hardware | 54 | 1 | - | - | - | 0 |
+| `modules/hardware/GamingPage.qml` | owned-first-party | modules/hardware | 180 | 1 | CortetsuContexts, GameMode, Orbital | ratón | deshabilitado | 1 |
+| `modules/hardware/GpuUsers.qml` | owned-first-party | modules/hardware | 129 | 1 | Orbital | ratón | deshabilitado | 1 |
 | `modules/hardware/HardwareHealthProbe.qml` | owned-first-party | modules/hardware | 101 | 1 | - | - | - | 0 |
 | `modules/hardware/HardwareTelemetry.qml` | owned-first-party | modules/hardware | 197 | 1 | - | - | - | 2 |
 | `modules/hardware/HistoryGraph.qml` | owned-first-party | modules/hardware | 328 | 2 | - | ratón | deshabilitado | 0 |
@@ -297,7 +302,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/hardware/OverviewPage.qml` | owned-first-party | modules/hardware | 307 | 1 | - | - | vacío/error | 1 |
 | `modules/hardware/Panel.qml` | owned-first-party | modules/hardware | 27 | 16 | - | - | - | 3 |
 | `modules/hardware/PerformancePage.qml` | owned-first-party | modules/hardware | 174 | 1 | - | - | - | 0 |
-| `modules/hardware/PortsPanel.qml` | owned-first-party | modules/hardware | 374 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 2 |
+| `modules/hardware/PortsPanel.qml` | owned-first-party | modules/hardware | 375 | 1 | - | teclado, ratón | vacío/error, deshabilitado | 2 |
 | `modules/hardware/PortsProbe.qml` | owned-first-party | modules/hardware | 150 | 1 | - | - | - | 0 |
 | `modules/hardware/PowerAutomationPage.qml` | owned-first-party | modules/hardware | 514 | 1 | - | ratón | deshabilitado | 1 |
 | `modules/hardware/PowerPage.qml` | owned-first-party | modules/hardware | 294 | 1 | - | - | deshabilitado | 1 |
@@ -401,7 +406,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/controls/ResetButton.qml` | owned-first-party | modules/settings/controls | 48 | 2 | - | ratón | - | 0 |
 | `modules/settings/controls/RevealHighlight.qml` | owned-first-party | modules/settings/controls | 45 | 1 | - | - | movimiento | 0 |
 | `modules/settings/controls/SaveIndicator.qml` | owned-first-party | modules/settings/controls | 56 | 1 | - | - | movimiento | 0 |
-| `modules/settings/controls/SettingActionRow.qml` | owned-first-party | modules/settings/controls | 63 | 30 | - | ratón | deshabilitado | 1 |
+| `modules/settings/controls/SettingActionRow.qml` | owned-first-party | modules/settings/controls | 63 | 31 | - | ratón | deshabilitado | 1 |
 | `modules/settings/controls/SettingFact.qml` | owned-first-party | modules/settings/controls | 45 | 1 | CortetsuTokens | - | - | 0 |
 | `modules/settings/controls/SettingKeycapRow.qml` | owned-first-party | modules/settings/controls | 58 | 1 | CortetsuTokens | - | - | 0 |
 | `modules/settings/controls/SettingNavRow.qml` | owned-first-party | modules/settings/controls | 49 | 5 | - | teclado, ratón | - | 0 |
@@ -411,12 +416,12 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/controls/SettingSelectRow.qml` | owned-first-party | modules/settings/controls | 64 | 12 | - | - | deshabilitado | 2 |
 | `modules/settings/controls/SettingSliderRow.qml` | owned-first-party | modules/settings/controls | 66 | 16 | - | ratón | deshabilitado | 2 |
 | `modules/settings/controls/SettingTextRow.qml` | owned-first-party | modules/settings/controls | 57 | 9 | - | teclado | deshabilitado | 0 |
-| `modules/settings/controls/SettingToggleRow.qml` | owned-first-party | modules/settings/controls | 61 | 30 | - | teclado, ratón | deshabilitado | 3 |
-| `modules/settings/controls/SettingValueRow.qml` | owned-first-party | modules/settings/controls | 31 | 23 | CortetsuTokens | - | - | 1 |
+| `modules/settings/controls/SettingToggleRow.qml` | owned-first-party | modules/settings/controls | 61 | 31 | - | teclado, ratón | deshabilitado | 3 |
+| `modules/settings/controls/SettingValueRow.qml` | owned-first-party | modules/settings/controls | 31 | 24 | CortetsuTokens | - | - | 1 |
 | `modules/settings/controls/SettingsCard.qml` | owned-first-party | modules/settings/controls | 15 | 4 | - | - | - | 0 |
 | `modules/settings/controls/SettingsColumns.qml` | owned-first-party | modules/settings/controls | 37 | 7 | - | - | - | 1 |
 | `modules/settings/controls/SettingsFlow.qml` | owned-first-party | modules/settings/controls | 10 | 10 | - | - | - | 0 |
-| `modules/settings/controls/SettingsGroup.qml` | owned-first-party | modules/settings/controls | 232 | 51 | - | teclado, ratón | deshabilitado, movimiento | 1 |
+| `modules/settings/controls/SettingsGroup.qml` | owned-first-party | modules/settings/controls | 232 | 52 | - | teclado, ratón | deshabilitado, movimiento | 1 |
 | `modules/settings/controls/SettingsPage.qml` | owned-first-party | modules/settings/controls | 32 | 3 | - | - | - | 0 |
 | `modules/settings/controls/ThemePreview.qml` | owned-first-party | modules/settings/controls | 144 | 1 | - | - | - | 0 |
 | `modules/settings/controls/VariantPicker.qml` | owned-first-party | modules/settings/controls | 189 | 7 | - | teclado, ratón | deshabilitado | 0 |
@@ -433,14 +438,15 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/pages/HomePage.qml` | owned-first-party | modules/settings/pages | 210 | 1 | - | ratón | - | 1 |
 | `modules/settings/sections/AccessibilitySection.qml` | owned-first-party | modules/settings/sections | 97 | 1 | - | - | deshabilitado | 1 |
 | `modules/settings/sections/AudioSection.qml` | owned-first-party | modules/settings/sections | 348 | 1 | CortetsuEqualizer, CortetsuSpectrum | ratón | vacío/error, deshabilitado | 1 |
-| `modules/settings/sections/AutomationSection.qml` | owned-first-party | modules/settings/sections | 166 | 1 | - | - | deshabilitado | 2 |
+| `modules/settings/sections/AutomationSection.qml` | owned-first-party | modules/settings/sections | 168 | 1 | - | - | deshabilitado | 2 |
 | `modules/settings/sections/BarVariantPicker.qml` | owned-first-party | modules/settings/sections | 27 | 1 | - | - | - | 1 |
 | `modules/settings/sections/BottomHubSection.qml` | owned-first-party | modules/settings/sections | 331 | 1 | - | - | - | 1 |
 | `modules/settings/sections/ClockUnitsSection.qml` | owned-first-party | modules/settings/sections | 38 | 1 | - | - | - | 0 |
 | `modules/settings/sections/ComponentGallerySection.qml` | owned-first-party | modules/settings/sections | 165 | 1 | - | - | vacío/error, deshabilitado | 1 |
-| `modules/settings/sections/ContextsSection.qml` | owned-first-party | modules/settings/sections | 281 | 1 | CortetsuContexts, Orbital | - | deshabilitado | 0 |
+| `modules/settings/sections/ContextsSection.qml` | owned-first-party | modules/settings/sections | 309 | 1 | CortetsuContexts, Orbital | - | deshabilitado | 0 |
 | `modules/settings/sections/DashboardSection.qml` | owned-first-party | modules/settings/sections | 166 | 1 | Weather | - | deshabilitado | 1 |
 | `modules/settings/sections/DiagnosticsSection.qml` | owned-first-party | modules/settings/sections | 134 | 1 | - | - | - | 2 |
+| `modules/settings/sections/HooksGroup.qml` | owned-first-party | modules/settings/sections | 76 | 1 | CortetsuProcessLauncher | - | deshabilitado | 1 |
 | `modules/settings/sections/HubSample.qml` | owned-first-party | modules/settings/sections | 30 | 2 | - | - | - | 2 |
 | `modules/settings/sections/HubShapePicker.qml` | owned-first-party | modules/settings/sections | 27 | 1 | - | - | - | 1 |
 | `modules/settings/sections/IconSourcesSection.qml` | owned-first-party | modules/settings/sections | 73 | 1 | IconThemes | - | - | 0 |
@@ -545,20 +551,20 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `platform-rs/templates/cached-shell.qml` | dead | platform-rs | 35 | 0 | - | - | - | 0 |
 | `services/Audio.qml` | owned-first-party | services | 33 | 9 | - | - | - | 8 |
 | `services/Brightness.qml` | owned-first-party | services | 270 | 5 | - | - | - | 6 |
-| `services/Connectivity.qml` | owned-first-party | services | 32 | 6 | CortetsuToaster | - | - | 7 |
+| `services/Connectivity.qml` | owned-first-party | services | 66 | 7 | CortetsuProcessLauncher, CortetsuToaster | - | - | 9 |
 | `services/ConnectivityBluetooth.qml` | owned-first-party | services | 326 | 3 | - | - | deshabilitado | 5 |
 | `services/ConnectivityNmAdapter.qml` | owned-first-party | services | 275 | 1 | - | - | - | 4 |
-| `services/ConnectivityWifi.qml` | owned-first-party | services | 252 | 4 | - | - | deshabilitado | 12 |
-| `services/CortetsuColours.qml` | owned-first-party | services | 126 | 10 | CortetsuThemes | - | - | 26 |
-| `services/CortetsuContexts.qml` | owned-first-party | services | 403 | 6 | CortetsuPower, CortetsuToaster, GameMode, Notifs, Orbital, ShellState | - | - | 1 |
+| `services/ConnectivityWifi.qml` | owned-first-party | services | 252 | 4 | - | - | deshabilitado | 13 |
+| `services/CortetsuColours.qml` | owned-first-party | services | 126 | 11 | CortetsuThemes | - | - | 26 |
+| `services/CortetsuContexts.qml` | owned-first-party | services | 403 | 7 | CortetsuPower, CortetsuToaster, GameMode, Notifs, Orbital, ShellState | - | - | 2 |
 | `services/CortetsuEqualizer.qml` | owned-first-party | services | 120 | 3 | - | - | deshabilitado | 1 |
 | `services/CortetsuPower.qml` | owned-first-party | services | 40 | 16 | - | - | - | 21 |
-| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 37 | 19 | - | - | - | 3 |
+| `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 37 | 22 | - | - | - | 3 |
 | `services/CortetsuSession.qml` | owned-first-party | services | 250 | 7 | - | - | - | 9 |
 | `services/CortetsuSettingsNetwork.qml` | owned-first-party | services | 167 | 4 | ConnectivityWifi | - | - | 2 |
 | `services/CortetsuSpectrum.qml` | owned-first-party | services | 94 | 4 | - | - | deshabilitado | 5 |
 | `services/CortetsuThemes.qml` | owned-first-party | services | 269 | 10 | CortetsuColours | - | deshabilitado | 6 |
-| `services/CortetsuToaster.qml` | owned-first-party | services | 29 | 19 | - | - | - | 10 |
+| `services/CortetsuToaster.qml` | owned-first-party | services | 29 | 20 | - | - | - | 12 |
 | `services/CortetsuTokens.qml` | owned-first-party | services | 18 | 6 | - | - | - | 3 |
 | `services/Cpu.qml` | owned-first-party | services | 75 | 8 | - | - | - | 5 |
 | `services/DesktopWidgets.qml` | owned-first-party | services | 214 | 8 | CortetsuPower, Weather | - | - | 4 |
@@ -577,15 +583,15 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/Lyrics.qml` | owned-first-party | services | 172 | 5 | Players | - | - | 3 |
 | `services/Memory.qml` | owned-first-party | services | 40 | 9 | - | - | - | 4 |
 | `services/NetworkUsage.qml` | owned-first-party | services | 80 | 7 | - | - | - | 3 |
-| `services/NotifData.qml` | owned-first-party | services | 143 | 3 | CortetsuProcessLauncher, Notifs | - | - | 9 |
-| `services/Notifs.qml` | owned-first-party | services | 422 | 7 | CortetsuToaster | - | deshabilitado | 20 |
+| `services/NotifData.qml` | owned-first-party | services | 145 | 4 | Connectivity, CortetsuProcessLauncher, Notifs | - | - | 9 |
+| `services/Notifs.qml` | owned-first-party | services | 422 | 7 | CortetsuToaster | - | deshabilitado | 21 |
 | `services/Nvibrant.qml` | owned-first-party | services | 124 | 2 | - | - | - | 2 |
-| `services/Orbital.qml` | owned-first-party | services | 420 | 28 | CortetsuContexts, CortetsuPower, CortetsuToaster | - | - | 25 |
+| `services/Orbital.qml` | owned-first-party | services | 420 | 29 | CortetsuContexts, CortetsuPower, CortetsuToaster | - | - | 25 |
 | `services/Players.qml` | owned-first-party | services | 72 | 11 | CortetsuToaster | - | - | 8 |
 | `services/Requests.qml` | owned-first-party | services | 92 | 1 | - | - | - | 7 |
 | `services/ShellState.qml` | owned-first-party | services | 88 | 6 | - | - | - | 14 |
 | `services/Storage.qml` | owned-first-party | services | 29 | 6 | - | - | - | 4 |
-| `services/SystemUpgrade.qml` | owned-first-party | services | 151 | 4 | - | - | - | 3 |
+| `services/SystemUpgrade.qml` | owned-first-party | services | 151 | 5 | - | - | - | 4 |
 | `services/Time.qml` | owned-first-party | services | 27 | 10 | - | - | deshabilitado | 6 |
 | `services/VPN.qml` | owned-first-party | services | 500 | 1 | CortetsuToaster | - | - | 2 |
 | `services/WatchProcess.qml` | owned-first-party | services | 33 | 3 | - | - | - | 2 |
@@ -594,7 +600,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/integrations/VercelDeployments.qml` | owned-first-party | services | 54 | 1 | - | - | - | 1 |
 | `services/integrations/WeatherFeed.qml` | owned-first-party | services | 127 | 3 | Requests, Weather | - | - | 2 |
 | `services/integrations/WeatherWallpaper.qml` | owned-first-party | services | 62 | 1 | Orbital, Weather | - | deshabilitado | 1 |
-| `shell.qml` | owned-first-party | (raíz) | 108 | 64 | - | - | deshabilitado | 211 |
+| `shell.qml` | owned-first-party | (raíz) | 120 | 67 | - | - | deshabilitado | 215 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 117 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubDelegateChurn.qml` | harness/test | tests | 54 | 0 | - | - | - | 0 |
@@ -631,13 +637,14 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/components/tst_StateLayer.qml` | harness/test | tests | 60 | 0 | - | ratón | deshabilitado | 0 |
 | `tests/qml/components/tst_StateMessage.qml` | harness/test | tests | 89 | 0 | - | teclado | vacío/error | 0 |
 | `tests/qml/focus/tst_DisabledControlFocus.qml` | harness/test | tests | 104 | 0 | - | teclado | deshabilitado | 0 |
+| `tests/qml/hardware/tst_GpuUsers.qml` | harness/test | tests | 46 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_HardwareHealth.qml` | harness/test | tests | 219 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_HardwareNavigation.qml` | harness/test | tests | 42 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_HealthBanner.qml` | harness/test | tests | 334 | 0 | - | teclado | - | 0 |
 | `tests/qml/hardware/tst_NavBlock.qml` | harness/test | tests | 78 | 0 | - | teclado | - | 0 |
 | `tests/qml/hardware/tst_OmenFullscreen.qml` | harness/test | tests | 42 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_Ports.qml` | harness/test | tests | 107 | 0 | - | - | - | 0 |
-| `tests/qml/hardware/tst_PortsPanel.qml` | harness/test | tests | 181 | 0 | - | teclado | deshabilitado | 0 |
+| `tests/qml/hardware/tst_PortsPanel.qml` | harness/test | tests | 194 | 0 | - | teclado | deshabilitado | 0 |
 | `tests/qml/hardware/tst_ProcessSignal.qml` | harness/test | tests | 26 | 0 | - | - | - | 0 |
 | `tests/qml/hardware/tst_ProfileChoice.qml` | harness/test | tests | 54 | 0 | - | teclado | deshabilitado | 0 |
 | `tests/qml/hardware/tst_ServiceState.qml` | harness/test | tests | 23 | 0 | - | - | deshabilitado | 0 |
@@ -690,7 +697,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/wallpaper/fixture_WallpaperRotation.qml` | harness/test | tests | 199 | 0 | - | - | deshabilitado | 1 |
 | `tests/qml/wallpaper/tst_WallpaperRotation.qml` | harness/test | tests | 160 | 0 | - | - | deshabilitado | 0 |
 | `tests/realm/polkit-preview.qml` | harness/test | tests | 52 | 0 | CortetsuThemes | - | - | 2 |
-| `theme/CortetsuDesign.qml` | generated | theme | 179 | 327 | - | - | movimiento | 82 |
+| `theme/CortetsuDesign.qml` | generated | theme | 179 | 329 | - | - | movimiento | 82 |
 | `utils/Icons.qml` | owned-first-party | utils | 98 | 10 | - | - | - | 6 |
 | `utils/Paths.qml` | owned-first-party | utils | 32 | 5 | - | - | - | 5 |
 | `utils/Searcher.qml` | owned-first-party | utils | 59 | 3 | - | - | - | 1 |

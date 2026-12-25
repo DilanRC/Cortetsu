@@ -84,6 +84,12 @@ ShellRoot {
         () => {
             const power = find(network, "popoutWifiPower");
             verify(power.visible && power.checked, "the network popout carries the Wi-Fi switch");
+            const login = find(network, "networkPortal");
+            verify(!login.visible, "a network that is open to the internet asks for no login");
+            Connectivity.portal = true;
+            login.clicked();
+            verify(login.visible && Connectivity.opened === 1, "one that asks for it offers its page");
+            Connectivity.portal = false;
             verify(texts(network).includes("Wi-Fi encendido"), `the header says how the radio stands (${texts(network)})`);
             verify(!!find(network, "popoutSettings") && !!find(bt, "popoutSettings") && !!find(audio, "popoutSettings"),
                 "every service popout leads to its Settings page");
@@ -163,7 +169,7 @@ def main():
         output, _ = run(folder, "popouts.qml", "popouts", preferences={"schema": 1})
         failures = [line for line in output.splitlines()
                     if "SETTINGS_FAIL" in line or "TypeError" in line or "ReferenceError" in line or "is not a type" in line]
-        assert not failures and "SETTINGS_RUNTIME_PASS 21" in output, failures or output[-3000:]
+        assert not failures and "SETTINGS_RUNTIME_PASS 23" in output, failures or output[-3000:]
     print("PASS: the network, Bluetooth and audio popouts act at level 1 through their services, "
           "show only reported values and lead to their Settings page")
 

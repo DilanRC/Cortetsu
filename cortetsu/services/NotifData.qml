@@ -112,6 +112,8 @@ QtObject {
             actions: notification.actions.map(action => ({
                 identifier: action.identifier, text: action.text, invoke: () => {
                     CortetsuProcessLauncher.crashReport(action.identifier);
+                    if (action.identifier === "cortetsu-portal:open")
+                        Connectivity.openPortal();
                     action.invoke();
                 }
             }))

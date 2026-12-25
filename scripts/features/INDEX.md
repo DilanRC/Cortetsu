@@ -3,8 +3,8 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **273** se ejecutan en CI en cada push y pull request.
-- **48** solo se ejecutan en suites locales o en workflows manuales.
+- **276** se ejecutan en CI en cada push y pull request.
+- **49** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
 
@@ -63,6 +63,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-calendar-controller-state.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-calendar-polish.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-calendar-pomodoro-services.py` | CI: Cortetsu QML and native installation |
+| `test-captive-portal.py` | CI: Cortetsu QML and native installation |
 | `test-center-routes.py` | CI: Cortetsu QML and native installation |
 | `test-center-window.py` | CI: Cortetsu QML and native installation |
 | `test-config-migration.py` | CI: Cortetsu static validation |
@@ -199,6 +200,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `cortetsu/tests/test-file-chooser-glob.node.js` | CI: Cortetsu static validation |
 | `test-first-party-host-boundaries.py` | CI: Cortetsu static validation |
 | `test-first-party-surface-imports.py` | CI: Cortetsu static validation |
+| `test-game-summary.py` | CI: Cortetsu QML and native installation |
 | `test-gamemode-helper.py` | CI: Cortetsu native owners |
 | `test-global-shortcut-receivers.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-gpu-passive.py` | CI: Cortetsu native owners |
@@ -280,6 +282,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `cortetsu/tests/test-status-pill.sh` | CI: Cortetsu QML and native installation |
 | `test-super-e-dolphin.py` | CI: Cortetsu static validation |
 | `test-system-update-alpm.sh` | CI: Cortetsu native owners; cortetsu test |
+| `test-user-hooks.py` | CI: Cortetsu QML and native installation |
 | `test-v2-migration-unreadable.sh` | CI: Cortetsu static validation |
 | `test-wallpaper-color-daemon.py` | CI: Cortetsu QML and native installation |
 | `test-wallpaper-manager.py` | CI: Cortetsu static validation |
@@ -318,6 +321,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-display-mirror-nested.py` | nested-regressions.py |
 | `test-display-monitor-batch-nested.py` | nested-regressions.py |
 | `test-display-shortcut-nested.py` | nested-regressions.py |
+| `test-game-replay-nested.py` | nested-regressions.py |
 | `test-gamemode-runtime.py` | nested-regressions.py |
 | `cortetsu/tests/test-github.sh` | cortetsu test |
 | `cortetsu/tests/test-integrations-list.sh` | cortetsu test |

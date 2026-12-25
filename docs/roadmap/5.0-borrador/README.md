@@ -11,11 +11,15 @@ final. El estado de cada pieza:
 | 2.2 «Te espera» | Implementada y probada; sin instalar |
 | 3.1 Texto y QR de la pantalla | Implementada y probada; sin instalar |
 | 3.2 Ventanas privadas al compartir | Implementada y probada; sin instalar |
-| 3.3 Últimos 30 segundos | Midiendo su coste |
+| 3.3 Últimos 30 segundos | Implementada y probada; sin instalar |
 | 4.1 Espacio de proyecto | Implementada y probada; sin instalar |
 | 4.2 Sesiones de tmux | Implementada y probada; sin instalar |
 | 4.3 Puerto con nombre | Implementada y probada; sin instalar |
-| Fases 5 y 6 | Sin empezar |
+| 5.1 Resumen de la partida | Implementada y probada; sin instalar |
+| 5.2 Quién usa la GPU | Implementada y probada; sin instalar |
+| 5.3 Recorte vivo | Cancelada tras medirla |
+| 6.1 Ganchos propios | Implementada y probada; sin instalar |
+| 6.2 Portal cautivo | Implementada y probada; sin instalar |
 
 Idea central: el escritorio ya enseña el estado del equipo. 5.0 lo conecta con el
 trabajo: qué ha fallado, qué ha terminado, qué te espera y en qué proyecto estás.
@@ -157,6 +161,11 @@ compara el portapapeles con lo dibujado.
 No molestar al compartir ya existía desde la 4.0 (Automatización). **Límite:** la
 grabadora de Cortetsu sí graba esas ventanas.
 
+**Cómo quedó 3.3.** Descrita en [GAME_MODE.md](../../GAME_MODE.md#guardar-los-últimos-30-segundos),
+con sus medidas; viene apagada. A 60 imágenes por segundo en la HDMI perdía un 4,4 % de
+los FPS, por encima del límite, así que ahí graba a 30: 1,7 %. **Límite:** medido con
+vkmark, no con un juego comercial.
+
 ## Fase 4. El proyecto como unidad
 
 | | 4.1 Espacio de proyecto | 4.2 Sesiones de tmux | 4.3 Puerto con nombre (idea propia) |
@@ -207,6 +216,21 @@ Lo de más riesgo o valor menos claro. Cada punto empieza con una medición que 
 12 lecturas con la GPU suspendida. **Se cancela 5.3** si un recorte de 400×200 a 5
 fotogramas por segundo cuesta más del 2 % de un núcleo o impide suspender la NVIDIA.
 
+**Cómo quedó 5.1.** Descrita en [GAME_MODE.md](../../GAME_MODE.md); viene apagada. Con
+vkmark y MangoHud reales, los FPS medios y el 1 % peor coinciden con el cálculo hecho
+aparte sobre el CSV, y al apagarla `MangoHud.conf` queda idéntico.
+
+**Cómo quedó 5.2.** Descrita en [HARDWARE_CENTER.md](../../HARDWARE_CENTER.md#who-uses-the-nvidia-card).
+Son datos nuevos en la página Gaming, sin interruptor: 0,10 s por lectura y solo al
+abrirla. **Límite:** las 12 lecturas con la GPU suspendida son simuladas; con el monitor
+HDMI conectado, la NVIDIA de este equipo no llega a dormirse.
+
+**Por qué se canceló 5.3.** No por el coste: 0,47 % de un núcleo el recorte y 0,5 % el
+compositor, sin abrir la NVIDIA. Al pasar a otro escritorio, kitty deja de dibujar y el
+recorte se queda en la última imagen, también con la regla `render_unfocused` de
+Hyprland. Solo sería fiel con la ventana ya a la vista. Para saber que algo largo acabó
+está 2.1. Medido en un Hyprland anidado.
+
 ## Fase 6. Automatización abierta
 
 | | 6.1 Ganchos propios | 6.2 Portal cautivo |
@@ -224,6 +248,13 @@ fotogramas por segundo cuesta más del 2 % de un núcleo o impide suspender la N
 Va al final porque sus eventos salen de las fases anteriores. **Terminado:** un gancho
 colgado se corta y no retrasa el shell; uno escribible por otros se rechaza y se dice.
 **Presupuesto encendida:** ningún proceso residente.
+
+**Cómo quedó 6.1.** Descrita en [HOOKS.md](../../HOOKS.md); viene apagada. Un script
+colgado se corta a los 30 s con todo lo que haya lanzado.
+
+**Cómo quedó 6.2.** Descrita en [NOTIFICATIONS.md](../../NOTIFICATIONS.md#redes-que-piden-iniciar-sesión).
+Usa la comprobación que NetworkManager ya hacía, así que no añade peticiones ni
+interruptor. **Límite:** probada con una red simulada; falta una red pública real.
 
 ## Descartado
 
