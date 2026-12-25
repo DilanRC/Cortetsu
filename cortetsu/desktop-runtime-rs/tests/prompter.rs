@@ -249,8 +249,16 @@ fn creates_and_unlocks_a_real_keyring() {
 
     assert!(s.secret_tool(&["lock"], "").status.success());
     let found = s.secret_tool(&["lookup", "service", "cortetsu-test"], "");
-    assert_eq!(String::from_utf8_lossy(&found.stdout), "s3cret");
-    let unlock = shell.recv_timeout(Duration::from_secs(20)).unwrap();
+    let log = || fs::read_to_string(s.path("keyring.log")).unwrap();
+    assert_eq!(
+        String::from_utf8_lossy(&found.stdout),
+        "s3cret",
+        "{}",
+        log()
+    );
+    let unlock = shell
+        .recv_timeout(Duration::from_secs(20))
+        .unwrap_or_else(|e| panic!("the dialog stays open: {e}\n{}", log()));
     assert_eq!(unlock.len(), 2);
     assert_eq!(unlock[0]["passwordNew"], false);
     assert_eq!(unlock[0]["warning"], "");
@@ -308,9 +316,26 @@ fn pinentry_keeps_its_bus_alive_across_startup_probes() {
 fn gpg_asks_through_pinentry_gnome3() {
     let mut s = Session::new();
     s.prompter();
-    let gnupg = s.path("home/.gnupg");
+    // Not `$HOME/.gnupg`: with that one GnuPG talks to the agent of the real
+    // session (/run/user/UID/gnupg, whatever XDG_RUNTIME_DIR says) and leaves
+    // the key of the test in the keyring of whoever runs it.
+    let gnupg = s.path("gnupg");
     fs::create_dir_all(&gnupg).unwrap();
     fs::set_permissions(&gnupg, fs::Permissions::from_mode(0o700)).unwrap();
+    let gpgconf = |args: &[&str]| {
+        let mut c = s.command("gpgconf");
+        c.env("GNUPGHOME", &gnupg)
+            .args(args)
+            .output()
+            .unwrap()
+            .stdout
+    };
+    let socket = String::from_utf8(gpgconf(&["--list-dirs", "agent-socket"])).unwrap();
+    assert!(
+        !socket.trim().ends_with("/gnupg/S.gpg-agent")
+            || socket.starts_with(s.dir.path().to_str().unwrap()),
+        "the agent must be the test's own: {socket}"
+    );
     fs::write(
         gnupg.join("gpg-agent.conf"),
         format!(
@@ -343,14 +368,18 @@ fn gpg_asks_through_pinentry_gnome3() {
         "{}",
         String::from_utf8_lossy(&made.stderr)
     );
+    assert!(
+        fs::read_dir(gnupg.join("private-keys-v1.d"))
+            .unwrap()
+            .count()
+            > 0,
+        "the key stays in the test"
+    );
 
     let shell = fake_shell(s.dir.path().to_owned(), vec![vec![Some("frase-gpg")]]);
     let signed = gpg(&["--clearsign"]).stdin(Stdio::null()).output().unwrap();
-    let mut kill = s.command("gpgconf");
-    let _ = kill
-        .env("GNUPGHOME", &gnupg)
-        .args(["--kill", "gpg-agent"])
-        .status();
+    gpgconf(&["--kill", "gpg-agent"]);
+    gpgconf(&["--remove-socketdir"]);
     assert!(
         signed.status.success(),
         "{}\nagent: {}",
