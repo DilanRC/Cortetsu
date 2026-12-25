@@ -15,9 +15,17 @@ return {
     -- Touchpad
     touchpadDisableTyping      = true,
     touchpadScrollFactor       = 0.3,
-    gestureFingers             = 3,
-    workspaceSwipeFingers      = 4,
-    gestureFingersMore         = 4,
+    touchpadNaturalScroll      = true,
+    touchpadTapToClick         = true,
+    workspaceSwipeDistance     = 700,
+    -- Por "dedos:dirección" (Ajustes > Touchpad y gestos). Las acciones están
+    -- en cortetsu/modules/Gestures.js.
+    gestures                   = {
+        ["3:up"]         = "special",
+        ["3:down"]       = "specialClose",
+        ["4:horizontal"] = "workspace",
+        ["4:down"]       = "surface:session",
+    },
 
     -- Blur
     blurEnabled                = true,

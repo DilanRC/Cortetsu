@@ -50,6 +50,9 @@ QtObject {
               keywords: qsTr("bluetooth emparejar auriculares adaptador"), settings: [qsTr("Bluetooth"), qsTr("Dispositivos")] },
             { id: "input", title: qsTr("Teclado y entrada"), icon: "keyboard", summary: "input", detail: qsTr("Distribución y navegación por teclado"),
               keywords: qsTr("teclado entrada distribución vim"), settings: [qsTr("Distribución activa"), qsTr("Navegación estilo Vim")] },
+            { id: "touchpad", title: qsTr("Touchpad y gestos"), icon: "trackpad_input", detail: qsTr("Desplazamiento, toque y lo que hace cada gesto"),
+              keywords: qsTr("touchpad trackpad gestos dedos deslizar pellizcar scroll desplazamiento zoom"),
+              settings: [qsTr("Desplazamiento natural"), qsTr("Tocar para hacer clic"), qsTr("Ignorarlo mientras escribes"), qsTr("Velocidad de desplazamiento"), qsTr("Recorrido para cambiar de escritorio"), qsTr("Gestos con 3 dedos"), qsTr("Gestos con 4 dedos")] },
             { id: "shortcuts", title: qsTr("Atajos de teclado"), icon: "keyboard_command_key", summary: "shortcuts", detail: qsTr("Atajos del shell y su edición"),
               keywords: qsTr("atajos teclas combinaciones keybinds"), settings: [qsTr("Cambiar o añadir atajos")] }
         ] },

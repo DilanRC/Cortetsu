@@ -18,6 +18,8 @@ SettingRow {
     readonly property bool segmented: root.presentation === "segmented"
         || (root.presentation === "auto" && root.options.length >= 2 && root.options.length <= 3
             && root.options.every(option => String(option.label).length <= 16))
+    // For a row whose title only makes sense under its group's.
+    property string accessibleName: root.title
     signal chosen(var value)
 
     // What an option means is part of choosing it: never cut.
@@ -42,7 +44,7 @@ SettingRow {
             pending: root.pending
             disabled: root.disabled
             busy: root.status === "busy"
-            accessibleName: root.title
+            accessibleName: root.accessibleName
             onChosen: value => root.chosen(value)
         }
     }
@@ -56,7 +58,7 @@ SettingRow {
             pending: root.pending
             disabled: root.disabled
             busy: root.status === "busy"
-            accessibleName: root.title
+            accessibleName: root.accessibleName
             onChosen: value => root.chosen(value)
         }
     }

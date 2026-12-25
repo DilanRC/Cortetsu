@@ -130,6 +130,7 @@ Singleton {
             lidProbe.running = true;
         if (!inhibitorProbe.running)
             inhibitorProbe.running = true;
+        lidDeadline.restart();
     }
 
     function suspend(): bool { return request("suspend"); }
@@ -186,11 +187,14 @@ Singleton {
     }
 
     // A bus that never answers must not leave the last reading on screen.
+    // Started with them and not bound to them: while the shell closes they can
+    // go first, and the binding would then have no value.
     Timer {
+        id: lidDeadline
         interval: root.lidReadTimeoutMs
-        // `?? false`: while the shell closes, the probes can go first.
-        running: (lidProbe?.running || inhibitorProbe?.running) ?? false
         onTriggered: {
+            if (!lidProbe.running && !inhibitorProbe.running)
+                return;
             lidProbe.running = false;
             inhibitorProbe.running = false;
             root.forgetLid();

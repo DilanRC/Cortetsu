@@ -60,7 +60,7 @@ Grouped by what the user comes looking for.
 | Inicio | Desktop overview, status tiles, frequent switches, usual pages |
 | Sistema | Pantalla, Sonido, Energía y batería, Ajustes por pantalla, Reloj y unidades |
 | Red e Internet | Wi-Fi |
-| Dispositivos | Bluetooth, Teclado y entrada, Atajos de teclado |
+| Dispositivos | Bluetooth, Teclado y entrada, Touchpad y gestos, Atajos de teclado |
 | Apariencia | Temas y colores, Fondo y widgets, Iconos, Ventanas |
 | Escritorio | Hub y paneles, Lanzador y Overview, Notificaciones e indicadores |
 | Apps y servicios | Capturas y grabación, Contextos, Automatización, Clima, Integraciones |

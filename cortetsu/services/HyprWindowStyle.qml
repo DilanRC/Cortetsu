@@ -6,7 +6,7 @@ import Quickshell
 import Quickshell.Io
 import "../modules"
 
-// Hyprland reads the window look, the private applications and the motion settings from
+// Hyprland reads the window look, the private applications, the touchpad and the motion settings from
 // preferences.json when it loads its config (hyprland.lua). Once a write
 // that changed them is on disk, this asks Hyprland to read the config again.
 // Lives with the shell so a change made by a context or a theme switch is
@@ -24,6 +24,8 @@ Singleton {
     readonly property string wanted: JSON.stringify({
         windows: CortetsuConfig.windows,
         privateApps: CortetsuConfig.privateApps,
+        gestures: CortetsuConfig.gestures,
+        touchpad: CortetsuConfig.touchpad,
         motionScale: CortetsuConfig.motionScale,
         reducedMotion: CortetsuConfig.reducedMotion
     })

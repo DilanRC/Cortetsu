@@ -20,7 +20,7 @@ QtObject {
     function component(id: string): Component {
         const table = {
             home: home, about: about,
-            display: display, sound: sound, power: power, shortcuts: shortcuts, capture: capture,
+            display: display, sound: sound, power: power, shortcuts: shortcuts, touchpad: touchpad, capture: capture,
             bluetooth: bluetooth, input: input, wifi: wifi,
             screens: screens, clock: clock, icons: icons,
             themes: themes, windows: windows, background: background, bottomhub: bottomhub,
@@ -73,6 +73,11 @@ QtObject {
     readonly property Component input: Component {
         SettingsPage {
             InputSection { context: root.context }
+        }
+    }
+    readonly property Component touchpad: Component {
+        SettingsPage {
+            TouchpadSection { objectName: "touchpadSection" }
         }
     }
     readonly property Component wifi: Component {

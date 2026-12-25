@@ -148,6 +148,33 @@ do
         if prefs.reducedMotion == true then
             vars.animationsEnabled = false
         end
+        -- Touchpad and gestures (Gestures.js). A gesture only names an action:
+        -- what it runs is fixed in gestures.lua or in the shell.
+        local touchpad = type(prefs.touchpad) == "table" and prefs.touchpad or {}
+        vars.touchpadScrollFactor = clamp(touchpad.scrollFactor, 0.1, 2, 0.05) or vars.touchpadScrollFactor
+        vars.workspaceSwipeDistance = clamp(touchpad.swipeDistance, 200, 1200, 50) or vars.workspaceSwipeDistance
+        for key, name in pairs({ naturalScroll = "touchpadNaturalScroll", tapToClick = "touchpadTapToClick",
+            disableWhileTyping = "touchpadDisableTyping" }) do
+            if type(touchpad[key]) == "boolean" then
+                vars[name] = touchpad[key]
+            end
+        end
+        local continuous = { horizontal = "workspace", pinch = "zoom" }
+        local known = {}
+        for action in ([[none special specialClose surface:launcher surface:overview surface:dashboard surface:sidebar
+            surface:osd surface:session surface:settings surface:hardware surface:clipboard surface:calendar
+            window:close window:fullscreen window:maximize window:float media:playPause media:next media:previous
+            capture:area capture:record dnd lock]]):gmatch("%S+") do
+            known[action] = true
+        end
+        for key, action in pairs(type(prefs.gestures) == "table" and prefs.gestures or {}) do
+            local fingers, direction = tostring(key):match("^([345]):(%l+)$")
+            if fingers and type(action) == "string" and (action == "none" or action == continuous[direction]
+                or (not continuous[direction]
+                    and (known[action] or (#action <= 204 and action:match("^app:[%w_.%-]+$"))))) then
+                vars.gestures[key] = action
+            end
+        end
         vars.privateApps = {}
         for _, class in ipairs(type(prefs.privateApps) == "table" and prefs.privateApps or {}) do
             if type(class) == "string" and class ~= "" and #class <= 200 and not class:find("%c") then

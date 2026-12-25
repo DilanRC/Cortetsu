@@ -101,6 +101,7 @@ ShellRoot {
     Lock { id: lock }
     Binding { target: Orbital; property: "locked"; value: lock.lockReady }
     Shortcuts {}
+    GestureShortcuts { lockController: lock }
     BatteryMonitor {}
     OverviewController {}
     MiniOsdController {}

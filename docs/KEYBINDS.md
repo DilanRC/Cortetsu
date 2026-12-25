@@ -89,12 +89,30 @@ límites están en [SWITCHER.md](SWITCHER.md).
 - Regresión: `scripts/integration/test-hp-keys.py` pulsa esos códigos con un
   teclado virtual `latam` contra un Hyprland anidado con los mismos binds.
 
-### Gestos del touchpad ELAN
+### Gestos del touchpad
 
-Sin cambios: tres dedos arriba/abajo abren o alternan el workspace especial,
-cuatro en horizontal cambian de workspace y cuatro hacia abajo abren el menú de
-sesión (nunca suspenden directamente). No se añade un gesto de cinco dedos sin
-comprobar que el touchpad lo reporta.
+Se eligen en Ajustes → Dispositivos → Touchpad y gestos, con 3, 4 y 5 dedos si
+el touchpad los anuncia (se lee de `/proc/bus/input/devices`; el ELAN de este
+portátil anuncia cinco). De serie:
+
+| Gesto | Acción |
+| --- | --- |
+| 3 dedos arriba | escritorio especial |
+| 3 dedos abajo | mostrar u ocultar el especial |
+| 4 dedos a los lados | cambiar de escritorio, siguiendo los dedos |
+| 4 dedos abajo | menú de sesión (nunca suspende directamente) |
+
+Cada dirección admite superficies de Cortetsu, la ventana de delante, la música,
+capturas, bloquear o abrir una aplicación. Pellizcar puede ampliar la pantalla.
+
+- Se guardan en `preferences.json`: `gestures` (`"4:left": "media:next"`, solo lo
+  que difiere de lo de serie, `"none"` apaga) y `touchpad`. Las acciones válidas
+  están en `cortetsu/modules/Gestures.js`; un valor desconocido se ignora.
+- Una dirección continua («A los lados», «Pellizcar») ocupa el sitio de las dos
+  que cubre: Hyprland rechaza ambas a la vez.
+- Escritorios, especial y ampliación los hace Hyprland. Lo demás llega al shell
+  como atajo global y con la sesión bloqueada no hace nada.
+- Para volver a lo de serie: «Restablecer» al final de la página.
 
 ### Pruebas físicas pendientes (PENDING_PHYSICAL)
 
@@ -105,9 +123,8 @@ comprobar que el touchpad lo reporta.
 3. Fn+Esc: abre Hardware Center en Sistema; otra vez lo cierra. Con un juego
    a pantalla completa no debe pasar nada.
 4. Calculadora: `KEY_CALC` en el teclado AT; sin acción hasta elegir una.
-5. Cinco dedos: `sudo libinput debug-events` con el touchpad ELAN y apoyar
-   cinco dedos; si aparece `GESTURE_SWIPE_BEGIN ... 5`, el gesto es viable. En
-   la sesión del 2026-10-14 solo se vieron gestos de 2, 3 y 4 dedos.
+5. Cinco dedos: elegir una acción en Ajustes y probar el gesto. El touchpad
+   anuncia cinco (`BTN_TOOL_QUINTTAP`); falta verlo con la mano.
 
 ## Migración
 

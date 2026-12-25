@@ -126,6 +126,17 @@ function toggleFloat(address) {
     selector === null ? null : `togglefloating ${selector}`, selector);
 }
 
+// `mode`: "fullscreen", or "maximized", which keeps the gaps and the bars.
+function toggleFullscreen(address, mode) {
+    const legacyMode = { fullscreen: 0, maximized: 1 }[mode];
+    const selector = windowSelector(address);
+    const luaValue = windowLuaValue(address);
+    // The old dispatcher only takes the window in front.
+    return legacyMode === undefined ? null : legacyAction(luaValue === null ? null
+        : `hl.dsp.window.fullscreen({ mode = "${mode}", window = ${luaValue} })`,
+    `fullscreen ${legacyMode}`, selector);
+}
+
 function togglePin(address) {
     const selector = windowSelector(address);
     const luaValue = windowLuaValue(address);
@@ -184,6 +195,12 @@ function dpms(on, monitor) {
     if (typeof monitor !== "string" || !/^[A-Za-z0-9_.-]+$/.test(monitor))
         return null;
     return makeAction(`hl.dsp.dpms({ action = "${action}", monitor = "${monitor}" })`, `dpms ${action} ${monitor}`);
+}
+
+// Another of the shell's own shortcuts, with its rules.
+function shellShortcut(name) {
+    return typeof name === "string" && /^[A-Za-z0-9-]+$/.test(name)
+        ? makeAction(`hl.dsp.global("cortetsu:${name}")`, `global cortetsu:${name}`) : null;
 }
 
 function exit() {

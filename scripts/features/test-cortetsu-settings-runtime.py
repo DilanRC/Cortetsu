@@ -1789,6 +1789,41 @@ ShellRoot {
             verify(HyprWindowStyle.applied === HyprWindowStyle.wanted, "Hyprland was asked to read the written file");
         }]
     ]
+    // Touchpad gestures: what covers another hides it, an application is asked
+    // for in its own row, and the defaults are never written.
+    readonly property var gestures: [
+        [() => CortetsuConfig.loaded, () => { select("touchpad"); screenDouble.settings = true; }],
+        [() => !!content && !!page("gesture-3-up") && !!page("gesture-4-horizontal"), () => {
+            compare(page("gesture-3-up").current, "special");
+            compare(page("gesture-4-horizontal").current, "workspace");
+            verify(!page("gesture-4-left").parent.visible, "both sides are taken by the workspaces");
+            verify(page("gesturesReset").actionDisabled, "nothing to restore yet");
+            compare(page("gesture-3-up").accessibleName, "Hacia arriba, 3 dedos");
+            page("gesture-4-horizontal").chosen("none");
+            verify(page("gesture-4-left").parent.visible, "each side on its own");
+            page("gesture-4-left").chosen("media:next");
+            page("gesture-3-up").chosen("app");
+            verify(page("gesture-3-up-app").visible, "which application");
+            compare(JSON.stringify(CortetsuConfig.gestures), JSON.stringify({ "4:horizontal": "none", "4:left": "media:next" }));
+            page("gesture-3-up-app").chosen("app:org.demo.Claves");
+            compare(page("gesture-3-up").current, "app");
+            compare(CortetsuConfig.gestures["3:up"], "app:org.demo.Claves");
+            page("gesture-3-down").chosen("rm -rf");
+            verify(!("3:down" in CortetsuConfig.gestures), "an unknown action is not kept");
+            page("touchpad-scrollFactor").moved(0.52);
+            compare(CortetsuConfig.touchpad.scrollFactor, 0.5);
+            page("touchpad-naturalScroll").request();
+            verify(CortetsuConfig.touchpad.naturalScroll === false, "traditional scrolling");
+        }],
+        [() => CortetsuConfig.saveState === "saved" && HyprWindowStyle.state === "applied", () => {
+            render("touchpad");
+            verify(HyprWindowStyle.applied === HyprWindowStyle.wanted, "Hyprland was asked to read the written file");
+            page("gesturesReset").activated();
+            compare(Object.keys(CortetsuConfig.gestures).length, 0);
+            compare(page("gesture-3-up").current, "special");
+        }],
+        [() => CortetsuConfig.saveState === "saved" && HyprWindowStyle.state === "applied", () => {}]
+    ]
     // What opens with a project: each switch keeps the other, in a fixed order.
     readonly property var projectSpace: [
         [() => CortetsuConfig.loaded, () => { select("launcher"); screenDouble.settings = true; }],
@@ -2530,7 +2565,8 @@ ShellRoot {
         const walk = item => {
             if (!item.visible || item.opacity === 0) return;
             if (item !== page && item.width > 0 && !root.clipped(item, page)) {
-                const at = item.mapToItem(page, 0, 0);
+                // From the centre: a chevron turned over has its origin on the right.
+                const at = { x: item.mapToItem(page, item.width / 2, 0).x - item.width / 2 };
                 if (at.x < page.columnX - 1 || at.x + item.width > page.columnX + page.columnWidth + 1)
                     over.push(`${item}${item.objectName ? "#" + item.objectName : ""} x=${Math.round(at.x)} w=${Math.round(item.width)}`);
             }
@@ -3082,6 +3118,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
         assert (private_home / "fixtures/calls.log").read_text().splitlines().count("hyprctl reload config-only") == 1
 
     @chain
+    def _chain_gestures() -> None:
+        output, gestures_home = run(folder, "shell.qml", "gestures", preferences={"schema": 1})
+        assert passed(output) == 16, output
+        saved = json.loads((gestures_home / ".config/cortetsu/preferences.json").read_text())
+        assert saved["gestures"] == {} and saved["touchpad"] == {"naturalScroll": False, "scrollFactor": 0.5}, saved
+
+    @chain
     def _chain_project_space() -> None:
         output, project_home = run(folder, "shell.qml", "projectSpace", preferences={"schema": 1, "projectSpace": ["otro", "terminal", 3]})
         assert passed(output) == 4, output
@@ -3264,7 +3307,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # pages 257 -> 260: Inicio, Wi-Fi and Bluetooth assert their column count.
     # Appearance and Desktop merged 12 pages into 7 (fewer destinations to lay out)
     # and Reloj y unidades joined Sistema (more rows for the keyboard walk).
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 51, 77, 3, 228), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 51, 77, 3, 236), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

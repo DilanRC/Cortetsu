@@ -22,6 +22,7 @@ RUNTIME_FILES = (
     "modules/HubAnchor.js",
     "modules/WindowStyle.js",
     "modules/WindowPrivacy.js",
+    "modules/Gestures.js",
     "modules/OverviewStyle.js",
     "modules/ScreenPrefs.js",
     "modules/SurfaceRegistry.js",

@@ -61,6 +61,13 @@ TestCase {
             'hl.dsp.focus({ window = "address:0x1a2f" })');
         compare(HyprActions.closeWindow("1A2F").lua,
             'hl.dsp.window.close({ window = "address:0x1A2F" })');
+        compare(HyprActions.toggleFullscreen("1a2f", "maximized").lua,
+            'hl.dsp.window.fullscreen({ mode = "maximized", window = "address:0x1a2f" })');
+        compare(HyprActions.toggleFullscreen("1a2f", "fullscreen").legacy, "fullscreen 0");
+        verify(HyprActions.toggleFullscreen("1a2f", "other") === null);
+        verify(HyprActions.toggleFullscreen("nope", "fullscreen") === null);
+        compare(HyprActions.shellShortcut("overview").lua, 'hl.dsp.global("cortetsu:overview")');
+        verify(HyprActions.shellShortcut('x") os.exit(') === null);
         compare(HyprActions.toggleFloat("0x1a2f").lua,
             'hl.dsp.window.float({ action = "toggle", window = "address:0x1a2f" })');
         compare(HyprActions.togglePin("0x1a2f").lua,

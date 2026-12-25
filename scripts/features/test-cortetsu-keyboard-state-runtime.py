@@ -121,6 +121,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-keyboard-state-") as temporary
     shutil.copy(ROOT / "modules/HubAnchor.js", folder / "modules/HubAnchor.js")
     shutil.copy(ROOT / "modules/WindowStyle.js", folder / "modules/WindowStyle.js")
     shutil.copy(ROOT / "modules/WindowPrivacy.js", folder / "modules/WindowPrivacy.js")
+    shutil.copy(ROOT / "modules/Gestures.js", folder / "modules/Gestures.js")
     shutil.copy(ROOT / "modules/OverviewStyle.js", folder / "modules/OverviewStyle.js")
     shutil.copy(ROOT / "modules/ScreenPrefs.js", folder / "modules/ScreenPrefs.js")
     shutil.copy(ROOT / "modules/SurfaceRegistry.js", folder / "modules/SurfaceRegistry.js")

@@ -13,6 +13,7 @@ test-cortetsu-tray-menu.py
 eval-cortetsu-tray-menu.py
 test-hyprland-self-contained.py
 test-cortetsu-window-style.py
+test-cortetsu-gestures.py
 test-cortetsu-screen-prefs.py
 test-cortetsu-text-scale.py
 test-qml-icon-image-thread.py
