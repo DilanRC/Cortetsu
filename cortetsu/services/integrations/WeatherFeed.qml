@@ -6,7 +6,7 @@ import ".."
 
 // The forecast (Open-Meteo, INT-INFO-01), opt-in: Integrations loads this file
 // only while it is enabled, so without it there is no timer, cache or request.
-// With no location set, ip-api.com says roughly where; the name of a pair of
+// With no location set, it is the city of the time zone; the name of a pair of
 // coordinates comes from OpenStreetMap only while INT-INFO-02 is enabled.
 QtObject {
     id: root
@@ -40,11 +40,7 @@ QtObject {
         Requests.cancel(requestGroup);
         const parsed = CortetsuRegional.parseLocationQuery(CortetsuRegional.weatherLocation);
         if (!parsed) {
-            request(CortetsuRegional.buildIpLookupUrl(), data => {
-                if (generation !== requestGeneration || CortetsuRegional.weatherLocation) return;
-                const located = CortetsuRegional.parseIpLookupResponse(data);
-                if (located) { city = located.city; updateLocation(`${located.lat},${located.lon}`, generation); }
-            });
+            zone.running = true;
         } else if (parsed.type === "coords") {
             updateLocation(parsed.value, generation);
             fetchCity(parsed.value, generation);
@@ -94,6 +90,22 @@ QtObject {
     onPlaceNamesChanged: if (!placeNames) reload()
     Component.onCompleted: if (!placeNames) reload()
     Component.onDestruction: Requests.cancel(requestGroup)
+
+    // Read by the helper from the system's own tables, without the network.
+    // startup inventory: cortetsu:weather-zone
+    property Process zone: Process {
+        command: ["cortetsu-worldclock", "here"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (CortetsuRegional.weatherLocation) return;
+                let place = null;
+                try { place = JSON.parse(text); } catch (_) {}
+                root.city = CortetsuRegional.fixCityName(place?.city ?? "");
+                if (place) root.updateLocation(`${place.lat},${place.lon}`, root.requestGeneration);
+                else { root.loc = ""; root.cc = null; root.forecast = []; root.hourlyForecast = []; }
+            }
+        }
+    }
 
     property Connections location: Connections {
         target: CortetsuRegional

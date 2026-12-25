@@ -97,6 +97,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:weather-zone",
+    "name": "City of the time zone",
+    "source": "services/integrations/WeatherFeed.qml",
+    "qmlId": "zone",
+    "startupPhase": "conditional",
+    "condition": "Con «Consultar el pronóstico» activo y sin lugar elegido, en cada consulta; lee las tablas del sistema y termina enseguida",
+    "command": [
+      "cortetsu-worldclock",
+      "here"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:waiting-agents",
     "name": "Sessions of agents that wait",
     "source": "modules/WaitingAgents.qml",

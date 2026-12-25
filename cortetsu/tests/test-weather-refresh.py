@@ -52,8 +52,15 @@ def run_fixture(home: Path) -> str:
     cities = home / "cache/cortetsu/cities.json"
     cities.write_text(json.dumps({first_location: "Test City", second_location: "Next City"}), encoding="utf-8")
 
+    helper = home / "bin/cortetsu-worldclock"
+    helper.parent.mkdir()
+    helper.write_text("""#!/bin/sh
+[ "$*" = here ] && echo '{"city":"Sao Paulo","lat":-23.5333,"lon":-46.6167}'
+""")
+    helper.chmod(0o755)
+
     env = {
-        "PATH": "/usr/bin:/bin",
+        "PATH": f"{helper.parent}:/usr/bin:/bin",
         "HOME": str(home),
         "XDG_CONFIG_HOME": str(home / "config"),
         "XDG_CACHE_HOME": str(home / "cache"),

@@ -1,8 +1,9 @@
 //! The forecast (Open-Meteo, INT-INFO-01). Where to look follows
 //! services/integrations/WeatherFeed.qml: the preference `weatherLocation`
-//! ("lat,lon", a city, or empty to ask ip-api.com roughly where).
+//! ("lat,lon", a city, or empty for the city of the time zone).
 use super::{Args, Fail, Outcome, Task, array, enabled, map, parse, web};
 use crate::common::{self, now, preferences_object};
+use crate::worldclock;
 use chrono::{DateTime, FixedOffset, SecondsFormat, TimeDelta};
 use serde_json::{Value, json};
 use url::form_urlencoded::Serializer;
@@ -31,7 +32,9 @@ fn location() -> String {
 }
 /// What, besides the arguments, the saved answer depends on.
 pub fn key() -> Value {
-    json!([location(), enabled("INT-INFO-02")])
+    let wanted = location();
+    let zone = wanted.is_empty().then(worldclock::here);
+    json!([wanted, zone, enabled("INT-INFO-02")])
 }
 
 fn point(lat: &str, lon: &str) -> Option<(f64, f64)> {
@@ -50,22 +53,14 @@ fn here() -> Result<(Option<String>, f64, f64), Fail> {
     };
     let name = |v: &Value| v.as_str().filter(|s| !s.is_empty()).map(str::to_owned);
     if wanted.is_empty() {
-        let found = ask(
-            "http://ip-api.com/json?fields=status,message,city,lat,lon",
-            "ip-api.com",
-        )?;
-        return match (
-            found["status"].as_str(),
-            found["lat"].as_f64(),
-            found["lon"].as_f64(),
-        ) {
-            (Some("success"), Some(lat), Some(lon)) => Ok((name(&found["city"]), lat, lon)),
-            (Some(_), _, _) => Err(Fail::new(
-                "not_found",
-                "No se pudo situar este equipo; elige un lugar",
-            )),
-            _ => Err(Fail::bad()),
-        };
+        return worldclock::here()
+            .map(|(city, lat, lon)| (Some(city), lat, lon))
+            .ok_or_else(|| {
+                Fail::new(
+                    "not_found",
+                    "La zona horaria del equipo no indica una ciudad; elige tu lugar",
+                )
+            });
     }
     // The same split as CortetsuRegional.parseLocationQuery.
     if let Some((first, rest)) = wanted.split_once(',')
@@ -221,6 +216,7 @@ fn forecast(at: Option<(f64, f64)>) -> Outcome {
     );
     let mut data = shape(&ask(&url, "Open-Meteo")?, now())?;
     data["place"] = json!(place);
+    data["fromZone"] = json!(at.is_none() && location().is_empty());
     data["lat"] = json!(lat);
     data["lon"] = json!(lon);
     Ok(data)

@@ -276,8 +276,6 @@ Singleton {
                     weather_code: [1], sunrise: ["2026-11-06T05:30"], sunset: ["2026-11-06T17:30"] },
                 hourly: { time: [new Date().toISOString().slice(0, 16)], temperature_2m: [21],
                     precipitation_probability: [0], weather_code: [1] } };
-        else if (url.includes("ip-api.com"))
-            payload = { status: "fail" };
         else if (url.includes("nominatim.openstreetmap.org"))
             payload = { features: [] };
         Qt.callLater(() => onSuccess?.(JSON.stringify(payload), { statusCode: 200, headers: {} }));

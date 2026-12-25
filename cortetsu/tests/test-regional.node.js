@@ -24,9 +24,9 @@ vm.createContext(context);
 vm.runInContext(
     body +
         "\nglobalThis.__EXPORTS__ = { clockPattern, liveClockPattern, hourPattern, toFahrenheit, formatTemperature, " +
-        "parseLocationQuery, buildForecastUrl, buildGeocodeUrl, buildReverseGeocodeUrl, buildIpLookupUrl, " +
+        "parseLocationQuery, buildForecastUrl, buildGeocodeUrl, buildReverseGeocodeUrl, " +
         "fixCityName, weatherCondition, parseForecastResponse, parseGeocodeResponse, " +
-        "parseReverseGeocodeResponse, parseIpLookupResponse, ipApiRateLimit, capitalize, datePatterns };",
+        "parseReverseGeocodeResponse, capitalize, datePatterns };",
     context,
     { filename: "CortetsuRegional.js" }
 );
@@ -81,7 +81,6 @@ check(
     regional.buildReverseGeocodeUrl("9.93", "-84.08", "es"),
     "https://nominatim.openstreetmap.org/reverse?lat=9.93&lon=-84.08&format=geocodejson&accept-language=es"
 );
-check("buildIpLookupUrl", regional.buildIpLookupUrl(), "http://ip-api.com/json?fields=status,message,city,lat,lon");
 
 // -- city diacritics + condition text ------------------------------------
 check("fixCityName(Bogota)", regional.fixCityName("Bogota"), "Bogotá");
@@ -154,22 +153,6 @@ check(
 );
 check("parseReverseGeocodeResponse(empty)", regional.parseReverseGeocodeResponse({ features: [] }), null);
 
-// -- mocked ip-api.com response --------------------------------------------
-check(
-    "parseIpLookupResponse(success)",
-    regional.parseIpLookupResponse({ status: "success", city: "Sao Paulo", lat: "-23.55", lon: "-46.63" }),
-    { lat: -23.55, lon: -46.63, city: "São Paulo" }
-);
-check("parseIpLookupResponse(failure)", regional.parseIpLookupResponse({ status: "fail", message: "invalid query" }), null);
-check("parseIpLookupResponse(nonfinite coords)", regional.parseIpLookupResponse({ status: "success", lat: "nope", lon: "0" }), null);
-
-// -- ip-api.com rate-limit backoff (pure, mocked headers/clock) -----------
-check("ipApiRateLimit(200, {})", regional.ipApiRateLimit(200, {}, 0), { limited: false });
-check("ipApiRateLimit(429, {'x-ttl':'30'})", regional.ipApiRateLimit(429, { "x-ttl": "30" }, 1000), { limited: true, delayMs: 31000, blockedUntil: 32000 });
-check("ipApiRateLimit(429, no ttl header)", regional.ipApiRateLimit(429, {}, 1000), { limited: true, delayMs: 61000, blockedUntil: 62000 });
-check("ipApiRateLimit(200, exhausted x-rl)", regional.ipApiRateLimit(200, { "x-rl": "0" }, 1000), { limited: true, delayMs: 61000, blockedUntil: 62000 });
-check("ipApiRateLimit(200, remaining x-rl)", regional.ipApiRateLimit(200, { "x-rl": "5" }, 1000), { limited: false });
-
 // -- Spanish date headings ------------------------------------------------
 check("capitalize(viernes, 23 de octubre)", regional.capitalize("viernes, 23 de octubre"), "Viernes, 23 de octubre");
 check("capitalize(empty)", regional.capitalize(""), "");
@@ -183,4 +166,4 @@ if (failures > 0) {
 }
 
 console.log("test-regional.node: OK (" +
-    "clock/temp formatting, location parsing, URL construction, mocked Open-Meteo/Nominatim/ip-api parsing, rate-limit backoff)");
+    "clock/temp formatting, location parsing, URL construction, mocked Open-Meteo/Nominatim parsing)");

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """`cortetsu-center` sync, weather, map and climate. It reuses the bench of
 test-center-helper.py: a network namespace with no way out and a HOME of its
-own. Open-Meteo, ip-api and OpenStreetMap are one local server;
+own. Open-Meteo and OpenStreetMap are one local server;
 cortetsu-config-sync is the real script, `qs` and `gio` are doubles.
 
 Covered: every verb, no network (with and without a saved answer), a broken
@@ -60,8 +60,6 @@ class Server(H.Server):
         if path == "/v1/search":
             found = [] if query["name"] == ["Nada"] else [{"latitude": 9.86, "longitude": -83.92, "name": "Cartago"}]
             return 200, {}, {"results": found}
-        if path == "/json":
-            return 200, {}, {"status": "success", "city": "Heredia", "lat": 10.0, "lon": -84.1}
         if path in ("/search", "/reverse"):
             self.paced.append(time.monotonic())
             if path == "/reverse":
@@ -161,7 +159,16 @@ def weather(bench):
     bench.preferences("INT-INFO-01", weatherLocation="Nada")
     bench.center("weather", "forecast", code=1, error="not_found")
     bench.preferences("INT-INFO-01")
-    assert bench.center("weather", "forecast")["data"]["place"] == "Heredia" and "/json?" in bench.paths()[-2]
+    # With no place chosen it is the city of the time zone, and only the
+    # forecast is asked: nobody is told where this machine is by its address.
+    before = len(bench.paths())
+    for zone, place in (("America/Costa_Rica", "Costa Rica"), ("Asia/Calcutta", "Calcutta")):
+        bench.env["TZ"] = zone
+        data = bench.center("weather", "forecast")["data"]
+        assert data["place"] == place and data["fromZone"] is True, data
+    assert [p.split("?")[0] for p in bench.paths()[before:]] == ["/v1/forecast"] * 2, bench.paths()[before:]
+    bench.env["TZ"] = "UTC"
+    bench.center("weather", "forecast", code=1, error="not_found")
     bench.preferences("INT-INFO-01", "INT-INFO-02", weatherLocation="9.93,-84.08")
     assert bench.center("weather", "forecast")["data"]["place"] == "Alajuela"
     good = bench.center("weather", "forecast")

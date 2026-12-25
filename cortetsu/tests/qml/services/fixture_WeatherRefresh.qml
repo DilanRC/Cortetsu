@@ -110,26 +110,48 @@ ShellRoot {
                 return;
             }
 
+            // The time zone's answer comes from a process: it is still on its
+            // way when the place is chosen again, and then it does not count.
             CortetsuConfig.weatherLocation = "";
-            let ipLookups = Requests.requests.filter(request => request.url.startsWith("http://ip-api.com/json?"));
-            const staleIpLookup = ipLookups[ipLookups.length - 1];
             CortetsuConfig.weatherLocation = root.secondLocation;
-            staleIpLookup.onSuccess(JSON.stringify({ status: "success", city: "Stale IP City", lat: 12.7, lon: -70.4 }), {});
-            if (Weather.loc !== root.secondLocation || Requests.forecastRequests.length !== 7) {
-                root.fail(`stale IP lookup changed the current location or duplicated a request; loc=${Weather.loc}, count=${Requests.forecastRequests.length}`);
+            if (Requests.forecastRequests.length !== 7) {
+                root.fail(`choosing the place again should refresh once; count=${Requests.forecastRequests.length}`);
                 return;
             }
-
-            CortetsuConfig.weatherLocation = "";
-            ipLookups = Requests.requests.filter(request => request.url.startsWith("http://ip-api.com/json?"));
-            ipLookups[ipLookups.length - 1].onSuccess(JSON.stringify({ status: "success", city: "Next City", lat: 12.6, lon: -70.3 }), {});
-            if (Requests.forecastRequests.length !== 8) {
-                root.fail(`IP lookup resolving the current location should refresh once; count=${Requests.forecastRequests.length}`);
-                return;
-            }
-
             timer.stop();
-            console.log("WEATHER_REFRESH_PASS same-location=2 geocode=1 ip-lookup=1 location-change=1 after-error=1 stale-responses=ignored");
+            late.start();
+        }
+    }
+
+    function zoned(): bool { return Weather.city === "São Paulo" && Weather.loc === "-23.5333,-46.6167"; }
+    Timer {
+        id: late
+        interval: 700
+        onTriggered: {
+            if (Weather.loc !== root.secondLocation || Requests.forecastRequests.length !== 7) {
+                root.fail(`a late time zone changed the chosen place; loc=${Weather.loc}, count=${Requests.forecastRequests.length}`);
+                return;
+            }
+            CortetsuConfig.weatherLocation = "";
+            zone.start();
+        }
+    }
+    Timer {
+        id: zone
+        interval: 20
+        repeat: true
+        onTriggered: {
+            if (!root.zoned()) {
+                if (Date.now() >= root.deadline)
+                    root.fail(`the time zone gave no place: ${Weather.city} ${Weather.loc}`);
+                return;
+            }
+            zone.stop();
+            if (Requests.forecastRequests.length !== 8 || Requests.requests.some(request => !request.url.startsWith("https://"))) {
+                root.fail(`the time zone should ask only for one forecast: ${Requests.requests.map(request => request.url).slice(-2)}`);
+                return;
+            }
+            console.log("WEATHER_REFRESH_PASS same-location=2 geocode=1 zone=1 location-change=1 after-error=1 stale-responses=ignored");
             Qt.quit();
         }
     }

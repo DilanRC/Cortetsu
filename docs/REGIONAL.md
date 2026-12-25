@@ -4,7 +4,7 @@ Cortetsu reemplaza `GlobalConfig.services.{useTwelveHourClock, useFahrenheit, we
 
 ## Componentes
 
-- `cortetsu/modules/CortetsuRegional.js` (`.pragma library`): funciones puras y deterministas -- sin llamadas de red, sin globals de Qt. Construye URLs (Open-Meteo forecast/geocoding, Nominatim reverse-geocode, ip-api.com), parsea sus respuestas JSON, decide patrones de hora (`h:mm A` / `h:mm`, `ha` / `hh:00`), convierte y formatea temperatura, corrige diacríticos de nombres de ciudad, calcula el backoff de rate-limit de ip-api.com.
+- `cortetsu/modules/CortetsuRegional.js` (`.pragma library`): funciones puras y deterministas -- sin llamadas de red, sin globals de Qt. Construye URLs (Open-Meteo forecast/geocoding, Nominatim reverse-geocode), parsea sus respuestas JSON, decide patrones de hora (`h:mm A` / `h:mm`, `ha` / `hh:00`), convierte y formatea temperatura, corrige diacríticos de nombres de ciudad.
 - `cortetsu/modules/CortetsuRegional.qml` (`pragma Singleton`): expone `useTwelveHourClock`, `useFahrenheit`, `weatherLocation` como bindings de sólo lectura hacia `CortetsuConfig`, más las funciones anteriores para quien las necesite (`Weather.qml`, `DesktopClock.qml`, `Forecast.qml`).
 - `caelestia/patches/services__RegionalConfig.qml.patch`: sigue existiendo porque `services/Weather.qml`, `modules/background/DesktopClock.qml` y `modules/lock/weather/Forecast.qml` son archivos upstream de caelestia-shell que también dependen de `Caelestia`/`Caelestia.Config` para tokens de diseño (Colours, Tokens, StyledText, Icons) -- una capacidad distinta, fuera de este alcance. El patch quedó reducido a delegar en `CortetsuRegional` en cada punto donde antes leía config regional inline; ya no reconstruye URLs, parsea JSON de clima, ni mantiene la tabla de diacríticos -- eso vive únicamente en `CortetsuRegional.js`.
 
@@ -14,7 +14,7 @@ Un patch unificado tiene que conservar, en sus líneas `-`, el contenido exacto 
 
 1. Cero referencias a `GlobalConfig`/`Caelestia.Config` en código operativo no-patch (`cortetsu/modules`, `cortetsu/bin`, `core`, `scripts`, `config`) -- ya cumplido.
 2. Cero líneas **añadidas** (`+`) por el patch que reintroduzcan `GlobalConfig` -- verificado en `cortetsu/tests/test-regional.node.js`.
-3. Toda la lógica no trivial (URLs, parseo JSON, diacríticos, rate-limit) vive en un módulo first-party testeable, no inline en el archivo parcheado.
+3. Toda la lógica no trivial (URLs, parseo JSON, diacríticos) vive en un módulo first-party testeable, no inline en el archivo parcheado.
 
 ## API de clima usada (documentado, no inventado)
 
@@ -23,8 +23,8 @@ Extraído directamente del `Weather.qml` de caelestia-shell v2.4.0 (upstream rea
 - Pronóstico: `https://api.open-meteo.com/v1/forecast` (sin API key).
 - Geocoding directo (nombre de ciudad -> coordenadas): `https://geocoding-api.open-meteo.com/v1/search`.
 - Geocoding inverso (coordenadas -> ciudad): `https://nominatim.openstreetmap.org/reverse`.
-- Fallback de ubicación por IP: `http://ip-api.com/json` (con manejo de rate-limit 429 / header `x-rl` agotado).
+- Sin lugar elegido: la ciudad de la zona horaria del equipo, con `cortetsu-worldclock here`, que lee `/usr/share/zoneinfo/zone.tab` sin red. Es aproximada; Ajustes y el Centro dicen cuál es y cómo elegir otra. Hasta el 2026-12-24 se preguntaba a `ip-api.com` por HTTP.
 
 ## Tests
 
-`cortetsu/tests/test-regional.node.js` (CI estático, `static-checks.txt`) se ejecuta bajo Node real contra fixtures JSON hechas a mano que imitan las cuatro respuestas anteriores -- **nunca hay una llamada de red real**, ni en el test ni en CI. Además verifica estáticamente que `CortetsuRegional` no duplica las preferencias y que el patch delega correctamente en cada punto.
+`cortetsu/tests/test-regional.node.js` (CI estático, `static-checks.txt`) se ejecuta bajo Node real contra fixtures JSON hechas a mano que imitan las tres respuestas anteriores -- **nunca hay una llamada de red real**, ni en el test ni en CI. Además verifica estáticamente que `CortetsuRegional` no duplica las preferencias y que el patch delega correctamente en cada punto.

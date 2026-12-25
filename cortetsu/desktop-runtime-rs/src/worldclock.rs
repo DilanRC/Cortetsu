@@ -11,6 +11,7 @@
 //!   machine's zone, relative day, and when its offset next changes.
 //! - `convert [--at EPOCH] [--date YYYY-MM-DD] HH:MM ZONE...`: the same for a
 //!   local wall time, so "14:00 here" shows its equivalent in every zone.
+//! - `here`: the city of this machine's zone and where it is, or `null`.
 //!
 //! The shell asks once per zone change and again only after `nextChange`,
 //! and adds the offset itself between asks, so nothing here is polled.
@@ -623,6 +624,54 @@ pub fn normalise(text: &str) -> String {
         .join(" ")
 }
 
+/// `+0956-08405` or `+404251-0740023`, as zone.tab writes it: degrees.
+fn coordinates(text: &str) -> Option<(f64, f64)> {
+    let split = text.rfind(['+', '-']).filter(|&at| at > 0)?;
+    let read = |part: &str, whole: usize| {
+        let (sign, digits) = part.split_at_checked(1)?;
+        let number = |from: usize, to: usize| digits.get(from..to)?.parse::<f64>().ok();
+        let seconds = match digits.len() - whole.min(digits.len()) {
+            2 => 0.0,
+            4 => number(whole + 2, whole + 4)?,
+            _ => return None,
+        };
+        let value = number(0, whole)? + number(whole, whole + 2)? / 60.0 + seconds / 3600.0;
+        Some((if sign == "-" { -value } else { value } * 1e4).round() / 1e4)
+    };
+    Some((read(&text[..split], 2)?, read(&text[split..], 3)?))
+}
+
+/// The city of a zone and where it is. An old name (`Asia/Calcutta`) is looked
+/// up by the one it stands for; UTC and the like are nowhere.
+fn place(dir: &str, name: &str) -> Option<(String, f64, f64)> {
+    let base = Path::new(dir);
+    let table = fs::read_to_string(base.join("zone.tab")).ok()?;
+    let find = |name: &str| {
+        table.lines().find_map(|line| {
+            let mut cols = line.split('\t').skip(1);
+            let at = cols.next()?;
+            (cols.next()? == name).then(|| coordinates(at))?
+        })
+    };
+    let (lat, lon) = find(name).or_else(|| {
+        fs::read_to_string(base.join("tzdata.zi"))
+            .ok()?
+            .lines()
+            .find_map(|line| {
+                let mut words = line.strip_prefix("L ")?.split(' ');
+                let real = words.next()?;
+                (words.next()? == name).then(|| find(real))?
+            })
+    })?;
+    Some((city_of(name), lat, lon))
+}
+
+/// Where this machine is, as its time zone tells it: nobody is asked.
+pub fn here() -> Option<(String, f64, f64)> {
+    let dir = zoneinfo_dir();
+    place(&dir, &local_zone(&dir).0?)
+}
+
 struct Entry {
     zone: String,
     city: String,
@@ -786,7 +835,7 @@ pub fn main(args: &[String]) -> Result<i32> {
     let a: Vec<&str> = args.iter().map(String::as_str).collect();
     let usage = || {
         eprintln!(
-            "uso: cortetsu-worldclock search CONSULTA...\n     cortetsu-worldclock now [--at ÉPOCA] ZONA...\n     cortetsu-worldclock convert [--at ÉPOCA] [--date AAAA-MM-DD] HH:MM ZONA..."
+            "uso: cortetsu-worldclock search CONSULTA...\n     cortetsu-worldclock now [--at ÉPOCA] ZONA...\n     cortetsu-worldclock convert [--at ÉPOCA] [--date AAAA-MM-DD] HH:MM ZONA...\n     cortetsu-worldclock here"
         );
         Ok(2)
     };
@@ -800,6 +849,12 @@ pub fn main(args: &[String]) -> Result<i32> {
         Ok(2)
     };
     match command {
+        "here" => {
+            let place =
+                here().map(|(city, lat, lon)| json!({"city": city, "lat": lat, "lon": lon}));
+            println!("{}", json!(place));
+            Ok(0)
+        }
         "search" => {
             // The query comes back with its answer, so a caller can tell a
             // late answer to an older query from the one it waits for.
@@ -908,6 +963,47 @@ mod tests {
             &[(3600, false, "CET"), (7200, true, "CEST")],
             "CET-1CEST,M3.5.0,M10.5.0/3",
         )
+    }
+
+    #[test]
+    fn the_place_of_a_zone_comes_from_the_system_tables() {
+        assert_eq!(coordinates("+0956-08405"), Some((9.9333, -84.0833)));
+        assert_eq!(coordinates("-333130+1511319"), Some((-33.525, 151.2219)));
+        for bad in [
+            "",
+            "+",
+            "+0956",
+            "0956-08405",
+            "+0956-8405",
+            "+09x6-08405",
+            "+0956-0840é",
+        ] {
+            assert_eq!(coordinates(bad), None, "{bad}");
+        }
+        let dir = std::env::temp_dir().join(format!("cortetsu-places-{}", std::process::id()));
+        fs::create_dir_all(&dir).unwrap();
+        fs::write(
+            dir.join("zone.tab"),
+            "# comment\nIN\t+2232+08822\tAsia/Kolkata\nCR\t+0956-08405\tAmerica/Costa_Rica\n",
+        )
+        .unwrap();
+        fs::write(
+            dir.join("tzdata.zi"),
+            "Z Asia/Kolkata 5\nL Asia/Kolkata Asia/Calcutta\nL Etc/UTC UTC\n",
+        )
+        .unwrap();
+        let find = |name| place(dir.to_str().unwrap(), name);
+        assert_eq!(
+            find("America/Costa_Rica"),
+            Some(("Costa Rica".into(), 9.9333, -84.0833))
+        );
+        assert_eq!(
+            find("Asia/Calcutta"),
+            Some(("Calcutta".into(), 22.5333, 88.3667))
+        );
+        assert_eq!(find("UTC"), None);
+        assert_eq!(find("Nowhere/At_All"), None);
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

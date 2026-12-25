@@ -67,10 +67,6 @@ function buildReverseGeocodeUrl(lat, lon, lang) {
     return `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=geocodejson&accept-language=${lang || "en"}`;
 }
 
-function buildIpLookupUrl() {
-    return "http://ip-api.com/json?fields=status,message,city,lat,lon";
-}
-
 const CITY_DIACRITICS = {
     "Poznan": "Poznań", "Wroclaw": "Wrocław", "Krakow": "Kraków", "Gdansk": "Gdańsk",
     "Lodz": "Łódź", "Rzeszow": "Rzeszów", "Torun": "Toruń", "Bialystok": "Białystok",
@@ -171,36 +167,6 @@ function parseReverseGeocodeResponse(json) {
     return cityName ? fixCityName(cityName) : null;
 }
 
-// Parses an ip-api.com lookup into {lat, lon, city} or null.
-function parseIpLookupResponse(json) {
-    if (!json || json.status !== "success")
-        return null;
-    const lat = Number(json.lat);
-    const lon = Number(json.lon);
-    if (!Number.isFinite(lat) || !Number.isFinite(lon))
-        return null;
-    return { lat, lon, city: fixCityName(json.city || "") };
-}
-
-// Pure calculation of the ip-api.com rate-limit backoff, extracted from the
-// side-effecting version so it is independently testable. `headers` uses
-// lower-cased keys, matching Quickshell's Requests metadata.
-function ipApiRateLimit(statusCode, headers, now) {
-    const reference = now !== undefined ? now : Date.now();
-    const remainingHeader = headers?.["x-rl"];
-    const exhausted = remainingHeader !== undefined && Number(remainingHeader) === 0;
-
-    if (statusCode !== 429 && !exhausted)
-        return { limited: false };
-
-    const ttlHeader = headers?.["x-ttl"];
-    const ttl = Number(ttlHeader);
-    const delaySeconds = Number.isFinite(ttl) ? Math.max(1, Math.ceil(ttl) + 1) : 61;
-    const delayMs = delaySeconds * 1000;
-
-    return { limited: true, delayMs, blockedUntil: reference + delayMs };
-}
-
 // Date patterns with day or month names, in Spanish word order. Qt 6's
 // Qt.formatDate and Qt.formatDateTime ignore the locale for a pattern string
 // and print English names ("Fri 23"); format these with
@@ -209,7 +175,8 @@ var datePatterns = {
     weekdayDay: "ddd d",             // vie 23
     longDay: "dddd, d 'de' MMMM",    // viernes, 23 de octubre
     monthYear: "MMMM 'de' yyyy",     // octubre de 2026
-    shortDate: "d MMM yyyy"          // 23 oct 2026
+    shortDate: "d MMM yyyy",         // 23 oct 2026
+    dayMonth: "d MMM"                // 23 oct
 };
 
 // Spanish names are lower case; a heading starts with a capital.

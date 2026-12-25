@@ -20,6 +20,7 @@ CenterPage {
     readonly property var forecast: listing.data
     readonly property var here: place ?? (forecast ? { lat: forecast.lat, lon: forecast.lon, name: forecast.place ?? "" } : null)
     readonly property bool mapped: CortetsuConfig.integrationEnabled("INT-INFO-02")
+    readonly property bool guessed: !place && forecast?.fromZone === true
     readonly property bool roomy: width >= 760
     readonly property var days: forecast?.daily ?? []
     readonly property real low: Math.min(...days.map(day => day.min))
@@ -61,6 +62,7 @@ CenterPage {
                     CortetsuText { text: [root.here?.name, Weather.weatherText(root.forecast?.current.code, root.forecast?.current.condition ?? "")].filter(text => text).join(" · "); textFormat: Text.PlainText; textSize: CortetsuTypography.titleMediumPx }
                 }
             }
+            CortetsuText { objectName: "weatherFromZone"; visible: root.guessed; width: parent.width; wrapMode: Text.Wrap; text: qsTr("Es la ciudad de la zona horaria del equipo; puede que no sea la tuya."); color: CortetsuDesign.colorOnSurfaceVariant }
             Flow {
                 width: parent.width
                 spacing: CortetsuDesign.spacingSection
@@ -73,6 +75,7 @@ CenterPage {
                 width: parent.width
                 spacing: CortetsuDesign.spacingCompact
                 CortetsuButton { objectName: "weatherKeep"; visible: !!root.place; active: true; icon: "home_pin"; label: qsTr("Usar como mi lugar"); tooltipText: qsTr("La barra y los fondos por clima lo usarán"); onClicked: { kept.enabled = true; CortetsuConfig.weatherLocation = `${root.place.lat},${root.place.lon}`; CortetsuConfig.save(); } }
+                CortetsuButton { objectName: "weatherChoose"; visible: root.guessed; icon: "edit_location"; label: qsTr("Elegir mi lugar"); onClicked: right.visible ? field.forceActiveFocus() : root.center.openSettings("weather", "") }
                 CortetsuButton { visible: !!root.place; icon: "undo"; label: qsTr("Volver a mi lugar"); onClicked: root.go("weather") }
                 CortetsuButton { visible: root.center.sectionOn("climate"); icon: "wallpaper"; label: qsTr("Fondo de este cielo"); onClicked: root.go({ section: "climate", sky: Rule.folders(root.forecast.current.code, root.forecast.current.isDay)[0] ?? "" }) }
             }

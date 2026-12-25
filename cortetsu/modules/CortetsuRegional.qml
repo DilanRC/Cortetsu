@@ -53,10 +53,6 @@ QtObject {
         return RegionalLogic.buildReverseGeocodeUrl(lat, lon, lang);
     }
 
-    function buildIpLookupUrl(): string {
-        return RegionalLogic.buildIpLookupUrl();
-    }
-
     function fixCityName(cityName: string): string {
         return RegionalLogic.fixCityName(cityName);
     }
@@ -75,13 +71,5 @@ QtObject {
 
     function parseReverseGeocodeResponse(json: var): var {
         return RegionalLogic.parseReverseGeocodeResponse(json);
-    }
-
-    function parseIpLookupResponse(json: var): var {
-        return RegionalLogic.parseIpLookupResponse(json);
-    }
-
-    function ipApiRateLimit(statusCode: int, headers: var): var {
-        return RegionalLogic.ipApiRateLimit(statusCode, headers, Date.now());
     }
 }

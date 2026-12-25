@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import "../.."
+import "../../../services"
 import "../../../theme"
 import "../controls"
 
@@ -22,7 +23,7 @@ ColumnLayout {
         SettingToggleRow {
             objectName: "openMeteoToggle"
             title: qsTr("Consultar el pronóstico")
-            detail: qsTr("Pide a open-meteo.com el tiempo del lugar elegido, sin cuenta; sin lugar, ip-api.com lo estima por tu IP. Apagado, el clima desaparece del Dashboard, del bloqueo y del escritorio")
+            detail: qsTr("Pide a open-meteo.com el tiempo del lugar elegido, sin cuenta. Apagado, el clima desaparece del Dashboard, del bloqueo y del escritorio")
             checked: root.enabledForecast
             onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-INFO-01", checked)
         }
@@ -30,7 +31,9 @@ ColumnLayout {
             objectName: "weatherLocation"
             visible: root.enabledForecast
             title: qsTr("Ciudad o coordenadas")
-            detail: qsTr("Vacío para detectar la ubicación por IP")
+            detail: CortetsuConfig.weatherLocation ? qsTr("Vacío para usar la ciudad de la zona horaria del equipo")
+                : Weather.city ? qsTr("Se usa «%1», la ciudad de la zona horaria del equipo. Escribe la tuya si es otra").arg(Weather.city)
+                : qsTr("La zona horaria del equipo no indica una ciudad: escribe la tuya")
             status: root.locationError ? "error" : ""
             statusText: root.locationError
             value: CortetsuConfig.weatherLocation
