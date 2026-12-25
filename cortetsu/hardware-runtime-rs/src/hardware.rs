@@ -335,6 +335,28 @@ fn network_meta(iface: &str, previous: &Value, now: f64) -> (Value, f64) {
     }
     (network_meta_fresh(iface), now)
 }
+/// The network's name as a person wrote it. `iw` prints every byte that is not
+/// plain ASCII, and a space at either end, as `\xNN`, and a backslash as `\\`.
+fn ssid_name(raw: &str) -> String {
+    let raw = raw.trim().as_bytes();
+    let mut bytes = Vec::with_capacity(raw.len());
+    let mut at = 0;
+    while at < raw.len() {
+        let code = raw[at..]
+            .strip_prefix(b"\\x")
+            .and_then(|hex| std::str::from_utf8(hex.get(..2)?).ok())
+            .and_then(|hex| u8::from_str_radix(hex, 16).ok());
+        let (byte, used) = match code {
+            Some(byte) => (byte, 4),
+            None if raw[at..].starts_with(b"\\\\") => (b'\\', 2),
+            None => (raw[at], 1),
+        };
+        bytes.push(byte);
+        at += used;
+    }
+    String::from_utf8_lossy(&bytes).trim().to_string()
+}
+
 fn network_meta_fresh(iface: &str) -> Value {
     let root = sysfs().join("class/net").join(iface);
     let mut data = json!({"mac":read(&root.join("address")),"ipv4":"","ssid":"","signal_dbm":null,"bitrate_mbps":null});
@@ -351,7 +373,7 @@ fn network_meta_fresh(iface: &str) -> Value {
         for line in r.stdout.lines() {
             let line = line.trim();
             if let Some(ssid) = line.strip_prefix("SSID:") {
-                data["ssid"] = json!(ssid.trim())
+                data["ssid"] = json!(ssid_name(ssid))
             }
             for (prefix, key, digits) in [
                 ("signal:", "signal_dbm", 0),
@@ -1089,5 +1111,19 @@ mod root_tests {
             "/dev/nvme0n1p2"
         );
         assert_eq!(root_source("garbage\n"), "");
+    }
+}
+
+#[cfg(test)]
+mod ssid_tests {
+    use super::ssid_name;
+
+    #[test]
+    fn a_network_reads_as_it_was_named() {
+        assert_eq!(ssid_name(r" Casa Azul\x20"), "Casa Azul");
+        assert_eq!(ssid_name(r"Caf\xc3\xa9"), "Café");
+        assert_eq!(ssid_name(r"a\\x20b"), r"a\x20b");
+        assert_eq!(ssid_name(r"corta\x2"), r"corta\x2");
+        assert_eq!(ssid_name("Sala"), "Sala");
     }
 }
