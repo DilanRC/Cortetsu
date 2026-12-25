@@ -133,11 +133,8 @@ fn entry(value: &Value, repo: &str) -> Option<(&'static str, String, String, Val
 
 /// What can be done with a thing from its row, as Inicio offers it.
 fn action(value: &Value, reference: &Value, repo: &str) -> Value {
-    let failed = matches!(
-        value["conclusion"].as_str(),
-        Some("failure" | "timed_out" | "startup_failure")
-    );
-    if reference["view"] == "run" && failed && value["rerunnable"] == true {
+    if reference["view"] == "run" && super::github::failed_run(value) && value["rerunnable"] == true
+    {
         return json!({"label": "Reintentar",
                       "args": ["github", "rerun", repo, value["id"].to_string(), "--failed"]});
     }

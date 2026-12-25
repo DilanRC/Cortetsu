@@ -50,7 +50,7 @@ CenterPage {
     }
     onRefChanged: take()
     readonly property bool upToDate: risk.ready && updates.length === 0
-    onUpToDateChanged: if (upToDate && !chosen && !package_) { tab = 0; field.text = query; }
+    onUpToDateChanged: if (upToDate && !chosen && !package_) { tab = 0; field.text = query; if (activeFocus) focusFirst(); }
     Component.onCompleted: take()
 
     CenterClient { id: search; center: root.center; section: "aur"; freshFor: 600; args: root.query.trim().length >= 2 ? ["aur", "search", root.query.trim(), "--by", root.by, "--sort", root.sort] : [] }
@@ -80,7 +80,7 @@ CenterPage {
                 placeholderText: root.tab === 0 ? qsTr("Buscar un paquete (Intro)") : qsTr("Filtrar por nombre")
                 // The AUR is asked with Enter, not with each letter.
                 onAccepted: { if (root.tab === 0) root.query = text; rows.forceActiveFocus(); }
-                onTextEdited: if (root.tab !== 0) root.filter = text
+                onTextEdited: { root.chosen = true; if (root.tab !== 0) root.filter = text; }
                 onCleared: { if (root.tab === 0) root.query = ""; else root.filter = ""; }
                 onDown: rows.forceActiveFocus()
             }

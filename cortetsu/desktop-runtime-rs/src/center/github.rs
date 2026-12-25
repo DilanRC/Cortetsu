@@ -382,10 +382,7 @@ fn last_failed(repo: &str, fields: &[(&str, &str)]) -> Result<Vec<Value>, Fail> 
             continue;
         }
         seen.push(raw["workflow_id"].clone());
-        if matches!(
-            raw["conclusion"].as_str(),
-            Some("failure" | "timed_out" | "startup_failure")
-        ) {
+        if failed_run(raw) {
             let mut run = run_summary(raw)?;
             run["repo"] = json!(repo);
             failed.push(run);
@@ -394,16 +391,24 @@ fn last_failed(repo: &str, fields: &[(&str, &str)]) -> Result<Vec<Value>, Fail> 
     Ok(failed)
 }
 
-/// Whether a notification only repeats that `run` failed.
+pub(super) fn failed_run(run: &Value) -> bool {
+    matches!(
+        run["conclusion"].as_str(),
+        Some("failure" | "timed_out" | "startup_failure")
+    )
+}
+
+/// Whether a notification only repeats that `run` failed, in its branch.
 fn tells_of(note: &Value, run: &Value) -> bool {
     note["type"] == "CheckSuite"
         && note["repo"] == run["repo"]
-        && match (note["title"].as_str(), run["workflow"].as_str()) {
-            (Some(title), Some(workflow)) => title
-                .strip_prefix(workflow)
-                .is_some_and(|rest| rest.starts_with(" workflow run failed")),
-            _ => false,
-        }
+        && note["title"].as_str().is_some_and(|title| {
+            let said = |key: &str| run[key].as_str().unwrap_or_default();
+            title.strip_prefix(said("workflow")).is_some_and(|rest| {
+                rest.starts_with(" workflow run failed")
+                    && rest.ends_with(&format!(" for {} branch", said("branch")))
+            })
+        })
 }
 
 /// The one failed run of a pull request that this login can repeat. Two are
@@ -672,7 +677,7 @@ mod tests {
 
     #[test]
     fn a_notification_of_a_failure_already_shown_is_dropped() {
-        let run = json!({"repo": "o/r", "workflow": "CI"});
+        let run = json!({"repo": "o/r", "workflow": "CI", "branch": "main"});
         let note = |repo: &str, kind: &str, title: &str| json!({"repo": repo, "type": kind, "title": title});
         let failed = "CI workflow run failed for main branch";
         assert!(tells_of(&note("o/r", "CheckSuite", failed), &run));
@@ -688,6 +693,11 @@ mod tests {
                 "o/r",
                 "CheckSuite",
                 "CI2 workflow run failed for main branch",
+            ),
+            note(
+                "o/r",
+                "CheckSuite",
+                "CI workflow run failed for feature-main branch",
             ),
         ] {
             assert!(!tells_of(&other, &run), "{other}");

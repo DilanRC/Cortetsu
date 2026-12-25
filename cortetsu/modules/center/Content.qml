@@ -83,7 +83,13 @@ FocusScope {
     }
     function focusPage(): void {
         if (dialog.open) return;
-        if (root.page?.creates && root.place.create) root.page.create();
+        if (root.page?.creates && root.place.create) {
+            // Asked once: coming back here later is not asking again.
+            const place = Object.assign({}, root.place);
+            delete place.create;
+            root.replace(place);
+            root.page.create();
+        }
         else if (root.page) root.page.focusFirst();
         else (offState.visible ? offState : root).forceActiveFocus();
     }

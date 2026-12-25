@@ -51,7 +51,7 @@ HOME = [
     # What can be done is found as well, and says its plan before it does anything.
     'key(Qt.Key_Slash)', 'type("desconectar tail")', 'wait(500)', 'check(sees("Desconectar Tailscale") && sees("Acción"), "the search finds what can be done")', 'shot("search-action")',
     'key(Qt.Key_Return)', 'wait(500)', 'check(sees("tailscale down"), "with its plan first")', 'key(Qt.Key_Escape)', 'wait(300)', 'check(sees("Desconectar Tailscale"), "without it, back at the search")', 'key(Qt.Key_Escape)', 'wait(200)',
-    'key(Qt.Key_Slash)', 'type("crear una tarea")', 'wait(500)', 'key(Qt.Key_Return)', 'wait(700)', 'check(content.place.section === "tasks" && window.activeFocusItem && "cursorPosition" in window.activeFocusItem, "to create is to be writing it")',
+    'key(Qt.Key_Slash)', 'type("crear una tarea")', 'wait(500)', 'key(Qt.Key_Return)', 'wait(700)', 'check(content.place.section === "tasks" && window.activeFocusItem && "cursorPosition" in window.activeFocusItem, "to create is to be writing it")', 'check(content.place.create === undefined, "asked once: coming back does not ask again")',
 ]
 VERCEL = [
     'open()', 'wait(500)', 'go("vercel")', 'wait(700)', 'check(sees("portafolio") && sees("Todavía no hay nada en producción"), "the projects")', 'shot("vercel")',
@@ -236,7 +236,7 @@ def system(center, options):
 
 def nothing_new(center, options):
     """No updates: the AUR opens at its search. And a choice is never taken back."""
-    center.play("nothing_new", ['open()', 'wait(500)', 'go("aur")', 'wait(900)', 'check(sees("Busca en el AUR") && page.tab === 0, "no updates: the search")',
+    center.play("nothing_new", ['open()', 'wait(500)', 'go("aur")', 'wait(900)', 'check(sees("Busca en el AUR") && page.tab === 0, "no updates: the search")', 'check(window.activeFocusItem && "cursorPosition" in window.activeFocusItem, "and it is ready to be written in")',
                                 'go({ section: "aur", tab: "updates" })', 'wait(700)', 'check(sees("Todo al día") && page.tab === 2, "asked for, they stay")'],
                 TABLE | {"updates risk": {"data": {"updates": [], "checkedAt": None, "skipped": [], "failed": []}}}, **options)
 
