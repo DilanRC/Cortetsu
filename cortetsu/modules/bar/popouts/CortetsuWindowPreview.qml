@@ -9,6 +9,7 @@ import "../../../theme"
 import "../.."
 import "../../CortetsuTypography.js" as CortetsuTypography
 import "../../WindowPreview.js" as WindowPreview
+import "../../WindowPrivacy.js" as WindowPrivacy
 
 // The windows of one App Rail app: a card per window with its thumbnail (or
 // its icon when there is none), title and workspace. A click or Enter goes
@@ -214,7 +215,7 @@ CortetsuPopupSurface {
                             ScreencopyView {
                                 id: shot
                                 anchors.centerIn: parent
-                                captureSource: root.thumbnails ? (card.modelData.client?.wayland ?? null) : null // qmllint disable unresolved-type
+                                captureSource: root.thumbnails ? WindowPrivacy.source(card.modelData.client, CortetsuConfig.privateApps) : null // qmllint disable unresolved-type
                                 live: false
                                 constraintSize.width: Math.min(parent.width - 4, (parent.height - 4) * card.modelData.aspect)
                                 constraintSize.height: Math.min(parent.height - 4, (parent.width - 4) / card.modelData.aspect)

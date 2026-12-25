@@ -67,6 +67,7 @@
   "crashNotice": false,
   "longJobSeconds": 0,
   "waitingAgents": [],
+  "privateApps": [],
   "notificationExpire": true,
   "suppressNotificationsInFullscreen": false,
   "notificationDefaultExpireTimeout": 5000,

@@ -7,6 +7,7 @@ import ".."
 import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "../WindowPrivacy.js" as WindowPrivacy
 
 // Content of the share picker, free of the layer-shell window so the
 // headless harness can render and drive it. One choice shares: a click,
@@ -156,7 +157,8 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool isScreen: win.tab === 0
-                    readonly property var source: isScreen ? modelData : (win.hyprToplevel(modelData.address)?.wayland ?? null)
+                    readonly property bool hidden: !isScreen && WindowPrivacy.isPrivate(modelData.class, CortetsuConfig.privateApps)
+                    readonly property var source: isScreen ? modelData : WindowPrivacy.source(win.hyprToplevel(modelData.address), CortetsuConfig.privateApps)
                     width: grid.cellWidth
                     height: grid.cellHeight
                     Accessible.role: Accessible.Button
@@ -217,7 +219,7 @@ Item {
                                 CortetsuIcon {
                                     anchors.centerIn: parent
                                     visible: !preview.hasContent
-                                    text: tile.isScreen ? "monitor" : "web_asset_off"
+                                    text: tile.isScreen ? "monitor" : tile.hidden ? "visibility_off" : "web_asset_off"
                                     color: CortetsuDesign.colorOnSurfaceVariant
                                 }
                             }
@@ -247,6 +249,7 @@ Item {
                                         Layout.fillWidth: true
                                         text: tile.isScreen
                                             ? qsTr("%1 × %2").arg(tile.modelData.width).arg(tile.modelData.height)
+                                            : tile.hidden ? qsTr("Privada: se compartirá en negro")
                                             : !tile.source ? qsTr("%1 · sin vista previa").arg(tile.modelData.class) : tile.modelData.class
                                         textSize: CortetsuTypography.labelSmallPx
                                         color: CortetsuDesign.colorOnSurfaceVariant

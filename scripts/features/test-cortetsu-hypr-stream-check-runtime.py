@@ -72,7 +72,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-stream-check-") as temporary:
     # "module qs.services is not installed"). Revisit if a slim singleton exists.
     for helper in ("CortetsuHypr.qml", "CortetsuShortcut.qml", "CortetsuToplevels.js", "CortetsuFullscreen.js", "CortetsuHyprActions.js",
                    "CortetsuHyprEventPolicy.js", "CortetsuHyprEventStream.qml", "CortetsuConfig.qml",
-                   "ThemePreferences.js", "HubAnchor.js", "WindowStyle.js", "OverviewStyle.js", "ScreenPrefs.js",
+                   "ThemePreferences.js", "HubAnchor.js", "WindowStyle.js", "WindowPrivacy.js", "OverviewStyle.js", "ScreenPrefs.js",
                    "SurfaceRegistry.js", "CortetsuTypography.js"):
         shutil.copy(ROOT / "modules" / helper, folder / "modules" / helper)
     shutil.copy(ROOT / "modules/desktop/DesktopLayout.js", folder / "modules/desktop/DesktopLayout.js")

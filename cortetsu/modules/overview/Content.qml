@@ -8,6 +8,7 @@ import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "OverviewKeys.js" as OverviewKeys
 import "../OverviewStyle.js" as OverviewStyle
+import "../WindowPrivacy.js" as WindowPrivacy
 import "../../components"
 
 FocusScope {
@@ -954,7 +955,7 @@ FocusScope {
                         overviewVisible:
                             root.overviewVisible
 
-                        previewMode: root.prefPreviews
+                        previewMode: WindowPrivacy.isPrivate(modelData?.wayland?.appId, CortetsuConfig.privateApps) ? "icon" : root.prefPreviews
                         hoverLift: root.prefHoverLift
 
                         selected:

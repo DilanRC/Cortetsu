@@ -92,7 +92,7 @@ for name, chords in pairs(keybind_edits.variables or {}) do
     end
 end
 
--- Window look and motion chosen in Ajustes (preferences.json, owned by the
+-- Window look, motion and private applications chosen in Ajustes (preferences.json, owned by the
 -- shell). Only known keys within the same limits as WindowStyle.js are
 -- applied; an unreadable file leaves variables.lua as it is, with a notice.
 do
@@ -104,7 +104,12 @@ do
         local ok, prefs = pcall(require("utils.json").decode, raw)
         if not ok or type(prefs) ~= "table" then
             hl.exec_cmd("notify-send -a Cortetsu 'Ventanas' 'preferences.json no es válido; se usa el aspecto por defecto'")
-            prefs = {}
+            -- A comma left out by hand must not uncover what is private: that
+            -- list is still taken from the text.
+            prefs = { privateApps = {} }
+            for class in (raw:match('"privateApps"%s*:%s*(%b[])') or ""):gmatch('"([^"\\]+)"') do
+                table.insert(prefs.privateApps, class)
+            end
         end
         local function clamp(value, low, high, step)
             if type(value) ~= "number" or value ~= value then
@@ -142,6 +147,12 @@ do
         end
         if prefs.reducedMotion == true then
             vars.animationsEnabled = false
+        end
+        vars.privateApps = {}
+        for _, class in ipairs(type(prefs.privateApps) == "table" and prefs.privateApps or {}) do
+            if type(class) == "string" and class ~= "" and #class <= 200 and not class:find("%c") then
+                table.insert(vars.privateApps, class)
+            end
         end
         vars.animationScale = clamp(prefs.motionScale, 0.5, 2, 0.05) or 1
     end

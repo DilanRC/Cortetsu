@@ -1767,6 +1767,23 @@ ShellRoot {
             verify(CortetsuConfig.iconTheme.length > 0, "the icon theme choice is kept");
         }]
     ]
+    // Marking an application: written, read again by Hyprland, and a refusal said on its row.
+    readonly property var privateApps: [
+        [() => CortetsuConfig.loaded, () => { select("windows"); screenDouble.settings = true; }],
+        [() => !!content && !!page("privateApp-org.demo.Claves"), () => {
+            const row = page("privateApp-org.demo.Claves");
+            verify(row.checked && row.detail === "Cerrada ahora", "a marked application that is closed can still be unmarked");
+            HyprWindowStyle.state = "failed";
+            compare(row.status, "error");
+            HyprWindowStyle.state = "idle";
+            row.request();
+            verify(CortetsuConfig.privateApps.length === 0, "unmarked");
+        }],
+        [() => CortetsuConfig.saveState === "saved" && HyprWindowStyle.state === "applied", () => {
+            verify(!page("privateApp-org.demo.Claves"), "neither open nor marked: not listed");
+            verify(HyprWindowStyle.applied === HyprWindowStyle.wanted, "Hyprland was asked to read the written file");
+        }]
+    ]
     readonly property var windowStyleRestore: [
         [() => CortetsuConfig.loaded, () => {
             compare(CortetsuConfig.windows.gapsOut, 0);
@@ -2981,6 +2998,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
         assert passed(restored) == 5, restored
         restored_calls = restored_home / "fixtures/calls.log"
         assert not restored_calls.exists() or "hyprctl reload" not in restored_calls.read_text(), "start-up reads, it does not reload"
+
+    @chain
+    def _chain_private_apps() -> None:
+        output, private_home = run(folder, "shell.qml", "privateApps", preferences={"schema": 1, "privateApps": ["org.demo.Claves", 7, "org.demo.Claves"]})
+        assert passed(output) == 5, output
+        assert json.loads((private_home / ".config/cortetsu/preferences.json").read_text())["privateApps"] == []
+        assert (private_home / "fixtures/calls.log").read_text().splitlines().count("hyprctl reload config-only") == 1
 
     @chain
     def _chain_26() -> None:

@@ -10,7 +10,8 @@ final. El estado de cada pieza:
 | 2.1 Trabajo largo | Implementada y probada; sin instalar |
 | 2.2 «Te espera» | Implementada y probada; sin instalar |
 | 3.1 Texto y QR de la pantalla | Implementada y probada; sin instalar |
-| 3.2, 3.3 y fases 4 a 6 | Sin empezar |
+| 3.2 Ventanas privadas al compartir | Implementada y probada; sin instalar |
+| 3.3 y fases 4 a 6 | Sin empezar |
 
 Idea central: el escritorio ya enseña el estado del equipo. 5.0 lo conecta con el
 trabajo: qué ha fallado, qué ha terminado, qué te espera y en qué proyecto estás.
@@ -147,6 +148,10 @@ menos del 3 % de fotogramas en un juego medido con MangoHud, o no se entrega.
 Es un botón más en la tarjeta de una captura, así que no lleva interruptor: sin pulsarlo
 no corre nada. La prueba arrastra una zona con texto y QR conocidos a escala 1 y 1,5 y
 compara el portapapeles con lo dibujado.
+
+**Cómo quedó 3.2.** Descrita en [SCREENSHARE.md](../../SCREENSHARE.md#ventanas-privadas).
+No molestar al compartir ya existía desde la 4.0 (Automatización). **Límite:** la
+grabadora de Cortetsu sí graba esas ventanas.
 
 ## Fase 4. El proyecto como unidad
 

@@ -35,7 +35,7 @@ VARIABLE = {
 }
 
 HARNESS = r'''
-local calls = { config = {}, animation = {}, exec = {} }
+local calls = { config = {}, animation = {}, exec = {}, window_rule = {} }
 local function record(kind) return function(spec) table.insert(calls[kind], spec); return {} end end
 -- Anything else in hl is callable and indexable to any depth.
 local any
@@ -43,12 +43,16 @@ any = setmetatable({}, { __index = function() return any end, __call = function(
 hl = setmetatable({
     config = record("config"),
     animation = record("animation"),
+    window_rule = record("window_rule"),
     exec_cmd = function(cmd) table.insert(calls.exec, cmd) end,
 }, { __index = function() return any end })
 dofile(os.getenv("HOME") .. "/.config/hypr/hyprland.lua")
 local vars = require("variables")
 local json = require("utils.json")
-local out = { vars = {}, animations = {}, enabled = nil, exec = calls.exec }
+local out = { vars = {}, animations = {}, enabled = nil, exec = calls.exec, private = {} }
+for _, spec in ipairs(calls.window_rule) do
+    if spec.no_screen_share then table.insert(out.private, spec.match.class) end
+end
 for _, name in ipairs({ "windowGapsIn", "windowGapsOut", "workspaceGaps", "windowBorderSize",
     "windowRounding", "windowOpacity", "blurEnabled", "blurSize", "blurPasses", "shadowEnabled",
     "animationsEnabled", "animationScale" }) do out.vars[name] = vars[name] end
@@ -134,6 +138,13 @@ def main() -> int:
 
         out = run(home, {"reducedMotion": True, "windows": {"animationsEnabled": True}})
         check(out["enabled"] is False, "reduced motion turns compositor animations off")
+
+        out = run(home, {"privateApps": ["org.keepassxc.KeePassXC", "Año (x) 1+", "", 7, "a\nb", "x" * 201]})
+        check(out["private"] == [r"^(org\.keepassxc\.KeePassXC)$", r"^(Año\ \(x\)\ 1\+)$"],
+              "private applications become literal rules; empty, long, broken and non-text ones do not")
+        check(run(home, {"privateApps": "org.gnome.Foo"})["private"] == [] == base["private"], "no list, no rule")
+        out = run(home, '{"privateApps": ["org.a", "b c"] "windows": {}}')
+        check(out["private"] == [r"^(org\.a)$", r"^(b\ c)$"] and len(out["exec"]) == 1, "a missing comma does not uncover them")
 
         out = run(home, "{not json")
         check(out["vars"]["windowGapsIn"] == 5 and len(out["exec"]) == 1 and "Ventanas" in out["exec"][0],

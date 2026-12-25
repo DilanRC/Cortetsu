@@ -62,9 +62,9 @@ QtObject {
             { id: "icons", title: qsTr("Iconos"), icon: "category", summary: "", detail: qsTr("Tema de iconos de GTK y Qt"),
               keywords: qsTr("iconos tema de iconos papirus breeze adwaita gtk qt icon theme"),
               settings: [qsTr("Tema de iconos"), qsTr("Usar el tema del sistema"), qsTr("Conseguir más iconos")] },
-            { id: "windows", title: qsTr("Ventanas"), icon: "select_window", summary: "", detail: qsTr("Separación, bordes, esquinas, desenfoque y animaciones de Hyprland"),
-              keywords: qsTr("ventanas hyprland gaps separación margen borde esquinas redondeo radio opacidad transparencia desenfoque blur sombra animaciones"),
-              settings: [qsTr("Separación entre ventanas"), qsTr("Margen hasta el borde de la pantalla"), qsTr("Separación al cambiar de escritorio"), qsTr("Grosor del borde"), qsTr("Radio de las esquinas"), qsTr("Opacidad de las ventanas"), qsTr("Desenfoque detrás de las ventanas"), qsTr("Intensidad del desenfoque"), qsTr("Pasadas del desenfoque"), qsTr("Sombra"), qsTr("Animar ventanas y escritorios"), qsTr("Restablecer el aspecto de las ventanas")] }
+            { id: "windows", title: qsTr("Ventanas"), icon: "select_window", summary: "", detail: qsTr("Aspecto, animaciones y qué ventanas no se ven al compartir pantalla"),
+              keywords: qsTr("ventanas hyprland gaps separación margen borde esquinas redondeo radio opacidad transparencia desenfoque blur sombra animaciones privadas ocultar compartir pantalla captura privacidad"),
+              settings: [qsTr("Separación entre ventanas"), qsTr("Margen hasta el borde de la pantalla"), qsTr("Separación al cambiar de escritorio"), qsTr("Grosor del borde"), qsTr("Radio de las esquinas"), qsTr("Opacidad de las ventanas"), qsTr("Desenfoque detrás de las ventanas"), qsTr("Intensidad del desenfoque"), qsTr("Pasadas del desenfoque"), qsTr("Sombra"), qsTr("Ventanas privadas"), qsTr("Animar ventanas y escritorios"), qsTr("Restablecer el aspecto de las ventanas")] }
         ] },
         { id: "interface", title: qsTr("Escritorio"), icon: "dashboard_customize", keywords: qsTr("interfaz escritorio shell"), pages: [
             { id: "bottomhub", title: qsTr("Hub y paneles"), icon: "dock_to_bottom", summary: "desktop", detail: qsTr("El Hub, el Dashboard y los paneles de los bordes"),

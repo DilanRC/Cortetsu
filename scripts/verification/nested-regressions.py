@@ -57,6 +57,8 @@ CHECKS = (
     "test-waiting-agents-nested.py",
     # The text and the QR of an area, at scale 1 and 1.5: read exactly, and copied only when asked.
     "test-screen-text-nested.py",
+    # A private application is black through the real portal, and the rest is not.
+    "test-private-windows-nested.py",
     "bench-osd-lock-latency.py",
 )
 

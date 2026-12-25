@@ -7,6 +7,7 @@ import "../../utils"
 import ".."
 import "../CortetsuTypography.js" as CortetsuTypography
 import "SwitcherLogic.js" as Logic
+import "../WindowPrivacy.js" as WindowPrivacy
 
 // One window in the strip: a still capture (taken when the card appears,
 // released with it), the app icon, title and class, and the badges the
@@ -63,7 +64,7 @@ Item {
         ScreencopyView {
             id: shot
             anchors.centerIn: parent
-            captureSource: root.captured ? (root.modelData.client?.wayland ?? null) : null // qmllint disable unresolved-type
+            captureSource: root.captured ? WindowPrivacy.source(root.modelData.client, CortetsuConfig.privateApps) : null // qmllint disable unresolved-type
             live: false
             opacity: shot.hasContent ? 1 : 0
             constraintSize.width: thumb.width - 4

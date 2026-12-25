@@ -205,6 +205,14 @@ create_tag(communication_app_tag, { workspace = "special:communication" })
 create_tag(todo_app_tag, { workspace = "special:todo" })
 
 
+-- Private applications (Ajustes › Ventanas): black for whoever captures the
+-- screen. A class is a name, not a pattern: what RE2 reads as one is escaped.
+for _, class in ipairs(vars.privateApps or {}) do
+    local literal = class:gsub("[^%w_\128-\255]", "\\%0")
+    hl.window_rule({ match = { class = "^(" .. literal .. ")$" }, no_screen_share = true })
+end
+
+
 -------------------------
 ---- Workspace rules ----
 -------------------------

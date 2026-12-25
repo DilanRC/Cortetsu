@@ -40,6 +40,25 @@ pida dentro de esos 15 s recibe la misma elección sin preguntar.
 «Recordar para esta app» (Alt+R) añade la marca `r`: xdph emite un token de
 restauración y Chromium/Electron no vuelven a preguntar.
 
+## Ventanas privadas
+
+Ajustes › Apariencia › Ventanas › «Ventanas privadas» lista las aplicaciones abiertas y
+las ya marcadas. Una marcada sale en negro para quien vea tu pantalla.
+
+- La lista es `privateApps` en `preferences.json` (clases de ventana, vacía de fábrica).
+  `hyprland.lua` la convierte en reglas `no_screen_share`; no hay ningún proceso.
+- La clase se compara entera y literal: marcar `org.app` no oculta `org.app2`.
+- Si `preferences.json` se rompe al editarlo a mano, la lista se sigue leyendo del texto.
+- Si Hyprland rechaza el cambio, la fila lo dice, porque la ventana se seguiría viendo.
+- También sale en negro en tus capturas, y «Leer» no puede leerla. Overview, Alt+Tab, las
+  vistas del Hub y este selector enseñan su icono.
+
+**Límite:** la grabadora de Cortetsu lee la imagen que va al monitor (KMS), antes de que
+Hyprland tape nada: esas ventanas sí quedan grabadas.
+
+Los avisos se callan aparte: Ajustes › Automatización › «Notificaciones automáticas»
+activa No molestar mientras compartes.
+
 ## Teclado
 
 1–9 comparte el elemento N; flechas mueven; Enter comparte; Tab / Shift+Tab
@@ -49,6 +68,8 @@ cambian entre Pantallas, Ventanas y Región; Alt+R; Escape cancela.
 
 - `cargo test --test share_picker` (selección, cancelación, reserva, timeout, IPC colgada).
 - `cortetsu/ScreenShareFixture.qml` (protocolo QML real con `SocketServer`).
+- `scripts/features/test-private-windows-nested.py`: comparte una salida con el portal
+  real y mira los píxeles antes de marcar, después y al desmarcar.
 - `scripts/features/test-cortetsu-screenshare-runtime.py` (teclado y estados;
   `CORTETSU_RENDER_DIR` guarda PNG).
 

@@ -82,6 +82,8 @@ SettingsFlow {
         }
     }
 
+    PrivateAppsGroup {}
+
     SettingsGroup {
         title: qsTr("Animaciones de ventanas")
         icon: "animation"

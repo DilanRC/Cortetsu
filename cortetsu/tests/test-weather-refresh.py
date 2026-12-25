@@ -21,6 +21,7 @@ RUNTIME_FILES = (
     "modules/ThemePreferences.js",
     "modules/HubAnchor.js",
     "modules/WindowStyle.js",
+    "modules/WindowPrivacy.js",
     "modules/OverviewStyle.js",
     "modules/ScreenPrefs.js",
     "modules/SurfaceRegistry.js",

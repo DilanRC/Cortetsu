@@ -7,6 +7,7 @@ import ".."
 import "../.."
 import "../../../components"
 import "../../../theme"
+import "../../WindowPrivacy.js" as WindowPrivacy
 
 Item {
     id: root
@@ -41,12 +42,12 @@ Item {
         }
 
         ClippingWrapperRectangle {
-            visible: CortetsuHypr.activeToplevel !== null
+            visible: preview.captureSource !== null
             width: parent.width
             height: 220
             color: CortetsuDesign.colorSurfaceGlass
             radius: CortetsuDesign.radiusLarge
-            ScreencopyView { anchors.fill: parent; captureSource: visible ? (CortetsuHypr.activeToplevel?.wayland ?? null) : null; live: visible }
+            ScreencopyView { id: preview; anchors.fill: parent; captureSource: WindowPrivacy.source(CortetsuHypr.activeToplevel, CortetsuConfig.privateApps); live: visible }
         }
     }
 }
