@@ -23,8 +23,11 @@ function __cortetsu_long_job --on-event fish_postexec
 
     # Only the name of the program: its arguments can be private, and notices are
     # kept. What is not a letter of a name goes, so nothing here is an escape.
-    set -l name (string replace -r '^\s*((sudo|doas|time|command|env|nice|nohup|exec|and|or|not|\w+=\S*|-[ug]\s+\S+|-\S+)\s+)*' '' -- $argv[1] | string match -rg '^(\S+)')[1]
-    set name (string replace -ra '[^\w.+-]' '' -- (string split -r -m1 -f2 / -- $name; or echo -- $name))
+    # A value in quotes is passed over whole (\x27 is ' and \x5c is \); what is
+    # left with quotes or a substitution in it is not taken for a name.
+    set -l value '(?:"(?:\x5c.|[^"\x5c])*"|\x27(?:\x5c.|[^\x27\x5c])*\x27|\x5c.|[^\s"\x27\x5c(])*'
+    set -l name (string replace -r '^\s*((sudo|doas|time|command|env|nice|nohup|exec|and|or|not|\w+='$value'|-[ug]\s+\S+|-'$value')\s+)*' '' -- $argv[1] | string match -rg '^([\w.+~/-]+)(?=[\s;|&<>]|$)')[1]
+    set name (string split -r -m1 -f2 / -- $name; or echo -- $name)
     test -n "$name"; or set name Orden
     set -l folder (string replace -ra '[[:cntrl:]\x80-\x9f]' '' -- (path basename -- $PWD))
 

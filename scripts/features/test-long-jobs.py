@@ -68,14 +68,18 @@ def hook(home):
         (45_000, 2, "sudo -E -u otro ./scripts/hacer.sh SECRETO"),
         (7_300_000, 130, "CLAVE=SECRETO time sleep 9"),
         (31_000, 0, "ev\x1b]0;hola\x07il SECRETO"),
+        (30_000, 0, 'CLAVE="uno SECRETO tres" OTRA=\'a \\\' SECRETO b\' env --x="p SECRETO q" make todo'),
+        (30_000, 0, "CLAVE=(pass show SECRETO) psql"),
+        (30_000, 0, 'env --unset "uno SECRETO tres" make'),
         (30_000, 0, "$(raro)"),
         (29_999, 0, "corta"), (50, 1, "ls"))
     assert told == [
         ["cargo terminó", "En 3 min 20 s · Mi proyecto", button],
         ["hacer.sh falló", "Código 2 tras 45 s · Mi proyecto", button],
         ["sleep se interrumpió", "Tras 2 h 1 min · Mi proyecto", button],
-        ["ev0holail terminó", "En 30 s · Mi proyecto".replace("30", "31"), button],
-        ["raro terminó", "En 30 s · Mi proyecto", button],
+        ["Orden terminó", "En 31 s · Mi proyecto", button],
+        ["make terminó", "En 30 s · Mi proyecto", button],
+        *[["Orden terminó", "En 30 s · Mi proyecto", button]] * 3,
         [], []], told
     long = (900_000, 0, "cargo build")
     assert ended(home, long, seconds=0) == [[]], "off, a terminal that was open says nothing"
