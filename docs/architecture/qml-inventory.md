@@ -700,13 +700,13 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/surfaces/tst_ScrimHit.qml` | harness/test | tests | 86 | 0 | - | ratón | - | 0 |
 | `tests/qml/surfaces/tst_SurfaceRegistry.qml` | harness/test | tests | 358 | 0 | - | - | - | 0 |
 | `tests/qml/switcher/tst_SwitcherLogic.qml` | harness/test | tests | 272 | 0 | - | - | - | 0 |
-| `tests/qml/themes/tst_ThemeProfiles.qml` | harness/test | tests | 107 | 0 | - | - | - | 0 |
+| `tests/qml/themes/tst_ThemeProfiles.qml` | harness/test | tests | 103 | 0 | - | - | - | 0 |
 | `tests/qml/wallpaper/fixture_WallpaperDim.qml` | harness/test | tests | 89 | 0 | - | - | - | 1 |
 | `tests/qml/wallpaper/fixture_WallpaperRotation.qml` | harness/test | tests | 199 | 0 | - | - | deshabilitado | 1 |
 | `tests/qml/wallpaper/tst_WallpaperRotation.qml` | harness/test | tests | 160 | 0 | - | - | deshabilitado | 0 |
 | `tests/realm/polkit-preview.qml` | harness/test | tests | 52 | 0 | CortetsuThemes | - | - | 2 |
 | `theme/CortetsuDesign.qml` | generated | theme | 187 | 336 | - | - | movimiento | 85 |
-| `theme/CortetsuGlass.qml` | owned-first-party | theme | 40 | 3 | - | - | - | 2 |
+| `theme/CortetsuGlass.qml` | owned-first-party | theme | 40 | 3 | - | - | - | 3 |
 | `utils/Icons.qml` | owned-first-party | utils | 98 | 10 | - | - | - | 6 |
 | `utils/Paths.qml` | owned-first-party | utils | 32 | 5 | - | - | - | 6 |
 | `utils/Searcher.qml` | owned-first-party | utils | 59 | 3 | - | - | - | 1 |

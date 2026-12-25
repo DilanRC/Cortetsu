@@ -72,23 +72,19 @@ TestCase {
         CortetsuDesign.themeTokens = Profiles.tokens("kurogane");
         compare(bottomHubIsland.radius, 8, "Kurogane applies its technical surface radius to Bottom Hub");
     }
-    function test_bottom_hub_island_material_follows_theme_and_transparency() {
-        bottomHubIsland.transparencyFactor = 1;
-        CortetsuDesign.themeTokens = Profiles.tokens("ink");
-        compare(bottomHubIsland.color.a, 0.82, "Ink keeps the existing island opacity");
-
-        CortetsuDesign.themeTokens = Profiles.tokens("washi");
-        verify(Math.abs(bottomHubIsland.color.a - 0.82 * 0.96 / Defaults.materialGroundAlpha) < 0.001,
-            "Washi applies its compiled ground material opacity");
-
-        CortetsuDesign.themeTokens = Profiles.tokens("kurogane");
-        verify(Math.abs(bottomHubIsland.color.a - 0.82 * 0.97 / Defaults.materialGroundAlpha) < 0.001,
-            "Kurogane applies its compiled ground material opacity");
-
-        bottomHubIsland.transparencyFactor = CortetsuDesign.materialTransparencyFactor;
-        verify(Math.abs(bottomHubIsland.color.a - 0.82 * 0.97 / Defaults.materialGroundAlpha
-            * CortetsuDesign.materialTransparencyFactor) < 0.001,
-            "the transparency factor thins the island material");
+    // The theme's ground, never under what its text needs to be read over
+    // whatever is behind the island (test-cortetsu-glass.py).
+    function test_bottom_hub_island_material_follows_theme_and_stays_readable() {
+        const wanted = ground => 0.82 * ground / Defaults.materialGroundAlpha * bottomHubIsland.transparencyFactor;
+        for (const [theme, ground] of [["ink", Defaults.materialGroundAlpha], ["washi", 0.96], ["kurogane", 0.97]]) {
+            CortetsuDesign.themeTokens = Profiles.tokens(theme);
+            bottomHubIsland.transparencyFactor = CortetsuDesign.materialTransparencyFactor;
+            verify(wanted(ground) < CortetsuGlass.floor, `${theme}: thinner than its text can take`);
+            fuzzyCompare(bottomHubIsland.color.a, CortetsuGlass.floor, 0.001, `${theme} stops at the floor`);
+            bottomHubIsland.transparencyFactor = 1.1;
+            verify(wanted(ground) > CortetsuGlass.floor);
+            fuzzyCompare(bottomHubIsland.color.a, Math.min(1, wanted(ground)), 0.001, `${theme} applies its own ground above it`);
+        }
     }
     function test_unknown_theme_falls_back_to_ink() {
         compare(Object.keys(Profiles.tokens("unknown")).length, 0);
