@@ -131,12 +131,15 @@ QtObject {
         if (root.stage === "which") {
             root.installed = Recents.executables(text);
             const roots = [`${root.configDir}/JetBrains`];
-            for (const name of ["Code", "Code - Insiders", "Code - OSS", "VSCodium", "Cursor"])
+            for (const name in Recents.vscode) {
                 roots.push(`${root.configDir}/${name}/User/globalStorage`);
+                if (Recents.vscode[name].shared)
+                    roots.push(Recents.sharedHistory(root.home, Recents.vscode[name].shared));
+            }
             root.jobs = [{ stage: "find", command: ["find", "-L", ...roots, "-maxdepth", "3", "-type", "f",
                 "(", "-name", "recentProjects.xml", "-o", "-name", "storage.json", "-o", "-name", "state.vscdb", ")"] }];
         } else if (root.stage === "find") {
-            root.found = Recents.sources(text, root.configDir);
+            root.found = Recents.sources(text, root.configDir, root.home);
             const readable = root.found.filter(s => s.kind !== "vscode-db");
             // The editors' own history first, so the list keeps source order.
             const queue = [];

@@ -2,7 +2,7 @@
 """Launcher ">proy": recent projects of VS Code, a VSCodium-like variant and JetBrains.
 
 A temporary HOME holds VS Code's state.vscdb (history.recentlyOpenedPathsList,
-real sqlite3), a storage.json, a corrupt storage.json of another variant and
+real sqlite3) where 1.151 keeps it and where older builds did, a storage.json, a corrupt storage.json of another variant and
 two JetBrains recentProjects.xml. PATH holds doubles for `code` and `datagrip`
 only: PhpStorm and VSCodium have no executable, so their projects stay out.
 Projects whose folder is gone stay out. The real Projects service runs in
@@ -24,7 +24,7 @@ def main() -> None:
         home = Path(temporary) / "h"
         runtime = Path(temporary) / "r"
         runtime.mkdir()
-        for name in ("alfa", "beta space", "gamma", "delta", "epsilon"):
+        for name in ("alfa", "beta space", "gamma", "delta", "epsilon", "zeta"):
             (home / "work" / name).mkdir(parents=True)
         (home / "work/ws.code-workspace").write_text("{}", encoding="utf-8")
         config = home / ".config"
@@ -37,12 +37,15 @@ def main() -> None:
             {"folderUri": "vscode-remote://ssh-remote%2Bx/srv/app"},
             {"workspace": {"id": "1", "configPath": f"file://{home}/work/ws.code-workspace"}},
         ]
-        database = sqlite3.connect(code / "state.vscdb")
-        database.execute("create table ItemTable (key text unique, value blob)")
-        database.execute("insert into ItemTable values ('history.recentlyOpenedPathsList', ?)",
-                         (json.dumps({"entries": entries}),))
-        database.commit()
-        database.close()
+        shared = home / ".vscode-shared/sharedStorage"
+        shared.mkdir(parents=True)
+        for folder, listed in ((code, entries), (shared, [{"folderUri": f"file://{home}/work/zeta"}, entries[0]])):
+            database = sqlite3.connect(folder / "state.vscdb")
+            database.execute("create table ItemTable (key text unique, value blob)")
+            database.execute("insert into ItemTable values ('history.recentlyOpenedPathsList', ?)",
+                             (json.dumps({"entries": listed}),))
+            database.commit()
+            database.close()
         (code / "storage.json").write_text(json.dumps({
             "backupWorkspaces": {"workspaces": [], "folders": [{"folderUri": f"file://{home}/work/gamma"}]}}),
             encoding="utf-8")
@@ -79,7 +82,7 @@ def main() -> None:
         # VS Code (state.vscdb, then storage.json) first, DataGrip by newest
         # activation; the PhpStorm project and the corrupt VSCodium file
         # contribute nothing, and /work/gone is skipped.
-        expect = {"": ["alfa", "beta space", "ws.code-workspace", "gamma", "epsilon", "delta"],
+        expect = {"": ["zeta", "alfa", "beta space", "ws.code-workspace", "gamma", "epsilon", "delta"],
                   "BETA": ["beta space"], "work/e": ["epsilon"], "datagrip": ["epsilon", "delta"], "zzz": []}
         output = run(expect, f"{bin_dir}:/usr/bin:/bin")
         assert "LAUNCHER_PROJECTS_PASS" in output and "FAIL" not in output, output[-2000:]

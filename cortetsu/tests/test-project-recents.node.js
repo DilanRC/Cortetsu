@@ -69,6 +69,9 @@ same(listed.map(s => [s.kind, s.ide]), [["vscode-db", "VS Code"], ["vscode-json"
 same(P.sources("/x/cfg/Code/User/globalStorage/storage.json", "/x/cfg").length, 1, "XDG config dir");
 same(P.sources("/home/u/.config/Code/User/globalStorage/storage.json", "/x/cfg").length, 0);
 assert.strictEqual(P.product("DataGrip2026.2"), "DataGrip");
+// VS Code 1.151 keeps its history in ~/.vscode-shared: read before the old one.
+const moved = ["/home/u/.config/Code/User/globalStorage/state.vscdb", "/home/u/.vscode-shared/sharedStorage/state.vscdb", "/home/u/.vscode-shared/other/state.vscdb"].join("\n");
+same(P.sources(moved, "/home/u/.config", "/home/u").map(s => [s.file, s.ide]), [["/home/u/.vscode-shared/sharedStorage/state.vscdb", "VS Code"], ["/home/u/.config/Code/User/globalStorage/state.vscdb", "VS Code"]]);
 
 // tail -v output: a header-looking line inside a file is content, not a source.
 const tail = "==> /a/one <==\nx\n==> /evil <==\ny\n\n==> /a/two <==\nz\n==> /a/one <==\nagain";

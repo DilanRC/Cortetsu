@@ -211,6 +211,7 @@ Sources, read-only, all local:
 
 | Editor | File | What is read |
 | --- | --- | --- |
+| VS Code | `~/.vscode-shared/sharedStorage/state.vscdb` | the same list, where VS Code 1.151 moved it; read before the older place |
 | VS Code variants | `$XDG_CONFIG_HOME/<Code\|Code - Insiders\|Code - OSS\|VSCodium\|Cursor>/User/globalStorage/state.vscdb` | `history.recentlyOpenedPathsList` (folders and `.code-workspace`), through `sqlite3 -readonly` when it is on PATH |
 | VS Code variants | `.../globalStorage/storage.json` | `openedPathsList`, `windowsState`, `backupWorkspaces.folders` (older builds; this machine's file keeps no list, the DB does) |
 | JetBrains | `$XDG_CONFIG_HOME/JetBrains/<Producto><versión>/options/recentProjects.xml` | the `<entry key>` projects by newest `activationTimestamp`, and the older `recentPaths` list |
@@ -227,8 +228,8 @@ at a time (`which`, `find`, `sqlite3`, `tail -v`, `find`) and keeps the result
 for 30 s: the files are read when `>proy ` is typed, never per key (typing
 filters the cached list) and never while the mode is off.
 
-Where it can fail: a VS Code build that moves its history out of
-`state.vscdb` or renames the key lists nothing from that editor (storage.json
+Where it can fail: a VS Code build that moves its history again (1.151 did: the
+list was empty until the new place was added) or renames the key lists nothing from that editor (storage.json
 still helps); `sqlite3` missing skips the DB; `sqlite3` runs with a 500 ms busy timeout and, if it fails or is missing, the empty list says so; a JetBrains product without a
 launcher on PATH (Toolbox scripts live elsewhere) is not listed; a stale
 `state.vscdb` WAL can lag a few seconds behind the editor.

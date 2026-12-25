@@ -9,9 +9,10 @@ var MAX_PATHS = 400;
 var MAX_PER_SOURCE = 30;
 
 // ~/.config directory name → label and the executables that open it, the
-// first one found on PATH wins.
+// first one found on PATH wins. `shared`: the directory of $HOME where VS Code
+// 1.151 moved its history (sharedDataFolderName of its product.json).
 var vscode = Object.freeze({
-    "Code": { label: "VS Code", exes: ["code"] },
+    "Code": { label: "VS Code", exes: ["code"], shared: ".vscode-shared" },
     "Code - Insiders": { label: "VS Code Insiders", exes: ["code-insiders"] },
     "Code - OSS": { label: "Code - OSS", exes: ["code-oss"] },
     "VSCodium": { label: "VSCodium", exes: ["codium", "vscodium"] },
@@ -167,12 +168,19 @@ function parseJetbrains(text, home) {
         .map(function (wrapped) { return wrapped.entry.path; });
 }
 
+function sharedHistory(home, folder) {
+    return home + "/" + folder + "/sharedStorage";
+}
+
 // `find` output over the config roots (XDG_CONFIG_HOME or ~/.config) → the sources worth reading:
 // { file, kind: "vscode-json" | "vscode-db" | "jetbrains", ide: label, exes }.
-function sources(text, configDir) {
+function sources(text, configDir, home) {
     var config = (configDir || "") + "/";
     var out = [];
     String(text || "").split("\n").forEach(function (line) {
+        for (var name in vscode)
+            if (home && vscode[name].shared && line === sharedHistory(home, vscode[name].shared) + "/state.vscdb")
+                out.push({ file: line, kind: "vscode-db", ide: vscode[name].label, exes: vscode[name].exes, shared: true });
         if (line.indexOf(config) !== 0)
             return;
         var parts = line.slice(config.length).split("/");
@@ -188,10 +196,11 @@ function sources(text, configDir) {
                 out.push({ file: line, kind: "jetbrains", ide: known.label, exes: known.exes });
         }
     });
-    // `find` lists in directory order: the editors' own history first, then
+    // `find` lists in directory order: the editors' own history first (where
+    // it is kept now before where an older build left it), then
     // their storage.json, then JetBrains, each by path, so the list is stable.
     var rank = { "vscode-db": 0, "vscode-json": 1, "jetbrains": 2 };
-    out.sort(function (a, b) { return rank[a.kind] - rank[b.kind] || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0); });
+    out.sort(function (a, b) { return rank[a.kind] - rank[b.kind] || (b.shared ? 1 : 0) - (a.shared ? 1 : 0) || (a.file < b.file ? -1 : a.file > b.file ? 1 : 0); });
     return out.slice(0, 40);
 }
 
