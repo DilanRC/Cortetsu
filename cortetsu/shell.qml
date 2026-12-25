@@ -71,6 +71,14 @@ ShellRoot {
         active: CortetsuConfig.longJobSeconds > 0
         source: "modules/LongJobs.qml"
     }
+    Loader {
+        active: CortetsuConfig.gameSummary
+        source: "modules/GameLogs.qml"
+    }
+    Loader {
+        active: CortetsuConfig.gameReplay
+        source: "modules/GameReplay.qml"
+    }
     ServiceLoader {}
     Background {}
     Drawers {}

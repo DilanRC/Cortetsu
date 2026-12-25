@@ -82,6 +82,32 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:game-replay",
+    "name": "Last seconds of a game",
+    "source": "modules/GameReplay.qml",
+    "qmlId": "recorder",
+    "startupPhase": "conditional",
+    "condition": "Preferencia encendida y un juego de Steam a pantalla completa a la vista",
+    "command": [
+      "cortetsu-record",
+      "replay"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:game-logs",
+    "name": "How each game went",
+    "source": "modules/GameLogs.qml",
+    "qmlId": "connect",
+    "startupPhase": "conditional",
+    "condition": "Con «Decir cómo fue la partida»: al arrancar y al encenderlo prepara MangoHud y termina; con un juego abierto espera a su fin",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--games"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:long-jobs-link",
     "name": "Long command hook for Fish",
     "source": "modules/LongJobs.qml",
@@ -643,6 +669,32 @@
     "command": [
       "cortetsu-hardware-probe",
       "--container"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:hardware-gpu-users",
+    "name": "Who uses the NVIDIA card",
+    "source": "modules/hardware/GpuUsers.qml",
+    "qmlId": "probe",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir Gaming en Hardware y con «Actualizar»; no despierta la tarjeta",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--gpu-users"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:hardware-free-ollama",
+    "name": "Unload the models of Ollama",
+    "source": "modules/hardware/GpuUsers.qml",
+    "qmlId": "freeing",
+    "startupPhase": "on-demand",
+    "condition": "Al pulsar «Liberar los modelos de Ollama» en Gaming",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--free-ollama"
     ],
     "manageable": false
   },

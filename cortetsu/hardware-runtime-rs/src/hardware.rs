@@ -5,9 +5,8 @@ use regex::Regex;
 use serde_json::{Map, Value, json};
 use std::{
     collections::{BTreeSet, HashMap},
-    fs::OpenOptions,
-    io::{Read, Write},
-    os::unix::fs::{MetadataExt, OpenOptionsExt},
+    io::Write,
+    os::unix::fs::MetadataExt,
     path::{Path, PathBuf},
 };
 pub fn rounded(x: Option<f64>, digits: i32) -> Value {
@@ -864,62 +863,9 @@ fn parse_detail_target(arg: &str) -> Option<(u32, i64)> {
     Some((pid.parse().ok().filter(|p| *p > 0)?, start.parse().ok()?))
 }
 fn mangohud_log(path: &Path) -> Result<Value> {
-    const MAX_LOG_BYTES: u64 = 8 * 1024 * 1024;
-    if !path.is_absolute() {
-        return Err("La ruta del registro debe ser absoluta".into());
-    }
-    let file = OpenOptions::new()
-        .read(true)
-        .custom_flags(nix::libc::O_NONBLOCK)
-        .open(path)
-        .map_err(|error| error.to_string())?;
-    if !file
-        .metadata()
-        .map_err(|error| error.to_string())?
-        .is_file()
-    {
-        return Err("El registro debe ser un archivo normal".into());
-    }
-    let mut log = String::new();
-    file.take(MAX_LOG_BYTES + 1)
-        .read_to_string(&mut log)
-        .map_err(|error| error.to_string())?;
-    if log.len() as u64 > MAX_LOG_BYTES {
-        return Err("El registro supera 8 MiB".into());
-    }
-    let mut frame_times = Vec::new();
-    let mut fps_samples = Vec::new();
-    let mut rows = log.lines().skip_while(|line| {
-        !line
-            .trim_start_matches('\u{feff}')
-            .starts_with("fps,frametime,")
-    });
-    rows.next()
-        .ok_or("El archivo no contiene métricas de MangoHud")?;
-    let sample = |value: Option<&str>| {
-        value?
-            .trim()
-            .parse::<f64>()
-            .ok()
-            .filter(|number| number.is_finite() && *number > 0.0)
-    };
-    for row in rows {
-        let mut fields = row.split(',');
-        if let (Some(fps), Some(frame_time)) = (sample(fields.next()), sample(fields.next()))
-            && fps < 1_000_000.0
-            && frame_time <= 60_000.0
-        {
-            fps_samples.push(fps);
-            frame_times.push(frame_time);
-        }
-    }
-    if frame_times.is_empty() {
-        return Err("El registro no tiene muestras válidas".into());
-    }
-    frame_times.sort_unstable_by(f64::total_cmp);
-    let p95 = frame_times[(frame_times.len() * 95).div_ceil(100) - 1];
+    let log = crate::games::read_log(path, 8 * 1024 * 1024)?;
     Ok(
-        json!({ "samples": frame_times.len(), "mean_fps": rounded(mean(&fps_samples), 1), "frametime_p95_ms": round(p95, 2) }),
+        json!({ "samples": log.times.len(), "mean_fps": rounded(mean(&log.fps), 1), "frametime_p95_ms": round(log.percentile(95), 2) }),
     )
 }
 
@@ -980,6 +926,23 @@ pub fn main(args: &[String]) -> (Value, i32) {
         && option == "--ports"
     {
         return crate::ports::probe();
+    }
+    // Who has the NVIDIA card open, without waking it.
+    if let [option] = args
+        && option == "--gpu-users"
+    {
+        return crate::gpu::users();
+    }
+    if let [option] = args
+        && option == "--free-ollama"
+    {
+        return crate::gpu::free_ollama();
+    }
+    // What a game did, from the log of MangoHud.
+    if let [option, action] = args
+        && option == "--games"
+    {
+        return crate::games::main(action);
     }
     // Stops the container behind one of those ports.
     if let [option, target] = args

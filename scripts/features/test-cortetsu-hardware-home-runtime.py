@@ -26,6 +26,10 @@ QtObject {
     property bool transparencyEnabled: false
     property bool useTwelveHourClock: false
     property int dashboardResourceUpdateInterval: 3000
+    property bool gameSummary: true
+    property bool useSecondPrecision: false
+    property bool useFahrenheit: false
+    property string weatherLocation: ""
     // Mirrors CortetsuConfig: per-screen values fall back to the global one
     // and text keeps its role size (ADR-010, text scale by role).
     function forScreen(screen, path) { return path.split(".").reduce((o, k) => o?.[k], this); }
@@ -46,7 +50,8 @@ case "$mode" in
     fail) exit 3 ;;
     garbage) echo "not json" ;;
     hang) exec sleep 30 ;;
-    *) all="$*"; case "$1" in --signal) echo '{"outcome":"sent"}'; exit 0 ;; esac
+    *) all="$*"; case "$1" in --gpu-users) cat "$HARDWARE_FIXTURES/gpu.json"; exit 0 ;; --free-ollama) echo '{"outcome":"ok","models":["llama3:8b"]}'; exit 0 ;; esac
+       case "$1" in --signal) echo '{"outcome":"sent"}'; exit 0 ;; esac
        case "$all" in *--health*) cat "$HARDWARE_FIXTURES/health.json"; exit 0 ;; esac
        case "$all" in *--process-detail*) target=${all##*--process-detail }; target=${target%%:*} ;; *) target="" ;; esac
        if [ -n "$target" ]; then cat "$HARDWARE_FIXTURES/$mode.detail-$target.json"
@@ -453,6 +458,31 @@ ShellRoot {
         }]
     ]
 
+    // Gaming: who has the NVIDIA card, a jump to one of them, and past games.
+    readonly property var gaming: [
+        [null, () => {
+            retained.hardware = true;
+            content.openHardware();
+            content.currentPage = 10;
+        }],
+        [() => !!find(content, "gpuUser") && !!find(content, "game") && !!telemetry.snapshot, () => {
+            verify(text("gpuVerdict") === "Despierta: dibuja HDMI-A-1. No puede dormir mientras siga conectado.", text("gpuVerdict"));
+            const row = find(content, "gpuUser");
+            verify(row.title === "ollama" && row.subtitle === "2.1 GiB de VRAM · PID 105", `${row.title} ${row.subtitle}`);
+            const said = text("game");
+            verify(said.startsWith("Hades II · 94 FPS · 1 % peor: 25 · 74") && said.endsWith("24 dic"), said);
+            verify(find(content, "gpuFreeOllama").visible && !find(content, "gpuFreeOrbital").visible, "only what is there can be freed");
+        }],
+        [() => waitedMs >= 400, () => render("gaming")],
+        [() => waitedMs >= 400, () => find(content, "gpuFreeOllama").clicked()],
+        [() => typed(content, "GamingPage").children.length > 0 && find(content, "gpuNotice").text !== "", () => {
+            verify(text("gpuNotice") === "Ollama soltó llama3:8b", text("gpuNotice"));
+            find(content, "gpuUser").clicked();
+            verify(content.currentPage === 2, "a program opens in Procesos");
+        }],
+        [() => processesPage()?.selectedPid === 105, () => verify(processesPage().selectedProcess.name === "fish", "and it is the one selected")]
+    ]
+
     readonly property var missing: [
         [null, () => {
             retained.hardware = true;
@@ -544,6 +574,9 @@ def run(folder: Path, scenario: str, start_mode: str, with_probe: bool = True, t
         probe = home / ".local/bin/cortetsu-hardware-probe"
         probe.write_text(PROBE)
         probe.chmod(0o755)
+    (home / "state/cortetsu/games").mkdir(parents=True)
+    (home / "state/cortetsu/games/history.json").write_text(json.dumps([
+        {"game": "Hades II", "fps": 94.2, "low_fps": 25.0, "temp_c": 74.0, "seconds": 5400, "ended": 1798146000}, {"game": "roto"}]))
     env = {**os.environ, "QT_QPA_PLATFORM": os.environ.get("CORTETSU_TEST_QPA", "offscreen"), "HOME": str(home),
            "XDG_STATE_HOME": str(home / "state"), "XDG_CACHE_HOME": str(home / "cache"),
            "HARDWARE_FIXTURES": str(fixtures), "HARDWARE_SCENARIO": scenario, "CORTETSU_RENDER_DIR": RENDER_DIR,
@@ -583,6 +616,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
                    "smart_stale": False, "smart_updated": int(time.time())}],
         "units": {"system": [], "user": [], "ignored": 0},
         "errors": {}}))
+    (fixtures / "gpu.json").write_text(json.dumps({
+        "card": "GeForce RTX 3050", "status": "active", "displays": ["HDMI-A-1"], "users": [
+            {"pid": 105, "name": "ollama", "mine": True, "start_ticks": 5005, "vram_mib": 2150},
+            {"pid": 9, "name": "otro", "mine": False, "start_ticks": None, "vram_mib": None}]}))
     readings = {
         "ok": reading(),
         "attention": reading(cpu={"usage": 71.0}, disk={"usage": 93.1, "free_gb": 32.8},
@@ -604,6 +641,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
               "pss_file_bytes": None, "pss_shmem_bytes": None, "private_bytes": None, "swap_bytes": 12 * mib,
               "swap_pss_bytes": None, "anon_huge_bytes": None},
         103: {"status": "gone"},
+        105: {"status": "gone"},
     }
     for pid, detail in details.items():
         detail = {"pid": pid, "start_ticks": 4900 + pid, **detail}
@@ -633,6 +671,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
 
     output, calls = run(folder, "system", "ok")
     assert "HARDWARE_RUNTIME_PASS 13" in output, output
+
+    output, calls = run(folder, "gaming", "ok")
+    assert "HARDWARE_RUNTIME_PASS 7" in output, output
+    # Once on opening and once after freeing: nobody asks in between.
+    assert calls.count("--gpu-users") == 2 and calls.count("--free-ollama") == 1, calls
 
     output, calls = run(folder, "missing", "ok", with_probe=False)
     assert "HARDWARE_RUNTIME_PASS 1" in output, output

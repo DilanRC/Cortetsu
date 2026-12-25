@@ -21,6 +21,7 @@ Flickable {
     readonly property var steamGames: CortetsuHypr.steamGameWindows
 
     property var benchmark: null
+    signal processRequested(int pid, real startTicks)
 
     // startup inventory: cortetsu:mangohud-log (on demand)
     Process {
@@ -122,6 +123,18 @@ Flickable {
                 text: Format.join([modelData.name || modelData.vendor, Format.gpuState(modelData),
                     Format.percent(modelData.usage), Format.celsius(modelData.temp_c), Format.watts(modelData.power_w)])
             }
+        }
+
+        GpuUsers {
+            width: parent.width
+            onProcessRequested: (pid, startTicks) => root.processRequested(pid, startTicks)
+        }
+
+        Loader {
+            width: parent.width
+            visible: active
+            active: CortetsuConfig.gameSummary
+            source: "GamesList.qml"
         }
 
         CortetsuSectionHeader { title: qsTr("Registro de MangoHud") }

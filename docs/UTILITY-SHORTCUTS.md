@@ -12,6 +12,7 @@ install`, Hyprland solo carga los atajos nuevos con `hyprctl reload`.
 | `Print`, `SUPER+SHIFT+S` | Captura de un área con la pantalla congelada (`picker openFreeze`). |
 | `SUPER+SHIFT+ALT+S` | Captura de un área sin congelar (`picker open`). |
 | `CTRL+ALT+R` y variantes | Grabación con `cortetsu-record` (sin cambios). |
+| `SUPER+ALT+P` | Guarda los últimos 30 segundos del juego, si está encendido ([GAME_MODE.md](GAME_MODE.md#guardar-los-últimos-30-segundos)). |
 | `SUPER+SHIFT+P` | `hyprpicker -a`, más un toast con el color copiado. |
 
 ## Emojis

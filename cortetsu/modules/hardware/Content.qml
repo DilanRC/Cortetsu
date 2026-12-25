@@ -24,6 +24,13 @@ FocusScope {
     property int processJumpPid: -1
     property real processJumpStart: -1
 
+    // The owner of a port, or a user of the GPU: in Procesos, selected.
+    function showProcess(pid: int, startTicks: real): void {
+        root.processJumpPid = pid;
+        root.processJumpStart = startTicks;
+        root.currentPage = HardwareNavigation.pages.processes;
+    }
+
     readonly property var pageTabs: [
         { label: qsTr("Resumen"), icon: "dashboard" },
         { label: qsTr("Rendimiento"), icon: "monitoring" },
@@ -307,6 +314,7 @@ FocusScope {
         GamingPage {
             snapshot: telemetry.snapshot
             screenState: root.screenState
+            onProcessRequested: (pid, startTicks) => root.showProcess(pid, startTicks)
         }
     }
 
@@ -391,12 +399,7 @@ FocusScope {
         id: ioComponent
         IOPage {
             snapshot: telemetry.snapshot
-            // A listening port's owner: open it in Procesos, selected.
-            onProcessRequested: (pid, startTicks) => {
-                root.processJumpPid = pid;
-                root.processJumpStart = startTicks;
-                root.currentPage = HardwareNavigation.pages.processes;
-            }
+            onProcessRequested: (pid, startTicks) => root.showProcess(pid, startTicks)
         }
     }
     Component { id: powerComponent; PowerPage {} }

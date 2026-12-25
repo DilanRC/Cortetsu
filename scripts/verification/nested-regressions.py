@@ -61,6 +61,8 @@ CHECKS = (
     "test-private-windows-nested.py",
     # A project opens its windows together, once, on two outputs; a tmux session goes to the terminal that has it.
     "test-project-space-nested.py",
+    # The last seconds of a game are kept only while it is in sight.
+    "test-game-replay-nested.py",
     "bench-osd-lock-latency.py",
 )
 

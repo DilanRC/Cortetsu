@@ -1122,6 +1122,51 @@ fn wallpaper_watcher_does_not_repeat_after_palette_origin_is_written() {
 }
 
 #[test]
+fn replay_becomes_the_recorder_and_asks_less_of_the_card_of_the_game() {
+    let home = TempDir::new().unwrap();
+    for (node, vendor) in [("card1-HDMI-A-1", "0x10de\n"), ("card2-eDP-1", "0x1002\n")] {
+        let device = home
+            .path()
+            .join("sys/class/drm")
+            .join(node)
+            .join("device/device");
+        fs::create_dir_all(&device).unwrap();
+        fs::write(device.join("vendor"), vendor).unwrap();
+    }
+    script(
+        &home,
+        "gpu-screen-recorder",
+        "echo \"$$\" \"$@\" > \"$HOME/args\"; echo /saved.mp4; exit 3",
+    );
+    for (monitor, fps) in [("HDMI-A-1", "30"), ("eDP-1", "60"), ("DP-9", "30")] {
+        let child = isolated(&home, "cortetsu-record", &["replay", monitor])
+            .env("CORTETSU_SYSFS_ROOT", home.path().join("sys"))
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let out = child.wait_with_output().unwrap();
+        // The shell signals the process it started: it has to be this one.
+        assert_eq!(out.status.code(), Some(3));
+        assert_eq!(out.stdout, b"/saved.mp4\n");
+        let args = fs::read_to_string(home.path().join("args")).unwrap();
+        assert!(
+            args.starts_with(&format!("{pid} -w {monitor} -f {fps} -k h264 ")),
+            "{args}"
+        );
+        assert!(args.contains("-a default_output -r 30 -replay-storage ram -o "));
+        assert!(!args.contains("default_input"), "never the microphone");
+    }
+    fs::remove_file(home.path().join("args")).unwrap();
+    for monitor in ["", "-o"] {
+        let status = isolated(&home, "cortetsu-record", &["replay", monitor])
+            .status()
+            .unwrap();
+        assert_eq!(status.code(), Some(2));
+    }
+    assert!(!home.path().join("args").exists());
+}
+#[test]
 fn recorder_owns_process_and_preserves_output() {
     let home = TempDir::new().unwrap();
     let recordings = home.path().join("custom recordings");

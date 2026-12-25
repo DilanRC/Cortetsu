@@ -122,3 +122,51 @@ consultar el número de muestras, el promedio de FPS muestreados y el
 percentil 95 de frametime. La lectura es local y admite archivos de hasta
 8 MiB. Puedes usar el registro para medir cada juego con la GPU que ya tenga
 configurada.
+
+### Resumen de la partida
+
+**Ajustes → Contextos → Durante un juego → Decir cómo fue la partida**, apagado de
+serie. Al cerrar un juego abierto con MangoHud, un aviso dice los FPS medios, el
+1 % peor, la temperatura de la GPU y la diferencia con la vez anterior del mismo
+juego. Las últimas partidas quedan en **Hardware → Gaming**.
+
+Al encenderlo, `cortetsu-hardware-probe --games connect` añade un bloque marcado a
+`~/.config/MangoHud/MangoHud.conf`, solo con lo que falte: `output_folder`,
+`autostart_log=1` y `log_interval=100`. Al apagarlo se quita y el archivo queda byte
+a byte como estaba. Si ya tenías tu carpeta de registros, se usa la tuya.
+
+- El 1 % peor es 1000 entre el percentil 99 del frametime, como en MangoHud.
+- El ayudante arranca con el juego, duerme hasta que termina y se va. Sin juego no
+  queda ningún proceso.
+- Se guardan 100 partidas en `~/.local/state/cortetsu/games/history.json` y los
+  10 últimos registros propios. Las de menos de un minuto no cuentan.
+- Si vuelves a una versión anterior o restauras tus ajustes con la función encendida, el
+  bloque se queda en `MangoHud.conf`; `cortetsu-hardware-probe --games disconnect` lo quita.
+- **Límite:** sin MangoHud no hay registro, y se muestrea una vez cada 100 ms: un
+  tirón más corto puede no salir.
+
+### Guardar los últimos 30 segundos
+
+**Ajustes → Contextos → Durante un juego → Poder guardar los últimos 30 segundos**,
+apagado de serie. Con un juego de Steam a pantalla completa, `SUPER+ALT+P` escribe lo
+que acaba de pasar en la carpeta de grabaciones y un aviso dice el archivo.
+
+- Solo graba con el juego a la vista, en memoria. Al cambiar de escritorio, salir de
+  pantalla completa o cerrar el juego se detiene y lo que tenía se pierde.
+- Graba el monitor entero, con los avisos que salgan encima y el sonido del equipo.
+  Nunca el micrófono. Las [ventanas privadas](SCREENSHARE.md#ventanas-privadas)
+  también salen si están en ese monitor.
+- La tarjeta que dibuja el monitor es la que codifica: 60 imágenes por segundo en la
+  pantalla del portátil (AMD) y 30 en las que cuelgan de la NVIDIA, donde corre el juego.
+- **Límite:** un juego sin clase `steam_app_<id>` no lo activa.
+
+Lo que cuesta, medido el 2026-12-24 con la GPU al 100 % (vkmark a 4K, unos 85 FPS) y
+tramos alternos de 9 s con y sin búfer:
+
+| Monitor | FPS | Memoria del búfer |
+| --- | --- | --- |
+| HDMI (NVIDIA), 60 imágenes/s | −4,4 % ±0,4 | 364 MiB |
+| HDMI (NVIDIA), 30 imágenes/s, lo que se usa | −1,7 % ±0,3 (52 pares) | sin medir |
+| Portátil (AMD), 60 imágenes/s | sin pérdida medible | 157 MiB |
+
+No se ha medido con un juego comercial: vkmark no carga la CPU ni el disco como uno.

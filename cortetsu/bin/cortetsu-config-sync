@@ -33,7 +33,8 @@ config=${CORTETSU_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/cortetsu}
 backups=${CORTETSU_CONFIG_BACKUPS:-${XDG_STATE_HOME:-$HOME/.local/state}/cortetsu/config-backups}
 name=preferences.json
 machine='["screens","displayCalibration","gpuType","enabledIntegrations","integrationsRevision","integrationAlerts",
-    "idleTimeouts","actions","vpn","terminalCommand","audioCommand","playbackCommand","explorerCommand"]'
+    "idleTimeouts","actions","vpn","terminalCommand","audioCommand","playbackCommand","explorerCommand",
+    "gameReplay","gameSummary"]'
 # A shell on another schema would turn read-only; refuse instead.
 valid='type == "object" and ((has("schema") | not) or .schema == 1)'
 tmp="" merged=""

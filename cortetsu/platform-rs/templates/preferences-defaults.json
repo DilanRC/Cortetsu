@@ -66,6 +66,8 @@
   "toastNowPlaying": false,
   "crashNotice": false,
   "longJobSeconds": 0,
+  "gameSummary": false,
+  "gameReplay": false,
   "waitingAgents": [],
   "privateApps": [],
   "projectSpace": [],

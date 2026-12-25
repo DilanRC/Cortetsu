@@ -388,7 +388,50 @@ fn stop(o: &Options) -> Result<i32> {
     println!("{}", target.display());
     Ok(0)
 }
+/// Whether the NVIDIA card draws this monitor, or nothing says which one does.
+fn drawn_by_nvidia(monitor: &str) -> bool {
+    let root = std::env::var_os("CORTETSU_SYSFS_ROOT").unwrap_or_else(|| "/sys".into());
+    fs::read_dir(PathBuf::from(root).join("class/drm"))
+        .into_iter()
+        .flatten()
+        .flatten()
+        .find(|node| {
+            let name = node.file_name();
+            name.to_str()
+                .and_then(|name| name.split_once('-'))
+                .is_some_and(|(_, output)| output == monitor)
+        })
+        .and_then(|node| fs::read_to_string(node.path().join("device/device/vendor")).ok())
+        .is_none_or(|vendor| vendor.trim() == "0x10de")
+}
+/// Becomes a recorder that keeps the last 30 seconds in memory: SIGUSR1 writes
+/// them, SIGTERM leaves without writing. The card that draws the monitor also
+/// encodes: on the NVIDIA one, where the game runs, 60 images per second cost it
+/// more than 3 % of its own (docs/GAME_MODE.md) and 30 do not.
+fn replay(monitor: &str) -> Result<i32> {
+    if monitor.is_empty() || monitor.starts_with('-') {
+        return Ok(2);
+    }
+    let folder = recordings_directory();
+    fs::create_dir_all(&folder)?;
+    // Without the shell nobody could stop it.
+    nix::sys::prctl::set_pdeathsig(Signal::SIGTERM)?;
+    let fps = if drawn_by_nvidia(monitor) { "30" } else { "60" };
+    Err(Command::new(RECORDER)
+        .args(["-w", monitor, "-f", fps, "-k", "h264", "-c", "mp4"])
+        .args(["-a", "default_output", "-r", "30", "-replay-storage", "ram"])
+        .arg("-o")
+        .arg(folder)
+        .stderr(Stdio::null())
+        .exec()
+        .into())
+}
 pub fn main(args: &[String]) -> Result<i32> {
+    if let [action, monitor] = args
+        && action == "replay"
+    {
+        return replay(monitor);
+    }
     let Some(o) = options(args) else { return Ok(2) };
     if o.self_test {
         assert!(!ours(&json!({"pid":std::process::id()})));

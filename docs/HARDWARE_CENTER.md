@@ -374,3 +374,24 @@ container, after a second press, and no root is needed.
 - **Startup inventory.** `cortetsu:hardware-ports` (conditional; while the E/S page is visible) and `cortetsu:hardware-container-stop` (on demand).
 
 Tests: `cargo test` in `cortetsu/hardware-runtime-rs` (unit tests on anonymized real `/proc/net` tables in `tests/fixtures/ports`: IPv4, IPv6, mapped, loopback, all interfaces, UDP, malformed lines, ordering, owners, cap; `cortetsu/hardware-runtime-rs/tests/ports.rs` runs the probe on a temporary proc tree), `cortetsu/tests/qml/hardware/tst_Ports.qml` (parser and texts) `tst_PortsPanel.qml` (states, selection, keys, copy and jump as signals only) and the home runtime test (a jump to a reused PID is refused).
+
+## Who uses the NVIDIA card
+
+Gaming answers why the card is awake. `cortetsu-hardware-probe --gpu-users` lists
+the programs that have it open, the memory of each one and the monitors it draws; a
+row opens the program in Procesos. It is read when the page opens and with
+**Actualizar**, never in between.
+
+Asking the driver wakes the card, so the probe reads only what the kernel knows:
+`power/runtime_status`, the connectors in `/sys/class/drm`, and `/proc/PID/fd` for
+`/dev/nvidiaN` or a DRM node of that card. `nvidia-smi pmon` runs only when the card
+was already awake: it adds the memory and the programs of other users. `/dev/nvidiactl`
+alone does not count, because asking about the card opens it too.
+
+- **Detener los fondos animados** stops Orbital; **Liberar los modelos de Ollama** runs
+  `ollama stop` for each loaded model, and only if Ollama is running.
+- With a monitor connected to the card it cannot sleep, whatever closes. The page
+  says so instead of blaming a program.
+- `cortetsu/hardware-runtime-rs/tests/gpu.rs` reads a sleeping card twelve times and checks that `nvidia-smi` never
+  ran. That uses a simulated `/proc` and `/sys`: on this laptop the HDMI output keeps
+  the card awake while it is connected.

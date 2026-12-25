@@ -1,6 +1,8 @@
 mod display;
 mod docker;
 mod gamemode;
+mod games;
+mod gpu;
 mod hardware;
 mod health;
 mod kill;

@@ -5,6 +5,7 @@ import QtQuick.Layouts
 import Quickshell
 import "../../../services"
 import "../../../theme"
+import "../.."
 import "../controls"
 
 // Ajustes → Contextos. Pick a context to see what it changes; activate,
@@ -117,6 +118,33 @@ ColumnLayout {
             detail: qsTr("Se conserva tu elección manual")
             actionLabel: qsTr("Reanudar")
             onActivated: CortetsuContexts.resumeAutomation()
+        }
+    }
+
+    SettingsGroup {
+        title: qsTr("Durante un juego")
+        icon: "sports_esports"
+        SettingToggleRow {
+            objectName: "gameSummary"
+            title: qsTr("Decir cómo fue la partida")
+            detail: qsTr("FPS, 1 % peor y temperatura, comparados con la vez anterior. Solo en juegos abiertos con MangoHud: añade tres líneas a su configuración y las quita al apagarlo")
+            detailMaxLines: 4
+            checked: CortetsuConfig.gameSummary
+            onToggled: enabled => {
+                CortetsuConfig.gameSummary = enabled;
+                CortetsuConfig.save();
+            }
+        }
+        SettingToggleRow {
+            objectName: "gameReplay"
+            title: qsTr("Poder guardar los últimos 30 segundos")
+            detail: qsTr("Con un juego de Steam a pantalla completa, SUPER+ALT+P escribe lo que acaba de pasar en la carpeta de grabaciones. Mientras tanto se graba en memoria todo el monitor, con sus avisos y su sonido, sin micrófono")
+            detailMaxLines: 5
+            checked: CortetsuConfig.gameReplay
+            onToggled: enabled => {
+                CortetsuConfig.gameReplay = enabled;
+                CortetsuConfig.save();
+            }
         }
     }
 

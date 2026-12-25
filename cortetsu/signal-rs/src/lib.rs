@@ -6,6 +6,7 @@
 //! `PID START_TICKS SIGNAL`, and the answer is one outcome word.
 
 use rustix::{
+    event::{PollFd, PollFlags, poll},
     io::Errno,
     process::{Pid, PidfdFlags, Signal, pidfd_open, pidfd_send_signal},
 };
@@ -127,6 +128,17 @@ pub fn process_name(pid: i32) -> String {
         .map(|c| if c.is_control() { '?' } else { c })
         .collect();
     if name.is_empty() { "?".into() } else { name }
+}
+
+/// Waits for a process to end. False when it cannot know, or a signal came.
+pub fn wait_end(pid: i32) -> bool {
+    let Some(pid) = Pid::from_raw(pid) else {
+        return false;
+    };
+    match pidfd_open(pid, PidfdFlags::empty()) {
+        Ok(fd) => poll(&mut [PollFd::new(&fd, PollFlags::IN)], None).is_ok(),
+        Err(error) => error == Errno::SRCH,
+    }
 }
 
 /// Sends the signal with the caller's own permissions.
