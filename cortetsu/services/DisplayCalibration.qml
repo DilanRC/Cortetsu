@@ -18,7 +18,7 @@ Singleton {
     property string state: "idle"
     property string error: ""
     property bool requestedEnabled: false
-    readonly property bool busy: service.running || temperatureProcess.running || gammaProcess.running
+    readonly property bool busy: service.running || temperatureProcess.running || notReady.running || gammaProcess.running
 
     function setEnabled(enabled: bool): void {
         if (CortetsuConfig.nightLightSchedule)
@@ -77,7 +77,11 @@ Singleton {
 
     function setTemperature(kelvin: real): void {
         CortetsuConfig.colorTemperature = Math.max(2500, Math.min(6500, Math.round(kelvin / 100) * 100));
-        root.change();
+        // Chosen by day for tonight: nothing to apply while the filter is off.
+        if (CortetsuConfig.colorCalibrationEnabled)
+            root.change();
+        else
+            CortetsuConfig.save();
     }
 
     function setGamma(percent: real): void {
@@ -137,8 +141,10 @@ Singleton {
                 root.fail(serviceError.text.trim() || qsTr("No se pudo cambiar el filtro de color"));
                 return;
             }
-            if (CortetsuConfig.colorCalibrationEnabled)
+            if (CortetsuConfig.colorCalibrationEnabled) {
+                temperatureProcess.attempts = 0;
                 temperatureProcess.running = true;
+            }
             else
                 root.state = "applied";
         }
@@ -146,9 +152,16 @@ Singleton {
 
     Process {
         id: temperatureProcess
+        // `systemctl start` returns before hyprsunset listens: an order that
+        // comes too early is refused, and the filter kept its own 6000 K.
+        property int attempts: 0
         command: ["hyprctl", "hyprsunset", "temperature", String(CortetsuConfig.colorTemperature)]
         stderr: StdioCollector { id: temperatureError }
         onExited: code => {
+            if (code !== 0 && ++attempts < 10) {
+                notReady.restart();
+                return;
+            }
             if (code !== 0) {
                 root.fail(temperatureError.text.trim() || qsTr("No se pudo aplicar la temperatura"));
                 return;
@@ -169,5 +182,6 @@ Singleton {
         }
     }
 
+    Timer { id: notReady; interval: 100; onTriggered: temperatureProcess.running = true }
     Timer { id: retry; interval: 180; onTriggered: root.apply() }
 }

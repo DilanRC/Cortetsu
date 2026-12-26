@@ -187,7 +187,10 @@ QML and the native projections:
   write and drains the request when an existing operation becomes idle.
 - The display colour filter is applied by `services/DisplayCalibration.qml`,
   which lives with the shell and restores a saved filter at start. It no longer
-  depends on a Settings page having been built.
+  depends on a Settings page having been built. The default is 4500 K; from
+  6000 K up the page says it is barely visible. With a schedule the temperature
+  is offered by day too. An order that `hyprsunset` refuses because it is still
+  starting is sent again for up to a second.
 
 ## Reactivity contract
 

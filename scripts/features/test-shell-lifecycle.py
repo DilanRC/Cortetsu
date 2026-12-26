@@ -52,6 +52,25 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-qmlcache-") as tmp:
         subprocess.run(script, env={**os.environ, "SERVICE_RESULT": result}, check=True)
         assert cache.exists() == kept, result
         assert cache.parent.exists(), "only the QML cache goes"
+# After a Hyprland crash the unit restarts before the new compositor is up: it
+# waits for a signature that answers, and never longer than its limit.
+start_pre = next(line for line in unit_text.splitlines() if line.startswith("ExecStartPre="))
+assert "$" not in start_pre.replace("$$", ""), "systemd would expand a lone $ before sh sees it"
+assert "timeout 1 hyprctl" in start_pre, "a hung compositor cannot hold the unit past its start limit"
+with tempfile.TemporaryDirectory(prefix="cortetsu-startpre-") as tmp:
+    calls = Path(tmp) / "calls"
+    for name, body in {
+        "systemctl": f'echo x >> {calls}; [ $(wc -l < {calls}) -ge "$READY" ] && echo HYPRLAND_INSTANCE_SIGNATURE=viva || echo HYPRLAND_INSTANCE_SIGNATURE=muerta',
+        "hyprctl": '[ "$HYPRLAND_INSTANCE_SIGNATURE" = viva ] || exit 4',
+        "sleep": ":",
+    }.items():
+        (Path(tmp) / name).write_text(f"#!/bin/sh\n{body}\n")
+        (Path(tmp) / name).chmod(0o755)
+    script = [word.replace("$$", "$") for word in shlex.split(start_pre.removeprefix("ExecStartPre="))]
+    for ready, tries in ((1, 1), (4, 4), (999, 50)):
+        calls.unlink(missing_ok=True)
+        subprocess.run(script, env={**os.environ, "PATH": f"{tmp}:/usr/bin", "READY": str(ready)}, check=True, timeout=20)
+        assert len(calls.read_text().splitlines()) == tries, (ready, calls.read_text())
 exec_start = next(line for line in unit_text.splitlines() if line.startswith("ExecStart="))
 assert "/usr/bin/qs" in exec_start
 assert " -n" in exec_start

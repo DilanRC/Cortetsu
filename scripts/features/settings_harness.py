@@ -437,7 +437,11 @@ COMMANDS = {
 echo '{"folder": "/home/prueba/hooks", "hooks": [{"event": "theme", "name": "10-luces", "state": "refused", "reason": "otros usuarios pueden escribir en 10-luces"}]}'
 """,
     "hyprctl": '#!/bin/sh\nprintf "hyprctl %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
-               '[ "$1" = reload ] && echo ok\nexit 0\n',
+               '[ "$1" = reload ] && echo ok\n'
+               # hyprsunset refuses the first two orders: it is not listening yet.
+               '[ "$2" = temperature ] && [ -e "$SETTINGS_FIXTURES/hyprsunset-mute" ] && { echo "mudo" >&2; exit 3; }\n'
+               'if [ "$2" = temperature ]; then echo x >> "$SETTINGS_FIXTURES/temperature-orders"\n'
+               '[ "$(wc -l < "$SETTINGS_FIXTURES/temperature-orders")" -gt 2 ] || { echo "Couldn\'t connect" >&2; exit 3; }; fi\nexit 0\n',
     "cortetsu-keybinds": '#!/bin/sh\nprintf "cortetsu-keybinds %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
                          '[ "$(cat "$SETTINGS_FIXTURES/keybinds-mode")" = ok ] || exit 3\n'
                          'cat "$SETTINGS_FIXTURES/bindings.json"\n',

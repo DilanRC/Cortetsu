@@ -144,8 +144,11 @@ ColumnLayout {
     }
 
     SettingSliderRow {
-        visible: CortetsuConfig.colorCalibrationEnabled
+        objectName: "colourTemperature"
+        // With a schedule it is chosen by day too, while the filter is off.
+        visible: CortetsuConfig.colorCalibrationEnabled || CortetsuConfig.nightLightSchedule
         title: qsTr("Temperatura de color")
+        detail: CortetsuConfig.colorTemperature >= 6000 ? qsTr("Casi sin cambio: baja para un tono más cálido") : ""
         valueText: qsTr("%1 K").arg(CortetsuConfig.colorTemperature)
         from: 2500
         to: 6500
@@ -172,7 +175,7 @@ ColumnLayout {
         objectName: "nightLightSchedule"
         title: qsTr("Luz nocturna programada")
         detail: CortetsuConfig.nightLightSchedule
-            ? qsTr("El filtro se enciende de %1 a %2").arg(CortetsuConfig.nightLightFrom).arg(CortetsuConfig.nightLightTo)
+            ? qsTr("El filtro se enciende de %1 a %2, a %3 K").arg(CortetsuConfig.nightLightFrom).arg(CortetsuConfig.nightLightTo).arg(CortetsuConfig.colorTemperature)
             : qsTr("Enciende y apaga el filtro de color a una hora fija")
         checked: CortetsuConfig.nightLightSchedule
         preference: "nightLightSchedule"

@@ -965,6 +965,20 @@ ShellRoot {
         }],
         [() => find(page("brightness"), "sliderValue").text === "40 %", () => {
             verify(true, "brightness changed by a key reaches the page");
+            page("nightLightGroup").expanded = true;
+            verify(page("nightLightSchedule").visible, "the night light group is open");
+            verify(!page("colourTemperature").visible, "without a filter or a schedule there is no temperature to choose");
+            CortetsuConfig.nightLightTo = CortetsuConfig.nightLightFrom;
+            CortetsuConfig.nightLightSchedule = true;
+            verify(page("colourTemperature").visible && !CortetsuConfig.colorCalibrationEnabled, "with a schedule it is chosen by day, with the filter off");
+            verify(text("colourTemperature") === "" && text("nightLightSchedule").includes("4500 K"), `the schedule says its temperature (${text("nightLightSchedule")})`);
+            DisplayCalibration.setTemperature(6500);
+            verify(CortetsuConfig.colorTemperature === 6500 && DisplayCalibration.state === "idle", "choosing it with the filter off runs nothing");
+            verify(text("colourTemperature").startsWith("Casi sin cambio"), "a temperature that does nothing says so");
+            CortetsuConfig.colorTemperature = 4500;
+            CortetsuConfig.nightLightSchedule = false;
+            CortetsuConfig.nightLightTo = "07:00";
+            page("nightLightGroup").expanded = false;
             mode("systemctl-mode", "fail");
             memo.filter.forceActiveFocus();
             key(Qt.Key_Space);
@@ -981,6 +995,11 @@ ShellRoot {
         }],
         [() => DisplayCalibration.state === "applied", () => {
             verify(CortetsuConfig.colorCalibrationEnabled && find(memo.filter, "switch").checked && memo.filter.status === "", "the retry applies it");
+            mode("hyprsunset-mute", "x");
+            DisplayCalibration.setTemperature(4400);
+        }],
+        [() => DisplayCalibration.state === "failed", () => {
+            verify(memo.filter.status === "error" && text("colourFilter") === "mudo", "an hyprsunset that never answers ends in an error, not in a loop");
             Brightness.available = false;
         }],
         [() => page("brightnessUnavailable").visible, () => {
@@ -2836,8 +2855,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
         output, home = run(folder, "shell.qml", "states")
         counts["states"] = passed(output)
         calls = (home / "fixtures/calls.log").read_text().splitlines()
-        assert calls.count("systemctl --user start hyprsunset.service") == 2, calls
-        assert "hyprctl hyprsunset temperature 6000" in calls and "hyprctl hyprsunset gamma 100" in calls, calls
+        assert calls.count("systemctl --user start hyprsunset.service") == 3, calls
+        assert calls.count("hyprctl hyprsunset temperature 4500") == 3, ("an order refused at start is sent again", calls)
+        assert "hyprctl hyprsunset gamma 100" in calls, calls
+        assert calls.count("hyprctl hyprsunset temperature 4400") == 10, calls
         # Shortcuts is its own page: Pantalla no longer reads the bindings. Only the
         # page's failed attempt and its successful retry list them.
         assert calls.count("cortetsu-keybinds list") == 2, calls
@@ -3307,7 +3328,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     # pages 257 -> 260: Inicio, Wi-Fi and Bluetooth assert their column count.
     # Appearance and Desktop merged 12 pages into 7 (fewer destinations to lay out)
     # and Reloj y unidades joined Sistema (more rows for the keyboard walk).
-    assert (reactivity, navigation, states, unwritable, pages) == (50, 51, 77, 3, 236), (reactivity, navigation, states, unwritable, pages)
+    assert (reactivity, navigation, states, unwritable, pages) == (50, 51, 84, 3, 236), (reactivity, navigation, states, unwritable, pages)
 assert policies == 16, policies
 print(f"Settings builds in {opened.split()[0]} ms ({opened.split()[1]} items); "
       f"20 cycles of open, every destination and close take {cycles} ms")

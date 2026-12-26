@@ -443,7 +443,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/controls/ThemeSwatch.qml` | owned-first-party | modules/settings/controls | 75 | 1 | - | - | - | 0 |
 | `modules/settings/controls/VariantPicker.qml` | owned-first-party | modules/settings/controls | 189 | 7 | - | teclado, ratón | deshabilitado | 0 |
 | `modules/settings/display/DisplayArrangement.qml` | owned-first-party | modules/settings/display | 158 | 1 | - | teclado, ratón | vacío/error | 2 |
-| `modules/settings/display/DisplayColour.qml` | owned-first-party | modules/settings/display | 203 | 1 | DisplayCalibration, DisplayVibrance, Nvibrant | - | deshabilitado | 1 |
+| `modules/settings/display/DisplayColour.qml` | owned-first-party | modules/settings/display | 206 | 1 | DisplayCalibration, DisplayVibrance, Nvibrant | - | deshabilitado | 1 |
 | `modules/settings/display/DisplayIdentify.qml` | owned-first-party | modules/settings/display | 60 | 1 | - | - | - | 0 |
 | `modules/settings/display/DisplayInfoBar.qml` | owned-first-party | modules/settings/display | 110 | 1 | - | ratón | deshabilitado | 0 |
 | `modules/settings/display/DisplayPage.qml` | owned-first-party | modules/settings/display | 349 | 1 | Nvibrant | ratón | deshabilitado | 1 |
@@ -587,7 +587,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/CortetsuTokens.qml` | owned-first-party | services | 18 | 6 | - | - | - | 3 |
 | `services/Cpu.qml` | owned-first-party | services | 75 | 8 | - | - | - | 5 |
 | `services/DesktopWidgets.qml` | owned-first-party | services | 217 | 8 | CortetsuPower, Weather | - | - | 4 |
-| `services/DisplayCalibration.qml` | owned-first-party | services | 174 | 3 | Time | - | deshabilitado | 2 |
+| `services/DisplayCalibration.qml` | owned-first-party | services | 188 | 3 | Time | - | deshabilitado | 2 |
 | `services/DisplayModel.qml` | owned-first-party | services | 201 | 1 | - | - | - | 1 |
 | `services/DisplayPresetStore.qml` | owned-first-party | services | 68 | 1 | - | - | - | 0 |
 | `services/DisplayTransaction.qml` | owned-first-party | services | 161 | 2 | - | - | - | 1 |

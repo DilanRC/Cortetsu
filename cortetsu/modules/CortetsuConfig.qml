@@ -497,7 +497,7 @@ QtObject {
     property var eqGains: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     onAudioMaxIncreaseChanged: if (loaded) save()
     property bool colorCalibrationEnabled: false
-    property int colorTemperature: 6000
+    property int colorTemperature: 4500
     property int colorGamma: 100
     // Night light: the colour filter above, switched on and off by the
     // clock. "HH:mm"; a range that crosses midnight is allowed.

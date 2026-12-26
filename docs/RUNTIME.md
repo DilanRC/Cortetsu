@@ -66,6 +66,8 @@ Qt no comprueba el cuerpo de esos archivos: uno dañado tira `qs` con SIGSEGV. P
 
 La unidad arranca Quickshell con `QS_DISABLE_CRASH_HANDLER=1` y `Restart=on-failure`. El gestor de fallos de Quickshell reinicia con `execve` dentro del mismo PID, así que los helpers de la imagen anterior (`nmcli monitor`, el inhibidor de suspensión) seguían vivos sin dueño y el fork del volcado quedaba zombi. Sin él, un fallo termina la unidad, systemd mata el cgroup entero y la relanza en un segundo. La evidencia queda en `coredumpctl list qs` y `journalctl --user -u cortetsu-shell`.
 
+Si cae Hyprland, systemd relanza el shell antes de que exista el compositor nuevo. `ExecStartPre` espera, como mucho 50 intentos cada 0,2 s, a que responda la `HYPRLAND_INSTANCE_SIGNATURE` del entorno de usuario. Sin esa espera, `qs` se quedaba con la firma muerta: se veía bien, pero no cambiaba de espacio y el journal repetía `ConnectionRefusedError`. Si aun así ocurre, `cortetsu shell restart` lo arregla.
+
 Comprobación tras un fallo: `systemctl --user status cortetsu-shell` debe mostrar un único `qs` y sus helpers bajo el cgroup de la unidad, y `ps -eo stat,ppid,comm | awk '$1 ~ /Z/'` no debe listar hijos de `qs`. `scripts/features/test-shell-lifecycle.py` fija el contrato de la unidad.
 
 ## Saludo de SDDM en el portátil híbrido

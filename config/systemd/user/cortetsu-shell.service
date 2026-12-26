@@ -24,6 +24,10 @@ Environment=QS_DISABLE_CRASH_HANDLER=1
 # of files, folders and steam:// links) get the system policy back through
 # cortetsu-thp-exec; short helpers (notify-send, wl-copy, cortetsu-*) keep it.
 MemoryTHP=disable
+# After a Hyprland crash this restart beats the new compositor, and qs would
+# keep the dead one's signature: a bar that cannot change workspace. Wait until
+# the signature systemd hands out answers; ExecStart then gets that one.
+ExecStartPre=/bin/sh -c 'command -v hyprctl >/dev/null || exit 0; i=0; while [ $$i -lt 50 ]; do sig=$$(systemctl --user show-environment | sed -n "s/^HYPRLAND_INSTANCE_SIGNATURE=//p"); [ -n "$$sig" ] && HYPRLAND_INSTANCE_SIGNATURE=$$sig timeout 1 hyprctl version >/dev/null 2>&1 && exit 0; i=$$((i+1)); sleep 0.2; done; exit 0'
 ExecStart=/usr/bin/qs -p %h/.config/quickshell/cortetsu/current -n
 Restart=on-failure
 RestartSec=1
