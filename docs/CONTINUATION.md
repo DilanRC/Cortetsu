@@ -1,16 +1,16 @@
 # Continuación
 
 Estado para retomar sin historial de conversación. Solo hechos vigentes; las
-narrativas de sesión están en [history/](history/). Actualizado el 25 de
+narrativas de sesión están en [history/](history/). Actualizado el 26 de
 diciembre de 2026.
 
 ## Estado actual
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada el 2026-12-25. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261226-110500-184830`, código de `d6ba538d`: el modo juego ya no cambia el tearing, que pasa a ser una opción aparte (`gameTearing`), apagada de serie. CI en verde, `cortetsu verify` PASS y modo juego activado y desactivado en la sesión real el 2026-12-26: `allow_tearing` sigue en `false` y el resto se aplica y se restaura. Usa 262 MiB de PSS; el reposo no se pudo medir porque el equipo estaba en uso. `realm qa` no se repitió: la última, 835 de 835, es de `ddb53f95` |
-| Rollback | `cortetsu rollback` vuelve a `20261225-225455-1249855` (`478a8924`, el modo juego activa el tearing); después, `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-26 |
+| Rama y publicación | `main`, publicada el 2026-12-26. Publicar e instalar siguen el [permiso fijo](DEVELOPMENT.md#permiso-fijo-de-claude) |
+| Generación instalada | shell `20261226-125914-573780`, código de `5647cc4b`: teclas del shell sin programa intermedio, portapapeles que sobrevive a su aplicación, `Mayús+Intro` para pegar, `Alt+Tab` rápido, `SUPER+J` y animaciones más cortas ([medidas](PERFORMANCE.md#teclas-y-movimiento-del-compositor-2026-12-26)). CI 5/5, 26 de 26 pruebas anidadas, `cortetsu verify` PASS y sin errores nuevos en el registro. `realm qa` no se repitió: la última, 835 de 835, es de `ddb53f95` |
+| Rollback | `cortetsu rollback` vuelve a `20261226-110500-184830` (`d6ba538d`); después, `hyprctl reload && cortetsu shell restart`. `wl-clip-persist` sigue hasta cerrar sesión; `sudo pacman -R wl-clip-persist` lo quita. No se ha ejecutado en esta generación |
 | Código posterior a la generación | Solo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
@@ -22,6 +22,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
+| Uso diario: teclas, portapapeles y movimiento | `DONE_WITH_CONCERNS`: instalado el 2026-12-26 y probado en Hyprland anidado; falta el uso real con el teclado físico. `Intro` sigue copiando: que pegue directamente es una propuesta | [PERFORMANCE.md](PERFORMANCE.md#teclas-y-movimiento-del-compositor-2026-12-26), [CLIPBOARD_QML.md](CLIPBOARD_QML.md) |
 | Cortetsu 6.0: velocidad, sonido, gestos, capturas, iconos y Claude | `DONE_WITH_CONCERNS`: instalado. Falta el uso real de los gestos con los dedos, Gaming en un juego y los ventiladores tras suspender | [Cortetsu 6.0](roadmap/6.0-borrador/README.md) |
 | Temas 2.0: doce temas, tres materiales e iconos | `DONE`: instalado y verificado el 2026-12-25 | [Temas 2.0](roadmap/temas-2.0/README.md) |
 | Cortetsu 5.0: avisos, trabajo largo, pantalla, proyectos, juegos y automatización | `DONE_WITH_CONCERNS`: 14 piezas instaladas y el recorte vivo cancelado tras medirlo. Falta el uso real de lo que viene apagado y del portal cautivo en una red pública | [5.0](roadmap/5.0-borrador/README.md) |
