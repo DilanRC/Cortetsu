@@ -20,7 +20,9 @@ assert "fn recorder_owns_process_and_preserves_output()" in contracts
 assert 'ask("start"' in module
 assert 'ask("pause")' in module
 assert 'ask("stop")' in module
-assert 'watchChanges: loaded' in module and 'stateFile.reload()' in module
+# The state file is watched while it exists, and only then.
+assert re.search(r"onLoaded: \{\s*watchChanges = true;", module) and re.search(r"onLoadFailed: \{\s*watchChanges = false;", module)
+assert module.count("watchChanges = ") == 2 and "watchChanges:" not in module and "stateFile.reload()" in module
 assert 'execDetached' not in module, "the shell waits for what it asked"
 assert 'command: ["cortetsu-record", "status"]' in module
 # The recording tile lives in the full OSD.

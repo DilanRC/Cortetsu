@@ -78,12 +78,19 @@ Singleton {
         path: Paths.state + "/record/state.json"
         // A shortcut or the launcher may start it as well as this shell, so the
         // file says it. Watching a missing one makes Quickshell rescan the path
-        // continuously: `status` creates it, once.
-        watchChanges: loaded
+        // continuously: `status` creates it, once. Set and not bound: the
+        // binding has no value while the shell closes.
         printErrors: false
-        onLoaded: root.loadState()
+        onLoaded: {
+            watchChanges = true;
+            root.loadState();
+        }
         onFileChanged: reload()
-        onLoadFailed: if (!status.running) status.running = true
+        onLoadFailed: {
+            watchChanges = false;
+            if (!status.running)
+                status.running = true;
+        }
     }
 
     Process {
