@@ -9,8 +9,8 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-26. Publicar e instalar siguen el [permiso fijo](DEVELOPMENT.md#permiso-fijo-de-claude) |
-| Generación instalada | shell `20261226-125914-573780`, código de `5647cc4b`: teclas del shell sin programa intermedio, portapapeles que sobrevive a su aplicación, `Mayús+Intro` para pegar, `Alt+Tab` rápido, `SUPER+J` y animaciones más cortas ([medidas](PERFORMANCE.md#teclas-y-movimiento-del-compositor-2026-12-26)). CI 5/5, 26 de 26 pruebas anidadas, `cortetsu verify` PASS y sin errores nuevos en el registro. `realm qa` no se repitió: la última, 835 de 835, es de `ddb53f95` |
-| Rollback | `cortetsu rollback` vuelve a `20261226-110500-184830` (`d6ba538d`); después, `hyprctl reload && cortetsu shell restart`. `wl-clip-persist` sigue hasta cerrar sesión; `sudo pacman -R wl-clip-persist` lo quita. No se ha ejecutado en esta generación |
+| Generación instalada | shell `20261226-150058-855995`, código de `f96277bc`: `Intro` pega en el portapapeles, las imágenes se borran con su entrada y tres atajos abren Obsidian, WhatsApp y Steam ([KEYBINDS.md](KEYBINDS.md#aplicaciones)). CI 5/5, `cortetsu verify` PASS y sin errores nuevos en el registro. `realm qa` no se repitió: la última, 835 de 835, es de `ddb53f95` |
+| Rollback | `cortetsu rollback` vuelve a `20261226-125914-573780` (`5647cc4b`); después, `hyprctl reload && cortetsu shell restart`. No se ha ejecutado en esta generación. La duración de los avisos (5 s, antes 1,33) es una preferencia y no cambia con el rollback: se ajusta en Ajustes › Notificaciones |
 | Código posterior a la generación | Solo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
@@ -22,7 +22,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
-| Uso diario: teclas, portapapeles y movimiento | `DONE_WITH_CONCERNS`: instalado el 2026-12-26 y probado en Hyprland anidado; falta el uso real con el teclado físico. Desde la segunda entrega `Intro` pega, borrar una entrada borra su imagen y tres atajos sin programa abren Steam, WhatsApp y Obsidian | [PERFORMANCE.md](PERFORMANCE.md#teclas-y-movimiento-del-compositor-2026-12-26), [CLIPBOARD_QML.md](CLIPBOARD_QML.md) |
+| Uso diario: teclas, portapapeles y movimiento | `DONE_WITH_CONCERNS`: instalado el 2026-12-26 y probado en Hyprland anidado; los atajos, con los programas instalados en un entorno sin red ni cuentas (`test-app-keys-nested.py`). Falta el uso real con el teclado físico y Steam con la sesión iniciada. Desde la segunda entrega `Intro` pega, borrar una entrada borra su imagen y tres atajos sin programa abren Steam, WhatsApp y Obsidian | [PERFORMANCE.md](PERFORMANCE.md#teclas-y-movimiento-del-compositor-2026-12-26), [CLIPBOARD_QML.md](CLIPBOARD_QML.md) |
 | Cortetsu 6.0: velocidad, sonido, gestos, capturas, iconos y Claude | `DONE_WITH_CONCERNS`: instalado. Falta el uso real de los gestos con los dedos, Gaming en un juego y los ventiladores tras suspender | [Cortetsu 6.0](roadmap/6.0-borrador/README.md) |
 | Temas 2.0: doce temas, tres materiales e iconos | `DONE`: instalado y verificado el 2026-12-25 | [Temas 2.0](roadmap/temas-2.0/README.md) |
 | Cortetsu 5.0: avisos, trabajo largo, pantalla, proyectos, juegos y automatización | `DONE_WITH_CONCERNS`: 14 piezas instaladas y el recorte vivo cancelado tras medirlo. Falta el uso real de lo que viene apagado y del portal cautivo en una red pública | [5.0](roadmap/5.0-borrador/README.md) |

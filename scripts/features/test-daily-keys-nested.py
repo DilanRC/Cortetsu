@@ -6,13 +6,15 @@
 - SUPER+J changes the split.
 - Alt+Tab released at once, at any speed, never leaves the switcher waiting.
 - The clipboard outlives the application that filled it, except a password.
-- Enter in the clipboard history pastes in the window underneath, and an image
+- Enter or a double click in the clipboard history pastes in the window that had
+  the keyboard, and an image
   goes from the disk with its entry.
 
 The harness turns every `exec_cmd` bind into nothing, so a key that still went
 through a program would do nothing here.
 """
 import json
+import os
 import re
 import subprocess
 import sys
@@ -186,6 +188,31 @@ def main(session: H.Session) -> None:
             time.sleep(0.6)
             got = sink.read_text()[size:]
             assert got == expected, f"Intro pegó {got!r} y no {expected!r}"
+        # The mouse: the card is over the other window, and it still pastes in the
+        # one that had the keyboard; one click only selects.
+        screen = next(m for m in session.monitors() if m["name"] == home)
+        middle, top = screen["x"] + screen["width"] // 2, screen["y"] + max(32, (screen["height"] - min(770, screen["height"] - 96)) // 2)
+        other = session.base / "beta.txt"
+        for x in (middle - 300, middle + 100):
+            size, stray = len(sink.read_text()), len(other.read_text())
+            session.chord(SUPER, V)
+            H.wait_for(is_open, "SUPER+V", 5)
+            time.sleep(0.5)
+            session.click(x, top + 215)
+            if shot := os.environ.get("CORTETSU_TEST_SHOTS"):
+                subprocess.run(["grim", "-o", home, f"{shot}/clic.png"], env=env, timeout=8)
+            time.sleep(0.8)
+            assert is_open(), "un solo clic cerró el panel"
+            session.click(x, top + 215)
+            session.click(x, top + 215)
+            H.wait_for(lambda: not is_open(), "el doble clic cierra el panel", 5)
+            time.sleep(0.6)
+            got = (sink.read_text()[size:], other.read_text()[stray:])
+            assert got == ("primero €", ""), f"el doble clic en {x} dejó {got} en (la ventana activa, la otra)"
+            session.hyprctl("dispatch", 'hl.dsp.focus({ window = "class:^kitty$" })')
+            time.sleep(0.2)
+        print("ok  el doble clic pega en la ventana que tenía el teclado", flush=True)
+
         size = len(sink.read_text())
         session.chord(SUPER, V)
         H.wait_for(is_open, "SUPER+V", 5)

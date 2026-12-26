@@ -54,6 +54,8 @@ CHECKS = (
     "test-lock-keys-nested.py",
     # SUPER and typing, SUPER+D/V/./J, Print, Alt+Tab at any speed, a clipboard that outlives its application, Enter pastes, images go with their entry.
     "test-daily-keys-nested.py",
+    # SUPER+R and CTRL+SUPER+D open the installed Obsidian and WhatsApp, without network or accounts (SKIP if missing).
+    "test-app-keys-nested.py",
     # A long command in a tab that is behind: its notice returns to the output, the window and the tab.
     "test-long-jobs-nested.py",
     "test-waiting-agents-nested.py",
