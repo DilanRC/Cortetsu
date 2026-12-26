@@ -23,6 +23,20 @@ fn alive(pid: &str) -> bool {
         .unwrap_or(false)
 }
 
+/// The PID the fake udevadm leaves. The shell creates the file before it writes
+/// in it, so a file that exists may still be empty.
+fn written_pid(pidfile: &Path) -> String {
+    let deadline = Instant::now() + Duration::from_secs(3);
+    loop {
+        let text = fs::read_to_string(pidfile).unwrap_or_default();
+        if text.ends_with('\n') {
+            return text.trim().to_owned();
+        }
+        assert!(Instant::now() < deadline, "the fake udevadm left no PID");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
 #[test]
 fn hotplug_is_reported_and_udevadm_dies_with_the_watcher() {
     let mut sys = FakeSys::new();
@@ -90,7 +104,7 @@ fn a_closed_stdout_ends_the_watcher_and_its_udevadm() {
     let sys = FakeSys::new();
     let pidfile = sys.path().join("udevadm.pid");
     let fake = sys.path().join("udevadm");
-    write(&fake, &format!("#!/bin/sh\necho $$ > {}\nexec sleep 60\n", pidfile.display()));
+    write(&fake, &format!("#!/bin/sh\n: > {0}\nsleep .2\necho $$ > {0}\nexec sleep 60\n", pidfile.display()));
     Command::new("chmod").arg("+x").arg(&fake).status().unwrap();
     let mut watcher = Command::new(env!("CARGO_BIN_EXE_cortetsu-keybinds"))
         .arg("watch")
@@ -105,11 +119,7 @@ fn a_closed_stdout_ends_the_watcher_and_its_udevadm() {
     let mut first = String::new();
     reader.read_line(&mut first).unwrap();
     assert!(first.contains("\"initial\""));
-    let deadline = Instant::now() + Duration::from_secs(3);
-    while !pidfile.exists() && Instant::now() < deadline {
-        std::thread::sleep(Duration::from_millis(20));
-    }
-    let udevadm = fs::read_to_string(&pidfile).unwrap().trim().to_owned();
+    let udevadm = written_pid(&pidfile);
     drop(reader); // the editor stops reading but stays alive
     let deadline = Instant::now() + Duration::from_secs(10);
     let status = loop {
