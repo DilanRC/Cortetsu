@@ -44,6 +44,18 @@ abren el selector de ventanas de Cortetsu (los globales `cortetsu:switcher` y
 variables `kb*` editables; el contrato, las teclas dentro del selector y sus
 límites están en [SWITCHER.md](SWITCHER.md).
 
+## Aplicaciones
+
+| Atajo | Abre | Antes |
+|---|---|---|
+| `SUPER+R` (`kbObsidian`) | Obsidian | Todoist, sin instalar |
+| `CTRL+SUPER+D` (`kbWhatsapp`) | WhatsApp (ZapZap) | Discord, sin instalar; Legcord sigue en la tecla de calculadora |
+| `SUPER+ALT+G` | Steam | ChatGPT, sin instalar |
+
+Obsidian y WhatsApp vienen al espacio actual si ya están abiertos, como Spotify con
+`SUPER+M`. Los espacios especiales `communication` y `todo` ya no existen. Se cambian en
+Ajustes › Atajos y teclados.
+
 `SUPER+J` cambia la división de la ventana en uso (`hl.dsp.layout("togglesplit")`).
 Hasta el 2026-12-26 no hacía nada: `hyprctl dispatch` ya no acepta la forma antigua.
 

@@ -22,7 +22,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
-| Uso diario: teclas, portapapeles y movimiento | `DONE_WITH_CONCERNS`: instalado el 2026-12-26 y probado en Hyprland anidado; falta el uso real con el teclado físico. `Intro` sigue copiando: que pegue directamente es una propuesta | [PERFORMANCE.md](PERFORMANCE.md#teclas-y-movimiento-del-compositor-2026-12-26), [CLIPBOARD_QML.md](CLIPBOARD_QML.md) |
+| Uso diario: teclas, portapapeles y movimiento | `DONE_WITH_CONCERNS`: instalado el 2026-12-26 y probado en Hyprland anidado; falta el uso real con el teclado físico. Desde la segunda entrega `Intro` pega, borrar una entrada borra su imagen y tres atajos sin programa abren Steam, WhatsApp y Obsidian | [PERFORMANCE.md](PERFORMANCE.md#teclas-y-movimiento-del-compositor-2026-12-26), [CLIPBOARD_QML.md](CLIPBOARD_QML.md) |
 | Cortetsu 6.0: velocidad, sonido, gestos, capturas, iconos y Claude | `DONE_WITH_CONCERNS`: instalado. Falta el uso real de los gestos con los dedos, Gaming en un juego y los ventiladores tras suspender | [Cortetsu 6.0](roadmap/6.0-borrador/README.md) |
 | Temas 2.0: doce temas, tres materiales e iconos | `DONE`: instalado y verificado el 2026-12-25 | [Temas 2.0](roadmap/temas-2.0/README.md) |
 | Cortetsu 5.0: avisos, trabajo largo, pantalla, proyectos, juegos y automatización | `DONE_WITH_CONCERNS`: 14 piezas instaladas y el recorte vivo cancelado tras medirlo. Falta el uso real de lo que viene apagado y del portal cautivo en una red pública | [5.0](roadmap/5.0-borrador/README.md) |

@@ -6,7 +6,8 @@
 - SUPER+J changes the split.
 - Alt+Tab released at once, at any speed, never leaves the switcher waiting.
 - The clipboard outlives the application that filled it, except a password.
-- Shift+Enter in the clipboard history pastes in the window underneath.
+- Enter in the clipboard history pastes in the window underneath, and an image
+  goes from the disk with its entry.
 
 The harness turns every `exec_cmd` bind into nothing, so a key that still went
 through a program would do nothing here.
@@ -180,24 +181,53 @@ def main(session: H.Session) -> None:
             time.sleep(0.5)
             for _ in range(down):
                 session.tap(108)
-            session.send(f"key {SHIFT} 1")
             session.tap(ENTER)
-            session.send(f"key {SHIFT} 0")
             H.wait_for(lambda: not is_open(), "el panel se cierra al pegar", 5)
             time.sleep(0.6)
             got = sink.read_text()[size:]
-            assert got == expected, f"Mayús+Intro pegó {got!r} y no {expected!r}"
+            assert got == expected, f"Intro pegó {got!r} y no {expected!r}"
         size = len(sink.read_text())
         session.chord(SUPER, V)
         H.wait_for(is_open, "SUPER+V", 5)
         time.sleep(0.5)
         session.chord(29, 25)
         H.wait_for(lambda: json.loads(history.read_text())["clipboardHistory"][0]["pinned"], "Ctrl+P fija desde la búsqueda", 3)
+        session.send(f"key {SHIFT} 1")
         session.tap(ENTER)
+        session.send(f"key {SHIFT} 0")
         H.wait_for(lambda: not is_open(), "el panel se cierra al copiar", 5)
         time.sleep(0.5)
-        assert sink.read_text()[size:] == "", "Intro solo copia"
+        assert sink.read_text()[size:] == "", "Mayús+Intro solo copia"
         assert wl("wl-paste", "-n").stdout.decode() == "primero €"
+
+        # An image goes with its entry: a pinned one stays, and so does a file that
+        # is not clipse's, whatever the history says.
+        folder = history.parent / "tmp_files"
+        folder.mkdir(exist_ok=True)
+        alien = session.home / "mia.png"
+        for path in (one := folder / "uno.png", two := folder / "dos.png", pinned := folder / "fija.png", alien):
+            path.write_bytes(image)
+        history.write_text(json.dumps({"clipboardHistory": [
+            {"value": path.name, "recorded": f"2026-01-01 1{hour}:00:00.1", "filePath": str(path), "pinned": path == pinned}
+            for hour, path in enumerate((pinned, alien, two, one))]}))
+        session.chord(SUPER, V)
+        H.wait_for(is_open, "SUPER+V", 5)
+        time.sleep(0.6)
+        session.tap(111)
+        H.wait_for(lambda: not one.exists(), "Supr borra la imagen de esa entrada", 5)
+        assert two.exists() and pinned.exists() and alien.exists(), "Supr borró de más"
+        monitor = next(m for m in session.monitors() if m["name"] == home)
+        clear = (monitor["x"] + monitor["width"] // 2 + 389, monitor["y"] + max(32, (monitor["height"] - min(770, monitor["height"] - 96)) // 2) + 55)
+        session.click(*clear)
+        time.sleep(0.4)
+        assert two.exists(), "Limpiar pide una segunda pulsación"
+        session.click(*clear)
+        H.wait_for(lambda: not two.exists(), "Limpiar borra las imágenes", 5)
+        time.sleep(0.3)
+        assert pinned.exists() and alien.exists(), "Limpiar borró una fijada o un archivo ajeno"
+        session.tap(ESC)
+        H.wait_for(lambda: not is_open(), "Escape", 5)
+        print("ok  una imagen se borra del disco con su entrada, y nada más", flush=True)
 
         # On an empty workspace the last window is out of sight: only copied.
         workspace = session.hjson("activeworkspace")["id"]
@@ -207,13 +237,11 @@ def main(session: H.Session) -> None:
         session.chord(SUPER, V)
         H.wait_for(is_open, "SUPER+V", 5)
         time.sleep(0.5)
-        session.send(f"key {SHIFT} 1")
         session.tap(ENTER)
-        session.send(f"key {SHIFT} 0")
         H.wait_for(lambda: not is_open(), "el panel se cierra", 5)
         time.sleep(0.7)
         assert sink.read_text()[size:] == "", "pegó en una ventana de otro escritorio"
-        print("ok  Mayús+Intro pega en la ventana de debajo e Intro solo copia", flush=True)
+        print("ok  Intro pega en la ventana de debajo y Mayús+Intro solo copia", flush=True)
     finally:
         persist.kill()
         persist.wait()

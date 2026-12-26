@@ -253,8 +253,8 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/cheatsheet/Wrapper.qml` | owned-first-party | modules/cheatsheet | 43 | 7 | - | - | movimiento | 53 |
 | `modules/claude/Content.qml` | owned-first-party | modules/claude | 337 | 29 | CortetsuClaude, CortetsuProcessLauncher, CortetsuToaster | teclado, ratón | vacío/error, deshabilitado | 82 |
 | `modules/claude/Wrapper.qml` | owned-first-party | modules/claude | 47 | 7 | - | - | movimiento | 53 |
-| `modules/clipboard/ClipboardItem.qml` | owned-first-party | modules/clipboard | 345 | 1 | - | teclado, ratón | movimiento | 3 |
-| `modules/clipboard/Content.qml` | owned-first-party | modules/clipboard | 808 | 29 | - | teclado, ratón | deshabilitado, movimiento | 82 |
+| `modules/clipboard/ClipboardItem.qml` | owned-first-party | modules/clipboard | 346 | 1 | - | teclado, ratón | movimiento | 3 |
+| `modules/clipboard/Content.qml` | owned-first-party | modules/clipboard | 832 | 29 | - | teclado, ratón | deshabilitado, movimiento | 82 |
 | `modules/clipboard/Wrapper.qml` | owned-first-party | modules/clipboard | 110 | 7 | - | - | movimiento | 53 |
 | `modules/dashboard/Dash.qml` | owned-first-party | modules/dashboard | 498 | 1 | CortetsuPower, Cpu, Gpu, Lyrics, Memory, NetworkUsage, Storage, Time, Weather | teclado, ratón | deshabilitado, movimiento | 12 |
 | `modules/dashboard/DashCover.qml` | owned-first-party | modules/dashboard | 46 | 1 | - | - | - | 0 |

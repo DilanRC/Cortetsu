@@ -367,8 +367,8 @@ hl.bind(
     hl.dsp.exec_cmd([[steam steam://rungameid/292030]])
 )
 
--- Cortetsu app shortcut: ChatGPT (chatgpt)
+-- Cortetsu app shortcut: Steam (steam)
 hl.bind(
     "SUPER + ALT + G",
-    hl.dsp.exec_cmd([[chatgpt]])
+    hl.dsp.exec_cmd([[steam steam://open/main]])
 )

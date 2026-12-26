@@ -205,8 +205,6 @@ create_bind(vars.kbSystemMonitorWs, fn.toggle("sysmon"))
 create_bind(vars.kbMusicWs, fn.focus_or_launch(
     { { class = "Spotify" }, { initial_title = "Spotify" }, { initial_title = "Spotify Free" } },
     { "spotify" }))
-create_bind(vars.kbCommunicationWs, fn.toggle("communication"))
-create_bind(vars.kbTodoWs, fn.toggle("todo"))
 
 -- Apps
 create_bind(vars.kbTerminal, hl.dsp.exec_cmd(vars.terminal))
@@ -214,6 +212,9 @@ create_bind(vars.kbBrowser, hl.dsp.exec_cmd(vars.browser))
 create_bind(vars.kbEditor, hl.dsp.exec_cmd(vars.editor))
 create_bind(vars.kbFileExplorer, hl.dsp.exec_cmd(vars.fileExplorer))
 create_bind(vars.kbAudioSettings, hl.dsp.exec_cmd(vars.audioSettings))
+-- Ordinary windows, like Spotify: brought here if open, started if not.
+create_bind(vars.kbWhatsapp, fn.focus_or_launch({ { class = "zapzap" } }, { "flatpak", "run", "com.rtosta.zapzap" }))
+create_bind(vars.kbObsidian, fn.focus_or_launch({ { class = "obsidian" }, { class = "Obsidian" } }, { "obsidian" }))
 
 -- Utilities
 -- Print keeps the existing frozen-region behavior; all screenshot ownership

@@ -96,10 +96,6 @@ local json       = require("utils.json") -- rxi's peak library
 -- Default config
 local function default_config()
     return {
-        communication = {
-            discord  = { enable = true, match = { { class = "discord" } }, command = { "discord" }, move = true },
-            whatsapp = { enable = true, match = { { class = "whatsapp" } }, move = true },
-        },
         music = {
             -- Spotify is an ordinary window (SUPER+M, keybinds.lua), not part
             -- of the music special workspace.
@@ -117,9 +113,6 @@ local function default_config()
                 match   = { { class = "btop", title = "btop", workspace = { name = "special:sysmon" } } },
                 command = { "kitty", "--class", "btop", "--title", "btop", "fish", "-C", "exec btop" },
             },
-        },
-        todo = {
-            todoist = { enable = true, match = { { class = "todoist" } }, command = { "todoist" }, move = true },
         },
     }
 end

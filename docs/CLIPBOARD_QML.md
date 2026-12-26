@@ -9,15 +9,16 @@ Reemplazar la apertura de Clipse con un drawer nativo de Cortetsu integrado en e
 - `Super+V` abre/cierra el Clipboard.
 - `Esc` cierra.
 - `↑/↓` navegan.
-- `Intro` copia la entrada seleccionada y cierra.
-- `Mayús+Intro` la copia, cierra y la pega en la ventana de debajo: `Ctrl+V`, o
+- `Mayús+Intro` copia la entrada seleccionada y cierra.
+- `Intro` la copia, cierra y la pega en la ventana de debajo: `Ctrl+V`, o
   `Ctrl+Mayús+V` si es un terminal (una imagen va siempre con `Ctrl+V`). Si la
   copia falla no pega nada y el panel sigue abierto. En un escritorio vacío solo copia.
-- `Delete` elimina una entrada.
+- `Supr` elimina una entrada, y del disco su imagen. «Limpiar» hace lo mismo con todo
+  lo que no está fijado. Solo se borran archivos de `~/.config/clipse/tmp_files`.
 - `Ctrl+P` fija/desfija la entrada seleccionada (`P` sola, fuera de la búsqueda).
 - `Ctrl+F` enfoca la búsqueda.
 - clic selecciona.
-- doble clic copia.
+- doble clic pega, como `Intro`; el botón de copiar solo copia.
 - clic medio elimina.
 - clic derecho fija/desfija.
 - botones por tarjeta: pin, copiar y eliminar.
@@ -71,7 +72,7 @@ Arranca con la sesión: `hyprctl reload` no lo lanza.
   Para quitarlo: `sudo pacman -R wl-clip-persist`.
 
 `scripts/features/test-daily-keys-nested.py` lo comprueba con texto, imagen y una
-copia marcada como contraseña, y prueba también `Mayús+Intro`.
+copia marcada como contraseña, y prueba también `Intro`, `Mayús+Intro` y el borrado de imágenes.
 
 ## Diseño Cortetsu
 

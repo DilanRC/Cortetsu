@@ -95,6 +95,21 @@ ShellRoot {
                 break;
             case 9:
                 if (!shell.check(String(shell.pastes) === "false,true", "an image is pasted as an image")) return;
+                // Two entries with one file: it stays while either does.
+                const shared = { value: "", recorded: "1", filePath: content.imageFolder + "a.png", pinned: false };
+                content.forgetImages([shared], [Object.assign({}, shared, { pinned: true })]);
+                if (!shell.check(content.forgottenImages.length === 0, "a file another entry uses is not deleted")) return;
+                for (const path of ["/etc/passwd", content.imageFolder, content.imageFolder + "x/y.png", "null"])
+                    content.forgetImages([{ filePath: path }], []);
+                if (!shell.check(content.forgottenImages.length === 0, "only clipse's own files")) return;
+                content.forgottenImages = [];
+                // The folder of the history is read-only: the save fails.
+                content.history = [shared];
+                content.clearNonPinned();
+                break;
+            case 10:
+                if (!shell.check(content.statusText === "No se pudo guardar el historial" && content.forgottenImages.length === 0,
+                    "nothing is deleted when the history was not saved")) return;
                 console.log("CLIPBOARD_PASS");
                 Qt.quit();
             }
@@ -119,6 +134,10 @@ with tempfile.TemporaryDirectory(prefix="ct-clip-") as temp:
     fake.write_text("#!/bin/sh\ncat > /dev/null\nsleep ${COPY_DELAY:-0}\n(sleep 5) &\nexit ${COPY_EXIT:-0}\n")
     fake.chmod(0o755)
     (tree / "here.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+    images = home / ".config/clipse/tmp_files"
+    images.mkdir(parents=True)
+    (images / "a.png").write_bytes(b"\x89PNG")
+    images.parent.chmod(0o555)
     runtime = home / "runtime"
     runtime.mkdir(mode=0o700)
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "HOME": str(home),
@@ -131,5 +150,7 @@ with tempfile.TemporaryDirectory(prefix="ct-clip-") as temp:
     result = subprocess.run(["quickshell", "-p", str(tree / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=60)
     output = result.stdout + result.stderr
+    images.parent.chmod(0o755)
     assert result.returncode == 0 and "CLIPBOARD_PASS" in output, output
+    assert (images / "a.png").exists(), "an image was deleted though its entry is still in the history"
 print("PASS: an image from the clipboard history is reported as copied only when wl-copy took it")

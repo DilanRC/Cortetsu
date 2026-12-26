@@ -185,7 +185,7 @@ FocusScope {
         );
     }
 
-    // Shift+Enter copies and then pastes in the window underneath.
+    // Enter copies and then pastes in the window underneath; Shift+Enter only copies.
     property bool pasteAfterCopy: false
 
     function copyEntry(entry, paste = false): void {
@@ -252,6 +252,23 @@ FocusScope {
         }
     }
 
+    // Images of removed entries, deleted once the history without them is saved.
+    // Only clipse's own copies: the path comes from a file anyone can edit.
+    property var forgottenImages: []
+    readonly property string imageFolder: String(historyPath).replace(/^file:\/\//, "").replace(/[^/]*$/, "tmp_files/")
+
+    function forgetImages(removed, kept): void {
+        const used = kept.map(item => item.filePath);
+        forgottenImages = forgottenImages.concat(removed.map(item => String(item.filePath ?? "")).filter(path =>
+            path.startsWith(imageFolder) && /^[^/]+$/.test(path.slice(imageFolder.length)) && !used.includes(path)));
+    }
+
+    function deleteForgottenImages(): void {
+        if (forgottenImages.length > 0)
+            Quickshell.execDetached(["rm", "-f", "--", ...forgottenImages]);
+        forgottenImages = [];
+    }
+
     function deleteEntry(entry): void {
         if (!entry)
             return;
@@ -262,7 +279,7 @@ FocusScope {
             return;
 
         const next = history.slice();
-        next.splice(idx, 1);
+        forgetImages(next.splice(idx, 1), next);
         history = next;
         saveHistory();
         normalizeSelection();
@@ -299,7 +316,9 @@ FocusScope {
     }
 
     function clearNonPinned(): void {
-        history = history.filter(item => Boolean(item.pinned));
+        const kept = history.filter(item => Boolean(item.pinned));
+        forgetImages(history.filter(item => !item.pinned), kept);
+        history = kept;
         saveHistory();
         selectedIndex = filteredEntries.length > 0 ? 0 : -1;
         statusText = qsTr("Historial limpiado; los elementos fijados se conservaron");
@@ -342,7 +361,9 @@ FocusScope {
         onTextChanged: root.reloadHistory()
         onLoaded: root.reloadHistory()
 
+        onSaved: root.deleteForgottenImages()
         onSaveFailed: error => {
+            root.forgottenImages = [];
             root.statusText = qsTr("No se pudo guardar el historial");
             console.warn(`Clipboard QML save error: ${error}`);
         }
@@ -358,10 +379,10 @@ FocusScope {
         moveSelection(1)
 
     Keys.onReturnPressed: event =>
-        copyEntry(selectedEntry, !!(event.modifiers & Qt.ShiftModifier))
+        copyEntry(selectedEntry, !(event.modifiers & Qt.ShiftModifier))
 
     Keys.onEnterPressed: event =>
-        copyEntry(selectedEntry, !!(event.modifiers & Qt.ShiftModifier))
+        copyEntry(selectedEntry, !(event.modifiers & Qt.ShiftModifier))
 
     Keys.onDeletePressed:
         deleteEntry(selectedEntry)
@@ -603,10 +624,10 @@ FocusScope {
                         root.moveSelection(1)
 
                     Keys.onReturnPressed: event =>
-                        root.copyEntry(root.selectedEntry, !!(event.modifiers & Qt.ShiftModifier))
+                        root.copyEntry(root.selectedEntry, !(event.modifiers & Qt.ShiftModifier))
 
                     Keys.onEnterPressed: event =>
-                        root.copyEntry(root.selectedEntry, !!(event.modifiers & Qt.ShiftModifier))
+                        root.copyEntry(root.selectedEntry, !(event.modifiers & Qt.ShiftModifier))
 
                     Keys.onEscapePressed:
                         root.screenState.cortetsuState?.setRetained("clipboard", false)
@@ -696,6 +717,9 @@ FocusScope {
                         root.selectedIndex = index
 
                     onActivateRequested:
+                        root.copyEntry(modelData, true)
+
+                    onCopyRequested:
                         root.copyEntry(modelData)
 
                     onDeleteRequested:
@@ -732,8 +756,8 @@ FocusScope {
                 Repeater {
                     model: [
                         { key: "↑ ↓", label: qsTr("Navegar") },
-                        { key: "Intro", label: qsTr("Copiar") },
-                        { key: "Mayús+Intro", label: qsTr("Pegar") },
+                        { key: "Intro", label: qsTr("Pegar") },
+                        { key: "Mayús+Intro", label: qsTr("Copiar") },
                         { key: "Supr", label: qsTr("Eliminar") },
                         { key: "Ctrl+P", label: qsTr("Fijar") },
                         { key: "Ctrl+F", label: qsTr("Buscar") }

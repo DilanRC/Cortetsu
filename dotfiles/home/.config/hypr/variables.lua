@@ -120,8 +120,6 @@ return {
     kbSpecialWs                = "SUPER + S",
     kbSystemMonitorWs          = "CTRL + SHIFT + Escape",
     kbMusicWs                  = "SUPER + M",
-    kbCommunicationWs = "CTRL + SUPER + D",
-    kbTodoWs                   = "SUPER + R",
 
     -- Apps
     kbTerminal                 = "SUPER + Return",
@@ -129,6 +127,8 @@ return {
     kbEditor                   = "SUPER + C",
     kbFileExplorer             = "SUPER + E",
     kbAudioSettings            = "CTRL + ALT + V",
+    kbWhatsapp                 = "CTRL + SUPER + D",
+    kbObsidian                 = "SUPER + R",
 
     -- Utilities
     kbScreenshot               = "Print",

@@ -50,7 +50,7 @@ Item {
         id: imageCopyProcess
     }
 
-    // Shift+Enter: paste once the keyboard is back with the window underneath.
+    // Enter: paste once the keyboard is back with the window underneath.
     property var pendingPaste: null
     // One that did not happen at once does not wait for the next surface.
     onPendingPasteChanged: if (pendingPaste) pasteExpiry.restart()

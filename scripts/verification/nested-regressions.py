@@ -52,7 +52,7 @@ CHECKS = (
     "test-session-dismiss-nested.py",
     # Caps Lock and Num Lock reach the shell as an event and still reach the window.
     "test-lock-keys-nested.py",
-    # SUPER and typing, SUPER+D/V/./J, Print, Alt+Tab at any speed, a clipboard that outlives its application, Shift+Enter pastes.
+    # SUPER and typing, SUPER+D/V/./J, Print, Alt+Tab at any speed, a clipboard that outlives its application, Enter pastes, images go with their entry.
     "test-daily-keys-nested.py",
     # A long command in a tab that is behind: its notice returns to the output, the window and the tab.
     "test-long-jobs-nested.py",

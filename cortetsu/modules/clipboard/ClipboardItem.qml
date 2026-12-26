@@ -13,6 +13,7 @@ Rectangle {
     required property bool selected
 
     signal activateRequested()
+    signal copyRequested()
     signal deleteRequested()
     signal pinRequested()
     signal selectRequested()
@@ -295,7 +296,7 @@ Rectangle {
         }
 
         // Mouse shortcuts for what the keys already do on the selected item
-        // (P pins, Enter copies, Supr deletes), so they stay out of the Tab
+        // (P pins, Shift+Enter copies, Supr deletes), so they stay out of the Tab
         // order instead of adding three stops per row.
         Row {
             id: actions
@@ -321,10 +322,10 @@ Rectangle {
                 activeFocusOnTab: false
                 icon: "content_copy"
                 label: ""
-                tooltipText: qsTr("Copiar (Intro)")
+                tooltipText: qsTr("Copiar (Mayús+Intro)")
                 onClicked: {
                     root.selectRequested();
-                    root.activateRequested();
+                    root.copyRequested();
                 }
             }
 
