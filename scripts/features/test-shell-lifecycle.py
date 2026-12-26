@@ -153,6 +153,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-shell-lifecycle-") as tmp:
     assert "systemctl --user start cortetsu-shell.service" in keybinds_text
     assert "systemctl --user stop cortetsu-shell.service" in keybinds_text
     assert "systemctl --user restart cortetsu-shell.service" in keybinds_text
+    shipped = (REPO / "dotfiles/home/.config/hypr/hyprland/keybinds.lua").read_text(encoding="utf-8")
+    restore = shipped.split("create_bind(vars.kbRestoreLock,", 1)[1].split("create_bind(", 1)[0]
+    assert "end, locked)" in restore, "restoring the lock screen works while the session is locked"
     assert "caelestia screenshot" not in keybinds_text
     assert "cortetsu screenshot" in keybinds_text
     assert stale_backup.read_text(encoding="utf-8") == "caelestia shell -d\n"

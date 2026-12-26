@@ -97,11 +97,12 @@ create_bind(
 )
 -- «Atajos y teclados»: opens or closes the surface.
 create_bind(vars.kbKeyboards, hl.dsp.global("cortetsu:keyboards"))
--- Restore lock
+-- Restore lock. It is for a locked session whose lock screen is gone, so it has
+-- to work there; it only ever locks.
 create_bind(vars.kbRestoreLock, function()
     hl.dispatch(hl.dsp.exec_cmd("systemctl --user start cortetsu-shell.service"))
     hl.dispatch(hl.dsp.global("cortetsu:lock"))
-end)
+end, locked)
 
 -- Kill/restart
 create_bind("CTRL + SUPER + SHIFT + R", hl.dsp.exec_cmd("systemctl --user stop cortetsu-shell.service"), release)
