@@ -71,19 +71,20 @@ sin el cambio.
 
 ## Estado
 
-Instalado el 2026-12-25 (`9eee2040`). Queda uso real: gestos con dedos y un juego.
+Instalado el 2026-12-25 (`9eee2040`). Queda uso real: gestos con dedos y una partida.
 
 | Ola | Estado |
 | --- | --- |
 | 1 | Publicada (`56934327`): cuatro pruebas del ayudante y una del shell; `ydotool` activo |
 | 2 | Publicada: desenfoque por zonas y opacidad mínima por tema, vista en un realm sobre texto |
 | 3 y 4 | Publicadas: isla, reproductor, seis formas y widget, vistos en un realm con música de prueba |
-| Gestos | Publicados (`7d3bae17`): se eligen en Ajustes. Sin probar con dedos reales |
+| Gestos | Publicados (`7d3bae17`): se eligen en Ajustes. El 2026-12-25 los de serie respondieron en la sesión real a un touchpad virtual (`uinput`): escritorio, espacio especial y menú de sesión. Sin probar con dedos reales |
 | Capturas | Publicadas: dibujar, señalar y tapar antes de guardar, exactas a escala 1,25. En 4K, sin aceleración gráfica: 21 ms por movimiento del trazo y 0,85 s en guardar |
 | Lanzador | Publicado: orden por parecido, acentos, iniciales y aproximación real |
-| Claude | Publicado: panel con `SUPER+Y`, sin herramientas, visto en un realm con un `claude` falso |
-| Juegos | Publicado: Gaming pide «Rendimiento» con el cargador. Sin medir en un juego |
+| Claude | Publicado: panel con `SUPER+Y`, sin herramientas, visto en un realm con un `claude` falso. Con el real (Haiku): primera letra en 1,36 s y respuesta en 2,08 s; recuerda la conversación. Se puede anclar como ventana en la esquina, en todos los escritorios |
+| Juegos | Publicado: Gaming pide «Rendimiento» con el cargador. Medido con vkmark a 1600×900 en la AMD, dentro de un Hyprland anidado, tres veces cada uno: mediana de 326 FPS sin él y 453 con él. Sin medir en un juego |
 | Iconos por tema | Hechos: 415 dibujos y dieciséis manos. Todo icono en uso tiene el suyo, y una prueba lo exige |
 | Arranque del shell | De 1,26 a 0,85 s (medianas de 7 intercaladas en un realm, una pantalla, perfil equilibrado) y de 388 a 381 MiB de PSS. Se construían dos lanzadores y dos paneles por pantalla, y uno de cada no se veía nunca; lo cerrado se compila después de arrancar |
 | Widgets | Agenda, Concentración, tres caras del reloj, clima por horas y gráfica de red |
+| Ventanas | Hardware, el Centro, Orbital, Teclados y la hoja de atajos son ventanas normales, como Ajustes. Los popouts del Hub y Claude se anclan. El launcher sigue igual |
 | Otros dotfiles | Repasados: lector de QR y de texto, selector de color, no molestar y fondos de vídeo ya estaban. Buscar por imagen (Lens) queda fuera: envía la captura a un tercero |
