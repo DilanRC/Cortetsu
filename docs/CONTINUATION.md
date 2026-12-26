@@ -9,8 +9,8 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-25. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261225-225455-1249855`, código de `478a8924`: Hardware, Centro, Orbital, Teclados y la hoja de atajos son ventanas normales; las islas del Hub y Claude se anclan. CI en verde, `realm qa` 835 de 835 sobre `ddb53f95` (después solo cambian una prueba de Rust y la documentación), `cortetsu verify` PASS y adoptada el 2026-12-25 sin cambiar el tema de Dilan. En la sesión real usa 248 MiB de PSS y 0,01 s de CPU en 30 s de reposo |
-| Rollback | `cortetsu rollback` vuelve a `20261225-205842-905999` (`1489f7d2`, sin ventanas ni anclado); después, `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-25 |
+| Generación instalada | shell `20261226-110500-184830`, código de `d6ba538d`: el modo juego ya no cambia el tearing, que pasa a ser una opción aparte (`gameTearing`), apagada de serie. CI en verde, `cortetsu verify` PASS y modo juego activado y desactivado en la sesión real el 2026-12-26: `allow_tearing` sigue en `false` y el resto se aplica y se restaura. Usa 262 MiB de PSS; el reposo no se pudo medir porque el equipo estaba en uso. `realm qa` no se repitió: la última, 835 de 835, es de `ddb53f95` |
+| Rollback | `cortetsu rollback` vuelve a `20261225-225455-1249855` (`478a8924`, el modo juego activa el tearing); después, `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-26 |
 | Código posterior a la generación | Solo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
