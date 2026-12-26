@@ -9,8 +9,8 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-26. Publicar e instalar siguen el [permiso fijo](DEVELOPMENT.md#permiso-fijo-de-claude) |
-| Generación instalada | shell `20261226-150058-855995`, código de `f96277bc`: `Intro` pega en el portapapeles, las imágenes se borran con su entrada y tres atajos abren Obsidian, WhatsApp y Steam ([KEYBINDS.md](KEYBINDS.md#aplicaciones)). CI 5/5, `cortetsu verify` PASS y sin errores nuevos en el registro. `realm qa` no se repitió: la última, 835 de 835, es de `ddb53f95` |
-| Rollback | `cortetsu rollback` vuelve a `20261226-125914-573780` (`5647cc4b`); después, `hyprctl reload && cortetsu shell restart`. No se ha ejecutado en esta generación. La duración de los avisos (5 s, antes 1,33) es una preferencia y no cambia con el rollback: se ajusta en Ajustes › Notificaciones |
+| Generación instalada | shell `20261226-163031-1311627`, código de `91277ddf`: luz nocturna a 4500 K con horario, y el shell espera al Hyprland vivo tras una caída ([RUNTIME.md](RUNTIME.md)). CI 5/5, `cortetsu verify` PASS y sin errores nuevos en el registro. Sin ver todavía: el encendido de las 20:00 en la sesión real y una caída real de Hyprland con la unidad nueva |
+| Rollback | `cortetsu rollback` vuelve a `20261226-150058-855995` (`f96277bc`); después, `hyprctl reload && cortetsu shell restart`. No se ha ejecutado en esta generación. La temperatura (antes 6500 K) y la duración de los avisos (antes 1,33 s) son preferencias y no cambian con el rollback |
 | Código posterior a la generación | Solo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
