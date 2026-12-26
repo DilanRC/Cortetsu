@@ -113,12 +113,7 @@ Scope {
                         screenHeight: screen.height ?? 0 } };
             }));
         }
-        function launcher(): void {
-            const state = CortetsuShellState.forActive();
-            if (!state)
-                return;
-            hub.toggleLauncherFor(state.modelData);
-        }
+        function launcher(): void { CortetsuShellState.toggleLauncher(null); }
         // Where the Hub sits. `monitor` is an output name, or "" for every
         // monitor without an anchor of its own. Also the way back from a
         // Hub that ended up somewhere unusable:
@@ -223,23 +218,17 @@ Scope {
         function show(): void { hub.setShown(true); }
         function hide(): void { hub.setShown(false); }
         function isShown(): bool { return hub.shown; }
-        function launcher(): void {
-            const state = CortetsuShellState.forActive();
-            if (!state)
-                return;
-            hub.toggleLauncherFor(state.modelData);
-        }
+        function launcher(): void { CortetsuShellState.toggleLauncher(null); }
         // Opens the launcher in emoji mode, or closes it like launcher().
-        function emoji(): void {
-            const state = CortetsuShellState.forActive();
-            if (!state)
-                return;
-            if (!CortetsuShellState.launcherOpenAnywhere())
-                CortetsuShellState.launcherQuery = `${CortetsuConfig.actionPrefix}emoji `;
-            hub.toggleLauncherFor(state.modelData);
-            // A launcher that did not open must not start in emoji mode later.
-            if (!state.launcher)
-                CortetsuShellState.launcherQuery = "";
-        }
+        function emoji(): void { CortetsuShellState.toggleEmoji(); }
+    }
+
+    // SUPER+D.
+    // qmllint disable unresolved-type
+    CortetsuShortcut {
+        // qmllint enable unresolved-type
+        name: "hub"
+        description: "Show or hide the Hub"
+        onPressed: hub.toggle()
     }
 }

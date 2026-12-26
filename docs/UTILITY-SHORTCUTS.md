@@ -5,19 +5,24 @@ Estos atajos ya no abren programas ajenos al shell. Las combinaciones están en
 `dotfiles/home/.config/hypr/hyprland/keybinds.lua`. Después de `cortetsu
 install`, Hyprland solo carga los atajos nuevos con `hyprctl reload`.
 
+Los que abren algo del shell usan un atajo global (`hl.dsp.global`), no una orden:
+arrancar `qs ipc` costaba de 30 a 60 ms, y lo escrito entretanto iba a la ventana de
+debajo. `test-shortcut-namespace.py` no deja volver a ello.
+
 | Atajo | Qué hace |
 |---|---|
 | `SUPER+V` | Abre el historial del portapapeles (`modules/clipboard`). `clipse -listen` sigue guardando el historial. |
 | `SUPER+.` | Abre el launcher en modo emoji. Si el launcher ya está abierto, lo cierra. |
-| `Print`, `SUPER+SHIFT+S` | Captura de un área con la pantalla congelada (`picker openFreeze`). |
-| `SUPER+SHIFT+ALT+S` | Captura de un área sin congelar (`picker open`). |
+| `Print`, `SUPER+SHIFT+S` | Captura de un área con la pantalla congelada (global `screenshotFreeze`). |
+| `SUPER+SHIFT+ALT+S` | Captura de un área sin congelar (global `screenshot`). |
 | `CTRL+ALT+R` y variantes | Graba con `cortetsu-record`; la misma tecla otra vez detiene y guarda. El Hub lo muestra venga de donde venga. |
 | `SUPER+ALT+P` | Guarda los últimos 30 segundos del juego, si está encendido ([GAME_MODE.md](GAME_MODE.md#guardar-los-últimos-30-segundos)). |
 | `SUPER+SHIFT+P` | `hyprpicker -a`, más un toast con el color copiado. |
 
 ## Emojis
 
-`cortetsu emoji -p` llama a `qs ipc call customDock emoji`. El launcher se
+`SUPER+.` usa el global `emoji`; `cortetsu emoji -p` hace lo mismo por IPC
+(`customDock emoji`). El launcher se
 abre con el texto `>emoji ` y se comporta como los demás modos (`>calc`,
 `>scheme`):
 

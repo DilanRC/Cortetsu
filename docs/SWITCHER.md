@@ -35,8 +35,11 @@ los workspaces y monitores por uso reciente y confirma al soltar Alt.
 3. La suelta de Alt llega a la ventana del selector (`Keys.onReleased`, `Key_Alt`) y
    confirma. Las pulsaciones siguientes de Tab con Alt mantenido las consume
    Hyprland y vuelven a disparar el global.
-4. Si la suelta se pierde por una carrera, la tira queda **visible** esperando
-   Enter, Esc o un clic; nunca una captura de teclado invisible. Cualquier tecla
+4. Si Alt se suelta antes de que la ventana tenga el teclado (menos de unos 15 ms
+   tras Tab), la suelta no llega a nadie. Hyprland sí lo sabe: al mapearse la capa,
+   `keybinds.lua` mira `hl.is_key_down` y, sin Alt, envía `cortetsu:switcherCommit`.
+   Solo cuenta si lo abrió una tecla: por IPC el selector espera. Si aun así se
+   perdiera, la tira queda **visible** esperando Enter, Esc o un clic. Cualquier tecla
    sin Alt cuenta como «Alt ya no está pulsado» y confirma.
 
 ## Teclas (con Alt mantenido)

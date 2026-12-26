@@ -1,7 +1,7 @@
 """Regression: the emoji keybind and CLI are first-party.
 
-kbEmoji runs `cortetsu emoji -p`, which opens the launcher's emoji mode over
-IPC; cortetsu-emoji serves the data (`-f` refreshes it). No fuzzel or
+kbEmoji is the shell's own `emoji` global and `cortetsu emoji -p` does the same
+over IPC: the launcher's emoji mode. cortetsu-emoji serves the data (`-f` refreshes it). No fuzzel or
 `caelestia emoji` caller remains.
 """
 import subprocess
@@ -18,7 +18,7 @@ assert emoji_bin.is_file(), "cortetsu/bin/cortetsu-emoji is missing"
 assert data.is_file() and data.stat().st_size > 0, "cortetsu/data/emojis.txt is missing or empty"
 assert "emoji_cmd()" in cli_text
 assert "cortetsu-emoji" in cli_text
-assert 'hl.dsp.exec_cmd("cortetsu emoji -p")' in keybinds
+assert 'hl.dsp.global("cortetsu:emoji")' in keybinds
 assert "caelestia emoji" not in keybinds and "fuzzel" not in keybinds
 assert "ipc call customDock emoji" in cli_text
 hub = (repo / "cortetsu/modules/HubIpc.qml").read_text(encoding="utf-8")

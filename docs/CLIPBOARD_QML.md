@@ -9,9 +9,12 @@ Reemplazar la apertura de Clipse con un drawer nativo de Cortetsu integrado en e
 - `Super+V` abre/cierra el Clipboard.
 - `Esc` cierra.
 - `↑/↓` navegan.
-- `Enter` copia/activa la entrada seleccionada y cierra.
+- `Intro` copia la entrada seleccionada y cierra.
+- `Mayús+Intro` la copia, cierra y la pega en la ventana de debajo: `Ctrl+V`, o
+  `Ctrl+Mayús+V` si es un terminal (una imagen va siempre con `Ctrl+V`). Si la
+  copia falla no pega nada y el panel sigue abierto. En un escritorio vacío solo copia.
 - `Delete` elimina una entrada.
-- `P` fija/desfija la entrada seleccionada.
+- `Ctrl+P` fija/desfija la entrada seleccionada (`P` sola, fuera de la búsqueda).
 - `Ctrl+F` enfoca la búsqueda.
 - clic selecciona.
 - doble clic copia.
@@ -43,13 +46,32 @@ Integraciones upstream:
 - `modules/RetainedSurfacesHost.qml`: ventana, foco e input del retained overlay.
 - `modules/drawers/ContentWindow.qml`: composición compatible y coordinación del focus grab.
 - `modules/drawers/Panels.qml`: integra `Clipboard.Wrapper` en el árbol nativo.
-- `hypr-user.lua`: `Super+V -> cortetsu shell ipc clipboard toggle`.
+- `hypr-user.lua`: `Super+V -> hl.dsp.global("cortetsu:clipboard")`.
 
 ## Backend
 
 Clipse sigue siendo el backend de captura de historial mediante `clipse -listen` y sus procesos `wl-paste --watch`. El QML reemplaza únicamente la interfaz TUI. El historial se consume desde `~/.config/clipse/clipboard_history.json` mediante `FileView` con vigilancia de cambios y escrituras atómicas.
 
 Al cerrar el overlay, `Wrapper.qml` destruye el `Loader` del contenido pesado. `FileView`, `ListView`, previews y delegates dejan de existir mientras Clipboard está cerrado; no se mata el proceso completo de Quickshell porque ese proceso aloja las superficies de Cortetsu.
+
+### Lo copiado sobrevive a su aplicación
+
+En Wayland el contenido lo sirve la aplicación que copió: al cerrarla, `Ctrl+V`
+no pegaba nada. `hyprland/execs.lua` arranca `wl-clip-persist`, que se queda con
+una copia en memoria de todos los formatos. No guarda nada en disco.
+Arranca con la sesión: `hyprctl reload` no lo lanza.
+
+- Lo que lleva la marca de contraseña (`x-kde-passwordManagerHint`) no se
+  conserva: sigue desapareciendo con su aplicación, y tampoco entra en el historial.
+- Un gestor que no ponga esa marca y limpie el portapapeles solo si sigue siendo
+  suyo dejaría la contraseña hasta la siguiente copia.
+- Un contenido de más de 64 MiB tampoco: se comporta como antes.
+- Solo el portapapeles normal, no la selección del ratón.
+- Sin el paquete (`optional-tools` en `packages/arch.toml`) todo sigue como antes.
+  Para quitarlo: `sudo pacman -R wl-clip-persist`.
+
+`scripts/features/test-daily-keys-nested.py` lo comprueba con texto, imagen y una
+copia marcada como contraseña, y prueba también `Mayús+Intro`.
 
 ## Diseño Cortetsu
 

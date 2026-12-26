@@ -36,8 +36,8 @@ commands = ["nmcli", "wpctl", "secret-tool", "powerprofilesctl"]
 
 [group.optional-tools]
 required = false
-packages = ["clipse", "ddcutil"]
-commands = ["clipse", "ddcutil"]
+packages = ["clipse", "wl-clip-persist", "ddcutil"]
+commands = ["clipse", "wl-clip-persist", "ddcutil"]
 
 # Noticias de Arch, GitHub, Vercel and `cortetsu config` read JSON with it.
 [group.integrations]

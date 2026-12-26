@@ -19,6 +19,8 @@ FocusScope {
     // The Process that copies an image. The caller owns it: this panel is
     // unloaded when it closes, and a copy must finish anyway.
     required property var imageCopy
+    // Called with whether it is an image, before closing, to paste after it.
+    property var requestPaste: () => {}
 
     property var history: []
     property string query: ""
@@ -183,24 +185,29 @@ FocusScope {
         );
     }
 
-    function copyEntry(entry): void {
+    // Shift+Enter copies and then pastes in the window underneath.
+    property bool pasteAfterCopy: false
+
+    function copyEntry(entry, paste = false): void {
         if (!entry)
             return;
         // One copy at a time, so the last thing reported is what was copied.
         if (imageCopy.running) {
-            statusText = qsTr("Copiando la imagen…");
+            statusText = copyingImage ? qsTr("Copiando la imagen…") : qsTr("Copiando…");
             return;
         }
 
         const item = entry.item;
         const path = String(item.filePath ?? "");
+        copyingImage = path.length > 0 && path !== "null";
+        pasteAfterCopy = paste;
 
-        if (path.length > 0 && path !== "null") {
+        // wl-copy stays behind to serve the selection: it must not hold this
+        // process's output open.
+        if (copyingImage) {
             imageCopy.command = [
                 "sh",
                 "-c",
-                // wl-copy stays behind to serve the selection: it must not
-                // hold this process's output open.
                 'mime="$(file --brief --mime-type -- "$1")"; wl-copy --type "$mime" < "$1" > /dev/null 2>&1',
                 "sh",
                 path
@@ -209,12 +216,27 @@ FocusScope {
             return;
         }
 
-        Quickshell.clipboardText = String(item.value ?? "");
+        const value = String(item.value ?? "");
+        if (paste) {
+            // Through wl-copy too: it ends once the compositor has the text, so
+            // the paste cannot arrive first and bring what was there before.
+            imageCopy.command = ["sh", "-c", "wl-copy --type text/plain > /dev/null 2>&1"];
+            imageCopy.stdinEnabled = true;
+            imageCopy.running = true;
+            imageCopy.write(value);
+            imageCopy.stdinEnabled = false;
+            return;
+        }
+        Quickshell.clipboardText = value;
         copied();
     }
 
+    property bool copyingImage: false
+
     function copied(): void {
         statusText = qsTr("Copiado");
+        if (pasteAfterCopy)
+            requestPaste(copyingImage);
         screenState.cortetsuState?.setRetained("clipboard", false);
     }
 
@@ -226,7 +248,7 @@ FocusScope {
             if (code === 0)
                 root.copied();
             else
-                root.statusText = qsTr("No se pudo copiar la imagen");
+                root.statusText = root.copyingImage ? qsTr("No se pudo copiar la imagen") : qsTr("No se pudo copiar");
         }
     }
 
@@ -335,11 +357,11 @@ FocusScope {
     Keys.onDownPressed:
         moveSelection(1)
 
-    Keys.onReturnPressed:
-        copyEntry(selectedEntry)
+    Keys.onReturnPressed: event =>
+        copyEntry(selectedEntry, !!(event.modifiers & Qt.ShiftModifier))
 
-    Keys.onEnterPressed:
-        copyEntry(selectedEntry)
+    Keys.onEnterPressed: event =>
+        copyEntry(selectedEntry, !!(event.modifiers & Qt.ShiftModifier))
 
     Keys.onDeletePressed:
         deleteEntry(selectedEntry)
@@ -355,10 +377,8 @@ FocusScope {
             return;
         }
 
-        if (
-            event.key === Qt.Key_P &&
-            !(event.modifiers & Qt.ControlModifier)
-        ) {
+        // With Ctrl it also works from the search field, where P is a letter.
+        if (event.key === Qt.Key_P) {
             togglePin(selectedEntry);
             event.accepted = true;
         }
@@ -582,11 +602,11 @@ FocusScope {
                     Keys.onDownPressed:
                         root.moveSelection(1)
 
-                    Keys.onReturnPressed:
-                        root.copyEntry(root.selectedEntry)
+                    Keys.onReturnPressed: event =>
+                        root.copyEntry(root.selectedEntry, !!(event.modifiers & Qt.ShiftModifier))
 
-                    Keys.onEnterPressed:
-                        root.copyEntry(root.selectedEntry)
+                    Keys.onEnterPressed: event =>
+                        root.copyEntry(root.selectedEntry, !!(event.modifiers & Qt.ShiftModifier))
 
                     Keys.onEscapePressed:
                         root.screenState.cortetsuState?.setRetained("clipboard", false)
@@ -712,9 +732,10 @@ FocusScope {
                 Repeater {
                     model: [
                         { key: "↑ ↓", label: qsTr("Navegar") },
-                        { key: "Enter", label: qsTr("Copiar") },
+                        { key: "Intro", label: qsTr("Copiar") },
+                        { key: "Mayús+Intro", label: qsTr("Pegar") },
                         { key: "Supr", label: qsTr("Eliminar") },
-                        { key: "P", label: qsTr("Fijar") },
+                        { key: "Ctrl+P", label: qsTr("Fijar") },
                         { key: "Ctrl+F", label: qsTr("Buscar") }
                     ]
 

@@ -129,6 +129,37 @@ QtObject {
                 entry.state.launcher = false;
     }
 
+    // The one toggle for the launcher: SUPER, the Hub button, a gesture and the
+    // IPC, none of which brings back a hidden Hub. `screen` null is the focused one. It runs in this process: SUPER
+    // used to start a `qs ipc` client to reach it, and what was typed in the
+    // meantime went to the window underneath.
+    function toggleLauncher(screen): void {
+        const state = screen ? forScreen(screen) : forActive();
+        if (!state)
+            return;
+        const all = allStates();
+        if (launcherOpenAnywhere()) {
+            if (state.launcher && OverlayPolicy.isPreview(state, "launcher"))
+                OverlayPolicy.promotePreview(all, state, "launcher");
+            else
+                OverlayPolicy.close(all, "launcher");
+            return;
+        }
+        for (const entry of components)
+            entry.component?.popouts?.close();
+        OverlayPolicy.open(all, state, "launcher");
+    }
+
+    // The launcher in emoji mode, or closed like any toggle.
+    function toggleEmoji(): void {
+        if (!launcherOpenAnywhere())
+            launcherQuery = `${CortetsuConfig.actionPrefix}emoji `;
+        toggleLauncher(null);
+        // A launcher that did not open must not start in emoji mode later.
+        if (!launcherOpenAnywhere())
+            launcherQuery = "";
+    }
+
     function anySidebarOpen(): bool {
         return states.some(entry => !!entry.state?.sidebar);
     }

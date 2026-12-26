@@ -4,15 +4,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
+state = (ROOT / "cortetsu/modules/CortetsuShellState.qml").read_text(encoding="utf-8")
 overview = (ROOT / "cortetsu/modules/OverviewController.qml").read_text(encoding="utf-8")
 
 
-def body(name: str) -> str:
-    return hub.split(f"function {name}(", 1)[1].split("\n    }\n", 1)[0]
+def body(name: str, source: str = hub) -> str:
+    return source.split(f"function {name}(", 1)[1].split("\n    }\n", 1)[0]
 
 
 checks = {
-    "launcher closes popouts": "closeAllPopouts();" in body("toggleLauncherFor"),
+    "launcher closes popouts": "popouts?.close();" in body("toggleLauncher", state),
     "sidebar closes popouts": "closeAllPopouts();" in body("toggleSidebarFor"),
     "quick settings closes popouts": "closeAllPopouts();" in body("toggleUtilitiesFor"),
     "session closes popouts": "hubRoot.closeAllPopouts();" in body("toggleSession"),

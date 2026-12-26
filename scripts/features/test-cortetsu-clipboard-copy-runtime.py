@@ -14,6 +14,7 @@ import "modules/clipboard"
 ShellRoot {
     id: shell
     property var closed: []
+    property var pastes: []
     readonly property var content: loader.item
     property int finished: -1
     Process {
@@ -29,6 +30,7 @@ ShellRoot {
                 screen: null
                 clipboardVisible: false
                 imageCopy: copier
+                requestPaste: image => shell.pastes = shell.pastes.concat(image)
                 screenState: QtObject {
                     property var cortetsuState: QtObject {
                         function setRetained(name, value) { shell.closed = shell.closed.concat(name); }
@@ -62,6 +64,7 @@ ShellRoot {
             case 2:
                 if (!shell.check(content.statusText === "Copiado", "an image wl-copy took is reported")) return;
                 if (!shell.check(shell.closed.length === 1, "the panel closes after a copy")) return;
+                if (!shell.check(shell.pastes.length === 0, "a copy does not paste")) return;
                 copier.environment = ({ "COPY_DELAY": "3" });
                 shell.finished = -1;
                 content.copyEntry({ item: { value: "", filePath: dir + "/here.png" } });
@@ -75,6 +78,23 @@ ShellRoot {
                 break;
             case 6:
                 if (!shell.check(shell.finished === 0, "a copy finishes after its panel is unloaded")) return;
+                copier.environment = ({ "COPY_EXIT": "1" });
+                loader.active = true;
+                shell.closed = [];
+                content.copyEntry({ item: { value: "texto", filePath: null } }, true);
+                break;
+            case 7:
+                if (!shell.check(content.statusText === "No se pudo copiar" && shell.closed.length === 0 && shell.pastes.length === 0,
+                    "text wl-copy did not take is not pasted: what is there is something else")) return;
+                copier.environment = ({});
+                content.copyEntry({ item: { value: "texto", filePath: null } }, true);
+                break;
+            case 8:
+                if (!shell.check(shell.closed.length === 1 && String(shell.pastes) === "false", "text is pasted once copied")) return;
+                content.copyEntry({ item: { value: "", filePath: Quickshell.env("FIXTURE") + "/here.png" } }, true);
+                break;
+            case 9:
+                if (!shell.check(String(shell.pastes) === "false,true", "an image is pasted as an image")) return;
                 console.log("CLIPBOARD_PASS");
                 Qt.quit();
             }
@@ -96,7 +116,7 @@ with tempfile.TemporaryDirectory(prefix="ct-clip-") as temp:
     binaries.mkdir(parents=True)
     # Like the real one, it leaves a child behind to serve the selection.
     fake = binaries / "wl-copy"
-    fake.write_text("#!/bin/sh\ncat > /dev/null\nsleep ${COPY_DELAY:-0}\n(sleep 5) &\nexit 0\n")
+    fake.write_text("#!/bin/sh\ncat > /dev/null\nsleep ${COPY_DELAY:-0}\n(sleep 5) &\nexit ${COPY_EXIT:-0}\n")
     fake.chmod(0o755)
     (tree / "here.png").write_bytes(b"\x89PNG\r\n\x1a\n")
     runtime = home / "runtime"

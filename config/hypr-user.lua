@@ -70,7 +70,7 @@ hl.bind(
 -- Dock personalizado
 hl.bind(
     "SUPER + D",
-    hl.dsp.exec_cmd("qs -p ~/.config/quickshell/cortetsu/current ipc call customDock toggle")
+    hl.dsp.global("cortetsu:hub")
 )
 
 -- Dashboard del shell
@@ -82,9 +82,7 @@ hl.bind(
 -- Clipboard QML nativo
 hl.bind(
     "SUPER + V",
-    -- Resolve the live systemd-owned Quickshell PID; `qs -p` cannot discover
-    -- this foreground instance reliably on the installed Quickshell version.
-    hl.dsp.exec_cmd("/home/dilan/.local/bin/cortetsu shell ipc clipboard toggle")
+    hl.dsp.global("cortetsu:clipboard")
 )
 
 hl.bind(
@@ -232,7 +230,7 @@ hl.window_rule({
 
 hl.bind(
     "SUPER + J",
-    hl.dsp.exec_cmd("hyprctl dispatch layoutmsg togglesplit")
+    hl.dsp.layout("togglesplit")
 )
 
 -- ============================================================

@@ -304,6 +304,14 @@ Singleton {
         return dispatchAction(HyprActions.focusWindow(address)) && dispatchAction(HyprActions.raiseFocused());
     }
 
+    // Ctrl+V in the window that has the focus. On an empty workspace the last
+    // window is still given: it is out of sight, and nothing is pasted there.
+    function pasteHere(image: bool): bool {
+        const target = focusedToplevel;
+        return !!target?.wayland?.activated && dispatchAction(HyprActions.paste(target.address,
+            target.wayland.appId, image));
+    }
+
     function closeWindow(address: string): bool {
         return dispatchAction(HyprActions.closeWindow(address));
     }

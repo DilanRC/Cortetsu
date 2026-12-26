@@ -142,6 +142,18 @@ create_bind(vars.kbMoveWinFromWsSpecial, hl.dsp.window.move({ workspace = "e+0" 
 -- surface receives, so no bind on the Alt key is needed (one would swallow it).
 create_bind(vars.kbWindowCycleNext, hl.dsp.global("cortetsu:switcher"), repeating)
 create_bind(vars.kbWindowCyclePrev, hl.dsp.global("cortetsu:switcherPrev"), repeating)
+-- An Alt released before that surface has the keyboard reaches nobody, and the
+-- switcher stayed up waiting. The compositor does know: it says so when the
+-- layer maps. The switcher ignores it when a key did not open it.
+-- ponytail: a second bind of one's own without Alt would confirm at once; it
+-- would need a global of its own.
+if tostring(vars.kbWindowCycleNext):upper():find("ALT", 1, true) then
+    hl.on("layer.opened", function(layer)
+        if layer.namespace == "cortetsu-switcher" and not (hl.is_key_down("Alt_L") or hl.is_key_down("Alt_R")) then
+            hl.dispatch(hl.dsp.global("cortetsu:switcherCommit"))
+        end
+    end)
+end
 create_bind(vars.kbWindowGroupCycleNext, hl.dsp.group.next(), repeating)
 create_bind(vars.kbWindowGroupCyclePrev, hl.dsp.group.prev(), repeating)
 create_bind(vars.kbToggleGroup, hl.dsp.group.toggle())
@@ -207,7 +219,7 @@ create_bind(vars.kbAudioSettings, hl.dsp.exec_cmd(vars.audioSettings))
 -- Print keeps the existing frozen-region behavior; all screenshot ownership
 -- remains in this canonical keybind module. Not `locked`: nothing behind the
 -- lock screen should be captured.
-create_bind(vars.kbScreenshot, hl.dsp.exec_cmd("cortetsu screenshot -r -f"))
+create_bind(vars.kbScreenshot, hl.dsp.global("cortetsu:screenshotFreeze"))
 -- Freeze and region shortcuts target the first-party AreaPicker receiver.
 -- The Cortetsu runtime exposes both names through its picker IPC handler.
 create_bind(vars.kbScreenshotFreeze, hl.dsp.global("cortetsu:screenshotFreeze"))
@@ -257,7 +269,7 @@ create_bind(vars.kbKeepAwake, hl.dsp.global("cortetsu:keepAwake"))
 
 -- Clipboard and emoji picker
 -- The launcher in emoji mode; pressing it again closes the launcher.
-create_bind(vars.kbEmoji, hl.dsp.exec_cmd("cortetsu emoji -p"))
+create_bind(vars.kbEmoji, hl.dsp.global("cortetsu:emoji"))
 create_bind(
     vars.kbClipboardPasteLatest,
     -- Not `locked`: it would type the last clipboard entry into the lock

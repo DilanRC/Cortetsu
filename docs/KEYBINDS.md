@@ -44,6 +44,9 @@ abren el selector de ventanas de Cortetsu (los globales `cortetsu:switcher` y
 variables `kb*` editables; el contrato, las teclas dentro del selector y sus
 límites están en [SWITCHER.md](SWITCHER.md).
 
+`SUPER+J` cambia la división de la ventana en uso (`hl.dsp.layout("togglesplit")`).
+Hasta el 2026-12-26 no hacía nada: `hyprctl dispatch` ya no acepta la forma antigua.
+
 ## Combinaciones aceptadas
 
 - Con Super, o con Ctrl + Alt.

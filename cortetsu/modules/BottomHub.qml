@@ -111,26 +111,6 @@ Scope {
         setShown(true);
     }
 
-    // The launcher is one effective state across screens: a toggle closes it
-    // wherever it is. Launcher visibility is independent from BottomHub
-    // visibility: opening it by its shortcut does not resurrect the bar.
-    function toggleLauncherFor(screen): void {
-        const state = CortetsuShellState.forScreen(screen);
-        if (!state)
-            return;
-        const all = CortetsuShellState.allStates();
-        if (CortetsuShellState.launcherOpenAnywhere()) {
-            if (state.launcher && OverlayPolicy.isPreview(state, "launcher")) {
-                OverlayPolicy.promotePreview(all, state, "launcher");
-                return;
-            }
-            OverlayPolicy.close(all, "launcher");
-            return;
-        }
-        closeAllPopouts();
-        OverlayPolicy.open(all, state, "launcher");
-    }
-
     // Notifications are a standalone surface; opening them closes every
     // exclusive surface (quick settings included) like SUPER+N does.
     // The bell's hub window is part of the drawers focus grab, so pressing it
@@ -690,7 +670,7 @@ Scope {
             }
 
             function activateLauncher(): void {
-                hubRoot.toggleLauncherFor(win.modelData);
+                CortetsuShellState.toggleLauncher(win.modelData);
             }
 
             // What the bell does, also for a click that reached it through the scrim.
@@ -880,7 +860,7 @@ Scope {
                 now: Time.date
                 sessionActive: win.screenState?.session ?? false
 
-                onLauncherRequested: hubRoot.toggleLauncherFor(win.modelData)
+                onLauncherRequested: CortetsuShellState.toggleLauncher(win.modelData)
                 onWorkspaceRequested: workspaceId => CortetsuHypr.focusWorkspace(workspaceId)
                 onAppActivateRequested: key => win.activateDockKey(key)
                 onAppTogglePinnedRequested: key => win.togglePinnedKey(key)

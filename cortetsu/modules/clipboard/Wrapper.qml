@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import ".."
 import "../../theme"
 
 Item {
@@ -49,6 +50,31 @@ Item {
         id: imageCopyProcess
     }
 
+    // Shift+Enter: paste once the keyboard is back with the window underneath.
+    property var pendingPaste: null
+    // One that did not happen at once does not wait for the next surface.
+    onPendingPasteChanged: if (pendingPaste) pasteExpiry.restart()
+    Timer {
+        id: pasteExpiry
+        interval: 500
+        onTriggered: root.pendingPaste = null
+    }
+    Window.onActiveChanged: if (!Window.active && pendingPaste) pasteDelay.restart()
+
+    // ponytail: this window losing the keyboard is the last thing seen from
+    // here; the one underneath takes it right after, and keys sent in between
+    // are lost (nested test). The text is already copied if it ever is short.
+    Timer {
+        id: pasteDelay
+        interval: 60
+        onTriggered: {
+            const paste = root.pendingPaste;
+            root.pendingPaste = null;
+            if (paste && !root.shouldBeActive)
+                CortetsuHypr.pasteHere(paste.image);
+        }
+    }
+
     Loader {
         id: contentLoader
 
@@ -66,12 +92,14 @@ Item {
             screen: root.screen,
             screenState: Qt.binding(() => root.screenState),
             clipboardVisible: Qt.binding(() => root.shouldBeActive),
-            imageCopy: imageCopyProcess
+            imageCopy: imageCopyProcess,
+            requestPaste: image => root.pendingPaste = { image }
         })
     }
 
     onShouldBeActiveChanged: {
         if (shouldBeActive) {
+            pendingPaste = null;
             Qt.callLater(() => {
                 if (contentLoader.item)
                     contentLoader.item.openClipboard();

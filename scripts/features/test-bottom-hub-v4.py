@@ -106,7 +106,7 @@ def main() -> None:
     forbid(HYPR, '"SUPER + I",\n    hl.dsp.global("cortetsu:utilities")', "SUPER+I legacy Utilities")
     require(HYPR, '"SUPER + H",\n    hl.dsp.global("cortetsu:hardware")', "SUPER+H a Hardware Center")
 
-    require(IPC, "hub.toggleLauncherFor(state.modelData);", "SUPER alterna el launcher")
+    require(IPC, "CortetsuShellState.toggleLauncher(null);", "SUPER alterna el launcher")
     forbid(HUB, "state.launcher = !wasOpen;\n        shown = true;", "launcher resucitando BottomHub")
     require(SHORTCUTS, 'name: "sidebar"', "atajo del centro lateral")
     require(SHORTCUTS, "OverlayPolicy.toggleGuarded(CortetsuShellState.allStates(), state, flag, root.hasFullscreen)", "exclusividad de superficies")
@@ -114,7 +114,7 @@ def main() -> None:
     require(REGISTRY, '{ name: "sidebar", kind: "transient", exclusive: true', "notificaciones como superficie propia")
     require(REGISTRY, '{ name: "osd", kind: "transient"', "ajustes rápidos separados de notificaciones")
     require(HUB, 'toggleSurfaceOn(screen, "sidebar");', "botón de notificaciones independiente")
-    require(SHORTCUTS, 'Quickshell.env("XDG_CONFIG_HOME") ||', "ruta XDG del launcher")
+    require(SHORTCUTS, "CortetsuShellState.toggleLauncher(null);", "SUPER sin programa intermedio")
     forbid(SHORTCUTS, "/quickshell/caelestia/current", "ruta legacy del launcher")
     # The Hub can sit on any edge (Hub 2.0): OSD clearance comes from the
     # reserved Hub band, not a fixed bottom height. The old "adjacent

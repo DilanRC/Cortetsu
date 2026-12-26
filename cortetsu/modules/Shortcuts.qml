@@ -49,9 +49,13 @@ Scope {
         onPressed: root.launcherInterrupted = false
         onReleased: {
             if (!root.launcherInterrupted && !root.hasFullscreen)
-                Quickshell.execDetached(["qs", "-p", `${Quickshell.env("XDG_CONFIG_HOME") || `${Quickshell.env("HOME")}/.config`}/quickshell/cortetsu/current`, "ipc", "call", "customDock", "launcher"]);
+                CortetsuShellState.toggleLauncher(null);
             root.launcherInterrupted = false;
         }
+    }
+    CustomShortcut {
+        name: "emoji"; description: "Alternar emojis en el lanzador"
+        onPressed: CortetsuShellState.toggleEmoji()
     }
     CustomShortcut { name: "launcherInterrupt"; description: "Interrumpir atajo del lanzador"; onPressed: root.launcherInterrupted = true }
     CustomShortcut {

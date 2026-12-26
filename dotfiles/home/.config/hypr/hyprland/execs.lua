@@ -12,6 +12,9 @@ hl.on("hyprland.start", function()
 
     -- Clipboard history
     hl.exec_cmd("clipse -listen")
+    -- What was copied outlives the application it came from. Passwords, which
+    -- carry the hint, still go with it (docs/CLIPBOARD_QML.md).
+    hl.exec_cmd([[wl-clip-persist --clipboard regular --selection-size-limit 67108864 --all-mime-type-regex '(?i)^(?!x-kde-passwordManagerHint).+']])
 
     -- Auto delete trash 30 days old
     hl.exec_cmd("trash-empty 30")

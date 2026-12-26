@@ -82,6 +82,7 @@ ShellRoot {
             Pressed.shortcuts["gesture-3-left"].pressed();
             root.is(Players.calls, ["next", "previous"], "the action of that moment");
             gestures.run("capture:area"); gestures.run("capture:record"); gestures.run("surface:launcher");
+            root.is(CortetsuShellState.launcherToggles, 1, "the launcher, without a program in between");
             done.start();
         }
     }
@@ -94,6 +95,10 @@ DOUBLES = {
 import Quickshell
 Singleton { property var activeToplevel: null; property bool focusedFullscreen: false; property var sent: []
     function dispatchAction(action) { sent = [...sent, action.lua]; return true; } }
+""",
+    "modules/CortetsuShellState.qml": """pragma Singleton
+import Quickshell
+Singleton { property int launcherToggles: 0; function toggleLauncher(screen) { launcherToggles++; } }
 """,
     "modules/CortetsuConfig.qml": """pragma Singleton
 import Quickshell
@@ -152,10 +157,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-gesture-") as temporary:
     env.pop("WAYLAND_DISPLAY", None)
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env, capture_output=True, text=True, timeout=60)
     output = result.stdout + result.stderr
-    assert "GESTURE_DONE 15" in output, output[-4000:]
+    assert "GESTURE_DONE 16" in output, output[-4000:]
     for marker in ("GESTURE_FAIL", "TypeError", "ReferenceError", "Unable to assign"):
         assert marker not in output, output[-4000:]
-    # Three detached processes: their order is not promised.
-    assert sorted(calls.read_text().splitlines()) == ["shell ipc customDock launcher", "shell ipc picker open", "shell ipc picker record"], calls.read_text()
+    # Two detached processes: their order is not promised.
+    assert sorted(calls.read_text().splitlines()) == ["shell ipc picker open", "shell ipc picker record"], calls.read_text()
 
 print("PASS: gestures reach their owner, and none does anything behind the lock")

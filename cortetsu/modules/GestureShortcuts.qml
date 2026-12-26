@@ -29,7 +29,7 @@ Scope {
             if (name === "launcher") {
                 if (CortetsuHypr.focusedFullscreen)
                     return false;
-                root.ipc("customDock", "launcher");
+                CortetsuShellState.toggleLauncher(null);
                 return true;
             }
             // By its own shortcut: the same as its keys, with their own rules.

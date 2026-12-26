@@ -202,6 +202,19 @@ function dpms(on, monitor) {
     return makeAction(`hl.dsp.dpms({ action = "${action}", monitor = "${monitor}" })`, `dpms ${action} ${monitor}`);
 }
 
+// The keys that paste in a window. A terminal takes Ctrl+V for itself, except
+// for an image, which programs such as Claude Code read on that key.
+const TERMINALS = /^(kitty|foot|footclient|alacritty|xterm|st|konsole|.*[.-](kitty|alacritty|ghostty|wezterm|konsole|ptyxis|console|terminal))$/i;
+
+function paste(address, windowClass, image) {
+    const selector = windowSelector(address);
+    const luaValue = windowLuaValue(address);
+    const shift = !image && TERMINALS.test(String(windowClass ?? ""));
+    return legacyAction(luaValue === null ? null
+        : `hl.dsp.send_shortcut({ mods = "${shift ? "CTRL SHIFT" : "CTRL"}", key = "V", window = ${luaValue} })`,
+    `sendshortcut CTRL${shift ? " SHIFT" : ""},V,${selector}`, selector);
+}
+
 // Another of the shell's own shortcuts, with its rules.
 function shellShortcut(name) {
     return typeof name === "string" && /^[A-Za-z0-9-]+$/.test(name)

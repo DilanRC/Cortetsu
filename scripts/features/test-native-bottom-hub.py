@@ -107,7 +107,7 @@ def assert_controller(text: str) -> None:
         "CortetsuRecorder.stop()",
         "onToggleDndRequested: CortetsuNotifications.toggleDnd()",
         "CortetsuIdleInhibitor.enabled = !CortetsuIdleInhibitor.enabled",
-        "hubRoot.toggleLauncherFor(win.modelData)",
+        "CortetsuShellState.toggleLauncher(win.modelData)",
         "hubRoot.toggleSidebarFor(win.modelData)",
     ):
         assert fingerprint in text + ipc, f"BottomHub controller lost behavior: {fingerprint}"

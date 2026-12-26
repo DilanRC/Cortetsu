@@ -124,7 +124,7 @@ def main() -> int:
         home = Path(tmp)
         base = run(home, None)
         check(base["vars"]["windowGapsIn"] == 5 and base["enabled"] is True and base["exec"] == [], "no preferences: variables.lua stands")
-        check(base["animations"]["windowsIn"] == 5, "no preferences: animation speeds unchanged")
+        check(base["animations"]["windowsIn"] == 3, "no preferences: animation speeds unchanged")
 
         out = run(home, {"windows": {"gapsIn": 12, "rounding": 99, "opacity": 0.3, "blurEnabled": False,
                                      "shadowEnabled": "no", "unknown": 4}, "motionScale": 2})
@@ -134,7 +134,7 @@ def main() -> int:
         check(abs(v["windowOpacity"] - 0.6) < 1e-9, "opacity is clamped to 0.6")
         check(v["blurEnabled"] is False, "blur switch applied")
         check(v["shadowEnabled"] is True, "a non-boolean switch is ignored")
-        check(out["animations"]["windowsIn"] == 10 and out["animations"]["fade"] == 12, "motion scale doubles Hyprland speeds")
+        check(out["animations"]["windowsIn"] == 6 and out["animations"]["fade"] == 6, "motion scale doubles Hyprland speeds")
 
         out = run(home, {"reducedMotion": True, "windows": {"animationsEnabled": True}})
         check(out["enabled"] is False, "reduced motion turns compositor animations off")

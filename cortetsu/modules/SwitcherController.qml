@@ -120,6 +120,7 @@ Scope {
     function dismiss(): void {
         showTimer.stop();
         root.movesPending = false;
+        root.openedByKey = false;
         root.open = false;
         root.shown = false;
         root.entries = [];
@@ -145,11 +146,21 @@ Scope {
     // Tab, Shift+Tab, the arrows and the wheel. Opens the switcher when closed.
     function advance(delta: int): void {
         if (!root.open) {
-            root.openSwitcher(delta < 0);
+            if (!root.openSwitcher(delta < 0))
+                root.openedByKey = false;
             return;
         }
         root.shown = true;
         root.index = Logic.step(root.index, delta, root.entries.length);
+    }
+
+    // Opened by Alt+Tab and not over IPC, where no Alt is held to begin with.
+    property bool openedByKey: false
+
+    function advanceByKey(delta: int): void {
+        if (!root.open)
+            root.openedByKey = true;
+        root.advance(delta);
     }
 
     function select(position: int): void {
@@ -337,7 +348,7 @@ Scope {
         // qmllint enable unresolved-type
         name: "switcher"
         description: "Alt+Tab window switcher: next"
-        onPressed: root.advance(1)
+        onPressed: root.advanceByKey(1)
     }
 
     // qmllint disable unresolved-type
@@ -345,7 +356,16 @@ Scope {
         // qmllint enable unresolved-type
         name: "switcherPrev"
         description: "Alt+Tab window switcher: previous"
-        onPressed: root.advance(-1)
+        onPressed: root.advanceByKey(-1)
+    }
+
+    // Hyprland: Alt was already up when the surface mapped (keybinds.lua).
+    // qmllint disable unresolved-type
+    CortetsuShortcut {
+        // qmllint enable unresolved-type
+        name: "switcherCommit"
+        description: "Alt+Tab window switcher: focus the selected window"
+        onPressed: if (root.openedByKey) root.commit()
     }
 
     IpcHandler {

@@ -174,7 +174,7 @@ assert "wire_sad_shell.py" in wire_line
 assert "--features" not in wire_line, "canonical wiring must include all retained features"
 assert '"SUPER + SHIFT + W"' not in hypr and '"SUPER + W"' in hypr
 assert '"SUPER + SHIFT + E"' not in hypr
-assert "customDock\", \"launcher" in shortcuts
+assert "CortetsuShellState.toggleLauncher(null)" in shortcuts
 for needle in ("previewGeneration += 1", "requestGeneration === root.previewGeneration", "root.showPreview", "previewPalette.running = false"):
     assert needle in service, needle
 assert "caelestia" not in service.lower()

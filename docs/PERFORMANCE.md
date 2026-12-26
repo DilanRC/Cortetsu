@@ -172,6 +172,35 @@ del bloqueo de 200 ms (≈2× lo medido). Se ejecuta en
 `scripts/verification/nested-regressions.py`; la decisión se fija sin sesión en
 `scripts/features/test-cortetsu-first-frame-contract.py` (static-checks).
 
+## Teclas y movimiento del compositor (2026-12-26)
+
+Hyprland anidado, árboles anterior y nuevo alternados, dos vueltas de cada uno.
+
+**Escribir justo después de SUPER.** Rondas de 10 en que la primera letra fue a la
+ventana de debajo, según la espera entre soltar SUPER y la letra:
+
+| Espera | Antes (vuelta 1 / 2) | Ahora (vuelta 1 / 2) |
+|---|---|---|
+| 20 ms | 10 / 10 | 10 / 9 |
+| 30 ms | 10 / 10 | 1 / 1 |
+| 40 ms | 10 / 10 | 0 / 0 |
+| 60 ms | 0 / 6 | 0 / 0 |
+
+Con doce procesos ocupando la CPU (una vuelta, 24 letras): a 50 ms se perdían 23 y
+ahora 6; a 80 ms, 19 y 0. El shell arrancaba un `qs ipc` para hablarse a sí mismo.
+
+**Movimiento del compositor** (`hyprland/animations.lua`). Milisegundos hasta que la
+imagen deja de cambiar, medianas de cada vuelta, capturas seguidas de una salida a 60 Hz:
+
+| Acción | Antes | Ahora |
+|---|---|---|
+| Cambiar de espacio (n=8) | 525 / 518 | 342 / 336 |
+| Recolocar ventanas (n=6) | 625 / 584 | 320 / 311 |
+| Cerrar una ventana (n=5) | 608 / 639 | 337 / 329 |
+
+La escala de Ajustes sigue multiplicando estas duraciones. `wl-clip-persist` ocupa
+unos 6 MiB de RSS en reposo.
+
 ## Coste de cada aviso
 
 `bench-realm-shells.py notify` en un realm, CPU del cgroup por aviso

@@ -19,9 +19,7 @@ FIXTURE = REPO / "cortetsu/tests/qml/wallpaper/fixture_WallpaperDim.qml"
 RUNTIME_FILES = (
     "modules/background/WallpaperDim.qml",
     "modules/background/WallpaperDimLayer.qml",
-    "theme/CortetsuDesign.qml",
-    "theme/CortetsuDesignDefaults.js",
-    "theme/qmldir",
+    *(f"theme/{path.name}" for path in sorted((REPO / "cortetsu/theme").iterdir()) if path.is_file()),
 )
 
 
