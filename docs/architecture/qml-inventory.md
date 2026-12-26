@@ -98,7 +98,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuOverlayConfig.qml` | owned-first-party | modules | 36 | 3 | - | - | deshabilitado | 2 |
 | `modules/CortetsuPlayerPicker.qml` | owned-first-party | modules | 31 | 2 | Players | ratón | - | 0 |
 | `modules/CortetsuPolicyBridge.qml` | owned-first-party | modules | 345 | 1 | - | - | deshabilitado | 2 |
-| `modules/CortetsuRecorder.qml` | owned-first-party | modules | 125 | 5 | - | - | - | 8 |
+| `modules/CortetsuRecorder.qml` | owned-first-party | modules | 132 | 5 | - | - | - | 8 |
 | `modules/CortetsuRegional.qml` | owned-first-party | modules | 76 | 32 | - | - | - | 4 |
 | `modules/CortetsuRetryTimer.qml` | owned-first-party | modules | 24 | 2 | - | - | - | 2 |
 | `modules/CortetsuScreenState.qml` | owned-first-party | modules | 110 | 1 | - | - | - | 10 |
@@ -362,7 +362,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/launcher/services/Apps.qml` | owned-first-party | modules/launcher | 229 | 10 | CortetsuProcessLauncher, CortetsuToaster | - | - | 7 |
 | `modules/launcher/services/Calc.qml` | owned-first-party | modules/launcher | 114 | 1 | Files | - | - | 5 |
 | `modules/launcher/services/Emojis.qml` | owned-first-party | modules/launcher | 55 | 2 | CortetsuToaster | ratón | - | 0 |
-| `modules/launcher/services/Files.qml` | owned-first-party | modules/launcher | 143 | 4 | CortetsuProcessLauncher | ratón | - | 7 |
+| `modules/launcher/services/Files.qml` | owned-first-party | modules/launcher | 143 | 4 | CortetsuProcessLauncher | ratón | - | 8 |
 | `modules/launcher/services/M3Variants.qml` | owned-first-party | modules/launcher | 93 | 3 | CortetsuColours | ratón | - | 4 |
 | `modules/launcher/services/Projects.qml` | owned-first-party | modules/launcher | 206 | 4 | CortetsuProcessLauncher | ratón | - | 3 |
 | `modules/launcher/services/Schemes.qml` | owned-first-party | modules/launcher | 240 | 3 | CortetsuColours, CortetsuThemes, M3Variants | ratón | - | 4 |
@@ -723,7 +723,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `theme/CortetsuGlass.qml` | owned-first-party | theme | 40 | 3 | - | - | - | 3 |
 | `theme/CortetsuIconFont.qml` | owned-first-party | theme | 22 | 3 | - | - | - | 0 |
 | `theme/CortetsuIcons.qml` | owned-first-party | theme | 9 | 1 | - | - | - | 0 |
-| `utils/Icons.qml` | owned-first-party | utils | 98 | 10 | - | - | - | 7 |
+| `utils/Icons.qml` | owned-first-party | utils | 98 | 10 | - | - | - | 8 |
 | `utils/Paths.qml` | owned-first-party | utils | 32 | 5 | - | - | - | 6 |
 | `utils/Searcher.qml` | owned-first-party | utils | 59 | 3 | - | - | - | 1 |
 | `utils/Strings.qml` | owned-first-party | utils | 25 | 3 | - | - | - | 2 |

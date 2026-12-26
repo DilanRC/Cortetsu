@@ -2054,7 +2054,7 @@ ShellRoot {
             verify(page("theme-ink").activeFocusOnTab, "with the shown theme filtered out, the first takes Tab");
             page("themeTone").chosen("all");
             page("theme-shirokuro").clicked();
-            verify(page("themeCount").text.startsWith("15 "), "all of them are counted");
+            verify(page("themeCount").text.startsWith("16 "), "all of them are counted");
             page("theme-ink").clicked();
             verify(page("themeTry").disabled && page("themeApply").disabled, "the theme in use offers nothing to apply");
             verify(CortetsuConfig.themeId === "ink" && CortetsuThemes.previewId === "" && !CortetsuThemes.busy, "looking changed nothing");

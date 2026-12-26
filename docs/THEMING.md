@@ -3,7 +3,7 @@
 ## State and precedence
 
 The compiled defaults come from `dotfiles/home/.config/cortetsu/ui.toml`.
-`platform-rs/templates/theme-profiles.json` supplies the tokens of the fifteen themes and
+`platform-rs/templates/theme-profiles.json` supplies the tokens of the sixteen themes and
 `theme-catalog.json`, next to it, their order, name, one-line description and terminal hues.
 The theme compiler emits `CortetsuDesignDefaults.js`, `CortetsuDesign.qml`,
 `ThemeProfiles.js` and `ThemePalettes.json`; generated files are committed.
@@ -143,7 +143,7 @@ baseline, or reapply the desired palette after a generation rollback.
 - `scripts/verification/build-regressions.sh STAGED_RUNTIME`: use a sealed staged
   runtime, never the source tree.
 
-## Los quince temas
+## Los dieciséis temas
 
 Un tema cambia cinco cosas a la vez: material, letra, geometría, iconos y color.
 
@@ -161,23 +161,25 @@ Un tema cambia cinco cosas a la vez: material, letra, geometría, iconos y color
 | Shinkai | oscuro | laca | Noto Sans / Noto Sans | redondos (300) |
 | Matcha | claro | papel | Noto Serif / Noto Sans | redondos (400) |
 | Sakura | claro | papel | Noto Serif Display / Cantarell | redondos (300) |
+| Yozakura | oscuro | tela | Noto Serif Display / Cantarell | redondos (300) |
 | Seiji | claro | cerámica | Adwaita Sans / Adwaita Sans | redondos (400) |
 | Yuki | claro | acero | Adwaita Sans / Adwaita Sans | rectos (300) |
 | Shirokuro | oscuro | acero | Noto Sans / Noto Sans | rectos (500) |
 
+Yozakura es Sakura de noche: su misma letra y sus curvas, sobre seda oscura.
 Shirokuro es el de alto contraste: su texto y su acento llegan a 7:1.
 
 ### Iconos propios
 
-Cortetsu dibuja sus iconos: un esqueleto por icono (213 dibujos, 239 nombres) y
+Cortetsu dibuja sus iconos: un esqueleto por icono (415 dibujos, 464 nombres) y
 una mano por tema. Ink los traza con el pincel cargado, Kurogane los corta en
-chapa, Aizome los borda con puntadas, Raku los repara, y así los quince. Cada
+chapa, Aizome los borda con puntadas, Raku los repara, y así los dieciséis. Cada
 mano es una fuente en `cortetsu/assets/icons/<tema>.ttf`, elegida por el token
 `iconHand`. El relleno del icono activo es otra versión del mismo dibujo.
 
 `CortetsuIcon` pide el icono por su nombre de siempre. Si no está dibujado, sale
-de Material Symbols con el peso de la tabla: no hay que hacer nada al usar un
-nombre nuevo.
+de Material Symbols con el peso de la tabla. Todo icono en uso tiene dibujo: al
+usar un nombre nuevo, `test-cortetsu-icon-names.py` pide el suyo; si la palabra no es un icono, va en su lista `WORDS`.
 
 | Quieres | Edita |
 | --- | --- |

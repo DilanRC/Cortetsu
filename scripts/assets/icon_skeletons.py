@@ -54,6 +54,37 @@ WAVES = "M3 9.5A13 13 0 0 1 21 9.5M6.3 13.3A8.2 8.2 0 0 1 17.7 13.3"
 PERSON = [C(12, 8, 4), "M4.5 20A7.5 6.5 0 0 1 19.5 20Z"]
 BOX = "M4 8.5H20V20H4Z"
 MUSIC = "M9.5 17.5V5L18.5 3.5V15.5"
+FRAME = R(3.5, 5, 17, 14, 1.5)
+FRONT = R(7.5, 3.5, 13, 13, 1.5)
+BACK = "M16.5 20H3.5V7.5"
+CROSS = "M9 9L15 15M15 9L9 15"
+RING = C(12, 12, 8.5)
+CLOCK = C(12, 13, 7.3)
+EARS = "M3.5 6.5L7 3.5M20.5 6.5L17 3.5"
+DAYS = "M4 10H20M8.3 3V7M15.7 3V7"
+SKY = "M7 14.5A4 4 0 0 1 6.6 6.6A5.6 5.6 0 0 1 17.4 5.8A4.4 4.4 0 0 1 17 14.5Z"
+LOW_CLOUD = "M8 20A3.5 3.5 0 0 1 7.8 13A4.9 4.9 0 0 1 17.3 12.6A3.7 3.7 0 0 1 17 20Z"
+DROP = "M12 3.5C8 8.5 5.5 11.5 5.5 14.5A6.5 6.5 0 0 0 18.5 14.5C18.5 11.5 16 8.5 12 3.5Z"
+STEM = "M12 16V20M8 20H16"
+INNER = "M6.3 13.3A8.2 8.2 0 0 1 17.7 13.3"
+PADLOCK = R(15.6, 17, 6, 4.5, .8)
+SHACKLE = "M17 17V15.8A1.6 1.6 0 0 1 20.2 15.8V17"
+CORNERS = "M4.5 9V4.5H9M15 4.5H19.5V9M19.5 15V19.5H15M9 19.5H4.5V15"
+SYNC = "M19 10A7.3 7.3 0 0 0 6 7.5M5 14A7.3 7.3 0 0 0 18 16.5M6 3.5V7.5H10M18 20.5V16.5H14"
+
+
+def charge(level):
+    """A battery as lines, charge included: solid, it could not say how full it is."""
+    return ([], BATTERY + "".join(f"M9.8 {18.6 - 1.5 * i:g}H14.2" for i in range(level)), [])
+
+
+def charging(level):
+    return ([], BATTERY + "M13 9.5L10 14H14L11 18.5" + f"M19.8 20V{20 - 1.7 * level:g}", [])
+
+
+def wifi(waves, dot=2, locked=False):
+    return ([PADLOCK] if locked else [], waves + (SHACKLE if locked else ""), [(12, 18, dot)])
+
 
 GLYPHS = {
     # Actions
@@ -64,7 +95,7 @@ GLYPHS = {
     "search": ([C(10.5, 10.5, 6)], "M15 15L20.5 20.5", []),
     "search_off": ([C(10.5, 10.5, 6)], "M15 15L20.5 20.5M8.5 8.5L12.5 12.5M12.5 8.5L8.5 12.5", []),
     "refresh": ([], LOOP + "M19.5 3.5V8H15", []),
-    "sync": ([], "M19 10A7.3 7.3 0 0 0 6 7.5M5 14A7.3 7.3 0 0 0 18 16.5M6 3.5V7.5H10M18 20.5V16.5H14", []),
+    "sync": ([], SYNC, []),
     "restart_alt": ([], "M8 6.2A7 7 0 1 0 14 5.3M10.5 2.5L14 5.3L11 8.5", []),
     "replay": ([], "M5 12A7 7 0 1 0 7.5 6.6M4.5 3.5V8H9", []),
     "undo": ([], "M8.5 5L4.5 9L8.5 13M4.5 9H14A5 5 0 0 1 14 19H8", []),
@@ -82,7 +113,7 @@ GLYPHS = {
     "open_in_new": ([], "M11 5H5V19H19V13M14 4H20V10M20 4L11.5 12.5", []),
     "open_in_full": ([], "M13.5 4H20V10.5M20 4L4 20M4 13.5V20H10.5", []),
     "close_fullscreen": ([], "M20.5 3.5L14 10M14 4.5V10H19.5M3.5 20.5L10 14M10 19.5V14H4.5", []),
-    "fullscreen": ([], "M4.5 9V4.5H9M15 4.5H19.5V9M19.5 15V19.5H15M9 19.5H4.5V15", []),
+    "fullscreen": ([], CORNERS, []),
     "tune": ([], "M4 6.5H13M17.5 6.5H20M4 12H6.5M11 12H20M4 17.5H13M17.5 17.5H20M15.2 4.3V8.7M8.8 9.8V14.2M15.2 15.3V19.7", []),
     "sort": ([], "M4 6.5H20M4 12H15M4 17.5H10", []),
     "swap_horiz": ([], "M4 8.5H19M15.5 5L19 8.5L15.5 12M20 15.5H5M8.5 12L5 15.5L8.5 19", []),
@@ -277,6 +308,211 @@ GLYPHS = {
     "login": ([], "M12 4.5H19.5V19.5H12M4 12H14.5M10.5 8L14.5 12L10.5 16", []),
     "logout": ([], "M12 4.5H4.5V19.5H12M9.5 12H20M16 8L20 12L16 16", []),
     "bar_chart": ([], "M6 19.5V11M12 19.5V4.5M18 19.5V8", []),
+    # Levels
+    **{f"battery_{n}_bar": charge(n) for n in range(7)},
+    **{f"battery_charging_{(n + 3) * 10}": charging(n + 2) for n in (0, 2, 3, 5, 6)},
+    "battery_horiz_075": ([], R(3, 7.5, 16, 9, 1.5) + "M21.3 10.5V13.5M6.3 10.3V13.7M7.8 10.3V13.7M9.3 10.3V13.7M10.8 10.3V13.7M12.3 10.3V13.7", []),
+    "battery_saver": ([BATTERY], "M12 10.8V16.8M9.5 13.8H14.5", []),
+    "network_wifi_3_bar": wifi(INNER + "M7 7.5A13 13 0 0 1 17 7.5"),
+    "network_wifi_2_bar": wifi(INNER),
+    "network_wifi_1_bar": wifi(""),
+    "signal_wifi_0_bar": ([C(12, 18, 2.2)], "", []),
+    "network_wifi_locked": wifi(WAVES, locked=True),
+    "network_wifi_3_bar_locked": wifi(INNER + "M7 7.5A13 13 0 0 1 17 7.5", locked=True),
+    "network_wifi_2_bar_locked": wifi(INNER, locked=True),
+    "network_wifi_1_bar_locked": wifi("", locked=True),
+    "wifi_find": ([C(15, 16, 3.2)], "M17.3 18.3L20.5 21.5M3 9.5A13 13 0 0 1 21 9.5M6 13.6A8.4 8.4 0 0 1 10 11.3", []),
+    "network_check": ([], WAVES + "M8.5 18L11 20.5L16 15.8", []),
+    "network_ping": ([], "M3.5 12H7L9.5 6.5L13.5 17.5L15.5 12H20.5", []),
+    "signal_disconnected": ([], "M5 19.5V16M10 19.5V12M15 19.5V14.5M14.5 4.5L20 10M20 4.5L14.5 10", []),
+    "usb_off": ([], "M12 20V4M9.5 6.5L12 4L14.5 6.5M12 14L17 11.5V9" + SLASH, [(12, 20, 1.7), (17, 8.3, 1.5)]),
+    "vpn_key_off": ([C(7.5, 12, 4)], "M11.5 12H21V15.5M17 12V15" + SLASH, []),
+    "vpn_key_alert": ([C(7.5, 10, 4)], "M11.5 10H21V13M17 10V12.5M19 15.5V18", [(19, 20.8, 1.1)]),
+    "vpn_lock": ([SHIELD], "M12 12V15.5", [(12, 10.3, 1.9)]),
+    "bluetooth_searching": ([], BLUETOOTH + "M20 9A5 5 0 0 1 20 15", []),
+    "cable": ([R(4, 4, 4, 5.5, .8), R(16, 14.5, 4, 5.5, .8)], "M6 9.5V15.5A3 3 0 0 0 12 15.5V8.5A3 3 0 0 1 18 8.5V14.5", []),
+    # Sky
+    "foggy": ([SKY], "M5 17.5H19M7.5 20.8H16.5", []),
+    "thunderstorm": ([SKY], "M13 15.5L10 19H14L11 22.5", []),
+    "weather_snowy": ([SKY], "", [(8, 18, 1.2), (12, 20.3, 1.2), (16, 18, 1.2)]),
+    "partly_cloudy_night": ([LOW_CLOUD], "M4.8 11.5A5 5 0 0 1 8 3A4.4 4.4 0 0 0 13.8 7", []),
+    "cloud_off": ([CLOUD], SLASH, []),
+    "wb_twilight": (["M6.5 16A5.5 5.5 0 0 1 17.5 16Z"], "M3 19.5H21M12 4V7M4.5 7.5L6.5 9.5M19.5 7.5L17.5 9.5", []),
+    "humidity_percentage": ([DROP], "M14.5 11.5L9.5 17", [(9.5, 12.5, 1.1), (14.5, 16, 1.1)]),
+    "opacity": ([DROP], "M6 14.5H18M7.5 18H16.5", []),
+    "air": ([], "M3.5 9H13A2.6 2.6 0 1 0 10.6 5.5M3.5 13H18A2.6 2.6 0 1 1 15.6 16.5M3.5 17H9.5A2 2 0 1 1 7.7 19.8", []),
+    "brightness_6": ([C(12, 12, 4.6)], SUN + "M12 7.5V16.5M14.2 8.5V15.5", []),
+    "contrast": ([RING], "M12 3.5V20.5M14.6 4.5V19.5M17.2 6V18", []),
+    "filter_b_and_w": ([R(4, 4.5, 16, 15, 1.5)], "M12 4.5V19.5M14.6 5V19M17.2 5V19", []),
+    # Clocks and days
+    "alarm_on": ([CLOCK], EARS + "M8.8 13.2L11.2 15.6L15.4 10.8", []),
+    "alarm_off": ([CLOCK], EARS + SLASH, []),
+    "add_alarm": ([CLOCK], EARS + "M12 9.8V16.2M8.8 13H15.2", []),
+    "snooze": ([CLOCK], EARS + "M9.8 10.3H14.4L9.8 15.7H14.4", []),
+    "timer_off": ([C(12, 13.3, 7.5)], "M9.5 3H14.5" + SLASH, []),
+    "hourglass_empty": ([], "M6.5 3.5H17.5V7L12 12L6.5 7ZM12 12L17.5 17V20.5H6.5V17Z", []),
+    "edit_calendar": ([CALENDAR], DAYS + "M9 18V15.8L13.3 12L15.2 13.8L11 18Z", []),
+    "event_busy": ([CALENDAR], DAYS + "M9.6 13L14.4 17.8M14.4 13L9.6 17.8", []),
+    # Faces, hands and people
+    "accessibility_new": ([], "M4.5 8.5C9 10 15 10 19.5 8.5M9.7 9.5V20.5M14.3 9.5V20.5M9.7 15H14.3", [(12, 4.8, 2)]),
+    "sentiment_calm": ([RING], "M8.3 14A4.5 3.8 0 0 0 15.7 14M7.5 10H9.7M14.3 10H16.5", []),
+    "sentiment_very_dissatisfied": ([RING], "M8.5 16.5A4 3.5 0 0 1 15.5 16.5M8 8.3L10 10.5M10 8.3L8 10.5M14 8.3L16 10.5M16 8.3L14 10.5", []),
+    "android": (["M4.5 17.5A7.5 7.5 0 0 1 19.5 17.5Z"], "M7.3 6L9 10M16.7 6L15 10", [(9.2, 14.3, 1.1), (14.8, 14.3, 1.1)]),
+    "smart_toy": ([R(4.5, 8, 15, 11.5, 2)], "M12 8V5M9.5 16H14.5M2.3 12V15.5M21.7 12V15.5", [(12, 4, 1.5), (9, 12.3, 1.3), (15, 12.3, 1.3)]),
+    "front_hand": (["M7 12.5V6.5A1.3 1.3 0 0 1 9.6 6.5V4.8A1.3 1.3 0 0 1 12.2 4.8V5.5A1.3 1.3 0 0 1 14.8 5.5V8A1.3 1.3 0 0 1 17.4 8V14.5"
+                    "A6.2 6.2 0 0 1 11.2 20.8C8 20.8 6.5 19 3.8 14.2A1.4 1.4 0 0 1 6 12.4Z"], "M9.6 6.5V11M12.2 5.5V11M14.8 8V11", []),
+    "swipe": (["M10 15V10A1.4 1.4 0 0 1 12.8 10V13.5L18 14.8V21H11L7 16.8L8.3 15.4Z"], "M3.5 5H20.5M6.5 2L3.5 5L6.5 8M17.5 2L20.5 5L17.5 8", []),
+    "thumb_up": (["M8 10.5L12 3.5A2.3 2.3 0 0 1 14.2 6.2L13.5 9.5H20L18.2 19.5H8Z"], "M4 10.5V19.5", []),
+    "switch_account": ([FRONT], BACK + C(14, 8, 2) + "M10.3 13.8A4.2 3.2 0 0 1 17.7 13.8", []),
+    "admin_panel_settings": ([SHIELD], C(12, 9.5, 2.1) + "M8.3 15.8A4.2 3.6 0 0 1 15.7 15.8", []),
+    "nutrition": (["M12 8C9.5 6 5 7 5 12C5 16.5 8 20.5 10 20.5C11 20.5 11.3 20 12 20C12.7 20 13 20.5 14 20.5C16 20.5 19 16.5 19 12C19 7 14.5 6 12 8Z"], "M12 8C12 5.5 13 4 15 3.5", []),
+    # Signs
+    "gpp_bad": ([SHIELD], "M9.3 9.3L14.7 14.7M14.7 9.3L9.3 14.7", []),
+    "gpp_maybe": ([SHIELD], "M12 7.5V12.5", [(12, 15.8, 1.2)]),
+    "dangerous": (["M8.3 3.5H15.7L20.5 8.3V15.7L15.7 20.5H8.3L3.5 15.7V8.3Z"], CROSS, []),
+    "priority_high": ([], "M12 4V14", [(12, 18.5, 1.6)]),
+    "sync_problem": ([], SYNC + "M12 8.3V12.5", [(12, 15.4, 1.1)]),
+    "auto_mode": ([], SYNC + "M9.8 14.8L12 9.5L14.2 14.8", []),
+    "do_not_disturb_off": ([RING], "M7.5 12H9.5M14.5 12H16.5" + SLASH, []),
+    "notifications_paused": ([BELL], "M10 21H14M12 5V3M10 10H14L10 14.5H14", []),
+    "adjust": ([RING], "", [(12, 12, 2.3)]),
+    "mode_standby": ([RING], C(12, 12, 3.6), []),
+    "fiber_manual_record": ([], "", [(12, 12, 6)]),
+    "counter_1": ([RING], "M10 9.5L12.5 7.8V16.3", []),
+    "check_box": ([R(4.5, 4.5, 15, 15, 1.8)], "M8 12.3L11 15.3L16.2 9.3", []),
+    "check_box_outline_blank": ([R(4.5, 4.5, 15, 15, 1.8)], "", []),
+    "done_all": ([], "M2.5 12.5L7 17L16 7.5M11.5 15.5L13 17L21.5 7.5", []),
+    "download_done": ([], "M5 10.5L10 15.5L19 5.5M5 20H19", []),
+    "rule": ([], "M3.5 7.5H11M3.5 16.5H11M13.5 7.5L15.5 9.5L20 5M14.5 14L19.5 19M19.5 14L14.5 19", []),
+    "checklist": ([], "M3.5 7L5.5 9L9.5 5M3.5 16L5.5 18L9.5 14M13 7.5H20.5M13 16.5H20.5", []),
+    "fact_check": ([FRAME], "M6.5 9.5H10.5M6.5 14H10.5M12.8 12L14.8 14L18 10", []),
+    "flag": (["M6 4.5H19L16.5 9L19 13.5H6Z"], "M6 3.5V21", []),
+    "emoji_events": (["M7 4H17V10A5 5 0 0 1 7 10Z"], "M7 6H3.5V7.5A4 4 0 0 0 7.5 11.2M17 6H20.5V7.5A4 4 0 0 1 16.5 11.2M12 15V20M8 20H16", []),
+    "workspace_premium": ([C(12, 9, 5.8)], "M8.5 13.8V21L12 19L15.5 21V13.8", [(12, 9, 1.9)]),
+    "heart_minus": ([HEART], "M8.5 12H15.5", []),
+    # Text and lists
+    "title": ([], "M5 5.5H19M12 5.5V19.5", []),
+    "format_size": ([], "M9.5 6H20.5M15 6V19.5M3.5 11H10M6.8 11V19.5", []),
+    "match_case": ([], "M3 18L7.5 6L12 18M4.6 14H10.4M20.3 10.8V18" + C(17.3, 14.5, 3), []),
+    "sort_by_alpha": ([], "M3 16.5L6.5 7L10 16.5M4.2 13.3H8.8M13.5 7H20.5L13.5 16.5H20.5", []),
+    "filter_list": ([], "M4 6.5H20M7 12H17M10 17.5H14", []),
+    "filter_alt_off": (["M4 5H20L14 12.5V19L10 17V12.5Z"], SLASH, []),
+    "clear_all": ([], "M7.5 6.5H20.5M5.5 12H18.5M3.5 17.5H16.5", []),
+    "subject": ([], "M4 5.5H20M4 10H20M4 14.5H20M4 19H12", []),
+    "horizontal_rule": ([], "M4 12H20", []),
+    "tag": ([], "M8.5 4L6.5 20M17.5 4L15.5 20M4.5 9H20M4 15H19.5", []),
+    "pin": ([R(3, 6.5, 18, 11, 1.5)], "M6.5 10.6L8.2 9.5V14.5", [(12.3, 12, 1.2), (16.8, 12, 1.2)]),
+    "edit_note": (["M12 20.5L12.7 17.3L18.5 11.5L20.9 13.9L15.1 19.7Z"], "M4 6.5H17M4 11H12.5M4 15.5H9", []),
+    "rate_review": ([BUBBLE], "M8.5 14L9 11.7L13.3 7.4L15.3 9.4L10.8 13.7Z", []),
+    "add_comment": ([BUBBLE], "M12 7.5V14M8.8 10.8H15.2", []),
+    "document_scanner": ([], "M4 8V4H8M16 4H20V8M20 16V20H16M8 20H4V16M8.5 9H15.5M8.5 12H15.5M8.5 15H13", []),
+    "playlist_add": ([], "M4 6.5H16M4 11H16M4 15.5H10M17 13.5V20.5M13.5 17H20.5", []),
+    "playlist_remove": ([], "M4 6.5H16M4 11H16M4 15.5H10M13.5 17H20.5", []),
+    "manage_search": ([C(14.5, 11, 4.5)], "M3.5 6.5H8M3.5 12H7.5M3.5 17.5H10M17.8 14.3L21 17.5", []),
+    # Arrows and moves
+    "arrow_right": (["M10 7.5V16.5L14.8 12Z"], "", []),
+    "north_east": ([], "M5.5 18.5L18.5 5.5M9 5.5H18.5V15", []),
+    "trending_up": ([], "M3.5 17L9.5 11L13 14.5L20.5 7M15 7H20.5V12.5", []),
+    "shortcut": ([], "M5 19V14A4.5 4.5 0 0 1 9.5 9.5H19.5M15.5 5.5L19.5 9.5L15.5 13.5", []),
+    "open_with": ([], "M12 3.5V20.5M3.5 12H20.5M9.5 6L12 3.5L14.5 6M9.5 18L12 20.5L14.5 18M6 9.5L3.5 12L6 14.5M18 9.5L20.5 12L18 14.5", []),
+    "move_down": ([R(11.5, 14, 9, 6, 1)], "M4.5 4.5V17H8.5M6 14.5L8.5 17L6 19.5M11.5 5H20.5M11.5 9.5H17", []),
+    "keyboard_capslock": ([], "M6 12.5L12 6.5L18 12.5M6 18.5H18", []),
+    "eject": (["M12 5L19 14H5Z"], "M5.5 18.5H18.5", []),
+    "call_merge": ([], "M6 20L12 13V4.5M8 8.5L12 4.5L16 8.5M18 20L14 15.3", []),
+    "merge": ([C(7, 5.8, 2.3), C(7, 18.2, 2.3), C(17, 14.5, 2.3)], "M7 8.1V15.9M7.3 8.1A8 6.5 0 0 0 14.7 14.3", []),
+    "fork_right": ([C(6.5, 5.5, 2.3), C(17.5, 5.5, 2.3), C(12, 18.5, 2.3)], "M6.5 7.8C6.5 12.5 12 11 12 16.2M17.5 7.8C17.5 12.5 12 11 12 16.2", []),
+    "add_link": ([], "M10 7.5H7.5A4.5 4.5 0 0 0 7.5 16.5H10M13.5 7.5H16.5A4.5 4.5 0 0 1 20.8 11M8.5 12H14.5M17.5 14.5V20.5M14.5 17.5H20.5", []),
+    "account_tree": ([R(3, 9, 6, 6, 1), R(15, 3.5, 6, 6, 1), R(15, 14.5, 6, 6, 1)], "M9 12H12V6.5H15M12 12V17.5H15", []),
+    "place_item": (["M4 14H8V17H16V14H20V20.5H4Z"], "M12 3.5V13.5M8.3 10L12 13.5L15.7 10", []),
+    "content_cut": ([C(6.5, 6.5, 2.7), C(6.5, 17.5, 2.7)], "M8.7 8.2L20 19.5M8.7 15.8L20 4.5", []),
+    "backspace": (["M8.5 5.5H20.5V18.5H8.5L3 12Z"], "M11.5 9.5L16.5 14.5M16.5 9.5L11.5 14.5", []),
+    # Tools
+    "build": (["M14.5 4A5 5 0 0 0 9.3 10.5L3.8 16L8 20.2L13.5 14.7A5 5 0 0 0 20 9.5L16.8 11.2L12.8 7.2Z"], "", []),
+    "construction": (["M6.5 3.8L11.8 9.1L9 11.9L3.7 6.6Z"], "M10.5 10.5L19.5 19.5M4.5 19.5L14.5 9.5M14 4.5A3.8 3.8 0 0 0 19.5 10", []),
+    "gavel": (["M11 3.5L17.5 10L14 13.5L7.5 7Z"], "M10.5 10.5L3.5 17.5M11.5 20.3H20.5", []),
+    "architecture": ([C(12, 6, 1.9)], "M11 7.8L6 20.5M13 7.8L18 20.5M7.5 14.5A8 8 0 0 0 16.5 14.5M12 2.3V3.8", []),
+    "calculate": ([R(4.5, 3.5, 15, 17, 1.5)], "M8 8H16", [(x, y, 1.1) for y in (12.5, 16.5) for x in (8.5, 12, 15.5)]),
+    "format_paint": ([R(4.5, 3.5, 13, 5.5, 1), R(9.5, 14.5, 4, 6.3, .8)], "M17.5 6.2H20.5V11.5H11.5V14.5", []),
+    "ink_highlighter": (["M8.5 12.5L15.5 4.5L20 9L12.5 16Z"], "M8.3 13L6 17.5H10.2L12 16.2M4 21H20", []),
+    "electric_meter": ([C(12, 10.5, 7)], "M7 20.5H17M13 6.5L10 11H14L11 15", []),
+    "style": (["M10 4L20 7L16 20.3L6 17.3Z"], "M6.5 6.5L3.5 15.5", [(12.4, 8, 1.2)]),
+    "settings_applications": ([R(3.5, 3.5, 17, 17, 2)], C(12, 12, 3) + "M12 6.3V9M12 15V17.7M6.3 12H9M15 12H17.7", []),
+    "looks": ([], "M3.5 17.5A8.5 8.5 0 0 1 20.5 17.5M7.2 17.5A4.8 4.8 0 0 1 16.8 17.5", [(12, 17, 1.5)]),
+    "blur_on": ([], "", [(x, y, 1.9 if x == y == 12 else 1.3 if 12 in (x, y) else .85) for y in (6.5, 12, 17.5) for x in (6.5, 12, 17.5)]
+                + [(12, 2.8, .7), (12, 21.2, .7), (2.8, 12, .7), (21.2, 12, .7)]),
+    "pen_size_1": ([], "", [(12, 12, 1.5)]),
+    "pen_size_3": ([], "", [(12, 12, 3.2)]),
+    "pen_size_5": ([], "", [(12, 12, 5.5)]),
+    # Places
+    "my_location": ([C(12, 12, 6)], "M12 2.8V6M12 18V21.2M2.8 12H6M18 12H21.2", [(12, 12, 2.2)]),
+    "home_pin": ([PIN], "M9 12V8.7L12 6.3L15 8.7V12Z", []),
+    "edit_location": ([PIN], "M9.5 12.8L10 10.5L13.2 7.3L15 9.1L11.8 12.3Z", []),
+    "travel_explore": ([C(15, 15, 4)], "M18 18L21 21M9.5 18.6A8 8 0 1 1 18.5 8.8M3.8 8.5H14.5M10.8 3.2C7.5 7 7.3 12 8.8 16", []),
+    "center_focus_strong": ([C(12, 12, 3.4)], CORNERS, []),
+    "orbit": ([C(12, 12, 3)], "M3 15.5C1.5 11 20 4 21 8.5C22 13 4.5 20 3 15.5Z", [(18.3, 17.3, 1.5)]),
+    # Windows and screens
+    "aspect_ratio": ([FRAME], "M6.8 12V8.5H10.3M17.2 12V15.5H13.7", []),
+    "picture_in_picture": ([FRAME], "M12 8H17.5V12.5H12Z", []),
+    "dock_to_bottom": ([FRAME], "M3.5 14.3H20.5M10 16.8H14", []),
+    "left_panel_open": ([FRAME], "M9 5V19M13 9.3L15.7 12L13 14.7", []),
+    "left_panel_close": ([FRAME], "M9 5V19M15.7 9.3L13 12L15.7 14.7", []),
+    "present_to_all": ([FRAME], "M12 15.8V8.5M8.8 11.5L12 8.5L15.2 11.5", []),
+    "tab": ([FRAME], "M12 5V9.5H20.5", []),
+    "view_column": ([FRAME], "M9.2 5V19M14.8 5V19", []),
+    "view_list": ([FRAME], "M3.5 9.7H20.5M3.5 14.3H20.5M8.5 5V19", []),
+    "web_asset_off": ([FRAME], "M3.5 9.5H20.5" + SLASH, []),
+    "trackpad_input": ([R(3.5, 4.5, 17, 15, 1.8)], "M3.5 15H20.5M12 15V19.5", []),
+    "splitscreen_left": ([R(3.5, 5, 8, 14, 1.2)], R(14, 5, 6.5, 14, 1.2), []),
+    "preview": ([R(3.5, 4.5, 17, 15, 1.5)], "M3.5 8.5H20.5M7 14C9 11.2 15 11.2 17 14C15 16.8 9 16.8 7 14Z", []),
+    "overview": ([R(3.5, 4.5, 7.5, 6.5, 1), R(13, 4.5, 7.5, 6.5, 1), R(3.5, 13, 17, 6.5, 1)], "", []),
+    "dashboard_customize": ([R(4, 4, 6.5, 6.5, 1), R(13.5, 4, 6.5, 6.5, 1), R(4, 13.5, 6.5, 6.5, 1)], "M16.8 13.5V20M13.5 16.8H20", []),
+    "compare": ([FRAME], "M12 3V21M15 9H18M15 12H18M15 15H18", []),
+    "resize": ([R(4, 4, 16, 16, 1.5)], "M10.5 16.8H16.8V10.5M16.8 16.8L8 8", []),
+    "rectangle": ([R(3.5, 6, 17, 12, 1)], "", []),
+    "smart_button": ([R(3, 7.5, 18, 9, 4.5)], "M8 12H16", []),
+    "keyboard_keys": ([R(3.5, 5, 7.5, 6.5, 1.2), R(13, 5, 7.5, 6.5, 1.2), R(8.2, 13.5, 7.5, 6.5, 1.2)], "", []),
+    "desktop_access_disabled": ([SCREEN], STEM + SLASH, []),
+    "screen_record": ([SCREEN], STEM, [(12, 10.2, 2.7)]),
+    "screenshot_monitor": ([SCREEN], STEM + "M7 10V7.7H9.8M17 10.5V12.8H14.2", []),
+    "screenshot": ([R(6, 3, 12, 18, 1.8)], "M9 10V7H12M15 14V17H12", []),
+    "screen_rotation": (["M9 3.5L20.5 15L15 20.5L3.5 9Z"], "M16.5 3.3A8.5 8.5 0 0 1 20.8 8.5M3.2 15.5A8.5 8.5 0 0 0 7.5 20.7", []),
+    "devices_other": ([R(14, 9, 6.5, 11, 1.2), C(7.5, 17, 2.8)], "M3.5 12V5H18V6.5", []),
+    # Files and media
+    "create_new_folder": ([FOLDER], "M12 10.8V16.4M9.2 13.6H14.8", []),
+    "folder_off": ([FOLDER], SLASH, []),
+    "folder_delete": ([FOLDER], "M9.6 11.2L14.4 16M14.4 11.2L9.6 16", []),
+    "folder_code": ([FOLDER], "M10 11L7.5 13.5L10 16M14 11L16.5 13.5L14 16", []),
+    "folder_zip": ([FOLDER], "M14 8.5V10.3M16 11V12.8M14 13.5V15.3M16 16V18.5", []),
+    "file_open": ([SHEET], "M12 17.5V11M9.3 13.5L12 11L14.7 13.5", []),
+    "picture_as_pdf": ([SHEET], "M9.3 17.5V11.5H12.5A1.9 1.9 0 0 1 12.5 15.2H9.3", []),
+    "difference": ([R(4.5, 3.5, 15, 17, 1.5)], "M12 6.5V12.5M9 9.5H15M9 16.5H15", []),
+    "content_paste_off": ([R(5, 5, 14, 15.5, 1.5)], "M9 3.5H15V7H9Z" + SLASH, []),
+    "content_paste_search": ([R(5, 5, 14, 15.5, 1.5)], "M9 3.5H15V7H9Z" + C(11.3, 12.5, 2.6) + "M13.3 14.5L15.8 17", []),
+    "keep_off": (["M8 3.5H16L15 10.5L18 14H6L9 10.5Z"], "M12 14V21" + SLASH, []),
+    "library_add": ([FRONT], BACK + "M14 6.8V13.2M10.8 10H17.2", []),
+    "video_library": ([FRONT], BACK + "M12.3 7L17 10L12.3 13Z", []),
+    "filter_1": ([FRONT], BACK + "M12.8 7.8L14.6 6.7V13.3", []),
+    "collections": ([FRONT], BACK + "M9.5 14L12.5 10L14.8 12.7L16 11.3L18.5 14", []),
+    "wallpaper_slideshow": ([R(3.5, 3.5, 17, 13, 1.5)], "M5.8 14.2L9.5 10L12 12.7L14 10.8L18 14.2", [(8, 20, 1.1), (12, 20, 1.1), (16, 20, 1.1)]),
+    "image_search": ([C(15.5, 15.5, 3.6)], "M18.2 18.2L21 21M9.5 19.5H4V4.5H19V9.5M6.5 15.8L9.3 12L10.8 13.8", [(14.5, 8.3, 1.2)]),
+    "hide_image": ([R(4, 4.5, 16, 15, 1.5)], "M6 16.8L10 12L13 15.3L15 13L18 16.8" + SLASH, []),
+    "broken_image": (["M4 4.5H20V11L16.5 14L12.5 10.5L8.5 14L4 10.5Z", "M4 15L8.5 18L12.5 14.5L16.5 18L20 15V20.5H4Z"], "", []),
+    "videocam_off": (["M3.5 6.5H15.5V17.5H3.5Z"], "M15.5 11L20.5 7.5V16.5L15.5 13" + SLASH, []),
+    "videogame_asset": ([R(2.5, 6.5, 19, 11, 3)], "M8 9.5V14.5M5.5 12H10.5", [(15, 13.3, 1.1), (17.8, 10.7, 1.1)]),
+    "headset_mic": ([R(3.8, 12, 4, 7, 1.3), R(16.2, 12, 4, 7, 1.3)], "M4.3 13V10.5A7.7 7.7 0 0 1 19.7 10.5V13M18.5 19V21.3H13", []),
+    "sd_card": (["M9.5 3.5H18V20.5H6V7Z"], "M10.3 7V10M12.8 7V10M15.3 7V10", []),
+    "memory_alt": ([R(3, 6.5, 18, 9, 1.2)], "M7.5 9.5V12.5M12 9.5V12.5M16.5 9.5V12.5M6 15.5V19M10 15.5V19M14 15.5V19M18 15.5V19", []),
+    "print": ([R(3.5, 9, 17, 8, 1.3)], "M7 9V4H17V9M7 14H17V20.5H7Z", [(17.6, 11.6, .9)]),
+    "qr_code_2": ([R(4, 4, 6, 6, .8), R(14, 4, 6, 6, .8), R(4, 14, 6, 6, .8)], "M14 14H17V17M20 14V15.5M14 17.5V20H16M19 20H20V18.5", [(7, 7, .9), (17, 7, .9), (7, 17, .9)]),
+    "lock_reset": ([R(9, 11.5, 6, 4.5, .8)], "M5 12A7.2 7.2 0 1 0 7.3 6.7M4.5 3.5V8H9M10.3 11.5V10A1.7 1.7 0 0 1 13.7 10V11.5", []),
+    "input": ([], "M3.5 9V5H20.5V19H3.5V15M3.5 12H14.5M11 8.5L14.5 12L11 15.5", []),
+    "function": ([], "M16.5 4.3C13.5 3 12 4.5 11.6 7L9.6 17.5C9.2 20 7.6 21 5 20.2M7 9.8H15M14.5 14L19.5 19.5M19.5 14L14.5 19.5", []),
+    "stylus": (["M4 20L5.2 15.8L15.5 5.5A2.3 2.3 0 0 1 18.8 8.8L8.5 19Z"], "M13.3 7.7L16.6 11M12.5 20.5C14 18 16 18 17 19.5C18 21 19.5 20.8 20.8 19", []),
+    "scanner": ([R(3, 13, 18, 6.5, 1.3)], "M5 13L16.5 5M7 16.3H13", [(17.3, 16.3, 1.1)]),
+    "downloading": ([], "M12 7V14.5M8.8 11.5L12 14.7L15.2 11.5M12 3.5A8.5 8.5 0 0 0 12 20.5M15.2 4.1A8.5 8.5 0 0 1 18.2 6.2M20 9.2A8.5 8.5 0 0 1 20.3 13.5M18.8 17A8.5 8.5 0 0 1 15.8 19.6", []),
+    "settings_suggest": ([C(10, 13.5, 3)], "M10 6.8V9M10 18V20.2M3.3 13.5H5.5M14.5 13.5H16.7M5.3 8.8L6.8 10.3M14.7 18.2L13.2 16.7M5.3 18.2L6.8 16.7M18 3.5V9.5M15 6.5H21", []),
+    "category": (["M12 3.5L16.8 11H7.2Z", R(4, 14, 6.5, 6.5, .8), C(17, 17.2, 3.4)], "", []),
+    "zoom_in": ([C(10.5, 10.5, 6)], "M15 15L20.5 20.5M10.5 7.8V13.2M7.8 10.5H13.2", []),
 }
 
 # The same drawing under another name the shell uses.
@@ -286,5 +522,11 @@ ALIASES = {
     "update": "history", "autorenew": "sync", "task": "check_circle", "smart_display": "play_circle", "tv": "monitor",
     "photo_library": "image", "email": "mail", "delete_forever": "delete", "filter_alt": "sort", "web_asset": "window",
     "device_thermostat": "thermostat", "settings_backup_restore": "replay", "resume": "play_arrow",
-    "message": "chat", "sticky_note_2": "note", "book_2": "menu_book", "explore": "public",
+    "circle": "radio_button_unchecked", "clear_night": "bedtime", "nightlight": "bedtime", "sunny": "light_mode",
+    "electric_bolt": "bolt", "keyboard_arrow_down": "expand_more", "keyboard_arrow_up": "expand_less",
+    "laptop_chromebook": "laptop", "laptop_mac": "laptop", "no_sound": "volume_off", "north": "arrow_upward",
+    "south": "arrow_downward", "remove_circle": "do_not_disturb_on", "restore": "history", "sync_alt": "swap_horiz",
+    "compare_arrows": "swap_horiz", "upload_file": "file_open", "network_wifi": "wifi", "wifi_2_bar": "network_wifi_2_bar",
+    "wifi_1_bar": "network_wifi_1_bar", "wifi_lock": "network_wifi_locked", "wifi_password": "network_wifi_locked",
+    "message": "chat", "draft": "description", "sticky_note_2": "note", "book_2": "menu_book", "explore": "public",
 }

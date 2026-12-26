@@ -52,6 +52,7 @@ HANDS = {
     "shinkai": {"half": .62, "ends": "round", "bubble": (1.5, .72), "ripple": (.4, 3)},  # rings of water, ends in air bubbles
     "matcha": {"half": .95, "ends": "round", "flat": (1.15, .6)},               # flat brush, thick across
     "sakura": {"half": .68, "ends": "round", "petal": 1.55, "ripple": (.5, 5)},  # five petals round a ring, one at each end
+    "yozakura": {"half": .95, "ends": "round", "moon": .3, "adrift": (1.3, .8)},  # lit by a lantern; the line lets go of a petal
     "seiji": {"half": 1.0, "ends": "round", "open": (.1, 3.4)},                 # a ring the glaze leaves open
     "yuki": {"half": .55, "ends": "butt", "crystal": 1.5},                      # needles of ice
     "shirokuro": {"half": .95, "ends": "butt", "flat": (.6, 1.4)},              # high contrast, thick down
@@ -198,12 +199,26 @@ def width(hand: dict, a, b, along: float, total: float, closed: bool) -> float:
     return half
 
 
+def free(tip, ring, lines, room: float) -> bool:
+    """Whether a stroke ends in the open and not on another one."""
+    for points, closed in lines:
+        if points[0] == ring[0] and points[-1] == ring[-1]:
+            continue
+        for a, b in zip(points, points[1:] + points[:1] if closed else points[1:]):
+            size = math.dist(a, b) or 1
+            t = max(0, min(1, ((tip[0] - a[0]) * (b[0] - a[0]) + (tip[1] - a[1]) * (b[1] - a[1])) / size ** 2))
+            if math.dist(tip, (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)) < room:
+                return False
+    return True
+
+
 def stroke(field: Field, path: str, hand: dict, plain: bool = False):
     """A path drawn by a hand. `plain` leaves out what only suits a long line."""
     np = field.np
     out = field.empty()
-    holes = []
-    for points, closed in flatten(path, hand.get("facet", 0)) if path else []:
+    holes, petals = [], []
+    lines = flatten(path, hand.get("facet", 0)) if path else []
+    for points, closed in lines:
         ring = points + points[:1] if closed else points
         if len(ring) == 1:
             out = np.maximum(out, field.disc(*ring[0], hand["half"] * 1.1))
@@ -282,8 +297,16 @@ def stroke(field: Field, path: str, hand: dict, plain: bool = False):
             if "crystal" in hand and total > 4:
                 r = hand["crystal"]
                 out = np.maximum(out, (r - np.abs(field.x - tip[0]) - np.abs(field.y - tip[1])) / math.sqrt(2))
+        # One petal, and never under an upright: a pause would read as "!!".
+        if "adrift" in hand and not petals and total > 9 and math.dist(ring[-1], ring[-2]) > 4 and abs(ring[-1][0] - ring[-2][0]) > 1:
+            petal, gap = hand["adrift"]
+            if free(ring[-1], ring, lines, petal + gap + hand["half"]):
+                holes.append(field.disc(*ring[-1], petal + gap))
+                petals.append(field.disc(*ring[-1], petal))
     for hole in holes:
         out = np.minimum(out, -hole)
+    for petal in petals:
+        out = np.maximum(out, petal)
     return out
 
 

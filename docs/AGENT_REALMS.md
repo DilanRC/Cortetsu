@@ -114,7 +114,7 @@ al terminar, también si una comprobación falla, si hay un error o con Ctrl+C.
 | 4 | claro | on | no |
 | 5 | oscuro | on | sí |
 
-`--theme ID` elige el tema de toda la matriz, uno de los quince (Ink por defecto).
+`--theme ID` elige el tema de toda la matriz, uno de los dieciséis (Ink por defecto).
 En cada ronda escribe `preferences.json` en el HOME del realm, fija el tema con
 `cortetsu-scheme theme` (el `scheme.json` comprometido manda sobre las
 preferencias al arrancar, y la ronda comprueba que sigue en ese tema), reinicia el

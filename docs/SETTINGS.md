@@ -144,7 +144,7 @@ Never:
 ## Theme identity and colour precedence
 
 A theme is more than a palette. `theme-profiles.json` sets, per theme (the three
-classics here; the fifteen are in [THEMING.md](THEMING.md#los-quince-temas)):
+classics here; the sixteen are in [THEMING.md](THEMING.md#los-dieciséis-temas)):
 
 | | Ink | Washi | Kurogane |
 | --- | --- | --- | --- |

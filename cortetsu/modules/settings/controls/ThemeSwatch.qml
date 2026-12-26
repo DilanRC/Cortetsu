@@ -6,7 +6,7 @@ import "../../../theme/CortetsuDesignDefaults.js" as Defaults
 
 // A theme at a glance, for a long list: its panel, two letters in its heading
 // face, an icon in its own family and its accent. Without texture or layers,
-// because fifteen of these show at once; ThemePreview is the faithful one.
+// because sixteen of these show at once; ThemePreview is the faithful one.
 Rectangle {
     id: root
 

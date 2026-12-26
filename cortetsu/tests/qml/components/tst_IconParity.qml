@@ -56,7 +56,7 @@ TestCase {
     // `fill` and `grade` were declared for months and reached no font: who
     // asked for a solid icon got an outline.
     function test_the_axes_reach_the_font() {
-        const icon = createTemporaryObject(iconNative, testCase, { text: "pin" });
+        const icon = createTemporaryObject(iconNative, testCase, { text: "anchor" });
         compare(icon.font.variableAxes.FILL, 0);
         icon.fill = 1;
         icon.grade = 50;
@@ -72,7 +72,7 @@ TestCase {
     }
 
     function test_the_theme_picks_the_family_and_the_weight() {
-        const icon = createTemporaryObject(iconNative, testCase, { text: "pin" });
+        const icon = createTemporaryObject(iconNative, testCase, { text: "anchor" });
         compare(icon.font.family, "Material Symbols Rounded");
         CortetsuDesign.themeTokens = Profiles.tokens("yuki");
         compare(icon.font.family, "Material Symbols Sharp");
@@ -113,7 +113,7 @@ TestCase {
         compare(icon.font.family, "Cortetsu Ink");
         const height = icon.implicitHeight;
         fuzzyCompare(icon.implicitWidth, 24, 0.1);
-        icon.text = "pin";
+        icon.text = "anchor";
         compare(icon.font.family, "Material Symbols Rounded");
         fuzzyCompare(icon.implicitWidth, 24, 0.1);
         fuzzyCompare(icon.implicitHeight, height, 1);

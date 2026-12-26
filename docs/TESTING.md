@@ -14,7 +14,7 @@ generado; este documento explica las suites y los procedimientos.
 | CI «Cortetsu coordinator and IPC» | push y pull request | coordinador Go (`gofmt`, `go test -race`, `go vet`), inventario nativo |
 | CI «Cortetsu native end-to-end» | push y pull request | IPC entre lenguajes y política activa con el bundle nativo |
 | CI «Arch Qt snapshot probe» | semanal y manual; nunca bloquea | si hay un snapshot de Arch más nuevo con Quickshell compilado para su Qt ([abajo](#snapshot-de-arch-linux)) |
-| CI «Settings visual matrix» | manual | capturas de las páginas de Ajustes en los quince temas |
+| CI «Settings visual matrix» | manual | capturas de las páginas de Ajustes en los dieciséis temas |
 | `cortetsu test` | local, desde el checkout | crates Rust, coordinador Go, pruebas Node, Qt Quick Test, fixtures de Quickshell y los envoltorios de `cortetsu/tests/*.sh` |
 | `scripts/verification/build-regressions.sh STAGED` | local, sobre una generación de prueba: `STAGED=$(cortetsu/bin/build-runtime.sh --stage)` | runtime de superficies en Quickshell offscreen, lint de diseño estricto, registro de superficies |
 | `scripts/verification/nested-regressions.py` | local, en el primer espacio libre de eDP-1 | lo que necesita un Hyprland anidado: bloqueo, inactividad, modo juego, atajos, Hub a pantalla completa, reproducción Orbital, escala mixta (`CORTETSU_TEST_SCALES=1,1.5`: Hub, OSD, launcher y Overview frente al tamaño lógico de cada salida) |

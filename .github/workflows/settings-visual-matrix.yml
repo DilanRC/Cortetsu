@@ -1,6 +1,6 @@
 name: Settings visual matrix
-# The full Settings matrix: 28 pages in the fifteen themes, the three classics
-# under six conditions and the rest under two (1176 renders). Run on demand; the
+# The full Settings matrix: 28 pages in the sixteen themes, the three classics
+# under six conditions and the rest under two (1232 renders). Run on demand; the
 # renders are an artifact, not commits. Push CI already keeps the scenario renders.
 on:
   workflow_dispatch:

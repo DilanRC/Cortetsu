@@ -200,7 +200,7 @@ dentro de una superficie se separa con espacio, divisores finos o vidrio fuerte.
 
 El material distingue un tema de otro tanto como el color: tinta, papel, acero,
 laca, tela y cerámica (`CortetsuInkPanel`, [docs/THEMING.md](docs/THEMING.md#materiales)).
-Los valores de esta página son los de Ink; los otros catorce temas cambian letra,
+Los valores de esta página son los de Ink; los otros quince temas cambian letra,
 geometría, iconos y color con los mismos tokens. Una superficie nunca pregunta en
 qué tema está: usa el token y, si dibuja algo propio, mira el material.
 

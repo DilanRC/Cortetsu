@@ -83,7 +83,7 @@ Instalado el 2026-12-25 (`9eee2040`). Queda uso real: gestos con dedos y un jueg
 | Lanzador | Publicado: orden por parecido, acentos, iniciales y aproximación real |
 | Claude | Publicado: panel con `SUPER+Y`, sin herramientas, visto en un realm con un `claude` falso |
 | Juegos | Publicado: Gaming pide «Rendimiento» con el cargador. Sin medir en un juego |
-| Iconos por tema | Hechos: 213 dibujos y quince manos. Lo que no está dibujado sigue en Material Symbols |
+| Iconos por tema | Hechos: 415 dibujos y dieciséis manos. Todo icono en uso tiene el suyo, y una prueba lo exige |
 | Arranque del shell | De 1,26 a 0,85 s (medianas de 7 intercaladas en un realm, una pantalla, perfil equilibrado) y de 388 a 381 MiB de PSS. Se construían dos lanzadores y dos paneles por pantalla, y uno de cada no se veía nunca; lo cerrado se compila después de arrancar |
 | Widgets | Agenda, Concentración, tres caras del reloj, clima por horas y gráfica de red |
 | Otros dotfiles | Repasados: lector de QR y de texto, selector de color, no molestar y fondos de vídeo ya estaban. Buscar por imagen (Lens) queda fuera: envía la captura a un tercero |
