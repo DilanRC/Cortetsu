@@ -43,8 +43,10 @@ El rollback comparte el lock del constructor y conmuta enlaces atómicamente. El
 
 ```bash
 cortetsu shell reload                         # recarga QML en el mismo proceso
-systemctl --user restart cortetsu-shell.service  # proceso nuevo, cgroup limpio
+cortetsu shell restart                        # proceso nuevo, cgroup limpio
 ```
+
+`reload`, `restart` y `disable` se niegan con la pantalla bloqueada: el bloqueo lo dibuja el shell y, sin él, Hyprland deja la sesión cerrada en una pantalla negra sin campo de contraseña. `systemctl --user restart cortetsu-shell` no lo comprueba. `LockedHint` de logind no sirve para saberlo; `cortetsu shell ipc lock isLocked`, sí. Si el shell cae bloqueado, `cortetsu shell ipc lock lock` repone el campo. Si el shell no responde en 3 s, `restart` y `disable` siguen adelante.
 
 El `shell.qml` de una generación solo carga `main.qml`, el shell, por una URL `file:`. Así Qt guarda el QML compilado en `~/.cache/quickshell/qmlcache` y lo reutiliza; por las URL `qs:` de Quickshell lo compilaba entero en cada arranque. La caché se valida por el contenido de cada archivo y la versión de Qt, y se guarda por ruta (`…/cortetsu/current`), así que sirve de una generación a otra.
 

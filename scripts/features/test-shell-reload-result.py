@@ -4,7 +4,9 @@
 The reload IPC returns before the load. A configuration that fails to load
 leaves the previous one running in the same PID, so a check of the PID alone
 reported success while the session kept the old generation (2026-11-14:
-"Lean is not a type" after `cortetsu install`). Fake systemctl, qs and
+"Lean is not a type" after `cortetsu install`). Neither reload, restart nor
+disable touches a shell that is showing the lock screen (2026-12-25: a restart
+left the session locked with no password field). Fake systemctl, qs and
 journalctl stand in for the session; nothing reaches the real shell.
 """
 from __future__ import annotations
@@ -23,11 +25,18 @@ case "$*" in
   *"show cortetsu-shell.service -p MainPID --value"*) echo 4242 ;;
   *"is-active --quiet cortetsu-shell.service"*) exit 0 ;;
   "--user restart cortetsu-shell.service") echo restart >> "$RESTARTS" ;;
+  "--user disable --now cortetsu-shell.service") echo disable >> "$RESTARTS" ;;
+  "--user daemon-reload") exit 0 ;;
   *) echo "systemctl inesperado: $*" >&2; exit 9 ;;
 esac
 """,
     # The reload request appends what Quickshell would log for this case.
     "qs": """#!/bin/bash
+if [[ "$*" == "ipc --pid 4242 call lock isLocked" ]]; then
+  [[ "$LOCKED" != silent ]] || exec sleep 60
+  echo "$LOCKED"
+  exit 0
+fi
 [[ "$*" == "ipc --pid 4242 call cortetsu-shell reload" ]] || { echo "qs inesperado: $*" >&2; exit 9; }
 printf '%b' "$RELOAD_LOG" >> "$JOURNAL"
 """,
@@ -42,14 +51,15 @@ esac
 }
 
 
-def run(tmp: Path, reload_log: str, no_cursor: bool = False) -> subprocess.CompletedProcess:
+def run(tmp: Path, reload_log: str, no_cursor: bool = False, action: str = "reload", locked: str = "false") -> subprocess.CompletedProcess:
     journal = tmp / "journal"
     # An earlier successful load is in the journal before the cursor; it
     # must not count.
     journal.write_text("")
     env = dict(os.environ, PATH=f"{tmp / 'stubs'}:{os.environ['PATH']}", CORTETSU_REPO_ROOT=str(REPO),
-               JOURNAL=str(journal), RESTARTS=str(tmp / "restarts"), RELOAD_LOG=reload_log, NO_CURSOR="1" if no_cursor else "0")
-    return subprocess.run([str(tmp / "bin/cortetsu"), "shell", "reload"], env=env, capture_output=True, text=True,
+               JOURNAL=str(journal), RESTARTS=str(tmp / "restarts"), RELOAD_LOG=reload_log, NO_CURSOR="1" if no_cursor else "0",
+               LOCKED=locked)
+    return subprocess.run([str(tmp / "bin/cortetsu"), "shell", action], env=env, capture_output=True, text=True,
                           timeout=30)
 
 
@@ -89,4 +99,19 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-shell-reload-") as t:
     blind = run(tmp, r"  INFO: Configuration Loaded\n", no_cursor=True)
     assert blind.returncode != 0 and "no se puede leer el journal" in blind.stderr, blind
 
-print("PASS: cortetsu shell reload succeeds only when Quickshell loads the new configuration")
+    restarts = tmp / "restarts"
+    loaded = r"  INFO: Configuration Loaded\n"
+    for action in ("reload", "restart", "disable"):
+        restarts.write_text("")
+        held = run(tmp, loaded, action=action, locked="true")
+        assert held.returncode != 0 and "la pantalla está bloqueada" in held.stderr, (action, held)
+        assert restarts.read_text() == "" and (tmp / "journal").read_text() == "", f"{action} tocó un shell bloqueado"
+    # "Target not found." is what qs prints, with status 0, for a shell without
+    # the lock target; a hung shell prints nothing.
+    for answer in ("false", "Target not found.", "silent"):
+        restarts.write_text("")
+        free = run(tmp, loaded, action="restart", locked=answer)
+        assert free.returncode == 0 and restarts.read_text() == "restart\n", (answer, free)
+
+print("PASS: cortetsu shell reload succeeds only when Quickshell loads the new configuration, "
+      "and a locked shell is left alone")
