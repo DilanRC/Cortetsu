@@ -80,7 +80,7 @@ QtObject {
             if (!parsed) return;
             cc = parsed.current;
             forecast = parsed.forecast.map(day => Object.assign({}, day, { icon: Weather.weatherIcon(day.weatherCode) }));
-            hourlyForecast = parsed.hourlyForecast.map(hour => Object.assign({}, hour, { icon: Weather.weatherIcon(hour.weatherCode) }));
+            hourlyForecast = parsed.hourlyForecast;
         });
     }
 

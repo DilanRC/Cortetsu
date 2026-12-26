@@ -71,6 +71,17 @@ ShellRoot {
                 return;
             }
 
+            const skies = [[0, 1], [0, 0], [2, 1], [2, 0], [3, 0], [45, 1], [61, 0], [75, 1], [95, 0], [0, undefined]].map(sky => Weather.weatherIcon(...sky)).join(" ");
+            if (Weather.icon !== "sunny" || skies !== "sunny clear_night partly_cloudy_day partly_cloudy_night cloud foggy rainy weather_snowy thunderstorm sunny") {
+                root.fail(`the icon of the sky, by day and by night: ${Weather.icon} / ${skies}`);
+                return;
+            }
+            forecasts[1].onSuccess(root.response(20).replace('"is_day":1', '"is_day":0'), {});
+            if (Weather.icon !== "clear_night") {
+                root.fail(`a clear night is not a sun: ${Weather.icon}`);
+                return;
+            }
+
             CortetsuConfig.weatherLocation = root.secondLocation;
             if (Weather.loc !== root.secondLocation || Requests.forecastRequests.length !== 3) {
                 root.fail(`location change should make one forecast request; loc=${Weather.loc}, count=${Requests.forecastRequests.length}`);

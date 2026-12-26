@@ -23,10 +23,10 @@ ColumnLayout {
         Layout.fillHeight: true
         spacing: widget.px(CortetsuDesign.spacingStandard)
 
-        CortetsuText {
+        CortetsuIcon {
             visible: !!Weather.cc
             text: Weather.icon
-            textSize: widget.px(CortetsuTypography.iconFeaturePx)
+            iconSize: widget.px(CortetsuTypography.iconFeaturePx)
             color: CortetsuDesign.colorIndicator
         }
 

@@ -28,7 +28,7 @@ DashNote {
         visible: !!Weather.cc
         spacing: CortetsuDesign.spacingStandard
         DashInk { text: Weather.temp; textSize: CortetsuTypography.inkLinePx }
-        CortetsuText { text: Weather.icon; textSize: CortetsuTypography.iconMediumPx; color: CortetsuDesign.colorIndicator }
+        CortetsuIcon { text: Weather.icon; iconSize: CortetsuTypography.iconMediumPx; color: CortetsuDesign.colorIndicator }
     }
     CortetsuText {
         visible: !!Weather.cc

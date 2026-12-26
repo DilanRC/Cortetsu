@@ -22,8 +22,8 @@ Item {
 
     function px(i: int): real { return step * (i + 0.5); }
     function py(i: int): real {
-        const span = Math.max(1, hi - lo);
-        return plotBottom - (temps[i] - lo) / span * (plotBottom - plotTop);
+        // Around the middle: hours that are all the same do not sink to the floor.
+        return (plotTop + plotBottom) / 2 - (temps[i] - (lo + hi) / 2) / Math.max(1, hi - lo) * (plotBottom - plotTop);
     }
     readonly property var points: temps.map((_, i) => Qt.point(px(i), py(i)))
 

@@ -444,7 +444,7 @@ Item {
                         opacity: root.secondaryOpacity
                         LockBubble {
                             visible: !!Weather.cc
-                            glyph: Weather.icon
+                            icon: Weather.icon
                             text: Weather.temp
                         }
                         LockBubble {

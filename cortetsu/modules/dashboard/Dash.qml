@@ -433,7 +433,7 @@ FocusScope {
                     RowLayout {
                         spacing: CortetsuDesign.spacingStandard
                         DashInk { text: Weather.temp; textSize: CortetsuTypography.inkDisplayPx; font.weight: Font.Thin }
-                        CortetsuText { Layout.alignment: Qt.AlignTop; text: Weather.icon; textSize: CortetsuTypography.iconHeroPx; color: CortetsuDesign.colorIndicator }
+                        CortetsuIcon { Layout.alignment: Qt.AlignTop; text: Weather.icon; iconSize: CortetsuTypography.iconHeroPx; color: CortetsuDesign.colorIndicator }
                     }
                     DashInk { text: Weather.description; textSize: CortetsuTypography.inkLinePx; font.italic: true }
                     Item { Layout.preferredHeight: CortetsuDesign.spacingStandard }
@@ -474,7 +474,7 @@ FocusScope {
                                 spacing: CortetsuDesign.spacingStandard
                                 readonly property real span: Math.max(1, week.hi - week.lo)
                                 CortetsuText { Layout.preferredWidth: 120; text: CortetsuRegional.formatDate(new Date(day.modelData.date), "weekdayDay", true); color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.bodySmallPx }
-                                CortetsuText { Layout.preferredWidth: 28; text: day.modelData.icon; textSize: CortetsuTypography.iconMediumPx; color: CortetsuDesign.colorIndicator }
+                                CortetsuIcon { Layout.preferredWidth: 28; text: day.modelData.icon; iconSize: CortetsuTypography.iconMediumPx; color: CortetsuDesign.colorIndicator }
                                 CortetsuText { Layout.preferredWidth: 44; horizontalAlignment: Text.AlignRight; text: CortetsuRegional.formatTemperature(day.modelData.minTempC); color: CortetsuDesign.colorOnSurfaceVariant; textSize: CortetsuTypography.bodySmallPx }
                                 // The day's range as a brush stroke on the week's scale.
                                 Item {

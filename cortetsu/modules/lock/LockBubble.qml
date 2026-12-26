@@ -9,7 +9,7 @@ Item {
     id: root
 
     property string glyph: ""
-    property string glyphFamily: ""
+    property string icon: ""
     property string text: ""
     property real ring: -1
 
@@ -35,10 +35,17 @@ Item {
     Column {
         anchors.centerIn: parent
         visible: root.ring < 0
+        CortetsuIcon {
+            anchors.horizontalCenter: parent.horizontalCenter
+            visible: root.icon.length > 0
+            text: root.icon
+            iconSize: 26
+            color: CortetsuDesign.colorOnPrimaryContainer
+        }
         CortetsuText {
             anchors.horizontalCenter: parent.horizontalCenter
             text: root.glyph
-            font.family: root.glyphFamily.length > 0 ? root.glyphFamily : font.family
+            visible: root.icon.length === 0
             textSize: 26
             color: CortetsuDesign.colorOnPrimaryContainer
         }

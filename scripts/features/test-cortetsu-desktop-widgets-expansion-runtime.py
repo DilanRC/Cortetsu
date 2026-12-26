@@ -11,6 +11,7 @@ ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 SHELL = '''import QtQuick
 import Quickshell
 import "modules"
+import "modules/dashboard"
 import "modules/desktop"
 import "modules/desktop/DesktopLayout.js" as DesktopLayout
 import "services"
@@ -52,7 +53,23 @@ ShellRoot {
             }
         }
     }
+    // Hours that are all the same draw their line in the middle, not on the floor.
+    DashHourChart {
+        id: evenHours
+        width: 400; height: 200
+        hours: [20, 20, 20].map((tempC, i) => ({ tempC, hour: i }))
+    }
+    DashHourChart {
+        id: spreadHours
+        width: 400; height: 200
+        hours: [10, 20, 30].map((tempC, i) => ({ tempC, hour: i }))
+    }
     function wrongOptions(): string {
+        const middle = (evenHours.plotTop + evenHours.plotBottom) / 2;
+        if (evenHours.points.some(point => point.y !== middle))
+            return `even hours at ${evenHours.points.map(point => point.y)}, not ${middle}`;
+        if (spreadHours.points[0].y !== spreadHours.plotBottom || spreadHours.points[2].y !== spreadHours.plotTop)
+            return "the hours do not fill the plot";
         const [stack, dial, weather] = [0, 1, 2].map(index => options.itemAt(index));
         const plain = DesktopLayout.sizeOf({ type: "weather", size: "m" });
         if (!(stack.height > stack.width) || dial.width !== dial.height)
