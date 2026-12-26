@@ -255,7 +255,7 @@ FocusScope {
     CortetsuInkPanel {
         id: panel
         anchors.fill: parent
-        radius: CortetsuDesign.radiusSurface
+        windowed: true
         clip: true
 
         Item {

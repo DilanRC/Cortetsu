@@ -8,7 +8,6 @@ import "cheatsheet" as Cheatsheet
 import "hardware" as Hardware
 import "keyboards" as Keyboards
 import "wallpaper" as Wallpaper
-import "../theme"
 import "CortetsuOverlayPolicy.js" as OverlayPolicy
 
 // Hardware, the Center, Orbital, the keyboards editor and the shortcut sheet
@@ -126,7 +125,6 @@ Scope {
                 id: contentLoader
                 objectName: "surfaceWindowContent"
                 anchors.fill: parent
-                anchors.margins: CortetsuDesign.spacingUnit
                 focus: true
                 Component.onCompleted: {
                     if (window.surface === "claude")

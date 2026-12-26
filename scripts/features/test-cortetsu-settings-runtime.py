@@ -358,8 +358,7 @@ ShellRoot {
         CortetsuInkPanel {
             id: frame
             anchors.fill: parent
-            anchors.margins: CortetsuDesign.spacingUnit
-            radius: CortetsuDesign.radiusSurface
+            windowed: true
 
             // Same contract as SettingsHost: the content exists while open.
             Loader {

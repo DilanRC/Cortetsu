@@ -208,6 +208,11 @@ La luz de un borde sale de `light`: el color del texto en un fondo oscuro y el
 propio fondo aclarado en uno claro. Con el color del texto en los dos casos, un
 panel claro lleva una línea negra arriba.
 
+En una ventana del escritorio (Ajustes, Hardware, Centro, Orbital, atajos y
+Claude anclado) el panel lleva `windowed: true`: llena la ventana, sin esquinas,
+filo, sombra ni marcas propias. Las esquinas y el borde los pone Hyprland, igual
+que en cualquier aplicación.
+
 ### Cristal
 
 Los fondos translúcidos (`CortetsuInkPanel` y las islas del Hub) se apuntan en

@@ -91,7 +91,7 @@ FocusScope {
 
     CortetsuInkPanel {
         anchors.fill: parent
-        radius: CortetsuDesign.radiusSurface
+        windowed: root.pinned
     }
 
     // A press on the panel itself must not reach what is behind.

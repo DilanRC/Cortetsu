@@ -3,7 +3,7 @@
 
 They stay open over each other, with the launcher and on another workspace;
 opening one again raises it; Escape and the window manager close it and it
-opens again. Pinned, Claude keeps what was being written, sits in its corner on
+opens again. Each fills its window up to Hyprland's border. Pinned, Claude keeps what was being written, sits in its corner on
 every workspace and no other surface closes it. The pinned sound popout stays
 when the pointer leaves.
 
@@ -12,6 +12,8 @@ Run it through scripts/integration/ws2_run.py (nested-regressions.py does).
 from __future__ import annotations
 
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import time
@@ -24,6 +26,7 @@ WINDOWS = {"hardware": "Hardware de Cortetsu", "center": "Centro de Cortetsu",
            "keyboards": "Atajos y teclados de Cortetsu", "cheatsheet": "Hoja de atajos de Cortetsu",
            "wallpapermanager": "Orbital de Cortetsu"}
 CLAUDE = "Claude de Cortetsu"
+SHOTS = os.environ.get("CORTETSU_RENDER_DIR")
 PROBE = '''
     IpcHandler {
         target: "windowstest"
@@ -45,6 +48,22 @@ PROBE = '''
             const screen = CortetsuShellState.forActive().modelData;
             return JSON.stringify([Math.round(screen.x + at.x), Math.round(screen.y + at.y)]);
         }
+        // The ground of each window: where it is in it and how it is drawn.
+        function grounds(): string {
+            const found = {};
+            for (const ground of CortetsuGlass.grounds) {
+                const window = ground.Window.window;
+                const area = ground.width * ground.height;
+                if (!window?.title || !ground.visible || area <= (found[window.title]?.area ?? 0)) continue;
+                const at = ground.mapToItem(null, 0, 0);
+                found[window.title] = { area, box: [at.x, at.y, ground.width - window.width, ground.height - window.height],
+                    radius: ground.radius, frame: ground.hairline || ground.marks || ground.shadowAlpha > 0 };
+                // Orbital's library draws its own ground over that one.
+                const library = find(window.contentItem, "orbitalLibrary");
+                if (library?.item) found[window.title].library = [library.width - window.width, library.height - window.height];
+            }
+            return JSON.stringify(found);
+        }
         function draft(): string { return CortetsuClaude.draft; }
         function write(text: string): void { CortetsuClaude.draft = text; }
     }
@@ -58,7 +77,7 @@ def main() -> int:
         text = (shell / "shell.qml").read_text()
         text = text.replace("    ShellLifecycle {}\n", "    ShellLifecycle {}\n" + PROBE, 1)
         assert PROBE in text
-        for line in ("import Quickshell.Io", 'import "modules"', 'import "services"'):
+        for line in ("import QtQuick", 'import "theme"', "import Quickshell.Io", 'import "modules"', 'import "services"'):
             if line not in text:
                 text = line + "\n" + text
         (shell / "shell.qml").write_text(text)
@@ -70,6 +89,21 @@ def main() -> int:
             result = session.ipc(target, method)
             assert result.returncode == 0, (target, method, result.stderr)
             return result.stdout.strip()
+
+        def fills(title):
+            # Like any application: up to the edge of the window, square, so
+            # that Hyprland rounds it, and with no frame of its own inside.
+            def ground():
+                return json.loads(call("windowstest", "grounds")).get(title)
+            got = H.settled(ground, f"el fondo de {title}")
+            assert (got["box"], got["radius"], got["frame"]) == ([0, 0, 0, 0], 0, False), (title, got)
+            if title == WINDOWS["wallpapermanager"]:
+                H.wait_for(lambda: ground().get("library") == [0, 0], "la biblioteca de Orbital llena la ventana", timeout=8)
+
+        def shot(name):
+            if SHOTS:
+                time.sleep(1)
+                subprocess.run(["grim", "-o", session.headless()[0], f"{SHOTS}/{name}.png"], env=session.env(), check=True, timeout=20)
 
         def focused():
             return (session.hjson("activewindow") or {}).get("title")
@@ -84,6 +118,8 @@ def main() -> int:
             for target, title in WINDOWS.items():
                 call(target, "open")
                 H.wait_for(lambda: client(title), title)
+                fills(title)
+                shot(target)
             assert all(client(t)["floating"] for t in WINDOWS.values()), "float where they open"
             assert all(client(t) for t in WINDOWS.values()), "none closes another"
 
@@ -126,6 +162,8 @@ def main() -> int:
             # Settings, which has its own host, comes to the front too.
             session.ipc("drawers", "open", "settings")
             H.wait_for(lambda: focused() == "Ajustes de Cortetsu", "Ajustes", timeout=8)
+            fills("Ajustes de Cortetsu")
+            shot("settings")
             call("center", "open")
             H.wait_for(lambda: focused() == WINDOWS["center"], "el Centro encima", timeout=5)
             session.ipc("drawers", "open", "settings")
@@ -182,6 +220,8 @@ def main() -> int:
             assert call("claude", "pin") == "true"
             pinned = H.wait_for(lambda: (c := client(CLAUDE)) and c["pinned"] and c, "Claude anclado", timeout=5)
             H.wait_for(lambda: call("windowstest", "draft") == "", "lo escrito pasa a la ventana", timeout=5)
+            fills(CLAUDE)
+            shot("claude")
             right = area["x"] + area["width"] - pinned["at"][0] - pinned["size"][0]
             bottom = area["y"] + area["height"] - pinned["at"][1] - pinned["size"][1]
             assert (right, bottom) == (24, 88), (right, bottom)

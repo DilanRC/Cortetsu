@@ -257,7 +257,7 @@ FocusScope {
         id: panel
         objectName: "centerPanel"
         anchors.fill: parent
-        radius: CortetsuDesign.radiusSurface
+        windowed: true
         // design-lint: allow a11y-unnamed-control: the mouse's own back and forward buttons
         MouseArea { anchors.fill: parent; acceptedButtons: Qt.BackButton | Qt.ForwardButton
             onPressed: mouse => {

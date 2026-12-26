@@ -6,7 +6,6 @@ import "../components"
 import "../services"
 import "."
 import "settings"
-import "../theme"
 
 // Settings is a normal desktop window. FloatingWindow gives it real compositor
 // state: it can be moved, tiled, resized and fullscreened.
@@ -82,8 +81,7 @@ Scope {
 
             CortetsuInkPanel {
                 anchors.fill: parent
-                anchors.margins: CortetsuDesign.spacingUnit
-                radius: CortetsuDesign.radiusSurface
+                windowed: true
 
                 // The content exists only while the window is open: a closed
                 // Settings holds no pages, bindings or processes.

@@ -265,12 +265,6 @@ FocusScope {
             Rectangle {
                 objectName: "mainGround"
                 anchors.fill: parent
-                // Inside the frame's hairline, following its right corners.
-                anchors.topMargin: 1
-                anchors.rightMargin: 1
-                anchors.bottomMargin: 1
-                topRightRadius: CortetsuDesign.radiusSurface - 1
-                bottomRightRadius: CortetsuDesign.radiusSurface - 1
                 color: Qt.alpha(CortetsuDesign.colorTetsu, Material.panelAlpha(CortetsuDesign.lightGround))
             }
 

@@ -25,7 +25,11 @@ import "../modules"
 // Every layer is static: no animation and no shader runs while it shows.
 Item {
     id: root
-    property real radius: CortetsuDesign.radiusSurface
+    // The whole ground of a desktop window. The compositor rounds it, draws its
+    // border and its shadow, as with any application: a frame of our own inside
+    // that one reads as a panel in a box.
+    property bool windowed: false
+    property real radius: windowed ? 0 : CortetsuDesign.radiusSurface
     property int style: CortetsuDesign.materialStyle
     property color ground: CortetsuDesign.colorSumi
     // "Superficies transparentes" thins the ground by the material's
@@ -47,14 +51,14 @@ Item {
     // 0.5 from the centre fades out exactly at the edge of a round panel.
     property real washReach: root.washi ? 0.6 : 0.75
     property real grain: CortetsuDesign.materialGrain
-    property bool hairline: true
+    property bool hairline: !windowed
     property real hairlineAlpha: CortetsuDesign.materialHairlineAlpha
     property color outline: CortetsuDesign.colorOutlineVariant
     property color edge: CortetsuDesign.colorWashi
     property color accent: CortetsuDesign.colorIndicator
-    property real shadowAlpha: CortetsuDesign.materialShadowAlpha
+    property real shadowAlpha: windowed ? 0 : CortetsuDesign.materialShadowAlpha
     // Corner marks belong to panels, not to chips and small cards.
-    property bool marks: width >= 240 && height >= 120
+    property bool marks: !windowed && width >= 240 && height >= 120
 
     readonly property bool ink: style === 0
     readonly property bool washi: style === 1
@@ -225,7 +229,7 @@ Item {
 
     // Washi: the top edge of the sheet catches the light.
     Rectangle {
-        visible: root.washi
+        visible: root.washi && !root.windowed
         x: root.radius
         width: root.width - root.radius * 2
         y: 1
@@ -245,7 +249,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.steel
+        visible: root.steel && !root.windowed
         anchors.fill: parent
         anchors.margins: 1
         radius: Math.max(0, root.radius - 1)
@@ -255,7 +259,7 @@ Item {
     }
 
     Rectangle {
-        visible: root.steel
+        visible: root.steel && !root.windowed
         x: root.radius + 1
         width: root.width - root.radius * 2 - 2
         y: 1

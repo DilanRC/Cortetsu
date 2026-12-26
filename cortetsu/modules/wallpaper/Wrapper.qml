@@ -16,11 +16,8 @@ Item {
     // an image is still loading. Content.qml owns the honest empty state.
     visible: opacity > 0.001
     opacity: shouldBeActive ? 1 : 0
-    scale: shouldBeActive ? 1 : 0.96
-    transformOrigin: Item.Center
 
     Behavior on opacity { NumberAnimation { duration: CortetsuDesign.wallUtilityPanelMotionMs; easing.type: Easing.BezierSpline; easing.bezierCurve: CortetsuDesign.easeOut } }
-    Behavior on scale { NumberAnimation { duration: CortetsuDesign.wallUtilityPanelMotionMs; easing.type: Easing.BezierSpline; easing.bezierCurve: CortetsuDesign.easeOut } }
 
     Loader {
         id: contentLoader

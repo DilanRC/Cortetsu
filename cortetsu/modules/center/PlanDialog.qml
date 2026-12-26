@@ -106,7 +106,6 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        radius: CortetsuDesign.radiusSurface
         color: Qt.alpha(CortetsuDesign.colorScrim, 0.5)
         // design-lint: allow a11y-unnamed-control: only dismisses; «Cancelar» and Escape do the same
         MouseArea { anchors.fill: parent; onClicked: root.close() }

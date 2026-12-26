@@ -514,7 +514,7 @@ FocusScope {
         id: panelSurface
         z: 1
         anchors.fill: parent
-        radius: CortetsuDesign.wallUtilitySurfaceRadius
+        windowed: true
 
         MouseArea {
             anchors.fill: parent
@@ -952,9 +952,9 @@ FocusScope {
 
     Loader {
         id: steamLoader
+        objectName: "orbitalLibrary"
         asynchronous: true
         anchors.fill: panelSurface
-        anchors.margins: CortetsuDesign.spacingComfortable
         z: 3
         active: root.steamLibrary
         onLoaded: root.showRequestedFavorites()

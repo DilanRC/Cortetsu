@@ -118,7 +118,7 @@ FocusScope {
 
     CortetsuInkPanel {
         anchors.fill: parent
-        radius: CortetsuDesign.radiusSurface
+        windowed: true
     }
 
     ColumnLayout {

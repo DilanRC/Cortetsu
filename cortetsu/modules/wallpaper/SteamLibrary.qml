@@ -390,8 +390,6 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        border.width: 1
-        border.color: We.accent
         gradient: Gradient {
             GradientStop { position: 0; color: We.bgTop }
             GradientStop { position: 1; color: We.bg }
