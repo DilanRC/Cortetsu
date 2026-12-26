@@ -21,7 +21,8 @@ Una generación de prueba sin promoverla:
 
 ## Reglas de trabajo
 
-- `main` es el estado estable. Commits atómicos; nada de `git push`, fusión o
+- `main` es el estado estable. Commits atómicos. Quien no tenga el
+  [permiso fijo](#permiso-fijo-de-claude) no hace `git push`, fusión ni
   despliegue sin autorización expresa de Dilan.
 - No editar `/etc/xdg/quickshell/caelestia` ni una generación construida: se
   corrige el checkout y se reconstruye.
@@ -60,6 +61,31 @@ Una fuente por tema, listada en el [índice](README.md). Al cambiar algo:
    CI lo ejecuta.
 5. Una decisión de arquitectura nueva es un ADR en `architecture/`; si sustituye
    a otro, el anterior cambia su estado a «Superseded por ADR-NNN».
+
+## Permiso fijo de Claude
+
+Dilan lo autorizó el 2026-12-26 para este repositorio y su portátil. Claude, en
+una sesión local, puede sin preguntar:
+
+- hacer commit y `git push` a `main` del trabajo encargado, con las pruebas del
+  cambio en verde;
+- si cambia el runtime instalado, instalarlo con `cortetsu install` y adoptarlo (`hyprctl reload` y
+  `cortetsu shell restart`).
+
+Para instalar se tiene que cumplir todo:
+
+1. La CI está en verde para el commit que se instala, y el árbol no tiene otros
+   cambios en `cortetsu/`, `config/`, `dotfiles/` ni `scripts/`.
+2. Hay una generación anterior a la que volver con `cortetsu rollback`.
+3. `hyprctl locked` dice `false`, y `hyprctl clients -j` no muestra ventanas
+   `steam_app_*` ni a pantalla completa. Si no, se deja sin instalar y se dice.
+4. Después, `cortetsu verify` pasa y el registro del shell no trae errores
+   nuevos. Si falla, se vuelve a la generación anterior y se cuenta.
+
+Al terminar, Claude dice qué instaló y cómo revertirlo. Sigue haciendo falta
+preguntar para escribir en cuentas de Dilan, borrar datos, publicar una versión (incluido
+tocar `publish-cortetsu-v2.0.0.yml`, que la publica con el push), reescribir la historia de Git, desactivar una protección y reiniciar o apagar el
+equipo.
 
 ## Reglas para agentes
 

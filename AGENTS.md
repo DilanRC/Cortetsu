@@ -26,8 +26,10 @@ enruta: el contenido vive en `docs/`. Una fuente por tema.
 
 Las reglas para agentes y las de la sesión real son las de
 [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md#reglas-para-agentes). No se copian
-aquí. Dos recordatorios: nada de `git push`, fusión ni despliegue sin
-autorización expresa de Dilan, y no tocar `.codebase-memory/`.
+aquí. Dos recordatorios: Claude puede publicar en `main` e instalar sin preguntar
+solo con las condiciones del
+[permiso fijo](docs/DEVELOPMENT.md#permiso-fijo-de-claude), y nadie toca
+`.codebase-memory/`.
 
 ## Estructura
 
