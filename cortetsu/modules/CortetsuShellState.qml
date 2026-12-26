@@ -2,6 +2,7 @@ pragma Singleton
 
 import QtQml
 import "CortetsuOverlayPolicy.js" as OverlayPolicy
+import "SurfaceRegistry.js" as Surfaces
 
 QtObject {
     property var states: []
@@ -23,12 +24,58 @@ QtObject {
         return OverlayPolicy.open(allStates(), forActive(), "center");
     }
 
+    // Overlays left open as a window of their own (Surfaces.pinnable), and
+    // where each one was. Not kept across sessions.
+    property var pinned: []
+    property var pinnedScreens: ({})
+    // The open window of a surface was asked for again (SurfaceWindowsHost).
+    signal windowRequested(string surface)
+
+    function isPinned(surface: string): bool {
+        return pinned.includes(surface);
+    }
+
+    function unpin(surface: string): void {
+        pinned = pinned.filter(name => name !== surface);
+    }
+
+    // From the overlay to a window, or back. The window opens on `screen`, or
+    // on the focused one.
+    function togglePin(surface: string, screen): bool {
+        if (!Surfaces.isPinnable(surface))
+            return false;
+        if (isPinned(surface)) {
+            unpin(surface);
+            OverlayPolicy.open(allStates(), forActive() ?? forScreen(pinnedScreens[surface]), surface);
+            return false;
+        }
+        OverlayPolicy.close(allStates(), surface);
+        pinnedScreens = Object.assign({}, pinnedScreens, { [surface]: screen ?? activeScreen() });
+        pinned = pinned.concat([surface]);
+        return true;
+    }
+
+    // Something asked for a surface: a window it already has comes to the
+    // front. True when nothing else has to open.
+    function showWindow(surface: string): bool {
+        if (isPinned(surface) || (Surfaces.isWindow(surface) && OverlayPolicy.openAnywhere(allStates(), surface)))
+            windowRequested(surface);
+        return isPinned(surface);
+    }
+
     function registerState(screen, state): void {
         states = states.filter(entry => entry.screen !== screen).concat([{ screen, state }]);
     }
 
     function unregisterState(screen, state): void {
         states = states.filter(entry => entry.screen !== screen || entry.state !== state);
+        // Its screen is gone: what was pinned there moves to one that is left.
+        for (const surface of pinned.filter(name => pinnedScreens[name] === screen && !forScreen(screen))) {
+            if (states.length > 0)
+                pinnedScreens = Object.assign({}, pinnedScreens, { [surface]: states[0].screen });
+            else
+                unpin(surface);
+        }
     }
 
     // Each screen's Overview content, for `qs ipc call overview inspect`.

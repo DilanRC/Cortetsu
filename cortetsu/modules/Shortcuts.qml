@@ -95,6 +95,15 @@ Scope {
             else
                 state[target] = !state[target]; // bar: chrome, outside the overlay policy
         }
+        // Opens it, or brings the window it already has (launcher actions).
+        function open(drawer: string): void {
+            const state = CortetsuShellState.forActive();
+            if (!state || !Surfaces.isSettable(drawer)) return;
+            if (OverlayPolicy.openAnywhere(CortetsuShellState.allStates(), drawer))
+                OverlayPolicy.open(CortetsuShellState.allStates(), state, drawer);
+            else
+                root.toggleSurface(state, drawer);
+        }
         function list(): string { const state = CortetsuShellState.forActive(); return state ? Object.keys(state).filter(k => Surfaces.isKnown(k)).join("\n") : ""; }
         // Screens whose launcher is open; the single-state contract keeps it to one line at most.
         function launcherScreens(): string { return CortetsuShellState.states.filter(entry => !!entry.state?.launcher).map(entry => entry.screen?.name ?? "").join("\n"); }

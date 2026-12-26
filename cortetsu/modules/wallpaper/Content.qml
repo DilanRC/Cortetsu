@@ -235,6 +235,23 @@ FocusScope {
             Qt.callLater(() => grid.positionViewAtIndex(root.currentIndex, GridView.Contain));
     }
 
+    // «Aceptar» closes the window once the wallpaper is on; «Aplicar» leaves it.
+    property bool closeWhenApplied: false
+    function acceptStatic(path: string, monitor: string): void {
+        if (applying)
+            return;
+        closeWhenApplied = true;
+        applyStatic(path, monitor);
+        // Not accepted, or already the one in use.
+        if (closeWhenApplied && !applying)
+            closeIfAccepted();
+    }
+    function closeIfAccepted(): void {
+        if (closeWhenApplied)
+            screenState.cortetsuState?.setRetained("wallpaperManager", false);
+        closeWhenApplied = false;
+    }
+
     function apply(): void { applyStatic(currentPath, screen?.name ?? ""); }
 
     function applyStatic(path: string, monitor: string): void {
@@ -256,7 +273,6 @@ FocusScope {
             // Choosing the static wallpaper already applied hands this monitor back to it.
             if (Orbital.activeOn(monitor) || Orbital.output(monitor).state === "paused") Orbital.send({op: "stop", monitor});
             cancelPreview();
-            screenState.cortetsuState?.setRetained("wallpaperManager", false);
         }
     }
 
@@ -267,14 +283,6 @@ FocusScope {
         CortetsuWallpapers.previewColourLock = false;
         cancelPreview();
         screenState.cortetsuState?.setRetained("wallpaperManager", false);
-    }
-
-    // A click outside the panel. Nothing was applied, so say what happened
-    // to the wallpaper the desktop was showing.
-    function dismiss(): void {
-        if (previewActive)
-            CortetsuToaster.toast(qsTr("Vista previa descartada"), qsTr("El fondo anterior sigue aplicado"), "wallpaper");
-        cancel();
     }
 
     function random(): void {
@@ -290,7 +298,7 @@ FocusScope {
 
     function openFolder(): void {
         CortetsuProcessLauncher.openUri(CortetsuWallpapers.wallsdir);
-        cancel();
+        cancelPreview();
     }
 
     function showRequestedFavorites(): void {
@@ -354,7 +362,7 @@ FocusScope {
         repeat: false
         onTriggered: {
             root.cosmicPulse = false;
-            root.screenState.cortetsuState?.setRetained("wallpaperManager", false);
+            root.closeIfAccepted();
         }
     }
 
@@ -444,6 +452,7 @@ FocusScope {
         // The candidate stays selected so Reintentar has something to retry.
         function onWallpaperApplyFailed(path: string, generation: int): void {
             root.pendingStaticMonitor = "";
+            root.closeWhenApplied = false;
             root.resync(root.currentPath);
         }
         function onListChanged(): void { root.resync(root.currentPath); }
@@ -478,8 +487,6 @@ FocusScope {
         else event.accepted = false;
     }
 
-    MouseArea { anchors.fill: parent; z: 0; onClicked: root.dismiss() }
-
     Repeater {
         id: prefetchRepeater
         // A turn shifts the window by one entry. As a plain array the model
@@ -506,13 +513,9 @@ FocusScope {
     CortetsuInkPanel {
         id: panelSurface
         z: 1
-        anchors.centerIn: parent
-        // The library takes most of the screen; the compact orbit keeps its size.
-        width: root.steamLibrary ? Math.min(parent.width - 48, 1760) : Math.min(parent.width - 48, 1040)
-        height: root.steamLibrary ? Math.min(parent.height - 48, 1000) : Math.min(parent.height - 48, 760)
+        anchors.fill: parent
         radius: CortetsuDesign.wallUtilitySurfaceRadius
 
-        // Clicks and wheel turns inside the panel never reach the dismiss area.
         MouseArea {
             anchors.fill: parent
             onClicked: keyTarget.forceActiveFocus()
@@ -958,6 +961,7 @@ FocusScope {
         sourceComponent: SteamLibrary {
             initialMonitor: root.steamMonitor || root.screen?.name || ""
             onApplyStatic: (path, monitor) => root.applyStatic(path, monitor)
+            onAcceptStatic: (path, monitor) => root.acceptStatic(path, monitor)
             // «Vista compacta»: the orbit, remembered.
             onBack: {
                 CortetsuConfig.wallpaperCompact = true;

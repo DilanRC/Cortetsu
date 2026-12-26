@@ -35,6 +35,13 @@ Item {
     property bool keyboardHeld
     readonly property bool holdsKeyboard: hasCurrent && (keyboardHeld || currentName === "wirelesspassword")
     property bool closing
+    // The popout that stays, as { name, anchor }, or null. Another one opened
+    // by hover takes its place while the pointer is on it; then it comes back.
+    property var pin: null
+    readonly property bool pinned: pin !== null && bottomAttached && pin.name === currentName
+    // Something else needs the room (a fullscreen window, a side panel): the
+    // pinned one waits. Written by ContentWindow.
+    property bool suspended: false
     // The Hub's thickness in its density (HubMetrics.js). Keep an intentional
     // 12 px handoff gap above it so the popup window never overlaps the
     // trigger and steals hover.
@@ -70,7 +77,44 @@ Item {
         focus = true;
     }
 
+    function togglePin(): void {
+        if (pinned)
+            pin = null;
+        else if (hasCurrent && bottomAttached && !closing)
+            pin = { name: currentName, anchor: bottomAnchorCenter };
+    }
+
+    function showPin(): void {
+        cancelClose();
+        keyboardHeld = false;
+        detachedMode = "";
+        bottomAnchorCenter = pin.anchor;
+        bottomAttached = true;
+        currentName = pin.name;
+        hasCurrent = true;
+    }
+
+    // Closes the pinned one too, or only `name` when there is nothing left to show in it.
+    function release(name = ""): void {
+        if (!name || pin?.name === name)
+            pin = null;
+        if (!name || currentName === name)
+            close();
+    }
+
+    onSuspendedChanged: {
+        if (suspended && pinned)
+            close();
+        else if (!suspended && pin && (!hasCurrent || closing))
+            showPin();
+    }
+
     function close(): void {
+        if (pin && !suspended) {
+            if (!pinned || closing)
+                showPin();
+            return;
+        }
         if (bottomAttached && hasCurrent) {
             if (!closing) {
                 closing = true;
@@ -155,7 +199,10 @@ Item {
         screen: root.screen
         keyboardHeld: root.keyboardHeld
         onDetachRequested: mode => root.detach(mode)
+        pinned: root.pinned
         onCloseRequested: root.close()
+        onPinRequested: root.togglePin()
+        onReleaseRequested: name => root.release(name)
     }
 
     Comp {

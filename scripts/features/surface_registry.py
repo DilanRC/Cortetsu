@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 REGISTRY = ROOT / "cortetsu/modules/SurfaceRegistry.js"
-GROUPS = ("names", "retained", "transient", "exclusive", "competingWithWallpaper", "keyboardOwners", "fullscreenGuarded", "previewable")
+GROUPS = ("names", "retained", "transient", "exclusive", "yielding", "overlays", "windows", "pinnable", "keyboardOwners", "fullscreenGuarded", "previewable")
 
 
 @functools.cache

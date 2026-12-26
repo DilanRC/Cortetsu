@@ -47,6 +47,9 @@ TestCase {
 
     readonly property var transientPanels: ["launcher", "session", "dashboard", "settings", "sidebar"]
     readonly property var retainedSurfaces: ["overview", "calendar", "clipboard", "hardware", "center", "displayManager", "wallpaperManager", "keyboards", "cheatsheet", "claude", "desktopWidgets"]
+    // Windows of the desktop: another surface does not close them.
+    readonly property var windows: ["settings", "wallpaperManager", "hardware", "center", "keyboards", "cheatsheet"]
+    readonly property var overlays: retainedSurfaces.filter(flag => !windows.includes(flag))
 
     function init() {
         for (const state of [screenA, screenB])
@@ -65,10 +68,12 @@ TestCase {
         compare(Surfaces.retained.slice().sort(), retainedSurfaces.slice().sort());
         compare(Surfaces.transient.slice().sort(), transientPanels.concat(["osd"]).sort());
         compare(Surfaces.exclusive.slice().sort(), transientPanels.concat(retainedSurfaces).sort());
-        compare(Surfaces.keyboardOwners.slice().sort(), ["launcher", "session", "osd"].concat(retainedSurfaces).sort());
+        compare(Surfaces.keyboardOwners.slice().sort(), ["launcher", "session", "osd"].concat(overlays).sort());
         compare(Surfaces.fullscreenGuarded.slice().sort(), ["dashboard", "launcher", "osd", "session", "settings", "sidebar"]);
-        verify(Surfaces.competingWithWallpaper.indexOf("wallpaperManager") < 0);
-        compare(Surfaces.competingWithWallpaper.length, Surfaces.exclusive.length - 1);
+        compare(Surfaces.overlays.slice().sort(), overlays.slice().sort());
+        compare(Surfaces.windows.slice().sort(), windows.slice().sort());
+        compare(Surfaces.yielding, Surfaces.exclusive.filter(flag => !windows.includes(flag)));
+        compare(Surfaces.pinnable, ["claude"]);
         for (const flag of Surfaces.names)
             verify(screenA[flag] !== undefined, `ScreenState fixture lacks ${flag}`);
     }
@@ -119,7 +124,7 @@ TestCase {
 
     function test_derived_flags_follow_the_registry() {
         const typed = screenA.cortetsuState;
-        for (const flag of retainedSurfaces) {
+        for (const flag of overlays) {
             screenA[flag] = true;
             verify(typed[flag], flag);
             verify(typed.retainedOverlayOpen && typed.requiresFullInputMask, flag);
@@ -133,8 +138,8 @@ TestCase {
             verify(!typed.requiresFullInputMask && !typed.retainedOverlayOpen, flag);
             screenA[flag] = false;
         }
-        // These panels never claim the drawer window's keyboard.
-        for (const flag of ["dashboard", "settings", "sidebar", "bar"]) {
+        // These panels and windows never claim the drawer window's keyboard.
+        for (const flag of ["dashboard", "sidebar", "bar"].concat(windows)) {
             screenA[flag] = true;
             verify(!typed.requiresWindowKeyboardFocus && !typed.requiresFullInputMask, flag);
             screenA[flag] = false;
@@ -155,39 +160,50 @@ TestCase {
         for (const flag of Surfaces.names)
             screenA[flag] = true;
         OverlayPolicy.closeOtherPanels(screenA.cortetsuState);
-        compare(openFlags(screenA).sort(), ["bar", "osd"]);
+        compare(openFlags(screenA).sort(), ["bar", "osd"].concat(windows).sort());
     }
 
-    function test_wallpaper_exclusion_is_bidirectional() {
-        for (const flag of Surfaces.exclusive)
+    function test_windows_do_not_compete() {
+        for (const flag of windows)
             screenA[flag] = true;
+        verify(!OverlayPolicy.hasCompetingPanel(screenA));
+        verify(!screenA.cortetsuState.retainedOverlayOpen);
+        screenA.launcher = true;
         verify(OverlayPolicy.hasCompetingPanel(screenA));
         verify(OverlayPolicy.hasCompetingPanel(screenA.cortetsuState));
-        OverlayPolicy.closeForWallpaper(screenA);
-        compare(openFlags(screenA), ["wallpaperManager"]);
-        verify(!OverlayPolicy.hasCompetingPanel(screenA));
-        screenA.launcher = true;
-        verify(OverlayPolicy.hasCompetingPanel(screenA.cortetsuState));
         OverlayPolicy.closeOtherPanels(screenA);
-        compare(openFlags(screenA), []);
+        compare(openFlags(screenA).sort(), windows.slice().sort());
+    }
+
+    // A surface that already has a window is told when it is asked for again;
+    // a pinned one answers for the overlay, which then does not open.
+    function test_a_request_reaches_the_window_it_has() {
+        const asked = [];
+        screenA.cortetsuState.showWindow = flag => { asked.push(flag); return flag === "claude"; };
+        verify(CortetsuOverlayPolicy.open([screenA], screenA, "hardware"));
+        verify(CortetsuOverlayPolicy.open([screenA], screenA, "claude"));
+        verify(CortetsuOverlayPolicy.close([screenA], "claude"));
+        screenA.cortetsuState.showWindow = null;
+        compare(asked, ["hardware", "claude"]);
+        verify(screenA.hardware && !screenA.claude);
     }
 
     function test_policy_writes_go_through_setflag() {
         OverlayPolicy.closeOtherPanels(spy);
-        compare(spy.writes, Surfaces.exclusive.map(flag => flag + "=false"));
+        compare(spy.writes, Surfaces.yielding.map(flag => flag + "=false"));
         verify(spy.launcher && spy.overview, "the policy wrote around setFlag");
         spy.writes = [];
         CortetsuOverlayPolicy.closeExclusiveEverywhere([{ cortetsuState: spy }]);
-        compare(spy.writes, Surfaces.exclusive.map(flag => flag + "=false"));
+        compare(spy.writes, Surfaces.yielding.map(flag => flag + "=false"));
         spy.writes = [];
         CortetsuOverlayPolicy.open([{ cortetsuState: spy }], { cortetsuState: spy }, "hardware");
-        compare(spy.writes, Surfaces.exclusive.filter(flag => flag !== "hardware")
+        compare(spy.writes, Surfaces.yielding
             .map(flag => flag + "=false").concat(["hardware=true"]));
     }
 
     function test_open_exclusive_is_idempotent() {
         screenA.launcher = true;
-        screenA.hardware = true;
+        screenA.clipboard = true;
         screenA.osd = true;
         verify(CortetsuOverlayPolicy.open([screenA], screenA, "calendar"));
         compare(openFlags(screenA).sort(), ["calendar", "osd"]);
@@ -211,12 +227,12 @@ TestCase {
 
     function test_drag_preview_cannot_compete_locally_and_promotes_explicitly() {
         const states = [screenA, screenB];
-        verify(CortetsuOverlayPolicy.open(states, screenB, "hardware"));
+        verify(CortetsuOverlayPolicy.open(states, screenB, "clipboard"));
         verify(!CortetsuOverlayPolicy.openPreview(states, screenB, "session", "drag"));
         verify(!screenB.session);
-        verify(screenB.hardware);
+        verify(screenB.clipboard);
 
-        CortetsuOverlayPolicy.closeOn(screenB, "hardware");
+        CortetsuOverlayPolicy.closeOn(screenB, "clipboard");
         verify(CortetsuOverlayPolicy.openPreview(states, screenB, "session", "drag"));
         verify(!screenB.cortetsuState.requiresWindowKeyboardFocus);
         verify(CortetsuOverlayPolicy.promotePreview(states, screenB, "session"));
@@ -260,7 +276,7 @@ TestCase {
 
     function test_close_and_reopen_cycles_leave_nothing_retained() {
         for (let cycle = 0; cycle < 40; ++cycle) {
-            for (const flag of retainedSurfaces) {
+            for (const flag of overlays) {
                 verify(CortetsuOverlayPolicy.open([screenA, screenB], screenA, flag));
                 compare(openFlags(screenA), [flag]);
                 verify(screenA.cortetsuState.retainedOverlayOpen);
@@ -273,14 +289,15 @@ TestCase {
     }
 
     function test_close_other_retained_and_except() {
-        for (const flag of retainedSurfaces)
+        for (const flag of overlays)
             screenA[flag] = true;
         screenA.launcher = true;
         screenA.cortetsuState.closeRetainedOverlaysExcept("clipboard");
         compare(openFlags(screenA).sort(), ["clipboard", "launcher"]);
+        // A window is not one of them.
         screenA.hardware = true;
-        screenA.cortetsuState.closeRetainedOverlaysExcept("hardware");
-        compare(openFlags(screenA).sort(), ["hardware", "launcher"]);
+        screenA.cortetsuState.closeRetainedOverlaysExcept("clipboard");
+        compare(openFlags(screenA).sort(), ["clipboard", "hardware", "launcher"]);
     }
 
     // Per-screen state stays per screen: closing the retained group of one
@@ -288,21 +305,21 @@ TestCase {
     // CortetsuOverlayPolicy.open, which is exclusive across screens
     // (tst_OverlayTransitions).
     function test_screens_are_independent() {
-        screenB.hardware = true;
+        screenB.clipboard = true;
         screenB.sidebar = true;
         screenA.overview = true;
-        compare(openFlags(screenB).sort(), ["hardware", "sidebar"]);
+        compare(openFlags(screenB).sort(), ["clipboard", "sidebar"]);
         verify(screenB.cortetsuState.retainedOverlayOpen);
         screenA.cortetsuState.closeRetainedOverlays();
-        verify(screenB.cortetsuState.hardware);
+        verify(screenB.cortetsuState.clipboard);
         verify(!screenA.overview);
     }
 
     function test_plain_objects_keep_direct_writes() {
         // Fixtures without cortetsuState (tst_Orbit) and missing flags.
-        const plain = { launcher: true, hardware: true };
+        const plain = { launcher: true, clipboard: true, hardware: true };
         OverlayPolicy.closeOtherPanels(plain);
-        compare(plain, { launcher: false, hardware: false });
+        compare(plain, { launcher: false, clipboard: false, hardware: true });
         verify(!OverlayPolicy.setFlag(plain, "keyboards", true));
         verify(!OverlayPolicy.setFlag(null, "launcher", true));
         verify(!OverlayPolicy.hasCompetingPanel(null));

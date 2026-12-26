@@ -6,7 +6,8 @@
 // test-cortetsu-surface-registry.py fails if either drifts from this table.
 //
 // kind:
-//   retained   first-party overlay hosted by RetainedSurfacesHost: full input
+//   retained   first-party surface, one for the seat. An overlay hosted by
+//              RetainedSurfacesHost unless it is a `window`: full input
 //              mask, OnDemand keyboard, scrim, closed as a group by Escape,
 //              focus-grab clear and fullscreen.
 //   transient  upstream drawer or panel owned by ContentWindow and its hosts.
@@ -19,6 +20,10 @@
 //                  focused workspace is fullscreen (closing still works).
 // previewable      may open as a hover or drag preview without taking focus
 //                  or closing an exclusive surface on another monitor.
+// window        a normal window of the desktop (SettingsHost and
+//               SurfaceWindowsHost): opening it closes the overlays, but no
+//               other surface closes it.
+// pinnable      an overlay that can be left open as a window of its own.
 //
 // Opening, closing and toggling go through CortetsuOverlayPolicy.open, close
 // and toggle for every caller.
@@ -28,18 +33,18 @@ const surfaces = Object.freeze([
     { name: "launcher", kind: "transient", exclusive: true, ownsKeyboard: true, fullscreenGuard: true, previewable: true },
     { name: "session", kind: "transient", exclusive: true, ownsKeyboard: true, fullscreenGuard: true, previewable: true },
     { name: "dashboard", kind: "transient", exclusive: true, ownsKeyboard: false, fullscreenGuard: true, previewable: true },
-    { name: "settings", kind: "transient", exclusive: true, ownsKeyboard: false, fullscreenGuard: true },
+    { name: "settings", kind: "transient", exclusive: true, ownsKeyboard: false, fullscreenGuard: true, window: true },
     { name: "sidebar", kind: "transient", exclusive: true, ownsKeyboard: false, fullscreenGuard: true },
     { name: "overview", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
     { name: "calendar", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
-    { name: "wallpaperManager", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
+    { name: "wallpaperManager", kind: "retained", exclusive: true, ownsKeyboard: false, fullscreenGuard: false, window: true },
     { name: "clipboard", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
-    { name: "hardware", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
-    { name: "center", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
+    { name: "hardware", kind: "retained", exclusive: true, ownsKeyboard: false, fullscreenGuard: false, window: true },
+    { name: "center", kind: "retained", exclusive: true, ownsKeyboard: false, fullscreenGuard: false, window: true },
     { name: "displayManager", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
-    { name: "keyboards", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
-    { name: "cheatsheet", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
-    { name: "claude", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
+    { name: "keyboards", kind: "retained", exclusive: true, ownsKeyboard: false, fullscreenGuard: false, window: true },
+    { name: "cheatsheet", kind: "retained", exclusive: true, ownsKeyboard: false, fullscreenGuard: false, window: true },
+    { name: "claude", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false, pinnable: true },
     { name: "desktopWidgets", kind: "retained", exclusive: true, ownsKeyboard: true, fullscreenGuard: false },
     // The explicit OSD is interactive and handles Escape. Compact volume and
     // brightness feedback is hosted separately and never requests keyboard.
@@ -55,8 +60,11 @@ const names = namesWhere(() => true);
 const retained = namesWhere(entry => entry.kind === "retained");
 const transient = namesWhere(entry => entry.kind === "transient");
 const exclusive = namesWhere(entry => entry.exclusive);
-// Wallpaper Manager closes, and is closed by, every other exclusive surface.
-const competingWithWallpaper = namesWhere(entry => entry.exclusive && entry.name !== "wallpaperManager");
+// The overlays and drawers another surface closes when it opens.
+const yielding = namesWhere(entry => entry.exclusive && !entry.window);
+const overlays = namesWhere(entry => entry.kind === "retained" && !entry.window);
+const windows = namesWhere(entry => entry.window);
+const pinnable = namesWhere(entry => entry.pinnable);
 const keyboardOwners = namesWhere(entry => entry.ownsKeyboard);
 const fullscreenGuarded = namesWhere(entry => entry.fullscreenGuard);
 const previewable = namesWhere(entry => entry.previewable);
@@ -85,6 +93,14 @@ function isFullscreenGuarded(name) {
 
 function isPreviewable(name) {
     return find(name)?.previewable === true;
+}
+
+function isWindow(name) {
+    return find(name)?.window === true;
+}
+
+function isPinnable(name) {
+    return find(name)?.pinnable === true;
 }
 
 function anyOpen(state, flags) {

@@ -40,7 +40,6 @@ def main() -> None:
     assert "readonly property bool presentationReady" in wrapper_text
     assert "visible: opacity > 0.001" in wrapper_text
     assert "active: root.shouldBeActive || root.opacity > 0.001" in wrapper_text
-    assert "Qt.alpha(CortetsuDesign.colorScrim, 0.18)" in wrapper_text
     require(ROOT / "cortetsu/modules/WallpaperController.qml", "wallpaperManager", "RetainedSurfaceController {", 'shortcutName: "wallpapermanager"')
     require(ROOT / "cortetsu/modules/RetainedSurfaceController.qml", "CortetsuShortcut", "name: root.shortcutName")
     require(ROOT / "config/hypr-user.lua", "SUPER + W", "cortetsu:wallpapermanager")

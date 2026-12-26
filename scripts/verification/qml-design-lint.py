@@ -52,6 +52,7 @@ RULES = {
     "token-literal-color": "colour literal outside CortetsuDesign",
     "token-literal-radius": "radius literal outside CortetsuDesign",
     "token-literal-duration": "duration literal outside CortetsuDesign",
+    "token-unknown": "name CortetsuDesign does not have: the value is undefined and the property keeps its default",
     "type-field-font": "text field without the shell font family (falls back to monospace)",
     "color-faded-text": "text or placeholder faded with alpha: use a text role, the linter cannot see its contrast",
     "state-dead-end": "empty or error state without an action (actionLabel) to take next",
@@ -168,6 +169,10 @@ def neutral(hex_value: str) -> bool:
     return r == g == b
 
 
+TOKENS = set(re.findall(r"(?:property\s+\w+|function|signal)\s+(\w+)",
+                        (QML_ROOT / "theme/CortetsuDesign.qml").read_text(encoding="utf-8")))
+
+
 def lint_file(path: Path) -> list[Finding]:
     rel = path.relative_to(ROOT).as_posix()
     raw = path.read_text(encoding="utf-8", errors="replace")
@@ -177,6 +182,9 @@ def lint_file(path: Path) -> list[Finding]:
     def add(rule: str, offset: int, detail: str) -> None:
         found.append(Finding(rule, rel, line_of(text, offset), detail))
 
+    for m in re.finditer(r"\bCortetsuDesign\.(\w+)", text):
+        if m.group(1) not in TOKENS:
+            add("token-unknown", m.start(), m.group(0))
     for m in re.finditer(r"Easing\.(Out|In|InOut|OutIn)(Bounce|Elastic|Back)\b", text):
         add("motion-bounce", m.start(), m.group(0))
     for m in re.finditer(r"Easing\.In(Quad|Cubic|Quart|Quint|Sine|Expo|Circ)\b", text):

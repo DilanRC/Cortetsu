@@ -28,15 +28,11 @@ function closeFlags(state, flags) {
 }
 
 function closeOtherPanels(state) {
-    closeFlags(state, Surfaces.exclusive);
-}
-
-function closeForWallpaper(state) {
-    closeFlags(state, Surfaces.competingWithWallpaper);
+    closeFlags(state, Surfaces.yielding);
 }
 
 // Reads the legacy object when given the typed state: CortetsuScreenState
 // exposes only the retained flags.
 function hasCompetingPanel(state) {
-    return Surfaces.anyOpen(state?.legacyState ?? state, Surfaces.competingWithWallpaper);
+    return Surfaces.anyOpen(state?.legacyState ?? state, Surfaces.yielding);
 }

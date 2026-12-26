@@ -99,6 +99,7 @@ ShellRoot {
     SecretPromptHost {}
     FileChooserHost {}
     RetainedSurfacesHost {}
+    SurfaceWindowsHost {}
     Lock { id: lock }
     Binding { target: Orbital; property: "locked"; value: lock.lockReady }
     Shortcuts {}

@@ -90,6 +90,11 @@ Reglas:
 - La ventana reserva en su borde el grosor del Hub y nada más (`exclusiveZone`).
 - La máscara de entrada es la unión de las islas, la franja de revelado y los
   toasts. El aire entre dos islas no captura el puntero.
+- Los popouts llevan un alfiler (`CortetsuPinButton`). Anclado, el popout no se
+  cierra al salir el puntero ni al abrir otro: el otro se muestra y al cerrarse
+  vuelve el anclado. Hay uno por pantalla y dura hasta soltarlo, cerrar el
+  shell, cambiar el Hub de borde o entrar en el modo edición. Con una ventana a
+  pantalla completa o la barra lateral abierta se esconde y después vuelve.
 - Un popout anclado se abre hacia el interior, centrado en el control que lo
   abrió y siempre dentro de la pantalla (`HubAnchor.popoutPosition`).
 - OSD, avisos, sesión, panel lateral y Dashboard se apartan del borde que ocupa

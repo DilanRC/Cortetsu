@@ -197,24 +197,31 @@ fn normalize_content(root: &Path) -> Result<bool> {
 }
 fn compose(root: &Path) -> Result<()> {
     let p = root.join("modules/drawers/Panels.qml");
-    let host = fs::read_to_string(root.join("modules/RetainedSurfacesHost.qml"))?;
+    let overlays = fs::read_to_string(root.join("modules/RetainedSurfacesHost.qml"))?;
+    let windows = fs::read_to_string(root.join("modules/SurfaceWindowsHost.qml"))?;
     let text = fs::read_to_string(&p)?;
     if !text.lines().any(|l| l == "import \"../../theme\"") {
         return fail("missing import: theme");
     }
+    // Overlays in RetainedSurfacesHost, windows in SurfaceWindowsHost.
     for name in [
         "Overview",
         "Clipboard",
         "Hardware",
+        "Center",
         "Display",
         "Wallpaper",
+        "Keyboards",
+        "Cheatsheet",
         "Calendar",
     ] {
-        if text.contains(&format!("{name}.Wrapper"))
-            || host.matches(&format!("{name}.Wrapper {{")).count() != 1
-        {
+        let hosted: usize = [&overlays, &windows]
+            .iter()
+            .map(|host| host.matches(&format!("{name}.Wrapper {{")).count())
+            .sum();
+        if text.contains(&format!("{name}.Wrapper")) || hosted != 1 {
             return fail(format!(
-                "{name} must be hosted once by RetainedSurfacesHost"
+                "{name} must be hosted once by RetainedSurfacesHost or SurfaceWindowsHost"
             ));
         }
     }

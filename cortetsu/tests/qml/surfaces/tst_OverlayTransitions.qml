@@ -39,7 +39,7 @@ TestCase {
     LegacyState { id: screenB }
 
     readonly property var states: [screenA, screenB]
-    readonly property var transientPanels: ["launcher", "session", "dashboard", "settings", "sidebar"]
+    readonly property var transientPanels: ["launcher", "session", "dashboard", "sidebar"]
 
     function init() {
         for (const state of states)
@@ -55,8 +55,8 @@ TestCase {
     // Hub the legacy ones: both must give the same result.
     function test_retained_is_exclusive_across_screens_data() {
         const rows = [];
-        for (const first of Surfaces.retained)
-            for (const second of Surfaces.retained)
+        for (const first of Surfaces.overlays)
+            for (const second of Surfaces.overlays)
                 if (first !== second)
                     for (const typed of [false, true])
                         rows.push({ tag: `${first} then ${second}${typed ? " (typed)" : ""}`, first, second, typed });
@@ -83,29 +83,42 @@ TestCase {
     function test_transient_closes_retained_on_any_screen(data) {
         for (const [where, target] of [["same screen", screenA], ["other screen", screenB]]) {
             init();
-            Policy.open(states, screenA, "hardware");
+            Policy.open(states, screenA, "clipboard");
             verify(Policy.toggle(states, target, data.panel), where);
             compare(openFlags(), target === screenA ? [[data.panel], []] : [[], [data.panel]], where);
-            // And back: Hardware closes the panel wherever it is.
-            Policy.open(states, screenA, "hardware");
-            compare(openFlags(), [["hardware"], []], where);
+            // And back: the clipboard closes the panel wherever it is.
+            Policy.open(states, screenA, "clipboard");
+            compare(openFlags(), [["clipboard"], []], where);
         }
     }
 
     // O-2: the IPC route (`drawers toggle sidebar`) and SUPER+N are the same call.
-    function test_sidebar_over_hardware_is_one_surface() {
-        Policy.open(states, screenA, "hardware");
+    function test_sidebar_over_clipboard_is_one_surface() {
+        Policy.open(states, screenA, "clipboard");
         verify(Policy.toggleGuarded(states, screenA, "sidebar", false));
         compare(openFlags(), [["sidebar"], []]);
         verify(!Policy.toggleGuarded(states, screenA, "sidebar", false));
         compare(openFlags(), [[], []]);
     }
 
-    // O-3 at the state level: the sidebar closes the Wallpaper Manager and stays.
-    function test_sidebar_closes_the_wallpaper_manager() {
-        Policy.open(states, screenA, "wallpaperManager");
+    // A window of the desktop stays while panels and other windows come and
+    // go, closes the overlays when it opens, and is one for the seat.
+    function test_windows_stay_open_data() {
+        return Surfaces.windows.map(flag => ({ tag: flag, flag }));
+    }
+    function test_windows_stay_open(data) {
+        const other = Surfaces.windows.find(flag => flag !== data.flag);
+        Policy.open(states, screenA, "launcher");
+        verify(Policy.open(states, screenA, data.flag));
+        compare(openFlags(), [[data.flag], []]);
         Policy.toggle(states, screenA, "sidebar");
-        compare(openFlags(), [["sidebar"], []]);
+        Policy.open(states, screenB, "clipboard");
+        Policy.closeExclusiveEverywhere(states);
+        compare(openFlags(), [[data.flag], []]);
+        Policy.open(states, screenB, other);
+        verify(screenA[data.flag] && screenB[other]);
+        Policy.open(states, screenB, data.flag);
+        verify(!screenA[data.flag] && screenB[data.flag]);
     }
 
     function test_osd_and_bar_are_left_alone() {

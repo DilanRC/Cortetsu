@@ -1,7 +1,6 @@
 import QtQuick
 import QtTest
 import "../OrbitModel.js" as Orbit
-import "../../OverlayPolicy.js" as OverlayPolicy
 
 TestCase {
     name: "OrbitModel"
@@ -130,15 +129,6 @@ TestCase {
         intent = Orbit.wheelIntent(0, 0, -40);
         compare(intent.direction, 1);
         compare(intent.accumulator, 0);
-    }
-    function test_overlay_policy_bidirectional() {
-        const wallpaper = { wallpaperManager: true, launcher: false, session: false, dashboard: false, utilities: false, sidebar: false, overview: false, clipboard: false, hardware: false, displayManager: false };
-        const competing = { wallpaperManager: true, launcher: true, session: true, dashboard: true, utilities: true, sidebar: true, overview: true, clipboard: true, hardware: true, displayManager: true };
-        OverlayPolicy.closeForWallpaper(competing);
-        verify(competing.wallpaperManager);
-        verify(!OverlayPolicy.hasCompetingPanel(competing));
-        OverlayPolicy.closeOtherPanels(wallpaper);
-        verify(!wallpaper.wallpaperManager);
     }
     function test_pixel_wheel_threshold() {
         let intent = Orbit.wheelIntent(0, 0, 39);

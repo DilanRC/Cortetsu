@@ -160,6 +160,15 @@ hl.window_rule({ match = { class = "ueberzugpp_.*" }, float = true, no_initial_f
 -- Autodesk Fusion 360
 hl.window_rule({ match = { class = "fusion360.exe", title = "Fusion360|(Marking Menu)" }, no_blur = true })
 
+-- Claude, pinned from its panel: in its corner on every workspace. The other
+-- windows of Cortetsu float where they open, like Settings.
+hl.window_rule({
+    name  = "cortetsu-claude",
+    match = { class = "org.quickshell", title = "Claude de Cortetsu" },
+    pin   = true,
+    move  = "(monitor_w-window_w-24) (monitor_h-window_h-88)",
+})
+
 -- GenGCF exposes its editor and a blank legacy helper as separate XWayland windows.
 hl.window_rule({
     name           = "gengcf-editor",

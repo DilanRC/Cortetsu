@@ -253,18 +253,13 @@ FocusScope {
     }
     Timer { id: goTimeout; interval: 1500; onTriggered: root.goPending = false }
 
-    // design-lint: allow a11y-unnamed-control: only closes; the close button and Escape do the same
-    MouseArea { anchors.fill: parent; onClicked: root.close() }
-
     CortetsuInkPanel {
         id: panel
         objectName: "centerPanel"
-        width: Math.min(1520, root.width - 64)
-        height: Math.min(960, root.height - 56)
-        anchors.centerIn: parent
+        anchors.fill: parent
         radius: CortetsuDesign.radiusSurface
-        // design-lint: allow a11y-unnamed-control: keeps a press on the panel from closing it
-        MouseArea { anchors.fill: parent; acceptedButtons: Qt.AllButtons
+        // design-lint: allow a11y-unnamed-control: the mouse's own back and forward buttons
+        MouseArea { anchors.fill: parent; acceptedButtons: Qt.BackButton | Qt.ForwardButton
             onPressed: mouse => {
                 if (mouse.button === Qt.BackButton) root.step(-1);
                 else if (mouse.button === Qt.ForwardButton) root.step(1);

@@ -24,7 +24,8 @@ CortetsuPopupSurface {
     implicitWidth: 372
     implicitHeight: body.implicitHeight + CortetsuDesign.spacingComfortable * 2
 
-    onPlayerChanged: if (!player) popouts.close()
+    onPlayerChanged: if (!player) popouts.releaseRequested("media")
+    Component.onCompleted: if (!player) Qt.callLater(popouts.releaseRequested, "media")
 
     ServiceUse {
         target: Lyrics
@@ -95,6 +96,15 @@ CortetsuPopupSurface {
                     color: CortetsuDesign.colorOnSurfaceVariant
                     elide: Text.ElideRight
                 }
+            }
+
+            CortetsuPinButton {
+                objectName: "popoutPin"
+                Layout.alignment: Qt.AlignTop
+                pinned: root.popouts.pinned
+                pinText: qsTr("Dejar abierta")
+                unpinText: qsTr("Soltar")
+                onClicked: root.popouts.pinRequested()
             }
         }
 

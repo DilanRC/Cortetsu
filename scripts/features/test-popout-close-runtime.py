@@ -11,6 +11,7 @@ by writing true again, until the stack ended and no popout opened any more.
 - opening again during the fade cancels the close;
 - closing twice does not postpone the end of the fade;
 - a detached popout closes at once;
+- a pinned one stays, gives way to another and comes back, and waits for a fullscreen window;
 - with the property lost, opening costs one write and its reset, not a loop.
 
     test-popout-close-runtime.py
@@ -22,7 +23,7 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
-CHECKS = 12
+CHECKS = 26
 
 # Same interface as PopoutState.qml plus the counter and the loss.
 STATE = """import QtQuick
@@ -31,8 +32,11 @@ QtObject {
     property bool hasCurrent
     property var screen: null
     property bool keyboardHeld: false
+    property bool pinned: false
     signal detachRequested(mode: string)
     signal closeRequested()
+    signal pinRequested()
+    signal releaseRequested(name: string)
     function close(): void { closeRequested(); }
     onHasCurrentChanged: {
         Probe.writes++;
@@ -98,7 +102,34 @@ ShellRoot {
                 attach("none");
                 verify(wrapper.hasCurrent && wrapper.bottomAttached, "and it opens again when the property is back");
                 wrapper.close(); return true; },
-        () => { if (wrapper.hasCurrent) return false; verify(wrapper.currentName === "", "and closes"); return true; }
+        () => { if (wrapper.hasCurrent) return false; verify(wrapper.currentName === "", "and closes"); return true; },
+        // Pinned: the pointer leaving does not close it, and one opened by hover gives the place back.
+        () => { attach("none"); wrapper.togglePin(); wrapper.close();
+                verify(wrapper.pinned && wrapper.hasCurrent && !wrapper.closing, "a pinned popout stays");
+                attach("other"); verify(!wrapper.pinned && wrapper.currentName === "other", "another one can be looked at");
+                wrapper.close();
+                verify(wrapper.pinned && wrapper.currentName === "none" && wrapper.bottomAnchorCenter === 400, "and the pinned one comes back to its place");
+                wrapper.suspended = true; return true; },
+        () => { if (wrapper.hasCurrent) return false;
+                verify(wrapper.pin !== null, "a fullscreen window hides it and does not unpin it");
+                wrapper.suspended = false;
+                verify(wrapper.pinned && wrapper.hasCurrent, "and it comes back after");
+                wrapper.togglePin(); verify(!wrapper.pinned && wrapper.hasCurrent, "unpinned, it is still open");
+                wrapper.close(); verify(wrapper.closing, "until the pointer leaves");
+                wrapper.cancelClose(); wrapper.togglePin(); wrapper.release(); return true; },
+        () => { if (wrapper.hasCurrent) return false; verify(wrapper.pin === null, "released, it closes for good"); return true; },
+        // The pin belongs to the popout it is pressed in, and so does its release.
+        () => { attach("none"); wrapper.togglePin(); attach("other"); wrapper.togglePin();
+                verify(wrapper.pinned && wrapper.pin.name === "other", "the pin moves to the one it is pressed in");
+                wrapper.release("none");
+                verify(wrapper.pinned && wrapper.hasCurrent && !wrapper.closing, "the end of another popout does not unpin it");
+                attach("none"); wrapper.suspended = true;
+                verify(wrapper.hasCurrent && !wrapper.closing, "a side panel closes only the pinned one");
+                wrapper.suspended = false;
+                verify(wrapper.currentName === "none", "nor does its end take the place of the one in use");
+                wrapper.close(); verify(wrapper.pinned && wrapper.currentName === "other", "which gives it back");
+                wrapper.release("other"); return true; },
+        () => { if (wrapper.hasCurrent) return false; verify(wrapper.pin === null, "released by name"); return true; }
     ]
     Timer {
         interval: 40; repeat: true; running: true

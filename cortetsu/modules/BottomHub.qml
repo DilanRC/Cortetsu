@@ -42,7 +42,7 @@ Scope {
         function onStatusIconsChanged(): void {
             if (!CortetsuConfig.bar.popouts.statusIcons) {
                 hoverSurfaceController.cancelPending();
-                hubRoot.closeAllPopouts();
+                hubRoot.releaseAllPopouts();
             }
         }
     }
@@ -76,6 +76,12 @@ Scope {
             if (popouts && !(hover && popouts.holdsKeyboard))
                 popouts.close();
         }
+    }
+
+    // The pinned ones as well: where they opened from is gone.
+    function releaseAllPopouts(): void {
+        for (const screen of CortetsuScreens.screens)
+            CortetsuShellState.componentsFor(screen)?.popouts?.release();
     }
 
     function setShown(value): void {
@@ -211,7 +217,7 @@ Scope {
         id: editHost
         onBegun: {
             hoverSurfaceController.cancelPending();
-            hubRoot.closeAllPopouts();
+            hubRoot.releaseAllPopouts();
             hubRoot.closeAllLaunchers();
             hubRoot.closeAllPanels();
         }
@@ -272,7 +278,6 @@ Scope {
             // Attached popouts live outside the screen-state flags, so the
             // exclusivity policy closes them from here when a full surface opens.
             readonly property bool fullSurfaceOpen: Exclusion.hasCompetingPanel(screenState)
-                || (cortetsuState?.wallpaperManager ?? false)
             onFullSurfaceOpenChanged: if (fullSurfaceOpen) hubRoot.closeAllPopouts()
             readonly property int hubMargin: 8
             // Where this monitor's Hub sits. An unknown or damaged value
@@ -300,7 +305,7 @@ Scope {
             // configured afresh.
             property bool remapping: false
             onHubAnchorChanged: {
-                hubRoot.closeAllPopouts();
+                hubRoot.releaseAllPopouts();
                 if (visibility.autoHideEnabled) {
                     remapping = true;
                     Qt.callLater(() => remapping = false);

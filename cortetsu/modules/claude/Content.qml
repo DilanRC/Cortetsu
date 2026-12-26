@@ -17,6 +17,8 @@ FocusScope {
     id: root
 
     required property var screenState
+    // In a window of its own (SurfaceWindowsHost).
+    property bool pinned: false
 
     readonly property var models: [
         { id: "haiku", label: "Haiku" },
@@ -26,12 +28,27 @@ FocusScope {
     readonly property bool empty: CortetsuClaude.messages.length === 0
 
     function openSurface(): void {
+        if (CortetsuClaude.draft) {
+            field.text = CortetsuClaude.draft;
+            CortetsuClaude.draft = "";
+            field.cursorPosition = field.length;
+        }
         field.forceActiveFocus();
         talk.toEnd();
     }
 
     function close(): void {
-        root.screenState?.cortetsuState?.setRetained("claude", false);
+        if (root.pinned)
+            CortetsuShellState.unpin("claude");
+        else
+            root.screenState?.cortetsuState?.setRetained("claude", false);
+    }
+
+    // What was being written goes along.
+    function togglePin(): void {
+        CortetsuClaude.draft = field.text;
+        field.clear();
+        CortetsuShellState.togglePin("claude", root.screenState?.modelData);
     }
 
     function send(): void {
@@ -48,7 +65,8 @@ FocusScope {
     function follow(link: string): void {
         if (/^https?:\/\//i.test(link)) {
             CortetsuProcessLauncher.openUri(link);
-            root.close();
+            if (!root.pinned)
+                root.close();
         }
     }
 
@@ -120,8 +138,14 @@ FocusScope {
                 disabled: CortetsuClaude.busy
                 onClicked: {
                     CortetsuClaude.openTerminal();
-                    root.close();
+                    if (!root.pinned)
+                        root.close();
                 }
+            }
+            CortetsuPinButton {
+                objectName: "claudePin"
+                pinned: root.pinned
+                onClicked: root.togglePin()
             }
             CortetsuButton {
                 compact: true
@@ -244,7 +268,7 @@ FocusScope {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
-                        color: CortetsuDesign.colorError
+                        color: CortetsuDesign.colorVermillion
                         text: CortetsuClaude.error === "login" ? qsTr("Claude Code no tiene la sesión iniciada. Ábrelo en la terminal para entrar.")
                             : CortetsuClaude.error === "limit" ? qsTr("Has llegado al límite de uso de Claude. Prueba más tarde.")
                             : CortetsuClaude.error === "gone" ? qsTr("Claude Code ya no guarda esta conversación. Si reintentas, empieza otra.")

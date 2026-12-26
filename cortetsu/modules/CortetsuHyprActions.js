@@ -111,6 +111,11 @@ function focusWindow(address) {
         selector === null ? null : `focuswindow ${selector}`, selector);
 }
 
+// The window with the focus over the floating ones that cover it.
+function raiseFocused() {
+    return makeAction("hl.dsp.window.bring_to_top()", "bringactivetotop");
+}
+
 function closeWindow(address) {
     const selector = windowSelector(address);
     const luaValue = windowLuaValue(address);

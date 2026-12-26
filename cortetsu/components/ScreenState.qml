@@ -9,6 +9,7 @@ PersistentProperties {
 
     readonly property CortetsuScreenState cortetsuState: CortetsuScreenState {
         legacyState: root
+        showWindow: flag => CortetsuShellState.showWindow(flag)
     }
 
     property bool bar

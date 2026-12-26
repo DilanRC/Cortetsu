@@ -22,7 +22,7 @@ QtObject {
     readonly property bool claude: !!legacyState.claude
     readonly property bool desktopWidgets: !!legacyState.desktopWidgets
 
-    readonly property bool retainedOverlayOpen: Surfaces.anyOpen(legacyState, Surfaces.retained)
+    readonly property bool retainedOverlayOpen: Surfaces.anyOpen(legacyState, Surfaces.overlays)
     readonly property bool requiresOverlayLayer: Surfaces.keyboardOwners.some(flag =>
         !!legacyState[flag] && !isPreview(flag))
     readonly property bool requiresFullInputMask: retainedOverlayOpen
@@ -40,6 +40,9 @@ QtObject {
     property bool focusGrabActive: false
     property real fullscreenTransitionProgress: 0
     property var openCauses: ({})
+    // Told before a retained surface opens; true when the window it already
+    // has answers instead (CortetsuShellState.showWindow).
+    property var showWindow: null
 
     function openCause(flag: string): string {
         return String(openCauses[flag] ?? "explicit");
@@ -66,17 +69,19 @@ QtObject {
             return setRetained(flag, value);
         if (!Surfaces.isSettable(flag) || legacyState[flag] === undefined)
             return false;
+        if (value)
+            showWindow?.(flag);
         legacyState[flag] = value;
         return true;
     }
 
     function closeRetainedOverlays(): void {
-        for (const flag of Surfaces.retained)
+        for (const flag of Surfaces.overlays)
             setRetained(flag, false);
     }
 
     function closeRetainedOverlaysExcept(exceptFlag: string): void {
-        for (const flag of Surfaces.retained) {
+        for (const flag of Surfaces.overlays) {
             if (flag !== exceptFlag)
                 setRetained(flag, false);
         }
@@ -85,6 +90,8 @@ QtObject {
     function setRetained(flag: string, value: bool): bool {
         if (!Surfaces.isRetained(flag))
             return false;
+        if (value && showWindow?.(flag))
+            return true;
         legacyState[flag] = value;
         return true;
     }

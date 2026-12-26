@@ -27,9 +27,7 @@ Item {
     // open, so a shortcut edited meanwhile shows up.
     Loader {
         id: contentLoader
-        anchors.centerIn: parent
-        width: Math.min(1120, parent.width - CortetsuDesign.spacingSection * 2)
-        height: Math.min(760, parent.height - CortetsuDesign.spacingSection * 2)
+        anchors.fill: parent
         active: root.shouldBeActive || item !== null
         // By URL: compiled when it first opens, or by WarmUp once the shell is up.
         Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {

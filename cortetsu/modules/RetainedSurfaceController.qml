@@ -18,7 +18,8 @@ Scope {
     required property string shortcutDescription
 
     function anyOpen(): bool {
-        return OverlayPolicy.openAnywhere(CortetsuShellState.allStates(), root.surfaceKey);
+        return CortetsuShellState.isPinned(root.surfaceKey)
+            || OverlayPolicy.openAnywhere(CortetsuShellState.allStates(), root.surfaceKey);
     }
 
     function open(screen): void {
@@ -31,6 +32,7 @@ Scope {
     }
 
     function close(): void {
+        CortetsuShellState.unpin(root.surfaceKey);
         OverlayPolicy.close(CortetsuShellState.allStates(), root.surfaceKey);
     }
 
@@ -54,5 +56,7 @@ Scope {
         function open(): void { root.openActive(); }
         function close(): void { root.close(); }
         function isOpen(): bool { return root.anyOpen(); }
+        // Leaves it open as a window of its own, or puts it back; only Claude can.
+        function pin(): bool { return CortetsuShellState.togglePin(root.surfaceKey, null); }
     }
 }

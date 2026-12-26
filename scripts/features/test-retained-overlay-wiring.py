@@ -145,16 +145,12 @@ def main() -> None:
     policy = (MODULES / "OverlayPolicy.js").read_text(encoding="utf-8")
     wrapper = (MODULES / "wallpaper/Wrapper.qml").read_text(encoding="utf-8")
     controller = (MODULES / "WallpaperController.qml").read_text(encoding="utf-8")
-    competing = surface_registry.group("competingWithWallpaper")
-    for flag in ("launcher", "session", "dashboard", "sidebar", "overview", "clipboard", "hardware", "displayManager"):
-        assert flag in competing, flag
-    assert "wallpaperManager" not in competing
-    assert "Surfaces.competingWithWallpaper" in policy
-    assert "function closeForWallpaper" in policy and "function hasCompetingPanel" in policy
-    assert "globalOtherOverlayOpen" in wrapper
-    assert "for (const candidate of CortetsuScreens.screens)" in wrapper
-    assert "onGlobalOtherOverlayOpenChanged" in wrapper
-    assert "closeCompetingPanels();" in wrapper
+    yielding = surface_registry.group("yielding")
+    for flag in ("launcher", "session", "dashboard", "sidebar", "overview", "clipboard", "displayManager"):
+        assert flag in yielding, flag
+    # A window of the desktop: no panel closes it.
+    assert "wallpaperManager" not in yielding and "OverlayPolicy" not in wrapper
+    assert "Surfaces.yielding" in policy and "function hasCompetingPanel" in policy
     # The shortcut is the shared controller's; opening closes every exclusive
     # surface on every screen through the policy.
     shared = (MODULES / "RetainedSurfaceController.qml").read_text(encoding="utf-8")

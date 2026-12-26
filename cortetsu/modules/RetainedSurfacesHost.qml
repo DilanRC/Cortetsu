@@ -8,13 +8,8 @@ import "../components/containers"
 import "."
 import "overview" as Overview
 import "clipboard" as Clipboard
-import "hardware" as Hardware
-import "center" as Center
 import "display" as Display
-import "wallpaper" as Wallpaper
 import "calendar" as Calendar
-import "keyboards" as Keyboards
-import "cheatsheet" as Cheatsheet
 import "claude" as Claude
 import "desktop" as Desktop
 import "../theme"
@@ -63,11 +58,10 @@ Scope {
 
             Region { id: emptyRegion }
 
-            // A press on the bell where no panel covers it. A Keyboards
-            // capture or write blocks pointer dismissal; it blocks this too.
+            // A press on the bell where no panel covers it.
             // A fullscreen window blocks opening the sidebar, as for SUPER+N.
             function reachesBell(x: real, y: real): bool {
-                return !keyboards.dismissBlocked && !CortetsuHypr.focusedFullscreen
+                return !CortetsuHypr.focusedFullscreen
                     && (screenState?.cortetsuState?.bottomHub?.notificationsButtonContains(x, y) ?? false)
                     && ScrimHit.backdropOnly(surfaces, x, y);
             }
@@ -93,38 +87,12 @@ Scope {
                     screenState: window.screenState
                     anchors.fill: parent
                 }
-                Hardware.Wrapper {
-                    screen: window.modelData
-                    screenState: window.screenState
-                    anchors.fill: parent
-                }
-                Center.Wrapper {
-                    screen: window.modelData
-                    screenState: window.screenState
-                    anchors.fill: parent
-                }
                 Display.Wrapper {
                     screen: window.modelData
                     screenState: window.screenState
                     anchors.fill: parent
                 }
-                Wallpaper.Wrapper {
-                    screen: window.modelData
-                    screenState: window.screenState
-                    anchors.fill: parent
-                }
-                Keyboards.Wrapper {
-                    id: keyboards
-                    screen: window.modelData
-                    screenState: window.screenState
-                    anchors.fill: parent
-                }
                 Desktop.EditorWrapper {
-                    screen: window.modelData
-                    screenState: window.screenState
-                    anchors.fill: parent
-                }
-                Cheatsheet.Wrapper {
                     screen: window.modelData
                     screenState: window.screenState
                     anchors.fill: parent

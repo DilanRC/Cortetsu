@@ -161,13 +161,11 @@ def main() -> int:
                 time.sleep(0.5)
 
             def geometry(monitor: str) -> tuple[int, int, int, int]:
-                """Origin and size of the library inside the output: the panel is the
-                output minus 48 px (at most 1760x1000), centred, with a 16 px margin."""
-                info = next(m for m in session.monitors() if m["name"] == monitor)
-                panel_w, panel_h = min(info["width"] - 48, 1760), min(info["height"] - 48, 1000)
-                # Whole pixels: the virtual pointer takes integers only.
-                return (info["x"] + (info["width"] - panel_w) // 2 + 16, info["y"] + (info["height"] - panel_h) // 2 + 16,
-                        panel_w - 32, panel_h - 32)
+                """Origin and size of the library: the window without its 4 px margin
+                and the 16 px one of the panel."""
+                window = next(c for c in session.hjson("clients") if c["title"] == "Orbital de Cortetsu")
+                (x, y), (width, height) = window["at"], window["size"]
+                return x + 20, y + 20, width - 40, height - 40
 
             def click_tab(monitor: str, tab: int) -> None:
                 """Tabs sit at y 76-106 of the library: Instalados 20-143, Descubrir

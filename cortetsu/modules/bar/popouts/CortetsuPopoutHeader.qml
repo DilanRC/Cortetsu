@@ -63,6 +63,15 @@ RowLayout {
         spacing: CortetsuDesign.spacingCompact
     }
 
+    CortetsuPinButton {
+        objectName: "popoutPin"
+        visible: root.settingsPage.length > 0 && !!root.popouts
+        pinned: root.popouts?.pinned ?? false
+        pinText: qsTr("Dejar abierta")
+        unpinText: qsTr("Soltar")
+        onClicked: root.popouts.pinRequested()
+    }
+
     CortetsuButton {
         objectName: "popoutSettings"
         visible: root.settingsPage.length > 0

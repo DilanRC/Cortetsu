@@ -49,6 +49,14 @@ Scope {
             onRequestedOpenChanged: Qt.callLater(window.applyOpenState)
             Component.onCompleted: Qt.callLater(window.applyOpenState)
 
+            Connections {
+                target: CortetsuShellState
+                function onWindowRequested(surface: string): void {
+                    if (surface === "settings" && window.requestedOpen)
+                        CortetsuHypr.focusWindow(CortetsuHypr.toplevels.values.find(client => client.title === window.title)?.address ?? "");
+                }
+            }
+
             screen: modelData
             visible: false
             // Native WM closes must update the same state that opens Settings.

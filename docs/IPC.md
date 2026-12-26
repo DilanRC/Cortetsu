@@ -57,6 +57,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`
 
 ## `center`
 
@@ -65,6 +66,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`
 
 ## `centerPage`
 
@@ -79,6 +81,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`
 
 ## `claude`
 
@@ -87,6 +90,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`
 
 ## `clipboard`
 
@@ -95,6 +99,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`
 
 ## `config`
 
@@ -160,6 +165,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`
 
 ## `display`
 
@@ -168,11 +174,13 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`
 
 ## `drawers`
 
 - `cortetsu/modules/Shortcuts.qml`
   - `toggle(drawer: string): void`
+  - `open(drawer: string): void`
   - `list(): string`
   - `launcherScreens(): string`
   - `settingsPage(page: string): void`
@@ -201,6 +209,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`
 
 ## `hardwarePage`
 
@@ -223,6 +232,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`
 
 ## `lock`
 
@@ -333,3 +343,4 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `open(): void`
   - `close(): void`
   - `isOpen(): bool`
+  - `pin(): bool`

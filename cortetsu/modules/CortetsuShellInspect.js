@@ -88,7 +88,8 @@ function buildSnapshot(input) {
                 monitor,
                 surface: String(surface.name ?? ""),
                 kind: String(surface.kind ?? "unknown"),
-                host: surface.kind === "retained" ? "retained-surfaces"
+                host: surface.window === true ? "window"
+                    : surface.kind === "retained" ? "retained-surfaces"
                     : surface.kind === "chrome" ? "bar" : "drawers",
                 open: surface.open === true,
                 exclusive: surface.exclusive === true,
@@ -99,7 +100,7 @@ function buildSnapshot(input) {
             surfaces.push(entry);
             if (entry.open) {
                 openStates.push({ monitor, surface: entry.surface });
-                if (entry.kind === "retained")
+                if (entry.kind === "retained" && surface.window !== true)
                     overlays.push({ monitor, surface: entry.surface });
             }
         }

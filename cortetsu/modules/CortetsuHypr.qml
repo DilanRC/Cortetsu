@@ -300,7 +300,8 @@ Singleton {
     }
 
     function focusWindow(address: string): bool {
-        return dispatchAction(HyprActions.focusWindow(address));
+        // Hyprland focuses a covered floating window where it is.
+        return dispatchAction(HyprActions.focusWindow(address)) && dispatchAction(HyprActions.raiseFocused());
     }
 
     function closeWindow(address: string): bool {

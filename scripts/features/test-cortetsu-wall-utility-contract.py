@@ -92,7 +92,7 @@ display_controller = (ROOT / "cortetsu/modules/DisplayController.qml").read_text
 hub = (ROOT / "cortetsu/modules/BottomHub.qml").read_text(encoding="utf-8")
 full_osd = (ROOT / "cortetsu/modules/osd/FullContent.qml").read_text(encoding="utf-8")
 orbital_widget = (ROOT / "cortetsu/modules/desktop/widgets/OrbitalWidget.qml").read_text(encoding="utf-8")
-host = (ROOT / "cortetsu/modules/RetainedSurfacesHost.qml").read_text(encoding="utf-8")
+host = (ROOT / "cortetsu/modules/SurfaceWindowsHost.qml").read_text(encoding="utf-8")
 service = (ROOT / "cortetsu/modules/CortetsuWallpapers.qml").read_text(encoding="utf-8")
 content = (ROOT / "cortetsu/modules/wallpaper/Content.qml").read_text(encoding="utf-8")
 wrapper = (ROOT / "cortetsu/modules/wallpaper/Wrapper.qml").read_text(encoding="utf-8")
@@ -118,8 +118,8 @@ assert "function open(): void { root.openActive(); }" in shared
 assert "WallpaperController.open(root.screen);" in full_osd
 assert "WallpaperController.open(screen);" in orbital_widget
 assert "candidate === screen" not in hub
-assert "CortetsuShellState.forScreen(modelData)" in host
-assert "Wallpaper.Wrapper" in host
+assert "Wallpaper.Wrapper { screen: window.place; screenState: window.screenState }" in host
+assert "wallpaperManager: wallpaperComponent" in host
 assert '? "applying"' in service and ': "idle"' in service
 assert '"cortetsu-wallpaper-select", target' in service
 assert 'cortetsu/wallpaper/path.txt' in service

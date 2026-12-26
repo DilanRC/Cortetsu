@@ -140,6 +140,8 @@ FocusScope {
                 Layout.fillWidth: true
                 spacing: 0
                 CortetsuText {
+                    // The column gives way to the search, which stays at the right.
+                    Layout.fillWidth: true
                     text: qsTr("Atajos de teclado")
                     textSize: CortetsuTypography.titleLargePx
                     font.family: CortetsuDesign.fontHeading

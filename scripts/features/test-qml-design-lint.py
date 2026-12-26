@@ -31,6 +31,7 @@ Item {
     Item { scale: shown ? 1 : 0 }
     TextField { placeholderText: "Buscar" }
     CortetsuText { text: "Día libre"; color: CortetsuDesign.colorPrimary }
+    CortetsuText { text: "Fallo"; color: CortetsuDesign.colorError }
     CortetsuText { text: "Ayer"; color: Qt.alpha(CortetsuDesign.colorOnSurface, 0.6) }
     CortetsuStateMessage {
         kind: "error"
@@ -137,5 +138,10 @@ Item {
 """
 assert "a11y-unnamed-control" not in rules(BACKDROP)
 assert "a11y-unnamed-control" in rules(BACKDROP.replace("// design-lint: allow", "//"))
+
+# A token that does not exist leaves the property at its default, black for text.
+UNKNOWN = 'import QtQuick\nText { color: CortetsuDesign.colorError }\n'
+assert "token-unknown" in rules(UNKNOWN)
+assert "token-unknown" not in rules(UNKNOWN.replace("colorError", "colorVermillion"))
 
 print("PASS: qml-design-lint rules fire on bad QML and stay quiet on token-based QML")

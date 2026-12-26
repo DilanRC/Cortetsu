@@ -77,14 +77,12 @@ assert "closeManager();" in wrapper and "CortetsuWallpapers.stopPreview();" in w
 assert "readonly property bool applying: CortetsuWallpapers.applying" in content
 assert "onWallpaperApplySucceeded" in content and "onWallpaperApplyFailed" in content
 assert "id: applyTimeout" not in content
-assert "globalOtherOverlayOpen" in wrapper and "onGlobalOtherOverlayOpenChanged" in wrapper
-assert "for (const candidate of CortetsuScreens.screens)" in wrapper
-assert "OverlayPolicy.hasCompetingPanel" in wrapper and "closeCompetingPanels();" in wrapper
+assert "OverlayPolicy" not in wrapper, "a window of the desktop: no panel closes it"
 
 # One policy covers both orders, including notification/sidebar and all retained overlays.
 for other in ("launcher", "session", "dashboard", "sidebar", "overview", "clipboard", "hardware", "displayManager", "wallpaperManager"):
     assert other in surface_registry.group("exclusive"), f"policy does not exclude {other}"
-assert "closeFlags(state, Surfaces.exclusive)" in policy
+assert "closeFlags(state, Surfaces.yielding)" in policy
 # Every opener goes through CortetsuOverlayPolicy.open, which closes the
 # exclusive group on every screen before opening (both orders, both screens).
 transitions = (MODULES / "CortetsuOverlayPolicy.js").read_text(encoding="utf-8")
@@ -141,8 +139,7 @@ assert "groundAlpha" not in content
 assert '? qsTr("Actual")' in content and 'qsTr("Vista previa")' in content and 'qsTr("No se pudo aplicar")' in content and "stateLabel: root.currentStateLabel" in content
 assert "opacity: shouldBeActive ? 1 : 0" in wrapper
 assert "Content.qml owns the honest empty state" in wrapper
-assert "CortetsuDesign.colorScrim, 0.18" in wrapper
-assert "CortetsuDesign.colorScrim, 0.44" not in wrapper
+assert "colorScrim" not in wrapper, "a window has no scrim"
 assert 'color: "black"' not in content
 for legacy in ("Caelestia.Config", "import Caelestia\n", "import qs.components\n", "Colours.palette", "Tokens.", "StyledText", "MaterialIcon"):
     assert legacy not in content_without_first_party_colours + wrapper, legacy

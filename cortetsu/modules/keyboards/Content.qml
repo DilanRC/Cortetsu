@@ -31,8 +31,6 @@ FocusScope {
 
     readonly property alias backend: backend
     // Panel and column sizes: at most these, and smaller on a narrow screen.
-    readonly property int panelMaxWidth: 1280
-    readonly property int panelMaxHeight: 820
     readonly property int deviceColumnMax: 270
     readonly property int editorColumnMax: 380
     readonly property var tabs: [
@@ -46,7 +44,6 @@ FocusScope {
     readonly property var specialRows: Model.specialKeys(backend.deviceKeys, deviceId)
     readonly property var spareRows: Model.spareFor(backend.spare, deviceId)
     readonly property bool listening: Flow.holdsKeyboard(flow)
-    readonly property bool pointerDismissBlocked: listening || Flow.busy(flow)
     // The key test and a change never run together: both rebind keys.
     readonly property bool probing: backend.probe !== null
     readonly property Item listTop: [search, tabRow, probeBar][currentTab] ?? tabRow
@@ -255,23 +252,9 @@ FocusScope {
         onFinished: root.dispatch({ type: "timeout", message: qsTr("Tiempo agotado; el atajo no cambió") })
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onClicked: mouse => {
-            const outside = mouse.x < panel.x || mouse.x >= panel.x + panel.width
-                || mouse.y < panel.y || mouse.y >= panel.y + panel.height;
-            if (outside && !root.pointerDismissBlocked)
-                root.closeSurface();
-        }
-    }
-
     CortetsuInkPanel {
         id: panel
-        width: Math.min(root.panelMaxWidth, parent.width - 96)
-        height: Math.min(root.panelMaxHeight, parent.height - 72)
-        x: Math.round((parent.width - width) / 2)
-        y: Math.round((parent.height - height) / 2)
+        anchors.fill: parent
         radius: CortetsuDesign.radiusSurface
         clip: true
 

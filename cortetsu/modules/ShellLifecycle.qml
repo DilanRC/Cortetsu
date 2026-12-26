@@ -34,6 +34,7 @@ Scope {
                     kind: surface.kind,
                     exclusive: surface.exclusive,
                     ownsKeyboard: surface.ownsKeyboard,
+                    window: surface.window === true,
                     open: state?.[surface.name] === true,
                     openCause: state?.[surface.name] === true
                         ? typed?.openCause(surface.name) ?? "explicit" : null

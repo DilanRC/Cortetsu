@@ -117,7 +117,7 @@ Searcher {
 
     readonly property var builtins: {
         const ipc = (...args) => ["cortetsu", "shell", "ipc", ...args];
-        const surface = name => ipc("drawers", "toggle", name);
+        const surface = name => ipc("drawers", "open", name);
         return [
             { name: qsTr("Paleta de comandos"), icon: "terminal", description: qsTr("Busca aplicaciones, ajustes, ventanas y acciones juntas"), command: ["autocomplete", "paleta"] },
             { name: qsTr("Captura de área"), icon: "screenshot_region", description: qsTr("Selecciona un área o una ventana y la captura"), command: ipc("picker", "open") },

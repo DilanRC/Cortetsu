@@ -19,19 +19,21 @@ Each entry has a name, a kind and three policy attributes:
 
 | Kind | Flags | Meaning |
 |---|---|---|
-| `retained` | overview, calendar, wallpaperManager, clipboard, hardware, displayManager, keyboards | hosted by `RetainedSurfacesHost`: full input mask, keyboard focus, scrim, closed together by Escape, focus-grab clear and fullscreen |
+| `retained` | overview, calendar, clipboard, claude, displayManager and the windows below | hosted by `RetainedSurfacesHost`: full input mask, keyboard focus, scrim, closed together by Escape, focus-grab clear and fullscreen. The ones with `window` are hosted by `SurfaceWindowsHost` instead |
 | `transient` | launcher, session, dashboard, settings, sidebar, osd | upstream drawers owned by `ContentWindow` and their hosts |
 | `chrome` | bar | bar reveal; reset with the session, outside the overlay policy, not writable through `setFlag` |
 
 | Attribute | Flags | Used by |
 |---|---|---|
 | `exclusive` | every retained and transient flag except `osd` | `OverlayPolicy.closeOtherPanels`, `CortetsuOverlayPolicy.closeExclusiveEverywhere` / `open` |
-| exclusive minus `wallpaperManager` | (derived: `competingWithWallpaper`) | `OverlayPolicy.closeForWallpaper`, `hasCompetingPanel` |
+| `window` | settings, wallpaperManager, hardware, center, keyboards, cheatsheet | normal windows of the desktop: opening one closes the overlays, and no other surface closes it |
+| exclusive minus `window` | (derived: `yielding`) | what another surface closes; `hasCompetingPanel` |
+| `pinnable` | claude | can stay open as a window of its own (`CortetsuShellState.togglePin`) |
 | `ownsKeyboard` | the retained flags, launcher, session | `CortetsuScreenState.requiresOverlayLayer` / `requiresWindowKeyboardFocus` |
 | `fullscreenGuard` | every transient flag (launcher, session, dashboard, settings, sidebar, osd) | shortcuts and `drawers toggle` do not open it over a fullscreen window; closing still works (`CortetsuOverlayPolicy.toggleGuarded`) |
 
 Derived groups are frozen arrays exported by the registry (`names`,
-`retained`, `transient`, `exclusive`, `competingWithWallpaper`,
+`retained`, `overlays`, `windows`, `pinnable`, `transient`, `exclusive`, `yielding`,
 `keyboardOwners`, `fullscreenGuarded`) with `isKnown`, `isRetained`, `isSettable`,
 `isFullscreenGuarded` and `anyOpen(state, flags)`. The registry imports nothing,
 so it has no initialisation order.
@@ -86,10 +88,8 @@ when
   hub window; `notificationsButtonContains` maps the bell to screen
   coordinates),
 - only full-window layers cover it (`ScrimHit.backdropOnly`: any panel over
-  the bell keeps its click, e.g. Wallpaper's at 720p),
-- Overview is not open (it has no scrim), and
-- Keyboards is not recording or writing (`dismissBlocked`, the same guard as
-  its own outside click).
+  the bell keeps its click), and
+- Overview is not open (it has no scrim).
 
 The click then runs the bell's action (`activateNotifications`, a `toggleOn`
 of the sidebar), so the result is the one SUPER+N and `bottomHub

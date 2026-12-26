@@ -31,10 +31,8 @@ checks = {
         "screenState?.cortetsuState?.requiresFullInputMask",
         "root.screenState?.cortetsuState?.overview",
     )),
-    "wallpaper close preserves its retained owner": "function closeForWallpaper(state)" in policy
-        and "closeFlags(state, Surfaces.competingWithWallpaper)" in policy
-        and {"displayManager", "hardware", "keyboards"} <= set(surface_registry.group("competingWithWallpaper"))
-        and "wallpaperManager" not in surface_registry.group("competingWithWallpaper"),
+    "a surface that opens leaves the windows alone": "closeFlags(state, Surfaces.yielding)" in policy
+        and not {"wallpaperManager", "hardware", "keyboards", "settings"} & set(surface_registry.group("yielding")),
 }
 
 assert all(checks.values()), [name for name, passed in checks.items() if not passed]

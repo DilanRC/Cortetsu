@@ -20,6 +20,8 @@ FocusScope {
     id: root
     required property string initialMonitor
     signal applyStatic(string path, string monitor)
+    // The same, and close once it is applied.
+    signal acceptStatic(string path, string monitor)
     signal back()
     signal closeRequested()
     readonly property string rootsKey: JSON.stringify(Orbital.preferences.libraryRoots || [])
@@ -271,14 +273,14 @@ FocusScope {
         const saved = Orbital.libraryView.scroll;
         grid.contentY = grid.originY + Math.max(0, Math.min(Number.isFinite(saved) ? saved : 0, travel));
     }
-    // Aceptar: apply what is selected and close. A static image closes the
-    // manager by itself once applied; an animated project applies through its
+    // Aceptar: apply what is selected and close. The manager closes for a
+    // static image once it is applied; an animated project applies through its
     // playback panel, and the manager closes when that request has left.
     property bool closeAfterApply: false
     function accept(): void {
         const entry = root.selected;
         if (!entry) { root.closeRequested(); return; }
-        if (entry.source === "static") { root.applyStatic(entry.location, root.monitor); return; }
+        if (entry.source === "static") { root.acceptStatic(entry.location, root.monitor); return; }
         if (!playback.item) { root.closeRequested(); return; }
         playback.item.applyWhenReady();
         if (playback.item.applyPending) root.closeAfterApply = true;

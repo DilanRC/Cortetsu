@@ -55,6 +55,8 @@ CHECKS = (
     # A long command in a tab that is behind: its notice returns to the output, the window and the tab.
     "test-long-jobs-nested.py",
     "test-waiting-agents-nested.py",
+    # Hardware, the Center, Orbital, keyboards and the sheet are windows nobody closes; Claude pinned.
+    "test-surface-windows-nested.py",
     # The text and the QR of an area, at scale 1 and 1.5: read exactly, and copied only when asked.
     "test-screen-text-nested.py",
     # A private application is black through the real portal, and the rest is not.

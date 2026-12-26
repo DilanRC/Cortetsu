@@ -128,28 +128,10 @@ FocusScope {
         active: root.hardwareVisible && root.currentPage === HardwareNavigation.pages.summary
     }
 
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onClicked: mouse => {
-            const outsidePanel =
-                mouse.x < panel.x ||
-                mouse.x >= panel.x + panel.width ||
-                mouse.y < panel.y ||
-                mouse.y >= panel.y + panel.height;
-
-            if (outsidePanel)
-                root.closeHardware();
-        }
-    }
-
     CortetsuInkPanel {
         id: panel
 
-        width: Math.min(1120, parent.width - 96)
-        height: Math.min(820, parent.height - 72)
-        x: Math.round((parent.width - width) / 2)
-        y: Math.round((parent.height - height) / 2)
+        anchors.fill: parent
         radius: CortetsuDesign.radiusSurface
         clip: true
 

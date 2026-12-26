@@ -18,6 +18,8 @@ Singleton {
     property string partial: ""
     property string error: ""
     property string model: "sonnet"
+    // Being written, while the panel goes to a window or back.
+    property string draft: ""
     // Of the program, to go on with it: here or in a terminal.
     property string session: ""
     // Not `talk.running`, which only says so once the program has started.

@@ -152,6 +152,13 @@ StyledWindow {
         win: root
     }
 
+    // The side panels share the corner of a pinned popout.
+    Binding {
+        target: panels.popouts
+        property: "suspended"
+        value: root.hasFullscreen || (root.screenState?.sidebar ?? false) || (root.screenState?.osd ?? false) || (root.screenState?.session ?? false)
+    }
+
     // Panels that close on a click outside, through the focus grab below.
     readonly property bool wantsFocusGrab: {
         const s = root.screenState;

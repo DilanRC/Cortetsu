@@ -13,18 +13,17 @@ HOSTS = {
         ".",
         "overview",
         "clipboard",
-        "hardware",
         "display",
-        "wallpaper",
+        "claude",
         "calendar",
     ),
 }
 
-settings_source = (ROOT / "cortetsu/modules/SettingsHost.qml").read_text(encoding="utf-8")
-assert "FloatingWindow" in settings_source
-assert "PanelWindow" not in settings_source
-assert "import qs." not in settings_source
-assert "import Caelestia" not in settings_source
+for name in ("SettingsHost.qml", "SurfaceWindowsHost.qml"):
+    source = (ROOT / "cortetsu/modules" / name).read_text(encoding="utf-8")
+    assert "FloatingWindow" in source, name
+    for foreign in ("PanelWindow", "import qs.", "import Caelestia"):
+        assert foreign not in source, f"{name}: {foreign}"
 
 for name, imports in HOSTS.items():
     path = ROOT / "cortetsu/modules" / name
@@ -36,4 +35,4 @@ for name, imports in HOSTS.items():
     for marker in ("Variants {", "model: CortetsuScreens.screens", "WlrLayer.Overlay"):
         assert marker in source, f"{name} lost monitor-local overlay ownership: {marker}"
 
-print(f"PASS: {len(HOSTS)} layer hosts and Settings FloatingWindow use explicit Cortetsu boundaries")
+print(f"PASS: {len(HOSTS)} layer hosts and the FloatingWindow hosts use explicit Cortetsu boundaries")

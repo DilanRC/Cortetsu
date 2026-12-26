@@ -10,9 +10,14 @@ QtObject {
     // True while keys typed on the popout's Hub icon drive the popout
     // (Wrapper.keyboardHeld), so the popout can show where they land.
     property bool keyboardHeld: false
+    // Stays open when the pointer leaves (Wrapper.pin).
+    property bool pinned: false
 
     signal detachRequested(mode: string)
     signal closeRequested()
+    signal pinRequested()
+    // Closes it even if it is pinned: what it showed is gone.
+    signal releaseRequested(name: string)
 
     function close(): void {
         closeRequested();

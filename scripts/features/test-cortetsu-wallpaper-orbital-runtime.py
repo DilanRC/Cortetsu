@@ -189,11 +189,10 @@ ShellRoot {
         () => {
             verify(content.applyFailed && !content.currentFailed && content.currentStateLabel === "Vista previa", "the failure stays with the wallpaper that failed");
             verify(content.previewActive, "the next candidate is previewed");
-            content.dismiss();
+            content.cancel();
         },
         () => {
-            verify(!retained.wallpaperManager && !CortetsuWallpapers.showPreview, "a click outside restores the wallpaper and closes");
-            verify(CortetsuToaster.toasts.length === 1 && CortetsuToaster.toasts[0].title === "Vista previa descartada", "discarding a preview is announced");
+            verify(!retained.wallpaperManager && !CortetsuWallpapers.showPreview, "closing restores the wallpaper");
         }
     ]
 
@@ -287,7 +286,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-wallpaper-orbital-") as tempor
     state.mkdir(parents=True)
     (state / "path.txt").write_text(f"{walls}/paisajes/p3.png\n")
 
-    assert "ORBITAL_RUNTIME_PASS 27" in run(folder, walls, empty=False)
+    assert "ORBITAL_RUNTIME_PASS 26" in run(folder, walls, empty=False)
     assert "ORBITAL_RUNTIME_PASS 3" in run(folder, empty_walls, empty=True)
 
 print("PASS: the Wallpaper Orbital browses, filters, previews, keeps its selection and reports every state")

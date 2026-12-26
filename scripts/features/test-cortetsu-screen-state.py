@@ -135,8 +135,6 @@ for content_file, flag in (("calendar/Content.qml", "calendar"), ("overview/Cont
     assert f'cortetsuState?.setRetained("{flag}", false)' in content_text, content_file
 for marker in ("closeRetainedOverlays", "requiresWindowKeyboardFocus", "requiresFullInputMask", "retainedOverlayOpen"):
     assert marker in content_window_patch, marker
-# SUPER+N closes the Wallpaper Manager through the exclusive group.
-assert "wallpaperManager" in surface_registry.group("exclusive")
 assert 'root.toggleSurface(CortetsuShellState.forActive(), "sidebar")' in shortcuts
 assert "root.screenState?.cortetsuState?.overview ? CortetsuDesign.scrimOpacity" in scrim_patch
 for content_file, flag in (
@@ -144,7 +142,6 @@ for content_file, flag in (
     ("hardware/Content.qml", "hardware"),
     ("display/Wrapper.qml", "displayManager"),
     ("wallpaper/Content.qml", "wallpaperManager"),
-    ("wallpaper/Wrapper.qml", "wallpaperManager"),
 ):
     content_text = (repo / "cortetsu/modules" / content_file).read_text(encoding="utf-8")
     assert f'setRetained("{flag}", false)' in content_text, content_file

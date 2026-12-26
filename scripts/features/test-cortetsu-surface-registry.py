@@ -31,11 +31,13 @@ assert len(names) == len(set(names)) == len(surfaces) == 18, names
 assert {entry["kind"] for entry in surfaces} == {"retained", "transient", "chrome"}
 base_fields = {"name", "kind", "exclusive", "ownsKeyboard", "fullscreenGuard"}
 for entry in surfaces:
-    assert set(entry) in (base_fields, base_fields | {"previewable"}), entry
+    assert set(entry) - base_fields <= {"previewable", "pinnable", "window"} and base_fields <= set(entry), entry
+    assert "pinnable" not in entry or (entry["pinnable"] is True and entry["kind"] == "retained"), entry
     if "previewable" in entry:
         assert entry["previewable"] is True, entry
     if entry["kind"] == "retained":
-        assert entry["exclusive"] and entry["ownsKeyboard"] and not entry["fullscreenGuard"], entry
+        assert entry["exclusive"] and not entry["fullscreenGuard"], entry
+        assert entry["ownsKeyboard"] != entry.get("window", False), entry
     if entry["kind"] == "chrome":
         assert not (entry["exclusive"] or entry["ownsKeyboard"] or entry["fullscreenGuard"]), entry
     # Every shortcut-driven panel is guarded the same way by its shortcut and by IPC.
@@ -45,7 +47,19 @@ assert {entry["name"] for entry in surfaces if entry.get("previewable")} == {"la
 # Parity with F0: OSD coexists, the bar is never part of the policy.
 osd = next(entry for entry in surfaces if entry["name"] == "osd")
 assert osd["kind"] == "transient" and not osd["exclusive"], osd
-assert registry.group("competingWithWallpaper") == [n for n in registry.group("exclusive") if n != "wallpaperManager"]
+# The windows of the desktop: another surface does not close them, they take no
+# keyboard of the shell's own, and each one has its host.
+windows = registry.group("windows")
+assert set(windows) == {"settings", "wallpaperManager", "hardware", "center", "keyboards", "cheatsheet"}, windows
+assert registry.group("yielding") == [n for n in registry.group("exclusive") if n not in windows]
+assert registry.group("overlays") == [n for n in retained if n not in windows]
+assert registry.group("pinnable") == ["claude"], "only Claude can be pinned"
+window_host = read("cortetsu/modules/SurfaceWindowsHost.qml")
+hosted = set(re.findall(r"^        (\w+): \{ title:", window_host, re.M))
+assert hosted == set(windows) - {"settings"} | set(registry.group("pinnable")), hosted
+overlay_host = read("cortetsu/modules/RetainedSurfacesHost.qml")
+for name in re.findall(r'^import "(\w+)" as', window_host, re.M):
+    assert f'import "{name}"' not in overlay_host, f"{name} is hosted twice"
 
 # 2. Declarations that QML forces us to spell out must match the table.
 screen_state = read("cortetsu/components/ScreenState.qml")

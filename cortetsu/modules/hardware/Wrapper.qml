@@ -9,6 +9,8 @@ Item {
 
     required property ShellScreen screen
     required property var screenState
+    // False while its window is on a workspace nobody sees: it stops measuring.
+    property bool seen: true
 
     readonly property bool shouldBeActive: screenState?.cortetsuState?.hardware ?? false
 
@@ -23,12 +25,6 @@ Item {
         }
     }
 
-    Rectangle {
-        anchors.fill: parent
-        visible: root.shouldBeActive
-        color: Qt.alpha(CortetsuDesign.colorScrim, 0.38)
-    }
-
     Loader {
         id: contentLoader
         anchors.fill: parent
@@ -38,7 +34,7 @@ Item {
         Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {
             screen: root.screen,
             screenState: Qt.binding(() => root.screenState),
-            hardwareVisible: Qt.binding(() => root.shouldBeActive)
+            hardwareVisible: Qt.binding(() => root.shouldBeActive && root.seen)
         })
     }
 

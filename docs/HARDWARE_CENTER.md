@@ -4,9 +4,10 @@ Branch: `feature/hardware-center`
 
 ## Goal
 
-Native, theme-adaptive hardware dashboard opened with `Super+H`. It lives inside
-Caelestia's existing drawer `ContentWindow`, so mouse/touchpad/keyboard input
-uses the same native surface as Launcher, Overview and Clipboard.
+Native, theme-adaptive hardware dashboard opened with `Super+H`. It is a normal
+window of the desktop (`SurfaceWindowsHost.qml`): it can be moved, tiled or left
+on another workspace, and no other surface closes it. `Super+H`, Escape, its X
+or the window manager do. On a workspace nobody sees, it stops measuring.
 
 ## Resource model
 

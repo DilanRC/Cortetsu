@@ -3,7 +3,6 @@ pragma ComponentBehavior: Bound
 import ".."
 import QtQuick
 import Quickshell
-import "../OverlayPolicy.js" as OverlayPolicy
 import "../../theme"
 
 Item {
@@ -12,18 +11,6 @@ Item {
     required property var screenState
     readonly property bool shouldBeActive: screenState?.cortetsuState?.wallpaperManager ?? false
     readonly property bool presentationReady: contentLoader.item?.presentationReady ?? false
-    readonly property bool globalOtherOverlayOpen: {
-        for (const candidate of CortetsuScreens.screens) {
-            if (OverlayPolicy.hasCompetingPanel(CortetsuShellState.forScreen(candidate)))
-                return true;
-        }
-        return false;
-    }
-
-    function closeCompetingPanels(): void {
-        for (const candidate of CortetsuScreens.screens)
-            OverlayPolicy.closeForWallpaper(CortetsuShellState.forScreen(candidate));
-    }
 
     // The manager must remain discoverable even when the catalog is empty or
     // an image is still loading. Content.qml owns the honest empty state.
@@ -34,11 +21,6 @@ Item {
 
     Behavior on opacity { NumberAnimation { duration: CortetsuDesign.wallUtilityPanelMotionMs; easing.type: Easing.BezierSpline; easing.bezierCurve: CortetsuDesign.easeOut } }
     Behavior on scale { NumberAnimation { duration: CortetsuDesign.wallUtilityPanelMotionMs; easing.type: Easing.BezierSpline; easing.bezierCurve: CortetsuDesign.easeOut } }
-
-    Rectangle {
-        anchors.fill: parent
-        color: Qt.alpha(CortetsuDesign.colorScrim, 0.18)
-    }
 
     Loader {
         id: contentLoader
@@ -53,18 +35,9 @@ Item {
 
     onShouldBeActiveChanged: {
         if (shouldBeActive) {
-            closeCompetingPanels();
             Qt.callLater(() => contentLoader.item?.openManager());
         } else {
             contentLoader.item?.closeManager();
-            CortetsuWallpapers.stopPreview();
-        }
-    }
-
-    onGlobalOtherOverlayOpenChanged: {
-        if (shouldBeActive && globalOtherOverlayOpen) {
-            if (screenState?.cortetsuState)
-                screenState.cortetsuState.setRetained("wallpaperManager", false);
             CortetsuWallpapers.stopPreview();
         }
     }

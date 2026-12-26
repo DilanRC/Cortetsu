@@ -123,7 +123,13 @@ Item {
         id: closeTimer
         interval: root.closeDelay
         repeat: false
-        onTriggered: if (!root.pinned && !root.triggerHovered && !root.popupHovered)
-            root.closeRequested()
+        onTriggered: {
+            if (root.pinned || root.triggerHovered || root.popupHovered)
+                return;
+            // Asked for and over: a pinned popout stays in its place, and the
+            // next hover on the same trigger is a new request.
+            root.pendingScreen = null;
+            root.closeRequested();
+        }
     }
 }

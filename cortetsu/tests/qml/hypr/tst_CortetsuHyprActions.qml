@@ -74,6 +74,7 @@ TestCase {
             'hl.dsp.window.pin({ action = "toggle", window = "address:0x1a2f" })');
         compare(HyprActions.killWindow("0x1a2f").lua,
             'hl.dsp.window.kill({ window = "address:0x1a2f" })');
+        compare(HyprActions.raiseFocused().lua, "hl.dsp.window.bring_to_top()");
         verify(HyprActions.focusWindow("address:0x1a2f") === null);
         verify(HyprActions.focusWindow("0x1a2f\n") === null);
         verify(HyprActions.closeWindow(1234) === null);

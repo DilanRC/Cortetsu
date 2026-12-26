@@ -35,14 +35,17 @@ function openAnywhere(states, flag) {
 // Exclusive surfaces are exclusive across screens: a retained surface owns the
 // keyboard of the whole seat, and a transient panel arms a focus grab that a
 // surface on another screen would clear. OSD and the bar are not exclusive and
-// stay as they are.
+// stay as they are, and so do the windows, which are of the desktop.
 function closeExclusiveEverywhere(states, exceptTarget = null, exceptFlag = "") {
     for (const state of states ?? []) {
         if (!sameState(state, exceptTarget)) {
             Exclusion.closeOtherPanels(state);
+            // A window moves too: it is not open on two screens.
+            if (Surfaces.isWindow(exceptFlag))
+                Exclusion.setFlag(state, exceptFlag, false);
             continue;
         }
-        for (const flag of Surfaces.exclusive)
+        for (const flag of Surfaces.yielding)
             if (flag !== exceptFlag)
                 Exclusion.setFlag(state, flag, false);
     }
@@ -69,7 +72,7 @@ function openPreview(states, target, flag, cause) {
     const typed = target.cortetsuState;
     if ((states ?? []).length > 0 && !states.includes(target))
         return false;
-    const hasLocalExclusive = Surfaces.exclusive.some(name => name !== flag
+    const hasLocalExclusive = Surfaces.yielding.some(name => name !== flag
         && isOpen(target, name));
     if (hasLocalExclusive || (isOpen(target, flag) && !typed?.isPreview(flag)))
         return false;
