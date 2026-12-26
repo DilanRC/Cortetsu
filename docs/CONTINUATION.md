@@ -9,8 +9,8 @@ diciembre de 2026.
 | | |
 | --- | --- |
 | Rama y publicación | `main`, publicada el 2026-12-25. Todo push nuevo requiere autorización expresa de Dilan |
-| Generación instalada | shell `20261225-184212-705033`, código de `c4d88aae`: Cortetsu 6.0 completo y `cortetsu shell restart` protegido con la pantalla bloqueada, con iconos por tema, arranque y widgets. CI en verde, `realm qa` 835 de 835, `cortetsu verify` PASS y adoptada el 2026-12-25 sin cambiar el tema de Dilan. En la sesión real carga en 0,71 s y gasta 0,04 s de CPU en 30 s de reposo |
-| Rollback | `cortetsu rollback` vuelve a `20261225-171815-620300` (`9eee2040`, 6.0 sin esa protección); después, `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-25 |
+| Generación instalada | shell `20261225-225455-1249855`, código de `478a8924`: Hardware, Centro, Orbital, Teclados y la hoja de atajos son ventanas normales; las islas del Hub y Claude se anclan. CI en verde, `realm qa` 835 de 835 sobre `ddb53f95` (después solo cambian una prueba de Rust y la documentación), `cortetsu verify` PASS y adoptada el 2026-12-25 sin cambiar el tema de Dilan. En la sesión real usa 248 MiB de PSS y 0,01 s de CPU en 30 s de reposo |
+| Rollback | `cortetsu rollback` vuelve a `20261225-205842-905999` (`1489f7d2`, sin ventanas ni anclado); después, `hyprctl reload && cortetsu shell restart`. Probado de ida y vuelta el 2026-12-25 |
 | Código posterior a la generación | Solo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
