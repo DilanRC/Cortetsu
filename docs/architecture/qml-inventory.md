@@ -628,7 +628,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/bottomhub/tst_BottomHubDelegates.qml` | harness/test | tests | 244 | 0 | - | teclado, ratón | deshabilitado | 0 |
 | `tests/qml/bottomhub/tst_BottomHubResolver.qml` | harness/test | tests | 323 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_BottomHubTrayPolicy.qml` | harness/test | tests | 87 | 0 | - | - | - | 0 |
-| `tests/qml/bottomhub/tst_HoverSurfaceController.qml` | harness/test | tests | 65 | 0 | - | - | - | 0 |
+| `tests/qml/bottomhub/tst_HoverSurfaceController.qml` | harness/test | tests | 52 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_HubAnchor.qml` | harness/test | tests | 209 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/tst_HubControls.qml` | harness/test | tests | 156 | 0 | - | teclado | - | 0 |
 | `tests/qml/bottomhub/tst_HubIslands.qml` | harness/test | tests | 166 | 0 | - | teclado | - | 0 |
