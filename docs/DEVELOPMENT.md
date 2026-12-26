@@ -94,6 +94,8 @@ Estas reglas son el contrato del repositorio para asistentes de código. El
 repite estas reglas; no hay otros archivos de instrucciones en el repositorio.
 
 - Responder y documentar en español; conservar identificadores y citas.
+- En la sesión real, `hyprctl clients -j` sin `-a` ni `all`: con una ventana oculta
+  (Steam en la bandeja) esa consulta tumbó Hyprland 0.57.2 y cerró la sesión.
 - Comprobar el estado real (rama, HEAD, diff, generación instalada) antes de
   afirmar nada, y no declarar `DONE` sin evidencia
   ([estados](TESTING.md#estados-de-certificación)).
