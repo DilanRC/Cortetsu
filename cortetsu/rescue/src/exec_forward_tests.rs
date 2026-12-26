@@ -111,7 +111,7 @@ fn inherited_stdout_cannot_outlive_owner_deadline() {
 #[test]
 fn timeout_allows_term_cleanup_then_reaps_the_owner() {
     let fixture = Fixture::new(
-        r#"trap 'touch "$(dirname "$0")/cleaned"; exit 0' TERM
+        r#"trap ': > "${0%/*}/cleaned"; exit 0' TERM
 while :; do sleep 1; done"#,
     );
     let marker = fixture.path.join("cleaned");
@@ -181,7 +181,7 @@ fn cancellation_signal_reaches_the_separate_owner_process_group() {
         unistd::Pid,
     };
     let fixture = Fixture::new(
-        r#"trap 'touch "$(dirname "$0")/cleaned"; exit 0' TERM
+        r#"trap ': > "${0%/*}/cleaned"; exit 0' TERM
 echo $$ > "$(dirname "$0")/ready"
 while :; do sleep 1; done"#,
     );
