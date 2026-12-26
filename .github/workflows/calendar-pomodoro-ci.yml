@@ -26,8 +26,15 @@ jobs:
         run: |
           printf 'Server=https://archive.archlinux.org/repos/%s/$repo/os/$arch\n' "$ARCH_SNAPSHOT" > /etc/pacman.d/mirrorlist
           # -Syyuu: refresh the databases and allow the downgrade that the
-          # snapshot implies relative to the current image.
-          pacman -Syyuu --noconfirm base-devel git python nodejs qt6-declarative quickshell rust go libxkbcommon dbus jq weston libnotify noto-fonts fontconfig ttf-material-symbols-variable fish gsettings-desktop-schemas ripgrep
+          # snapshot implies relative to the current image. The archive stalls at
+          # times: download first, keeping what arrived, and then install.
+          packages="base-devel git python nodejs qt6-declarative quickshell rust go libxkbcommon dbus jq weston libnotify noto-fonts fontconfig ttf-material-symbols-variable fish gsettings-desktop-schemas ripgrep"
+          for attempt in 1 2 3 4 5; do
+            pacman -Syyuuw --noconfirm --disable-download-timeout $packages && break
+            echo "Arch Linux Archive: attempt $attempt failed"
+            sleep 20
+          done
+          pacman -Syyuu --noconfirm --disable-download-timeout $packages
           # A minimal Arch image has no fonts; Qt then measures missing glyphs
           # at one em each, which is not a usable desktop text environment.
           cortetsu_test_font="$(fc-match --format='%{file}' Rubik)"
