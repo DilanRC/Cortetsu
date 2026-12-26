@@ -147,6 +147,17 @@ ColumnLayout {
                 CortetsuConfig.save();
             }
         }
+        SettingToggleRow {
+            objectName: "gameTearing"
+            title: qsTr("Mostrar cada fotograma sin esperar (tearing)")
+            detail: qsTr("Con el modo juego activado, puede reducir el retardo de los controles a cambio de cortes en la imagen y menos FPS. Se aplica la próxima vez que se active el modo juego")
+            detailMaxLines: 4
+            checked: CortetsuConfig.gameTearing
+            onToggled: enabled => {
+                CortetsuConfig.gameTearing = enabled;
+                CortetsuConfig.save();
+            }
+        }
     }
 
     SettingsGroup {

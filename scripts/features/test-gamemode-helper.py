@@ -68,7 +68,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-gamemode-helper-") as tmp:
     store, plan, state = root / "options.json", root / "plan.json", root / "cortetsu-gamemode-test.json"
     (root / "hyprctl").write_text(FAKE)
     (root / "hyprctl").chmod(0o755)
-    env = {**os.environ, "XDG_RUNTIME_DIR": tmp, "HYPRLAND_INSTANCE_SIGNATURE": "test",
+    env = {**os.environ, "XDG_RUNTIME_DIR": tmp, "XDG_CONFIG_HOME": str(root / "config"), "HYPRLAND_INSTANCE_SIGNATURE": "test",
            "CORTETSU_HYPRCTL": str(root / "hyprctl"), "FAKE_HYPR_STORE": str(store), "FAKE_HYPR_PLAN": str(plan)}
 
     def reset(options: dict = USER) -> None:
@@ -102,6 +102,30 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-gamemode-helper-") as tmp:
     assert run("enable")["state"] == "ACTIVE", "a repeated enable is a no-op"
     assert json.loads(state.read_text())["original"]["decoration:rounding"] == 15, "first snapshot kept"
     assert run("disable")["state"] == "INACTIVE" and options() == USER and not state.exists()
+
+    # Tearing stays as the user has it unless the option is exactly true; then
+    # it is on with game mode and comes back with the rest.
+    preferences = root / "config/cortetsu/preferences.json"
+    preferences.parent.mkdir(parents=True)
+    for saved, wanted in ((None, False), ("{broken", False), ('{"gameTearing": false}', False),
+                          ('{"gameTearing": 1}', False), ('{"gameTearing": true}', True)):
+        preferences.unlink(missing_ok=True)
+        if saved is not None:
+            preferences.write_text(saved)
+        reset()
+        run("enable")
+        assert is_game() and options()["general:allow_tearing"] is wanted, (saved, options())
+        # Changing the option while it is on does not lose the original.
+        preferences.write_text(json.dumps({"gameTearing": not wanted}))
+        assert run("disable")["state"] == "INACTIVE" and options() == USER, saved
+    # Someone who already allows it in Hyprland keeps it.
+    preferences.unlink()
+    allowed = dict(USER, **{"general:allow_tearing": True})
+    reset(allowed)
+    run("enable")
+    assert options()["general:allow_tearing"] is True
+    run("disable")
+    assert options() == allowed
 
     # Eval fails outright: nothing changed, so INACTIVE with the error.
     reset()

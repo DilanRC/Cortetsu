@@ -12,7 +12,18 @@
 | `general:gaps_in`, `general:gaps_out` | `0` |
 | `general:border_size` | `1` |
 | `decoration:rounding` | `0` |
-| `general:allow_tearing` | `true` |
+| `general:allow_tearing` | sin cambios; `true` solo con la opción de tearing |
+
+La opción está en **Ajustes → Contextos → Durante un juego → Mostrar cada
+fotograma sin esperar (tearing)**, apagada de serie (`gameTearing` en
+`preferences.json`). La lee `cortetsu-gamemode` al activarse, así que vale igual
+para el botón y para las reglas automáticas, y un cambio cuenta desde la
+siguiente activación. No viaja con la sincronización de ajustes, porque su coste
+depende del equipo.
+
+Está aparte por su coste: el 2026-12-26, en el menú de Silksong a 1080p sobre la
+RTX 3050 y con el panel en la AMD, el tearing bajó de 604 a 445 FPS (-26 %) y el
+resto del modo juego se quedó en 609. El retardo no se ha medido.
 
 `allow_tearing` no hace que todo el escritorio tenga tearing. Solo permite que
 lo use una ventana con la regla `immediate`, y en `rules.lua` esa regla solo la

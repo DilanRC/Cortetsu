@@ -69,7 +69,8 @@ assert len(written) >= 30, sorted(written)
 # A key a screen may override is read through CortetsuConfig.forScreen.
 unread = sorted(key for key in written if not any(f"CortetsuConfig.{key}" in text or f'CortetsuConfig.forScreen(' in text and f'"{key}")' in text
                                                   for text in readers.values()))
-native_preferences = {"screenSnipSavePath": (ROOT / "cortetsu/desktop-runtime-rs/src/utilities.rs").read_text(encoding="utf-8")}
+native_preferences = {"screenSnipSavePath": (ROOT / "cortetsu/desktop-runtime-rs/src/utilities.rs").read_text(encoding="utf-8"),
+                      "gameTearing": (ROOT / "cortetsu/hardware-runtime-rs/src/gamemode.rs").read_text(encoding="utf-8")}
 for key, text in native_preferences.items():
     assert f'"{key}"' in text, f"Native preference {key} has no runtime reader"
     if key in unread:

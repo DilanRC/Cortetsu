@@ -5,6 +5,13 @@ const PENDING: [&str; 3] = ["APPLYING", "RESTORING", "RECOVERY_REQUIRED"];
 fn game() -> Value {
     json!({"animations:enabled":false,"decoration:shadow:enabled":false,"decoration:blur:enabled":false,"general:gaps_in":0,"general:gaps_out":0,"general:border_size":1,"decoration:rounding":0,"general:allow_tearing":true})
 }
+const TEARING: &str = "general:allow_tearing";
+/// `gameTearing` of preferences.json. Read here because the button and the
+/// coordinator's rules both end in this helper. Tearing shows frames sooner
+/// but cost 26 % of the FPS on the dGPU, so anything but `true` is off.
+fn tearing_wanted() -> bool {
+    json_file(&config_home().join("cortetsu/preferences.json"), json!({}))["gameTearing"] == true
+}
 fn instance() -> Result<String> {
     let s = env::var("HYPRLAND_INSTANCE_SIGNATURE").unwrap_or_default();
     if s.is_empty() {
@@ -196,10 +203,15 @@ fn enable(path: &Path, backend: &str) -> Result<()> {
             s(&v["state"])
         ));
     }
-    let target = game();
+    let mut target = game();
     let mut original = Map::new();
     for k in target.as_object().unwrap().keys() {
         original.insert(k.clone(), get(k)?);
+    }
+    // Off, the user's own value stays. The key is kept so that a transaction
+    // reads the same in every generation.
+    if !tearing_wanted() {
+        target[TEARING] = original[TEARING].clone();
     }
     let mut data = json!({"schema":2,"instance":instance()?,"state":"APPLYING","backend":backend,"desired":"on","original":original,"target":target,"last_error":null});
     atomic_json(path, &data)?;

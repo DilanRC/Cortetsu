@@ -156,7 +156,7 @@ exec hyprctl "$@"
         on = effective()
         assert on["animations:enabled"] in (0, False) and on["decoration:blur:enabled"] in (0, False)
         assert on["decoration:rounding"] == 0 and on["general:border_size"] == 1
-        assert on["general:allow_tearing"] in (1, True)
+        assert on["general:allow_tearing"] == before["general:allow_tearing"], "tearing is an option of its own"
         changed = {name for name in before if before[name] != on[name]}
         assert changed <= set(GAME), f"game mode touched more than it owns: {sorted(changed)}"
 
@@ -164,6 +164,16 @@ exec hyprctl "$@"
         assert gamemode("disable")["state"] == "INACTIVE"
         after = effective()
         assert after == before, {name: (before[name], after[name]) for name in before if before[name] != after.get(name)}
+
+        # With its option on, tearing is really allowed, and goes with the rest.
+        preferences = base / "cfg/cortetsu/preferences.json"
+        preferences.parent.mkdir()
+        preferences.write_text('{"gameTearing": true}')
+        gamemode("enable")
+        assert effective()["general:allow_tearing"] in (1, True)
+        preferences.unlink()
+        gamemode("disable")
+        assert effective() == before
 
         # Settings changes rounding while game mode is on; disable keeps it.
         gamemode("enable")

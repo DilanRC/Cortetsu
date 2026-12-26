@@ -35,7 +35,7 @@ backups=${CORTETSU_CONFIG_BACKUPS:-${XDG_STATE_HOME:-$HOME/.local/state}/cortets
 name=preferences.json
 machine='["screens","displayCalibration","gpuType","enabledIntegrations","integrationsRevision","integrationAlerts",
     "idleTimeouts","actions","vpn","terminalCommand","audioCommand","playbackCommand","explorerCommand","hooks",
-    "gameReplay","gameSummary"]'
+    "gameReplay","gameSummary","gameTearing"]'
 # A shell on another schema would turn read-only; refuse instead.
 valid='type == "object" and ((has("schema") | not) or .schema == 1)'
 tmp="" merged=""

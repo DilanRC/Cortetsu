@@ -1841,7 +1841,7 @@ ShellRoot {
     readonly property var gamesAndHooks: [
         [() => CortetsuConfig.loaded, () => { select("contexts"); screenDouble.settings = true; }],
         [() => !!content && !!page("gameReplay"), () => {
-            for (const name of ["gameSummary", "gameReplay"]) {
+            for (const name of ["gameSummary", "gameReplay", "gameTearing"]) {
                 verify(!page(name).checked && !CortetsuConfig[name], `${name} comes off`);
                 page(name).request();
                 verify(page(name).checked && CortetsuConfig[name], `${name} on`);
@@ -3133,9 +3133,9 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     @chain
     def _chain_games_and_hooks() -> None:
         output, games_home = run(folder, "shell.qml", "gamesAndHooks", preferences={"schema": 1})
-        assert passed(output) == 8, output
+        assert passed(output) == 10, output
         saved = json.loads((games_home / ".config/cortetsu/preferences.json").read_text())
-        assert saved["gameSummary"] is saved["gameReplay"] is saved["hooks"] is True, saved
+        assert saved["gameSummary"] is saved["gameReplay"] is saved["gameTearing"] is saved["hooks"] is True, saved
 
     @chain
     def _chain_26() -> None:
