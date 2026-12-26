@@ -18,7 +18,8 @@ Singleton {
     property string status: "UNKNOWN"
     property string error: ""
     readonly property bool enabled: status === "ACTIVE"
-    readonly property bool busy: helper.running || helper.awaiting
+    // `=== true`: awaiting has no value while the shell closes.
+    readonly property bool busy: helper.running || helper.awaiting === true
     // A pending state (cortetsu-gamemode PENDING) seen while no helper of
     // ours runs was interrupted.
     readonly property bool needsRecovery: !busy && ["APPLYING", "RESTORING", "RECOVERY_REQUIRED"].includes(status)
