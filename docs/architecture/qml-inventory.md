@@ -413,7 +413,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/screenshare/ScreenSharePicker.qml` | owned-first-party | modules/screenshare | 53 | 1 | - | - | - | 2 |
 | `modules/session/Content.qml` | owned-first-party | modules/session | 285 | 30 | CortetsuSession | ratón | deshabilitado | 84 |
 | `modules/session/Wrapper.qml` | owned-first-party | modules/session | 33 | 7 | - | - | movimiento | 53 |
-| `modules/settings/Content.qml` | owned-first-party | modules/settings | 390 | 30 | - | teclado, ratón | deshabilitado, movimiento | 84 |
+| `modules/settings/Content.qml` | owned-first-party | modules/settings | 391 | 30 | - | teclado, ratón | deshabilitado, movimiento | 84 |
 | `modules/settings/NetworkPage.qml` | owned-first-party | modules/settings | 253 | 1 | Connectivity, CortetsuSettingsNetwork | ratón | deshabilitado | 3 |
 | `modules/settings/Nexus.qml` | owned-first-party | modules/settings | 377 | 2 | - | teclado, ratón | vacío/error, movimiento | 4 |
 | `modules/settings/NexusResult.qml` | owned-first-party | modules/settings | 83 | 1 | - | teclado, ratón | - | 0 |

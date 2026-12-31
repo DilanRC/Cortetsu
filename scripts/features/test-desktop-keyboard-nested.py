@@ -81,7 +81,8 @@ def main() -> int:
             return result.stdout.strip()
 
         def focus():
-            return json.loads(call("focus"))
+            # Nobody has it while a window is still opening.
+            return json.loads(call("focus")) or {"name": "", "row": "", "stop": False}
 
         def item(name):
             return next(i for i in json.loads(call("items")) if i["id"] == name)

@@ -2544,6 +2544,28 @@ fn what_the_panel_asks_for_is_done_on_what_the_history_holds_now() {
         "clipse's own fields stay"
     );
     assert!(!run(&["pin", "9", "on"]).output().unwrap().status.success());
+    // Only the images of clipse go, and only once the history is saved.
+    let foreign = home.path().join("mia.png");
+    let up = images.join("../../../mia.png");
+    let (folder, mode) = (path.parent().unwrap(), |bits| {
+        fs::Permissions::from_mode(bits)
+    });
+    for file in [&foreign, &a] {
+        fs::write(file, "A").unwrap();
+    }
+    let held = json!({"clipboardHistory": [entry("8", "suya", Some(&foreign)), entry("7", "arriba", Some(&up)), entry("6", "a", Some(&a))]});
+    fs::write(&path, held.to_string()).unwrap();
+    fs::set_permissions(folder, mode(0o555)).unwrap();
+    let refused = run(&["clear", "8"]).output().unwrap();
+    fs::set_permissions(folder, mode(0o755)).unwrap();
+    if refused.status.success() {
+        // Only root writes there all the same.
+        assert!(!a.exists());
+    } else {
+        assert!(a.exists(), "its entry is still in the history");
+        payload(run(&["clear", "8"]));
+    }
+    assert!(foreign.exists() && !a.exists());
     fs::write(&path, "{").unwrap();
     assert!(!run(&["clear", "9"]).output().unwrap().status.success());
     assert_eq!(fs::read_to_string(&path).unwrap(), "{");

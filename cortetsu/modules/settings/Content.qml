@@ -173,9 +173,10 @@ FocusScope {
 
     onFocusItemChanged: {
         nexus.noteFocus(root.focusItem);
-        // Who had scrolled away from the lost control is not taken back to it.
-        const lost = pageLoader.y + keeper.spot.y;
-        if (!keeper.moving || lost >= scroller.contentY && lost <= scroller.contentY + scroller.height)
+        // Who had scrolled away from the lost control is not taken back to
+        // it: its neighbour is then more than a page away.
+        const place = keeper.moving && root.focusItem ? root.focusItem.mapToItem(scroller, 0, 0).y : 0;
+        if (Math.abs(place) < scroller.height * 1.5)
             root.revealFocus();
     }
     // A deleted scene or a row that no longer applies leaves its neighbour the keyboard.

@@ -2,6 +2,9 @@
 # Current native runtime UI checks. Historical interpreter tests live in the
 # explicitly separate developer-regressions.sh frozen-oracle runner.
 set -euo pipefail
+# As the shell itself starts (shell.qml): the incremental collector of Qt 6.12
+# drops properties of live objects (docs/evidence/qt-gc-incremental).
+export QV4_GC_TIMELIMIT=0
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 STAGING="${1:?usage: build-regressions.sh STAGED_RUNTIME}"
 python3 "$REPO/scripts/verification/test-native-source.py"
