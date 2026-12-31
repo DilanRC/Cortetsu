@@ -70,7 +70,7 @@ CortetsuPopupSurface {
                             text: CortetsuAudio.muted ? qsTr("Silenciado") : qsTr("%1%").arg(root.volumePercent)
                             textSize: CortetsuDesign.labelSmallPx
                             color: CortetsuAudio.muted
-                                ? CortetsuDesign.colorVermillion
+                                ? CortetsuDesign.dangerText
                                 : CortetsuDesign.colorOnSurfaceVariant
                         }
                     }

@@ -197,7 +197,7 @@ CortetsuPopupSurface {
             visible: text.length > 0
             text: root.flow?.supplementaryMessage || (wrong ? qsTr("Contraseña incorrecta. Inténtalo de nuevo.") : "")
             textSize: CortetsuDesign.labelSmallPx
-            color: isError ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+            color: isError ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
             wrapMode: Text.WordWrap
         }
 

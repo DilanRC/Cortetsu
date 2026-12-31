@@ -195,7 +195,7 @@ Item {
                                     ? qsTr("Falló la última acción")
                                     : root.page.stateText(entry.modelData)
                                 textSize: CortetsuTypography.labelSmallPx
-                                color: root.page.failed(entry.modelData) ? CortetsuDesign.colorVermillion
+                                color: root.page.failed(entry.modelData) ? CortetsuDesign.dangerText
                                     : entry.selected ? CortetsuDesign.colorOnPrimaryContainer : CortetsuDesign.colorOnSurfaceVariant
                                 elide: Text.ElideRight
                             }

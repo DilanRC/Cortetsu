@@ -76,7 +76,7 @@ MiniReading {
             font.features: { "tnum": 1 }
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 8
-            color: root.attention ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+            color: root.attention ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
         }
     }
 }

@@ -98,7 +98,7 @@ Item {
                 text: root.seal
                 font.family: CortetsuDesign.fontKanji
                 font.pixelSize: CortetsuTypography.iconMediumPx
-                color: root.danger ? CortetsuDesign.colorVermillion : CortetsuDesign.colorIndicator
+                color: root.danger ? CortetsuDesign.dangerText : CortetsuDesign.colorIndicator
             }
             CortetsuHanko {
                 id: hanko
@@ -119,7 +119,7 @@ Item {
                 textSize: CortetsuTypography.bodyPx
                 font.weight: Font.DemiBold
                 color: root.selected && root.danger
-                    ? CortetsuDesign.colorVermillion
+                    ? CortetsuDesign.dangerText
                     : CortetsuDesign.colorOnSurface
                 elide: Text.ElideRight
             }

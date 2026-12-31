@@ -243,7 +243,7 @@ CortetsuPopupSurface {
                 : root.tooShort ? qsTr("Al menos %1 caracteres.").arg(root.minLength)
                 : (root.prompt?.warning ?? "")
             textSize: CortetsuDesign.labelSmallPx
-            color: isError ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+            color: isError ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
             wrapMode: Text.WordWrap
         }
 

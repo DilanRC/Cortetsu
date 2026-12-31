@@ -35,7 +35,7 @@ SettingRow {
         visible: text.length > 0
         text: root.alertText || root.value
         textSize: CortetsuTypography.bodySmallPx
-        color: root.alertText.length > 0 ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+        color: root.alertText.length > 0 ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
         elide: Text.ElideRight
         horizontalAlignment: Text.AlignRight
     }

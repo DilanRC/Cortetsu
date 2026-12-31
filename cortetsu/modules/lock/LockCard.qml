@@ -392,7 +392,7 @@ Item {
                         ? qsTr("Contraseña incorrecta. Inténtalo de nuevo.")
                         : qsTr("La autenticación no está disponible")
                 textSize: CortetsuTypography.bodySmallPx
-                color: CortetsuDesign.colorVermillion
+                color: CortetsuDesign.dangerText
             }
 
             RowLayout {

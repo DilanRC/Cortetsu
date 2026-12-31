@@ -51,6 +51,6 @@ ColumnLayout {
             return qsTr("%1 %2 libres").arg(free.value.toFixed(1)).arg(free.unit);
         }
         textSize: widget.px(CortetsuTypography.bodySmallPx)
-        color: (storage.disk?.perc ?? 0) > 0.9 ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+        color: (storage.disk?.perc ?? 0) > 0.9 ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
     }
 }

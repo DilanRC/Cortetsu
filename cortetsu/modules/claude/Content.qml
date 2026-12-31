@@ -268,7 +268,7 @@ FocusScope {
                         Layout.fillWidth: true
                         wrapMode: Text.Wrap
                         textFormat: Text.PlainText
-                        color: CortetsuDesign.colorVermillion
+                        color: CortetsuDesign.dangerText
                         text: CortetsuClaude.error === "login" ? qsTr("Claude Code no tiene la sesión iniciada. Ábrelo en la terminal para entrar.")
                             : CortetsuClaude.error === "limit" ? qsTr("Has llegado al límite de uso de Claude. Prueba más tarde.")
                             : CortetsuClaude.error === "gone" ? qsTr("Claude Code ya no guarda esta conversación. Si reintentas, empieza otra.")

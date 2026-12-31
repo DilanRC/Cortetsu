@@ -31,6 +31,8 @@ PROBE = '''
             return JSON.stringify({ items: DesktopWidgets.items, saved: CortetsuConfig.desktopWidgets, trial: DesktopScenes.previewing,
                 missing: (DesktopScenes.plan?.missing ?? []).concat(DesktopScenes.plan?.ask ?? []), offer: DesktopScenes.offer?.roles ?? [], outputs: DesktopScenes.outputs.map(o => o.name) });
         }
+        // What the launcher offers to resolve, by its own search.
+        function pending(): string { return JSON.stringify(Actions.palette("ver operacion").map(row => row.name)); }
         // Every surface flag, and every retained window that would take input.
         function open(): string {
             const names = ["launcher", "session", "dashboard", "settings", "sidebar", "overview", "calendar", "clipboard", "claude", "desktopWidgets"];
@@ -58,7 +60,7 @@ def main() -> int:
         text = (shell / "shell.qml").read_text()
         text = text.replace("    ShellLifecycle {}\n", "    ShellLifecycle {}\n" + PROBE, 1)
         assert PROBE in text
-        for line in ("import QtQuick", "import Quickshell.Io", 'import "modules"', 'import "services"', 'import "modules/CortetsuOverlayPolicy.js" as OverlayPolicy'):
+        for line in ("import QtQuick", "import Quickshell.Io", 'import "modules"', 'import "services"', 'import "modules/CortetsuOverlayPolicy.js" as OverlayPolicy', 'import "modules/launcher/services"'):
             if line not in text:
                 text = line + "\n" + text
         (shell / "shell.qml").write_text(text)
@@ -90,8 +92,10 @@ def main() -> int:
             assert call("scenes", "preview", scene) == "true"
             state = look()
             assert state["trial"] and state["saved"] == before and state["items"] != before, state
+            assert "Ver operación pendiente" in json.loads(call("scenestest", "pending")), call("scenestest", "pending")
             call("scenes", "cancel")
             assert look()["items"] == before
+            assert "Ver operación pendiente" not in json.loads(call("scenestest", "pending"))
 
             # An output leaves in the middle of a trial.
             call("scenes", "preview", scene)
@@ -104,7 +108,7 @@ def main() -> int:
 
             # Kept without that output, its part waits; back, it is offered.
             assert call("scenes", "confirm") == "true"
-            state = look()
+            state = H.wait_for(lambda: not (now := look())["trial"] and now, "la escena en el disco")
             assert not state["trial"] and state["offer"] == [] and state["saved"] == state["items"], state
             session.hyprctl("output", "create", "headless", second)
             state = H.wait_for(lambda: second in (now := look())["outputs"] and now["offer"] and now, "la escena se ofrece otra vez", timeout=8)
@@ -112,7 +116,7 @@ def main() -> int:
             call("scenes", "preview", scene)
             assert look()["missing"] == [], look()
             assert call("scenes", "confirm") == "true"
-            state = look()
+            state = H.wait_for(lambda: not (now := look())["trial"] and now, "la escena en el disco")
             assert state["offer"] == [] and len([i for i in state["items"] if i["id"] == memory]) == 1 and len(state["items"]) == 2, state
             assert next(i for i in state["items"] if i["id"] == memory)["screen"] == second, state
 

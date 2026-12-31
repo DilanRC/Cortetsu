@@ -95,7 +95,7 @@ SettingsGroup {
             visible: root.hasWarnings && root.run?.state === "done"
             text: qsTr("Una tarea posterior informó de errores. Revísalos antes de reiniciar: %1")
                 .arg(root.warnings.slice(0, 3).join(" · ") + (root.warnings.length > 3 ? " " + qsTr("y %1 más").arg(root.warnings.length - 3) : ""))
-            color: CortetsuDesign.colorVermillion
+            color: CortetsuDesign.dangerText
             wrapMode: Text.Wrap
         }
 

@@ -69,7 +69,7 @@ RowLayout {
         text: level.amount
         textSize: CortetsuTypography.labelMediumPx
         font.weight: level.attention ? Font.DemiBold : Font.Normal
-        color: level.attention ? CortetsuDesign.colorVermillion
+        color: level.attention ? CortetsuDesign.dangerText
             : level.muted || !level.available ? CortetsuDesign.colorOnSurfaceVariant
             : CortetsuDesign.colorOnSurface
     }

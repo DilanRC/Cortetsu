@@ -101,7 +101,7 @@ Item {
             visible: text.length > 0
             text: root.detail
             textSize: CortetsuTypography.labelSmallPx
-            color: root.warning ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+            color: root.warning ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
             elide: Text.ElideMiddle
         }
     }

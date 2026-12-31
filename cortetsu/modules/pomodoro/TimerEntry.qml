@@ -102,7 +102,7 @@ ColumnLayout {
         Layout.fillWidth: true
         visible: Pomodoro.error.length > 0
         text: Pomodoro.error
-        color: CortetsuDesign.colorVermillion
+        color: CortetsuDesign.dangerText
         textSize: CortetsuTypography.labelSmallPx
         elide: Text.ElideRight
         Accessible.role: Accessible.AlertMessage

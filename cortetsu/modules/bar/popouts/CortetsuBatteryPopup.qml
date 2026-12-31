@@ -103,7 +103,7 @@ CortetsuPopupSurface {
                     text: qsTr("%1%").arg(root.percentage)
                     textSize: CortetsuTypography.displaySmallPx
                     font.weight: Font.DemiBold
-                    color: root.critical ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface
+                    color: root.critical ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurface
                 }
 
                 CortetsuText {
@@ -167,7 +167,7 @@ CortetsuPopupSurface {
             text: qsTr("Rendimiento limitado: %1").arg(
                 PerformanceDegradationReason.toString(PowerProfiles.degradationReason))
             textSize: CortetsuTypography.labelSmallPx
-            color: CortetsuDesign.colorVermillion
+            color: CortetsuDesign.dangerText
             wrapMode: Text.WordWrap
         }
     }

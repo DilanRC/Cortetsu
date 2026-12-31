@@ -37,7 +37,7 @@ ColumnLayout {
         font.family: CortetsuTokens.font.mono.medium.family
         font.features: ({ "tnum": 1 })
         font.weight: Font.DemiBold
-        color: root.attention ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface
+        color: root.attention ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurface
         wrapMode: Text.Wrap
         Accessible.ignored: true
     }

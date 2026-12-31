@@ -151,7 +151,7 @@ CortetsuInkWell {
                     CortetsuText {
                         Layout.fillWidth: true
                         text: row.modelData.city
-                        color: row.broken ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface
+                        color: row.broken ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurface
                         textSize: CortetsuTypography.labelLargePx
                         elide: Text.ElideRight
                     }
@@ -243,7 +243,7 @@ CortetsuInkWell {
             Layout.fillWidth: true
             visible: WorldClock.error.length > 0 || WorldClock.notice.length > 0
             text: WorldClock.error.length > 0 ? WorldClock.error : WorldClock.notice
-            color: CortetsuDesign.colorVermillion
+            color: CortetsuDesign.dangerText
             textSize: CortetsuTypography.labelSmallPx
             elide: Text.ElideRight
             Accessible.role: Accessible.AlertMessage

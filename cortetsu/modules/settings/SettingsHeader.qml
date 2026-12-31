@@ -81,7 +81,7 @@ ColumnLayout {
         visible: text.length > 0
         text: root.summary
         textSize: CortetsuTypography.bodyPx
-        color: root.alerting ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+        color: root.alerting ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
         elide: Text.ElideRight
     }
 }

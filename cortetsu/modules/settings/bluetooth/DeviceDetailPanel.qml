@@ -312,7 +312,7 @@ Item {
                             ? qsTr("El dispositivo está bloqueado y no puede conectarse.")
                             : qsTr("Olvidar o bloquear el dispositivo en este equipo.")
                 textSize: CortetsuTypography.labelSmallPx
-                color: forget.armed || block.armed ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+                color: forget.armed || block.armed ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
                 wrapMode: Text.WordWrap
             }
 

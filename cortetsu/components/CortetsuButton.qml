@@ -104,7 +104,7 @@ Item {
                 ? CortetsuTypography.iconSmallPx
                 : CortetsuTypography.iconMediumPx
             color: root.danger
-                ? CortetsuDesign.colorVermillion
+                ? CortetsuDesign.dangerText
                 : root.active
                     ? CortetsuDesign.colorOnPrimary
                     : CortetsuDesign.colorOnSurface
@@ -118,7 +118,7 @@ Item {
                 ? CortetsuTypography.labelMediumPx
                 : CortetsuTypography.bodyPx
             color: root.danger
-                ? CortetsuDesign.colorVermillion
+                ? CortetsuDesign.dangerText
                 : root.active
                     ? CortetsuDesign.colorOnPrimary
                     : CortetsuDesign.colorOnSurface

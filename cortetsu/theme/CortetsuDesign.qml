@@ -62,6 +62,10 @@ QtObject {
     readonly property bool lightGround: isLight(colorSurface)
     // A shadow is dark on every ground; the text colour is only on light ones.
     readonly property color shadowTone: lightGround ? colorOnSurface : Qt.darker(colorSumi, 3)
+    // Danger as words. The vermillion itself is a mark: over glass it falls to
+    // 2.7:1, and halfway to the text colour every theme keeps 4.5:1
+    // (scripts/features/test-cortetsu-glass.py).
+    readonly property color dangerText: Qt.tint(colorVermillion, Qt.alpha(colorOnSurface, 0.5))
 
     // A scheme role, moved toward white (dark surfaces) or black (light
     // ones) only as far as it needs to reach `ratio` on every one of

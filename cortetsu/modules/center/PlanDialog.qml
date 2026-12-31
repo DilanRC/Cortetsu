@@ -154,7 +154,7 @@ FocusScope {
                     width: parent.width
                     visible: root.phase === "failed"
                     text: root.error?.message ?? ""
-                    color: CortetsuDesign.colorVermillion
+                    color: CortetsuDesign.dangerText
                     wrapMode: Text.WordWrap
                 }
                 CortetsuText {
@@ -163,7 +163,7 @@ FocusScope {
                     visible: root.phase !== "failed" && root.phase !== "planning" && !!root.plan?.why
                     text: qsTr("Falló: %1").arg(root.plan?.why ?? "")
                     textFormat: Text.PlainText
-                    color: CortetsuDesign.colorVermillion
+                    color: CortetsuDesign.dangerText
                     wrapMode: Text.WrapAtWordBoundaryOrAnywhere
                 }
                 CortetsuText {

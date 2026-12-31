@@ -252,7 +252,7 @@ CortetsuInkWell {
                 : qsTr("Días: lun,mar,vie · laborables · finde · una vez")
             // Always takes its line, so the list does not jump while typing.
             opacity: Alarm.error.length > 0 || timeField.activeFocus || daysField.activeFocus || labelField.activeFocus ? 1 : 0
-            color: Alarm.error.length > 0 ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+            color: Alarm.error.length > 0 ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
             textSize: CortetsuTypography.labelSmallPx
             elide: Text.ElideRight
             Accessible.role: Alarm.error.length > 0 ? Accessible.AlertMessage : Accessible.StaticText

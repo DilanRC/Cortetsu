@@ -22,7 +22,8 @@ ShellRoot {
         // What UPower answers to a live read; null follows the properties.
         property var live: null
         signal verified(reading: var)
-        function verify(): void { verified(live ?? { available: hasBattery, onBattery, percent }); }
+        property bool late: false
+        function verify(): void { if (!late) verified(live ?? { available: hasBattery, onBattery, percent }); }
     }
     QtObject {
         id: session
@@ -121,6 +122,19 @@ ShellRoot {
             check("C06 live says charger", () => power.live = { available: true, onBattery: false, percent: 3 }, "");
             check("C07 two resumes", () => { session.resumed(); session.resumed(); }, "hibernate");
             check("C08 one still in flight", () => session.sleepInFlight = true, "");
+            // The answer of the UPower that left arrives when another one is
+            // there: it is nobody's answer, and the danger starts over.
+            arm();
+            power.late = true;
+            monitor.endWaitForTest();
+            const old = { available: true, onBattery: true, percent: 3 };
+            lose();
+            power.hasBattery = true;
+            power.percent = 5;
+            power.verified(old);
+            if (session.requests.length > 0 || monitor.sleepPending)
+                failed.push(`C06 late answer of the old UPower: ${session.requests} pending=${monitor.sleepPending}`);
+            power.late = false;
             // After a lost reading the danger is announced again only once
             // UPower answers.
             arm();

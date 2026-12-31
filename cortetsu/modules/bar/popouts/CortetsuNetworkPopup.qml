@@ -76,7 +76,7 @@ CortetsuPopupSurface {
             visible: Connectivity.wifi.operation.kind === "enable" && Connectivity.wifi.operation.state === "failed"
             text: Connectivity.wifi.operation.lastError
             textSize: CortetsuDesign.labelSmallPx
-            color: CortetsuDesign.colorVermillion
+            color: CortetsuDesign.dangerText
             wrapMode: Text.WordWrap
         }
 

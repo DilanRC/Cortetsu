@@ -23,7 +23,7 @@ SettingRow {
         font.weight: Font.DemiBold
         font.family: root.propertyStyle ? CortetsuTokens.font.mono.medium.family : CortetsuDesign.fontUi
         font.features: root.propertyStyle ? ({ "tnum": 1 }) : ({})
-        color: root.attention ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface
+        color: root.attention ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurface
         elide: Text.ElideMiddle
         horizontalAlignment: Text.AlignRight
     }

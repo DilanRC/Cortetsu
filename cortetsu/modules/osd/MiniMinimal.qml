@@ -66,7 +66,7 @@ MiniReading {
                 textSize: CortetsuTypography.bodySmallPx
                 font.weight: Font.DemiBold
                 font.features: { "tnum": 1 }
-                color: root.attention ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface
+                color: root.attention ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurface
             }
         }
     }

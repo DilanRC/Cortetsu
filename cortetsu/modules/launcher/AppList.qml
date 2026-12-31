@@ -895,7 +895,7 @@ GridView {
 
                     color: Calc.failed || text.includes("error: ") ||
                         text.includes("warning: ")
-                        ? CortetsuDesign.colorVermillion
+                        ? CortetsuDesign.dangerText
                         : calc.math
                             ? CortetsuDesign.colorOnSurface
                             : CortetsuDesign.colorOnSurfaceVariant

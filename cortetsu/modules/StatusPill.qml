@@ -94,7 +94,7 @@ Item {
                 label: qsTr("REC")
                 tooltip: qsTr("Grabación de pantalla activa")
                 iconColor: CortetsuDesign.colorVermillion
-                textColor: CortetsuDesign.colorVermillion
+                textColor: CortetsuDesign.dangerText
                 pulse: true
                 onClicked: root.stopRecordingRequested()
             }
@@ -115,7 +115,7 @@ Item {
                     ? qsTr("Micrófono silenciado; lo pide: %1. Pulsa para reactivarlo").arg(root.microphoneUsers)
                     : qsTr("Micrófono en uso: %1. Pulsa para silenciarlo").arg(root.microphoneUsers)
                 iconColor: root.microphoneMuted ? CortetsuDesign.colorMuted : CortetsuDesign.colorVermillion
-                textColor: root.microphoneMuted ? CortetsuDesign.colorMuted : CortetsuDesign.colorVermillion
+                textColor: root.microphoneMuted ? CortetsuDesign.colorMuted : CortetsuDesign.dangerText
                 onClicked: root.toggleMicrophoneRequested()
             }
 

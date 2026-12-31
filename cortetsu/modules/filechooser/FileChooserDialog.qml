@@ -926,7 +926,7 @@ CortetsuPopupSurface {
             text: root.notice.length > 0 ? root.notice
                 : root.mimeMissing && root.activeFilter ? qsTr("Sin base de tipos MIME: el filtro muestra todos los archivos.") : ""
             textSize: CortetsuDesign.labelSmallPx
-            color: root.notice.length > 0 ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+            color: root.notice.length > 0 ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
             wrapMode: Text.WordWrap
             Accessible.role: Accessible.StaticText
         }

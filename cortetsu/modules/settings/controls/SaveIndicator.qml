@@ -50,6 +50,6 @@ Row {
             ? qsTr("No se pudo guardar: %1").arg(CortetsuConfig.saveError)
             : root.state === "saved" ? qsTr("Guardado") : qsTr("Guardando…")
         textSize: CortetsuTypography.labelSmallPx
-        color: root.failed ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+        color: root.failed ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
     }
 }

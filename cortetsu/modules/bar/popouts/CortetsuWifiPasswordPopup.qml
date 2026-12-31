@@ -72,7 +72,7 @@ CortetsuSurface {
             visible: root.errorText.length > 0
             text: root.errorText
             textSize: CortetsuDesign.labelSmallPx
-            color: CortetsuDesign.colorVermillion
+            color: CortetsuDesign.dangerText
             wrapMode: Text.WordWrap
         }
 

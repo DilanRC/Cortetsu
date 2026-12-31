@@ -149,7 +149,7 @@ Item {
                         : root.detail
                 textSize: CortetsuTypography.bodySmallPx
                 color: root.status === "error"
-                    ? CortetsuDesign.colorVermillion
+                    ? CortetsuDesign.dangerText
                     : CortetsuDesign.colorOnSurfaceVariant
                 wrapMode: Text.WordWrap
                 maximumLineCount: root.status === "error" ? 100 : root.detailMaxLines

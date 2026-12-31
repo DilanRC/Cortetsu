@@ -250,6 +250,14 @@ No hay más listas: la galería, el selector de contextos, `cortetsu-scheme`,
 `cortetsu realm qa --theme` y las pruebas leen el catálogo. Una lista escrita a
 mano hace fallar `test-cortetsu-theme-catalog.py`.
 
+### El peligro escrito
+
+`colorVermillion` es una marca (punto, filo, icono) y llega a 3:1. Escrito sobre
+cristal se quedaba en 2,7:1 en Kurogane y 2,8:1 en Ink, así que las palabras y el
+botón de peligro usan `CortetsuDesign.dangerText`, a medio camino del color del
+texto: 4,9:1 o más en los 16 temas. `test-cortetsu-glass.py` calcula ese contraste
+y el de los demás estados (seleccionado, con foco, deshabilitado).
+
 ### Volver a una versión anterior
 
 Las versiones anteriores al 2026-12-25 solo conocen Ink, Washi y Kurogane. Elige

@@ -118,7 +118,7 @@ Item {
                     : root.key && !root.binding ? qsTr("Tecla") : qsTr("Atajo")
                 textSize: CortetsuTypography.labelMediumPx
                 font.weight: Font.DemiBold
-                color: root.phase === "conflict" ? CortetsuDesign.colorVermillion
+                color: root.phase === "conflict" ? CortetsuDesign.dangerText
                     : root.inFlow ? CortetsuDesign.colorPrimary : CortetsuDesign.colorOnSurfaceVariant
             }
 
@@ -220,7 +220,7 @@ Item {
                         : qsTr("Sin conflictos. Se guarda una copia, se aplica en Hyprland y se comprueba que el atajo nuevo funciona; si no, se restaura el anterior.")
                     wrapMode: Text.WordWrap
                     textSize: CortetsuTypography.labelSmallPx
-                    color: root.phase === "conflict" ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+                    color: root.phase === "conflict" ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
                     topPadding: CortetsuDesign.spacingUnit
                 }
             }
@@ -480,7 +480,7 @@ Item {
             text: fact.value
             wrapMode: Text.WordWrap
             textSize: CortetsuTypography.labelSmallPx
-            color: fact.warning ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurface
+            color: fact.warning ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurface
         }
     }
 }

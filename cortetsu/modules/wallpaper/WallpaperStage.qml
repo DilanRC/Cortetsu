@@ -167,7 +167,7 @@ Item {
                 text: root.errorText
                 elide: Text.ElideRight
                 textSize: CortetsuTypography.labelSmallPx
-                color: CortetsuDesign.colorVermillion
+                color: CortetsuDesign.dangerText
             }
         }
     }

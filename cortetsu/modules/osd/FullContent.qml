@@ -530,7 +530,7 @@ Item {
                         Layout.fillWidth: true
                         text: root.energyLine
                         textSize: CortetsuTypography.labelSmallPx
-                        color: CortetsuPower.critical ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
+                        color: CortetsuPower.critical ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant
                         elide: Text.ElideRight
                     }
                 }
@@ -560,7 +560,7 @@ Item {
                 text: qsTr("Rendimiento limitado: %1").arg(
                     PerformanceDegradationReason.toString(PowerProfiles.degradationReason))
                 textSize: CortetsuTypography.labelSmallPx
-                color: CortetsuDesign.colorVermillion
+                color: CortetsuDesign.dangerText
                 wrapMode: Text.WordWrap
             }
         }
