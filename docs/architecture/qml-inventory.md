@@ -123,7 +123,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/DisplayController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 8 |
 | `modules/FileChooserHost.qml` | owned-first-party | modules | 175 | 1 | - | - | - | 2 |
 | `modules/GameLogs.qml` | owned-first-party | modules | 66 | 3 | - | - | - | 1 |
-| `modules/GameReplay.qml` | owned-first-party | modules | 68 | 2 | CortetsuToaster | - | - | 1 |
+| `modules/GameReplay.qml` | owned-first-party | modules | 69 | 2 | CortetsuToaster | - | - | 1 |
 | `modules/GestureShortcuts.qml` | owned-first-party | modules | 80 | 1 | Apps, Players | - | - | 2 |
 | `modules/HardwareController.qml` | owned-first-party | modules | 76 | 1 | - | - | - | 7 |
 | `modules/HookEvents.qml` | owned-first-party | modules | 65 | 2 | CortetsuColours, CortetsuContexts, CortetsuProcessLauncher, SystemUpgrade | - | - | 1 |

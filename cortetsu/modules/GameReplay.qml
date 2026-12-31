@@ -26,7 +26,8 @@ Scope {
         name: "replaySave"
         description: "Save the last 30 seconds of the game"
         onPressed: {
-            if (recorder.running)
+            // Without a game in sight it may still be closing: it keeps nothing.
+            if (recorder.running && root.monitor !== "")
                 recorder.signal(10); // SIGUSR1: write what is kept
             else
                 CortetsuToaster.toast(qsTr("Nada que guardar"), qsTr("Los últimos segundos se conservan con un juego de Steam a pantalla completa"), "videocam_off");
