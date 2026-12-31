@@ -150,7 +150,7 @@ ShellRoot {
             return true;
         },
         // Do not disturb never answers: said, with the rest left as it was.
-        () => CortetsuContexts.failures.length > 0,
+        () => CortetsuContexts.failures.length > 0 && DesktopScenes.state !== "loading",
         () => {
             verify(CortetsuContexts.failures.join() === "dnd" && CortetsuContexts.activeId === "gaming" && GameMode.enabled, `only what failed (${CortetsuContexts.failures})`);
             verify(CortetsuContexts.notice.includes("pendiente"), CortetsuContexts.notice);

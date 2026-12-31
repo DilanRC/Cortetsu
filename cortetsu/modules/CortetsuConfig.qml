@@ -465,6 +465,12 @@ QtObject {
     }
     // A write reached the disk. Hyprland reads the window keys from there.
     signal stored()
+    // Every save() is a revision. Who needs to know that its own change is on
+    // disk waits for `storedRevision` to reach the one it got; `stored` alone
+    // may be the write of somebody else.
+    property int revision: 0
+    property int storedRevision: 0
+    property int failedRevision: 0
     property bool desktopClockEnabled: false
     function normaliseClockPosition(value: string): string {
         const position = value.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
@@ -693,6 +699,10 @@ QtObject {
     property bool loaded: false
     property bool writing: false
     property bool saveQueued: false
+    property int writingRevision: 0
+    // After a write that failed FileView keeps the text it could not write, and
+    // the same one again would pass for saved: the disk is read first.
+    property bool resync: false
     // idle | pending | saving | saved | failed. A surface that edits
     // preferences shows this instead of assuming every write lands.
     property string saveState: "idle"
@@ -1285,7 +1295,9 @@ QtObject {
     function save(): void {
         if (!loaded)
             return;
+        revision++;
         if (futureSchema) {
+            failedRevision = revision;
             saveState = "failed";
             saveError = qsTranslate("CortetsuConfig", "preferences.json tiene un formato más nuevo; no se modifica");
             return;
@@ -1294,7 +1306,7 @@ QtObject {
         saveDelay.restart();
     }
     function reloadPreferences(): void {
-        if (!writing && !saveDelay.running)
+        if (!writing && !resync && !saveDelay.running)
             storage.reload();
     }
 
@@ -1305,7 +1317,7 @@ QtObject {
         // load() only assigns the keys a file has: start from the defaults so a
         // key the new file lacks (or a removed file) does not keep its old value.
         function reload(): bool {
-            if (root.writing || saveDelay.running)
+            if (root.writing || root.resync || saveDelay.running)
                 return false;
             root.load(JSON.stringify(root.defaults));
             storage.reload();
@@ -1320,21 +1332,29 @@ QtObject {
         writeState();
     }
 
+    function resynced(): void {
+        resync = false;
+        if (saveQueued)
+            writeState();
+    }
+
     function writeState(): void {
         if (!loaded)
             return;
-        if (writing) {
+        if (writing || resync) {
             saveQueued = true;
             return;
         }
         saveQueued = false;
         saveError = "";
+        writingRevision = revision;
         const text = JSON.stringify(snapshot(), null, 2) + "\n";
         // FileView skips identical text and never emits saved: a value set and
         // set back inside one delay would leave writing stuck and every later
         // change queued forever.
         if (text === storage.text()) {
             saveState = "saved";
+            storedRevision = writingRevision;
             stored();
             return;
         }
@@ -1404,15 +1424,23 @@ QtObject {
         // initial snapshot to race with the new favourite-app list.
         watchChanges: false
         printErrors: false
-        onLoaded: root.load(text())
+        onLoaded: {
+            if (root.resync)
+                root.resynced();
+            else
+                root.load(text());
+        }
         // No file yet (a first run): the defaults stand and the first change
         // creates it. Without this nothing would ever be saved.
         onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
+            if (root.resync)
+                root.resynced();
+            else if (error === FileViewError.FileNotFound)
                 root.loaded = true;
         }
         onSaved: {
             root.writing = false;
+            root.storedRevision = root.writingRevision;
             if (root.saveQueued) {
                 root.writeState();
                 return;
@@ -1425,9 +1453,12 @@ QtObject {
         }
         onSaveFailed: error => {
             root.writing = false;
-            root.saveQueued = false;
+            root.resync = true;
+            Qt.callLater(() => root.storage.reload());
             root.saveState = "failed";
             root.saveError = FileViewError.toString(error);
+            root.failedRevision = root.saveQueued ? root.revision : root.writingRevision;
+            root.saveQueued = false;
         }
     }
 }

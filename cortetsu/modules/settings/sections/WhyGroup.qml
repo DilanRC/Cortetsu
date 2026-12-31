@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import "../../../services"
+import "../../../theme/ThemeProfiles.js" as ThemeProfiles
 import "../controls"
 import "../.."
 
@@ -18,6 +19,8 @@ SettingsGroup {
     function text(key: string, value: var): string {
         if (typeof value === "boolean")
             return value ? qsTr("Activado") : qsTr("Desactivado");
+        if (key === "themeId")
+            return ThemeProfiles.catalog.find(theme => theme.id === value)?.name ?? value;
         return ({ "power-saver": qsTr("Ahorro"), balanced: qsTr("Equilibrado"), performance: qsTr("Rendimiento"),
             compact: qsTr("Compacta"), standard: qsTr("Normal"), airy: qsTr("Amplia") })[value] ?? String(value ?? qsTr("Sin información"));
     }
@@ -40,6 +43,25 @@ SettingsGroup {
         return { effective, wanted: undefined, note: [qsTr("Origen desconocido: ningún contexto ni regla lo tiene"), when].filter(Boolean).join(" · ") };
     }
 
+    // A scene and an output are not a switch: what the context did with them.
+    function device(name: string): string { return CortetsuAudio.nodeLabel(CortetsuAudio.sinks.find(node => node.name === name)); }
+    SettingValueRow {
+        objectName: "why-scene"
+        visible: CortetsuContexts.record.scene !== null
+        title: CortetsuContexts.describe("scene")
+        value: CortetsuContexts.record.scene?.label ?? ""
+        detail: DesktopScenes.holds(CortetsuContexts.record.scene) ? qsTr("La puso el contexto «%1»; al salir vuelve lo que había").arg(CortetsuContexts.active?.name ?? "") : qsTr("Cambió después de «%1»; se conserva").arg(CortetsuContexts.active?.name ?? "")
+    }
+    SettingValueRow {
+        objectName: "why-output"
+        readonly property var output: CortetsuContexts.record.output
+        visible: output !== null
+        title: CortetsuContexts.describe("output")
+        value: CortetsuAudio.nodeLabel(CortetsuAudio.sink)
+        detail: CortetsuAudio.sink?.name === output?.after ? qsTr("La puso el contexto «%1»; al salir vuelve %2").arg(CortetsuContexts.active?.name ?? "").arg(root.device(output?.before ?? ""))
+            : CortetsuContexts.failures.includes("output") ? qsTr("«%1» la pidió y no se vio el cambio").arg(CortetsuContexts.active?.name ?? "") : qsTr("Cambió después de «%1»; se conserva").arg(CortetsuContexts.active?.name ?? "")
+        attention: CortetsuContexts.failures.includes("output")
+    }
     Repeater {
         // Those another program or the automation can move, and the rest only
         // while a context holds them.

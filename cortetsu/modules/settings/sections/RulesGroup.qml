@@ -53,10 +53,17 @@ SettingsGroup {
         return conditions.find(item => item.kind === kind)?.title ?? (kind === "time" ? qsTr("el horario") : qsTr("el contexto activo"));
     }
     // The lines of a trial: what would change, and why the rest would not.
-    function lines(ids: var): var {
+    // With another rule beside it: each alone and both together, on the same
+    // clock, so what one takes from the other can be read.
+    function trials(): var {
+        const now = Date.now(), other = CortetsuRules.find(againstId);
+        const named = (ids, name) => lines(ids, now).map(line => ({ title: name ? `${name} · ${line.title}` : line.title, detail: line.detail }));
+        return !other ? named([openId], "") : named([openId], qsTr("Solo «%1»").arg(rule.name)).concat(named([againstId], qsTr("Solo «%1»").arg(other.name)), named([openId, againstId], qsTr("Las dos")));
+    }
+    function lines(ids: var, now: real): var {
         const moments = [qsTr("Al ocurrir"), qsTr("Otra vez a los 0,3 s"), qsTr("Otra vez a los 0,9 s"), qsTr("Con el reloj una hora atrás")];
         let moment = -1;
-        return CortetsuRules.simulate(ids).map(line => {
+        return CortetsuRules.simulate(ids, now).map(line => {
             if (line.chain === 0)
                 moment++;
             const said = line.run.map(action => actionText(action.kind, action.value)).concat(line.notes.map(note => ({
@@ -196,7 +203,7 @@ SettingsGroup {
         objectName: "ruleAgainst"
         visible: root.rule !== null && !root.rule.unknown && CortetsuRules.rules.length > 1
         presentation: "dropdown"
-        title: qsTr("Probar junto a")
+        title: qsTr("Comparar con")
         options: [{ value: "", label: qsTr("Ninguna") }].concat(CortetsuRules.rules.filter(rule => rule.id !== root.openId && !rule.unknown).map(rule => ({ value: rule.id, label: rule.name })))
         current: root.againstId
         onChosen: value => { root.againstId = value; root.tried = true; }
@@ -212,7 +219,7 @@ SettingsGroup {
         onActivated: root.tried = !root.tried
     }
     Repeater {
-        model: root.tried && root.rule?.actions.length ? root.lines([root.openId, root.againstId]) : []
+        model: root.tried && root.rule?.actions.length ? root.trials() : []
         delegate: SettingValueRow {
             required property var modelData
             objectName: "ruleTrial"

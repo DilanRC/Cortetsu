@@ -124,6 +124,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-keyboard-state-") as temporary
     shutil.copy(ROOT / "modules/Gestures.js", folder / "modules/Gestures.js")
     shutil.copy(ROOT / "modules/OverviewStyle.js", folder / "modules/OverviewStyle.js")
     shutil.copy(ROOT / "modules/ScreenPrefs.js", folder / "modules/ScreenPrefs.js")
+    shutil.copy(ROOT / "modules/HubLayout.js", folder / "modules/HubLayout.js")
     shutil.copy(ROOT / "modules/SurfaceRegistry.js", folder / "modules/SurfaceRegistry.js")
     shutil.copy(ROOT / "modules/CortetsuTypography.js", folder / "modules/CortetsuTypography.js")
     (folder / "modules/desktop").mkdir(parents=True, exist_ok=True)

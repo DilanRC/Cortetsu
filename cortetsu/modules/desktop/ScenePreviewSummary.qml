@@ -22,15 +22,40 @@ ColumnLayout {
         font.weight: Font.DemiBold
         wrapMode: Text.Wrap
     }
+    // One part per monitor. Three or more start folded: the count is enough to
+    // know where to look.
     Repeater {
-        model: root.plan ? DesktopScenes.describePlan(root.plan) : []
-        delegate: CortetsuText {
-            required property string modelData
+        id: parts
+        readonly property var list: root.plan ? DesktopScenes.describeOutputs(root.plan) : []
+        model: list.length
+        delegate: ColumnLayout {
+            id: part
+            required property int index
+            readonly property var output: parts.list[index] ?? { name: "", title: "", changes: 0, lines: [] }
+            property bool open: parts.list.length < 3 || output.name === ""
             Layout.fillWidth: true
-            text: modelData
-            textSize: CortetsuTypography.bodySmallPx
-            color: CortetsuDesign.colorOnSurfaceVariant
-            wrapMode: Text.Wrap
+            spacing: CortetsuDesign.spacingCompact / 2
+
+            CortetsuButton {
+                objectName: `scenePart-${part.output.name}`
+                visible: parts.list.length > 1
+                compact: true
+                icon: part.open ? "expand_less" : "expand_more"
+                label: part.output.changes > 0 ? qsTr("%1: %2").arg(part.output.title).arg(part.output.changes === 1 ? qsTr("1 cambio") : qsTr("%1 cambios").arg(part.output.changes)) : part.output.title
+                Accessible.name: part.open ? qsTr("Ocultar los cambios de %1").arg(part.output.title) : qsTr("Ver los cambios de %1").arg(part.output.title)
+                onClicked: part.open = !part.open
+            }
+            Repeater {
+                model: part.open ? part.output.lines : []
+                delegate: CortetsuText {
+                    required property string modelData
+                    Layout.fillWidth: true
+                    text: modelData
+                    textSize: CortetsuTypography.bodySmallPx
+                    color: CortetsuDesign.colorOnSurfaceVariant
+                    wrapMode: Text.Wrap
+                }
+            }
         }
     }
     Repeater {

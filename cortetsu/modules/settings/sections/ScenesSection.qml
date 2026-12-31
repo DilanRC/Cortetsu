@@ -24,6 +24,7 @@ ColumnLayout {
     property string againstId: ""
     property string message: ""
     readonly property var openScene: DesktopScenes.find(openId)
+    Component.onDestruction: DesktopScenes.dropImport()
 
     spacing: CortetsuDesign.spacingSection
 
@@ -78,8 +79,28 @@ ColumnLayout {
             }
         }
         SettingActionRow {
+            objectName: "sceneGiveBack"
+            visible: DesktopScenes.recovery !== null
+            title: qsTr("«%1» quedó a medias").arg(DesktopScenes.recovery?.label ?? "")
+            detail: qsTr("Cortetsu se cerró mientras se guardaba y algo cambió después. Volver atrás solo toca lo que puso la escena")
+            detailMaxLines: 3
+            actionLabel: qsTr("Volver atrás")
+            actionIcon: "undo"
+            actionDisabled: DesktopScenes.busy
+            onActivated: DesktopScenes.giveBack()
+        }
+        SettingActionRow {
+            objectName: "sceneKeepCurrent"
+            visible: DesktopScenes.recovery !== null
+            title: qsTr("Dejar el escritorio como está ahora")
+            actionLabel: qsTr("Dejarlo así")
+            actionIcon: "check"
+            onActivated: DesktopScenes.keepCurrent()
+        }
+        SettingActionRow {
             objectName: "sceneUndo"
-            visible: DesktopScenes.canUndo
+            visible: DesktopScenes.lastApplied !== null && !DesktopScenes.previewing
+            actionDisabled: !DesktopScenes.canUndo
             title: qsTr("Se aplicó «%1»").arg(DesktopScenes.lastApplied?.label ?? "")
             detail: qsTr("Volver al escritorio de antes. Lo que hayas movido después se queda")
             actionLabel: qsTr("Deshacer")
@@ -138,11 +159,13 @@ ColumnLayout {
             plan: details.plan
         }
         Repeater {
-            model: details.plan ? DesktopScenes.describePlan(details.plan) : []
+            model: details.plan ? DesktopScenes.describeOutputs(details.plan) : []
             delegate: SettingValueRow {
-                required property string modelData
-                title: modelData
-                value: ""
+                required property var modelData
+                title: modelData.title
+                detail: modelData.lines.join("\n")
+                detailMaxLines: 12
+                value: modelData.changes > 0 ? modelData.changes === 1 ? qsTr("1 cambio") : qsTr("%1 cambios").arg(modelData.changes) : ""
             }
         }
         SettingTextRow {
@@ -237,7 +260,40 @@ ColumnLayout {
             placeholderText: "~/escena.json"
             fieldWidth: Math.min(420, width * 0.55)
             value: ""
-            onCommitted: path => { imported.path = ""; imported.path = Paths.absolutePath(path); }
+            onCommitted: path => { DesktopScenes.dropImport(); imported.path = ""; imported.path = Paths.absolutePath(path); }
+        }
+        Repeater {
+            model: DesktopScenes.incoming ? DesktopScenes.describeImport() : []
+            delegate: SettingValueRow {
+                required property var modelData
+                title: modelData.title
+                detail: modelData.lines.join("\n")
+                detailMaxLines: 12
+                value: ""
+            }
+        }
+        SettingActionRow {
+            objectName: "sceneImportAccept"
+            visible: DesktopScenes.incoming !== null
+            title: qsTr("Añadirla a tus escenas")
+            detail: qsTr("El escritorio no cambia y ningún contexto la usa hasta que la elijas")
+            actionLabel: qsTr("Añadir")
+            actionIcon: "add"
+            actionDisabled: DesktopScenes.full || !DesktopScenes.writable
+            onActivated: {
+                const id = DesktopScenes.acceptImport();
+                root.message = id ? "" : DesktopScenes.error;
+                if (id)
+                    root.openId = id;
+            }
+        }
+        SettingActionRow {
+            objectName: "sceneImportDrop"
+            visible: DesktopScenes.incoming !== null
+            title: qsTr("No añadirla")
+            actionLabel: qsTr("Descartar")
+            actionIcon: "close"
+            onActivated: DesktopScenes.dropImport()
         }
     }
 
@@ -254,10 +310,7 @@ ColumnLayout {
         id: imported
         printErrors: false
         onLoaded: {
-            const id = DesktopScenes.importText(text());
-            root.message = id ? "" : DesktopScenes.error;
-            if (id)
-                root.openId = id;
+            root.message = DesktopScenes.readImport(text()) ? "" : DesktopScenes.error;
         }
         onLoadFailed: if (path) root.message = qsTr("No se pudo leer %1").arg(Paths.shortenHome(path))
     }

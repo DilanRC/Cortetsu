@@ -66,7 +66,7 @@ ColumnLayout {
             detail: CortetsuContexts.error || CortetsuContexts.notice
                 || (CortetsuContexts.active ? "" : qsTr("Elige uno abajo para ver qué cambia y actívalo"))
             attention: CortetsuContexts.error.length > 0
-            value: CortetsuContexts.automaticActive ? qsTr("Automático") : CortetsuContexts.active ? qsTr("Activo") : ""
+            value: !CortetsuContexts.active ? "" : CortetsuContexts.automaticActive ? qsTr("Automático · %1").arg(CortetsuContexts.situation()) : CortetsuContexts.situation()
         }
 
         Repeater {
@@ -75,7 +75,8 @@ ColumnLayout {
                 required property string modelData
                 objectName: `contextRetry-${modelData}`
                 title: qsTr("%1 sigue pendiente").arg(CortetsuContexts.describe(modelData))
-                detail: qsTr("Se pidió y no se vio el cambio. Lo demás ya está aplicado")
+                detail: modelData !== "output" || CortetsuAudio.sinks.some(node => node.name === CortetsuContexts.active?.output) ? qsTr("Se pidió y no se vio el cambio. Lo demás ya está aplicado")
+                    : qsTr("La salida no está conectada. Conéctala y vuelve a pedirla; mientras, se queda la que hay")
                 status: "error"
                 actionLabel: qsTr("Volver a pedir")
                 actionIcon: "refresh"
@@ -239,7 +240,9 @@ ColumnLayout {
             visible: root.editable && (DesktopScenes.scenes.length > 0 || !!root.selected?.scene)
             presentation: "dropdown"
             title: qsTr("Escena")
-            detail: root.selected?.scene && !DesktopScenes.find(root.selected.scene) ? qsTr("Ya no está: el contexto no se activará hasta que elijas otra") : ""
+            detail: ({ missing: qsTr("Ya no está: el contexto no se activará hasta que elijas otra"),
+                choose: qsTr("Falta decir qué monitor es cada uno: pruébala una vez en Escenas y el contexto podrá activarse") })[root.selected?.scene ? DesktopScenes.prepare(root.selected.scene).reason : ""] ?? ""
+            detailMaxLines: 3
             options: [{ value: "", label: qsTr("Sin cambio") }].concat(DesktopScenes.scenes.map(scene => ({ value: scene.id, label: scene.label })))
             current: root.selected?.scene ?? ""
             onChosen: value => CortetsuContexts.update(root.selected.id, { scene: value })

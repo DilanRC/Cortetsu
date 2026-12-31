@@ -3,6 +3,7 @@
 .import "OverviewStyle.js" as OverviewStyle
 .import "HubAnchor.js" as HubAnchor
 .import "SurfaceRegistry.js" as SurfaceRegistry
+.import "HubLayout.js" as HubLayout
 
 // Per-screen exceptions to global preferences. A screen is keyed by what it
 // is (model and serial), not by the port it is plugged into, so plugging a
@@ -55,20 +56,15 @@ var HUB_SPACING = ["compact", "standard", "airy"];
 // (SurfaceRegistry.js) that says which values exist.
 var HUB_VARIANTS = { "hub.density": "bar", "hub.shape": "hub" };
 
-var HUB_GROUPS = ["core", "apps", "system"];
-var HUB_PARTS = ["mode", "apps", "tray", "status", "media"];
+var HUB_PARTS = HubLayout.PARTS;
 
 function cleanOrder(value) {
-    var groups = String(value).split(",");
-    return groups.length === 3 && HUB_GROUPS.every(function (g) { return groups.indexOf(g) >= 0; }) ? groups.join(",") : undefined;
+    var order = HubLayout.order(String(value).split(","));
+    return order ? order.join(",") : undefined;
 }
 
-// Without «mode» and «status» the Hub would have no way back to Settings.
 function cleanHidden(value) {
-    if (typeof value !== "string")
-        return undefined;
-    var parts = HUB_PARTS.filter(function (p) { return value.split(",").indexOf(p) >= 0; });
-    return (parts.indexOf("mode") >= 0 ? parts.filter(function (p) { return p !== "status"; }) : parts).join(",");
+    return typeof value === "string" ? HubLayout.hidden(value.split(",")).join(",") : undefined;
 }
 
 function keyFor(screen) {
@@ -198,5 +194,20 @@ function adoptHubLegacy(screens, screen, legacy) {
         out.legacy[map2] = rest;
         out.changed = true;
     }
+    return out;
+}
+
+// The same by the screen's key, for one that may not be connected. `entry`
+// ({ label, name }) is what to call it if it had no exceptions left.
+function withValue(screens, key, path, value, entry) {
+    if (value === undefined || value === null)
+        return withoutOverride(screens, key, path);
+    var cleaned = clean(path, value);
+    if (!key || cleaned === undefined)
+        return screens;
+    var out = Object.assign({}, screens);
+    var was = out[key] || { label: entry && entry.label || key, name: entry && entry.name || "", overrides: {} };
+    out[key] = Object.assign({}, was, { overrides: Object.assign({}, was.overrides) });
+    out[key].overrides[path] = cleaned;
     return out;
 }

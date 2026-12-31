@@ -4,6 +4,7 @@ import QtQuick
 import QtQuick.Layouts
 import "../../../theme"
 import "../controls"
+import ".."
 import "../.."
 
 SettingsFlow {
@@ -38,7 +39,7 @@ SettingsFlow {
 
     WhyGroup {}
 
-    RulesGroup {}
+    RulesGroup { id: rulesGroup }
 
     HooksGroup {}
 
@@ -152,5 +153,6 @@ SettingsFlow {
         domainTitle: root.domainTitle
         decisionLabel: root.decisionLabel
         decisionReason: root.decisionReason
+        onRuleAsked: id => { rulesGroup.openId = id; SettingsController.reveal = rulesGroup.title; }
     }
 }

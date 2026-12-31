@@ -25,6 +25,7 @@ RUNTIME_FILES = (
     "modules/Gestures.js",
     "modules/OverviewStyle.js",
     "modules/ScreenPrefs.js",
+    "modules/HubLayout.js",
     "modules/SurfaceRegistry.js",
     "modules/CortetsuTypography.js",
     "modules/desktop/DesktopLayout.js",

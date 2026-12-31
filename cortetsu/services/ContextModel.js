@@ -137,7 +137,7 @@ function cleanWallpaperProfiles(raw) {
 }
 
 function emptyState() {
-    return { version: 1, custom: [], active: "", applied: {}, restore: {}, skipped: [],
+    return { version: 1, custom: [], active: "", applied: {}, restore: {}, skipped: [], scene: null, output: null,
         automation: cleanAutomation(null), automatic: false, manualOverride: false,
         wallpaperProfiles: {}, wallpaperOverrides: [], wallpaperRevision: 0 };
 }
@@ -164,6 +164,8 @@ function parseState(text) {
         }
     });
     state.active = typeof data.active === "string" ? data.active : "";
+    state.scene = state.active ? cleanScene(data.scene) : null;
+    state.output = state.active ? cleanOutput(data.output) : null;
     state.automation = cleanAutomation(data.automation);
     state.automatic = state.active !== "" && data.automatic === true;
     state.manualOverride = data.manualOverride === true;
@@ -196,6 +198,24 @@ function newId(custom) {
     while (taken["custom-" + n.toString(36)])
         n++;
     return "custom-" + n.toString(36);
+}
+
+// What a context needs to give back a scene and an output after a restart:
+// the step of DesktopScenes, which checks it again before using it, and the
+// names of two outputs. An older generation leaves both out when it saves.
+function cleanScene(raw) {
+    return raw && typeof raw === "object" && typeof raw.id === "string" && Array.isArray(raw.widgets) && Array.isArray(raw.hub) && JSON.stringify(raw).length <= 65536 ? raw : null;
+}
+function cleanOutput(raw) {
+    var name = function (v) { return typeof v === "string" && /^[A-Za-z0-9_.:-]{1,200}$/.test(v); };
+    return raw && name(raw.before) && name(raw.after) ? { before: raw.before, after: raw.after } : null;
+}
+
+// How an activation went, in words. `state` is Reading.js's; `touched`:
+// somebody changed one of its settings since.
+function situation(state, touched) {
+    return state === "sent" || state === "accepted" ? "Pendiente de confirmación" : state === "failed" ? "No se pudo aplicar"
+        : state === "partial" ? "Aplicado en parte" : touched ? "Modificado fuera de Cortetsu" : "Aplicado";
 }
 
 // What activating `settings` changes, given `current` values and the set of
@@ -242,7 +262,8 @@ function describe(key) {
         "bottomHub.windowPreviews": "Vistas previas de ventanas", "bottomHub.windowThumbnails": "Miniaturas de ventanas", "bottomHub.spacing": "Separación del Hub",
         "dashboard.showMedia": "Multimedia en el dashboard", "dashboard.showWeather": "Clima en el dashboard",
         "dashboard.showPerformance": "Métricas en el dashboard", dashboardResourceUpdateInterval: "Muestreo del dashboard",
-        dnd: "No molestar", gameMode: "Modo juego", powerProfile: "Perfil de energía", orbitalHold: "Pausar fondos animados"
+        dnd: "No molestar", gameMode: "Modo juego", powerProfile: "Perfil de energía", orbitalHold: "Pausar fondos animados",
+        scene: "Escena", output: "Salida de audio"
     };
     return labels[key] || key;
 }

@@ -104,7 +104,7 @@ Singleton {
         } else {
             CortetsuContexts.write(kind, value);
             CortetsuContexts.asked = Object.assign({}, CortetsuContexts.asked, { [kind]: false });
-            DecisionLog.add("rule", rule, kind, "asked", "");
+            DecisionLog.add("rule", rule, kind, "asked", "", value);
         }
         const mine = Object.assign({}, wrote[rule] ?? {});
         mine[kind] = { before: mine[kind] && mine[kind].after === before ? mine[kind].before : before, after: value };
@@ -226,9 +226,10 @@ Singleton {
         return change(id, actions.length > 0 ? { actions } : { actions, enabled: false });
     }
     // The rule's own event, a burst and a clock put back; nothing is written.
-    function simulate(ids: var): var {
+    // `now` and the facts are the same for every trial that is compared.
+    function simulate(ids: var, now = Date.now()): var {
         const chosen = rules.filter(rule => ids.includes(rule.id)).map(rule => Object.assign({}, rule, { enabled: rule.unknown === 0 && rule.actions.length > 0 }));
-        return chosen.length > 0 ? Model.simulate(chosen, Model.examples(chosen[0], facts(), Date.now()), CortetsuContexts.ownedDomains()) : [];
+        return chosen.length > 0 ? Model.simulate(chosen, Model.examples(chosen[0], facts(), now), CortetsuContexts.ownedDomains()) : [];
     }
 
     readonly property GuardedFile disk: GuardedFile {

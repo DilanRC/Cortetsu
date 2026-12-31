@@ -19,11 +19,12 @@ Singleton {
 
     // source: "context" | "rule" | "scene"; ref: the id of it; key: the
     // setting; outcome: "applied" | "asked" | "skipped" | "failed" | "restored".
-    function add(source: string, ref: string, key: string, outcome: string, reason: string): void {
+    // wanted: what was asked for, a word or a switch of Cortetsu's own.
+    function add(source: string, ref: string, key: string, outcome: string, reason: string, wanted = ""): void {
         if (paused)
             return;
         const code = value => /^[A-Za-z0-9._-]{0,48}$/.test(value) ? value : "";
-        entries = entries.concat([{ at: Date.now(), source: code(source), ref: code(ref), key: code(key), outcome: code(outcome), reason: code(reason) }]).slice(-most);
+        entries = entries.concat([{ at: Date.now(), source: code(source), ref: code(ref), key: code(key), outcome: code(outcome), reason: code(reason), wanted: code(String(wanted)) }]).slice(-most);
     }
     // The last thing said about a setting, or null.
     function last(key: string): var {

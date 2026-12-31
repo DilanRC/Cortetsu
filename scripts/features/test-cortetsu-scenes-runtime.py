@@ -7,6 +7,7 @@ import os
 import shutil
 import subprocess
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
@@ -24,6 +25,7 @@ ShellRoot {
     readonly property string mode: Quickshell.env("SCENE_MODE")
     readonly property string monitor: "eDP-1"
     readonly property var panel: Quickshell.screens.find(screen => screen.name === monitor) ?? null
+    readonly property var script: mode === "failing" ? failing : mode.startsWith("cut-") ? cuts : steps
     property int step: 0
     property string first: ""
     property string before: ""
@@ -83,15 +85,26 @@ ShellRoot {
             const id = DesktopWidgets.items.find(item => item.type === "note").id;
             DesktopWidgets.update(id, { size: "s" });
             const wanted = list();
-            need(DesktopScenes.confirm(), "confirm");
+            need(DesktopScenes.confirm() && !DesktopScenes.confirm(), "confirm, once");
+            // Accepted is not done, and there is nothing to take back yet.
+            need(DesktopScenes.busy && !DesktopScenes.canUndo && DesktopScenes.outcome === null, "it said done before it was");
+            DesktopScenes.cancel();
             need(!DesktopScenes.previewing && list() === wanted, "confirming changed what was shown");
-            need(DesktopWidgets.historyIndex === 1, `confirming is ${DesktopWidgets.historyIndex} steps`);
+            // Somebody else's change meanwhile does not count as this one.
+            CortetsuConfig.setWorkspacesShown(7);
         },
         () => {
+            need(DesktopWidgets.historyIndex === 1, `confirming is ${DesktopWidgets.historyIndex} steps`);
+            need(DesktopScenes.outcome?.ok && DesktopScenes.canUndo, `it did not end: ${JSON.stringify(DesktopScenes.outcome)}`);
             need(saved() === list(), "the scene was not saved");
-            need(DesktopScenes.undo() && list() === first, `undo: ${list()} / ${first}`);
+            console.log("SCENES_STEP", JSON.stringify(DesktopScenes.lastApplied));
+            need(DesktopScenes.undo() && !DesktopScenes.undo(), "undo");
+            need(DesktopScenes.lastApplied !== null, "the step went before its undo was on disk");
+        },
+        () => {
+            need(DesktopScenes.outcome.ok && list() === first, `undo: ${list()} / ${first}`);
             need(CortetsuConfig.forScreen(panel, "bottomHub.hidden") === "tray", "undo lost the Hub");
-            need(!DesktopScenes.canUndo, "undo twice");
+            need(!DesktopScenes.canUndo && !DesktopScenes.undo(), "undo twice");
             // A context does not throw away a trial somebody has open.
             DesktopScenes.preview(sceneId);
             need(!DesktopScenes.applyNow(sceneId) && DesktopScenes.previewing && DesktopScenes.suggested === sceneId, "a context took the trial away");
@@ -103,10 +116,64 @@ ShellRoot {
             need(!DesktopScenes.confirm() && DesktopScenes.previewing && DesktopScenes.plannedFor === DesktopScenes.topology, "an old plan was applied");
             DesktopScenes.cancel();
             need(DesktopScenes.importText("{") === "" && DesktopScenes.error !== "" && DesktopScenes.scenes.length === 1, "a failed import");
-            need(DesktopScenes.importText(DesktopScenes.exportText(sceneId)) !== "" && DesktopScenes.scenes.length === 2, "import");
+            need(DesktopScenes.readImport(DesktopScenes.exportText(sceneId)) && DesktopScenes.scenes.length === 1 && DesktopScenes.describeImport().length > 0, "reading a file added it");
+            need(DesktopScenes.acceptImport() !== "" && DesktopScenes.scenes.length === 2 && DesktopScenes.incoming === null, "import");
             need(DesktopScenes.rename(sceneId, "Casa") && DesktopScenes.find(sceneId).label === "Casa" && !DesktopScenes.rename(sceneId, " "), "rename");
         },
         () => { if (need(saved() === first, "undo was not saved")) done(); }
+    ]
+
+    // Without room, with the library changed by others, and an undo that fails twice.
+    Process { id: shut; property bool closed: false; command: ["chmod", closed ? "500" : "700", `${Quickshell.env("XDG_CONFIG_HOME")}/cortetsu`] }
+    function close(closed: bool): void { shut.closed = closed; shut.running = true; }
+    FileView { id: foreign; path: `${Quickshell.env("XDG_CONFIG_HOME")}/cortetsu/scenes.json`; atomicWrites: true }
+    readonly property var failing: [
+        () => {
+            const clock = DesktopWidgets.add("clock", monitor);
+            sceneId = DesktopScenes.save("Trabajo");
+            DesktopWidgets.update(clock, { cx: 0.9, cy: 0.9 });
+            CortetsuConfig.save();
+        },
+        () => { first = list(); need(saved() === first, "start"); close(true); },
+        () => need(DesktopScenes.applyNow(sceneId), "accepted"),
+        () => {
+            need(DesktopScenes.outcome && !DesktopScenes.outcome.ok && DesktopScenes.error !== "", `no room: ${JSON.stringify(DesktopScenes.outcome)}`);
+            need(list() === first && !DesktopScenes.canUndo, "a scene that was not saved stays on screen");
+            need(DesktopScenes.applyNow(sceneId), "it can be asked again");
+        },
+        () => { need(!DesktopScenes.outcome.ok && list() === first, "the same text again passed for saved"); close(false); },
+        () => need(DesktopScenes.applyNow(sceneId), "with room"),
+        () => { need(DesktopScenes.outcome.ok && saved() === list() && list() !== first, "with room it is saved"); before = list(); close(true); },
+        () => DesktopScenes.undo(),
+        () => { need(!DesktopScenes.outcome.ok && DesktopScenes.canUndo && list() === before, "a failed undo lost the step"); DesktopScenes.undo(); },
+        () => { need(!DesktopScenes.outcome.ok && DesktopScenes.canUndo && list() === before, "or the second time"); close(false); },
+        () => DesktopScenes.undo(),
+        () => { need(DesktopScenes.outcome.ok && list() === first && saved() === first, "and then it is given back"); foreign.setText('{"schema":1,"scenes":[]}'); },
+        () => need(DesktopScenes.applyNow(sceneId), "with the library changed outside"),
+        () => {
+            need(!DesktopScenes.outcome.ok && DesktopScenes.outcome.reason === "library" && list() === first && saved() === first, `half a scene: ${JSON.stringify(DesktopScenes.outcome)}`);
+            need(DesktopScenes.state === "conflict", DesktopScenes.state);
+            done();
+        }
+    ]
+    // Started again after a cut: what the files say decides.
+    readonly property var cuts: [
+        () => {
+            const side = mode.split("-")[2];
+            need((DesktopScenes.recovery !== null) === (side === "mixed"), `recovery: ${JSON.stringify(DesktopScenes.recovery)}`);
+            need(DesktopScenes.canUndo === (side === "after"), "the way back after a cut");
+            need(DesktopScenes.library.local.applied.id === (side === "after" ? "scene-aaaa1" : side === "before" ? "" : DesktopScenes.library.local.applied.id), "the library goes with the desktop");
+            first = list();
+            if (side === "mixed")
+                need(DesktopScenes.giveBack(), "give back");
+            else if (side === "after")
+                need(DesktopScenes.undo(), "undo after a cut");
+        },
+        () => {
+            need(DesktopScenes.recovery === null && !DesktopScenes.busy, "over");
+            console.log("SCENES_LEFT", list(), CortetsuConfig.wallpaperList);
+            done();
+        }
     ]
 
     Timer {
@@ -134,8 +201,8 @@ ShellRoot {
                     DesktopScenes.save("x");
                 else if (root.need(DesktopScenes.state === "failed" && DesktopScenes.error !== "", `no space: ${DesktopScenes.state}`))
                     root.done();
-            } else if (root.step < root.steps.length) {
-                root.steps[root.step]();
+            } else if (root.step < root.script.length) {
+                root.script[root.step]();
                 root.step++;
             }
         }
@@ -154,12 +221,15 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
         {"name": "HDMI-A-1", "x": 1536, "y": 0, "width": 1920, "height": 1080, "logicalDpi": 96, "logicalBaseDpi": 96, "dpr": 1}]}))
     (folder / "services/Weather.qml").write_text('pragma Singleton\nimport QtQuick\nQtObject {\n property var cc: null\n property string icon: ""\n property string temp: ""\n property string description: ""\n property string city: ""\n property bool available: true\n property var hourlyForecast: []\n}\n')
 
-    def run(mode: str, scenes: str | None = None) -> tuple[str, Path]:
+    def run(mode: str, scenes: str | None = None, preferences: dict | None = None, step: dict | None = None) -> tuple[str, Path]:
         home = folder / f"home-{mode}"
         config = home / ".config/cortetsu"
         config.mkdir(parents=True)
         (home / "run").mkdir(mode=0o700)
-        (config / "preferences.json").write_text('{"schema":1,"desktopWidgets":[]}')
+        (config / "preferences.json").write_text(json.dumps({"schema": 1, "desktopWidgets": [], **(preferences or {})}))
+        if step:
+            (home / ".local/state/cortetsu").mkdir(parents=True)
+            (home / ".local/state/cortetsu/scene-step.json").write_text(json.dumps(step))
         if scenes is not None:
             (config / "scenes.json").write_text(scenes)
         env = {**os.environ, "QT_QPA_PLATFORM": f"offscreen:configfile={folder}/screens.json", "HOME": str(home), "SCENE_MODE": mode,
@@ -183,7 +253,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
             output = "".join(seen)
             proc.wait(timeout=10)
         else:
-            output = proc.communicate(timeout=30)[0]
+            try:
+                output = proc.communicate(timeout=25)[0]
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                raise AssertionError(f"{mode} did not end:\n{proc.communicate()[0][-4000:]}") from None
         config.chmod(0o700)
         assert "SCENES_FAIL" not in output and ("SCENES_OK" in output or mode == "cut" and "SCENES_CUT" in output), output[-4000:]
         for forbidden in ("TypeError", "ReferenceError", "is not a type", "Binding loop", "Unable to assign"):
@@ -192,7 +266,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
                 assert forbidden not in line or not any(name in line for name in ("Scene", "DesktopWidgets", "Screens")), line
         return output, config
 
-    _, config = run("full")
+    output, config = run("full")
+    told = next(line for line in output.splitlines() if "SCENES_STEP" in line)
+    step = json.loads(told[told.index("{"):])
+    assert step["widgets"] and step["hub"] and "privado" not in told, told
+    assert json.loads((config.parents[1] / ".local/state/cortetsu/scene-step.json").read_text()) == {}, "nothing is left to finish"
     saved = json.loads((config / "scenes.json").read_text())
     assert saved["schema"] == 1 and len(saved["scenes"]) == 2 and "privado" not in json.dumps(saved), saved
     _, config = run("cut")
@@ -212,6 +290,31 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
     _, config = run("partial", torn)
     assert [path.read_text() for path in config.glob("scenes.original-*.json")] == [torn], "the original stays beside"
     assert [item["id"] for item in json.loads((config / "scenes.json").read_text())["scenes"]] == ["scene-aaaa1"]
+    # The shell went away between the two writes, or before the first.
+    step = {"id": "scene-aaaa1", "label": "Casa", "hub": [], "list": {"before": "", "after": "folder:mar"}, "widgets": [
+        {"id": "a", "before": {"type": "note", "screen": "eDP-1", "cx": 0.5, "cy": 0.5, "size": "m"}, "after": {"type": "note", "screen": "eDP-1", "cx": 0.2, "cy": 0.2, "size": "m"}},
+        {"id": "b", "before": None, "after": {"type": "cpu", "screen": "eDP-1", "cx": 0.9, "cy": 0.9, "size": "m"}}]}
+    note = {"id": "a", "type": "note", "screen": "eDP-1", "size": "m", "text": "mío"}
+    before = {"desktopWidgets": [{**note, "cx": 0.5, "cy": 0.5}], "wallpaperList": ""}
+    after = {"desktopWidgets": [{**note, "cx": 0.2, "cy": 0.2}, {"id": "b", "type": "cpu", "screen": "eDP-1", "cx": 0.9, "cy": 0.9, "size": "m"}], "wallpaperList": "folder:mar"}
+    mixed = {**after, "wallpaperList": "folder:luna"}
+
+    def cut(kind: str, side: str) -> None:
+        library = {"schema": 1, "scenes": [scene], "local": {"applied": {"id": "scene-aaaa1" if kind == "undo" else "", "missing": []}}}
+        output, config = run(f"cut-{kind}-{side}", json.dumps(library), {"before": before, "after": after, "mixed": mixed}[side],
+                             {"schema": 1, "number": 1, "when": 0, "kind": kind, "step": step})
+        left = next(line for line in output.splitlines() if "SCENES_LEFT" in line)
+        items = json.loads(left[left.index("["):left.rindex("]") + 1])
+        assert [(i["id"], i["cx"], i.get("text")) for i in items] == [("a", 0.5, "mío")], left
+        assert ("folder:luna" in left) == (side == "mixed"), "what somebody chose since stays"
+        assert json.loads((config.parents[1] / ".local/state/cortetsu/scene-step.json").read_text()) == {}
+
+    jobs = [lambda k=k, s=s: cut(k, s) for k in ("apply", "undo") for s in ("before", "after", "mixed")]
+    if os.geteuid() != 0:
+        jobs.append(lambda: run("failing"))
+    with ThreadPoolExecutor(4) as pool:
+        for job in [pool.submit(job) for job in jobs]:
+            job.result()
     old = '{"schema":1,"scenes":[]}'
     if os.geteuid() != 0:
         _, config = run("denied", old)
@@ -220,4 +323,4 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
         _, config = run("readonly", old)
         assert (config / "scenes.json").read_text() == old
 
-print("PASS: a scene is tried in memory, given back, confirmed as one step and undone; newer, damaged and unwritable libraries are kept")
+print("PASS: a scene is tried in memory, given back, confirmed as one step once it is on disk and undone; a full disk, a cut or a change from outside leave no half scene; newer, damaged and unwritable libraries are kept")

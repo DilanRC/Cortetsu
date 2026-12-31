@@ -24,9 +24,14 @@ archivo, y nunca se exporta.
 
 1. **Probar** abre el editor con la escena puesta. Nada se ha guardado: Escape, «Descartar»
    o cerrar el shell devuelven el escritorio de antes.
+   El resumen va pantalla por pantalla.
 2. **Aplicar** (Intro) la escribe de una vez. En el historial del editor es un solo paso.
 3. **Deshacer**, en Ajustes, devuelve lo que la escena cambió. Lo que hayas movido después
-   se queda donde lo pusiste.
+   se queda donde lo pusiste, y el texto de una nota también.
+
+Aplicar y deshacer escriben dos archivos: primero las preferencias y luego la biblioteca.
+Solo se dan por hechos cuando los dos están en el disco. Si uno falla, el escritorio vuelve
+a como estaba y el paso de deshacer que había se conserva.
 
 Un widget que está en el escritorio y no en la escena se oculta; no se borra. Uno que no
 cabe baja de tamaño, y si no cabe ni en el pequeño se deja fuera y se dice.
@@ -58,6 +63,27 @@ Un cambio hecho desde fuera mientras el shell estaba abierto se detecta al guard
 los dos se pierde y la sección pide volver a leer. Las reglas siguen el mismo contrato
 ([RULES.md](RULES.md)).
 
+### Si el shell se cierra a mitad
+
+Antes de la primera escritura se guarda `$XDG_STATE_HOME/cortetsu/scene-step.json` con lo que
+la escena mueve, antes y después, sin el texto de tus notas. Al terminar queda vacío. En el
+siguiente inicio decide lo que haya en el disco:
+
+| Lo que hay en las preferencias | Qué pasa |
+| --- | --- |
+| Lo de antes | No se aplicó nada; se olvida |
+| Lo de la escena | Se completa la biblioteca y puedes deshacerla |
+| Una mezcla, porque algo cambió después | Ajustes pregunta: volver atrás o dejarlo así |
+
+## Traer una escena
+
+El archivo se lee en memoria (hasta 128 KiB) y Ajustes enseña tres listas antes de guardar
+nada: «Se añadirán», «Se ajustarán» y «No disponibles». «Añadir» la suma a la biblioteca con
+un identificador propio, aunque ya haya otra con el mismo nombre. No la aplica ni cambia
+ningún contexto.
+
+## Posición
+
 Las coordenadas son un ancla (nueve posibles) y una distancia en píxeles lógicos desde el
 área útil, que deja 24 px de margen y descuenta el Hub. Por eso el margen se mantiene al
 cambiar la escala. Cada widget conserva también su centro como fracción: una generación
@@ -65,18 +91,22 @@ anterior de Cortetsu lee eso e ignora el ancla.
 
 ## Por comando
 
-`cortetsu shell ipc scenes list | preview ID | confirm | cancel | undo`
+`cortetsu shell ipc scenes list | preview ID | confirm | cancel | undo | result`
+
+`confirm` y `undo` contestan `true` al empezar. `result` dice cómo acabó: `pending`, `ok`,
+`failed MOTIVO` o `none`.
 
 ## Código y pruebas
 
 | Pieza | Archivo |
 | --- | --- |
 | Modelo puro | `cortetsu/modules/desktop/SceneModel.js` |
+| Islas del Hub válidas, para escenas y preferencias | `cortetsu/modules/HubLayout.js` |
 | Qué vale un archivo y su escritura protegida | `cortetsu/services/StoredFile.js`, `GuardedFile.qml` |
 | Biblioteca, prueba y deshacer | `cortetsu/services/DesktopScenes.qml` |
 | Sección y mapa | `cortetsu/modules/settings/sections/ScenesSection.qml`, `SceneMap.qml` |
 | Modelo | `cortetsu/tests/test-scene-model.node.js` |
-| Servicios reales, corte a mitad y disco sin permiso | `scripts/features/test-cortetsu-scenes-runtime.py` |
+| Servicios reales, corte en cada paso, disco lleno y biblioteca cambiada desde fuera | `scripts/features/test-cortetsu-scenes-runtime.py` |
 | Escritura que no pisa cambios ajenos, copia privada y original intacto | `scripts/features/test-guarded-file-runtime.py` |
 | Monitor que se va y vuelve, y diez cambios seguidos | `scripts/features/test-scenes-nested.py` |
 

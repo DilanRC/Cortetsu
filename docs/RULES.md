@@ -36,20 +36,21 @@ Una regla dice cuándo, solo si, excepto si, y qué. El archivo es
 ## Probar sin cambiar nada
 
 «Probar» pasa el suceso, una ráfaga de dos repeticiones y un reloj atrasado una hora
-por `RuleModel.step`, la misma función que decide de verdad. No escribe nada. «Probar
-junto a» añade otra regla y muestra cuál gana.
+por `RuleModel.step`, la misma función que decide de verdad. No escribe nada. «Comparar
+con» enseña cada regla sola y las dos juntas, con el mismo reloj y los mismos datos.
 
 ## ¿Por qué está así?
 
 Para cada ajuste que algo puede cambiar solo: el valor real, el pedido si es distinto,
-y quién lo puso (la automatización, una regla o un contexto). Si nadie lo tiene
+y quién lo puso (la automatización, una regla o un contexto). También la escena y la salida
+de audio que puso el contexto activo. Si nadie lo tiene
 apuntado dice «Origen desconocido». Nunca se lo atribuye a la persona.
 
 ## Decisiones recientes
 
 Las últimas 200, en memoria. Al cerrar sesión se olvidan. Solo entran códigos e
 identificadores de Cortetsu: ni rutas, ni títulos, ni aplicaciones, ni redes, ni texto.
-Se pueden pausar, filtrar, guardar en un JSON o borrar. Borrar las quita de todas las
+Pulsar una abre la regla o el contexto que la tomó, si aún existe. Se pueden pausar, filtrar, guardar en un JSON o borrar. Borrar las quita de todas las
 vistas, incluidas las del coordinador, y no cambia ningún ajuste.
 
 ## Archivos y pruebas

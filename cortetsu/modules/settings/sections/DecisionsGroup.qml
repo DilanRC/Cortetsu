@@ -6,6 +6,7 @@ import "../../../services"
 import "../../../utils"
 import "../../CortetsuPolicyModel.js" as PolicyModel
 import "../controls"
+import ".."
 import "../.."
 
 // What contexts, rules and the coordinator decided in this session.
@@ -36,7 +37,23 @@ SettingsGroup {
         return ({ owned: qsTr("La automatización conserva este ajuste"), "too-soon": qsTr("Pasó hace poco; se respeta la espera entre repeticiones"),
             condition: qsTr("No se cumple una condición"), unknown: qsTr("Falta un dato para decidir"), "own-cycle": qsTr("La regla se habría disparado a sí misma"),
             conflict: qsTr("Otra regla con más prioridad ya lo cambió"), missing: qsTr("Lo que pide ya no está"), already: qsTr("Ya tenía ese valor"),
-            unconfirmed: qsTr("Se pidió y no se vio el cambio"), retry: qsTr("La volviste a pedir"), choose: qsTr("Falta elegir qué monitor es cada uno") })[entry.reason] ?? "";
+            unconfirmed: qsTr("Se pidió y no se vio el cambio"), retry: qsTr("La volviste a pedir"), choose: qsTr("Falta elegir qué monitor es cada uno"),
+            changed: qsTr("Cambió después; se conserva"), trial: qsTr("Había una escena a prueba") })[entry.reason] ?? "";
+    }
+    // What was asked for. Whether it is still so is said in «¿Por qué está así?».
+    function wanted(entry: var): string {
+        return entry.wanted === "true" ? qsTr("se pidió activarlo") : entry.wanted === "false" ? qsTr("se pidió desactivarlo") : "";
+    }
+    // Whoever decided it, if it still exists.
+    signal ruleAsked(string id)
+    function known(entry: var): bool {
+        return entry.source === "rule" ? !!CortetsuRules.find(entry.ref) : CortetsuContexts.contexts.some(item => item.id === entry.ref);
+    }
+    function openOrigin(entry: var): void {
+        if (entry.source === "rule")
+            ruleAsked(entry.ref);
+        else
+            SettingsController.openResult("contexts", qsTr("Contextos"));
     }
     function subject(entry: var): string {
         return ({ context: qsTr("Contexto"), scene: qsTr("Escena"), output: qsTr("Salida de audio"), notice: qsTr("Aviso") })[entry.key] ?? (entry.key && CortetsuContexts.keys[entry.key] ? CortetsuContexts.describe(entry.key) : qsTr("Regla"));
@@ -69,7 +86,9 @@ SettingsGroup {
             required property var modelData
             title: `${Qt.formatTime(new Date(modelData.at), CortetsuRegional.clockPattern)} · ${root.subject(modelData)}`
             value: root.outcome(modelData)
-            detail: [root.origin(modelData), root.reason(modelData)].filter(Boolean).join(" · ")
+            interactive: root.known(modelData)
+            onClicked: root.openOrigin(modelData)
+            detail: [root.origin(modelData), root.wanted(modelData), root.reason(modelData)].filter(Boolean).join(" · ")
             attention: modelData.outcome === "failed"
         }
     }

@@ -310,6 +310,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
   - `confirm(): bool`
   - `cancel(): void`
   - `undo(): bool`
+  - `result(): string`
 
 ## `screenshare`
 

@@ -12,7 +12,10 @@ const load = (name, extra, names) => {
 };
 const L = load("DesktopLayout.js", {}, "validAnchor, validType, area, rectFor, centreFor, anchorOf, placeBox, sizeOf, sizes, faces, maxWidgets, sanitise, sanitiseList, anchors");
 const F = load("../../services/StoredFile.js", {}, "open, kept, result, beside, WRITABLE");
-const S = load("SceneModel.js", { DesktopLayout: L, Stored: F }, "capture, plan, undo, clean, parseLibrary, emptyLibrary, resolveRoles, rolesFor, exportText, importText, compare, newId, MAX_SCENES");
+const H = load("../HubLayout.js", {}, "order, hidden, GROUPS, PARTS");
+const O = load("../OverviewStyle.js", {}, "clean");
+const P = load("../ScreenPrefs.js", { HubLayout: H, OverviewStyle: O }, "clean, override, withValue, withoutOverride");
+const S = load("SceneModel.js", { DesktopLayout: L, Stored: F, HubLayout: H, ScreenPrefs: P }, "capture, plan, stepOf, cleanStep, sideOf, give, cleanHub, clean, parseLibrary, emptyLibrary, resolveRoles, rolesFor, exportText, importText, compare, newId, MAX_SCENES");
 const plain = value => JSON.parse(JSON.stringify(value));
 const none = { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -72,11 +75,47 @@ let back = S.plan(play, ctx({ items: there.items }));
 assert.deepEqual(plain(back.changes.map(c => c.kind)).sort(), ["move", "show"]);
 
 // Undo gives back only what still holds the scene's value.
-assert.deepEqual(plain(S.undo(there.items, moved, there.items)), plain(moved));
+const prefs = (items, screens = {}, list = "") => ({ items, screens, list });
+const undo = (now, before, after) => S.give(prefs(now), S.stepOf(work.id, "Trabajo", prefs(before), prefs(after), []), "before").items;
+assert.deepEqual(plain(undo(there.items, moved, there.items)), plain(moved));
 const touched = there.items.map(item => item.id === "clock1" ? { ...item, size: "l" } : item);
-const undone = S.undo(touched, moved, there.items);
+const undone = undo(touched, moved, there.items);
 assert.equal(undone.find(item => item.id === "clock1").size, "l", "a later change by hand stays");
 assert.equal(undone.find(item => item.id === "extra").hidden, undefined);
+
+// A step: it goes to disk without what the notes say, there and back is the
+// same desktop, and what the user wrote or moved since is the user's.
+const noted = moved.map(item => item.id === "note1" ? L.sanitise({ ...item, cx: 0.2 }) : item).filter(item => item.id !== "cpu1");
+const goes = S.plan(work, ctx({ items: noted }));
+const screens = { "BOE 1": { label: "Panel", name: "eDP-1", overrides: { "bottomHub.hidden": "tray" } } };
+const step = S.stepOf(work.id, "Trabajo", prefs(noted, screens), prefs(goes.items, screens, "folder:mar"),
+    [{ key: "BOE 1", name: "eDP-1", label: "Panel", path: "bottomHub.hidden", before: "tray", after: "" }, { key: "LG 9", name: "HDMI-A-1", label: "LG", path: "bottomHub.order", after: "system,apps,core" }]);
+const kept = plain(S.cleanStep(plain(step)));
+assert.deepEqual(kept, plain(step), "it survives the file");
+assert.ok(!/clave|1234/.test(JSON.stringify(step)));
+const was = prefs(noted, screens), done = S.give(was, kept, "after");
+assert.deepEqual([S.sideOf(was, kept), S.sideOf(done, kept)], ["before", "after"]);
+assert.deepEqual(plain(done.items), plain(goes.items));
+assert.deepEqual(plain(done.screens), { "BOE 1": { label: "Panel", name: "eDP-1", overrides: { "bottomHub.hidden": "" } }, "LG 9": { label: "LG", name: "HDMI-A-1", overrides: { "bottomHub.order": "system,apps,core" } } });
+assert.deepEqual(plain(S.give(done, kept, "before")), plain(was), "and back, with a monitor that may be gone");
+assert.deepEqual(plain(S.give(was, kept, "before")), plain(was), "twice is once");
+const later = { ...done, list: "", items: done.items.map(item => item.id === "note1" ? { ...item, text: "otra cosa" } : item) };
+assert.equal(S.sideOf(later, kept), "mixed");
+const after = S.give(later, kept, "before");
+assert.deepEqual([after.list, after.items.find(item => item.id === "note1").text, after.items.find(item => item.id === "note1").cx], ["", "otra cosa", 0.2]);
+for (const bad of [null, {}, { ...plain(step), id: "x" }, { ...plain(step), widgets: [null] }, { ...plain(step), hub: [{ key: "a", path: "themeId", after: "x" }] }, { ...plain(step), list: 3 }])
+    assert.equal(S.cleanStep(bad), null);
+
+// The Hub is read the same from preferences (text) and from scenes (lists).
+for (const [order, hidden] of [[["core", "apps", "system"], []], [["system", "core", "apps"], ["media", "tray"]], [["core", "core", "apps"], ["tray", "tray"]],
+        [["core", "apps"], ["x"]], [["core", "apps", "system", "x"], ["mode", "status"]], [["core", "x", "system"], ["status"]], [[], ["status", "mode", "apps", "tray", "media"]]]) {
+    const asText = [P.clean("bottomHub.order", order.join(",")), P.clean("bottomHub.hidden", hidden.join(","))];
+    const asList = S.cleanHub({ order, hidden });
+    assert.equal(asText[0] === undefined, asList === null, order.join());
+    if (asList)
+        assert.deepEqual([asList.order.join(","), asList.hidden.join(",")], asText);
+    assert.ok(!(asText[1].includes("mode") && asText[1].includes("status")), "there is a way back to Settings");
+}
 
 // Without the second monitor its part is kept and its widgets are not touched.
 const alone = S.plan(work, ctx({ outputs: [laptop], items: moved }));
@@ -113,6 +152,10 @@ const imported = S.importText(file, library);
 assert.equal(imported.error, "");
 assert.notEqual(imported.scene.id, work.id, "an id already here is not written over");
 assert.deepEqual(plain(imported.scene.outputs), plain(work.outputs));
+assert.deepEqual([imported.dropped, imported.adjusted, imported.named], [0, false, true]);
+const extra = plain(JSON.parse(file));
+extra.outputs[0].widgets.push({ ref: "z", type: "clock" });
+assert.deepEqual([S.importText(JSON.stringify(extra), library).dropped, S.importText(JSON.stringify({ ...JSON.parse(file), author: "x" }), library).adjusted], [1, true]);
 const damaged = { "": "empty", "{": "json", "[]": "format", [file.replace('"schema": 1', '"schema": 9')]: "future", [file.replace('"outputs"', '"x"')]: "content", ["x".repeat(200000)]: "large" };
 for (const [text, error] of Object.entries(damaged))
     assert.equal(S.importText(text, library).error, error);
@@ -123,6 +166,9 @@ sly.outputs[0].widgets[1].text = "secreto";
 assert.ok(!/rm -rf|ana|secreto/.test(JSON.stringify(S.importText(JSON.stringify({ format: "cortetsu-scene", ...sly }), S.emptyLibrary()).scene)));
 
 // The file on disk: only a whole reading may be written over.
+const turned = plain(library);
+turned.scenes[0].outputs[0].hub.hidden = ["tray", "apps"];
+assert.equal(S.parseLibrary(JSON.stringify(turned)).state, "ok", "7.0 wrote the hidden parts in any order");
 const disk = JSON.stringify(library);
 const read = text => plain(S.parseLibrary(typeof text === "string" ? text : JSON.stringify(text)));
 assert.deepEqual([read(disk).state, read(disk).library.scenes.length, read(disk).omitted], ["ok", 1, 0]);

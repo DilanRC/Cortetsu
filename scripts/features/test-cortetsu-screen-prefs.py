@@ -23,11 +23,14 @@ def js(expression: str):
     screens = screens.replace('.import "OverviewStyle.js" as OverviewStyle', "")
     screens = screens.replace('.import "HubAnchor.js" as HubAnchor', "")
     screens = screens.replace('.import "SurfaceRegistry.js" as SurfaceRegistry', "")
+    screens = screens.replace('.import "HubLayout.js" as HubLayout', "")
+    layout = (MODULES / "HubLayout.js").read_text().replace(".pragma library", "")
     registry = (MODULES / "SurfaceRegistry.js").read_text().replace(".pragma library", "")
     anchor = (MODULES / "HubAnchor.js").read_text().replace(".pragma library", "")
     script = (f"const OverviewStyle = (() => {{ {overview}; return {{ DEFAULTS, LIMITS, CHOICES, clean, sanitise, value }}; }})();\n"
               f"const HubAnchor = (() => {{ {anchor}; return {{ valid, normalize }}; }})();\n"
               f"const SurfaceRegistry = (() => {{ {registry}; return {{ isVariant }}; }})();\n"
+              f"const HubLayout = (() => {{ {layout}; return {{ order, hidden, PARTS }}; }})();\n"
               f"{screens}\nconsole.log(JSON.stringify({expression}));")
     out = subprocess.run(["node", "-e", script], capture_output=True, text=True, check=True).stdout
     return json.loads(out)

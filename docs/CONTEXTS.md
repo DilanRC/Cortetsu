@@ -34,23 +34,30 @@ través de su dueño actual.
 
 ## Activación por etapas
 
-El orden es siempre el mismo: primero se comprueba que lo que pide existe (si la
-escena del contexto se borró, no se cambia nada y se dice), luego se deja el
+El orden es siempre el mismo: primero se comprueba que lo que pide se puede hacer (si la
+escena se borró, si falta elegir qué monitor es cada uno o si tienes una escena a prueba,
+no se cambia nada, sigue el contexto que había y se dice por qué), luego se deja el
 contexto anterior, el tema, los demás ajustes, la escena y, al final, lo que
 responde otro programa (No molestar, modo juego, perfil de energía). A los 6 s se
 vuelve a mirar eso último. Lo que no cambió queda como pendiente con «Volver a
-pedir»; lo demás sigue aplicado.
+pedir»; lo demás sigue aplicado. Con escena, lo de otros programas se pide cuando la
+escena ya está en el disco. Si no se puede guardar, el contexto no se activa y vuelve lo
+que había. Si pides otro contexto antes de que acabe, lo que llegue tarde del primero se
+deshace.
+
+El estado se lee en Ajustes: «Aplicado», «Aplicado en parte», «Modificado fuera de
+Cortetsu», «Pendiente de confirmación» o «No se pudo aplicar».
 
 Un contexto propio puede llevar una escena de este equipo ([SCENES.md](SCENES.md)).
-Al exportarlo la escena no viaja. Si falta elegir qué monitor hace cada papel, la
-escena se propone en vez de aplicarse. Al salir del contexto se deshace, salvo que
-hayas aplicado otra después o se haya reiniciado el shell. Si tienes una escena a
-prueba, la del contexto también se propone: tu prueba no se pierde.
+Al exportarlo la escena no viaja. Al salir del contexto se deshace, también después de
+reiniciar el shell, salvo que hayas aplicado otra después. De la escena solo vuelve lo
+que nadie ha tocado.
 
 También puede elegir una salida de audio. Antes de activarlo se ve qué aplicaciones se
-moverían; si la salida no está conectada se deja la que haya y se dice. Al salir vuelve
-la anterior, salvo que hayas cambiado de salida o reiniciado el shell entretanto. No viaja al exportar: el
-nombre de un auricular Bluetooth lleva su dirección.
+moverían; si la salida no está conectada se deja la que haya, se dice y queda pendiente
+con «Volver a pedir». Al salir vuelve la anterior, también después de reiniciar el shell,
+salvo que hayas cambiado de salida entretanto o que la anterior ya no esté. No viaja al
+exportar: el nombre de un auricular Bluetooth lleva su dirección.
 
 **Ajustes → Audio → Aplicaciones** dice por dónde suena cada una, leído de PipeWire, y con
 dos o más salidas deja mandarla a otra. Se pide una vez: si el aparato se va, decide
@@ -74,7 +81,8 @@ antes), exportarse e importarse.
 ## Estado y formato
 
 `$XDG_STATE_HOME/cortetsu/contexts.json`, `version: 1`:
-`custom`, `active`, `applied`, `restore`, `skipped`. Cualquier clave fuera de
+`custom`, `active`, `applied`, `restore`, `skipped`, y `scene` y `output` con lo justo
+para devolverlos. Una generación anterior ignora los dos últimos. Cualquier clave fuera de
 `ContextModel.KEYS` se descarta al leer o importar. Un archivo roto o de otra
 versión deja los contextos desactivados con un error visible y no se
 sobrescribe hasta que el usuario cambie algo.
@@ -110,7 +118,8 @@ cada ajuste y qué se decidió.
   movimiento y transparencia que tenía al salir (comportamiento existente de
   `selectTheme`). Al desactivar se vuelve al tema anterior con sus valores.
 - DND y modo juego son asíncronos: si el helper falla, el contexto queda
-  activo y el ajuste no cambió; al desactivar no se «restaura» nada para él.
+  activo y el ajuste no cambió; al desactivar no se «restaura» nada para él. Salvo en
+  los primeros 6 s: lo pedido y aún sin respuesta se pide al revés, para que no llegue tarde.
 - No hay activación automática por hora, red o aplicación: el coordinador de
   automatización sigue siendo el único que decide por reglas.
 

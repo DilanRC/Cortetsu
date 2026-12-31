@@ -22,7 +22,7 @@ LITERAL = re.compile(r'"([a-z][a-z0-9_]+)"')
 WORDS = set("""accessibility automation browse cached call capture cards comment commit create details dropdown enable
     explicit feedback files filter gif grain hardware label launch light lists lyrics maximize minimize mode move navigation news
     odt output package pages password phone pinch poll privacy radio scale scan scene select sleep source stack start step sweep switch
-    transform watch""".split())
+    transform watch anchor face schema""".split())
 # Names put together at run time: utils/Icons.qml.
 LEVELS = ([f"battery_{n}_bar" for n in range(7)] + [f"battery_charging_{n}" for n in (30, 50, 60, 80, 90, "full")] + ["battery_full", "signal_wifi_0_bar"]
           + [f"network_wifi{bars}{lock}" for bars in ("", "_1_bar", "_2_bar", "_3_bar") for lock in ("", "_locked")])

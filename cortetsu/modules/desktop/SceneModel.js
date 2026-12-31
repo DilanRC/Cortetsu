@@ -1,5 +1,7 @@
 .pragma library
 .import "DesktopLayout.js" as DesktopLayout
+.import "../HubLayout.js" as HubLayout
+.import "../ScreenPrefs.js" as ScreenPrefs
 .import "../../services/StoredFile.js" as Stored
 
 // Scenes: what goes where on each monitor, by role and not by connector. Pure
@@ -21,8 +23,6 @@ var MAX_SCENES = 32;
 var MAX_BYTES = 128 * 1024;
 var MAX_LABEL = 60;
 var ROLES = ["internal", "external-1", "external-2", "external-3"];
-var HUB_GROUPS = ["core", "apps", "system"];
-var HUB_PARTS = ["mode", "apps", "tray", "status", "media"];
 
 function cleanLabel(value) {
     return typeof value === "string" ? value.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, MAX_LABEL) : "";
@@ -37,16 +37,22 @@ function newId() {
 }
 
 function cleanHub(raw) {
-    if (!raw || typeof raw !== "object")
-        return null;
-    var order = Array.isArray(raw.order) ? raw.order.filter(function (g) { return HUB_GROUPS.indexOf(g) >= 0; }) : [];
-    if (order.length !== 3 || new Set(order).size !== 3)
-        return null;
-    var hidden = (Array.isArray(raw.hidden) ? raw.hidden : []).filter(function (p, i, all) { return HUB_PARTS.indexOf(p) >= 0 && all.indexOf(p) === i; });
-    // The way back to Settings stays: a Hub without these two has no entry.
-    if (hidden.indexOf("mode") >= 0 && hidden.indexOf("status") >= 0)
-        hidden = hidden.filter(function (p) { return p !== "status"; });
-    return { order: order, hidden: hidden };
+    var order = raw && typeof raw === "object" ? HubLayout.order(raw.order) : null;
+    return order ? { order: order, hidden: HubLayout.hidden(raw.hidden) } : null;
+}
+
+// Whether `raw` lost nothing on its way to `scene`. The order in which the
+// hidden parts are written means nothing: 7.0 kept the one it was given.
+function whole(raw, scene) {
+    var sorted = function (value) {
+        var copy = JSON.parse(JSON.stringify(value));
+        (Array.isArray(copy.outputs) ? copy.outputs : []).forEach(function (o) {
+            if (o && o.hub && Array.isArray(o.hub.hidden))
+                o.hub.hidden.sort();
+        });
+        return copy;
+    };
+    return Stored.kept(sorted(raw), sorted(scene));
 }
 
 function cleanWidget(raw) {
@@ -120,7 +126,7 @@ function parseLibrary(text) {
         if (!reason) {
             seen[scene.id] = true;
             out.scenes.push(scene);
-            if (!Stored.kept(raw, scene))
+            if (!whole(raw, scene))
                 reason = "adjusted";
         }
         if (reason)
@@ -328,18 +334,99 @@ function plan(scene, ctx) {
     return out;
 }
 
-// One step back: what still holds the value the scene wrote returns to what it
-// was; anything changed since by hand or by another program stays.
-function undo(items, before, after) {
-    var find = function (list, id) { return list.find(function (item) { return item.id === id; }); };
-    var out = [];
-    items.forEach(function (item) {
-        var wrote = find(after, item.id), was = find(before, item.id);
-        if (!wrote || !same(wrote, item))
-            out.push(item);
-        else if (was)
-            out.push(was);
+// --- One step, there and back -----------------------------------------------
+//
+// A step holds only the values a scene wrote, before and after, so it can be
+// kept on disk: never the text of a note nor a list of what else there was.
+//   { id, label, widgets: [{ id, before, after }], hub: [{ key, name, label, path, before, after }], list }
+// Preferences here are { items, screens, list }.
+
+var LAYOUT = ["type", "screen", "cx", "cy", "size", "anchor", "dx", "dy", "hidden", "showDate", "face", "hours"];
+
+function layoutOf(item) {
+    var out = {};
+    LAYOUT.forEach(function (key) {
+        if (item[key] !== undefined)
+            out[key] = item[key];
     });
+    return out;
+}
+
+function stepOf(id, label, before, after, hub) {
+    var step = { id: id, label: label, widgets: [], hub: hub.filter(function (c) { return c.before !== c.after; }) };
+    after.items.forEach(function (item) {
+        var was = before.items.find(function (x) { return x.id === item.id; });
+        if (!was || !same(layoutOf(was), layoutOf(item)))
+            step.widgets.push({ id: item.id, before: was ? layoutOf(was) : null, after: layoutOf(item) });
+    });
+    if (before.list !== after.list)
+        step.list = { before: before.list, after: after.list };
+    return step;
+}
+
+// A step read from a file, or null.
+function cleanStep(raw) {
+    var plain = function (v) { return !!v && typeof v === "object" && !Array.isArray(v); };
+    if (!plain(raw) || !validId(raw.id) || !Array.isArray(raw.widgets) || !Array.isArray(raw.hub))
+        return null;
+    var good = raw.widgets.every(function (w) {
+        return plain(w) && typeof w.id === "string" && plain(w.after) && DesktopLayout.validType(w.after.type) && (w.before === null || plain(w.before) && w.before.type === w.after.type);
+    }) && raw.hub.every(function (c) {
+        return plain(c) && typeof c.key === "string" && c.key && (c.path === "bottomHub.order" || c.path === "bottomHub.hidden") && typeof c.after === "string"
+            && (c.before === undefined || typeof c.before === "string");
+    }) && (raw.list === undefined || plain(raw.list) && typeof raw.list.before === "string" && typeof raw.list.after === "string");
+    if (!good)
+        return null;
+    return { id: raw.id, label: cleanLabel(raw.label), list: raw.list,
+        widgets: raw.widgets.map(function (w) { return { id: w.id, before: w.before ? layoutOf(w.before) : null, after: layoutOf(w.after) }; }), hub: raw.hub };
+}
+
+// Every value of the step as { held: "before"|"after"|"other" }.
+function values(prefs, step) {
+    var held = function (now, change) {
+        return same(now, change.after) ? "after" : same(now, change.before) ? "before" : "other";
+    };
+    return step.widgets.map(function (w) {
+        var item = prefs.items.find(function (x) { return x.id === w.id; });
+        // Something written in a widget the scene added makes it the user's.
+        return item && !w.before && item.text ? "other" : held(item ? layoutOf(item) : null, w);
+    }).concat(step.hub.map(function (c) { return held(ScreenPrefs.override(prefs.screens, c.key, c.path), c); }),
+        step.list ? [held(prefs.list, step.list)] : []);
+}
+
+// Which side of the step the preferences are on: "after", "before", or
+// "mixed" when somebody changed part of it since.
+function sideOf(prefs, step) {
+    var all = values(prefs, step);
+    return all.every(function (v) { return v === "after"; }) ? "after" : all.every(function (v) { return v === "before"; }) ? "before" : "mixed";
+}
+
+// The preferences with the step taken to one side ("before" undoes it). Only
+// what still holds the other side moves.
+function give(prefs, step, side) {
+    var other = side === "before" ? "after" : "before";
+    var held = values(prefs, step), at = 0;
+    var out = { items: prefs.items.slice(), screens: prefs.screens, list: prefs.list };
+    step.widgets.forEach(function (w) {
+        if (held[at++] !== other)
+            return;
+        var index = out.items.findIndex(function (x) { return x.id === w.id; });
+        if (!w[side]) {
+            out.items.splice(index, 1);
+            return;
+        }
+        var item = DesktopLayout.sanitise(Object.assign({ id: w.id }, index >= 0 && out.items[index].text ? { text: out.items[index].text } : {}, w[side]));
+        if (index >= 0)
+            out.items[index] = item;
+        else
+            out.items.push(item);
+    });
+    step.hub.forEach(function (c) {
+        if (held[at++] === other)
+            out.screens = ScreenPrefs.withValue(out.screens, c.key, c.path, c[side], c);
+    });
+    if (step.list && held[at] === other)
+        out.list = step.list[side];
     return out;
 }
 
@@ -349,8 +436,10 @@ function exportText(scene) {
     return JSON.stringify(Object.assign({ format: FORMAT }, clean(scene)), null, 2) + "\n";
 }
 
-// { scene, error }. The scene always gets an id of its own when the library
-// already has that one.
+// { scene, error, dropped, adjusted, named }. The scene always gets an id of
+// its own when the library already has that one. dropped: the widgets that are
+// not understood; adjusted: something else was left out or put right; named:
+// another scene here is called the same, and both stay.
 function importText(text, library) {
     var fail = function (error) { return { scene: null, error: error }; };
     if (typeof text !== "string" || !text.trim())
@@ -372,9 +461,16 @@ function importText(text, library) {
         return fail("content");
     if (library.scenes.length >= MAX_SCENES)
         return fail("full");
+    var count = function (outputs) {
+        return outputs.reduce(function (n, o) { return n + (o && Array.isArray(o.widgets) ? o.widgets.length : 0); }, 0);
+    };
+    var dropped = count(data.outputs) - count(scene.outputs);
+    delete data.format;
+    var adjusted = dropped === 0 && !whole(data, scene);
     if (library.scenes.some(function (s) { return s.id === scene.id; }))
         scene.id = newId();
-    return { scene: scene, error: "" };
+    return { scene: scene, error: "", dropped: dropped, adjusted: adjusted,
+        named: library.scenes.some(function (s) { return s.label === scene.label; }) };
 }
 
 // Differences between two scenes, by role and widget.

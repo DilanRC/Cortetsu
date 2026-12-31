@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "../modules"
 import "ContextModel.js" as Model
+import "Reading.js" as Reading
 
 // Contexts (Universidad, Desarrollo, Gaming, Batería and the user's own).
 // A context is not a new authority: it writes each setting through the
@@ -16,6 +17,8 @@ import "ContextModel.js" as Model
 //   applied   what the active context changed
 //   restore   the values those settings had before
 //   skipped   settings left to the automation coordinator
+//   scene     the step its scene made on the desktop, to take it back
+//   output    the audio output it chose and the one there was
 // A shell restart reads the file and keeps the context active; preferences
 // already hold the applied values, and Orbital's hold follows `orbitalHold`.
 Singleton {
@@ -193,21 +196,44 @@ Singleton {
         CortetsuConfig.save();
     }
 
+    // How the last activation went (Reading.js) and which one it is: whatever
+    // answers to an older one is dropped.
+    property int epoch: 0
+    property var operation: null
+    readonly property bool settling: !Reading.ended(operation)
+    function situation(): string {
+        return !active ? "" : Model.situation(operation?.state ?? "applied", Object.keys(record.applied).some(key => observed(key) !== record.applied[key]));
+    }
+    function mark(event: string, reason = ""): void { operation = Reading.step(operation, epoch, event, reason); }
+
     // Deactivate, then activate: switching contexts never stacks two
     // snapshots, and the second context starts from the user's own values.
     // `byRule`: asked by a rule, which neither pauses nor resumes the
     // automatic change.
-    // In order: what cannot work is refused before anything moves, the theme
-    // before what it brings with it, the scene, and what other programs answer
-    // for last. Those are looked at again when they have had time (settle).
+    // In order: what cannot work is refused before anything moves; the theme
+    // before what it brings with it; the scene; and once that is on disk, what
+    // other programs answer for. Those are looked at again when they have had
+    // time (settle).
     function activate(id: string, automatic = false, byRule = false): bool {
         const context = contexts.find(c => c.id === id);
         if (!context || !loaded)
             return false;
-        if (context.scene && !DesktopScenes.find(context.scene)) {
-            error = qsTr("La escena de «%1» ya no está; no se cambió nada").arg(context.name);
-            DecisionLog.add("context", id, "scene", "failed", "missing");
-            return false;
+        waiting = null;
+        if (context.scene) {
+            scenesUsed = true;
+            const ready = DesktopScenes.prepare(context.scene);
+            if (ready.reason === "loading") {
+                waiting = { id, automatic, byRule };
+                return true;
+            }
+            if (ready.reason) {
+                error = ({ missing: qsTr("La escena de «%1» ya no está; no se cambió nada"),
+                    trial: qsTr("Hay una escena a prueba; termínala antes de activar «%1». No se cambió nada"),
+                    choose: qsTr("«%1» necesita saber qué monitor es cada uno: prueba su escena en Ajustes → Widgets → Escenas. No se cambió nada") })[ready.reason].arg(context.name);
+                DecisionLog.add("context", id, "scene", "failed", ready.reason);
+                CortetsuToaster.toast(qsTr("Contexto"), error, "warning");
+                return false;
+            }
         }
         error = "";
         // Notifications and game mode answer asynchronously: what deactivate
@@ -215,6 +241,8 @@ Singleton {
         // same value would think it is already there.
         outputBack = "";
         const pending = record.active.length > 0 ? deactivate(false, true) : ({});
+        epoch++;
+        operation = Reading.begin(epoch, "context", id);
         const settings = Object.assign({}, context.settings);
         // Gaming asks for performance with the charger only: on battery the
         // power supply is the limit and the game lasts less.
@@ -222,47 +250,156 @@ Singleton {
             delete settings.powerProfile;
         const current = Object.assign(currentValues(Object.keys(settings)), pending);
         const step = Model.plan(settings, current, ownedDomains());
-        writeAll(step.apply);
-        commit(Object.assign({}, record, { active: id, applied: step.apply, restore: step.restore, skipped: step.skipped,
+        const now = {}, later = {};
+        for (const key of Object.keys(step.apply))
+            (context.scene && keys[key].effect ? later : now)[key] = step.apply[key];
+        writeAll(now);
+        commit(Object.assign({}, record, { active: id, applied: step.apply, restore: step.restore, skipped: step.skipped, scene: null, output: null,
             automatic, manualOverride: byRule ? record.manualOverride : !automatic, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
-        notice = step.skipped.length > 0
-            ? qsTr("%1 activo. La automatización conserva: %2").arg(context.name).arg(step.skipped.map(Model.describe).join(", "))
-            : qsTr("%1 activo").arg(context.name);
-        const wanted = {};
-        for (const key of Object.keys(step.apply))
-            wanted[key] = true;
-        asked = wanted;
-        for (const key of Object.keys(step.apply))
-            DecisionLog.add("context", id, key, settled(key) ? "asked" : "applied", "");
-        for (const key of step.skipped)
-            DecisionLog.add("context", id, key, "skipped", "owned");
-        if (context.scene) {
-            const done = DesktopScenes.applyNow(context.scene);
-            sceneStep = done ? DesktopScenes.lastApplied : null;
-            DecisionLog.add("context", id, "scene", done ? "applied" : "failed", done ? "" : "choose");
-        }
-        if (context.output)
-            sendTo(id, context.output);
-        CortetsuToaster.toast(qsTr("Contexto"), notice, context.icon);
         failures = [];
-        settle.restart();
+        notice = "";
+        asked = ({});
+        for (const key of step.skipped)
+            DecisionLog.add("context", id, key, "skipped", "owned", settings[key]);
+        note(id, now);
+        stage = { epoch, id, scene: context.scene, output: context.output, effects: later };
+        advance();
         return true;
     }
+    function note(id: string, values: var): void {
+        const wanted = Object.assign({}, asked);
+        for (const key of Object.keys(values)) {
+            wanted[key] = true;
+            DecisionLog.add("context", id, key, settled(key) ? "asked" : "applied", "", values[key]);
+        }
+        asked = wanted;
+    }
 
-    // The step that put the context's scene on the desktop, null for none. Only
-    // this run knows how to give the previous one back.
-    property var sceneStep: null
-    // The output a context chose, and the one there was: { before, after }.
-    property var outputWrote: null
+    // Asked for before the scenes had been read.
+    property var waiting: null
+    // Naming the scenes reads their library: only once a context needs them.
+    property bool scenesUsed: false
+    Connections {
+        target: root.scenesUsed ? DesktopScenes : null
+        function onStateChanged(): void {
+            const asked = root.waiting;
+            if (DesktopScenes.state === "loading")
+                return;
+            if (asked)
+                root.activate(asked.id, asked.automatic, asked.byRule);
+            else
+                root.advance();
+        }
+        function onFinished(number: int, ok: bool, reason: string): void { root.sceneEnded(ok); }
+    }
+
+    // The scene is one change at a time and takes two writes: first what the
+    // context that left has to take back, then the scene of the one coming.
+    property var stage: null
+    property var sceneBack: null
+    // Which of the two is under way: "", "back", "apply".
+    property string sceneTurn: ""
+    property int sceneEpoch: 0
+    function advance(): void {
+        if (sceneTurn !== "" || (sceneBack || stage?.scene) && DesktopScenes.busy)
+            return;
+        if (sceneBack) {
+            if (DesktopScenes.state === "loading")
+                return;
+            const step = sceneBack;
+            sceneBack = null;
+            if (DesktopScenes.holds(step)) {
+                sceneTurn = "back";
+                if (DesktopScenes.takeBack(step))
+                    return;
+                sceneTurn = "";
+            }
+        }
+        if (!stage)
+            return;
+        if (!stage.scene) {
+            complete();
+            return;
+        }
+        sceneTurn = "apply";
+        sceneEpoch = stage.epoch;
+        // The monitors are looked at again here, with the change about to go.
+        if (!DesktopScenes.applyNow(stage.scene)) {
+            sceneTurn = "";
+            sceneFailed("choose");
+        }
+    }
+    function sceneEnded(ok: bool): void {
+        const turn = sceneTurn;
+        sceneTurn = "";
+        if (turn === "back" && !ok)
+            DecisionLog.add("context", "", "scene", "failed", "unconfirmed");
+        if (turn === "apply") {
+            const step = ok ? DesktopScenes.lastApplied : null;
+            if (stage?.epoch !== sceneEpoch) {
+                // Another context was asked for meanwhile.
+                sceneBack = step;
+            } else if (!ok) {
+                sceneFailed("unconfirmed");
+                return;
+            } else {
+                stage.scene = "";
+                DecisionLog.add("context", stage.id, "scene", "applied", "");
+                commit(Object.assign({}, record, { scene: Model.cleanScene(step) }));
+            }
+        }
+        advance();
+    }
+    // A context without its scene is not that context: what it had written
+    // goes back, and nothing else is asked for.
+    function sceneFailed(reason: string): void {
+        const { id, effects } = stage;
+        const name = active?.name ?? "";
+        stage = null;
+        DecisionLog.add("context", id, "scene", "failed", reason);
+        const applied = Object.assign({}, record.applied);
+        for (const key of Object.keys(effects))
+            delete applied[key];
+        record = Object.assign({}, record, { applied });
+        mark("failed", reason);
+        deactivate(false);
+        error = qsTr("No se pudo colocar la escena de «%1»; no se activó y volvió lo que había").arg(name);
+        notice = "";
+        CortetsuToaster.toast(qsTr("Contexto"), error, "error");
+    }
+    // The scene is there, or there is none: the rest.
+    function complete(): void {
+        const { id, output, effects } = stage;
+        stage = null;
+        const context = contexts.find(c => c.id === id);
+        writeAll(effects);
+        note(id, effects);
+        const sent = output ? sendTo(id, output) : true;
+        const lines = [record.skipped.length > 0 ? qsTr("%1 activo. La automatización conserva: %2").arg(context.name).arg(record.skipped.map(Model.describe).join(", "))
+            : qsTr("%1 activo").arg(context.name)];
+        if (!sent)
+            lines.push(qsTr("Su salida de audio no está conectada: se queda la que hay"));
+        notice = lines.join(". ");
+        CortetsuToaster.toast(qsTr("Contexto"), notice, context.icon);
+        mark("accepted");
+        if (!sent)
+            failures = failures.concat(["output"]);
+        if (!output && !Object.keys(record.applied).some(settled))
+            mark("applied");
+        settle.restart();
+    }
+
     // What leaving a context has just asked for: PipeWire has not answered yet.
     property string outputBack: ""
-    function sendTo(id: string, name: string): void {
+    function sendTo(id: string, name: string): bool {
         const node = CortetsuAudio.sinks.find(item => item.name === name);
         DecisionLog.add("context", id, "output", node ? "asked" : "failed", node ? "" : "missing");
         if (!node)
-            return;
-        outputWrote = { before: outputBack || (CortetsuAudio.sink?.name ?? ""), after: name };
+            return false;
+        const before = record.output?.before ?? (outputBack || (CortetsuAudio.sink?.name ?? ""));
+        commit(Object.assign({}, record, { output: Model.cleanOutput({ before, after: name }) }));
         CortetsuAudio.setAudioSink(node);
+        return true;
     }
     // Settings of the active context whose owner did not do what was asked.
     property var failures: []
@@ -272,6 +409,13 @@ Singleton {
     function settled(key: string): bool { return ["dnd", "gameMode", "powerProfile"].includes(key); }
     function observed(key: string): var { return key === "gameMode" ? GameMode.enabled : read(key); }
     function retry(key: string): void {
+        if (key === "output" && failures.includes(key) && active?.output) {
+            if (sendTo(activeId, active.output)) {
+                failures = failures.filter(item => item !== key);
+                settle.restart();
+            }
+            return;
+        }
         if (!failures.includes(key) || !(key in record.applied) || ownedByAutomation(key))
             return;
         failures = failures.filter(item => item !== key);
@@ -285,6 +429,11 @@ Singleton {
         onTriggered: {
             const late = Object.keys(root.record.applied).filter(key => root.settled(key) && !root.failures.includes(key)
                 && root.observed(key) !== root.record.applied[key] && root.asked[key] === true);
+            // Still on the one there was: any other is somebody's choice.
+            const output = root.record.output;
+            if (output && output.before !== output.after && !root.failures.includes("output") && CortetsuAudio.sink?.name === output.before)
+                late.push("output");
+            root.mark(late.length + root.failures.length > 0 ? "partial" : "applied");
             if (late.length === 0)
                 return;
             root.failures = root.failures.concat(late);
@@ -305,7 +454,21 @@ Singleton {
                 commit(Object.assign({}, record, { manualOverride: true }));
             return ({});
         }
-        const back = Model.undo(record.applied, record.restore, currentValues(Object.keys(record.applied)));
+        // Asked for and never got to: there is nothing of it to give back.
+        const held = Object.assign({}, record.applied);
+        for (const key of Object.keys(stage?.effects ?? {}))
+            delete held[key];
+        stage = null;
+        waiting = null;
+        const current = currentValues(Object.keys(held));
+        // Asked for a moment ago and not answered yet: it is on its way.
+        for (const key of Object.keys(held))
+            if (settling && settled(key) && asked[key] === true)
+                current[key] = held[key];
+        if (!switching)
+            mark("cancelled");
+        const back = Model.undo(held, record.restore, current);
+        const kept = Object.keys(held).filter(key => key in record.restore && current[key] !== held[key] && !failures.includes(key) && key !== "orbitalHold");
         const name = active?.name ?? "";
         const id = record.active;
         settle.stop();
@@ -313,24 +476,31 @@ Singleton {
         writeAll(back);
         for (const key of Object.keys(back))
             DecisionLog.add("context", id, key, "restored", "");
-        if (outputWrote) {
-            const back = CortetsuAudio.sinks.find(item => item.name === outputWrote.before);
+        for (const key of kept)
+            DecisionLog.add("context", id, key, "skipped", "changed");
+        const output = record.output;
+        if (output && output.before !== output.after) {
+            const node = CortetsuAudio.sinks.find(item => item.name === output.before);
             // Still on the one before: the change was asked for and not answered.
-            if (back && [outputWrote.before, outputWrote.after].includes(CortetsuAudio.sink?.name)) {
-                CortetsuAudio.setAudioSink(back);
-                outputBack = outputWrote.before;
+            const ours = [output.before, output.after].includes(CortetsuAudio.sink?.name);
+            if (node && ours) {
+                CortetsuAudio.setAudioSink(node);
+                outputBack = output.before;
             }
-            outputWrote = null;
+            DecisionLog.add("context", id, "output", node && ours ? "restored" : "skipped", node && ours ? "" : ours ? "missing" : "changed");
         }
-        // A scene applied by hand since then is not the context's to undo.
-        if (sceneStep && DesktopScenes.lastApplied === sceneStep)
-            DesktopScenes.undo();
-        sceneStep = null;
+        if (record.scene) {
+            scenesUsed = true;
+            sceneBack = record.scene;
+        }
+        record = Object.assign({}, record, { scene: null, output: null });
         if (switching)
             return back;
         commit(Object.assign({}, record, { active: "", applied: ({}), restore: ({}), skipped: [],
             automatic: false, manualOverride: manual || manualOverride, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
-        notice = qsTr("%1 desactivado; se restauraron %2 ajustes").arg(name).arg(Object.keys(back).length);
+        notice = qsTr("%1 desactivado; se restauraron %2 ajustes").arg(name).arg(Object.keys(back).length)
+            + (kept.length > 0 ? qsTr(". Se queda lo que cambiaste: %1").arg(kept.map(Model.describe).join(", ")) : "");
+        advance();
         return back;
     }
 
@@ -507,6 +677,15 @@ Singleton {
             root.error = FileViewError.toString(err);
             mode = "";
         }
+    }
+
+    // A scene that was being written when the shell went away. Only the file
+    // that says so is looked at here; the library waits until it is needed.
+    FileView {
+        path: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/scene-step.json`
+        printErrors: false
+        watchChanges: false
+        onLoaded: if (text().includes("\"step\"")) DesktopScenes.resume()
     }
 
     IpcHandler {

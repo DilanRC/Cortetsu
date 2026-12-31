@@ -23,10 +23,36 @@ ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 
 DOUBLES = {
     # As PipeWire: the default changes when it is answered, not when asked.
-    "DesktopScenes.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property var lastApplied: null; property int undone: 0\n'
-                         '    function find(id: string): var { return { id }; }\n'
-                         '    function applyNow(id: string): bool { lastApplied = { id }; return true; }\n'
-                         '    function undo(): bool { undone++; lastApplied = null; return true; } }\n',
+    # The change ends when `slow` lets it, as the two files of the real one.
+    "DesktopScenes.qml": '''pragma Singleton
+import Quickshell
+Singleton {
+    property var lastApplied: null
+    property string applied: ""
+    property int undone: 0
+    property string state: "ok"
+    property string reason: ""
+    property bool busy: false
+    property bool slow: false
+    property bool works: true
+    property int made: 0
+    property var end: null
+    property string log: ""
+    signal finished(int number, bool ok, string reason)
+    function find(id: string): var { return { id }; }
+    function prepare(id: string): var { return { reason: state === "loading" ? "loading" : reason }; }
+    function holds(step: var): bool { return lastApplied ? lastApplied.at === step.at : applied === step.id; }
+    function run(what: string, done: var): bool {
+        if (busy) return false;
+        busy = true; log += what + " ";
+        end = () => { const ok = works; busy = false; end = null; if (ok) done(); finished(0, ok, ok ? "" : "prefs"); };
+        if (!slow) end();
+        return true;
+    }
+    function applyNow(id: string): bool { return !reason && run(`+${id.slice(-1)}`, () => { lastApplied = { id, at: ++made, widgets: [], hub: [] }; applied = id; }); }
+    function takeBack(step: var): bool { return run(`-${step.id.slice(-1)}`, () => { undone++; lastApplied = null; applied = ""; }); }
+}
+''',
     "CortetsuPower.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property bool onBattery: false; property string profile: "balanced"\n'
                         '    function setProfile(name: string): void { profile = name; } }\n',
     # setDnd is answered later by the helper: dnd does not change here.
@@ -48,7 +74,8 @@ Singleton {
     readonly property var sinks: [{ name: "x" }, { name: "y" }, { name: "z" }]
     property var sink: sinks[0]
     property var asked: sinks[0]
-    function setAudioSink(node: var): void { asked = node; }
+    property int calls: 0
+    function setAudioSink(node: var): void { asked = node; calls++; }
 }
 """
 
@@ -155,10 +182,10 @@ ShellRoot {
             CortetsuContexts.activate(a); answer();
             verify(name() === "y", `the context's output (${name()})`);
             CortetsuContexts.setSetting(a, "reducedMotion", true); answer();
-            verify(name() === "y" && CortetsuContexts.outputWrote.before === "x", "editing it keeps what there was");
+            verify(name() === "y" && CortetsuContexts.record.output.before === "x", "editing it keeps what there was");
             const undone = DesktopScenes.undone;
             CortetsuContexts.activate(b); answer();
-            verify(name() === "z" && CortetsuContexts.outputWrote.before === "x", `from one to the other (${JSON.stringify(CortetsuContexts.outputWrote)})`);
+            verify(name() === "z" && CortetsuContexts.record.output.before === "x", `from one to the other (${JSON.stringify(CortetsuContexts.record.output)})`);
             verify(DesktopScenes.undone === undone + 1, "its scene goes with it");
             CortetsuContexts.deactivate(); answer();
             verify(name() === "x", `the first output is back (${name()})`);
@@ -168,6 +195,85 @@ ShellRoot {
             CortetsuContexts.deactivate();
             verify(DesktopScenes.undone === kept, "a scene chosen by hand meanwhile stays");
             CortetsuContexts.remove(a); CortetsuContexts.remove(b);
+            return true;
+        },
+        () => {
+            // A scene that cannot be placed: nothing of the context moves.
+            Notifs.dnd = false; Notifs.calls = []; GameMode.desired = null; GameMode.enabled = false;
+            CortetsuAudio.sink = CortetsuAudio.asked = CortetsuAudio.sinks[0];
+            DesktopScenes.lastApplied = null; DesktopScenes.applied = ""; DesktopScenes.log = "";
+            const a = CortetsuContexts.duplicate("university"), b = CortetsuContexts.duplicate("university");
+            CortetsuContexts.update(a, { name: "A", output: "y", scene: "scene-aaaaaa", settings: { dnd: true, reducedMotion: true, themeId: "raku" } });
+            CortetsuContexts.update(b, { name: "B", scene: "scene-bbbbbb", settings: { powerProfile: "performance" } });
+            const untouched = why => verify(!CortetsuConfig.reducedMotion && Notifs.calls.length === 0 && CortetsuAudio.asked.name === "x" && DesktopScenes.log === "", why);
+            for (const reason of ["choose", "trial", "missing"]) {
+                DesktopScenes.reason = reason;
+                verify(!CortetsuContexts.activate(a) && CortetsuContexts.activeId === "" && CortetsuContexts.error !== "", `refused: ${reason}`);
+                untouched(`${reason} moved something`);
+            }
+            DesktopScenes.reason = "";
+            CortetsuContexts.activate("focus");
+            DesktopScenes.reason = "choose"; Notifs.calls = [];
+            verify(!CortetsuContexts.activate(a) && CortetsuContexts.activeId === "focus", "and the one there was stays");
+            untouched("a refusal over another context moved something");
+            DesktopScenes.reason = "";
+            CortetsuContexts.deactivate();
+            Notifs.calls = [];
+
+            // By stages: the desktop first, the rest once it is on disk.
+            DesktopScenes.slow = true;
+            CortetsuContexts.activate(a);
+            verify(CortetsuConfig.reducedMotion && CortetsuConfig.themeId === "raku", "the theme and what goes over it");
+            verify(Notifs.calls.length === 0 && CortetsuAudio.asked.name === "x" && CortetsuContexts.situation() === "Pendiente de confirmación", "nothing else before the scene");
+            DesktopScenes.end();
+            verify(Notifs.calls.join() === "dnd:true" && CortetsuAudio.asked.name === "y", "then the rest");
+            verify(CortetsuContexts.record.scene.id === "scene-aaaaaa" && CortetsuContexts.record.output.before === "x", "what is needed to go back is kept");
+            Notifs.dnd = true; CortetsuAudio.sink = CortetsuAudio.asked;
+            // A -> B -> A, faster than the disk.
+            DesktopScenes.log = "";
+            CortetsuContexts.activate(b); CortetsuContexts.activate(a);
+            verify(CortetsuContexts.activeId === a, "the last one asked for");
+            for (let i = 0; i < 6 && DesktopScenes.end; i++) DesktopScenes.end();
+            verify(DesktopScenes.log === "-a +a " && DesktopScenes.applied === "scene-aaaaaa", `one scene at a time (${DesktopScenes.log})`);
+            verify(CortetsuPower.profile === "balanced", "nothing of the one left behind");
+            DesktopScenes.log = "";
+            CortetsuContexts.activate(b); DesktopScenes.end(); CortetsuContexts.activate(a);
+            for (let i = 0; i < 6 && DesktopScenes.end; i++) DesktopScenes.end();
+            verify(DesktopScenes.log === "-a +b -b +a " && CortetsuContexts.record.scene?.id === "scene-aaaaaa", `one that arrives late is taken back (${DesktopScenes.log})`);
+            CortetsuContexts.deactivate();
+            while (DesktopScenes.end) DesktopScenes.end();
+            verify(DesktopScenes.applied === "" && CortetsuContexts.record.scene === null, "and the scene goes with its context");
+
+            // No room for the scene: the context is not left half done.
+            Notifs.dnd = false; Notifs.calls = []; CortetsuAudio.sink = CortetsuAudio.asked = CortetsuAudio.sinks[0];
+            DesktopScenes.works = false;
+            const theme = CortetsuConfig.themeId;
+            CortetsuContexts.activate(a); DesktopScenes.end();
+            verify(CortetsuContexts.activeId === "" && !CortetsuConfig.reducedMotion && CortetsuConfig.themeId === theme && CortetsuContexts.error !== "", "what it had written goes back");
+            verify(!Notifs.calls.includes("dnd:true") && CortetsuAudio.asked.name === "x", "and no output nor silence was asked for");
+            DesktopScenes.works = true; DesktopScenes.slow = false;
+
+            // Before the scenes have been read, it waits for them.
+            DesktopScenes.state = "loading";
+            verify(CortetsuContexts.activate(a) && CortetsuContexts.activeId === "", "it waits");
+            DesktopScenes.state = "ok";
+            verify(CortetsuContexts.activeId === a, "and goes on");
+            Notifs.calls = [];
+            CortetsuContexts.deactivate();
+            verify(Notifs.calls.join() === "dnd:false", "what was asked for and not answered is given back too");
+
+            // An output that is not here is said, and can be asked for again.
+            const toasts = CortetsuToaster.toasts.length;
+            CortetsuAudio.sink = CortetsuAudio.asked = CortetsuAudio.sinks[0];
+            CortetsuContexts.update(b, { scene: "", output: "gone", settings: { reducedMotion: true } });
+            CortetsuContexts.activate(b);
+            verify(CortetsuAudio.asked.name === "x" && CortetsuContexts.failures.join() === "output" && CortetsuContexts.notice.includes("no está conectada"), "the output there is stays");
+            verify(CortetsuToaster.toasts.length === toasts + 1, "one notice");
+            CortetsuConfig.reducedMotion = false;
+            CortetsuContexts.deactivate();
+            verify(CortetsuContexts.notice.includes("Se queda lo que cambiaste"), CortetsuContexts.notice);
+            CortetsuContexts.remove(a); CortetsuContexts.remove(b);
+            verify(DecisionLog.exportText().search(/gone|\"y\"/) < 0, "no name of a device in the record");
             return true;
         },
         () => {
@@ -202,7 +308,12 @@ ShellRoot {
             verify(CortetsuContexts.activeId === "gaming", "a new process keeps Gaming active");
             verify(Orbital.hold === true, "and holds animated wallpapers again");
             verify(CortetsuContexts.custom.length === 1, "the own context survives");
+            // What the first process did to the desktop and to the sound.
+            DesktopScenes.applied = "scene-cccccc";
+            CortetsuAudio.sink = Quickshell.env("CONTEXTS_SINK") === "y" ? CortetsuAudio.sinks[1] : CortetsuAudio.sinks[2];
             CortetsuContexts.deactivate();
+            verify(DesktopScenes.log === "-c ", "its scene goes back after a restart");
+            verify(CortetsuAudio.calls === (CortetsuAudio.sink.name === "z" ? 1 : 0), "its output too, unless somebody chose another");
             verify(CortetsuContexts.activeId === "" && Orbital.hold === false, "and can still be deactivated");
             console.log("CONTEXTS_PASS", root.checks); Qt.quit(); return true;
         }
@@ -280,6 +391,16 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-contexts-") as temporary:
     started = run(folder, home, "startup")
     assert "CONTEXTS_PASS" in started and "CONTEXTS_FAIL" not in started, started
 
+    # A scene and an output chosen by the context that was active.
+    kept = home / ".local/state/cortetsu/contexts.json"
+    state = json.loads(kept.read_text())
+    state |= {"scene": {"id": "scene-cccccc", "label": "C", "widgets": [], "hub": []}, "output": {"before": "x", "after": "z"}}
+    kept.write_text(json.dumps(state))
+    os.environ["CONTEXTS_SINK"] = "y"
+    other = run(folder, home, "restart")
+    assert "CONTEXTS_PASS" in other and "CONTEXTS_FAIL" not in other, other
+    kept.write_text(json.dumps(state))
+    del os.environ["CONTEXTS_SINK"]
     restarted = run(folder, home, "restart")
     assert "CONTEXTS_PASS" in restarted and "CONTEXTS_FAIL" not in restarted, restarted
     automatic = run(folder, home, "automatic")
