@@ -30,13 +30,17 @@ Item {
         anchors.fill: parent
         active: root.shouldBeActive || item !== null
         // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+        onLoaded: Qt.callLater(root.present)
         Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {
             screenState: Qt.binding(() => root.screenState)
         })
     }
 
-    onShouldBeActiveChanged: {
+    // Also from onLoaded: opened while WarmUp is still compiling it, the
+    // content arrives later. callLater keeps it to one call.
+    function present(): void {
         if (shouldBeActive)
-            Qt.callLater(() => contentLoader.item?.openSurface());
+            contentLoader.item?.openSurface();
     }
+    onShouldBeActiveChanged: if (shouldBeActive) Qt.callLater(root.present)
 }

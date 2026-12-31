@@ -48,6 +48,10 @@ PROBE = '''
             const screen = CortetsuShellState.forActive().modelData;
             return JSON.stringify([Math.round(screen.x + at.x), Math.round(screen.y + at.y)]);
         }
+        // The window that has the keyboard: the compositor may call one active and not give it.
+        function keyboard(): string { return CortetsuGlass.grounds.map(ground => ground.Window.window).find(window => window?.active && window.title)?.title ?? ""; }
+        // A launcher, which has no title.
+        function launcherKeyboard(): bool { return CortetsuHypr.keyboardLayer?.contentItem.Window.active ?? false; }
         // The ground of each window: where it is in it and how it is drawn.
         function grounds(): string {
             const found = {};
@@ -146,11 +150,13 @@ def main() -> int:
             # From the launcher, which still has the keyboard, as its actions do.
             call("bottomHub", "launcher")
             H.wait_for(session.launcher_open, "el launcher")
+            H.wait_for(lambda: call("windowstest", "launcherKeyboard") == "true", "el launcher tiene el teclado", timeout=5)
             session.ipc("drawers", "open", "hardware")
             H.wait_for(lambda: session.hjson("activeworkspace")["id"] == home, "de vuelta a su escritorio", timeout=5)
 
             # Escape, the window manager, and open again.
             H.wait_for(lambda: focused() == WINDOWS["hardware"], "foco en Hardware", timeout=5)
+            H.wait_for(lambda: call("windowstest", "keyboard") == WINDOWS["hardware"], "el teclado llega a Hardware", timeout=5)
             session.tap(H.KEY_ESC)
             H.wait_for(lambda: not client(WINDOWS["hardware"]), "Escape cierra", timeout=5)
             assert client(WINDOWS["center"]), "Escape closes only its window"

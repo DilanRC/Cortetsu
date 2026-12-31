@@ -313,9 +313,39 @@ Singleton {
         return dispatchAction(HyprActions.toggleSpecialWorkspace(name));
     }
 
+    // The launcher window that has the keyboard, set by LauncherHost.
+    property var keyboardLayer: null
+    onKeyboardLayerChanged: if (!keyboardLayer && focusDelay.running) focusDelay.triggered()
+
+    // Picked in the launcher, whose layer still holds the keyboard: Hyprland
+    // would call the window active without ever giving it the keyboard, and
+    // asking again changes nothing. It is asked for once the layer lets go.
     function focusWindow(address: string): bool {
-        // Hyprland focuses a covered floating window where it is.
-        return dispatchAction(HyprActions.focusWindow(address)) && dispatchAction(HyprActions.raiseFocused());
+        const action = HyprActions.focusWindow(address);
+        if (!action)
+            return false;
+        focusDelay.stop();
+        if (!keyboardLayer)
+            return root.focusAndRaise(action);
+        focusDelay.action = action;
+        focusDelay.restart();
+        return true;
+    }
+
+    // Hyprland focuses a covered floating window where it is.
+    function focusAndRaise(action: var): bool {
+        return dispatchAction(action) && dispatchAction(HyprActions.raiseFocused());
+    }
+
+    // Only the limit: a launcher that stays open does not swallow the request.
+    Timer {
+        id: focusDelay
+        property var action: null
+        interval: 400
+        onTriggered: {
+            stop();
+            root.focusAndRaise(action);
+        }
     }
 
     // Ctrl+V in the window that has the focus. On an empty workspace the last

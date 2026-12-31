@@ -44,6 +44,17 @@ Scope {
 
             Region { id: emptyRegion }
 
+            // Told to CortetsuHypr.focusWindow, which waits until this window
+            // has let go of the keyboard and not only asked to.
+            readonly property bool holdsKeyboard: keyboardFocusPolicyName === "exclusive" || launcher.Window.active
+            onHoldsKeyboardChanged: {
+                if (holdsKeyboard)
+                    CortetsuHypr.keyboardLayer = window;
+                else if (CortetsuHypr.keyboardLayer === window)
+                    CortetsuHypr.keyboardLayer = null;
+            }
+            Component.onDestruction: if (CortetsuHypr.keyboardLayer === window) CortetsuHypr.keyboardLayer = null
+
             // Same policy as the retained surfaces: a click inside this
             // window but outside the panel dismisses it.
             MouseArea {

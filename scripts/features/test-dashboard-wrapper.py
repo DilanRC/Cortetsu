@@ -35,6 +35,11 @@ assert lazy - {"center/Content.qml"} == named, lazy ^ named
 # "active: true" would build it at start whatever its Loader says.
 for file in ("calendar", "hardware", "keyboards", "clipboard", "wallpaper", "claude", "cheatsheet"):
     assert "active: true" not in (MODULES / file / "Wrapper.qml").read_text(encoding="utf-8"), f"{file} is built at start"
+# Opened while WarmUp still compiles it, the content arrives after the opening:
+# what gives it the keyboard has to run then too.
+for file in ("hardware", "keyboards", "clipboard", "wallpaper", "claude", "cheatsheet"):
+    source = (MODULES / file / "Wrapper.qml").read_text(encoding="utf-8")
+    assert source.count("Qt.callLater(root.present)") == 2 and "onLoaded: Qt.callLater(root.present)" in source, file
 # The strip that opens the launcher is as wide as the launcher.
 assert "launcherWindow?.panelSize?.width" in drawers["Panels.qml"]
 assert "panelSize: Qt.size(launcher.width, launcher.height)" in (MODULES / "LauncherHost.qml").read_text(encoding="utf-8")

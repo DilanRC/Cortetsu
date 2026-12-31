@@ -88,6 +88,7 @@ Item {
         active: root.shouldBeActive
 
         // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+        onLoaded: Qt.callLater(root.present)
         Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {
             screen: root.screen,
             screenState: Qt.binding(() => root.screenState),
@@ -97,13 +98,14 @@ Item {
         })
     }
 
-    onShouldBeActiveChanged: {
-        if (shouldBeActive) {
-            pendingPaste = null;
-            Qt.callLater(() => {
-                if (contentLoader.item)
-                    contentLoader.item.openClipboard();
-            });
-        }
+    // Also from onLoaded: opened while WarmUp is still compiling it, the
+    // content arrives later. callLater keeps it to one call.
+    function present(): void {
+        if (shouldBeActive)
+            contentLoader.item?.openClipboard();
+    }
+    onShouldBeActiveChanged: if (shouldBeActive) {
+        pendingPaste = null;
+        Qt.callLater(root.present);
     }
 }

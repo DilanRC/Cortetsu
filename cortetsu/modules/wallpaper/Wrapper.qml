@@ -24,15 +24,22 @@ Item {
         anchors.fill: parent
         active: root.shouldBeActive || root.opacity > 0.001
         // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+        onLoaded: Qt.callLater(root.present)
         Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {
             screen: root.screen,
             screenState: Qt.binding(() => root.screenState)
         })
     }
 
+    // Also from onLoaded: opened while WarmUp is still compiling it, the
+    // content arrives later. callLater keeps it to one call.
+    function present(): void {
+        if (shouldBeActive)
+            contentLoader.item?.openManager();
+    }
     onShouldBeActiveChanged: {
         if (shouldBeActive) {
-            Qt.callLater(() => contentLoader.item?.openManager());
+            Qt.callLater(root.present);
         } else {
             contentLoader.item?.closeManager();
             CortetsuWallpapers.stopPreview();

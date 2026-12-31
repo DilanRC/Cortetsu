@@ -31,6 +31,7 @@ Item {
         active: root.shouldBeActive || item !== null
 
         // By URL: compiled when it first opens, or by WarmUp once the shell is up.
+        onLoaded: Qt.callLater(root.present)
         Component.onCompleted: setSource(Qt.resolvedUrl("Content.qml"), {
             screen: root.screen,
             screenState: Qt.binding(() => root.screenState),
@@ -38,12 +39,11 @@ Item {
         })
     }
 
-    onShouldBeActiveChanged: {
-        if (shouldBeActive) {
-            Qt.callLater(() => {
-                if (contentLoader.item)
-                    contentLoader.item.openHardware();
-            });
-        }
+    // Also from onLoaded: opened while WarmUp is still compiling it, the
+    // content arrives later. callLater keeps it to one call.
+    function present(): void {
+        if (shouldBeActive)
+            contentLoader.item?.openHardware();
     }
+    onShouldBeActiveChanged: if (shouldBeActive) Qt.callLater(root.present)
 }

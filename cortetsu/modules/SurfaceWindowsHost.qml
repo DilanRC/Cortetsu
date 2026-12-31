@@ -126,6 +126,7 @@ Scope {
                 objectName: "surfaceWindowContent"
                 anchors.fill: parent
                 focus: true
+                onLoaded: if (window.surface === "claude" && window.open) item.openSurface()
                 Component.onCompleted: {
                     if (window.surface === "claude")
                         setSource(Qt.resolvedUrl("claude/Content.qml"), { pinned: true, screenState: Qt.binding(() => window.screenState) });
