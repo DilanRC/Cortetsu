@@ -22,8 +22,11 @@ Singleton {
     // Options that no longer hold the value the mode wrote, as last read.
     property var changed: []
     readonly property bool modified: enabled && changed.length > 0
-    // `=== true`: neither has a value while the shell closes.
-    readonly property bool working: helper.running === true || helper.awaiting === true
+    // Kept here and not read from the helper: a binding to it is evaluated
+    // once more while the shell closes, when it has no value.
+    property bool running: true
+    property bool awaiting: true
+    readonly property bool working: running || awaiting
     // A comparison in the background is not the user's request: it does not
     // take the button away, except for the first one, which finds the state.
     property bool settled: false
@@ -76,7 +79,7 @@ Singleton {
     function run(action: string): void {
         helper.action = action;
         helper.serving = request;
-        helper.awaiting = true;
+        awaiting = true;
         helper.command = CortetsuHypr.usingLua ? ["cortetsu-gamemode", action] : ["cortetsu-gamemode", action, "--keyword"];
         helper.running = true;
     }
@@ -103,7 +106,7 @@ Singleton {
         if (action !== "status")
             operation = Reading.step(operation, helper.serving, status === "RECOVERY_REQUIRED" ? "partial"
                 : !reply.ok || enabled !== (action === "enable") ? "failed" : modified ? "divergent" : "applied", error);
-        helper.awaiting = false;
+        awaiting = false;
         if (helper.serving === request && action !== "status")
             desired = null; // answered, success or not; a failure is not retried
         if (!reply.ok)
@@ -128,13 +131,16 @@ Singleton {
         id: helper
         property string action: "status"
         property int serving: 0
-        property bool awaiting: true
         running: true
         command: ["cortetsu-gamemode", "status"]
         // A helper that never started (missing from PATH) closes no stream;
         // without this the toggle would stay busy. streamFinished comes
         // before running turns false, so a real reply is never cut short.
-        onRunningChanged: if (!running) Qt.callLater(() => helper.awaiting ? root.finish("") : root.sync())
+        onRunningChanged: {
+            root.running = running;
+            if (!running)
+                Qt.callLater(() => root.awaiting ? root.finish("") : root.sync());
+        }
         stdout: StdioCollector {
             onStreamFinished: root.finish(text)
         }

@@ -140,7 +140,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/HubRevealEdges.qml` | owned-first-party | modules | 70 | 1 | - | - | deshabilitado | 0 |
 | `modules/HubToasts.qml` | owned-first-party | modules | 45 | 1 | - | - | - | 3 |
 | `modules/IdleMonitors.qml` | owned-first-party | modules | 159 | 2 | CortetsuPower, CortetsuSession, Players | - | deshabilitado | 5 |
-| `modules/KeptCopy.qml` | owned-first-party | modules | 73 | 2 | - | - | - | 1 |
+| `modules/KeptCopy.qml` | owned-first-party | modules | 73 | 2 | - | - | - | 3 |
 | `modules/KeyboardsController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 0 |
 | `modules/LauncherHost.qml` | owned-first-party | modules | 158 | 4 | - | ratón | deshabilitado, movimiento | 13 |
 | `modules/LidMonitor.qml` | owned-first-party | modules | 86 | 1 | - | - | - | 1 |
@@ -642,7 +642,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/DisplayPresetStore.qml` | owned-first-party | services | 68 | 1 | - | - | - | 0 |
 | `services/DisplayTransaction.qml` | owned-first-party | services | 161 | 3 | - | - | - | 2 |
 | `services/DisplayVibrance.qml` | owned-first-party | services | 120 | 1 | - | - | - | 3 |
-| `services/GameMode.qml` | owned-first-party | services | 154 | 6 | - | - | deshabilitado | 7 |
+| `services/GameMode.qml` | owned-first-party | services | 160 | 6 | - | - | deshabilitado | 7 |
 | `services/Gpu.qml` | owned-first-party | services | 57 | 7 | - | - | - | 6 |
 | `services/GuardedFile.qml` | owned-first-party | services | 200 | 2 | - | - | - | 1 |
 | `services/HelperWriteQueue.qml` | owned-first-party | services | 111 | 2 | - | - | - | 2 |
