@@ -63,7 +63,7 @@ TestCase {
         verify(CortetsuDesign.motionPanelExitMs < CortetsuDesign.motionPanelMs);
         verify(CortetsuDesign.motionPopoverMs <= 300);
         verify(CortetsuDesign.motionDrawerMs <= 500);
-        // Launcher and Overview open from a key: under 150 ms, exit faster.
+        // Overview and Alt+Tab open from a key: under 150 ms, exit faster.
         verify(CortetsuDesign.motionSummonMs <= 150);
         verify(CortetsuDesign.motionSummonExitMs < CortetsuDesign.motionSummonMs);
         verify(CortetsuDesign.pressScale >= 0.95 && CortetsuDesign.pressScale < 1);

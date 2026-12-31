@@ -4,7 +4,7 @@ Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
 - **285** se ejecutan en CI en cada push y pull request.
-- **52** solo se ejecutan en suites locales o en workflows manuales.
+- **53** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
 
@@ -338,6 +338,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `cortetsu/tests/test-integrations-list.sh` | cortetsu test |
 | `test-integrations-simulated.py` | build-regressions.sh |
 | `test-keybind-editor-runtime.py` | nested-regressions.py |
+| `test-launcher-window-nested.py` | nested-regressions.py |
 | `test-lock-keys-nested.py` | nested-regressions.py |
 | `test-long-jobs-nested.py` | nested-regressions.py |
 | `test-mixed-scale-nested.py` | nested-regressions.py |

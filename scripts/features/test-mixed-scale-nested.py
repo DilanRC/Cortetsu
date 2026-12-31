@@ -166,7 +166,6 @@ def surfaces(session: H.Session, name: str, physical: bool = False) -> list[str]
     attempt("launcher", lambda: check_layers(session, m, "launcher", "cortetsu-launcher", physical))
     session.ipc("drawers", "toggle", "launcher")
     H.wait_for(lambda: not session.launcher_states().get(name), f"launcher cerrado en {name}")
-    H.wait_for(lambda: "cortetsu-launcher" not in layers_of(session, name), f"capa del launcher cerrada en {name}")
     session.ipc("overview", "open")
     H.wait_for(lambda: any(e["screen"] == name and e["open"] for e in json.loads(session.ipc("overview", "inspect").stdout)),
                f"Overview en {name}")

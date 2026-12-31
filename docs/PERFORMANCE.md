@@ -201,6 +201,26 @@ imagen deja de cambiar, medianas de cada vuelta, capturas seguidas de una salida
 La escala de Ajustes sigue multiplicando estas duraciones. `wl-clip-persist` ocupa
 unos 6 MiB de RSS en reposo.
 
+## Apertura del launcher (2026-12-30)
+
+Hyprland anidado, salida de 1920x1080 a 144 Hz, mediana de 12 aperturas tras una de
+calentamiento, desde que cambia el estado (`test-launcher-window-nested.py`):
+
+| | Antes | Ahora |
+|---|---|---|
+| Primer fotograma | 24 ms (21–42) | 7 ms (6–10) |
+| Opaco al 99 % | 112,5 ms (103–142) | 71 ms (70–95) |
+
+La ventana se construía en cada apertura. Ahora se queda mapeada al cerrar, sin
+contenido y sin entrada, y no dibuja (0 fotogramas en 2 s). En una salida con una
+ventana a pantalla completa se desmapea, porque una capa Overlay impide que un
+juego sea el cliente único del monitor; allí el launcher se abre como antes. En
+reposo está en la capa Top y sube a Overlay al abrirse, encima de un diálogo que ya
+estuviera abierto. La
+animación pasa de `motionSummonMs` (140 ms) a `motionInstantMs` (80 ms); Overview y
+el selector Alt+Tab conservan la suya. PSS del shell de prueba con tres salidas: 420
+y 453 MiB, una ejecución de cada uno, dentro de lo que varía entre arranques.
+
 ## Coste de cada aviso
 
 `bench-realm-shells.py notify` en un realm, CPU del cgroup por aviso

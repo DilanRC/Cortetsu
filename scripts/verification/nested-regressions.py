@@ -38,6 +38,8 @@ CHECKS = (
     # The file chooser's layer window with a filter (it froze the shell, 2026-12-11).
     "test-cortetsu-file-chooser-window-runtime.py",
     "test-cortetsu-hub-fullscreen-nested.py",
+    # The launcher's window: ready while closed, gone from an output with a fullscreen window.
+    "test-launcher-window-nested.py",
     # Two outputs at different scales (CORTETSU_TEST_SCALES): Hub, OSD, launcher and Overview fit each logical size.
     "test-mixed-scale-nested.py",
     # Monitor rules in one eval: no overlapping layout in between (display.rs eval_batches).

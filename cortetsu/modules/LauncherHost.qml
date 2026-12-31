@@ -25,11 +25,15 @@ Scope {
                 ? (preview ? "none" : "exclusive") : "none"
             screen: modelData
             name: "launcher"
-            // Mapped only while open: an idle full-screen Overlay layer keeps a
-            // fullscreen game from being the monitor's solitary client.
-            visible: screenState?.launcher ?? false
+            // Kept mapped while closed, empty and without input: building the
+            // window again on every open took longer than drawing it. Not over
+            // a fullscreen window: an idle Overlay layer keeps a game from
+            // being the monitor's solitary client.
+            visible: (screenState?.launcher ?? false) || !CortetsuHypr.fullscreenOn(modelData)
             WlrLayershell.exclusionMode: ExclusionMode.Ignore
-            WlrLayershell.layer: WlrLayer.Overlay
+            // Raised on every open, over whatever Overlay surface was mapped
+            // since: a dialog that covered it would leave it the keyboard.
+            WlrLayershell.layer: screenState?.launcher ? WlrLayer.Overlay : WlrLayer.Top
             WlrLayershell.keyboardFocus: screenState?.launcher && !preview
                 ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
             mask: window.screenState?.launcher ? null : emptyRegion
@@ -67,21 +71,21 @@ Scope {
                 maxHeight: parent.height * 0.72
 
                 // The launcher belongs to no edge, so it pops in place: a fade
-                // with a short scale from its centre, both on the summon token
-                // so they land together. The window unmaps on close, so there
-                // is no exit to animate.
+                // with a short scale from its centre, both on the same token
+                // so they land together. It is the key pressed most often, so
+                // it takes the shortest one, and it closes at once.
                 transformOrigin: Item.Center
                 ParallelAnimation {
                     id: openFade
                     NumberAnimation {
                         target: launcher; property: "opacity"; from: 0; to: 1
-                        duration: CortetsuDesign.motionSummonMs
+                        duration: CortetsuDesign.motionInstantMs
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: CortetsuDesign.easeOut
                     }
                     NumberAnimation {
                         target: launcher; property: "scale"; from: 0.95; to: 1
-                        duration: CortetsuDesign.motionSummonMs
+                        duration: CortetsuDesign.motionInstantMs
                         easing.type: Easing.BezierSpline
                         easing.bezierCurve: CortetsuDesign.easeOut
                     }

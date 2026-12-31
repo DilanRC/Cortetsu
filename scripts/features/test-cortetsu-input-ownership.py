@@ -21,11 +21,15 @@ for name, (path, flag) in hosts.items():
     )
     assert mask_contract, name
     assert "Region { id: emptyRegion }" in source, name
-    # A closed host must not stay mapped: an idle Overlay layer keeps a
-    # fullscreen window from being the solitary client (no direct scanout).
+    # A closed host must not stay mapped over a fullscreen window: an idle
+    # Overlay layer keeps it from being the solitary client (no direct scanout).
+    # The launcher's stays ready on the outputs without one.
+    if name == "launcher":
+        assert "visible: (screenState?.launcher ?? false) || !CortetsuHypr.fullscreenOn(modelData)" in source, name
+        assert "WlrLayershell.layer: screenState?.launcher ? WlrLayer.Overlay : WlrLayer.Top" in source, name
     assert "visible: true" not in source, f"{name} host is always mapped"
 
 drawers = (ROOT / "cortetsu/modules/drawers/ContentWindow.qml").read_text(encoding="utf-8")
 assert "visible: fsTransitionProg < 1 || hasVisibleContent" in drawers, "drawers stays mapped over fullscreen"
 
-print("PASS: inactive first-party overlay hosts expose an empty input region and are unmapped while closed")
+print("PASS: inactive first-party overlay hosts expose an empty input region and leave a fullscreen window alone while closed")
