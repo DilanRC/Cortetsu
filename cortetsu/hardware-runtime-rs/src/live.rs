@@ -86,12 +86,21 @@ fn kind(dir: &Path) -> String {
     if dir.join("tun_flags").exists() {
         return "tunnel".into();
     }
-    fs::read_to_string(dir.join("uevent"))
+    if let Some(named) = fs::read_to_string(dir.join("uevent"))
         .unwrap_or_default()
         .lines()
         .find_map(|l| l.strip_prefix("DEVTYPE="))
-        .map(str::to_string)
-        .unwrap_or_else(|| format!("type{}", read(&dir.join("type"))))
+    {
+        return named.into();
+    }
+    // Tied to another interface (veth has no DEVTYPE): what goes through it
+    // goes through that one, or stays inside.
+    let number = |file: &str| read(&dir.join(file)).parse::<u64>().ok();
+    let tied = number("ifindex").zip(number("iflink"));
+    if dir.join("master").exists() || tied.is_some_and(|(own, other)| own != other) {
+        return "linked".into();
+    }
+    format!("type{}", read(&dir.join("type")))
 }
 
 /// `{name: kind}` for every interface.
@@ -133,13 +142,24 @@ mod tests {
             make(
                 "veth1",
                 &[],
-                &[("uevent", "INTERFACE=veth1\n"), ("type", "1\n")],
+                &[
+                    ("uevent", "INTERFACE=veth1\n"),
+                    ("type", "1\n"),
+                    ("ifindex", "18\n"),
+                    ("iflink", "2\n"),
+                ],
+            ),
+            make("veth2", &["master"], &[("type", "1\n")]),
+            make(
+                "odd0",
+                &[],
+                &[("type", "1\n"), ("ifindex", "9\n"), ("iflink", "9\n")],
             ),
         ];
         fs::remove_dir_all(&root).unwrap();
         assert_eq!(
             found,
-            ["physical", "bridge", "tunnel", "wireguard", "type1"]
+            ["physical", "bridge", "tunnel", "wireguard", "linked", "linked", "type1"]
         );
     }
 }

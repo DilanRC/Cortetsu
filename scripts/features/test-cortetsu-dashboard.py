@@ -71,5 +71,5 @@ assert "visible: false" in panels
 assert "DashboardHost {}" in shell
 # Procfs is read in place: a process per sample cost a fork and exec every 2 s.
 network_usage = (ROOT / "cortetsu/services/NetworkUsage.qml").read_text(encoding="utf-8")
-assert "onTriggered: netdev.reload()" in network_usage and "names !== root.classified" in network_usage and 'path: "/proc/net/dev"' in network_usage, "NetworkUsage reads /proc/net/dev with FileView"
+assert "onTriggered: identity.reload()" in network_usage and "now !== root.classified" in network_usage and 'path: "/proc/net/dev"' in network_usage, "NetworkUsage reads /proc/net/dev with FileView"
 print("PASS: Dashboard is monitor-local and first-party with four zones: Inicio, Multimedia, Rendimiento and Clima")

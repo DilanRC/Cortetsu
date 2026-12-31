@@ -11,25 +11,44 @@ Singleton {
     // Sampling runs only while a visible view holds a reference.
     property int consumers: 0
 
-    readonly property int historyLength: 30
-    property real downloadSpeed: 0
-    property real uploadSpeed: 0
-    property real downloadTotal: 0
-    property real uploadTotal: 0
-    property list<var> downloadHistory: []
-    property list<var> uploadHistory: []
-    // Per interface: counters, baseline epoch, rate and kind (NetTraffic.js).
+    // Everything below is one reading (NetTraffic.js): the totals, the rates
+    // and the last point of the series never come from two moments. null is
+    // «cannot be said», never zero.
     property var state: Traffic.empty()
+    readonly property int historyLength: Traffic.HISTORY
+    readonly property var downloadSpeed: state.downloadRate
+    readonly property var uploadSpeed: state.uploadRate
+    readonly property var downloadTotal: state.download
+    readonly property var uploadTotal: state.upload
+    readonly property var downloadHistory: state.downloads
+    readonly property var uploadHistory: state.uploads
     readonly property var interfaces: state.interfaces
-    // Which interfaces the totals add up, and which are only listed because
-    // their traffic already goes through one of those (VPN, bridges).
-    readonly property var counted: Traffic.names(state, true)
-    readonly property var apart: Traffic.names(state, false)
-    // An interface nobody could classify is added, and the total says so.
-    readonly property bool attributionComplete: state.complete
-    // The last read failed: the values shown are the previous ones.
+    // Which interfaces the totals add up, which are only listed because their
+    // traffic already goes through one of those (VPN, bridges), and which
+    // nobody has classified: with one of these there is no total.
+    readonly property var counted: Traffic.names(state, "physical")
+    readonly property var apart: Traffic.names(state, "logical")
+    readonly property var pending: Traffic.names(state, "pending")
+    // "none", "complete" or "incomplete".
+    readonly property string attribution: state.attribution
+    // The last read failed: the values shown are those of `readAt`.
     property bool stale: false
+    property real readAt: 0
+
+    // The set of interfaces the kinds are about, and the one that got no
+    // answer: three tries, and then only if somebody asks.
     property string classified: ""
+    property string refused: ""
+    property int attempts: 0
+
+    function stretches(series: var): var { return Traffic.stretches(series); }
+    // «Sin dato» for null.
+    function rateText(value: var): string {
+        if (value === null || value === undefined)
+            return qsTr("Sin dato");
+        const amount = formatBytes(value);
+        return qsTr("%1 %2/s").arg(amount.value.toFixed(amount.value < 10 ? 1 : 0)).arg(amount.unit);
+    }
 
     function formatBytes(value: real): var {
         const units = ["B", "KiB", "MiB", "GiB", "TiB"];
@@ -45,24 +64,44 @@ Singleton {
     function formatBytesRate(value: real): var { return formatBytes(value) }
 
     function readStats(raw: string): void {
-        const next = Traffic.sample(root.state, raw, clock.elapsedMs());
+        const next = Traffic.sample(root.state, raw, clock.elapsedMs(), Traffic.indices(identity.text()));
         if (!next) {
             root.stale = true;
             return;
         }
         root.stale = false;
+        root.readAt = Date.now();
         root.state = next;
-        root.downloadSpeed = next.downloadRate;
-        root.uploadSpeed = next.uploadRate;
-        root.downloadTotal = next.download;
-        root.uploadTotal = next.upload;
-        root.downloadHistory = root.downloadHistory.concat([next.downloadRate]).slice(-root.historyLength);
-        root.uploadHistory = root.uploadHistory.concat([next.uploadRate]).slice(-root.historyLength);
-        const names = Object.keys(next.interfaces).sort().join(" ");
-        if (names !== root.classified && !kinds.running) {
-            kinds.asked = names;
-            kinds.running = true;
+        const now = Traffic.topology(next);
+        if (now !== root.classified && !(now === root.refused && root.attempts >= 3))
+            root.ask(now);
+    }
+    function ask(topology: string): void {
+        if (kinds.running)
+            return;
+        kinds.asked = topology;
+        kinds.running = true;
+    }
+    function answer(text: string, asked: string): void {
+        const next = Traffic.classify(root.state, text, asked);
+        if (next) {
+            root.state = next;
+            root.classified = asked;
+            root.attempts = 0;
+            return;
         }
+        // Late for an interface that came or went: the next reading asks again.
+        if (asked !== Traffic.topology(root.state))
+            return;
+        root.attempts = root.refused === asked ? root.attempts + 1 : 1;
+        root.refused = asked;
+    }
+    // By hand, with the page open.
+    function reclassify(): void {
+        root.attempts = 0;
+        root.classified = "";
+        if (root.attribution !== "none")
+            root.ask(Traffic.topology(root.state));
     }
 
     // Monotonic: setting the clock must not invent or hide traffic.
@@ -70,6 +109,14 @@ Singleton {
 
     // Read in place, like Memory and Cpu: a `cat` process every 2 s cost a fork
     // and an exec to read one procfs file.
+    // Who has each name now, just before the counters.
+    FileView {
+        id: identity
+        path: "/proc/net/igmp"
+        printErrors: false
+        onLoaded: netdev.reload()
+        onLoadFailed: netdev.reload()
+    }
     FileView {
         id: netdev
         path: "/proc/net/dev"
@@ -85,10 +132,7 @@ Singleton {
         property string asked: ""
         command: [`${Quickshell.env("HOME")}/.local/bin/cortetsu-hardware-probe`, "--interfaces"]
         stdout: StdioCollector {
-            onStreamFinished: {
-                root.state = Traffic.classify(root.state, text);
-                root.classified = kinds.asked;
-            }
+            onStreamFinished: root.answer(text, kinds.asked)
         }
     }
 
@@ -97,6 +141,6 @@ Singleton {
         triggeredOnStart: true
         repeat: true
         interval: 2000
-        onTriggered: netdev.reload()
+        onTriggered: identity.reload()
     }
 }

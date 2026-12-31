@@ -17,18 +17,7 @@ ColumnLayout {
 
     id: network
     spacing: widget.px(CortetsuDesign.spacingCompact)
-    property bool seen: false
-    Connections {
-        target: NetworkUsage
-        function onDownloadSpeedChanged(): void { network.seen = true; }
-        function onUploadSpeedChanged(): void { network.seen = true; }
-    }
     ServiceUse { target: NetworkUsage; active: widget.live }
-
-    function rate(value: real): string {
-        const formatted = NetworkUsage.formatBytesRate(value);
-        return qsTr("%1 %2/s").arg(formatted.value.toFixed(formatted.value < 10 ? 1 : 0)).arg(formatted.unit);
-    }
 
     // Two fixed rows; each reads its rate, so samples do not
     // rebuild them.
@@ -50,7 +39,7 @@ ColumnLayout {
                 color: CortetsuDesign.colorOnSurfaceVariant
             }
             CortetsuText {
-                text: network.seen ? network.rate(rateRow.modelData.value) : qsTr("Leyendo…")
+                text: NetworkUsage.attribution === "none" ? qsTr("Leyendo…") : NetworkUsage.rateText(rateRow.modelData.value)
                 textSize: widget.px(CortetsuTypography.bodyLargePx)
                 font.features: ({ "tnum": 1 })
             }
@@ -64,23 +53,25 @@ ColumnLayout {
         Layout.fillHeight: true
         preferredRendererType: Shape.CurveRenderer
         readonly property real peak: Math.max(1024, ...NetworkUsage.downloadHistory, ...NetworkUsage.uploadHistory)
-        function path(samples: var): var {
+        // One line per stretch: it breaks where there was no reading.
+        function lines(samples: var): var {
             const step = width / Math.max(1, NetworkUsage.historyLength - 1);
-            return samples.map((value, i) => Qt.point(width - (samples.length - 1 - i) * step, height - 1 - value / peak * (height - 2)));
+            return NetworkUsage.stretches(samples).map(part => part.map(point =>
+                Qt.point(width - (samples.length - 1 - point.at) * step, height - 1 - point.value / peak * (height - 2))));
         }
         ShapePath {
             strokeWidth: 2
             strokeColor: CortetsuDesign.colorPrimary
             fillColor: "transparent"
             joinStyle: ShapePath.RoundJoin
-            PathPolyline { path: trace.path(NetworkUsage.downloadHistory) }
+            PathMultiline { paths: trace.lines(NetworkUsage.downloadHistory) }
         }
         ShapePath {
             strokeWidth: 1.5
             strokeColor: Qt.alpha(CortetsuDesign.colorOnSurfaceVariant, 0.8)
             fillColor: "transparent"
             joinStyle: ShapePath.RoundJoin
-            PathPolyline { path: trace.path(NetworkUsage.uploadHistory) }
+            PathMultiline { paths: trace.lines(NetworkUsage.uploadHistory) }
         }
     }
 }

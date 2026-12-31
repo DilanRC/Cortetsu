@@ -533,7 +533,9 @@ Item {
                             clockMs: motionClock.ms
                             id: netCard
                             visible: root.usageRows > 1
-                            function speed(bytes: real): string {
+                            function speed(bytes: var): string {
+                                if (bytes === null)
+                                    return qsTr("Sin dato");
                                 return bytes >= 1048576 ? qsTr("%1 MB/s").arg((bytes / 1048576).toFixed(1)) : qsTr("%1 KB/s").arg(Math.round(bytes / 1024));
                             }
                             label: root.networkLabel; icon: CortetsuNetwork.activeEthernet ? "cable" : (CortetsuNetwork.active ? "wifi" : "wifi_off")

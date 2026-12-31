@@ -109,6 +109,16 @@ ShellRoot {
             }
         }
     }
+    // The card asked about is replaced while its answer is on its way.
+    ConnectivityNmAdapter {
+        id: relieved
+        property var told: []
+        onScanFinished: (device, outcome) => {
+            told = told.concat([device + ":" + outcome]);
+            if (root.check(told.join() === "wlan1:timeout", "the late answer of another card: " + told)) console.log("PASS_RELIEVED");
+        }
+        Component.onCompleted: { scan("wlan0"); root.check(scan("wlan1") && !scan("wlan2x".slice(0, 0)), "the new card waits for the old one"); }
+    }
     readonly property var wifi: ConnectivityWifi
     Component.onCompleted: console.log("TEST_STARTED", wifi.operation.state)
     function check(condition, message) {
@@ -162,6 +172,6 @@ ShellRoot {
     assert json.loads(state.read_text())["passwordReceived"] is True
     assert json.loads(state.read_text())["activatedAfterSave"] is True
     assert json.loads(state.read_text())["flags"] == 0
-    assert "PASS_HIDDEN" in result.stdout and "PASS_SCAN" in result.stdout, result.stdout
+    assert all(mark in result.stdout for mark in ("PASS_HIDDEN", "PASS_SCAN", "PASS_RELIEVED")), result.stdout
     assert "example-only-passphrase" not in result.stdout
 print("PASS: isolated nmcli runtime verifies profile operations without touching user profiles")

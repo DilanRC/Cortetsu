@@ -33,7 +33,11 @@ y conserva las redes que ya tenía. Una segunda pulsación durante la búsqueda 
 El tráfico se cuenta por interfaz (`services/NetTraffic.js`): el total suma solo los
 enlaces físicos, y túneles, puentes y contenedores se muestran aparte porque sus bytes ya
 pasaron por una física. Una interfaz que aparece, se reinicia o cuya lectura es vieja no
-cuenta como 0 ni produce un pico. Si no se sabe de qué tipo es una, la vista lo dice.
+cuenta como 0 ni produce un pico. Mientras no se sepa de qué tipo es una, no hay total:
+Ajustes → Red enseña cada interfaz con su velocidad, y el panel, el widget y el bloqueo
+dicen «Sin dato». Al saberlo se recalcula solo la última lectura y la gráfica deja un hueco
+en lo que nadie pudo medir. Se pregunta tres veces como mucho; después, «Reintentar».
+Una interfaz cuenta como otra si cambia de índice (`/proc/net/igmp`), aunque se llame igual.
 
 ## Bluetooth
 

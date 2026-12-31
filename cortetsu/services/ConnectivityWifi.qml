@@ -222,8 +222,13 @@ Singleton {
     }
     ConnectivityNmAdapter {
         id: adapter
-        // A device that is gone answers for itself, not for the current one.
-        onScanFinished: (device, outcome) => root.finishRefresh(device === root.wifiDevice?.name ? outcome : "timeout")
+        // A device that is gone answers for itself, not for the current one:
+        // that one is still to be looked at, within the same deadline.
+        onScanFinished: (device, outcome) => {
+            if (!root.wifiDevice) root.finishRefresh("timeout");
+            else if (device === root.wifiDevice.name) root.finishRefresh(outcome);
+            else if (root.refreshing) adapter.scan(root.wifiDevice.name);
+        }
         onBackendEvent: root.backendEvent()
         onMutationFinished: (operationId, success, code, message, retryable) => {
             if (operationId !== root.operation.id || !root.busy) return;

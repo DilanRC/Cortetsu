@@ -223,8 +223,22 @@ QtObject {
     // NetworkManager answers RequestScan before the scan happens; LastScan
     // moving is what says it did. The process reads it before asking, so a
     // scan of someone else that ends first counts as well, and ends by itself.
+    function scanEnded() {
+        const next = scanner.next;
+        scanner.next = "";
+        if (next) scan(next);
+        else if (!scanner.running) scanFinished(scanner.device, scanner.outcome);
+    }
     function scan(device) {
-        if (!device || scanner.running) return false;
+        if (!device) return false;
+        if (scanner.running) {
+            // The one on its way is about a card that is no longer the one
+            // asked for: its answer is dropped and this one goes next.
+            if (scanner.device === device && !scanner.next) return false;
+            scanner.next = device;
+            scanner.running = false;
+            return true;
+        }
         scanner.device = device;
         scanner.outcome = "timeout";
         scanner.running = true;
@@ -234,11 +248,12 @@ QtObject {
     readonly property Process scanner: Process {
         id: scanner
         property string device: ""
+        property string next: ""
         property string outcome: "timeout"
         environment: ({ LC_ALL: "C", LANG: "C" })
         command: [`${Quickshell.env("HOME")}/.local/bin/cortetsu-hardware-probe`, "--wifi-scan", device]
         stdout: StdioCollector { onStreamFinished: scanner.outcome = text.includes('"fresh"') ? "fresh" : "timeout" }
-        onRunningChanged: if (!running && !root.stopping) Qt.callLater(() => root.scanFinished(scanner.device, scanner.outcome))
+        onRunningChanged: if (!running && !root.stopping) Qt.callLater(root.scanEnded)
     }
     // One event stream triggers bounded metadata reads; no interval polling.
     // startup inventory: cortetsu:connectivity-monitor

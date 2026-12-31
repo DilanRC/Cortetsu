@@ -3,6 +3,7 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import Quickshell
 import "../../../components"
 import "../../../services"
 import "../.."
@@ -20,6 +21,10 @@ ColumnLayout {
     required property var page
     readonly property bool onNetwork: !root.page.showingProfiles && !!root.page.selectedNetwork
     readonly property bool onProfile: root.page.showingProfiles && !!root.page.selectedProfile
+    // The physical ones, the unknown, and up to four virtual ones that have carried
+    // something: a computer with containers has dozens that do not.
+    readonly property var trafficRows: NetworkUsage.counted.concat(NetworkUsage.pending.slice(0, 8),
+        NetworkUsage.apart.filter(name => NetworkUsage.interfaces[name].rx + NetworkUsage.interfaces[name].tx > 0).slice(0, 4))
     readonly property bool connecting: root.page.wifi.operationNetwork === root.page.selectedNetwork
         && root.page.wifi.operation.state === "connecting"
 
@@ -249,8 +254,8 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             textSize: CortetsuTypography.labelSmallPx
             color: CortetsuDesign.colorOnSurfaceVariant
-            text: NetworkUsage.stale ? qsTr("La última lectura falló. Estos son los valores anteriores.")
-                : !NetworkUsage.attributionComplete ? qsTr("Atribución incompleta: hay una interfaz que no se pudo identificar y puede contar dos veces.")
+            text: NetworkUsage.stale ? qsTr("La última lectura falló. Estos valores son de las %1.").arg(Qt.formatTime(new Date(NetworkUsage.readAt), "HH:mm:ss"))
+                : NetworkUsage.attribution === "incomplete" ? qsTr("Atribución incompleta: no se sabe qué es %1 y podría contar dos veces, así que no hay total.").arg(NetworkUsage.pending.join(", "))
                 : NetworkUsage.apart.some(name => NetworkUsage.interfaces[name].rx + NetworkUsage.interfaces[name].tx > 0)
                     ? qsTr("Las VPN y las redes virtuales no se suman: su tráfico ya pasa por estas interfaces.") : ""
         }
@@ -273,7 +278,7 @@ ColumnLayout {
                     ColumnLayout {
                         spacing: 0
                         CortetsuText {
-                            text: { const b = parent.parent.modelData[2]; return b >= 1073741824 ? qsTr("%1 GB").arg((b / 1073741824).toFixed(1)) : qsTr("%1 MB").arg(Math.round(b / 1048576)); }
+                            text: { const b = parent.parent.modelData[2]; if (b === null) return NetworkUsage.attribution === "none" ? qsTr("Leyendo…") : qsTr("Sin total"); return b >= 1073741824 ? qsTr("%1 GB").arg((b / 1073741824).toFixed(1)) : qsTr("%1 MB").arg(Math.round(b / 1048576)); }
                             textSize: CortetsuTypography.titleSmallPx
                             font.weight: Font.DemiBold
                         }
@@ -286,19 +291,44 @@ ColumnLayout {
             Row {
                 Layout.alignment: Qt.AlignBottom
                 spacing: 3
-                readonly property real peak: Math.max(1, ...(NetworkUsage.downloadHistory.length ? NetworkUsage.downloadHistory : [1]))
+                readonly property real peak: Math.max(1, ...NetworkUsage.downloadHistory)
                 Repeater {
                     model: NetworkUsage.downloadHistory.slice(-16)
                     delegate: Rectangle {
-                        required property real modelData
+                        required property var modelData
                         anchors.bottom: parent.bottom
                         width: 5
+                        // No reading leaves its place empty; zero is a dot.
+                        opacity: modelData === null ? 0 : 1
                         height: Math.max(3, 36 * modelData / parent.peak)
                         radius: width / 2
                         color: CortetsuDesign.colorPrimary
                     }
                 }
             }
+        }
+
+        // Each one by itself: what the total is made of, and what it is not.
+        Repeater {
+            // By name, so a reading does not make the rows again.
+            model: ScriptModel { values: root.trafficRows }
+            delegate: SettingValueRow {
+                required property string modelData
+                readonly property var item: NetworkUsage.interfaces[modelData] ?? null
+                objectName: `traffic-${modelData}`
+                title: modelData
+                detail: NetworkUsage.counted.includes(modelData) ? qsTr("Física: cuenta en el total")
+                    : NetworkUsage.apart.includes(modelData) ? qsTr("Virtual: pasa por otra, no se suma") : qsTr("Sin identificar: no se suma")
+                value: item ? qsTr("↓ %1 · ↑ %2").arg(NetworkUsage.rateText(item.rxRate)).arg(NetworkUsage.rateText(item.txRate)) : ""
+            }
+        }
+        SettingActionRow {
+            objectName: "trafficReclassify"
+            visible: NetworkUsage.attribution === "incomplete"
+            title: qsTr("Volver a identificar las interfaces")
+            detail: qsTr("Pregunta otra vez al sistema qué es cada una")
+            actionLabel: qsTr("Reintentar")
+            onActivated: NetworkUsage.reclassify()
         }
     }
 }
