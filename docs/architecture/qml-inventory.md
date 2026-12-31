@@ -9,7 +9,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | dead | 14 |
 | generated | 1 |
 | harness/test | 114 |
-| owned-first-party | 606 |
+| owned-first-party | 607 |
 
 | Archivo | Clase | Superficie | Líneas | Usos | Servicios | Interacción | Estados | Pruebas |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuBottomHubHoverTarget.qml` | owned-first-party | modules | 21 | 2 | - | ratón | deshabilitado | 1 |
 | `modules/CortetsuBottomHubView.qml` | owned-first-party | modules | 507 | 3 | - | ratón | deshabilitado, movimiento | 11 |
 | `modules/CortetsuBottomHubVisibility.qml` | owned-first-party | modules | 73 | 1 | - | - | - | 1 |
-| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1465 | 165 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 106 |
+| `modules/CortetsuConfig.qml` | owned-first-party | modules | 1492 | 165 | CortetsuEqualizer, DesktopWidgets | - | deshabilitado | 106 |
 | `modules/CortetsuHoverSurfaceController.qml` | owned-first-party | modules | 136 | 2 | - | - | - | 6 |
 | `modules/CortetsuHypr.qml` | owned-first-party | modules | 512 | 56 | CortetsuToaster | - | - | 27 |
 | `modules/CortetsuHyprEventStream.qml` | owned-first-party | modules | 85 | 1 | - | - | - | 2 |
@@ -138,6 +138,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/HubRevealEdges.qml` | owned-first-party | modules | 70 | 1 | - | - | deshabilitado | 0 |
 | `modules/HubToasts.qml` | owned-first-party | modules | 45 | 1 | - | - | - | 3 |
 | `modules/IdleMonitors.qml` | owned-first-party | modules | 159 | 2 | CortetsuPower, CortetsuSession, Players | - | deshabilitado | 5 |
+| `modules/KeptCopy.qml` | owned-first-party | modules | 73 | 2 | - | - | - | 1 |
 | `modules/KeyboardsController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 0 |
 | `modules/LauncherHost.qml` | owned-first-party | modules | 147 | 3 | - | ratón | deshabilitado, movimiento | 13 |
 | `modules/LidMonitor.qml` | owned-first-party | modules | 86 | 1 | - | - | - | 1 |
@@ -466,7 +467,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/sections/ClipboardPrivacyGroup.qml` | owned-first-party | modules/settings/sections | 91 | 1 | ClipboardGuard | - | deshabilitado | 0 |
 | `modules/settings/sections/ClockUnitsSection.qml` | owned-first-party | modules/settings/sections | 38 | 1 | - | - | - | 0 |
 | `modules/settings/sections/ComponentGallerySection.qml` | owned-first-party | modules/settings/sections | 165 | 1 | - | - | vacío/error, deshabilitado | 1 |
-| `modules/settings/sections/ContextsSection.qml` | owned-first-party | modules/settings/sections | 363 | 1 | CortetsuContexts, DesktopScenes, Orbital | - | deshabilitado | 0 |
+| `modules/settings/sections/ContextsSection.qml` | owned-first-party | modules/settings/sections | 382 | 1 | CortetsuContexts, DesktopScenes, Orbital | - | deshabilitado | 0 |
 | `modules/settings/sections/DashboardSection.qml` | owned-first-party | modules/settings/sections | 166 | 1 | Weather | - | deshabilitado | 1 |
 | `modules/settings/sections/DecisionsGroup.qml` | owned-first-party | modules/settings/sections | 133 | 1 | CortetsuContexts, CortetsuRules, DecisionLog | ratón | - | 0 |
 | `modules/settings/sections/DiagnosticsSection.qml` | owned-first-party | modules/settings/sections | 134 | 1 | - | - | - | 2 |
@@ -590,7 +591,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/ConnectivityWifi.qml` | owned-first-party | services | 280 | 4 | - | - | deshabilitado | 14 |
 | `services/CortetsuClaude.qml` | owned-first-party | services | 145 | 1 | CortetsuProcessLauncher, CortetsuToaster | - | - | 3 |
 | `services/CortetsuColours.qml` | owned-first-party | services | 126 | 11 | CortetsuThemes | - | - | 28 |
-| `services/CortetsuContexts.qml` | owned-first-party | services | 700 | 11 | CortetsuPower, CortetsuToaster, DecisionLog, DesktopScenes, GameMode, Notifs, Orbital, ShellState | - | - | 4 |
+| `services/CortetsuContexts.qml` | owned-first-party | services | 745 | 11 | CortetsuPower, CortetsuToaster, DecisionLog, DesktopScenes, GameMode, Notifs, Orbital, ShellState | - | - | 4 |
 | `services/CortetsuEqualizer.qml` | owned-first-party | services | 120 | 3 | - | - | deshabilitado | 1 |
 | `services/CortetsuPower.qml` | owned-first-party | services | 86 | 18 | - | - | - | 24 |
 | `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 37 | 25 | - | - | - | 5 |

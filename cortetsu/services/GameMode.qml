@@ -22,8 +22,8 @@ Singleton {
     // Options that no longer hold the value the mode wrote, as last read.
     property var changed: []
     readonly property bool modified: enabled && changed.length > 0
-    // `=== true`: awaiting has no value while the shell closes.
-    readonly property bool working: helper.running || helper.awaiting === true
+    // `=== true`: neither has a value while the shell closes.
+    readonly property bool working: helper.running === true || helper.awaiting === true
     // A comparison in the background is not the user's request: it does not
     // take the button away, except for the first one, which finds the state.
     property bool settled: false

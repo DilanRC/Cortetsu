@@ -188,4 +188,5 @@ cortetsu/tests/test-scene-model.node.js
 cortetsu/tests/test-rule-model.node.js
 cortetsu/tests/test-hardware-capabilities.node.js
 cortetsu/tests/test-wallpaper-lists.node.js
+cortetsu/tests/test-carry-over.node.js
 test-bench-instrument.py

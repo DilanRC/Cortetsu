@@ -30,7 +30,7 @@ ShellRoot {
     function said() {
         return { theme: CortetsuConfig.themeId, favourites: Array.from(CortetsuConfig.favouriteApps), spacing: CortetsuConfig.bottomHub.spacing,
             hidden: CortetsuConfig.notificationPrivate, visualiser: CortetsuConfig.visualiserEnabled, save: CortetsuConfig.saveState,
-            active: CortetsuContexts.activeId, contexts: CortetsuContexts.contexts.filter(item => !item.builtin).map(item => item.name) };
+            screens: CortetsuConfig.screens, active: CortetsuContexts.activeId, contexts: CortetsuContexts.contexts.filter(item => !item.builtin).map(item => item.name) };
     }
     Timer {
         interval: 200; running: true; repeat: true
@@ -67,6 +67,7 @@ def main(base):
         for folder in (config, state, tools):
             folder.mkdir(parents=True)
         run_dir.mkdir(mode=0o700)
+        (tools / "mkdir").symlink_to("/usr/bin/mkdir")
         env = {"HOME": str(home), "PATH": str(tools), "XDG_RUNTIME_DIR": str(run_dir), "LANG": "C.UTF-8", "QT_QPA_PLATFORM": "offscreen",
                "QT_QUICK_BACKEND": "software", "QS_DISABLE_CRASH_HANDLER": "1", "DBUS_SESSION_BUS_ADDRESS": "unix:path=/nonexistent",
                "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/nonexistent", "PIPEWIRE_REMOTE": "none"}
@@ -89,26 +90,61 @@ def main(base):
         before = (config / "preferences.json").read_text()
 
         # This version reads it, a scene is saved and changed, a rule and a list too.
-        extra = "{ scenes: DesktopScenes.scenes.map(scene => scene.name ?? scene.label), rules: CortetsuRules.rules.length, list: CortetsuConfig.wallpaperList }"
+        hub = {"bottomHub.order": "apps,core,system", "bottomHub.hidden": "tray"}
+        extra = """{ scenes: DesktopScenes.scenes.map(scene => scene.name ?? scene.label), rules: CortetsuRules.rules.length, list: CortetsuConfig.wallpaperList,
+            leftover: CortetsuContexts.leftover, own: CortetsuContexts.custom.map(item => [item.scene, item.output]), output: CortetsuContexts.record.output }"""
         said = start(new, """const id = DesktopScenes.save("Trabajo"); DesktopScenes.rename(id, "Trabajo de noche"); CortetsuRules.add("Al conectar");
-            CortetsuConfig.wallpaperList = "folder:noche"; CortetsuConfig.save(); CortetsuContexts.activate("presentation");""", extra)
+            CortetsuContexts.update(CortetsuContexts.custom[0].id, { scene: "scene-aaaaaa", output: "salida-1" });
+            CortetsuConfig.screens = { "serial:X": { label: "X", name: "DP-9", overrides: %s } };
+            CortetsuConfig.wallpaperList = "folder:noche"; CortetsuConfig.save(); CortetsuContexts.activate("presentation");""" % json.dumps(hub), extra)
         assert (said["theme"], said["favourites"], said["spacing"], said["contexts"]) == ("washi", ["kitty", "steam"], "airy", first["contexts"]), said
         assert (said["scenes"], said["rules"], said["list"]) == (["Trabajo de noche"], 1, "folder:noche"), said
+        assert said["screens"]["serial:X"]["overrides"] == hub and said["own"] == [["scene-aaaaaa", "salida-1"]], said
         assert said["hidden"] and said["active"] == "presentation"
         again = start(new, "", extra)
         assert {**again, "save": ""} == {**said, "save": ""}, (said, again)
+        compat = state / "compat"
+        assert (compat.stat().st_mode & 0o777, sorted(path.name for path in compat.iterdir())) == (0o700, ["contexts.json", "preferences.json"]), "a copy, for its owner only"
 
         # Back: the older one starts, keeps what it knows and is used.
         kept = {name: (config / name).read_bytes() for name in ("scenes.json", "rules.json")}
+        saved = shutil.copytree(home, temp / "handover")
         back = start(old, """CortetsuContexts.deactivate(); CortetsuConfig.favouriteApps = ["kitty"]; CortetsuConfig.save();""")
         assert (back["theme"], back["favourites"], back["spacing"], back["contexts"]) == ("washi", ["kitty"], "airy", first["contexts"]), back
         assert {name: (config / name).read_bytes() for name in kept} == kept, "it does not touch what it does not know"
+        # What the older one loses by itself. It cannot be changed any more: this
+        # documents it, and what follows is what this version answers for.
+        lost = {"wallpaper list": "wallpaperList" not in json.loads((config / "preferences.json").read_text()), "private mode left on": back["hidden"]}
 
-        # Forward again.
-        last = start(new, "", extra)
-        assert (last["theme"], last["favourites"], last["contexts"], last["scenes"], last["rules"]) == (
-            "washi", ["kitty"], first["contexts"], ["Trabajo de noche"], 1), last
-        assert last["active"] == ""
+        # Forward again: its changes, and what it had dropped.
+        def whole(last):
+            assert (last["theme"], last["favourites"], last["contexts"], last["scenes"], last["rules"]) == (
+                "washi", ["kitty"], first["contexts"], ["Trabajo de noche"], 1), last
+            assert (last["list"], last["own"]) == ("folder:noche", [["scene-aaaaaa", "salida-1"]]), last
+            assert last["screens"]["serial:X"]["overrides"] == hub, last
+            assert last["active"] == "" and last["hidden"] == back["hidden"], "a private mode nobody can explain stays on"
+            assert ("notificationPrivate" in last["leftover"]) == back["hidden"], last
+        # With no room for writing it is all there too, and the copy is not lost.
+        config.chmod(0o555)
+        try:
+            whole(start(new, "", extra))
+        finally:
+            config.chmod(0o755)
+        whole(start(new, "", extra))
+        assert json.loads((config / "preferences.json").read_text())["wallpaperList"] == "folder:noche", "and on disk"
+        done = start(new, "CortetsuContexts.giveBackLeftover();", extra)
+        assert not done["hidden"] and done["leftover"] == [], done
+        last = start(new, 'CortetsuConfig.wallpaperList = ""; CortetsuConfig.save();', extra)
+        assert last["list"] == "" and start(new, "", extra)["list"] == "", "taken away here, it does not come back"
+
+        # The older one, not touching the context: it is told again all it had.
+        shutil.rmtree(home)
+        shutil.copytree(saved, home)
+        start(old, """CortetsuConfig.favouriteApps = ["kitty"]; CortetsuConfig.save(); CortetsuContexts.duplicate("focus");""")
+        still = start(new, "", extra)
+        assert still["active"] == "presentation" and still["hidden"] and len(still["contexts"]) == 2 and still["leftover"] == [], still
+        off = start(new, "CortetsuContexts.deactivate();", extra)
+        assert not off["hidden"] and off["leftover"] == [], off
 
         # Nothing can be written: it starts all the same, and says so.
         (config / "preferences.json").write_text(before)
@@ -116,11 +152,11 @@ def main(base):
         try:
             stuck = start(new, 'CortetsuConfig.favouriteApps = []; CortetsuConfig.save();')
             assert stuck["theme"] == "washi" and (stuck["save"] == "failed" or os.geteuid() == 0), stuck
-            assert start(new)["favourites"] == ["kitty", "steam"]
+            assert start(new)["favourites"] == ["kitty", "steam"], "and what was there is untouched"
         finally:
             config.chmod(0o755)
         print(f"rehearsal: PASS from {base} and back")
-        print("  lost on the way back: wallpaper list:", repr(last["list"]), "| private mode left on:", back["hidden"])
+        print("  lost by the older one, and recovered:", ", ".join(name for name, was in lost.items() if was) or "nothing")
 
 
 if __name__ == "__main__":

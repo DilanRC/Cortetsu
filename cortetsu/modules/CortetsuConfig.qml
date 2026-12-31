@@ -11,6 +11,7 @@ import "Gestures.js" as Gestures
 import "OverviewStyle.js" as OverviewStyle
 import "ScreenPrefs.js" as ScreenPrefs
 import "SurfaceRegistry.js" as SurfaceRegistry
+import "CarryOver.js" as CarryOver
 import "CortetsuTypography.js" as Typography
 import "desktop/DesktopLayout.js" as DesktopLayout
 import "../theme/ThemeProfiles.js" as ThemeProfiles
@@ -1363,10 +1364,27 @@ QtObject {
         storage.setText(text);
     }
 
-    // ponytail: an older generation writes only the keys it knows, so going
-    // back and saving drops `variants` (and any other newer key): the choice
-    // falls back to each component's default. Keep unknown top-level keys
-    // if a rollback ever needs to carry user choices across.
+    // An older generation writes only the keys it knows. What it drops comes
+    // back from the copy kept here, on the first start of this one after it.
+    readonly property KeptCopy keptCopy: KeptCopy { name: "preferences" }
+    property bool carried: false
+    function carry(raw: string): string {
+        let data;
+        try {
+            data = JSON.parse(raw);
+        } catch (damaged) {
+            return raw;
+        }
+        if (data?.schema !== 1)
+            return raw;
+        captureDefaults();
+        const known = Object.keys(JSON.parse(JSON.stringify(snapshot())));
+        const kept = CarryOver.missing(data, known).length > 0 ? keptCopy.recall() : null;
+        const whole = kept ? CarryOver.preferences(data, kept, known) : data;
+        return whole === data ? raw : JSON.stringify(whole);
+    }
+
+    // Every key, always: a missing one says an older generation wrote the file.
     function snapshot(): var {
         return ({ schema: 1, favouriteApps, hiddenApps, hiddenTrayIcons, terminalCommand, audioCommand, playbackCommand, explorerCommand, gpuType, lyricsBackend, statusIcons, quickToggles, vpn: { providers: vpn.providers, selectedProvider: vpn.selectedProvider, enabled: vpn.enabled }, actions, actionPrefix, specialPrefix, enableDangerousActions, useFuzzyApps, useFuzzyWallpapers, useFuzzyActions, useFuzzySchemes, useFuzzyVariants, smartScheme, wallpaperDirectory, wallpaperEnabled, wallpaperDim, wallpaperRotation, wallpaperList, transparencyEnabled, themeId, themePreferences, reducedMotion, motionScale, textScale: { secondary: textScale.secondary, body: textScale.body, title: textScale.title, display: textScale.display }, windows, privateApps, gestures, touchpad, projectSpace, iconTheme, overview, variants: SurfaceRegistry.serialiseVariants(variants, variantsForeign), screens, desktopClockEnabled, desktopClockPosition, desktopClockShowDate, desktopWidgets, borderThickness, borderSmoothing, useTwelveHourClock, useSecondPrecision, useFahrenheit, useFahrenheitPerformance, batteryLowWarningPercent, weatherLocation, screenRecordSavePath, screenSnipSavePath, weatherRefreshInterval, audioIncrement, brightnessIncrement, maxVolume, visualiserBars, visualiserForm, visualiserEnabled, visualiserAutoHide, visualiserBlur, visualiserSpacing, visualiserRounding, defaultPlayer, playerAliases, toastAudioOutputChanged, toastAudioInputChanged, toastNowPlaying, toastFullscreen, maxToasts, toastChargingChanged, toastCapsLockChanged, toastNumLockChanged, toastKbLayoutChanged, toastKbLimit, toastVpnChanged, notificationExpire, suppressNotificationsInFullscreen, notificationDefaultExpireTimeout, notificationFullscreenExpireTimeout, notificationHistoryLimit, notificationHistoryAppLimit, notificationActionOnClick, notificationOpenExpanded, mutedNotificationApps, enabledIntegrations, integrationsRevision, integrationAlerts, toastDndChanged, toastGameModeChanged, lockRecolourLogo, lockHideNotifs, notificationPrivate, quickSettingsExpanded, launcherListView, launcherSort, launcherProviderOrder, launcherProvidersOff, worldClockZones, wallpaperCompact, lockEnableFprint, lockMaxFprintTries, lockEnableHowdy, lockMaxHowdyTries, lockTriggerHowdyOnWake, vimKeybinds, workspacesShown, dashboardMediaUpdateInterval, dashboardResourceUpdateInterval, nexusWallpapersPerRow, nexusMaxNetworksShown, nexusNetworkRescanInterval, dashboard: { enabled: dashboard.enabled, showOnHover: dashboard.showOnHover, showDashboard: dashboard.showDashboard, showMedia: dashboard.showMedia, showPerformance: dashboard.showPerformance, showWeather: dashboard.showWeather, dragThreshold: dashboard.dragThreshold, performance: { showCpu: dashboard.performance.showCpu, showGpu: dashboard.performance.showGpu, showMemory: dashboard.performance.showMemory, showStorage: dashboard.performance.showStorage, showNetwork: dashboard.performance.showNetwork, showBattery: dashboard.performance.showBattery } }, launcher: { enabled: launcher.enabled, showOnHover: launcher.showOnHover, maxShown: launcher.maxShown, maxWallpapers: launcher.maxWallpapers, dragThreshold: launcher.dragThreshold }, sidebar: { enabled: sidebar.enabled, showOnHover: sidebar.showOnHover, dragThreshold: sidebar.dragThreshold, minHoverThreshold: sidebar.minHoverThreshold }, utilities: { enabled: utilities.enabled, cards: { keepAwake: utilities.cards.keepAwake, recorder: utilities.cards.recorder, quickToggles: utilities.cards.quickToggles } }, bar: { showOnHover: bar.showOnHover, dragThreshold: bar.dragThreshold, entries: bar.entries, scrollActions: { volume: bar.scrollActions.volume }, tray: { background: bar.tray.background, recolour: bar.tray.recolour }, activeWindow: { inverted: bar.activeWindow.inverted, showOnHover: bar.activeWindow.showOnHover }, popouts: { activeWindow: bar.popouts.activeWindow, statusIcons: bar.popouts.statusIcons, tray: bar.popouts.tray }, clock: { background: bar.clock.background, showIcon: bar.clock.showIcon }, workspaces: { activeIndicator: bar.workspaces.activeIndicator, activeTrail: bar.workspaces.activeTrail, occupiedBg: bar.workspaces.occupiedBg, showWindows: bar.workspaces.showWindows, showAppIcons: bar.workspaces.showAppIcons, monochromeIcons: bar.workspaces.monochromeIcons, maxWindowIcons: bar.workspaces.maxWindowIcons, showWindowsOnSpecialWorkspaces: bar.workspaces.showWindowsOnSpecialWorkspaces, perMonitorWorkspaces: bar.workspaces.perMonitorWorkspaces, displayType: bar.workspaces.displayType, label: bar.workspaces.label, occupiedLabel: bar.workspaces.occupiedLabel, activeLabel: bar.workspaces.activeLabel, capitalisation: bar.workspaces.capitalisation } }, idleInhibitWhenAudio, idleInhibitWhenCharging, idleLockBeforeSleep, idleTimeouts, idleSuspendOnBatteryOnly, lidInternalOffWithExternal, idleInhibitWhenFullscreen,
             themeIntegrations,
@@ -1425,10 +1443,18 @@ QtObject {
         watchChanges: false
         printErrors: false
         onLoaded: {
-            if (root.resync)
+            if (root.resync) {
                 root.resynced();
-            else
-                root.load(text());
+                return;
+            }
+            // Once, at the start: a file imported later says what it says.
+            const raw = text(), whole = root.carried ? raw : root.carry(raw);
+            root.carried = true;
+            root.load(whole);
+            if (whole !== raw)
+                root.save();
+            else if (!root.futureSchema && !root.loadError)
+                Qt.callLater(() => root.keptCopy.keep(raw));
         }
         // No file yet (a first run): the defaults stand and the first change
         // creates it. Without this nothing would ever be saved.
@@ -1449,6 +1475,7 @@ QtObject {
             // waiting on its own delay.
             if (!root.saveDelay.running)
                 root.saveState = "saved";
+            root.keptCopy.keep(root.storage.text());
             root.stored();
         }
         onSaveFailed: error => {

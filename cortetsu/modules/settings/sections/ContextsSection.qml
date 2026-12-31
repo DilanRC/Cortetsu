@@ -85,6 +85,25 @@ ColumnLayout {
         }
 
         SettingActionRow {
+            objectName: "contextLeftover"
+            visible: CortetsuContexts.leftover.length > 0
+            title: qsTr("«%1» dejó ajustes puestos").arg(CortetsuContexts.leftoverName)
+            detail: qsTr("La versión anterior de Cortetsu cerró el contexto sin conocerlos: %1. Siguen como estaban hasta que decidas").arg(CortetsuContexts.leftover.map(CortetsuContexts.describe).join(", "))
+            detailMaxLines: 4
+            actionLabel: qsTr("Devolver lo de antes")
+            actionIcon: "undo"
+            onActivated: CortetsuContexts.giveBackLeftover()
+        }
+        SettingActionRow {
+            objectName: "contextLeftoverKeep"
+            visible: CortetsuContexts.leftover.length > 0
+            title: qsTr("Dejarlos así")
+            detail: qsTr("Pasan a ser tus ajustes y no se vuelve a preguntar")
+            actionLabel: qsTr("Dejar")
+            onActivated: CortetsuContexts.keepLeftover()
+        }
+
+        SettingActionRow {
             objectName: "deactivateContext"
             visible: CortetsuContexts.activeId.length > 0
             title: qsTr("Desactivar el contexto")

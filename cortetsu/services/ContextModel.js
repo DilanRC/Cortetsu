@@ -137,7 +137,7 @@ function cleanWallpaperProfiles(raw) {
 }
 
 function emptyState() {
-    return { version: 1, custom: [], active: "", applied: {}, restore: {}, skipped: [], scene: null, output: null,
+    return { version: 1, custom: [], active: "", applied: {}, restore: {}, skipped: [], scene: null, output: null, leftover: null,
         automation: cleanAutomation(null), automatic: false, manualOverride: false,
         wallpaperProfiles: {}, wallpaperOverrides: [], wallpaperRevision: 0 };
 }
@@ -166,6 +166,7 @@ function parseState(text) {
     state.active = typeof data.active === "string" ? data.active : "";
     state.scene = state.active ? cleanScene(data.scene) : null;
     state.output = state.active ? cleanOutput(data.output) : null;
+    state.leftover = cleanLeftover(data.leftover);
     state.automation = cleanAutomation(data.automation);
     state.automatic = state.active !== "" && data.automatic === true;
     state.manualOverride = data.manualOverride === true;
@@ -209,6 +210,19 @@ function cleanScene(raw) {
 function cleanOutput(raw) {
     var name = function (v) { return typeof v === "string" && /^[A-Za-z0-9_.:-]{1,200}$/.test(v); };
     return raw && name(raw.before) && name(raw.after) ? { before: raw.before, after: raw.after } : null;
+}
+
+// What a context had changed when an older generation let go of it without
+// knowing (CarryOver.js). It stays as it is until somebody says.
+function cleanLeftover(raw) {
+    if (!raw || typeof raw !== "object" || typeof raw.id !== "string")
+        return null;
+    var out = { id: raw.id, applied: {}, restore: cleanSettings(raw.restore) }, applied = cleanSettings(raw.applied);
+    Object.keys(applied).forEach(function (key) {
+        if (!KEYS[key].effect && key in out.restore)
+            out.applied[key] = applied[key];
+    });
+    return Object.keys(out.applied).length ? out : null;
 }
 
 // How an activation went, in words. `state` is Reading.js's; `touched`:

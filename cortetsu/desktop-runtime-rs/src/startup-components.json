@@ -1534,6 +1534,23 @@
     ],
     "manageable": false
   },
+ {
+  "id": "cortetsu:compat-folder",
+  "name": "Private folder for going back",
+  "source": "modules/KeptCopy.qml",
+  "qmlId": "makeFolder",
+  "startupPhase": "conditional",
+  "condition": "La primera vez que esta versión guarda la copia de tus preferencias o de tus contextos; crea su carpeta privada y termina",
+  "command": [
+   "mkdir",
+   "-p",
+   "-m",
+   "700",
+   "--",
+   "*"
+  ],
+  "manageable": false
+ },
   {
     "id": "cortetsu:recovery-copy",
     "name": "Recovered copy of a library",

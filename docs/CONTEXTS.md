@@ -125,6 +125,7 @@ cada ajuste y qué se decidió.
 
 ## Rollback
 
+Ir a una generación anterior y volver conserva los contextos: [RUNTIME.md](RUNTIME.md#tus-ajustes-al-ir-y-volver).
 `git revert` de los commits de contextos. `contexts.json` es nuevo y una
 versión anterior lo ignora; los ajustes que un contexto dejó en
 `preferences.json` siguen siendo ajustes normales. Para volver al estado

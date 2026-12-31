@@ -37,6 +37,28 @@ hyprctl reload && cortetsu shell restart   # adopta la generación recuperada
 
 El rollback comparte el lock del constructor y conmuta enlaces atómicamente. El instalador coloca únicamente helpers `cortetsu-*`, la CLI, el wrapper de Caelestia, configuración Hyprland, bridge de temas y unidades systemd de usuario.
 
+### Tus ajustes al ir y volver
+
+Una generación anterior escribe solo las claves que conoce. Para que lo nuevo no se pierda si
+guarda, esta deja una copia de `preferences.json` y de `contexts.json` en
+`$XDG_STATE_HOME/cortetsu/compat/` (carpeta `700`, sin nada del portapapeles), con la
+generación que la escribió y su número de revisión. Se renueva en cada guardado.
+
+Al volver, en el primer arranque:
+
+| Situación | Resultado |
+| --- | --- |
+| La versión antigua no conocía la clave | Vuelve la de la copia |
+| La conocía y la cambió o la vació | Se queda lo que hizo |
+| Borró un contexto propio | Sigue borrado |
+| El contexto sigue activo | Recupera lo que cambió, su escena y su salida de audio |
+| Cerró el contexto sin devolver un ajuste que no conocía, como el modo privado | Se queda como estaba, con aviso, y Ajustes → Contextos pregunta si devolverlo |
+
+`scenes.json`, `rules.json` y la caducidad del portapapeles no los toca una versión que no los
+conoce. Si falta espacio al volver, lo recuperado vale en la sesión, Ajustes dice que no se
+guardó y la copia sigue ahí. Borrar la carpeta solo quita esta recuperación. Lo comprueba
+`scripts/verification/rehearse-rollback.py BASE`.
+
 ## Ciclo de vida y recuperación
 
 `cortetsu-shell.service` (unidad de usuario) es el único dueño del proceso `qs`. No lances `qs -d` ni uses `pkill -x qs`: un shell fuera de la unidad no se recupera y deja helpers sin dueño.

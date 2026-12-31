@@ -6,6 +6,7 @@ import Quickshell.Io
 import "../modules"
 import "ContextModel.js" as Model
 import "Reading.js" as Reading
+import "../modules/CarryOver.js" as CarryOver
 
 // Contexts (Universidad, Desarrollo, Gaming, Batería and the user's own).
 // A context is not a new authority: it writes each setting through the
@@ -619,6 +620,38 @@ Singleton {
         transfer.reload();
     }
 
+    // What an older generation let go of: only what is still as the context
+    // left it. Nothing of it is moved without asking, and a private mode that
+    // nobody can account for stays on.
+    readonly property KeptCopy keptCopy: KeptCopy { name: "contexts" }
+    readonly property var leftover: {
+        const left = record.leftover;
+        if (!left || record.active || !CortetsuConfig.loaded)
+            return [];
+        return Object.keys(left.applied).filter(key => read(key) === left.applied[key] && left.restore[key] !== left.applied[key]);
+    }
+    readonly property string leftoverName: contexts.find(item => item.id === record.leftover?.id)?.name ?? ""
+    function giveBackLeftover(): void {
+        const back = {};
+        for (const key of leftover)
+            back[key] = record.leftover.restore[key];
+        for (const key of Object.keys(back))
+            DecisionLog.add("context", record.leftover.id, key, "restored", "");
+        writeAll(back);
+        keepLeftover();
+    }
+    function keepLeftover(): void { commit(Object.assign({}, record, { leftover: null })); }
+    readonly property bool ready: loaded && CortetsuConfig.loaded
+    onReadyChanged: {
+        if (!ready || !record.leftover)
+            return;
+        // Changed since, or put back already: there is nothing to ask.
+        if (leftover.length === 0)
+            keepLeftover();
+        else
+            CortetsuToaster.toast(qsTr("Contexto"), qsTr("«%1» dejó ajustes puestos en la versión anterior. Revísalos en Ajustes → Contextos").arg(leftoverName), "tune");
+    }
+
     function commit(next: var): void {
         record = next;
         loaded = true;
@@ -630,14 +663,26 @@ Singleton {
         path: root.statePath
         printErrors: false
         onLoaded: {
-            const parsed = Model.parseState(text());
+            const raw = text();
+            let data = null, whole = null;
+            try {
+                data = JSON.parse(raw);
+                // Without `scene` it was an older generation that wrote it last.
+                whole = data?.version === 1 && !("scene" in data) ? CarryOver.contexts(data, keptCopy.recall()) : data;
+            } catch (damaged) {}
+            const parsed = Model.parseState(whole === data ? raw : JSON.stringify(whole));
             if (parsed === null) {
                 root.error = qsTr("contexts.json no se pudo leer; no se modificará hasta que cambies un contexto");
                 return;
             }
             root.record = parsed;
             root.loaded = true;
+            if (whole !== data)
+                Qt.callLater(() => root.commit(root.record));
+            else
+                Qt.callLater(() => root.keptCopy.keep(raw));
         }
+        onSaved: root.keptCopy.keep(text())
         onLoadFailed: err => {
             if (err === FileViewError.FileNotFound)
                 root.loaded = true;
