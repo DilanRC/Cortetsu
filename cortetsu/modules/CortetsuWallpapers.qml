@@ -184,8 +184,24 @@ Singleton {
     function isExcluded(path: string): bool { return lists.excluded.includes(canonical(path)); }
     function setExcluded(path: string, on: bool): void { storeLists(Lists.withExcluded(lists, canonical(path), on)); }
 
+    property string waitingPath: ""
+    onApplyingChanged: if (!applying && waitingPath) Qt.callLater(applyWaiting)
+    function applyWaiting(): void {
+        const path = waitingPath;
+        if (applying || !path)
+            return;
+        waitingPath = "";
+        apply(path);
+    }
+
     function apply(path: string, by = "person", sky = ""): bool {
         const target = String(path ?? "").trim();
+        // A person does not wait for the rotation or the weather: theirs goes
+        // next, over what those were putting.
+        if (target && applying && by === "person" && (pendingChoice ?? choice).by !== "person") {
+            waitingPath = target;
+            return true;
+        }
         if (!target || applying || canonical(target) === canonical(actualCurrent))
             return false;
         stopPreview();

@@ -44,6 +44,8 @@ ShellRoot {
     IpcHandler {
         target: "sky"
         function set(code: int): void { Weather.cc = { weatherCode: code, isDay: 1 }; }
+        function forget(): void { CortetsuWallpapers.forgetChoice(); }
+        function choose(path: string): bool { return CortetsuWallpapers.apply(path); }
         function state(): string { return JSON.stringify([CortetsuWallpapers.actualCurrent.split("/").pop(), CortetsuWallpapers.choice.by, CortetsuWallpapers.choice.sky]); }
     }
 }
@@ -71,8 +73,8 @@ with tempfile.TemporaryDirectory(prefix="ct-sky-") as temporary:
     (tree / "shell.qml").write_text(SHELL)
     selector = tools / "cortetsu-wallpaper-select"
 
-    def selects(works):
-        body = f'printf %s "$1" > "{current}.new" && mv "{current}.new" "{current}"' if works else "echo no >&2; exit 1"
+    def selects(works, slow=""):
+        body = slow + f'printf %s "$1" > "{current}.new" && mv "{current}.new" "{current}"' if works else "echo no >&2; exit 1"
         (tools / "next").write_text(f'#!/bin/sh\necho "$1" >> "{base}/calls"\n{body}\n')
         (tools / "next").chmod(0o755)
         (tools / "next").rename(selector)
@@ -113,6 +115,15 @@ with tempfile.TemporaryDirectory(prefix="ct-sky-") as temporary:
         until(lambda: json.loads(ipc("state"))[2] == "despejado:1", "the next sky is seen")
         time.sleep(0.5)
         assert json.loads(ipc("state"))[0] == "terminal.png" and len(calls()) == 3, calls()
+        # Chosen by hand while the weather is putting its own: the person's wins.
+        ipc("forget")
+        selects(True, slow='[ "${1##*/}" = rain.png ] && sleep 0.8\n')
+        ipc("set", "61")
+        until(lambda: calls()[-1] == "rain.png", "the weather starts")
+        assert ipc("choose", str(walls / "mine.png")) == "true", "it is taken"
+        until(lambda: json.loads(ipc("state"))[:2] == ["mine.png", "person"], "the person's stays")
+        time.sleep(0.5)
+        assert json.loads(ipc("state"))[0] == "mine.png" and calls()[-2:] == ["rain.png", "mine.png"], calls()
         text = log.read_text()
         for bad in ("TypeError", "ReferenceError", "Binding loop", "is not a type"):
             assert bad not in text, text[-3000:]
