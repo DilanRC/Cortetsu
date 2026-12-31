@@ -237,6 +237,11 @@ import QtQuick
 import Quickshell
 QtObject {
     property string wallsdir: Quickshell.env("CENTER_LIBRARY") ?? ""
+    property var choice: ({ path: "", by: "", sky: "", at: 0 })
+    property bool choiceLoaded: true
+    readonly property string chosenBy: "person"
+    function markSky(sky: string): void { choice = Object.assign({}, choice, { sky }); }
+    function forgetChoice(): void {}
     property var list: wallsdir ? ["a", "faro", "montaña"].map(name => ({ path: `${wallsdir}/${name}.png`, name })) : []
     property string actualCurrent: ""
     property bool applying: false

@@ -106,8 +106,8 @@ def main() -> int:
             raise AssertionError(f"fixture did not exit within 90 seconds\n{error.stdout}") from error
         print(result.stdout)
         assert "WALLPAPER_ROTATION_PASS" in result.stdout, "fixture failed"
-        # The two damaged files make the Image probe log why it refused them.
-        expected = ("zbad.png", "zempty.png", "libpng error")
+        # The two damaged files and the deleted one make the Image probe log why it refused them.
+        expected = ("zbad.png", "zempty.png", "borrada.png", "libpng error")
         warnings = [line for line in result.stdout.splitlines()
                     if (" WARN" in line or "ERROR" in line) and not any(name in line for name in expected)]
         assert not warnings, warnings
