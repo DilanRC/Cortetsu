@@ -182,6 +182,11 @@ Item {
                     title: qsTr("Componentes")
                     rows: root.partRows
                 }
+
+                ShellDiagnosis {
+                    objectName: "shellDiagnosis"
+                    width: parent.width
+                }
             }
         }
     }

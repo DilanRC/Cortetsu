@@ -9,6 +9,7 @@ import "../../utils"
 import ".."
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "../desktop" as Desktop
 
 // The lyrics of what is playing. Synced lyrics keep the sung line in the
 // middle in ink and fade the rest by distance; a click on a line seeks
@@ -16,8 +17,7 @@ import "../CortetsuTypography.js" as CortetsuTypography
 Item {
     id: root
 
-    Component.onCompleted: Lyrics.consumers += 1
-    Component.onDestruction: Lyrics.consumers -= 1
+    Desktop.ServiceUse { target: Lyrics; active: true }
 
     readonly property bool empty: Lyrics.lines.length === 0
 

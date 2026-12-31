@@ -732,7 +732,8 @@ Item {
                 label: qsTr("Modo juego")
                 detail: GameMode.busy ? qsTr("Un momento…")
                     : GameMode.needsRecovery ? qsTr("Error: pulsa para restaurar")
-                    : GameMode.status === "UNKNOWN" ? qsTr("Estado desconocido")
+                    : GameMode.status === "UNKNOWN" ? qsTr("No se pudo comprobar")
+                    : GameMode.modified ? qsTr("Opciones modificadas")
                     : GameMode.enabled ? qsTr("Efectos reducidos") : qsTr("Apagado")
                 icon: GameMode.enabled ? "sports_esports" : "videogame_asset"
                 highlighted: GameMode.enabled

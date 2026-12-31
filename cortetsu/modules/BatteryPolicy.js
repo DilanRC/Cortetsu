@@ -24,14 +24,14 @@ function criticalNow(reading) {
         && validLevel(reading.percent) && reading.percent <= criticalPercent;
 }
 
-// CortetsuPower.verify(): two busctl JSON lines, DisplayDevice's properties and
-// UPower's OnBattery. Anything missing or mistyped is an unavailable reading.
+// CortetsuPower.verify(): `cortetsu-hardware-probe --battery-now`, DisplayDevice's
+// properties and UPower's OnBattery. Anything missing or mistyped is an unavailable reading.
 function liveReading(text) {
     var none = { available: false, onBattery: false, percent: -1 };
     try {
-        var lines = String(text).trim().split("\n");
-        var device = JSON.parse(lines[0]).data[0];
-        var onBattery = JSON.parse(lines[1]).data;
+        var reply = JSON.parse(String(text));
+        var device = reply.device;
+        var onBattery = reply.onBattery;
         var percent = device.Percentage.data;
         if (typeof onBattery !== "boolean" || typeof percent !== "number" || !validLevel(percent) || percent > 100
                 || device.IsPresent.data !== true || device.Type.data !== 2)

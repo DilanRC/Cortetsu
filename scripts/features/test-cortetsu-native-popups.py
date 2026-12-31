@@ -67,7 +67,7 @@ assert 'tooltipText: qsTr("Actualizar redes")' in network
 assert "readonly property bool refreshing: CortetsuNetwork.refreshing" in network
 network_service = (ROOT / "cortetsu/modules/CortetsuNetwork.qml").read_text(encoding="utf-8")
 assert "function refresh() { ConnectivityWifi.refresh(); }" in network_service
-assert "readonly property bool refreshing: ConnectivityWifi.scanning" in network_service
+assert "readonly property bool refreshing: ConnectivityWifi.refreshing === true" in network_service
 assert "scannerEnabled" not in network_service
 for token in ('setScanOwner("explicit-refresh", true)', 'setScanOwner("explicit-refresh", false)', "device.scannerEnabled = scanning"):
     assert token in wifi_service, token

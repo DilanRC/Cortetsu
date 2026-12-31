@@ -943,6 +943,21 @@ pub fn main(args: &[String]) -> (Value, i32) {
     {
         return crate::health::probe();
     }
+    if let [option] = args
+        && option == "--battery-now"
+    {
+        return crate::live::battery();
+    }
+    if let [option] = args
+        && option == "--interfaces"
+    {
+        return crate::live::interfaces();
+    }
+    if let [option, device] = args
+        && option == "--wifi-scan"
+    {
+        return crate::live::wifi_scan(device);
+    }
     // F5 H-3: listening ports (and UDP bound sockets) from /proc/net.
     if let [option] = args
         && option == "--ports"
@@ -981,6 +996,17 @@ pub fn main(args: &[String]) -> (Value, i32) {
         match option.as_str() {
             "--gpus" => reading = Some(|| json!({"gpus":gpus(),"simulated":simulated()})),
             "--cpu-temp" => reading = Some(|| json!({"temp_c": rounded(cpu_temp(), 1)})),
+            // What the shell costs, for as long as somebody looks.
+            "--self" => match options.next().and_then(|s| s.parse::<i32>().ok()) {
+                Some(pid) if pid > 1 => {
+                    crate::diagnose::watch(pid);
+                    reading = Some(crate::diagnose::reading)
+                }
+                _ => {
+                    eprintln!("cortetsu-hardware-probe: --self requires a PID");
+                    return (Value::Null, 2);
+                }
+            },
             "--disk" => reading = Some(|| json!({"disk": root_disk()})),
             "--watch" => match options.next().and_then(|s| s.parse::<f64>().ok()) {
                 Some(n) if (0.1..=3600.).contains(&n) => period = Some(n),
@@ -1005,7 +1031,7 @@ pub fn main(args: &[String]) -> (Value, i32) {
             },
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: cortetsu-hardware-probe [(--gpus | --cpu-temp | --disk) [--watch SECONDS] | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME | --health | --ports | --container stop:ID] [--top-processes N]"
+                    "usage: cortetsu-hardware-probe [(--gpus | --cpu-temp | --disk | --self PID) [--watch SECONDS] | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME | --health | --battery-now | --interfaces | --wifi-scan DEVICE | --ports | --container stop:ID] [--top-processes N]"
                 );
                 return (Value::Null, 0);
             }

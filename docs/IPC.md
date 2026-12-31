@@ -197,6 +197,7 @@ vez por archivo; si dos están activos a la vez, la llamada llega a uno solo.
 - `cortetsu/services/GameMode.qml`
   - `isEnabled(): bool`
   - `status(): string`
+  - `changed(): string`
   - `toggle(): void`
   - `enable(): void`
   - `disable(): void`

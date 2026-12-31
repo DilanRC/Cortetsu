@@ -37,11 +37,11 @@ assert.equal(at(3, false), false);
 assert.equal(at(3, true, false), false);
 assert.equal(at(-1), false);
 assert.equal(policy.criticalNow(null), false);
-// Two busctl answers. A battery that is not there, a level out of range and
+// What the probe answers. A battery that is not there, a level out of range and
 // an answer cut short are no reading, never 0%.
-const device = (over = {}) => JSON.stringify({ type: "a{sv}", data: [Object.fromEntries(Object.entries({ Type: 2, IsPresent: true, Percentage: 3, ...over })
-    .map(([key, data]) => [key, { data }]))] });
-const live = (over, onBattery = "true") => JSON.parse(JSON.stringify(policy.liveReading(`${device(over)}\n{"type":"b","data":${onBattery}}\n`)));
+const device = (over = {}) => JSON.stringify(Object.fromEntries(Object.entries({ Type: 2, IsPresent: true, Percentage: 3, ...over })
+    .map(([key, data]) => [key, { data }])));
+const live = (over, onBattery = "true") => JSON.parse(JSON.stringify(policy.liveReading(`{"device":${device(over)},"onBattery":${onBattery}}`)));
 const none = { available: false, onBattery: false, percent: -1 };
 assert.deepEqual(live(), { available: true, onBattery: true, percent: 3 });
 assert.deepEqual(live({}, "false"), { available: true, onBattery: false, percent: 3 });
@@ -50,6 +50,6 @@ assert.deepEqual(live({ Type: 5 }), none);
 assert.deepEqual(live({ Percentage: -1 }), none);
 assert.deepEqual(live({ Percentage: "3" }), none);
 assert.deepEqual(live({}, "null"), none);
-for (const text of ["", "x", device(), undefined])
+for (const text of ["", "x", "{}", device(), undefined])
     assert.deepEqual(JSON.parse(JSON.stringify(policy.liveReading(text))), none);
 console.log("test-battery-policy.node: OK (threshold crossing and invalid inputs)");

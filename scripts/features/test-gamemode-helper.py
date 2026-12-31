@@ -96,7 +96,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-gamemode-helper-") as tmp:
     # Enable writes the game values and nothing else; disable restores all.
     reset()
     assert run("status")["state"] == "INACTIVE" and run("disable")["state"] == "INACTIVE"
-    assert run("enable") == {"state": "ACTIVE", "enabled": True, "ok": True, "error": None}
+    assert run("enable") == {"state": "ACTIVE", "enabled": True, "ok": True, "error": None, "changed": []}
     assert is_game() and options()["misc:vrr"] == 1
     assert json.loads(state.read_text())["original"]["general:gaps_out"] == [4, 8, 12, 16]
     assert run("enable")["state"] == "ACTIVE", "a repeated enable is a no-op"
@@ -202,6 +202,30 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-gamemode-helper-") as tmp:
     store.write_text(json.dumps(dict(options(), **{"decoration:rounding": 7})))
     run("disable")
     assert options() == dict(USER, **{"decoration:rounding": 7})
+
+    # What changed since is named by status and by a repeated enable, and
+    # neither writes it back. Disable leaves it and restores the others.
+    reset()
+    run("enable")
+    foreign = dict(options(), **{"general:gaps_out": "9 9 9 9"})
+    store.write_text(json.dumps(foreign))
+    for action in ("status", "enable"):
+        reply = run(action)
+        assert reply["state"] == "ACTIVE" and reply["changed"] == ["general:gaps_out"], (action, reply)
+        assert options() == foreign, f"{action} rewrote a foreign value"
+    faults(getoption="fail")
+    reply = run("status")
+    assert reply["state"] == "UNKNOWN" and reply["changed"] == [] and reply["error"], reply
+    faults()
+    run("disable")
+    assert options() == dict(USER, **{"general:gaps_out": "9 9 9 9"})
+
+    # A reload puts everything back at once: all named, nothing to restore.
+    reset()
+    run("enable")
+    store.write_text(json.dumps(USER))
+    assert len(run("status")["changed"]) == 7
+    assert run("disable")["state"] == "INACTIVE" and options() == USER
 
     # Disable starts while enable is inside its slow eval; the lock
     # orders them and the user's values come back.

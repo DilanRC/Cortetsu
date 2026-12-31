@@ -27,6 +27,9 @@ QtObject {
     readonly property bool profileReadsPending: ["profiles", "profile"].includes(job?.kind)
         || queue.some(item => ["profiles", "profile"].includes(item.kind))
     signal backendEvent()
+    // "fresh": the access points of this device were seen again after the
+    // request. "timeout": the list is the one there was.
+    signal scanFinished(string device, string outcome)
     signal hiddenProfileCreated(int operationId)
     signal operationCancelled(int operationId)
     signal mutationFinished(int operationId, bool success, string code, string message, bool retryable)
@@ -217,6 +220,26 @@ QtObject {
             else root.finish(3);
         }
     }
+    // NetworkManager answers RequestScan before the scan happens; LastScan
+    // moving is what says it did. The process reads it before asking, so a
+    // scan of someone else that ends first counts as well, and ends by itself.
+    function scan(device) {
+        if (!device || scanner.running) return false;
+        scanner.device = device;
+        scanner.outcome = "timeout";
+        scanner.running = true;
+        return true;
+    }
+    // startup inventory: cortetsu:wifi-scan (when a list of networks is refreshed)
+    readonly property Process scanner: Process {
+        id: scanner
+        property string device: ""
+        property string outcome: "timeout"
+        environment: ({ LC_ALL: "C", LANG: "C" })
+        command: [`${Quickshell.env("HOME")}/.local/bin/cortetsu-hardware-probe`, "--wifi-scan", device]
+        stdout: StdioCollector { onStreamFinished: scanner.outcome = text.includes('"fresh"') ? "fresh" : "timeout" }
+        onRunningChanged: if (!running && !root.stopping) Qt.callLater(() => root.scanFinished(scanner.device, scanner.outcome))
+    }
     // One event stream triggers bounded metadata reads; no interval polling.
     // startup inventory: cortetsu:connectivity-monitor
     readonly property Process monitor: Process {
@@ -268,7 +291,7 @@ QtObject {
     Component.onDestruction: {
         stopping = true;
         recovery.stop(); monitorHealthy.stop(); debounce.stop(); commandDeadline.stop();
-        monitor.running = false; worker.running = false;
+        monitor.running = false; worker.running = false; scanner.running = false;
         queue = [];
     }
 }

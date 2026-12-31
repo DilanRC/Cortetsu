@@ -12,7 +12,7 @@ with tempfile.TemporaryDirectory(prefix='cortetsu-password-copy-') as temporary:
     folder = Path(temporary)
     offers = folder / 'offers'
     offers.mkdir()
-    for name in ('ConnectivityWifi.qml', 'ConnectivityNmAdapter.qml', 'ConnectivityPolicy.js', 'CortetsuSettingsNetwork.qml'):
+    for name in ('ConnectivityWifi.qml', 'ConnectivityNmAdapter.qml', 'ConnectivityPolicy.js', 'Reading.js', 'CortetsuSettingsNetwork.qml'):
         shutil.copy(repo / 'cortetsu/services' / name, folder / name)
     facade = folder / 'CortetsuSettingsNetwork.qml'
     source = facade.read_text()

@@ -33,6 +33,7 @@ GENERATED = [
     ["scripts/verification/feature-contracts-index.py", "--check"],
     ["scripts/verification/ipc-inventory.py", "--check"],
     ["scripts/verification/qml-inventory.py", "--check", "docs/architecture/qml-inventory.md"],
+    ["scripts/verification/work-census.py", "--check", "docs/architecture/work-census.md"],
     ["docs/roadmap/4.0-borrador/estado-fases.py", "--check"],
     ["docs/roadmap/4.0-borrador/integraciones-check.py"],
 ]

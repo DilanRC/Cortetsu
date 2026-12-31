@@ -132,6 +132,17 @@ fn write(values: &Value, backend: &str) -> Result<()> {
         Err(format!("not applied: {}", wrong.join(", ")))
     }
 }
+/// The options that no longer hold the value game mode wrote: a reload, a
+/// script or Ajustes changed them since. Only reported, never written back.
+fn changed(data: &Value) -> Result<Vec<String>> {
+    let mut keys = vec![];
+    for (k, target) in data["target"].as_object().ok_or("invalid target")? {
+        if !same(&get(k)?, target) {
+            keys.push(k.clone())
+        }
+    }
+    Ok(keys)
+}
 fn load(path: &Path) -> Result<Option<Value>> {
     let raw = match fs::read(path) {
         Ok(x) => x,
@@ -263,13 +274,24 @@ pub fn main(args: &[String]) -> (Value, i32) {
     };
     let ok = result.is_ok();
     let mut error = result.err();
+    let mut diverged = vec![];
     let state = match load(&path) {
         Ok(Some(v)) => {
             if error.is_none() {
                 error = v["last_error"].as_str().map(String::from)
             }
-            match call(&["version"]) {
-                Ok(_) => s(&v["state"]),
+            // Every answer about an active mode compares again, also the one
+            // of an `enable` that had nothing to do.
+            let seen = if v["state"] == "ACTIVE" {
+                changed(&v)
+            } else {
+                call(&["version"]).map(|_| vec![])
+            };
+            match seen {
+                Ok(keys) => {
+                    diverged = keys;
+                    s(&v["state"])
+                }
                 Err(e) => {
                     if error.is_none() {
                         error = Some(e)
@@ -287,7 +309,7 @@ pub fn main(args: &[String]) -> (Value, i32) {
         }
     };
     (
-        json!({"state":state,"enabled":state=="ACTIVE","ok":ok,"error":error}),
+        json!({"state":state,"enabled":state=="ACTIVE","ok":ok,"error":error,"changed":diverged}),
         if ok { 0 } else { 1 },
     )
 }
@@ -304,6 +326,7 @@ pub fn owner_snapshot() -> Result<Value> {
     }
     result.as_object_mut().unwrap().remove("ok");
     result.as_object_mut().unwrap().remove("error");
+    result.as_object_mut().unwrap().remove("changed");
     result["options"] = Value::Object(options);
     Ok(result)
 }

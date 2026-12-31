@@ -35,6 +35,15 @@ ShellRoot {
             Requests.get("http://b/slow", () => note("b ok"), () => note("b error"), {}, "beta");
             Requests.get("http://c/quick", text => note("c ok " + text.trim()), () => note("c error"));
         }
+        // Twenty letters typed one after another, whose answers would come back
+        // in the opposite order: each search cancels the one before.
+        function type(): void {
+            log = [];
+            for (let i = 1; i <= 20; i++) {
+                Requests.cancel("typing");
+                Requests.get(`http://t/wait${(21 - i) * 20}`, () => note(`letter ${i}`), () => note(`error ${i}`), {}, "typing");
+            }
+        }
         function cancel(group: string): void { Requests.cancel(group); }
         function state(): string { return JSON.stringify({ log: log, pending: Requests.pending.length }); }
     }
@@ -44,6 +53,7 @@ ShellRoot {
 CURL = '''#!/bin/sh
 case "$*" in
   *slow*) echo $$ >> "$REQUEST_PIDS"; exec sleep 30 ;;
+  *wait*) sleep "$(printf '0.%03d' "${*##*wait}")"; echo late ;;
   *) echo quick ;;
 esac
 '''
@@ -121,6 +131,12 @@ def main() -> None:
                 final = json.loads(wait_for(lambda: ipc("state").stdout or None, "state"))
                 assert final["log"] == ["c ok quick"], final["log"]
                 wait_for(lambda: json.loads(ipc("state").stdout)["pending"] == 0, "nothing is left pending")
+
+                ipc("type")
+                wait_for(lambda: json.loads(ipc("state").stdout)["pending"] == 0, "the typed searches end")
+                time.sleep(0.6)
+                typed = json.loads(ipc("state").stdout)["log"]
+                assert typed == ["letter 20"], f"an older search answered: {typed}"
             finally:
                 try:
                     os.killpg(proc.pid, signal.SIGTERM)
@@ -130,7 +146,7 @@ def main() -> None:
                 for pid in started:
                     if alive(pid):
                         os.kill(pid, signal.SIGKILL)
-    print("PASS: Requests.cancel stops the curl of its group, runs no callback for it and leaves the rest running")
+    print("PASS: Requests.cancel stops the curl of its group, runs no callback for it and leaves the rest running; of twenty searches only the last answers")
 
 
 if __name__ == "__main__":

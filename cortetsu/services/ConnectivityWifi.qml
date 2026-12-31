@@ -4,6 +4,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Networking
 import "ConnectivityPolicy.js" as Policy
+import "Reading.js" as Reading
 
 Singleton {
     id: root
@@ -41,7 +42,20 @@ Singleton {
     property string rawError: ""
     property var scanOwners: ({})
     readonly property bool scanning: wifiEnabled && hardwareEnabled && Object.keys(scanOwners).length > 0
+    // The refresh someone asked for, apart from the scanning that goes on
+    // while a list is open: "" (none yet), scanning, fresh or timeout.
+    property string refreshState: ""
+    readonly property bool refreshing: refreshState === "scanning"
     readonly property bool busy: ["connecting", "disconnecting", "forgetting", "changing"].includes(operation.state)
+
+    // The link and the request in the shared words (Reading.js). Associated,
+    // with an address and with Internet are three different facts.
+    readonly property var reading: Reading.reading("wifi", Quickshell.processId, 0, wifiDevice?.name ?? "", 0,
+        !wifiDevice ? "unavailable" : !adapter.radioReady ? "loading" : metadataError ? "stale" : "live",
+        wifiDevice ? { associated: !!activeNetwork, addressed: !!details[wifiDevice.name]?.address, internet: connectivity } : null,
+        !wifiDevice ? "no-device" : !hardwareEnabled ? "rfkill" : !wifiEnabled ? "radio-off" : metadataError)
+    readonly property string operationState: operation.state === "failed" ? "failed"
+        : busy ? (mutationAccepted ? "accepted" : "sent") : operation.id > 0 ? "applied" : ""
 
     function containsNetwork(network) { return network && networks.includes(network); }
     function begin(kind, target, state, network) {
@@ -174,6 +188,7 @@ Singleton {
         adapter.ensureMonitor();
         if (wifiEnabled && hardwareEnabled) {
             setScanOwner("explicit-refresh", true);
+            if (wifiDevice && adapter.scan(wifiDevice.name)) refreshState = "scanning";
             scanDeadline.restart();
         }
         adapter.refresh();
@@ -199,8 +214,16 @@ Singleton {
         target: Networking
         function onWifiEnabledChanged() { adapter.refreshRadio(); }
     }
+    function finishRefresh(outcome) {
+        scanDeadline.stop();
+        setScanOwner("explicit-refresh", false);
+        if (refreshing) refreshState = outcome;
+        adapter.refresh();
+    }
     ConnectivityNmAdapter {
         id: adapter
+        // A device that is gone answers for itself, not for the current one.
+        onScanFinished: (device, outcome) => root.finishRefresh(device === root.wifiDevice?.name ? outcome : "timeout")
         onBackendEvent: root.backendEvent()
         onMutationFinished: (operationId, success, code, message, retryable) => {
             if (operationId !== root.operation.id || !root.busy) return;
@@ -240,8 +263,8 @@ Singleton {
     }
     Timer {
         id: scanDeadline
-        interval: 8000
-        onTriggered: { root.setScanOwner("explicit-refresh", false); adapter.refresh(); }
+        interval: 14000
+        onTriggered: root.finishRefresh("timeout")
     }
     Component.onCompleted: {
         syncScanners();

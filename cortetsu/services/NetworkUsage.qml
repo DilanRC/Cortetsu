@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "NetTraffic.js" as Traffic
 
 Singleton {
     id: root
@@ -17,9 +18,18 @@ Singleton {
     property real uploadTotal: 0
     property list<var> downloadHistory: []
     property list<var> uploadHistory: []
-    property real previousDownload: 0
-    property real previousUpload: 0
-    property real previousTimestamp: 0
+    // Per interface: counters, baseline epoch, rate and kind (NetTraffic.js).
+    property var state: Traffic.empty()
+    readonly property var interfaces: state.interfaces
+    // Which interfaces the totals add up, and which are only listed because
+    // their traffic already goes through one of those (VPN, bridges).
+    readonly property var counted: Traffic.names(state, true)
+    readonly property var apart: Traffic.names(state, false)
+    // An interface nobody could classify is added, and the total says so.
+    readonly property bool attributionComplete: state.complete
+    // The last read failed: the values shown are the previous ones.
+    property bool stale: false
+    property string classified: ""
 
     function formatBytes(value: real): var {
         const units = ["B", "KiB", "MiB", "GiB", "TiB"];
@@ -35,31 +45,28 @@ Singleton {
     function formatBytesRate(value: real): var { return formatBytes(value) }
 
     function readStats(raw: string): void {
-        let download = 0;
-        let upload = 0;
-        for (const line of raw.split("\n").slice(2)) {
-            const fields = line.trim().split(/\s+/);
-            if (fields.length < 9 || fields[0].startsWith("lo:"))
-                continue;
-            download += Number(fields[1]) || 0;
-            upload += Number(fields[9]) || 0;
+        const next = Traffic.sample(root.state, raw, clock.elapsedMs());
+        if (!next) {
+            root.stale = true;
+            return;
         }
-        const now = Date.now();
-        // The first sample, and the first after sampling was paused, only
-        // sets the baseline: a rate needs two readings close together, or the
-        // whole counter since boot shows up as one second of traffic.
-        const elapsed = (now - root.previousTimestamp) / 1000;
-        const baseline = root.previousTimestamp <= 0 || elapsed > 10;
-        root.downloadSpeed = baseline ? 0 : Math.max(0, (download - root.previousDownload) / Math.max(0.1, elapsed));
-        root.uploadSpeed = baseline ? 0 : Math.max(0, (upload - root.previousUpload) / Math.max(0.1, elapsed));
-        root.downloadTotal = download;
-        root.uploadTotal = upload;
-        root.previousDownload = download;
-        root.previousUpload = upload;
-        root.previousTimestamp = now;
-        root.downloadHistory = root.downloadHistory.concat([root.downloadSpeed]).slice(-root.historyLength);
-        root.uploadHistory = root.uploadHistory.concat([root.uploadSpeed]).slice(-root.historyLength);
+        root.stale = false;
+        root.state = next;
+        root.downloadSpeed = next.downloadRate;
+        root.uploadSpeed = next.uploadRate;
+        root.downloadTotal = next.download;
+        root.uploadTotal = next.upload;
+        root.downloadHistory = root.downloadHistory.concat([next.downloadRate]).slice(-root.historyLength);
+        root.uploadHistory = root.uploadHistory.concat([next.uploadRate]).slice(-root.historyLength);
+        const names = Object.keys(next.interfaces).sort().join(" ");
+        if (names !== root.classified && !kinds.running) {
+            kinds.asked = names;
+            kinds.running = true;
+        }
     }
+
+    // Monotonic: setting the clock must not invent or hide traffic.
+    ElapsedTimer { id: clock }
 
     // Read in place, like Memory and Cpu: a `cat` process every 2 s cost a fork
     // and an exec to read one procfs file.
@@ -67,6 +74,22 @@ Singleton {
         id: netdev
         path: "/proc/net/dev"
         onLoaded: root.readStats(text())
+        onLoadFailed: root.stale = true
+    }
+
+    // Only when the set of interfaces changes. `device` is a link to the
+    // hardware; without it the kernel made the interface up.
+    // startup inventory: cortetsu:network-interface-kinds (while traffic shows, when an interface appears or goes)
+    Process {
+        id: kinds
+        property string asked: ""
+        command: [`${Quickshell.env("HOME")}/.local/bin/cortetsu-hardware-probe`, "--interfaces"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.state = Traffic.classify(root.state, text);
+                root.classified = kinds.asked;
+            }
+        }
     }
 
     Timer {

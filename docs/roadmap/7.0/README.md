@@ -1,0 +1,13 @@
+# Cortetsu 7.0: un escritorio que se explica y se deshace
+
+Misión abierta el 2026-12-31 con el plan maestro de Dilan (14 fases, P00 a P13). Aquí
+está qué se hizo, con qué prueba y qué quedó fuera. Lo que no aparece como hecho no lo
+está.
+
+| Fase | Qué cambia para quien lo usa | Estado |
+| --- | --- | --- |
+| P00 Punto de partida | Inventario de ejecución, mapa de responsabilidades y rollback que rechaza una reserva sin metadatos | Hecho |
+| P01 Privacidad y batería | Cada petición de compartir pantalla pregunta; la batería se relee antes de dormir | Hecho |
+| P02 Estados reales | Modo juego, Wi-Fi, tráfico y ventanas dicen lo que hay, no lo que se pidió | Hecho |
+| P03 Contrato común | Mismas palabras para lecturas y peticiones en Juego y Wi-Fi ([ADR-012](../../architecture/adr-012-reading-contract.md)) | Hecho |
+| P04 Trabajo por demanda | Censo de repeticiones, consumidores idempotentes y «Diagnóstico de Cortetsu» | Hecho |

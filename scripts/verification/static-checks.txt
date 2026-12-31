@@ -30,6 +30,9 @@ test-notification-reconcile.mjs
 
 # Registered on 2026-12-04: they passed on HEAD but no suite ran them.
 cortetsu/tests/test-battery-policy.node.js
+cortetsu/tests/test-net-traffic.node.js
+cortetsu/tests/test-reading-contract.node.js
+cortetsu/tests/test-shell-diagnosis.node.js
 cortetsu/tests/test-calendar-polish.py
 cortetsu/tests/test-regional.node.js
 cortetsu/tests/test-we-theme-contrast.node.js

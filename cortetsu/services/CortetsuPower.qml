@@ -61,9 +61,7 @@ Singleton {
     // startup inventory: cortetsu:battery-live-read
     Process {
         id: liveProbe
-        // Two answers, one per line: the display device and OnBattery.
-        command: ["sh", "-c", "busctl --system --timeout=3 --json=short call org.freedesktop.UPower /org/freedesktop/UPower/devices/DisplayDevice org.freedesktop.DBus.Properties GetAll s org.freedesktop.UPower.Device && busctl --system --timeout=3 --json=short get-property org.freedesktop.UPower /org/freedesktop/UPower org.freedesktop.UPower OnBattery"]
-        environment: ({ LC_ALL: "C" })
+        command: [`${Quickshell.env("HOME")}/.local/bin/cortetsu-hardware-probe`, "--battery-now"]
         stdout: StdioCollector { id: liveText }
         onExited: code => Qt.callLater(() => root.verified(code === 0 ? BatteryPolicy.liveReading(liveText.text) : { available: false, onBattery: false, percent: -1 }))
     }

@@ -1,3 +1,4 @@
+mod diagnose;
 mod display;
 mod docker;
 mod gamemode;
@@ -6,6 +7,7 @@ mod gpu;
 mod hardware;
 mod health;
 mod kill;
+mod live;
 mod nvibrant;
 mod owner;
 mod ports;

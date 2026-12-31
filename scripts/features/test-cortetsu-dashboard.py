@@ -25,7 +25,7 @@ assert "anchors.centerIn: parent" not in layer.split("Dash {")[1]
 # Only the current zone is loaded, and only while open: telemetry samples
 # only while the Rendimiento zone is on screen.
 assert "active: root.open" in dash
-assert "Cpu.consumers += 1" in dash and "Cpu.consumers -= 1" in dash
+assert "ServiceUse { target: Cpu; active: true }" in dash and "consumers +=" not in dash
 
 # Today is a live, read-only agenda projection over Cortetsu's calendar cache,
 # through the Calendar's own service and date rules.
@@ -71,5 +71,5 @@ assert "visible: false" in panels
 assert "DashboardHost {}" in shell
 # Procfs is read in place: a process per sample cost a fork and exec every 2 s.
 network_usage = (ROOT / "cortetsu/services/NetworkUsage.qml").read_text(encoding="utf-8")
-assert "Process {" not in network_usage and 'path: "/proc/net/dev"' in network_usage, "NetworkUsage reads /proc/net/dev with FileView"
+assert "onTriggered: netdev.reload()" in network_usage and "names !== root.classified" in network_usage and 'path: "/proc/net/dev"' in network_usage, "NetworkUsage reads /proc/net/dev with FileView"
 print("PASS: Dashboard is monitor-local and first-party with four zones: Inicio, Multimedia, Rendimiento and Clima")

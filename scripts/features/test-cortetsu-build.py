@@ -125,7 +125,24 @@ exit 0
             run(home / '.local/bin/cortetsu-rescue', 'verify', success=False)
             file.write_bytes(before)
         verify()
+        # A reserve that lost its metadata is refused before any pointer moves.
+        for file in (a['shell'] / 'BUILD.json', a['system'] / 'SYSTEM.json'):
+            before = file.read_bytes()
+            file.unlink()
+            run(home / '.local/bin/cortetsu-rollback', success=False)
+            assert pointers() == b, f'a refused rollback moved the generation ({file.name})'
+            file.write_bytes(before)
+        verify()
+        # Preferences written by the newer generation, with a key the older one
+        # does not know: going back leaves the file as it was.
+        preferences = home / '.config/cortetsu/preferences.json'
+        preferences.parent.mkdir(parents=True, exist_ok=True)
+        kept = preferences.read_bytes() if preferences.exists() else None
+        preferences.write_text(json.dumps({'schema': 1, 'themeId': 'tinta', 'futureKey': {'a': 1}}))
+        newer = preferences.read_bytes()
         run(home / '.local/bin/cortetsu-rollback')
+        assert preferences.read_bytes() == newer, 'rollback rewrote the preferences'
+        preferences.unlink() if kept is None else preferences.write_bytes(kept)
         assert pointers() == a
         assert cached_shell() == a['shell'], 'rollback leaves the QML of the other generation'
         assert resource() == a['shell']

@@ -6,6 +6,7 @@ import Quickshell
 import "../../components"
 import "../../services"
 import "../calendar" as Calendar
+import "../desktop" as Desktop
 import "../../utils"
 import ".."
 import "../../theme"
@@ -207,8 +208,7 @@ FocusScope {
         RowLayout {
             spacing: CortetsuDesign.spacingSection * 2
 
-            Component.onCompleted: Lyrics.consumers += 1
-            Component.onDestruction: Lyrics.consumers -= 1
+            Desktop.ServiceUse { target: Lyrics; active: true }
 
             // The date, the hour and the lines around the one being sung,
             // centred as one block in the free side of the zone.
@@ -306,8 +306,11 @@ FocusScope {
         ColumnLayout {
             spacing: 0
 
-            Component.onCompleted: { Cpu.consumers += 1; Gpu.consumers += 1; Memory.consumers += 1; Storage.consumers += 1; NetworkUsage.consumers += 1; }
-            Component.onDestruction: { Cpu.consumers -= 1; Gpu.consumers -= 1; Memory.consumers -= 1; Storage.consumers -= 1; NetworkUsage.consumers -= 1; }
+            Desktop.ServiceUse { target: Cpu; active: true }
+            Desktop.ServiceUse { target: Gpu; active: true }
+            Desktop.ServiceUse { target: Memory; active: true }
+            Desktop.ServiceUse { target: Storage; active: true }
+            Desktop.ServiceUse { target: NetworkUsage; active: true }
 
             ColumnLayout {
                 Layout.fillWidth: true

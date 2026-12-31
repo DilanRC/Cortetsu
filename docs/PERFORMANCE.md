@@ -238,3 +238,19 @@ que cambia ([NOTIFICATIONS.md](NOTIFICATIONS.md#state-and-history-file)). El
 resto que aún crece, unos 0,016 ms por aviso guardado, es leer el archivo y
 calcular su MD5 en los dos lectores, y reescribirlo entero en el ayudante: el
 formato sigue siendo un único array para que una generación anterior lo lea.
+
+## Diagnóstico de Cortetsu
+
+Hardware → Sistema tiene una sección cerrada de serie que muestra la memoria (PSS) del
+shell y sus ayudantes, los procesos, qué lecturas están en marcha y cuántas vistas las
+piden, las cachés, la latencia de Hyprland y el último aviso del registro sin rutas,
+direcciones ni textos. Lee cada 5 s mientras está abierta y para al cerrarla
+(`cortetsu-hardware-probe --self PID`: unos 40 ms por lectura). Copiar da el mismo texto
+que se ve.
+
+- No reparte la memoria por módulo: Qt no lo permite y sumar tamaños de objetos engaña.
+- La presión (PSI) es de todo el equipo y es solo informativa. El shell no cambia nada
+  por ella: no hay medida que demuestre que recortar precargas ahorre memoria o latencia.
+- Lo que el shell repite, con su motivo, está en
+  [work-census.md](architecture/work-census.md); un temporizador nuevo sin motivo hace
+  fallar `check-docs.py`.

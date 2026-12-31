@@ -52,13 +52,22 @@ Con `UNKNOWN` por archivo ilegible, el helper rechaza toda orden. Comprueba
 las opciones a mano (paso 1 de la prueba física) y, si son las tuyas, borra
 `$XDG_RUNTIME_DIR/cortetsu-gamemode-$HYPRLAND_INSTANCE_SIGNATURE.json`.
 
-Cada orden imprime `{"state", "enabled", "ok", "error"}`. `enabled` es `true`
-solo en `ACTIVE`; la existencia del archivo no basta.
+Cada orden imprime `{"state", "enabled", "ok", "error", "changed"}`. `enabled` es
+`true` solo en `ACTIVE`; la existencia del archivo no basta.
+
+`changed` lista las opciones que ya no tienen el valor que escribió el modo, porque
+las cambió una recarga de Hyprland, un script o Ajustes. Se calcula en cada
+respuesta con el modo activo, también en un `enable` repetido. Cortetsu lo dice y no
+lo corrige: el Hub muestra «Opciones modificadas» y Hardware → Gaming nombra cuáles.
+El shell vuelve a comparar al recargar Hyprland, al volver de la suspensión y al
+abrir Gaming; no hay sondeo. Para poner otra vez los valores de juego, desactiva y
+activa. Si Hyprland no responde, el estado es `UNKNOWN` y se lee «No se pudo
+comprobar», sin aviso de que el modo se apagó.
 
 | Orden | Estado | Resultado |
 |---|---|---|
 | `enable` | `INACTIVE` | Guarda los originales, aplica y relee. Si algo falla, revierte: `INACTIVE` con el error, o `RECOVERY_REQUIRED` si la reversión tampoco se confirma |
-| `enable` | `ACTIVE` | Nada; conserva la primera instantánea |
+| `enable` | `ACTIVE` | No escribe; conserva la primera instantánea y compara |
 | `enable` | pendiente | Error; no toca la instantánea |
 | `disable` | `ACTIVE` o pendiente | Restaura y relee |
 | `disable` | `INACTIVE` | Nada |

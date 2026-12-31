@@ -245,15 +245,22 @@ exec hyprctl "$@"
         (shell / "modules").mkdir(parents=True)
         (shell / "services").mkdir()
         (shell / "services/GameMode.qml").write_text((REPO / "cortetsu/services/GameMode.qml").read_text())
+        (shell / "services/Reading.js").write_text((REPO / "cortetsu/services/Reading.js").read_text())
         (shell / "modules/CortetsuConfig.qml").write_text(
             "pragma Singleton\nimport Quickshell\nSingleton { property bool toastGameModeChanged: false }\n")
         (shell / "modules/CortetsuHypr.qml").write_text(
-            "pragma Singleton\nimport Quickshell\nSingleton { property bool usingLua: true }\n")
+            "pragma Singleton\nimport Quickshell\nimport Quickshell.Hyprland\nimport QtQml\nSingleton { id: root\n"
+            "    property bool usingLua: true\n    signal configReloaded()\n"
+            "    Connections { target: Hyprland\n"
+            "        function onRawEvent(event) { if (event.name === 'configreloaded') root.configReloaded(); } } }\n")
+        (shell / "services/CortetsuSession.qml").write_text(
+            "pragma Singleton\nimport Quickshell\nSingleton { signal resumed() }\n")
         (shell / "shell.qml").write_text(
             'import Quickshell\nimport Quickshell.Io\nimport "services"\nShellRoot {\n'
             '    IpcHandler { target: "harness"\n'
             '        function view(): string { return [GameMode.status, GameMode.enabled, GameMode.busy,'
             ' GameMode.needsRecovery].join(" ") }\n'
+            '        function check(): void { GameMode.check() }\n'
             '        function reload(): void { Quickshell.reload(false) } }\n}\n')
         fake = base / "fakebin"
         fake.mkdir()
@@ -335,6 +342,37 @@ exit $code
             ipc("gameMode", "toggle")
             wait_view("INACTIVE false false false", "toggle did not recover")
             assert runs()[-1] == "disable" and effective() == before
+
+            # One option changed by someone else, then a compositor event: the
+            # shell names it, writes nothing, and disabling keeps it.
+            ipc("gameMode", "enable")
+            wait_view("ACTIVE true false false", "enable before the foreign change")
+            asked = len(runs())
+            hyprctl("eval", "hl.config({ general = { border_size = 6 } })")
+            ipc("harness", "check")
+            deadline = time.monotonic() + 20
+            while ipc("gameMode", "changed") != "general:border_size":
+                assert time.monotonic() < deadline, f"divergence not shown: {ipc('gameMode', 'changed')}"
+                time.sleep(0.1)
+            assert option("general:border_size") == 6 and set(runs()[asked:]) == {"status"}, runs()
+            ipc("gameMode", "disable")
+            wait_view("INACTIVE false false false", "disable after a foreign change")
+            assert effective() == dict(before, **{"general:border_size": 6})
+            # A reload brings the user's configuration back under an active
+            # mode. The shell finds out by itself and does not fight it.
+            hyprctl("reload")
+            assert effective() == before
+            ipc("gameMode", "enable")
+            wait_view("ACTIVE true false false", "enable before a reload")
+            hyprctl("reload")
+            deadline = time.monotonic() + 20
+            while len(ipc("gameMode", "changed").split()) < 5:
+                assert time.monotonic() < deadline, f"the reload went unnoticed: {ipc('gameMode', 'changed')}"
+                time.sleep(0.1)
+            assert effective() == before, "the reload was fought"
+            ipc("gameMode", "disable")
+            wait_view("INACTIVE false false false", "disable after a reload")
+            assert effective() == before
 
             # Five quick toggles: helpers never overlap and the last request wins.
             for _ in range(5):

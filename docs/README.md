@@ -13,6 +13,7 @@ evidencia de una entrega cerrada.
 | Cortetsu 4.0: plan, fases e integraciones | [roadmap/4.0-borrador/README.md](roadmap/4.0-borrador/README.md) |
 | Temas 2.0: doce temas nuevos e iconos | [roadmap/temas-2.0/README.md](roadmap/temas-2.0/README.md) |
 | Cortetsu 5.0: fases y estado | [roadmap/5.0-borrador/README.md](roadmap/5.0-borrador/README.md) |
+| Cortetsu 7.0: fases y estado | [roadmap/7.0/README.md](roadmap/7.0/README.md) |
 | Entrada para agentes (solo enruta) | [AGENTS.md](../AGENTS.md) |
 | Desarrollo, contribución y reglas para agentes | [DEVELOPMENT.md](DEVELOPMENT.md) |
 | Pruebas, CI, registro de comprobaciones y certificación | [TESTING.md](TESTING.md), [registro generado](../scripts/features/INDEX.md) |
@@ -24,8 +25,10 @@ evidencia de una entrega cerrada.
 | Arquitectura vigente del shell | [ARCHITECTURE.md](ARCHITECTURE.md) |
 | Dirección de producto | [CORTETSU_ARCHITECTURE.md](CORTETSU_ARCHITECTURE.md), [PRODUCT.md](../PRODUCT.md) |
 | Runtime nativo Rust/Go (contrato, schema 2) | [migration/NATIVE-RUNTIME.md](migration/NATIVE-RUNTIME.md) |
-| Decisiones | [ADR-006](architecture/adr-006-hypr-screens-adapters.md), [ADR-007](architecture/adr-007-cortetsu-ipc-socket.md), [ADR-008](architecture/adr-008-premium-sobria.md), [ADR-009](architecture/adr-009-hyprland-reads-shell-preferences.md), [ADR-010](architecture/adr-010-per-screen-preferences.md), [ADR-011](architecture/adr-011-signal-helper.md) |
+| Decisiones | [ADR-006](architecture/adr-006-hypr-screens-adapters.md), [ADR-007](architecture/adr-007-cortetsu-ipc-socket.md), [ADR-008](architecture/adr-008-premium-sobria.md), [ADR-009](architecture/adr-009-hyprland-reads-shell-preferences.md), [ADR-010](architecture/adr-010-per-screen-preferences.md), [ADR-011](architecture/adr-011-signal-helper.md), [ADR-012](architecture/adr-012-reading-contract.md) |
 | Estado de superficies, propiedad de pantallas | [qml-surface-inventory.md](architecture/qml-surface-inventory.md), [SCREEN_STATE_MIGRATION.md](SCREEN_STATE_MIGRATION.md) |
+| Quién escribe y confirma cada ajuste | [responsibility-map.md](architecture/responsibility-map.md) |
+| Trabajo que el shell repite (generado) | [work-census.md](architecture/work-census.md) |
 | Inventario QML (generado) | [qml-inventory.md](architecture/qml-inventory.md) |
 | IPC del shell (generado) | [IPC.md](IPC.md) |
 | Deuda de parches upstream | [patch-debt-status.md](architecture/patch-debt-status.md) |

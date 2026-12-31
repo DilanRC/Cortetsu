@@ -22,7 +22,7 @@ El flujo construye desde el repositorio en `.staging-*`, genera `BUILD.json`, co
 
 ## Generaciones
 
-`current` y `previous` sólo son válidos cuando contienen `BUILD_ID`, `BUILD.json`, `compatibility.json`, `composition.json` y módulos esenciales. El rollback rechaza cualquier destino que no cumpla ese contrato.
+`current` y `previous` sólo son válidos cuando contienen `BUILD_ID`, `BUILD.json`, `provenance.json`, `composition.json`, `wall-utility.json` y los módulos esenciales (`is_managed_generation` en `scripts/cortetsu`), y cuando el manifiesto sellado coincide con los archivos. El rollback rechaza cualquier destino que no lo cumpla y no mueve ningún puntero. `scripts/verification/release-inventory.py` dice qué generación está instalada, de qué commit sale y con qué Qt, Hyprland, kernel y pantallas corre.
 
 Durante la migración única a v2, un runtime pretransaccional puede conservarse en `legacy-previous`. Es un snapshot archivado para diagnóstico y nunca participa en rollback automático.
 

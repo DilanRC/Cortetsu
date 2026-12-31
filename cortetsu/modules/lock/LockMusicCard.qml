@@ -7,6 +7,7 @@ import "../../components"
 import "../../services"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "../desktop" as Desktop
 import "../MediaTime.js" as MediaTime
 import "../WindowPrivacy.js" as WindowPrivacy
 import ".."
@@ -104,8 +105,7 @@ Item {
         repeat: true
         onTriggered: root.player.positionChanged()
     }
-    Component.onCompleted: Lyrics.consumers += 1
-    Component.onDestruction: Lyrics.consumers -= 1
+    Desktop.ServiceUse { target: Lyrics; active: true }
 
     // The foot: the line being sung, then a real seek bar (drag or click to
     // move through the track, when the player allows it) with its times.

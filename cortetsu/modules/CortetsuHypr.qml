@@ -158,6 +158,7 @@ Singleton {
     // Once per event. lastEventAt has millisecond steps, so the second event
     // of a burst may leave it unchanged.
     signal eventHandled()
+    signal configReloaded()
     // XWAY-02/SPWS-03: each full resnapshot gets a new epoch and time, and
     // each monitor keeps the time of the last event naming it (focus, add,
     // workspace moved to it) or of the last resnapshot. Epoch 0 and no
@@ -224,6 +225,7 @@ Singleton {
         if (!clientsProbe.running) {
             clientsQueryCount += 1;
             clientsQueryStartedAt = Date.now();
+            clientsProbe.epoch = snapshotEpoch;
             clientsProbe.running = true;
         }
     }
@@ -244,15 +246,27 @@ Singleton {
         Hyprland.refreshToplevels();
     }
 
-    function acceptClients(raw: string): void {
-        liveAddresses = CortetsuToplevels.liveAddresses(raw) ?? liveAddresses;
+    // An answer asked for before the last resnapshot describes a compositor
+    // state that was already declared lost: it is dropped, and the resnapshot
+    // has its own query behind it.
+    function acceptClients(raw: string, epoch: int): void {
+        if (epoch !== snapshotEpoch)
+            return;
+        const live = CortetsuToplevels.liveAddresses(raw);
+        if (!live)
+            return;
+        liveAddresses = live;
+        const recency = focusRecency.filter(key => CortetsuToplevels.isLive(live, key));
+        if (recency.length !== focusRecency.length)
+            focusRecency = recency;
     }
 
     // startup inventory: cortetsu:window-list (once at startup, then when a window opens or closes)
     Process {
         id: clientsProbe
+        property int epoch: 0
         command: ["hyprctl", "-j", "clients"]
-        stdout: StdioCollector { onStreamFinished: root.acceptClients(text) }
+        stdout: StdioCollector { onStreamFinished: root.acceptClients(text, clientsProbe.epoch) }
         onExited: root.finishClientsQuery()
     }
 
@@ -442,6 +456,8 @@ Singleton {
             clientsProbeDelay.restart();
         if (name === "activelayout")
             root.refreshKeyboard();
+        if (name === "configreloaded")
+            root.configReloaded();
         const plan = HyprEventPolicy.refreshPlan(name, selfParsed);
         if (plan.refreshMonitors)
             Hyprland.refreshMonitors();
@@ -466,7 +482,9 @@ Singleton {
         Hyprland.refreshMonitors();
         Hyprland.refreshWorkspaces();
         Hyprland.refreshToplevels();
-        root.refreshClients();
+        // Through the delay: it waits for a query already in flight, whose
+        // answer belongs to the previous epoch, and then asks again.
+        clientsProbeDelay.restart();
         root.refreshKeyboard();
     }
 

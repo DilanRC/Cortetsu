@@ -26,6 +26,15 @@ Conectar/desconectar y scan usan la API nativa cuando es suficiente. Activación
 
 Cada operación conserva id, destino, inicio, estado, código, mensaje y posibilidad de reintento. Un proceso exitoso no basta: se exige estado nativo y/o lectura del perfil. Los callbacks de una operación antigua no pueden completar otra. Los errores de autenticación permanecen en contexto. Internet se representa separadamente de conexión: unknown/none/portal/limited/full.
 
+Actualizar la lista termina cuando NetworkManager cambia `LastScan` en ese dispositivo
+(`scanFinished`), no al pasar un tiempo fijo. A los 14 s sin respuesta la vista lo dice
+y conserva las redes que ya tenía. Una segunda pulsación durante la búsqueda no lanza otra.
+
+El tráfico se cuenta por interfaz (`services/NetTraffic.js`): el total suma solo los
+enlaces físicos, y túneles, puentes y contenedores se muestran aparte porque sus bytes ya
+pasaron por una física. Una interfaz que aparece, se reinicia o cuya lectura es vieja no
+cuenta como 0 ni produce un pico. Si no se sabe de qué tipo es una, la vista lo dice.
+
 ## Bluetooth
 
 Quickshell.Bluetooth aporta adaptadores y dispositivos nativos, conexión, pairing/cancelación, olvido, paired/bonded/trusted/blocked/wake y batería cuando BlueZ la ofrece. El adaptador seleccionado gobierna discovery; el contador conectado de barra/BottomHub considera todos los adaptadores.

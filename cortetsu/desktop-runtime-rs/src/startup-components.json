@@ -31,7 +31,7 @@
     "source": "services/GameMode.qml",
     "qmlId": "helper",
     "startupPhase": "conditional",
-    "condition": "Al consultar el estado al cargar y al activar o desactivar el modo",
+    "condition": "Al cargar, al activar o desactivar el modo y, con el modo activo, al recargar Hyprland, al volver de la suspensión y al abrir Gaming",
     "command": [
       "cortetsu-gamemode",
       "status"
@@ -220,10 +220,9 @@
     "startupPhase": "conditional",
     "condition": "Antes de dormir por batería crítica, y cada 30 s mientras UPower no responda tras ese aviso",
     "command": [
-      "sh",
-      "-c"
+      "cortetsu-hardware-probe",
+      "--battery-now"
     ],
-    "commandDisplay": "busctl (DisplayDevice y OnBattery de UPower)",
     "manageable": false
   },
   {
@@ -298,6 +297,32 @@
     "command": [],
     "commandSource": "worker.command",
     "commandDisplay": "Metadatos y operaciones por UUID",
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:network-interface-kinds",
+    "name": "Network interface kinds",
+    "source": "services/NetworkUsage.qml",
+    "qmlId": "kinds",
+    "startupPhase": "conditional",
+    "condition": "Con el tráfico de red a la vista, cuando aparece o se va una interfaz",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--interfaces"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:wifi-scan",
+    "name": "Wi-Fi scan confirmation",
+    "source": "services/ConnectivityNmAdapter.qml",
+    "qmlId": "scanner",
+    "startupPhase": "conditional",
+    "condition": "Al actualizar la lista de redes; termina con la búsqueda o a los 10 s",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--wifi-scan"
+    ],
     "manageable": false
   },
   {
@@ -454,6 +479,19 @@
       "--gpus",
       "--watch",
       "3"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:shell-diagnosis",
+    "name": "Shell diagnosis",
+    "source": "modules/hardware/ShellDiagnosis.qml",
+    "qmlId": "probe",
+    "startupPhase": "conditional",
+    "condition": "Con «Diagnóstico de Cortetsu» abierto en Hardware → Sistema; una lectura cada 5 s",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--self"
     ],
     "manageable": false
   },

@@ -12,12 +12,22 @@ import "../settings" as Settings
 import "../CortetsuTypography.js" as CortetsuTypography
 import "../CortetsuOverlayPolicy.js" as OverlayPolicy
 import "Format.js" as Format
+import "../../services/Reading.js" as Reading
 
 Flickable {
     id: root
 
     required property var snapshot
     required property var screenState
+    // The page compares once when it opens: what it says is what Hyprland has.
+    Component.onCompleted: GameMode.check()
+
+    readonly property var optionNames: ({
+        "animations:enabled": qsTr("animaciones"), "decoration:shadow:enabled": qsTr("sombras"),
+        "decoration:blur:enabled": qsTr("desenfoque"), "general:gaps_in": qsTr("huecos interiores"),
+        "general:gaps_out": qsTr("huecos exteriores"), "general:border_size": qsTr("borde"),
+        "decoration:rounding": qsTr("esquinas"), "general:allow_tearing": qsTr("tearing")
+    })
     readonly property var steamGames: CortetsuHypr.steamGameWindows
 
     property var benchmark: null
@@ -87,7 +97,9 @@ Flickable {
         CortetsuText {
             width: parent.width
             wrapMode: Text.Wrap
-            text: GameMode.error || (Orbital.hold ? qsTr("Fondos animados en pausa por el perfil") : "")
+            text: GameMode.reading.quality === "error" && !GameMode.busy ? qsTr("Modo juego: %1. %2").arg(Reading.qualityLabel("error").toLowerCase()).arg(GameMode.error).trim()
+                : GameMode.error || (GameMode.modified
+                    ? qsTr("Modificado fuera del modo juego: %1. Se conserva al desactivarlo.").arg(GameMode.changed.map(key => root.optionNames[key] ?? key).join(", ")) : "") || (Orbital.hold ? qsTr("Fondos animados en pausa por el perfil") : "")
             visible: text.length > 0
             color: CortetsuDesign.colorOnSurfaceVariant
         }

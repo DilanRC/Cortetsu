@@ -9,7 +9,8 @@ Singleton {
     readonly property var active: ConnectivityWifi.active
     readonly property var activeEthernet: ConnectivityWifi.activeEthernet
     readonly property bool connecting: ConnectivityWifi.connecting
-    readonly property bool refreshing: ConnectivityWifi.scanning
+    readonly property bool refreshing: ConnectivityWifi.refreshing === true
+    readonly property bool refreshTimedOut: ConnectivityWifi.refreshState === "timeout"
     function refresh() { ConnectivityWifi.refresh(); }
     function strengthPercent(raw) { return ConnectivityWifi.strengthPercent(raw); }
 }

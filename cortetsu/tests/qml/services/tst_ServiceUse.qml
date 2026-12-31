@@ -62,6 +62,33 @@ TestCase {
         tryCompare(probe, "consumers", 0, 2000, "destruction gives it back");
     }
 
+    // Two views, one per output. One of them opens and closes a hundred
+    // times while the other stays, and then its output goes away.
+    Component { id: view; Item { property alias shown: use.active; ServiceUse { id: use; target: probe; active: true } } }
+    function test_hundredCyclesAndALostOutput(): void {
+        const left = view.createObject(test), right = view.createObject(test);
+        compare(probe.consumers, 2);
+        for (let i = 0; i < 100; i++) {
+            right.shown = false;
+            right.shown = false;
+            compare(probe.consumers, 1, "the view that stays keeps the only source");
+            right.shown = true;
+            right.shown = true;
+            compare(probe.consumers, 2);
+        }
+        right.destroy();
+        tryCompare(probe, "consumers", 1);
+        for (let i = 0; i < 100; i++) {
+            const extra = view.createObject(test);
+            if (i % 2)
+                extra.shown = false;
+            extra.destroy();
+        }
+        tryCompare(probe, "consumers", 1);
+        left.destroy();
+        tryCompare(probe, "consumers", 0, 2000, "no orphans");
+    }
+
     function test_cutIncubationLeavesNoCount(): void {
         scene.active = true;
         verify(scene.status === Loader.Loading, "the scene is still incubating");

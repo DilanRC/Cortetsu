@@ -15,7 +15,7 @@ action_row = (repo / "cortetsu/components/CortetsuActionRow.qml").read_text(enco
 for marker in ('["systemctl", "reboot"]', '["systemctl", "poweroff"]', 'sleepMode: "suspend"', 'sleepMode: "hibernate"'):
     assert marker in content, marker
 session = (repo / "cortetsu/services/CortetsuSession.qml").read_text(encoding="utf-8")
-for marker in ('verb: "suspend"', 'verb: "hibernate"', 'verb: "suspend-then-hibernate"', '["systemctl", modes[mode].verb]'):
+for marker in ('verb: "suspend"', 'verb: "hibernate"', 'verb: "suspend-then-hibernate"', 'sleepCommand(modes[mode].verb)'):
     assert marker in session, marker
 
 # Hyprland's Lua config rejects `hyprctl dispatch <name> <args>`, so neither

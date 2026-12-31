@@ -104,6 +104,17 @@ Item {
                     elide: Text.ElideRight
                 }
 
+                // Without a reading there is no 0 %: it says there is none.
+                CortetsuText {
+                    objectName: "bluetoothNoBattery"
+                    Layout.fillWidth: true
+                    visible: !!root.device?.connected && root.battery < 0
+                    text: qsTr("Este dispositivo no informa su batería.")
+                    textSize: CortetsuTypography.labelSmallPx
+                    color: CortetsuDesign.colorOnSurfaceVariant
+                    wrapMode: Text.WordWrap
+                }
+
                 // Only when BlueZ reports a battery.
                 RowLayout {
                     objectName: "bluetoothBattery"

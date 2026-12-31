@@ -80,6 +80,16 @@ CortetsuPopupSurface {
             wrapMode: Text.WordWrap
         }
 
+        CortetsuText {
+            objectName: "networkRefreshTimeout"
+            Layout.fillWidth: true
+            visible: CortetsuNetwork.refreshTimedOut && (root.device?.networks?.values?.length ?? 0) > 0
+            text: qsTr("No llegó una búsqueda nueva. Esta es la lista anterior.")
+            textSize: CortetsuDesign.labelSmallPx
+            color: CortetsuDesign.colorOnSurfaceVariant
+            wrapMode: Text.WordWrap
+        }
+
         CortetsuSurface {
             Layout.fillWidth: true
             visible: CortetsuNetwork.active !== null || root.wiredActive

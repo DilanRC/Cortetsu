@@ -17,7 +17,8 @@ monitor = (ROOT / "cortetsu/modules/BatteryMonitor.qml").read_text(encoding="utf
 checks = {
     "clamps and rejects unready readings": all(marker in service for marker in (
         "root.ready && Number.isFinite(raw)",
-        "Math.max(0, Math.min(1, raw))",
+        "raw >= 0",
+        "Math.min(1, raw)",
         ": -1;",
     )),
     "unavailable battery has no fake percentage": all(marker in service for marker in (

@@ -237,7 +237,23 @@ ColumnLayout {
         objectName: "networkUsage"
         layoutMode: "boxed"
         title: qsTr("Uso de la red")
-        detail: qsTr("Desde que se encendió el equipo, en todas las interfaces")
+        detail: NetworkUsage.counted.length === 0 ? qsTr("Desde que se encendió el equipo")
+            : qsTr("Desde que se encendió el equipo, por %1").arg(NetworkUsage.counted.join(", "))
+
+        CortetsuText {
+            objectName: "networkUsageNote"
+            Layout.fillWidth: true
+            Layout.leftMargin: CortetsuDesign.spacingStandard
+            Layout.rightMargin: CortetsuDesign.spacingStandard
+            visible: text.length > 0
+            wrapMode: Text.WordWrap
+            textSize: CortetsuTypography.labelSmallPx
+            color: CortetsuDesign.colorOnSurfaceVariant
+            text: NetworkUsage.stale ? qsTr("La última lectura falló. Estos son los valores anteriores.")
+                : !NetworkUsage.attributionComplete ? qsTr("Atribución incompleta: hay una interfaz que no se pudo identificar y puede contar dos veces.")
+                : NetworkUsage.apart.some(name => NetworkUsage.interfaces[name].rx + NetworkUsage.interfaces[name].tx > 0)
+                    ? qsTr("Las VPN y las redes virtuales no se suman: su tráfico ya pasa por estas interfaces.") : ""
+        }
 
         Desktop.ServiceUse { target: NetworkUsage; active: root.visible }
 

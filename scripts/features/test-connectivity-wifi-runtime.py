@@ -9,7 +9,7 @@ import tempfile
 repo = Path(__file__).resolve().parents[2]
 with tempfile.TemporaryDirectory(prefix="cortetsu-connectivity-test-") as temporary:
     root = Path(temporary)
-    for name in ("ConnectivityWifi.qml", "ConnectivityNmAdapter.qml", "ConnectivityPolicy.js"):
+    for name in ("ConnectivityWifi.qml", "ConnectivityNmAdapter.qml", "ConnectivityPolicy.js", "Reading.js"):
         shutil.copy(repo / "cortetsu/services" / name, root / name)
     state = root / "fixture.json"
     state.write_text(json.dumps({"profiles": ["12345678-abcd-1234-abcd-123456789012", "12345678-abcd-1234-abcd-123456789013"], "autoconnect": True, "ipv4": {"method": "auto", "addresses": "", "gateway": "", "dns": "", "ignore-auto-dns": "no"}}))
@@ -41,6 +41,7 @@ elif "up" in args:
 elif "device" in args and "wifi" in args:
     print("*:AA\\\\:BB\\\\:CC\\\\:DD\\\\:EE\\\\:FF: Same SSID :82:5180 MHz:WPA2:wlan0")
     print(":AA\\\\:BB\\\\:CC\\\\:DD\\\\:EE\\\\:00: Same SSID :42:2412 MHz:WPA2:wlan0")
+elif "GENERAL.DBUS-PATH" in args: print("/device/" + args[-1])
 elif "device" in args:
     print("GENERAL.DEVICE:wlan0\\nGENERAL.CON-UUID:12345678-abcd-1234-abcd-123456789012\\nGENERAL.CONNECTION:Different profile name\\nIP4.ADDRESS[1]:192.0.2.1/24\\nIP4.DNS[1]:192.0.2.53")
 elif "uuid" in args:
@@ -65,20 +66,46 @@ state.write_text(json.dumps(data))
 print("CREDENTIAL_SAVED")
 ''')
     helper.chmod(0o700)
+    # The probe answers as it does with a real scan: wlan0 after a while, wlan1
+    # never. How it tells them apart is tested in hardware-runtime-rs.
+    probe = root / ".local/bin/cortetsu-hardware-probe"
+    probe.parent.mkdir(parents=True)
+    probe.write_text('''#!/bin/sh
+[ "$1" = --wifi-scan ] || exit 2
+case "$2" in
+  wlan0) sleep 1.2; echo '{"outcome":"fresh"}' ;;
+  *) sleep 0.5; echo '{"outcome":"timeout"}' ;;
+esac
+''')
+    probe.chmod(0o700)
     (root / "shell.qml").write_text('''import QtQuick
 import Quickshell
 import "."
 ShellRoot {
     id: root
     property int step: 0
+    property bool scanned: false
+    property double scanStarted: 0
     ConnectivityNmAdapter {
         id: hidden
+        onScanFinished: (device, outcome) => {
+            const took = Date.now() - root.scanStarted;
+            if (device === "wlan0") {
+                if (!root.check(outcome === "fresh" && took >= 1000, "scan reported before LastScan moved: " + outcome + " " + took)) return;
+                if (!root.check(hidden.scan("wlan1"), "second scan refused")) return;
+            } else {
+                if (!root.check(outcome === "timeout", "a scan that never came was called " + outcome)) return;
+                console.log("PASS_SCAN", "LastScan decides, not the accepted request");
+                root.scanned = true;
+            }
+        }
+        Component.onCompleted: { root.scanStarted = Date.now(); hidden.scan("wlan0"); }
         onMutationFinished: (operationId, success, code, message, retryable) => {
             if (operationId === 77) {
                 if (!root.check(success, "hidden activation fixture failed: " + message)) return;
                 console.log("PASS_HIDDEN", "PSK persisted+verified by helper before activation, only through stdin");
                 console.log("PASS_ADAPTER", "UUID operations and IPv4 confirmed, gone targets, multiple BSSID, whitespace");
-                Qt.quit();
+                root.step = 5;
             }
         }
     }
@@ -91,6 +118,7 @@ ShellRoot {
     Timer {
         interval: 250; running: true; repeat: true
         onTriggered: {
+            if (root.step === 5 && root.scanned) Qt.quit();
             if (root.step === 0) {
                 if (root.wifi.profiles.length !== 2 || !root.wifi.profiles[0].ssid || root.wifi.accessPoints.length !== 2) return;
                 if (!root.check(root.wifi.profiles[0].ssid === " Same SSID ", "SSID whitespace lost")) return;
@@ -120,12 +148,12 @@ ShellRoot {
             }
         }
     }
-    Timer { interval: 12000; running: true; onTriggered: { console.error("FAIL", "adapter test deadline"); Qt.quit(); } }
+    Timer { interval: 20000; running: true; onTriggered: { console.error("FAIL", "adapter test deadline"); Qt.quit(); } }
 }
 ''')
-    env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", CONNECTIVITY_FIXTURE=str(state), QT_QPA_PLATFORM="offscreen")
+    env = dict(os.environ, HOME=str(root), PATH=f"{root}:{os.environ['PATH']}", CONNECTIVITY_FIXTURE=str(state), QT_QPA_PLATFORM="offscreen")
     env.pop("WAYLAND_DISPLAY", None)
-    result = subprocess.run(["quickshell", "-p", str(root / "shell.qml"), "--no-color"], env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=18)
+    result = subprocess.run(["quickshell", "-p", str(root / "shell.qml"), "--no-color"], env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=30)
     assert result.returncode == 0 and "PASS_ADAPTER" in result.stdout and "FAIL" not in result.stdout, result.stdout
     assert "TypeError" not in result.stdout and "ReferenceError" not in result.stdout and " WARN" not in result.stdout, result.stdout
     processes = subprocess.run(["ps", "-eo", "args"], text=True, stdout=subprocess.PIPE, check=True).stdout
@@ -134,6 +162,6 @@ ShellRoot {
     assert json.loads(state.read_text())["passwordReceived"] is True
     assert json.loads(state.read_text())["activatedAfterSave"] is True
     assert json.loads(state.read_text())["flags"] == 0
-    assert "PASS_HIDDEN" in result.stdout
+    assert "PASS_HIDDEN" in result.stdout and "PASS_SCAN" in result.stdout, result.stdout
     assert "example-only-passphrase" not in result.stdout
 print("PASS: isolated nmcli runtime verifies profile operations without touching user profiles")
