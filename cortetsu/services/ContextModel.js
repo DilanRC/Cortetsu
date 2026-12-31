@@ -99,7 +99,9 @@ function clean(raw, id) {
         name: name,
         icon: typeof raw.icon === "string" && /^[a-z0-9_]{1,40}$/.test(raw.icon) ? raw.icon : "tune",
         summary: typeof raw.summary === "string" ? raw.summary.slice(0, 120) : "",
-        settings: cleanSettings(raw.settings)
+        settings: cleanSettings(raw.settings),
+        // A scene of this machine (DesktopScenes); an export leaves it out.
+        scene: typeof raw.scene === "string" && /^scene-[0-9a-z]{4,32}$/.test(raw.scene) ? raw.scene : ""
     };
 }
 
@@ -256,5 +258,5 @@ function importText(text, custom) {
     }
     if (!data || data.kind !== "cortetsu-context" || data.version !== 1)
         return null;
-    return clean(data, newId(custom));
+    return clean(Object.assign({}, data, { scene: "" }), newId(custom));
 }

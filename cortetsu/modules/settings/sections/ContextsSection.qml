@@ -69,6 +69,20 @@ ColumnLayout {
             value: CortetsuContexts.automaticActive ? qsTr("Automático") : CortetsuContexts.active ? qsTr("Activo") : ""
         }
 
+        Repeater {
+            model: CortetsuContexts.failures
+            delegate: SettingActionRow {
+                required property string modelData
+                objectName: `contextRetry-${modelData}`
+                title: qsTr("%1 sigue pendiente").arg(CortetsuContexts.describe(modelData))
+                detail: qsTr("Se pidió y no se vio el cambio. Lo demás ya está aplicado")
+                status: "error"
+                actionLabel: qsTr("Volver a pedir")
+                actionIcon: "refresh"
+                onActivated: CortetsuContexts.retry(modelData)
+            }
+        }
+
         SettingActionRow {
             objectName: "deactivateContext"
             visible: CortetsuContexts.activeId.length > 0
@@ -217,6 +231,18 @@ ColumnLayout {
             title: qsTr("Nombre")
             value: root.selected?.name ?? ""
             onCommitted: value => CortetsuContexts.update(root.selected.id, { name: value })
+        }
+
+        SettingSelectRow {
+            objectName: "contextScene"
+            Layout.fillWidth: true
+            visible: root.editable && (DesktopScenes.scenes.length > 0 || !!root.selected?.scene)
+            presentation: "dropdown"
+            title: qsTr("Escena")
+            detail: root.selected?.scene && !DesktopScenes.find(root.selected.scene) ? qsTr("Ya no está: el contexto no se activará hasta que elijas otra") : ""
+            options: [{ value: "", label: qsTr("Sin cambio") }].concat(DesktopScenes.scenes.map(scene => ({ value: scene.id, label: scene.label })))
+            current: root.selected?.scene ?? ""
+            onChosen: value => CortetsuContexts.update(root.selected.id, { scene: value })
         }
 
         // A built-in context is read only: what it changes reads as plain

@@ -267,16 +267,17 @@ fn window_changed(events: &mut BufReader<UnixStream>, until: Instant) -> bool {
     }
 }
 
-fn open(request: &Value) -> Result<i32> {
+/// A request that can be served: its path, its folder and its name.
+fn place(request: &Value) -> Result<(PathBuf, PathBuf, String)> {
     let path = PathBuf::from(text(&request["path"]));
     if !path.is_absolute() || text(&request["editor"]).is_empty() {
         return Err("falta la carpeta o el editor".into());
     }
     let workspace_file = path.extension().is_some_and(|e| e == "code-workspace");
     let folder = if workspace_file {
-        path.parent().unwrap_or(&path)
+        path.parent().unwrap_or(&path).to_owned()
     } else {
-        &path
+        path.clone()
     };
     if !folder.is_dir() {
         return Err("la carpeta ya no existe".into());
@@ -289,9 +290,125 @@ fn open(request: &Value) -> Result<i32> {
     .unwrap_or_default()
     .to_string_lossy()
     .into_owned();
-    let state = env::var_os("XDG_RUNTIME_DIR")
+    Ok((path, folder, name))
+}
+
+fn state_file() -> PathBuf {
+    env::var_os("XDG_RUNTIME_DIR")
         .map_or_else(env::temp_dir, PathBuf::from)
-        .join("cortetsu/projects.json");
+        .join("cortetsu/projects.json")
+}
+
+fn kept_windows(state: &Path) -> Map<String, Value> {
+    match json_load(state, json!({})) {
+        Value::Object(saved) => saved,
+        _ => Map::new(),
+    }
+}
+
+/// What is already there: the window that was kept or, for the editor, one
+/// that has the project open, whoever opened it.
+fn found<'a>(
+    parts: &[Part],
+    clients: &'a [Value],
+    saved: &Map<String, Value>,
+    key: &str,
+    name: &str,
+) -> Vec<Option<&'a Value>> {
+    let of_others: Vec<&Value> = saved
+        .iter()
+        .filter(|(other, _)| *other != key)
+        .filter_map(|(_, windows)| windows.as_object())
+        .flat_map(Map::values)
+        .collect();
+    parts
+        .iter()
+        .map(|part| {
+            clients
+                .iter()
+                .find(|client| {
+                    saved
+                        .get(key)
+                        .is_some_and(|s| s[part.id] == identity(client))
+                })
+                .or_else(|| {
+                    clients.iter().find(|client| {
+                        part.id == "editor"
+                            && same_program(text(&client["class"]), &part.program)
+                            && names_project(text(&client["title"]), name)
+                            && !of_others.contains(&&json!(identity(client)))
+                    })
+                })
+        })
+        .collect()
+}
+
+/// Whether the program of a part can be started.
+fn startable(part: &Part) -> bool {
+    part.command.first().is_some_and(|program| {
+        if program.contains('/') {
+            common::executable(Path::new(program))
+        } else {
+            common::which(program).is_some()
+        }
+    })
+}
+
+fn here(client: &Value) -> Option<i64> {
+    client["workspace"]["id"].as_i64().filter(|id| *id > 0)
+}
+
+/// What `open` would do, without doing any of it.
+fn plan(request: &Value) -> Result<Value> {
+    let (path, folder, name) = place(request)?;
+    let clients = hyprland("clients");
+    let clients: Vec<Value> = clients.as_array().cloned().unwrap_or_default();
+    let mut parts = parts(request, &folder);
+    if request["browser"] == true && !parts.iter().any(|part| part.id == "browser") {
+        parts.push(Part {
+            id: "browser",
+            program: String::new(),
+            command: vec![],
+        });
+    }
+    let found = found(
+        &parts,
+        &clients,
+        &kept_windows(&state_file()),
+        &path.to_string_lossy(),
+        &name,
+    );
+    let workspace = match found
+        .iter()
+        .flatten()
+        .min_by_key(|c| c["focusHistoryID"].as_i64())
+    {
+        Some(client) => here(client),
+        None => free_workspace(
+            &hyprland("monitors"),
+            &hyprland("workspaces"),
+            &hyprland("workspacerules"),
+        ),
+    };
+    let states: Vec<Value> = parts
+        .iter()
+        .zip(&found)
+        .map(|(part, window)| {
+            let state = match window {
+                Some(_) => "open",
+                None if startable(part) => "launch",
+                None => "missing",
+            };
+            json!({"id": part.id, "state": state})
+        })
+        .collect();
+    Ok(json!({"parts": states, "workspace": workspace}))
+}
+
+fn open(request: &Value) -> Result<i32> {
+    let (path, folder, name) = place(request)?;
+    let folder = folder.as_path();
+    let state = state_file();
     let key = path.to_string_lossy().into_owned();
     let mut hash = DefaultHasher::new();
     key.hash(&mut hash);
@@ -303,41 +420,20 @@ fn open(request: &Value) -> Result<i32> {
     // One at a time, or two that share an editor would take each other's window.
     let _turn = common::lock(&state.with_extension("lock"), false)?;
     let mut events = events();
-    let mut saved: Map<String, Value> = match json_load(&state, json!({})) {
-        Value::Object(saved) => saved,
-        _ => Map::new(),
-    };
+    let mut saved = kept_windows(&state);
     let clients = hyprland("clients");
     let clients: Vec<Value> = clients.as_array().cloned().unwrap_or_default();
-    let of_others: Vec<&Value> = saved
-        .iter()
-        .filter(|(other, _)| **other != key)
-        .filter_map(|(_, windows)| windows.as_object())
-        .flat_map(Map::values)
-        .collect();
     let parts = parts(request, folder);
-    // What is already there: the window that was kept or, for the editor, one
-    // that has the project open, whoever opened it.
-    let found: Vec<Option<&Value>> = parts
-        .iter()
-        .map(|part| {
-            clients
-                .iter()
-                .find(|client| {
-                    saved
-                        .get(&key)
-                        .is_some_and(|s| s[part.id] == identity(client))
-                })
-                .or_else(|| {
-                    clients.iter().find(|client| {
-                        part.id == "editor"
-                            && same_program(text(&client["class"]), &part.program)
-                            && names_project(text(&client["title"]), &name)
-                            && !of_others.contains(&&json!(identity(client)))
-                    })
-                })
-        })
-        .collect();
+    let found = found(&parts, &clients, &saved, &key, &name);
+    // Something is not installed: the rest is opened only when it was asked for.
+    if request["partial"] == false
+        && let Some((part, _)) = parts
+            .iter()
+            .zip(&found)
+            .find(|(part, window)| window.is_none() && !startable(part))
+    {
+        return Err(format!("falta un programa: {}", part.id).into());
+    }
     let mut kept = Map::new();
     for (part, client) in parts.iter().zip(&found) {
         if let Some(client) = client {
@@ -353,7 +449,7 @@ fn open(request: &Value) -> Result<i32> {
             if let Some(window) = selector(client) {
                 dispatch(&format!("hl.dsp.focus({{ window = {window} }})"));
             }
-            client["workspace"]["id"].as_i64().filter(|id| *id > 0)
+            here(client)
         }
         None => {
             let free = free_workspace(
@@ -369,6 +465,10 @@ fn open(request: &Value) -> Result<i32> {
     };
     let mut missing: Vec<&Part> = vec![];
     for (part, _) in parts.iter().zip(&found).filter(|(_, c)| c.is_none()) {
+        if !startable(part) {
+            eprintln!("cortetsu-project: {}: no está instalado", part.id);
+            continue;
+        }
         match launch(part, folder) {
             Ok(()) => missing.push(part),
             Err(error) => eprintln!("cortetsu-project: {}: {error}", part.id),
@@ -482,12 +582,16 @@ fn sessions() -> Result<Value> {
 pub fn main(args: &[String]) -> Result<i32> {
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         ["open", request] => open(&serde_json::from_str(request)?),
+        ["plan", request] => {
+            emit(&plan(&serde_json::from_str(request)?)?)?;
+            Ok(0)
+        }
         ["sessions"] => {
             emit(&sessions()?)?;
             Ok(0)
         }
         _ => {
-            eprintln!("usage: cortetsu-project open JSON | sessions");
+            eprintln!("usage: cortetsu-project open JSON | plan JSON | sessions");
             Ok(2)
         }
     }

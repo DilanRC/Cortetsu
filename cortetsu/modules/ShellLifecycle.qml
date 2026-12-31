@@ -1,5 +1,6 @@
 import Quickshell
 import Quickshell.Io
+import "../services"
 import "."
 import "SurfaceRegistry.js" as SurfaceRegistry
 import "CortetsuShellInspect.js" as ShellInspect
@@ -10,6 +11,10 @@ import "../components/LayoutAudit.js" as LayoutAudit
 // visual changes while desktop tray applications remain open.
 Scope {
     id: root
+
+    // The user's rules run from the start of the session, not from the first
+    // time something shows them.
+    readonly property bool rulesWatching: CortetsuRules.watching
 
     function inspectionInput(): var {
         const screens = Quickshell.screens.map(screen => {

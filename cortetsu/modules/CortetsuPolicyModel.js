@@ -65,6 +65,14 @@ function decisions(value) {
     return result;
 }
 
+// What a list that only grows, and drops its oldest, has gained since `seen`.
+function fresh(current, seen) {
+    for (let k = Math.min(current.length, seen.length); k > 0; k--)
+        if (JSON.stringify(seen.slice(-k)) === JSON.stringify(current.slice(0, k)))
+            return current.slice(k);
+    return current;
+}
+
 function normaliseSnapshot(value) {
     if (!object(value) || value.mode !== "coordinator" || typeof value.authoritative !== "boolean"
             || typeof value.stream_stale !== "boolean" || !object(value.activations))

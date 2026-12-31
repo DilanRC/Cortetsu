@@ -39,16 +39,28 @@ Singleton {
     property var lastApplied: null
     readonly property bool canUndo: lastApplied !== null && !previewing
     // A monitor the applied scene was missing came back: { id, label, roles }.
+    // A scene that a rule or a project proposes; the user places it.
+    property string suggested: ""
+    function suggest(id: string): bool {
+        if (!find(id))
+            return false;
+        suggested = id;
+        return true;
+    }
     readonly property var offer: {
+        if (previewing)
+            return null;
+        if (find(suggested))
+            return { id: suggested, label: find(suggested).label, roles: [] };
         const applied = library.local.applied;
         const scene = find(applied.id);
-        if (!scene || applied.missing.length === 0 || previewing)
+        if (!scene || applied.missing.length === 0)
             return null;
         const found = SceneModel.resolveRoles(scene.outputs.map(o => o.role), outputs, library.local.roles, null);
         const back = applied.missing.filter(role => !found.missing.includes(role));
         return back.length > 0 ? { id: scene.id, label: scene.label, roles: back } : null;
     }
-    onOfferChanged: if (offer) CortetsuToaster.toast(qsTr("Volvió una pantalla de «%1»").arg(offer.label), qsTr("Ajustes → Widgets → Escenas la coloca como estaba"), "desktop_windows")
+    onOfferChanged: if (offer) CortetsuToaster.toast(offer.roles.length > 0 ? qsTr("Volvió una pantalla de «%1»").arg(offer.label) : qsTr("Escena «%1» lista").arg(offer.label), qsTr("Ajustes → Widgets → Escenas la coloca como estaba"), "desktop_windows")
 
     readonly property var outputs: Quickshell.screens.map(screen => ({
         name: screen.name, key: ScreenPrefs.keyFor(screen), model: screen.model,
@@ -140,6 +152,26 @@ Singleton {
         return one && two ? SceneModel.compare(one, two) : [];
     }
 
+    // The scene to propose when a project is opened, kept on this machine.
+    function forProject(path: string): var { return find(library.local.projects[path] ?? ""); }
+    function projectOf(id: string): string {
+        return Object.keys(library.local.projects).find(path => library.local.projects[path] === id) ?? "";
+    }
+    function bindProject(id: string, path: string): bool {
+        const projects = Object.assign({}, library.local.projects);
+        for (const known of Object.keys(projects))
+            if (projects[known] === id)
+                delete projects[known];
+        if (path) {
+            if (!path.startsWith("/")) {
+                error = qsTr("Elige una ruta absoluta");
+                return false;
+            }
+            projects[path.length > 1 ? path.replace(/\/+$/, "") : path] = id;
+        }
+        return store(withScenes(scenes, Object.assign({}, library.local, { projects })));
+    }
+
     // --- Trial --------------------------------------------------------------
 
     function makePlan(scene: var): var {
@@ -154,7 +186,7 @@ Singleton {
         say(count("move"), qsTr("Cambia 1 widget"), qsTr("Cambian %1 widgets"));
         say(count("add"), qsTr("Aparece 1 widget nuevo"), qsTr("Aparecen %1 widgets nuevos"));
         say(count("show"), qsTr("Vuelve 1 widget oculto"), qsTr("Vuelven %1 widgets ocultos"));
-        say(count("hide"), qsTr("Se oculta 1 widget, sin borrarlo"), qsTr("Se ocultan %1 widgets, sin borrarlos"));
+        say(count("conceal"), qsTr("Se oculta 1 widget, sin borrarlo"), qsTr("Se ocultan %1 widgets, sin borrarlos"));
         say(count("shrink"), qsTr("1 widget se hace más pequeño para caber"), qsTr("%1 widgets se hacen más pequeños para caber"));
         say(count("hub"), qsTr("Cambian las islas del Hub"), qsTr("Cambian las islas del Hub en %1 pantallas"));
         if (plan.changes.length === 0)
@@ -186,6 +218,7 @@ Singleton {
         if (!scene)
             return false;
         cancel();
+        suggested = "";
         choice = picks;
         show(makePlan(scene));
         return true;
@@ -243,8 +276,20 @@ Singleton {
         CortetsuConfig.save();
         DesktopWidgets.record();
         lastApplied = step;
-        store(withScenes(scenes, { roles, applied: { id: done.id, missing: done.missing } }));
+        store(withScenes(scenes, { roles, projects: library.local.projects, applied: { id: done.id, missing: done.missing } }));
         return true;
+    }
+
+    // Without a trial, for a context: false when a monitor has to be chosen.
+    function applyNow(id: string): bool {
+        if (!preview(id))
+            return false;
+        if (plan.ask.length > 0) {
+            cancel();
+            suggested = id;
+            return false;
+        }
+        return confirm();
     }
 
     // Gives back only what still holds the value the scene wrote.

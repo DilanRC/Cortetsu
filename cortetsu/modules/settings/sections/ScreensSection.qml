@@ -184,6 +184,27 @@ SettingsFlow {
             }
         }
 
+        // What this screen's Hub would look like, with sample data.
+        Item {
+            Layout.fillWidth: true
+            implicitHeight: sample.height * sample.scale
+            clip: true
+            HubSample {
+                id: sample
+                objectName: "screenHubSample"
+                readonly property var hidden: String(root.shown("bottomHub.hidden")).split(",")
+                anchors.top: parent.top
+                anchors.horizontalCenter: parent.horizontalCenter
+                transformOrigin: Item.Top
+                scale: Math.min(1, parent.width / width)
+                enabled: false
+                order: String(root.shown("bottomHub.order")).split(",")
+                banded: root.shown("hub.shape") === "band"
+                compact: root.shown("hub.density") === "compact"
+                modeVisible: !hidden.includes("mode"); appsVisible: !hidden.includes("apps"); trayVisible: !hidden.includes("tray"); statusVisible: !hidden.includes("status")
+                mediaTrack: hidden.includes("media") ? null : ({ title: qsTr("Canción"), artist: qsTr("Artista"), art: "", playing: true })
+            }
+        }
         Repeater {
             model: ScreenPrefs.HUB_PARTS
             SettingToggleRow {

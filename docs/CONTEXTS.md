@@ -32,6 +32,20 @@ través de su dueño actual.
 - Cambiar de contexto desactiva el anterior antes de activar el siguiente; nunca
   hay dos instantáneas apiladas.
 
+## Activación por etapas
+
+El orden es siempre el mismo: primero se comprueba que lo que pide existe (si la
+escena del contexto se borró, no se cambia nada y se dice), luego se deja el
+contexto anterior, el tema, los demás ajustes, la escena y, al final, lo que
+responde otro programa (No molestar, modo juego, perfil de energía). A los 6 s se
+vuelve a mirar eso último. Lo que no cambió queda como pendiente con «Volver a
+pedir»; lo demás sigue aplicado.
+
+Un contexto propio puede llevar una escena de este equipo ([SCENES.md](SCENES.md)).
+Al exportarlo la escena no viaja. Si falta elegir qué monitor hace cada papel, la
+escena se propone en vez de aplicarse. Al salir del contexto se deshace, salvo que
+la sesión se haya reiniciado entretanto.
+
 ## Contextos incluidos
 
 | Id | Cambia |
@@ -65,6 +79,11 @@ pide confirmación). La importación añade el contexto sin activarlo.
 - Launcher: una acción por contexto («Contexto: Gaming»; «Salir de Gaming»
   cuando está activo).
 - IPC: `cortetsu shell ipc contexts list|active|activate <id>|deactivate|toggle <id>`.
+
+## Reglas, motivos e historial
+
+[RULES.md](RULES.md): qué puede cambiar un contexto por su cuenta, quién manda en
+cada ajuste y qué se decidió.
 
 ## Archivos
 

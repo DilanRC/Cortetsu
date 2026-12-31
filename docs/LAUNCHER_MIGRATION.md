@@ -271,6 +271,25 @@ with its executable, stays where it appeared and is not remembered. Two projects
 with the same folder name and the same editor can be confused, because the title
 is the only thing the editor tells.
 
+### Antes de abrir (7.0)
+
+`cortetsu-project plan JSON` dice qué haría `open` sin hacerlo: por cada parte
+`open`, `launch` o `missing`, y el escritorio. La fila seleccionada lo muestra. Si
+falta un programa, el primer Intro lo dice y el segundo abre lo demás; `open` con
+`partial: false` se niega. Un proyecto puede proponer una escena (Ajustes → Fondo →
+Escenas → «Proponerla con un proyecto»); nunca la aplica solo.
+
+## Acciones con nombre propio (7.0)
+
+- Cada acción tiene palabras alternativas y se busca sin tildes: «monitor» encuentra
+  Pantallas; «por que», «¿Por qué está así?».
+- Si ninguna aplicación coincide, la búsqueda normal enseña la paleta. No ejecuta el
+  texto escrito.
+- Una acción que no puede funcionar sigue en la lista, apagada y con el motivo.
+- Una acción marcada `dangerous` pide un segundo Intro. Escribir o cambiar de fila lo anula.
+- Mover la selección la fija para esa búsqueda: un resultado que llega tarde no
+  cambia lo que hará Intro.
+
 ## tmux sessions (`>tmux`)
 
 `>tmux texto` lists the sessions of the user's tmux server: name, windows, folder and

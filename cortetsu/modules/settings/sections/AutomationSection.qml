@@ -36,6 +36,10 @@ SettingsFlow {
         }
     }
 
+    WhyGroup {}
+
+    RulesGroup {}
+
     HooksGroup {}
 
     function domainTitle(domain: string): string {
@@ -143,25 +147,10 @@ SettingsFlow {
         }
     }
 
-    SettingsGroup {
-        title: qsTr("Decisiones recientes")
-        icon: "history"
-        detail: qsTr("Qué ocurrió y por qué")
-        SettingValueRow {
-            objectName: "policyNoDecisions"
-            visible: (root.bridge?.snapshot?.decisions || []).length === 0
-            title: qsTr("Sin decisiones recientes")
-            detail: qsTr("Las decisiones aparecerán al cambiar el estado del escritorio")
-        }
-        Repeater {
-            model: (root.bridge?.snapshot?.decisions || []).slice(-12).reverse()
-            delegate: SettingValueRow {
-                required property var modelData
-                title: root.domainTitle(modelData.resource)
-                value: root.decisionLabel(modelData)
-                detail: root.decisionReason(modelData)
-                attention: modelData.reason === "APPLY_VERIFICATION_FAILED"
-            }
-        }
+    DecisionsGroup {
+        bridge: root.bridge
+        domainTitle: root.domainTitle
+        decisionLabel: root.decisionLabel
+        decisionReason: root.decisionReason
     }
 }

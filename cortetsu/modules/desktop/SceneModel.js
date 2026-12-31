@@ -11,7 +11,8 @@
 //
 // Library: { schema, scenes: [scene], local: { roles: { role: screenKey }, applied: { id, missing } } }
 // Scene:   { schema, id, label, theme, outputs: [{ role, widgets, hub }], missingOutput }
-// `local` belongs to this machine and is never exported.
+// `local` (which monitor plays each role, the projects that propose a scene)
+// belongs to this machine and is never exported.
 
 var SCHEMA = 1;
 var FORMAT = "cortetsu-scene";
@@ -95,7 +96,7 @@ function clean(raw) {
 }
 
 function emptyLibrary() {
-    return { schema: SCHEMA, scenes: [], local: { roles: {}, applied: { id: "", missing: [] } } };
+    return { schema: SCHEMA, scenes: [], local: { roles: {}, projects: {}, applied: { id: "", missing: [] } } };
 }
 
 // { library, state }: "ok", "future" (a newer format: shown as empty and never
@@ -126,6 +127,10 @@ function parseLibrary(text) {
         var key = local.roles ? local.roles[role] : undefined;
         if (typeof key === "string" && key && key.length <= 200)
             out.local.roles[role] = key;
+    });
+    Object.keys(local.projects && typeof local.projects === "object" ? local.projects : {}).slice(0, MAX_SCENES).forEach(function (path) {
+        if (path[0] === "/" && path.length <= 4096 && seen[local.projects[path]])
+            out.local.projects[path] = local.projects[path];
     });
     if (local.applied && seen[local.applied.id])
         out.local.applied = { id: local.applied.id, missing: (Array.isArray(local.applied.missing) ? local.applied.missing : []).filter(function (r) { return ROLES.indexOf(r) >= 0; }) };
@@ -294,14 +299,14 @@ function plan(scene, ctx) {
                 out.changes.push({ kind: "add", id: w.ref, type: w.type, output: output.name });
             else if (was.screen !== output.name || !same(before, rect) || (was.hidden === true) !== (item.hidden === true) || was.face !== item.face
                     || was.hours !== item.hours || was.showDate !== item.showDate)
-                out.changes.push({ kind: item.hidden && !was.hidden ? "hide" : !item.hidden && was.hidden ? "show" : "move", id: w.ref, type: w.type, output: output.name });
+                out.changes.push({ kind: item.hidden && !was.hidden ? "conceal" : !item.hidden && was.hidden ? "show" : "move", id: w.ref, type: w.type, output: output.name });
             if (size !== w.size)
                 out.changes.push({ kind: "shrink", id: w.ref, type: w.type, output: output.name });
         });
         next.forEach(function (item, i) {
             if (!placed[item.id] && !item.hidden && (item.screen === output.name || (!item.screen && output === ctx.outputs[0]))) {
                 next[i] = Object.assign({}, item, { hidden: true });
-                out.changes.push({ kind: "hide", id: item.id, type: item.type, output: output.name });
+                out.changes.push({ kind: "conceal", id: item.id, type: item.type, output: output.name });
             }
         });
         out.boxes[output.name] = boxes;

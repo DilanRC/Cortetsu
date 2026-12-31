@@ -11,6 +11,7 @@ import "../../WindowPrivacy.js" as WindowPrivacy
 import "../../../services"
 import "../../../utils"
 import "LauncherProviders.js" as Providers
+import "AppSearch.js" as AppSearch
 import "../../center/CenterNav.js" as Nav
 
 Searcher {
@@ -20,7 +21,16 @@ Searcher {
         return search.slice(CortetsuConfig.actionPrefix.length);
     }
 
+    // Found by what it is called and by what else people call it.
+    function selector(item: var): string {
+        return `${item.name} ${item.aliases}`;
+    }
+    keys: ["name", "aliases"]
+    weights: [1, 0.7]
+
     list: variants.instances
+    // The action that asked for a second Enter; moving away or typing drops it.
+    property string armed: ""
     property var paletteHistory: []
     property FileView paletteHistoryStore: FileView {
         path: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/palette-recent.json`
@@ -68,8 +78,8 @@ Searcher {
     function palette(query: string): var {
         const parsed = parsePaletteQuery(query);
         const category = parsed.category;
-        const needle = parsed.query.toLocaleLowerCase();
-        const contains = (...fields) => fields.some(value => String(value ?? "").toLocaleLowerCase().includes(needle));
+        const needle = AppSearch.plain(parsed.query);
+        const contains = (...fields) => fields.some(value => AppSearch.plain(value).includes(needle));
         const off = CortetsuConfig.launcherProvidersOff;
         const on = provider => Providers.on(off, provider);
         const entry = (id, name, icon, desc, action, secondary) => ({
@@ -80,7 +90,7 @@ Searcher {
                 action(list);
             }
         });
-        const actions = (category && category !== "acciones") || !on("actions") ? [] : root.list.filter(action => action.paletteAllowed && action.available && contains(action.name, action.desc))
+        const actions = (category && category !== "acciones") || !on("actions") ? [] : root.list.filter(action => action.paletteAllowed && contains(action.name, action.summary, action.aliases))
             .map(action => entry(`action:${action.name}`, action.name, action.icon, action.desc, list => action.onClicked(list)));
         const pages = (category && category !== "ajustes") || !on("pages") ? [] : Object.values(Settings.SettingsController.pages).filter(page => contains(page.title, page.detail, page.keywords))
             .map(page => entry(`settings:${page.id}`, page.title, page.icon, qsTr("Ajustes · %1").arg(page.detail), list => {
@@ -125,6 +135,7 @@ Searcher {
     readonly property var builtins: {
         const ipc = (...args) => ["cortetsu", "shell", "ipc", ...args];
         const surface = name => ipc("drawers", "open", name);
+        const settings = page => ["settings", page];
         return [
             { name: qsTr("Paleta de comandos"), icon: "terminal", description: qsTr("Busca aplicaciones, ajustes, ventanas y acciones juntas"), command: ["autocomplete", "paleta"] },
             { name: qsTr("Captura de área"), icon: "screenshot_region", description: qsTr("Selecciona un área o una ventana y la captura"), command: ipc("picker", "open") },
@@ -141,14 +152,21 @@ Searcher {
             // Only what is on: an entry to something off would lead to a switch.
             ...Nav.all().filter(entry => entry.ids.length > 0 && CortetsuConfig.integrationEnabled(entry.ids[0])).map(entry => (
                 { name: qsTr("Centro: %1").arg(entry.title), icon: entry.icon, description: qsTr("Abre %1 en el Centro de Integraciones").arg(entry.title), command: ["center", entry.id] })),
+            { name: qsTr("Batería"), icon: "battery_full", aliases: qsTr("energía carga autonomía cargador"), description: qsTr("Nivel, salud y perfil de energía"), command: ipc("hardwarePage", "show", "power"),
+                needs: CortetsuPower.hasBattery ? "" : qsTr("Este equipo no tiene batería o no informa de ella") },
+            { name: qsTr("¿Por qué está así?"), icon: "help", aliases: qsTr("por qué motivo quién cambió decisión regla"), description: qsTr("Quién manda en cada ajuste automático y qué decidió"), command: settings("automation") },
+            { name: qsTr("Diagnóstico de Cortetsu"), icon: "monitor_heart", aliases: qsTr("consumo memoria lento estado"), description: qsTr("Qué gasta el escritorio y qué falla"), command: ipc("hardwarePage", "show", "system") },
+            { name: qsTr("Escenas"), icon: "space_dashboard", aliases: qsTr("escena escritorio widgets guardar distribución"), description: qsTr("Guarda el escritorio y tráelo de vuelta"), command: settings("background") },
+            { name: qsTr("Tareas"), icon: "checklist", aliases: qsTr("pendientes agenda hoy"), description: qsTr("Tus tareas en el Centro de Integraciones"), command: ["center", "tasks"],
+                needs: CortetsuConfig.integrationEnabled("tasks") ? "" : qsTr("Está apagado en Ajustes → Integraciones") },
             { name: qsTr("Ajustes"), icon: "settings", description: qsTr("Abre los ajustes de Cortetsu"), command: surface("settings") },
             { name: qsTr("Hardware"), icon: "memory", description: qsTr("Rendimiento, sensores, energía y procesos"), command: surface("hardware") },
-            { name: qsTr("Pantallas"), icon: "monitor", description: qsTr("Resolución, escala y posición de los monitores"), command: surface("displayManager") },
+            { name: qsTr("Pantallas"), icon: "monitor", aliases: qsTr("monitor resolución escala frecuencia proyector"), description: qsTr("Resolución, escala y posición de los monitores"), command: surface("displayManager") },
             { name: qsTr("Teclados"), icon: "keyboard", description: qsTr("Distribuciones y atajos"), command: surface("keyboards") },
             { name: qsTr("Buscar archivos"), icon: "folder_open", description: qsTr("Por nombre, en tu carpeta personal (índice de plocate)"), command: ["autocomplete", "files"] },
             { name: qsTr("Proyectos recientes"), icon: "code", description: qsTr("De VS Code y JetBrains, con el editor que los abre"), command: ["autocomplete", "proy"] },
             { name: qsTr("Sesiones de tmux"), icon: "terminal", description: qsTr("Va a la terminal que tiene cada una, o abre una"), command: ["autocomplete", "tmux"] },
-            { name: qsTr("Editar el escritorio"), icon: "widgets", description: qsTr("Añadir, mover y quitar widgets"), command: surface("desktopWidgets") },
+            { name: qsTr("Editar el escritorio"), icon: "widgets", aliases: qsTr("escena widget"), description: qsTr("Añadir, mover y quitar widgets"), command: surface("desktopWidgets") },
             { name: qsTr("Hoja de atajos"), icon: "keyboard_command_key", description: qsTr("Todas las combinaciones, con búsqueda (SUPER+F1)"), command: surface("cheatsheet") },
             { name: qsTr("Hablar con Claude"), icon: "forum", description: qsTr("Una conversación rápida, sin abrir la aplicación (SUPER+Y)"), command: surface("claude") },
             { name: qsTr("Portapapeles"), icon: "content_paste", description: qsTr("Historial del portapapeles"), command: surface("clipboard") },
@@ -180,10 +198,12 @@ Searcher {
             const contexts = CortetsuContexts.contexts.map(c => CortetsuContexts.activeId === c.id
                 ? { name: qsTr("Salir de %1").arg(c.name), icon: c.icon, description: qsTr("Desactiva el contexto y restaura los ajustes anteriores"), command: ["context", c.id] }
                 : { name: qsTr("Contexto: %1").arg(c.name), icon: c.icon, description: c.summary || qsTr("Activa este contexto"), command: ["context", c.id] });
+            const scenes = DesktopScenes.scenes.map(scene => (
+                { name: qsTr("Escena: %1").arg(scene.label), icon: "space_dashboard", description: qsTr("Pruébala en el escritorio antes de quedarte con ella"), command: ["scene", scene.id] }));
             // A row that only opens a switched-off provider's mode goes with it.
             const offered = action => action.command?.[0] !== "autocomplete"
                 || Providers.on(CortetsuConfig.launcherProvidersOff, Providers.modeFor(`${action.command[1]} `, ""));
-            const internal = [...root.builtins, ...contexts].filter(offered).map(action => Object.assign({}, action, {
+            const internal = [...root.builtins, ...contexts, ...scenes].filter(offered).map(action => Object.assign({}, action, {
                 paletteAllowed: !(action.command[0] === "autocomplete" && action.command[1] === "paleta")
             }));
             return [...internal, ...user.filter(offered).map(action => Object.assign({}, action, { paletteAllowed: false }))];
@@ -202,10 +222,14 @@ Searcher {
         // Light/dark actions inherited from the upstream defaults never get
         // here: the model above drops every "setMode" entry (no Cortetsu
         // command switches the mode of the current scheme).
-        readonly property bool available: !sleepMode || CortetsuSession.available(sleepMode)
-        readonly property string desc: available
-            ? (modelData.description ?? qsTr("Sin descripción"))
-            : CortetsuSession.reason(sleepMode)
+        // An action that cannot run stays in the list and says what it needs.
+        readonly property string needs: modelData.needs ?? ""
+        readonly property bool available: needs === "" && (!sleepMode || CortetsuSession.available(sleepMode))
+        readonly property bool disabled: !available
+        readonly property string aliases: modelData.aliases ?? ""
+        readonly property string summary: modelData.description ?? qsTr("Sin descripción")
+        readonly property string desc: !available ? needs || CortetsuSession.reason(sleepMode)
+            : root.armed === name ? qsTr("Intro otra vez para hacerlo · %1").arg(command.join(" ")) : summary
         readonly property string icon: modelData.icon ?? "help_outline"
         readonly property list<string> command: modelData.command ?? []
         readonly property bool enabled: modelData.enabled ?? true
@@ -215,6 +239,12 @@ Searcher {
         function onClicked(list: AppList): void {
             if (command.length === 0 || !available)
                 return;
+            // What cannot be taken back is reviewed first.
+            if (dangerous && root.armed !== name) {
+                root.armed = name;
+                return;
+            }
+            root.armed = "";
 
             if (command[0] === "autocomplete" && command.length > 1) {
                 list.search.text = `${CortetsuConfig.actionPrefix}${command[1]} `;
@@ -225,6 +255,14 @@ Searcher {
             } else if (command[0] === "center" && command.length > 1) {
                 list.screenState.launcher = false;
                 CortetsuShellState.openCenter(command[1]);
+            } else if (command[0] === "settings" && command.length > 1) {
+                list.screenState.launcher = false;
+                Settings.SettingsController.select(command[1]);
+                OverlayPolicy.open(CortetsuShellState.allStates(), list.screenState, "settings");
+            } else if (command[0] === "scene" && command.length > 1) {
+                list.screenState.launcher = false;
+                if (DesktopScenes.preview(command[1]))
+                    OverlayPolicy.open(CortetsuShellState.allStates(), list.screenState, "desktopWidgets");
             } else if (command[0] === "context" && command.length > 1) {
                 list.screenState.launcher = false;
                 CortetsuContexts.toggle(command[1]);

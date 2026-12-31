@@ -30,6 +30,12 @@ PROBE = '''
         readonly property var list: ({ screenState: { launcher: true } })
         function space(parts: string): void { CortetsuConfig.projectSpace = parts ? parts.split(",") : []; }
         function open(path: string): void { Projects.open({ path: path, exe: Quickshell.env("HOME") + "/editor/code", ide: "VS Code" }); }
+        // Enter on a row; what it says; whether the launcher is still open.
+        function choose(path: string, exe: string): void {
+            list.screenState.launcher = true;
+            Projects.choose({ path: path, exe: Quickshell.env("HOME") + "/editor/" + exe, ide: "VS Code" }, () => list.screenState.launcher = false);
+        }
+        function said(path: string): string { return JSON.stringify([list.screenState.launcher, Projects.describe({ path: path, ide: "VS Code" })]); }
         function ask(text: string): void { TmuxSessions.update(TmuxSessions.prefixFor() + text); }
         function leave(): void { TmuxSessions.update(""); }
         function sessions(): string { return JSON.stringify({ status: TmuxSessions.status, rows: TmuxSessions.results.map(row => [row.name, row.desc]) }); }
@@ -141,10 +147,39 @@ def main() -> int:
 
             # A new one, from a busy workspace: a free one of the same output.
             ask("space", "terminal,browser")
+
+            # What it would do, asked first: nothing opens, and it is what then happens.
+            def plan(name, editor="code"):
+                request = {"path": str(work / name), "editor": str(session.home / "editor" / editor), "terminal": ["kitty"], "browser": True, "partial": False}
+                done = subprocess.run([NATIVE, "cortetsu-project", "plan", json.dumps(request)], env=session.env(), capture_output=True, text=True, check=True)
+                answer = json.loads(done.stdout)
+                return {part["id"]: part["state"] for part in answer["parts"]}, answer["workspace"]
+            before = windows()
+            intended, where = plan("tienda")
+            assert intended == {"editor": "launch", "terminal": "launch", "browser": "launch"}, intended
+            assert plan("api")[0]["editor"] == "open" and plan("api")[1] == base, plan("api")
+            assert plan("tienda", "falta")[0]["editor"] == "missing", plan("tienda", "falta")
+            assert windows() == before and front() == base, windows()
+
+            # The editor is not installed: it is said, and nothing opens without a second Enter.
+            ask("choose", str(work / "lento"), "falta")
+            H.wait_for(lambda: "Falta el editor" in ask("said", str(work / "lento")), "lo que falta")
+            assert json.loads(ask("said", str(work / "lento")))[0] is True and windows() == before, windows()
+            ask("space", "terminal")
+            ask("choose", str(work / "lento"), "falta")
+            H.wait_for(lambda: len(windows()) == 3, "lo demás, al confirmarlo")
+            finished()
+            assert json.loads(ask("said", str(work / "lento")))[0] is False
+            lone = next(c["address"] for c in session.hjson("clients") if c["class"] == "kitty" and c["workspace"]["id"] != base)
+            session.hyprctl("dispatch", f'hl.dsp.window.close({{ window = "address:{lone}" }})')
+            H.wait_for(lambda: windows() == before, "la terminal suelta cerrada")
+            session.focus_monitor(first)
+            ask("space", "terminal,browser")
             ask("open", str(work / "tienda"))
             H.wait_for(lambda: len(windows()) == 5, "las tres ventanas")
             finished()
             place = front()
+            assert place == where, (place, where)
             assert place not in (base, other) and windows(place) == [("Code", place), ("kitty", place), ("navegador-web", place)], windows()
             assert session.focused_monitor() == first, session.focused_monitor()
             assert log("browser.log") == ["--new-window https://github.com/yo/tienda"], log("browser.log")

@@ -195,10 +195,21 @@ Singleton {
 
     // Deactivate, then activate: switching contexts never stacks two
     // snapshots, and the second context starts from the user's own values.
-    function activate(id: string, automatic = false): bool {
+    // `byRule`: asked by a rule, which neither pauses nor resumes the
+    // automatic change.
+    // In order: what cannot work is refused before anything moves, the theme
+    // before what it brings with it, the scene, and what other programs answer
+    // for last. Those are looked at again when they have had time (settle).
+    function activate(id: string, automatic = false, byRule = false): bool {
         const context = contexts.find(c => c.id === id);
         if (!context || !loaded)
             return false;
+        if (context.scene && !DesktopScenes.find(context.scene)) {
+            error = qsTr("La escena de «%1» ya no está; no se cambió nada").arg(context.name);
+            DecisionLog.add("context", id, "scene", "failed", "missing");
+            return false;
+        }
+        error = "";
         // Notifications and game mode answer asynchronously: what deactivate
         // just asked for counts as current, or a second context wanting the
         // same value would think it is already there.
@@ -212,12 +223,59 @@ Singleton {
         const step = Model.plan(settings, current, ownedDomains());
         writeAll(step.apply);
         commit(Object.assign({}, record, { active: id, applied: step.apply, restore: step.restore, skipped: step.skipped,
-            automatic, manualOverride: !automatic, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
+            automatic, manualOverride: byRule ? record.manualOverride : !automatic, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
         notice = step.skipped.length > 0
             ? qsTr("%1 activo. La automatización conserva: %2").arg(context.name).arg(step.skipped.map(Model.describe).join(", "))
             : qsTr("%1 activo").arg(context.name);
+        const wanted = {};
+        for (const key of Object.keys(step.apply))
+            wanted[key] = true;
+        asked = wanted;
+        for (const key of Object.keys(step.apply))
+            DecisionLog.add("context", id, key, settled(key) ? "asked" : "applied", "");
+        for (const key of step.skipped)
+            DecisionLog.add("context", id, key, "skipped", "owned");
+        sceneApplied = context.scene ? DesktopScenes.applyNow(context.scene) : false;
+        if (context.scene)
+            DecisionLog.add("context", id, "scene", sceneApplied ? "applied" : "failed", sceneApplied ? "" : "choose");
         CortetsuToaster.toast(qsTr("Contexto"), notice, context.icon);
+        failures = [];
+        settle.restart();
         return true;
+    }
+
+    // Whether the scene on the desktop came with the context. Only this run
+    // knows how to give the previous one back.
+    property bool sceneApplied: false
+    // Settings of the active context whose owner did not do what was asked.
+    property var failures: []
+    // What this activation asked for and nobody has asked against since.
+    property var asked: ({})
+    // Those whose owner answers later.
+    function settled(key: string): bool { return ["dnd", "gameMode", "powerProfile"].includes(key); }
+    function observed(key: string): var { return key === "gameMode" ? GameMode.enabled : read(key); }
+    function retry(key: string): void {
+        if (!failures.includes(key) || !(key in record.applied) || ownedByAutomation(key))
+            return;
+        failures = failures.filter(item => item !== key);
+        write(key, record.applied[key]);
+        DecisionLog.add("context", activeId, key, "asked", "retry");
+        settle.restart();
+    }
+    Timer {
+        id: settle
+        interval: 6000
+        onTriggered: {
+            const late = Object.keys(root.record.applied).filter(key => root.settled(key) && !root.failures.includes(key)
+                && root.observed(key) !== root.record.applied[key] && root.asked[key] === true);
+            if (late.length === 0)
+                return;
+            root.failures = root.failures.concat(late);
+            for (const key of late)
+                DecisionLog.add("context", root.activeId, key, "failed", "unconfirmed");
+            root.notice = qsTr("Se aplicó «%1». %2 sigue pendiente").arg(root.active?.name ?? "").arg(late.map(Model.describe).join(", "));
+            CortetsuToaster.toast(qsTr("Contexto"), root.notice, "warning");
+        }
     }
 
     function deactivate(manual = true): var {
@@ -230,7 +288,15 @@ Singleton {
         }
         const back = Model.undo(record.applied, record.restore, currentValues(Object.keys(record.applied)));
         const name = active?.name ?? "";
+        const id = record.active;
+        settle.stop();
+        failures = [];
         writeAll(back);
+        for (const key of Object.keys(back))
+            DecisionLog.add("context", id, key, "restored", "");
+        if (sceneApplied)
+            DesktopScenes.undo();
+        sceneApplied = false;
         commit(Object.assign({}, record, { active: "", applied: ({}), restore: ({}), skipped: [],
             automatic: false, manualOverride: manual || manualOverride, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
         notice = qsTr("%1 desactivado; se restauraron %2 ajustes").arg(name).arg(Object.keys(back).length);
@@ -278,7 +344,7 @@ Singleton {
         if (!source || record.custom.length >= 32)
             return "";
         const copy = Model.clean({ name: qsTr("%1 (copia)").arg(source.name), icon: source.icon,
-                                   summary: source.summary, settings: source.settings }, Model.newId(record.custom));
+                                   summary: source.summary, settings: source.settings, scene: source.scene }, Model.newId(record.custom));
         commit(Object.assign({}, record, { custom: record.custom.concat([copy]) }));
         return copy.id;
     }

@@ -104,6 +104,9 @@ GridView {
             return "actions";
         }
 
+        // Nothing installed is called that: an action, a page or a window may be.
+        if (text.trim().length > 1 && Apps.search(text).length === 0 && Actions.palette(text).length > 0)
+            return "palette";
         return "apps";
     }
 
@@ -114,7 +117,7 @@ GridView {
         case "actions":
             return Actions.query(text);
         case "palette":
-            return Actions.palette(text.slice(CortetsuConfig.actionPrefix.length + "paleta ".length));
+            return Actions.palette(text.startsWith(CortetsuConfig.actionPrefix) ? text.slice(CortetsuConfig.actionPrefix.length + "paleta ".length) : text);
         case "calc":
             return historyFor(text) ? Calc.history.map(entry => ({
                 id: entry.expression,
@@ -174,6 +177,7 @@ GridView {
     function moveGridLeft(): void {
         if (count <= 0)
             return;
+        claimSelection();
         currentIndex = currentIndex <= 0 ? count - 1 : currentIndex - 1;
         positionViewAtIndex(currentIndex, GridView.Contain);
     }
@@ -181,6 +185,7 @@ GridView {
     function moveGridRight(): void {
         if (count <= 0)
             return;
+        claimSelection();
         currentIndex = currentIndex >= count - 1 ? 0 : currentIndex + 1;
         positionViewAtIndex(currentIndex, GridView.Contain);
     }
@@ -188,6 +193,7 @@ GridView {
     function moveGridUp(): void {
         if (count <= 0)
             return;
+        claimSelection();
 
         let next = currentIndex - columns;
         if (next < 0) {
@@ -203,6 +209,7 @@ GridView {
     function moveGridDown(): void {
         if (count <= 0)
             return;
+        claimSelection();
 
         let next = currentIndex + columns;
         if (next >= count)
@@ -238,7 +245,18 @@ GridView {
     // on ">files texto".
     Connections {
         target: root.search
-        function onTextChanged(): void { root.updateProbes(); }
+        function onTextChanged(): void {
+            Actions.armed = "";
+            root.updateProbes();
+        }
+    }
+    onCurrentIndexChanged: Actions.armed = ""
+    // What opening the selected project would do, said on its row.
+    onCurrentItemChanged: considerProject()
+    onCountChanged: considerProject()
+    function considerProject(): void {
+        if (state === "proy")
+            Projects.consider(currentItem?.modelData?.id ?? "");
     }
     // A switched-off provider hears an empty query: its program never starts.
     readonly property var providersOff: CortetsuConfig.launcherProvidersOff
@@ -292,8 +310,12 @@ GridView {
         return true;
     }
 
-    // Query the selection was last reset for.
+    // Query the selection was last reset for. Moving it by hand claims it for
+    // this query, so results that arrive later do not take Enter elsewhere.
     property string selectionQuery: ""
+    function claimSelection(): void {
+        selectionQuery = search.text;
+    }
 
     model: ScriptModel {
         // A rescan returns a new object for an entry it read again. Keyed by
@@ -304,9 +326,6 @@ GridView {
         // A new query selects the first result. A refresh of the same query
         // (a rescan, a hidden app) leaves the selection to the view, which
         // follows the selected application through row changes.
-        // ponytail: a query that changes no result is not recorded, so the
-        // next refresh still selects the first result. Recording it needs a
-        // handler on search.text that runs after this binding.
         onValuesChanged: {
             const refreshed = root.search.text === root.selectionQuery;
             root.selectionQuery = root.search.text;
@@ -720,7 +739,9 @@ GridView {
                 anchors.verticalCenter: parent.verticalCenter
 
                 text: action.modelData?.icon ?? "help_outline"
-                color: action.modelData?.dangerous
+                color: action.modelData?.disabled
+                    ? CortetsuDesign.colorOutline
+                    : action.modelData?.dangerous
                     ? CortetsuDesign.colorVermillion
                     : CortetsuDesign.colorOnSurfaceVariant
 
@@ -738,6 +759,7 @@ GridView {
                 CortetsuText {
                     width: parent.width
                     text: action.modelData?.name ?? ""
+                    color: action.modelData?.disabled ? CortetsuDesign.colorOnSurfaceVariant : CortetsuDesign.colorOnSurface
                     font.pixelSize: CortetsuTypography.bodyPx
                     elide: Text.ElideRight
                 }

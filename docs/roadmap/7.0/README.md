@@ -13,3 +13,5 @@ está.
 | P04 Trabajo por demanda | Censo de repeticiones, consumidores idempotentes y «Diagnóstico de Cortetsu» | Hecho |
 | P05 Lenguaje visual | Las marcas de peligro se leen sobre cristal en los 16 temas; diez cambios seguidos no dejan nada abierto | Hecho |
 | P06 Escenas | El escritorio de cada pantalla se guarda, se prueba, se deshace y se comparte ([SCENES.md](../../SCENES.md)) | Hecho |
+| P07 Encontrar y retomar | El lanzador entiende «batería», «monitor» o «por qué», no cambia la fila elegida y dice qué abriría un proyecto antes de abrirlo ([LAUNCHER_MIGRATION.md](../../LAUNCHER_MIGRATION.md)) | Hecho |
+| P08 Reglas y motivos | Reglas que se prueban sin cambiar nada, quién manda en cada ajuste e historial que se borra ([RULES.md](../../RULES.md)) | Hecho |

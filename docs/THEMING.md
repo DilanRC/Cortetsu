@@ -222,7 +222,7 @@ detrás de ellos, solo ahí (`components/containers/GlassRegion.qml`, protocolo
 fotograma de la ventana de abajo; por eso no hay ninguna.
 
 La opacidad mínima es la que mantiene el texto secundario a 4,5:1 con blanco o negro
-detrás: 0,84 en los temas oscuros y 0,89 en los claros. `test-cortetsu-glass.py` la
+detrás: 0,86 en los temas oscuros y 0,89 en los claros. `test-cortetsu-glass.py` la
 recalcula para cada tema. Con el desenfoque apagado en Ajustes el mínimo sube a 0,94.
 
 Las marcas de acento y de peligro llegan a 3:1 en el mismo caso. Por eso el mínimo de

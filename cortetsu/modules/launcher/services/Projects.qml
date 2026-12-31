@@ -46,6 +46,8 @@ QtObject {
         root.query = on ? text.slice(prefixFor().length).trim() : "";
         if (!on) {
             root.active = false;
+            root.consider("");
+            root.plan = null;
             return;
         }
         if (!root.active) {
@@ -71,33 +73,131 @@ QtObject {
             return {
                 id: `${item.ide}:${item.path}`,
                 name,
-                desc: `${root.shorten(item.path)} · ${item.ide}`,
+                desc: root.describe(item),
                 icon: "code",
                 dangerous: false,
                 secondary: { label: qsTr("Abrir la carpeta"), run: list => {
                     list.screenState.launcher = false;
                     CortetsuProcessLauncher.openUri(folder);
                 } },
-                onClicked: list => {
-                    list.screenState.launcher = false;
-                    root.open(item);
-                }
+                onClicked: list => root.choose(item, () => list.screenState.launcher = false)
             };
         });
     }
 
-    function open(item: var): void {
-        const extra = CortetsuConfig.projectSpace;
-        if (extra.length === 0) {
+    function open(item: var, partial = false): void {
+        const scene = DesktopScenes.forProject(item.path);
+        if (scene)
+            DesktopScenes.suggest(scene.id);
+        if (CortetsuConfig.projectSpace.length === 0) {
             CortetsuProcessLauncher.launchPersistent([item.exe, item.path], "", item.ide);
             return;
         }
-        Quickshell.execDetached(["cortetsu-project", "open", JSON.stringify({
+        Quickshell.execDetached(["cortetsu-project", "open", root.request(item, partial)]);
+    }
+    function request(item: var, partial: bool): string {
+        const extra = CortetsuConfig.projectSpace;
+        return JSON.stringify({
             path: item.path,
             editor: item.exe,
             terminal: extra.includes("terminal") ? [...CortetsuConfig.terminalCommand] : [],
-            browser: extra.includes("browser")
-        })]);
+            browser: extra.includes("browser"),
+            partial
+        });
+    }
+
+    // What opening the selected project would do: `cortetsu-project plan` reads
+    // and starts nothing. { id, parts, workspace }; only with more than the
+    // editor to open.
+    property var plan: null
+    property string considered: ""
+    // The project whose missing programs were said and is waiting for the yes.
+    property string asked: ""
+    property var chosen: null
+    function idOf(item: var): string { return `${item.ide}:${item.path}`; }
+    function consider(id: string): void {
+        if (id === considered)
+            return;
+        considered = id;
+        asked = "";
+        chosen = null;
+        if (id && CortetsuConfig.projectSpace.length > 0)
+            settle.restart();
+        else
+            settle.stop();
+    }
+    property Timer settle: Timer {
+        interval: 180
+        onTriggered: root.look()
+    }
+    function look(): void {
+        const item = root.chosen?.item ?? root.all.find(entry => root.idOf(entry) === root.considered);
+        if (!item || planner.running)
+            return;
+        planner.item = item;
+        planner.command = ["cortetsu-project", "plan", root.request(item, false)];
+        planner.running = true;
+    }
+    function missingOf(item: var): var {
+        return root.plan?.id === root.idOf(item) ? root.plan.parts.filter(part => part.state === "missing") : [];
+    }
+    // Enter: at once when all of it is here; with something missing, the row
+    // says so and a second Enter opens the rest.
+    function choose(item: var, close: var): void {
+        const id = root.idOf(item);
+        if (CortetsuConfig.projectSpace.length === 0 || root.asked === id) {
+            root.asked = "";
+            close();
+            root.open(item, true);
+        } else if (root.plan?.id !== id) {
+            root.considered = id;
+            root.chosen = { id, item, close };
+            root.look();
+        } else if (root.missingOf(item).length > 0) {
+            root.asked = id;
+            root.shape();
+        } else {
+            close();
+            root.open(item);
+        }
+    }
+    function partLabel(id: string): string {
+        return ({ editor: qsTr("el editor"), terminal: qsTr("la terminal"), browser: qsTr("el navegador") })[id] ?? id;
+    }
+    function describe(item: var): string {
+        const place = `${root.shorten(item.path)} · ${item.ide}`;
+        const scene = DesktopScenes.forProject(item.path);
+        const more = scene ? qsTr(" · propone la escena «%1»").arg(scene.label) : "";
+        if (root.plan?.id !== root.idOf(item))
+            return place + more;
+        const named = state => root.plan.parts.filter(part => part.state === state).map(part => root.partLabel(part.id)).join(", ");
+        const missing = named("missing"), launch = named("launch"), open = named("open");
+        if (missing)
+            return root.asked === root.idOf(item) ? qsTr("Falta %1. Intro otra vez abre lo demás").arg(missing) : qsTr("Falta %1 · %2").arg(missing).arg(place);
+        return (launch ? open ? qsTr("Vuelve a %1 y abre %2").arg(open).arg(launch) : qsTr("Abre %1").arg(launch) : qsTr("Vuelve a %1").arg(open))
+            + (root.plan.workspace > 0 ? qsTr(" en el escritorio %1").arg(root.plan.workspace) : "") + more;
+    }
+    // startup inventory: cortetsu:launcher-project-plan (on a selected project only)
+    property Process planner: Process {
+        property var item: null
+        stdout: StdioCollector { id: planned }
+        onExited: code => {
+            let read = null;
+            try {
+                read = code === 0 ? JSON.parse(planned.text) : null;
+            } catch (_) {}
+            const id = root.idOf(item);
+            // Without an answer nothing is missing that is known: it opens.
+            root.plan = { id, parts: read?.parts ?? [], workspace: read?.workspace ?? 0 };
+            root.shape();
+            if (root.considered !== id)
+                root.look();
+            else if (root.chosen?.id === id) {
+                const close = root.chosen.close;
+                root.chosen = null;
+                root.choose(item, close);
+            }
+        }
     }
 
     // The reading is a short chain of argv commands, one at a time:

@@ -39,6 +39,20 @@ ShellRoot {
             Orbital.preferences = Object.assign({}, Orbital.preferences, { favorites: ["/steam/123"] });
             const favorite = Actions.palette("fondos: océano")[0];
             console.log("PALETTE_FAVORITE", favorite?.id === "wallpaper:/steam/123");
+            // What people type, not only what it is called; without accents.
+            const names = text => Actions.palette(text).map(row => row.name);
+            console.log("TYPED", JSON.stringify([names("bateria").includes("Batería"), names("monitor").includes("Pantallas"),
+                names("escena").includes("Escenas"), names("por que").includes("¿Por qué está así?"), Actions.query(">escena").length > 0]));
+            // No battery here: it stays, and says why it does nothing.
+            const battery = Actions.list.find(action => action.name === "Batería");
+            console.log("DISABLED", JSON.stringify([battery.available, battery.desc]));
+            // What cannot be taken back waits for a second Enter.
+            const out = Actions.list.find(action => action.name === "Borrar");
+            const list = { screenState: { launcher: true } };
+            out.onClicked(list);
+            console.log("REVIEW", JSON.stringify([list.screenState.launcher, Actions.armed, out.desc]));
+            Actions.armed = "";
+            console.log("REVIEW_CLEARED", out.desc);
             Qt.quit();
         }
     }
@@ -49,11 +63,14 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-actions-") as tempora
     folder = Path(temporary)
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         shutil.copytree(ROOT / name, folder / name)
+    (folder / "services/CortetsuPower.qml").write_text("pragma Singleton\nimport Quickshell\nSingleton { property bool hasBattery: false; property bool onBattery: false; "
+        "property int percent: -1; property string profile: \"balanced\"; function setProfile(name: string): void {} }\n")
     (folder / "shell.qml").write_text(SHELL)
     config = folder / "home/.config/cortetsu"
     config.mkdir(parents=True)
     (config / "preferences.json").write_text(json.dumps({"schema": 1, "actions": [
         {"name": "Dark", "icon": "dark_mode", "description": "Change the scheme to dark mode", "command": ["setMode", "dark"]},
+        {"name": "Borrar", "icon": "delete", "description": "Vacía la papelera", "command": ["true"], "dangerous": True},
         {"name": "Lock", "icon": "lock", "description": "Lock the current session", "command": ["loginctl", "lock-session"]},
     ]}))
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "HOME": str(folder / "home"),
@@ -73,6 +90,10 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-actions-") as tempora
     assert any('"id":"settings:sound"' in line for line in output.splitlines() if "PALETTE {" in line), output
     assert "PALETTE_USER_COMMAND false" in output, output
     assert "PALETTE_FAVORITE true" in output, output
+    assert "TYPED [true,true,true,true,true]" in output, output
+    assert 'DISABLED [false,"Este equipo no tiene batería' in output, output
+    assert 'REVIEW [true,"Borrar","Intro otra vez' in output, output
+    assert "REVIEW_CLEARED Vacía la papelera" in output, output
     assert "Ajustes" in actions and names.index("Ajustes") < names.index("Lock"), names
     for marker in ("TypeError", "ReferenceError", "is not a type", "Binding loop"):
         assert marker not in output, output

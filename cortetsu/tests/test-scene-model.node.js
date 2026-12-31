@@ -65,7 +65,7 @@ const play = S.capture("Trabajo", S.newId(), "", [laptop, tv], moved, {});
 assert.notEqual(play.id, work.id, "the same name is another scene");
 assert.notDeepEqual(plain(play.outputs), plain(work.outputs));
 let there = S.plan(work, ctx({ items: moved }));
-assert.deepEqual(plain(there.changes.map(c => [c.kind, c.id])), [["move", "clock1"], ["hide", "extra"]]);
+assert.deepEqual(plain(there.changes.map(c => [c.kind, c.id])), [["move", "clock1"], ["conceal", "extra"]]);
 assert.equal(there.items.length, moved.length, "what is not in the scene is hidden, not removed");
 let back = S.plan(play, ctx({ items: there.items }));
 assert.deepEqual(plain(back.changes.map(c => c.kind)).sort(), ["move", "show"]);

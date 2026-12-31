@@ -214,6 +214,27 @@ ShellRoot {
                 root.step = 5;
             } else if (root.step === 5 && list.state === "calc" && list.count === 1 && list.itemAtIndex(0)) {
                 root.check(list.itemAtIndex(0).modelData === 0, "the calculator row lost its value");
+                search.text = "delta";
+                root.step = 7;
+            } else if (root.step === 7 && list.state === "apps" && list.count === 2 && root.cellFor("dd")) {
+                // The same two for one more letter: the choice is made, and what
+                // arrives later for this text does not move Enter elsewhere.
+                search.text = "delt";
+                list.moveGridRight();
+                root.selectedId = list.currentItem.modelData.id;
+                install.command = ["cp", Quickshell.env("LAUNCHER_LATE_APP"), `${root.dataHome}/applications/late.desktop`];
+                install.running = true;
+                root.step = 8;
+            } else if (root.step === 8 && list.count === 3 && root.cellFor("late")) {
+                root.check(list.currentItem?.modelData?.id === root.selectedId, `a late result moved the selection to ${list.currentItem?.modelData?.id}`);
+                // No application is called that: an action is.
+                search.text = "bloquear";
+                root.step = 9;
+            } else if (root.step === 9 && list.state === "palette" && list.count > 0) {
+                root.check(Actions.palette("bloquear").length > 0, "no action for a word that names one");
+                search.text = "";
+                root.step = 10;
+            } else if (root.step === 10 && list.state === "apps" && list.count > 6) {
                 console.log("LAUNCHER_APPS_PASS scans", root.scans);
                 Qt.quit();
             }
@@ -251,9 +272,12 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-apps-") as raw:
     new_app = folder / "new-app.desktop"
     new_app.write_text(desktop("Aardvark"), encoding="utf-8")
 
+    late_app = folder / "late.desktop"
+    late_app.write_text(desktop("Delta"), encoding="utf-8")
+
     output, _ = run(folder, "launcher-apps.qml", "launcher-apps", preferences=PREFERENCES,
                     env={"XDG_DATA_HOME": str(user.parent), "XDG_DATA_DIRS": str(system.parent),
-                         "LAUNCHER_NEW_APP": str(new_app),
+                         "LAUNCHER_NEW_APP": str(new_app), "LAUNCHER_LATE_APP": str(late_app),
                          "PATH": f"{ROOT / 'bin'}:{os.environ['PATH']}"}, timeout=60)
     assert "LAUNCHER_APPS_PASS" in output, output
 

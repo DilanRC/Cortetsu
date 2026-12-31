@@ -55,7 +55,7 @@ ColumnLayout {
 
     SettingsGroup {
         title: qsTr("Escenas")
-        icon: "view_quilt"
+        icon: "space_dashboard"
         detail: qsTr("Dónde va cada widget y cada isla del Hub en cada pantalla. No guardan el texto de tus notas ni cambian la resolución")
 
         SettingTextRow {
@@ -84,7 +84,7 @@ ColumnLayout {
         SettingActionRow {
             objectName: "sceneOffer"
             visible: DesktopScenes.offer !== null
-            title: qsTr("Volvió una pantalla de «%1»").arg(DesktopScenes.offer?.label ?? "")
+            title: (DesktopScenes.offer?.roles.length > 0 ? qsTr("Volvió una pantalla de «%1»") : qsTr("«%1» está lista para colocar")).arg(DesktopScenes.offer?.label ?? "")
             detail: qsTr("Su distribución sigue guardada")
             actionLabel: qsTr("Ver y colocar")
             actionIcon: "desktop_windows"
@@ -107,7 +107,7 @@ ColumnLayout {
                 required property string modelData
                 readonly property var scene: DesktopScenes.find(modelData)
                 objectName: `scene-${modelData}`
-                leadingIcon: "view_quilt"
+                leadingIcon: "space_dashboard"
                 title: scene?.label ?? ""
                 detail: (scene?.outputs ?? []).map(output => qsTr("%1: %2").arg(DesktopScenes.roleLabel(output.role)).arg(output.widgets.length === 1 ? qsTr("1 widget") : qsTr("%1 widgets").arg(output.widgets.length))).join(" · ")
                 actionLabel: qsTr("Probar")
@@ -145,6 +145,15 @@ ColumnLayout {
             title: qsTr("Nombre")
             value: root.openScene?.label ?? ""
             onCommitted: label => DesktopScenes.rename(root.openId, label)
+        }
+        SettingTextRow {
+            objectName: "sceneProject"
+            title: qsTr("Proponerla con un proyecto")
+            detail: qsTr("La carpeta que abres con >proy. Queda en este equipo y no se exporta")
+            placeholderText: "~/proyecto"
+            fieldWidth: Math.min(420, width * 0.55)
+            value: Paths.shortenHome(DesktopScenes.projectOf(root.openId))
+            onCommitted: path => root.message = DesktopScenes.bindProject(root.openId, path ? Paths.absolutePath(path) : "") ? "" : DesktopScenes.error
         }
         SettingActionRow {
             objectName: "sceneOverwrite"
@@ -185,7 +194,7 @@ ColumnLayout {
             title: qsTr("Exportar a un archivo")
             detail: exported.path ? qsTr("Se guarda en %1. Sin textos, rutas ni datos de tus pantallas").arg(Paths.shortenHome(exported.path)) : ""
             actionLabel: qsTr("Exportar")
-            actionIcon: "file_save"
+            actionIcon: "save"
             onActivated: exported.setText(DesktopScenes.exportText(root.openId))
         }
         SettingActionRow {

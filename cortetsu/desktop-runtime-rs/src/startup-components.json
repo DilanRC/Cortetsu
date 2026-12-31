@@ -1302,6 +1302,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:launcher-project-plan",
+    "name": "Launcher project plan",
+    "source": "modules/launcher/services/Projects.qml",
+    "qmlId": "planner",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente con un proyecto seleccionado en >proy y el espacio de proyecto activado",
+    "command": [
+      "cortetsu-project",
+      "plan"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:launcher-tmux",
     "name": "Launcher tmux sessions",
     "source": "modules/launcher/services/TmuxSessions.qml",
