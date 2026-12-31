@@ -42,7 +42,7 @@ disponible»: quitarlo movería las demás bajo la tecla que ya estabas pulsando
 ventana cerrada ni la pantalla desconectada se pueden compartir; el selector sigue
 abierto para elegir otra.
 
-«Recordar para esta app» (Alt+R) añade la marca `r`: xdph emite un token de
+«Dejar que el portal recuerde esta elección» (Alt+R) añade la marca `r`: xdph emite un token de
 restauración para quien hizo la petición y Chromium/Electron no vuelven a preguntar
 al presentarlo. Una app que no pide restaurar ignora la marca. Ese token es del
 portal; Cortetsu no guarda ninguno.

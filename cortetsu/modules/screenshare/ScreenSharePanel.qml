@@ -328,15 +328,29 @@ Item {
                     // The panel owns every key here (see header).
 
                     activeFocusOnTab: false
-                    accessibleName: qsTr("Recordar para esta app")
+                    accessibleName: qsTr("Dejar que el portal recuerde esta elección")
                     checked: win.remember
                     onToggled: value => win.remember = value
                 }
 
-                CortetsuText {
+                // Whose request it is, nobody says here: it is the portal
+                // that restores, and only for a program that asks for it.
+                ColumnLayout {
                     Layout.fillWidth: true
-                    text: qsTr("Recordar para esta app (Alt+R)")
-                    elide: Text.ElideRight
+                    spacing: 0
+                    CortetsuText {
+                        Layout.fillWidth: true
+                        text: qsTr("Dejar que el portal recuerde esta elección (Alt+R)")
+                        elide: Text.ElideRight
+                    }
+                    CortetsuText {
+                        Layout.fillWidth: true
+                        visible: win.remember
+                        text: qsTr("Si el programa lo pide, el portal podrá repetirla sin preguntar. Cortetsu no la guarda")
+                        color: CortetsuDesign.colorOnSurfaceVariant
+                        textSize: CortetsuTypography.labelSmallPx
+                        wrapMode: Text.WordWrap
+                    }
                 }
 
                 CortetsuButton {
