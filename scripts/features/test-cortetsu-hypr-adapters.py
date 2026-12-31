@@ -50,7 +50,7 @@ for path in modules.rglob("*.qml"):
 # F3 I-5: the switcher badge follows Hyprland by events, not by a timer.
 switcher = (modules / "SwitcherController.qml").read_text(encoding="utf-8")
 assert "reconcileTimer" not in switcher
-assert "onEventHandled(): void { Qt.callLater(root.reconcileBadges)" in switcher and "onLastEventAtChanged" not in switcher and "onValuesChanged(): void { root.reconcileBadges()" in switcher
+assert "onEventHandled(): void { Qt.callLater(root.reconcileBadges)" in switcher and "onLastEventAtChanged" not in switcher and re.search(r"onValuesChanged\(\): void \{\s+root\.dropGone\(\);\s+root\.reconcileBadges\(\);", switcher)
 assert "enabled: root.open && root.movesPending" in switcher
 
 print("PASS: Cortetsu Hyprland and screen adapters own backend access")

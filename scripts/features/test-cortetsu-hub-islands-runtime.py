@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 RENDER_DIR = os.environ.get("CORTETSU_RENDER_DIR", "")
-CHECKS = 221
+CHECKS = 213
 
 SHELL = """import QtQuick
 import QtQuick.Window
@@ -230,9 +230,9 @@ ShellRoot {
                     verify(view.islands[0].visible && view.islands[3].visible, `${width}: mode and status stay`);
                     verify(view.islands[5].visible === (view.folded.length > 0), `${width}: «Más» only with something behind it`);
                     verify(!view.folded.includes("tray") || !view.islands[2].visible, `${width}: a folded tray is not drawn`);
-                    if (view.fit.spare >= 0)
-                        for (let i = 1; i < shown.length; ++i)
-                            verify(shown[i - 1].x + shown[i - 1].width <= shown[i].x + 0.5, `${width}: ${shown[i - 1]} over ${shown[i]} (${view.folded})`);
+                    // One check each time: how many are shown depends on the clock's text.
+                    const over = view.fit.spare < 0 ? -1 : shown.findIndex((item, i) => i > 0 && shown[i - 1].x + shown[i - 1].width > item.x + 0.5);
+                    verify(over < 0, `${width}: ${shown[over - 1]} over ${shown[over]} (${view.folded})`);
                 }
                 verify(view.folded.join(",").startsWith("media"), `the music goes first (${view.folded})`);
                 verify(before >= 2, `not enough was folded at the end (${view.folded})`);

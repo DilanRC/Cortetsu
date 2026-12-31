@@ -26,6 +26,8 @@ RUNTIME_FILES = (
     "modules/OverviewStyle.js",
     "modules/ScreenPrefs.js",
     "modules/HubLayout.js",
+    "modules/KeptCopy.qml",
+    "modules/CarryOver.js",
     "modules/SurfaceRegistry.js",
     "modules/CortetsuTypography.js",
     "modules/desktop/DesktopLayout.js",
