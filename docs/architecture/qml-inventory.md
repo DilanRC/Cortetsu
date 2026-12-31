@@ -770,7 +770,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `tests/qml/wallpaper/fixture_WallpaperDim.qml` | harness/test | tests | 89 | 0 | - | - | - | 1 |
 | `tests/qml/wallpaper/fixture_WallpaperRotation.qml` | harness/test | tests | 216 | 0 | - | - | deshabilitado | 1 |
 | `tests/qml/wallpaper/tst_WallpaperRotation.qml` | harness/test | tests | 160 | 0 | - | - | deshabilitado | 0 |
-| `tests/realm/polkit-preview.qml` | harness/test | tests | 52 | 0 | CortetsuThemes | - | - | 2 |
+| `tests/realm/polkit-preview.qml` | harness/test | tests | 52 | 0 | CortetsuThemes | - | - | 0 |
 | `theme/CortetsuDesign.qml` | generated | theme | 192 | 348 | - | - | movimiento | 84 |
 | `theme/CortetsuGlass.qml` | owned-first-party | theme | 41 | 3 | - | - | - | 5 |
 | `theme/CortetsuIconFont.qml` | owned-first-party | theme | 22 | 3 | - | - | - | 0 |

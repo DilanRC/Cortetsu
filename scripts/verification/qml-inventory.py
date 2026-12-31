@@ -69,14 +69,20 @@ def main() -> int:
     javascript = "\n".join(path.read_text(encoding="utf-8", errors="replace")
                            for path in ROOT.rglob("*.js") if "target" not in path.parts and "tests" not in path.parts)
 
+    # The words of each file, once: searching every name in every text took a minute.
+    def words(text: str) -> frozenset[str]:
+        return frozenset(re.findall(r"\w+", text))
+    product = {path: words(body) for path, body in sources.items()
+               if classify(path.relative_to(ROOT).as_posix()) != "harness/test"}
+    tested = [words(body) for _, body in tests]
+
     rows = []
     for path in files:
         relative = path.relative_to(ROOT).as_posix()
         text = sources[path]
         owner = classify(relative)
         name = re.compile(rf"\b{re.escape(path.stem)}\b")
-        users = sum(1 for other, body in sources.items()
-                    if other != path and classify(other.relative_to(ROOT).as_posix()) != "harness/test" and name.search(body))
+        users = sum(1 for other, found in product.items() if other != path and path.stem in found)
         by_path = f"{path.name}\"" in javascript or f"{path.name}'" in javascript or any(
             f"{path.name}\"" in body for other, body in sources.items() if other != path)
         referenced = users > 0 or by_path or relative in ENTRYPOINTS or bool(name.search(qmldirs)) and "singleton" in qmldirs
@@ -91,7 +97,7 @@ def main() -> int:
             "services": [service for service in singletons if service != path.stem and re.search(rf"\b{service}\.", text)],
             "interaction": [label for label, pattern in INTERACTION if pattern.search(text)],
             "states": [label for label, pattern in STATES if pattern.search(text)],
-            "tests": sum(1 for _, body in tests if name.search(body)),
+            "tests": sum(1 for found in tested if path.stem in found),
         })
 
     if args.json:
