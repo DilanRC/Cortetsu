@@ -127,6 +127,7 @@ QtObject {
             WallpaperSection { context: root.context }
             VisualiserSection {}
             WidgetsSection { context: root.context }
+            ScenesSection { context: root.context }
         }
     }
     readonly property Component bottomhub: Component {

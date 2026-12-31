@@ -64,8 +64,45 @@ function clampBox(x, y, w, h, a) {
     };
 }
 
+// A widget placed by a scene hangs from a corner, an edge or the middle of the
+// usable area, at a distance in pixels: a new scale or resolution keeps that
+// margin. (dx, dy) grow to the right and down whatever the anchor is.
+var anchors = ["top-left", "top-center", "top-right", "middle-left", "middle-center", "middle-right", "bottom-left", "bottom-center", "bottom-right"];
+
+function validAnchor(anchor) {
+    return anchors.indexOf(anchor) >= 0;
+}
+
+function anchorOrigin(anchor, w, h, a) {
+    var part = anchor.split("-");
+    return {
+        x: part[1] === "left" ? a.x0 : part[1] === "right" ? a.x1 - w : Math.round((a.x0 + a.x1 - w) / 2),
+        y: part[0] === "top" ? a.y0 : part[0] === "bottom" ? a.y1 - h : Math.round((a.y0 + a.y1 - h) / 2)
+    };
+}
+
+function placeBox(anchor, dx, dy, w, h, a) {
+    var o = anchorOrigin(anchor, w, h, a);
+    return clampBox(o.x + dx, o.y + dy, w, h, a);
+}
+
+// The anchor a box is nearest to (or the one it already has) and how far.
+function anchorOf(rect, a, keep) {
+    var best = null;
+    (validAnchor(keep) ? [keep] : anchors).forEach(function (anchor) {
+        var o = anchorOrigin(anchor, rect.w, rect.h, a);
+        var dx = Math.round(rect.x - o.x), dy = Math.round(rect.y - o.y);
+        var far = Math.abs(dx) + Math.abs(dy);
+        if (!best || far < best.far)
+            best = { anchor: anchor, dx: dx, dy: dy, far: far };
+    });
+    return { anchor: best.anchor, dx: best.dx, dy: best.dy };
+}
+
 function rectFor(entry, screenW, screenH, reserved) {
     var s = sizeOf(entry);
+    if (validAnchor(entry.anchor))
+        return placeBox(entry.anchor, Number(entry.dx) || 0, Number(entry.dy) || 0, s.w, s.h, area(screenW, screenH, reserved));
     var x = (isFinite(entry.cx) ? Number(entry.cx) : 0.5) * screenW - s.w / 2;
     var y = (isFinite(entry.cy) ? Number(entry.cy) : 0.5) * screenH - s.h / 2;
     return clampBox(x, y, s.w, s.h, area(screenW, screenH, reserved));
@@ -142,6 +179,11 @@ function sanitise(entry) {
         cy: isFinite(entry.cy) ? clamp(Number(entry.cy), 0, 1) : 0.5,
         size: sizes.indexOf(entry.size) >= 0 ? entry.size : "m"
     };
+    if (validAnchor(entry.anchor) && isFinite(entry.dx) && isFinite(entry.dy)) {
+        out.anchor = entry.anchor;
+        out.dx = clamp(Math.round(entry.dx), -16384, 16384);
+        out.dy = clamp(Math.round(entry.dy), -16384, 16384);
+    }
     if (entry.hidden === true)
         out.hidden = true;
     if (entry.type === "clock")

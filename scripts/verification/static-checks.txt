@@ -183,3 +183,4 @@ test-cortetsu-cli-json.py
 test-qml-self-writing-handlers.py
 # Signal helper: install, removal and rollback on a temporary tree.
 cortetsu/tests/test-signal-setup.sh
+cortetsu/tests/test-scene-model.node.js

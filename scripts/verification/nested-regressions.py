@@ -71,6 +71,8 @@ CHECKS = (
     "test-project-space-nested.py",
     # The last seconds of a game are kept only while it is in sight.
     "test-game-replay-nested.py",
+    # A scene on trial while a monitor leaves and returns; ten toggles in a row leave no surface open.
+    "test-scenes-nested.py",
     "bench-osd-lock-latency.py",
 )
 

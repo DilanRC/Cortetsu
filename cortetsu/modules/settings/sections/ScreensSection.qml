@@ -32,6 +32,8 @@ SettingsFlow {
     readonly property var entry: CortetsuConfig.screens[currentKey] ?? null
     readonly property int exceptionCount: Object.keys(entry?.overrides ?? {}).length
 
+    readonly property var hubParts: ({ mode: qsTr("Modo y espacios"), apps: qsTr("Aplicaciones"), tray: qsTr("Bandeja"), status: qsTr("Estado"), media: qsTr("Lo que suena") })
+
     function own(path: string): var {
         return entry?.overrides?.[path];
     }
@@ -57,6 +59,8 @@ SettingsFlow {
         if (path === "bottomHub.position") return value < 0 ? qsTr("En la esquina") : qsTr("%1 % del borde").arg(Math.round(value * 100));
         if (path === "bottomHub.spacing" && value === "compact") return qsTr("Compacta");
         if (path === "bottomHub.spacing" && value === "standard") return qsTr("Normal");
+        if (path === "bottomHub.order") return value.split(",").map(group => ({ core: qsTr("Núcleo"), apps: qsTr("Apps"), system: qsTr("Sistema") })[group]).join(" · ");
+        if (path === "bottomHub.hidden") return value === "" ? qsTr("Ninguna") : value.split(",").map(part => root.hubParts[part]).join(", ");
         if (path === "hub.density") return value === "compact" ? qsTr("Compacta") : qsTr("Normal");
         if (path === "hub.shape") return value === "band" ? qsTr("Clásica") : qsTr("Islas");
         if (path === "osd.position")
@@ -71,7 +75,7 @@ SettingsFlow {
             "overview.scope": qsTr("Ventanas que lista el Overview"), "overview.previews": qsTr("Vista previa del Overview"),
             "bottomHub.spacing": qsTr("Separación entre islas del Hub"),
             "bottomHub.anchor": qsTr("Posición del Hub"), "bottomHub.offset": qsTr("Distancia del Hub a la esquina"),
-            "bottomHub.position": qsTr("Punto del Hub en el borde"), "hub.density": qsTr("Densidad del Hub"), "hub.shape": qsTr("Forma del Hub"), workspacesShown: qsTr("Espacios visibles"),
+            "bottomHub.position": qsTr("Punto del Hub en el borde"), "bottomHub.order": qsTr("Orden de las islas"), "bottomHub.hidden": qsTr("Partes ocultas del Hub"), "hub.density": qsTr("Densidad del Hub"), "hub.shape": qsTr("Forma del Hub"), workspacesShown: qsTr("Espacios visibles"),
             "osd.position": qsTr("Indicador de volumen y brillo"), "notifications.popups": qsTr("Avisos emergentes"),
             "transparencyEnabled": qsTr("Superficies")
         })[path] ?? path;
@@ -162,7 +166,9 @@ SettingsFlow {
             model: [
                 { path: "hub.density", title: qsTr("Densidad propia del Hub"), values: SurfaceRegistry.variantsOf(ScreenPrefs.HUB_VARIANTS["hub.density"]) },
                 { path: "hub.shape", title: qsTr("Forma propia del Hub"), values: SurfaceRegistry.variantsOf(ScreenPrefs.HUB_VARIANTS["hub.shape"]) },
-                { path: "bottomHub.spacing", title: qsTr("Separación entre islas"), values: ScreenPrefs.HUB_SPACING }
+                { path: "bottomHub.spacing", title: qsTr("Separación entre islas"), values: ScreenPrefs.HUB_SPACING },
+                { path: "bottomHub.order", title: qsTr("Orden de las islas"),
+                    values: ["core,apps,system", "core,system,apps", "apps,core,system", "apps,system,core", "system,core,apps", "system,apps,core"] }
             ]
             SettingSelectRow {
                 required property var modelData
@@ -175,6 +181,22 @@ SettingsFlow {
                 resetHint: root.inheritHint(modelData.path)
                 resetAction: () => root.inherit(modelData.path)
                 onChosen: value => root.set(modelData.path, value)
+            }
+        }
+
+        Repeater {
+            model: ScreenPrefs.HUB_PARTS
+            SettingToggleRow {
+                required property string modelData
+                readonly property var hidden: root.shown("bottomHub.hidden").split(",").filter(Boolean)
+                objectName: "screen-hub-part-" + modelData
+                title: root.hubParts[modelData]
+                // «Modo» and «Estado» are the ways back to Settings: one stays.
+                readonly property string other: modelData === "mode" ? "status" : modelData === "status" ? "mode" : ""
+                disabled: other !== "" && hidden.includes(other) && !hidden.includes(modelData)
+                detail: disabled ? qsTr("Se queda: es la entrada a Ajustes en esta pantalla") : root.own("bottomHub.hidden") !== undefined ? qsTr("Propio de esta pantalla") : qsTr("Sigue el valor general")
+                checked: !hidden.includes(modelData)
+                onToggled: value => root.set("bottomHub.hidden", (value ? hidden.filter(part => part !== modelData) : hidden.concat([modelData])).join(","))
             }
         }
 

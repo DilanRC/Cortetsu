@@ -352,6 +352,10 @@ QtObject {
             return bottomHub.spacing;
         if (path === "bottomHub.anchor")
             return HubAnchor.normalize(bottomHub.anchor);
+        if (path === "bottomHub.order")
+            return bottomHub.order.join(",");
+        if (path === "bottomHub.hidden")
+            return ScreenPrefs.HUB_PARTS.filter(part => !bottomHub.segments[part]).join(",");
         if (path === "bottomHub.offset")
             return 0;
         if (path === "bottomHub.position")
@@ -375,8 +379,10 @@ QtObject {
         return ScreenPrefs.override(screens, ScreenPrefs.keyFor(screen), path);
     }
     // What `screen` uses for `path`: its exception, else the global value.
+    // A scene on trial says it first; it is never saved from here.
+    property var screenPreview: ({})
     function forScreen(screen: var, path: string): var {
-        const own = screenOverride(screen, path);
+        const own = screenPreview[screen?.name]?.[path] ?? screenOverride(screen, path);
         return own !== undefined ? own : globalValue(path);
     }
     function setScreenOverride(screen: var, path: string, value: var): void {

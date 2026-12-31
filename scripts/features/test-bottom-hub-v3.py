@@ -112,10 +112,10 @@ def main() -> None:
     ):
         require(view, token, "configurable dock segment")
     for token in (
-        "modeVisible: CortetsuConfig.bottomHub.segments.mode",
-        "appsVisible: CortetsuConfig.bottomHub.segments.apps",
-        "trayVisible: CortetsuConfig.bottomHub.segments.tray",
-        "statusVisible: CortetsuConfig.bottomHub.segments.status",
+        'modeVisible: !win.hiddenParts.includes("mode")',
+        'appsVisible: !win.hiddenParts.includes("apps")',
+        'trayVisible: !win.hiddenParts.includes("tray")',
+        'statusVisible: !win.hiddenParts.includes("status")',
     ):
         require(bottom, token, "persisted dock segment")
     require_order(

@@ -103,3 +103,4 @@ test-integrations-disabled.py
 test-center-window.py
 test-center-routes.py
 scripts/features/test-cortetsu-recorder-runtime.py
+test-cortetsu-scenes-runtime.py

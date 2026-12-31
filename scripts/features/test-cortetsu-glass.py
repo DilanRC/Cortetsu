@@ -2,8 +2,9 @@
 """Every translucent ground is blurred behind and stays readable over anything.
 
 The floor in CortetsuGlass.qml is a promise: at that opacity the secondary
-text of every theme keeps 4.5:1 with black or white behind the ground. This
-works the ratio out again for each theme, so a new one cannot break it.
+text of every theme keeps 4.5:1, and its accent and danger marks 3:1, with
+black or white behind the ground. Outlines are left out: on glass they finish
+an edge, and focus is drawn with the accent. This works the ratio out again for each theme, so a new one cannot break it.
 """
 import json
 import re
@@ -31,13 +32,27 @@ def contrast(a: list[float], b: list[float]) -> float:
     return (high + 0.05) / (low + 0.05)
 
 
+ALIASES = dict(re.findall(r"var (color\w+) = (color\w+)$", (QML / "theme/CortetsuDesignDefaults.js").read_text(), re.M))
+# What is written or drawn on a ground, and the ratio it needs.
+NEEDS = {"colorOnSurface": 4.5, "colorOnSurfaceVariant": 4.5, "colorIndicator": 3, "colorVermillion": 3}
+
+
+def token(tokens: dict, name: str) -> str:
+    return tokens.get(name) or DEFAULTS.get(name) or token(tokens, ALIASES[name])
+
+
+CLEAR = float(re.search(r"clearFloor: ([\d.]+)", GLASS).group(1))
+assert len(PROFILES) == 16
 for name, tokens in PROFILES.items():
-    ground = channels(tokens.get("colorSumi", DEFAULTS["colorSumi"]))
-    text = channels(tokens.get("colorOnSurfaceVariant", DEFAULTS["colorMuted"]))
+    ground = channels(token(tokens, "colorSumi"))
     floor = LIGHT if luminance(ground) > 0.5 else DARK
-    for behind in (0, 255):
-        ratio = contrast(text, [floor * g + (1 - floor) * behind for g in ground])
-        assert ratio >= 4.5, f"{name}: secondary text is {ratio:.2f}:1 at {floor} over {behind}"
+    # Blurred glass, glass without its blur, and the opaque ground.
+    for opacity in (floor, CLEAR, 1):
+        for behind in (0, 255):
+            under = [opacity * g + (1 - opacity) * behind for g in ground]
+            for what, need in NEEDS.items():
+                ratio = contrast(channels(token(tokens, what)), under)
+                assert ratio >= need, f"{name}: {what} is {ratio:.2f}:1 at {opacity} over {behind}"
 
 # Every window that can hold a ground asks for the blur, and only there: a
 # whole-layer rule would blur the full screen on each frame of what is below.

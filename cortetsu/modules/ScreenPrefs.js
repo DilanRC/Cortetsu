@@ -23,6 +23,10 @@ var SCOPED = [
     "bottomHub.anchor",
     "bottomHub.offset",
     "bottomHub.position",
+    // The order of the three groups ("core,apps,system") and the parts not
+    // shown ("tray,media"), as text: every value here is a scalar.
+    "bottomHub.order",
+    "bottomHub.hidden",
     "hub.density",
     "hub.shape",
     "workspacesShown",
@@ -51,6 +55,22 @@ var HUB_SPACING = ["compact", "standard", "airy"];
 // (SurfaceRegistry.js) that says which values exist.
 var HUB_VARIANTS = { "hub.density": "bar", "hub.shape": "hub" };
 
+var HUB_GROUPS = ["core", "apps", "system"];
+var HUB_PARTS = ["mode", "apps", "tray", "status", "media"];
+
+function cleanOrder(value) {
+    var groups = String(value).split(",");
+    return groups.length === 3 && HUB_GROUPS.every(function (g) { return groups.indexOf(g) >= 0; }) ? groups.join(",") : undefined;
+}
+
+// Without «mode» and «status» the Hub would have no way back to Settings.
+function cleanHidden(value) {
+    if (typeof value !== "string")
+        return undefined;
+    var parts = HUB_PARTS.filter(function (p) { return value.split(",").indexOf(p) >= 0; });
+    return (parts.indexOf("mode") >= 0 ? parts.filter(function (p) { return p !== "status"; }) : parts).join(",");
+}
+
 function keyFor(screen) {
     if (!screen)
         return "";
@@ -73,6 +93,10 @@ function clean(path, value) {
         return typeof value === "number" && isFinite(value) && value >= 0 ? Math.min(8192, Math.round(value)) : undefined;
     if (path === "bottomHub.position")
         return typeof value === "number" && isFinite(value) && value >= 0 && value <= 1 ? value : undefined;
+    if (path === "bottomHub.order")
+        return cleanOrder(value);
+    if (path === "bottomHub.hidden")
+        return cleanHidden(value);
     if (HUB_VARIANTS[path])
         return SurfaceRegistry.isVariant(HUB_VARIANTS[path], value) ? value : undefined;
     if (path === "workspacesShown")

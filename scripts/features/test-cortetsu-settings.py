@@ -69,6 +69,10 @@ assert len(written) >= 30, sorted(written)
 # A key a screen may override is read through CortetsuConfig.forScreen.
 unread = sorted(key for key in written if not any(f"CortetsuConfig.{key}" in text or f'CortetsuConfig.forScreen(' in text and f'"{key}")' in text
                                                   for text in readers.values()))
+# The parts of the Hub reach it through one value a screen may override.
+hub_parts = {f"bottomHub.segments.{part}" for part in ("mode", "apps", "tray", "status", "media")}
+assert '"bottomHub.hidden")' in readers["/modules/BottomHub.qml"] and "bottomHub.segments[part]" in (SHELL / "modules/CortetsuConfig.qml").read_text()
+unread = [key for key in unread if key not in hub_parts]
 native_preferences = {"screenSnipSavePath": (ROOT / "cortetsu/desktop-runtime-rs/src/utilities.rs").read_text(encoding="utf-8"),
                       "gameTearing": (ROOT / "cortetsu/hardware-runtime-rs/src/gamemode.rs").read_text(encoding="utf-8")}
 for key, text in native_preferences.items():

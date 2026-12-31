@@ -242,6 +242,8 @@ Scope {
             readonly property var screenState: CortetsuShellState.forScreen(modelData)
             readonly property var cortetsuState: screenState?.cortetsuState
             readonly property bool hubShown: hubRoot.shown
+            readonly property var hiddenParts: CortetsuConfig.forScreen(modelData, "bottomHub.hidden").split(",")
+            readonly property var groupOrder: CortetsuConfig.forScreen(modelData, "bottomHub.order").split(",")
             readonly property bool revealStripVisible: visibility.autoHideEnabled && !hubRoot.shown
             readonly property string keyboardFocusPolicyName: hubRoot.shown ? "on_demand" : "none"
             readonly property string activeAddress:
@@ -818,17 +820,17 @@ Scope {
                 occupiedWorkspaceIds: win.occupiedWorkspaceIds
                 dockItems: win.dockViewItems
                 trayItems: win.trayViewItems
-                modeVisible: CortetsuConfig.bottomHub.segments.mode
-                appsVisible: CortetsuConfig.bottomHub.segments.apps
-                trayVisible: CortetsuConfig.bottomHub.segments.tray
-                statusVisible: CortetsuConfig.bottomHub.segments.status
-                mediaTrack: CortetsuConfig.bottomHub.segments.media ? Players.track : null
+                modeVisible: !win.hiddenParts.includes("mode")
+                appsVisible: !win.hiddenParts.includes("apps")
+                trayVisible: !win.hiddenParts.includes("tray")
+                statusVisible: !win.hiddenParts.includes("status")
+                mediaTrack: win.hiddenParts.includes("media") ? null : Players.track
                 mediaLively: hubRoot.shown && PowerProfiles.profile !== PowerProfile.PowerSaver
                     && !Orbital.locked && !CortetsuHypr.fullscreenOn(win.modelData)
                 spacing: CortetsuConfig.forScreen(win.modelData, "bottomHub.spacing")
                 compact: CortetsuConfig.hubCompactOn(win.modelData)
                 banded: CortetsuConfig.hubBandedOn(win.modelData)
-                order: CortetsuConfig.bottomHub.order
+                order: win.groupOrder
 
                 volumeIcon: win.volumeIcon
                 volumeMuted: CortetsuAudio.muted

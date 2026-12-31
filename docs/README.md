@@ -54,6 +54,7 @@ evidencia de una entrega cerrada.
 | Superficie | Documento |
 | --- | --- |
 | Hub | [BOTTOM-HUB.md](BOTTOM-HUB.md) |
+| Escenas: widgets y Hub por pantalla | [SCENES.md](SCENES.md) |
 | Ajustes | [SETTINGS.md](SETTINGS.md), [matriz Settings 2.0](roadmap/settings-2.0/MATRIZ_COMPARATIVA.md) |
 | Orbital (fondos) | [ORBITAL.md](roadmap/cortetsu-3.0/ORBITAL.md), [contrato](roadmap/cortetsu-3.0/ORBITAL_CONTRATO.md), [motores](roadmap/cortetsu-3.0/ORBITAL_MOTORES.md), [estado 2.0](roadmap/orbital-2.0/ESTADO.md), [rendimiento](roadmap/orbital-2.0/RENDIMIENTO.md) |
 | Wallpaper Manager y Wall Utility | [WALLPAPER_MANAGER.md](WALLPAPER_MANAGER.md) |

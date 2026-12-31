@@ -39,5 +39,11 @@ Item {
         onLoaded: Qt.callLater(() => editorLoader.item?.openSurface())
     }
 
-    onShouldBeActiveChanged: if (!shouldBeActive) DesktopWidgets.endSession()
+    onShouldBeActiveChanged: {
+        if (shouldBeActive)
+            return;
+        // Escape or any other way out of a trial leaves the desktop as it was.
+        DesktopScenes.cancel();
+        DesktopWidgets.endSession();
+    }
 }

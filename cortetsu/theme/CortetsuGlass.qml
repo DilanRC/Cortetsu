@@ -11,9 +11,10 @@ QtObject {
     property var grounds: []
 
     // How opaque a ground must stay for its secondary text to keep 4.5:1
-    // over the worst thing that can be behind it, black or white
+    // and its accent and danger marks 3:1 over the worst thing that can be
+    // behind it, black or white
     // (test-cortetsu-glass.py works it out for every theme).
-    readonly property real floor: CortetsuDesign.lightGround ? 0.89 : 0.84
+    readonly property real floor: CortetsuDesign.lightGround ? 0.89 : 0.86
     // Without the blur a window's text could be read through that.
     readonly property real clearFloor: 0.94
 

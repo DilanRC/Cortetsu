@@ -44,6 +44,8 @@ const SCREEN_PATHS: &[&str] = &[
     "bottomHub.anchor",
     "bottomHub.offset",
     "bottomHub.position",
+    "bottomHub.order",
+    "bottomHub.hidden",
     "hub.density",
     "hub.shape",
     "workspacesShown",

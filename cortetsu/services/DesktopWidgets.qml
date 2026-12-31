@@ -42,7 +42,10 @@ QtObject {
         { type: "actions", title: qsTr("Acciones rápidas"), icon: "bolt", detail: qsTr("Paleta de comandos y centro de notificaciones"), available: true }
     ].filter(kind => (kind.type !== "weather" || Weather.available) && (kind.type !== "agenda" || CortetsuConfig.integrationEnabled("INT-PROD-01")))
 
-    readonly property var items: CortetsuConfig.desktopWidgets
+    // A scene on trial (DesktopScenes): drawn and edited like the real list,
+    // but only in memory until it is confirmed.
+    property var preview: null
+    readonly property var items: preview ?? CortetsuConfig.desktopWidgets
     readonly property bool full: items.length >= DesktopLayout.maxWidgets
     // The widget selected in the editor, by id ("" for none).
     property string selected: ""
@@ -97,7 +100,10 @@ QtObject {
     }
 
     function write(next: var): void {
-        CortetsuConfig.desktopWidgets = next;
+        if (preview)
+            preview = next;
+        else
+            CortetsuConfig.desktopWidgets = next;
     }
 
     function add(type: string, screenName: string): string {
@@ -130,7 +136,11 @@ QtObject {
         if (!screen)
             return;
         const centre = DesktopLayout.centreFor(rect, screen.width, screen.height);
-        update(id, { cx: centre.cx, cy: centre.cy, screen: screen.name });
+        const patch = { cx: centre.cx, cy: centre.cy, screen: screen.name };
+        // One that hangs from an edge goes on hanging, from the nearest.
+        if (entry(id)?.anchor)
+            Object.assign(patch, DesktopLayout.anchorOf(rect, DesktopLayout.area(screen.width, screen.height, reservedFor(screen.name))));
+        update(id, patch);
         record();
     }
 

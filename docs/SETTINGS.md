@@ -441,7 +441,7 @@ borde del indicador de volumen y brillo (arriba o abajo, siempre fuera del
 Hub), avisos emergentes en esa pantalla y transparencia de las superficies. Sin excepción, hereda el valor general y cambia con él. La pantalla
 se reconoce por modelo y número de serie, así que al reconectarla en
 cualquier puerto recupera sus excepciones; las desconectadas siguen listadas
-y se pueden olvidar. Ver [ADR-010](architecture/adr-010-per-screen-preferences.md).
+y se pueden olvidar. Ver [ADR-010](architecture/adr-010-per-screen-preferences.md). El orden de las islas del Hub y sus partes ocultas también pueden ser propios de una pantalla; una de las dos entradas a Ajustes, «Modo» o «Estado», se queda siempre.
 
 | Prueba | Qué demuestra |
 | --- | --- |

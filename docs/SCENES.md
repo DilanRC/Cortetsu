@@ -1,0 +1,70 @@
+# Escenas
+
+Una escena guarda dónde va cada widget y qué islas del Hub se ven en cada pantalla. Se
+prueba sobre el escritorio real antes de quedarse con ella, y se deshace de una vez.
+
+Está en Ajustes → Apariencia → Fondo y widgets → Escenas.
+
+## Qué guarda y qué no
+
+| Guarda | No guarda |
+| --- | --- |
+| Tipo, tamaño, ancla y distancia de cada widget | El texto de las notas |
+| Orden de las islas del Hub y partes ocultas | Rutas, comandos, cuentas ni el fondo |
+| El papel de cada pantalla: la del portátil, la segunda, la tercera | El modelo o el número de serie del monitor |
+| El identificador del tema, como referencia | Resolución, escala y frecuencia |
+
+La resolución y la frecuencia siguen en Ajustes → Pantallas, con su propia cuenta atrás.
+Aplicar una escena no cambia el tema.
+
+Qué monitor hace de «segunda pantalla» en este equipo queda en `local`, dentro del mismo
+archivo, y nunca se exporta.
+
+## Probar, quedarse, deshacer
+
+1. **Probar** abre el editor con la escena puesta. Nada se ha guardado: Escape, «Descartar»
+   o cerrar el shell devuelven el escritorio de antes.
+2. **Aplicar** (Intro) la escribe de una vez. En el historial del editor es un solo paso.
+3. **Deshacer**, en Ajustes, devuelve lo que la escena cambió. Lo que hayas movido después
+   se queda donde lo pusiste.
+
+Un widget que está en el escritorio y no en la escena se oculta; no se borra. Uno que no
+cabe baja de tamaño, y si no cabe ni en el pequeño se deja fuera y se dice.
+
+## Cuando cambian las pantallas
+
+- Si falta una, la escena se aplica sin ella y su distribución se conserva. Al volver, un
+  aviso y una fila en Ajustes ofrecen colocarla. No se mueve sola.
+- Si se conecta o se quita un monitor durante la prueba, el plan se calcula otra vez.
+  Nunca se aplica uno hecho para otras pantallas.
+- Dos monitores que dicen lo mismo de sí mismos no se distinguen a ciegas: el editor
+  pregunta cuál es cuál.
+
+## Archivo
+
+`$XDG_CONFIG_HOME/cortetsu/scenes.json`, `schema: 1`, hasta 32 escenas. Se escribe de forma
+atómica. Uno de un formato más nuevo se deja como está y la sección lo dice; uno dañado se
+conserva hasta que guardes una escena.
+
+Las coordenadas son un ancla (nueve posibles) y una distancia en píxeles lógicos desde el
+área útil, que deja 24 px de margen y descuenta el Hub. Por eso el margen se mantiene al
+cambiar la escala. Cada widget conserva también su centro como fracción: una generación
+anterior de Cortetsu lee eso e ignora el ancla.
+
+## Por comando
+
+`cortetsu shell ipc scenes list | preview ID | confirm | cancel | undo`
+
+## Código y pruebas
+
+| Pieza | Archivo |
+| --- | --- |
+| Modelo puro | `cortetsu/modules/desktop/SceneModel.js` |
+| Biblioteca, prueba y deshacer | `cortetsu/services/DesktopScenes.qml` |
+| Sección y mapa | `cortetsu/modules/settings/sections/ScenesSection.qml`, `SceneMap.qml` |
+| Modelo | `cortetsu/tests/test-scene-model.node.js` |
+| Servicios reales, corte a mitad y disco sin permiso | `scripts/features/test-cortetsu-scenes-runtime.py` |
+| Monitor que se va y vuelve, y diez cambios seguidos | `scripts/features/test-scenes-nested.py` |
+
+Volver atrás: «Deshacer» o borrar la escena. Instalar una generación anterior deja
+`scenes.json` sin leer y los widgets donde estén.

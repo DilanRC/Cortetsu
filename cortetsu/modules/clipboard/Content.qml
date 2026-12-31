@@ -324,7 +324,14 @@ FocusScope {
         statusText = qsTr("Historial limpiado; los elementos fijados se conservaron");
     }
 
+    // False once this content is on its way out: opened and closed faster than
+    // the deferred call, there is nothing left to prepare.
+    property bool alive: true
+    Component.onDestruction: alive = false
+
     function openClipboard(): void {
+        if (alive !== true)
+            return;
         historyFile.reload();
         normalizeSelection();
 

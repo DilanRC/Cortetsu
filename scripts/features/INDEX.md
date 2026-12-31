@@ -3,8 +3,8 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **288** se ejecutan en CI en cada push y pull request.
-- **53** solo se ejecutan en suites locales o en workflows manuales.
+- **290** se ejecutan en CI en cada push y pull request.
+- **54** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
 
@@ -160,6 +160,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-cortetsu-recorder-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-recorder.py` | CI: Cortetsu static validation |
 | `test-cortetsu-requests-cancel-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
+| `test-cortetsu-scenes-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-scheme.py` | CI: Cortetsu QML and native installation |
 | `test-cortetsu-screen-prefs.py` | CI: Cortetsu static validation |
 | `test-cortetsu-screen-state.py` | CI: Cortetsu static validation |
@@ -274,6 +275,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-retained-overlay-wiring.py` | CI: Cortetsu static validation |
 | `test-retained-surfaces-host.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-runtime-contract.py` | CI: Cortetsu static validation |
+| `cortetsu/tests/test-scene-model.node.js` | CI: Cortetsu static validation |
 | `test-scheme-catalog.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-sddm-greeter-compositor.sh` | CI: Cortetsu static validation; cortetsu test |
 | `test-session-host.py` | CI: Cortetsu static validation; build-regressions.sh |
@@ -350,6 +352,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-private-windows-nested.py` | nested-regressions.py |
 | `test-project-space-nested.py` | nested-regressions.py |
 | `test-qml-geometry-debt.py` | build-regressions.sh |
+| `test-scenes-nested.py` | nested-regressions.py |
 | `test-screen-text-nested.py` | nested-regressions.py |
 | `test-session-dismiss-nested.py` | nested-regressions.py |
 | `scripts/verification/test-staged-assets.py` | build-regressions.sh |

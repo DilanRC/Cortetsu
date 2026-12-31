@@ -44,6 +44,13 @@ FocusScope {
         root.forceActiveFocus();
     }
 
+    // Out of a trial by its own button: it is kept.
+    function finish(): void {
+        if (DesktopScenes.previewing && !DesktopScenes.confirm())
+            return;
+        root.close();
+    }
+
     function close(): void {
         root.screenState?.cortetsuState?.setRetained("desktopWidgets", false);
     }
@@ -97,7 +104,7 @@ FocusScope {
         } else if ((event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) && root.selectedItem) {
             DesktopWidgets.remove(DesktopWidgets.selected);
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter) {
-            root.close();
+            root.finish();
         } else {
             return;
         }
@@ -305,9 +312,9 @@ FocusScope {
                 CortetsuButton {
                     objectName: "desktopEditorDone"
                     compact: true; active: true; icon: "check"
-                    label: qsTr("Listo")
-                    tooltipText: qsTr("Guardar y salir (Intro o Escape)")
-                    onClicked: root.close()
+                    label: DesktopScenes.previewing ? qsTr("Aplicar") : qsTr("Listo")
+                    tooltipText: DesktopScenes.previewing ? qsTr("Quedarse con la escena (Intro). Escape la descarta") : qsTr("Guardar y salir (Intro o Escape)")
+                    onClicked: root.finish()
                 }
             }
 
@@ -325,6 +332,11 @@ FocusScope {
                     id: panelBody
                     width: parent.width
                     spacing: CortetsuDesign.spacingStandard
+
+                    ScenePreviewSummary {
+                        visible: DesktopScenes.previewing
+                        Layout.fillWidth: true
+                    }
 
                     // The selected widget.
                     ColumnLayout {

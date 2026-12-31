@@ -767,6 +767,7 @@ var profiles = {
     "colorSurfaceGlassStrong": "#EAE1D3",
     "colorSurfaceHigh": "#EAE1D3",
     "colorTetsu": "#F5EFE4",
+    "colorVermillion": "#B8371F",
     "colorWarning": "#7D5A1E",
     "colorWashi": "#292824",
     "controlHeight": 38,

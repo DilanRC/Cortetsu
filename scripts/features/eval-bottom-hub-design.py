@@ -68,10 +68,10 @@ criteria = {
     "dock segments are configurable": all(
         token in hub
         for token in (
-            "CortetsuConfig.bottomHub.segments.mode",
-            "CortetsuConfig.bottomHub.segments.apps",
-            "CortetsuConfig.bottomHub.segments.tray",
-            "CortetsuConfig.bottomHub.segments.status",
+            'hiddenParts.includes("mode")',
+            'hiddenParts.includes("apps")',
+            'hiddenParts.includes("tray")',
+            'hiddenParts.includes("status")',
         )
     ) and all(
         token in view
