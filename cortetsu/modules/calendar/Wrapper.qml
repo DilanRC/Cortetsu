@@ -17,13 +17,23 @@ Item {
     implicitHeight: Math.min(660, parent.height - CortetsuDesign.spacingComfortable * 2)
     y: parent.height - implicitHeight - CortetsuDesign.spacingComfortable + offsetScale * (implicitHeight + 24)
     opacity: 1 - offsetScale
-    onShouldBeActiveChanged: if (shouldBeActive) content.forceActiveFocus()
+    onShouldBeActiveChanged: if (shouldBeActive) {
+        content.active = true;
+        content.forceActiveFocus();
+    }
 
     Behavior on offsetScale { NumberAnimation { duration: CortetsuDesign.motionStandardMs; easing.type: Easing.BezierSpline; easing.bezierCurve: CortetsuDesign.easeOut } }
 
-    Content {
+    // Its alarms and Pomodoro belong to shell.qml, so nothing waits for this:
+    // by URL, compiled by WarmUp, built on the first opening and kept.
+    Loader {
         id: content
         anchors.fill: parent
-        screenState: root.screenState
+        active: false
+        Component.onCompleted: {
+            setSource(Qt.resolvedUrl("Content.qml"), { screenState: Qt.binding(() => root.screenState), focus: true });
+            if (root.shouldBeActive)
+                active = true;
+        }
     }
 }

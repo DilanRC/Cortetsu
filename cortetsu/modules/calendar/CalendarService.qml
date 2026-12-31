@@ -86,6 +86,8 @@ QtObject {
     }
 
     onOpenChanged: if (open) requestSync(false)
+    // The first opening is what creates this.
+    Component.onCompleted: if (open && !syncing) requestSync(false)
     // The cache records whether it holds tasks; the helper refetches on a change.
     onTasksEnabledChanged: if (open) requestSync(false)
     onCalendarEnabledChanged: {

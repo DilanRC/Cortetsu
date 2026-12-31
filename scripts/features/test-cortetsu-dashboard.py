@@ -21,7 +21,7 @@ for marker in ('qsTr("Inicio")', 'qsTr("Multimedia")', 'qsTr("Rendimiento")', 'q
     assert marker in dash, marker
 layer = (ROOT / "cortetsu/modules/dashboard/DashboardLayer.qml").read_text(encoding="utf-8")
 assert "anchors.top: parent.top" in layer and "anchors.horizontalCenter: parent.horizontalCenter" in layer
-assert "anchors.centerIn: parent" not in layer.split("Dash {")[1]
+assert "anchors.centerIn: parent" not in layer.split("id: dash\n")[1]
 # Only the current zone is loaded, and only while open: telemetry samples
 # only while the Rendimiento zone is on screen.
 assert "active: root.open" in dash

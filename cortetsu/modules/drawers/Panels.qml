@@ -259,14 +259,16 @@ Item {
         height: root.screenState?.cortetsuState?.launcherWindow?.panelSize?.height ?? 0
     }
     BarPopouts.ClipWrapper { id: popoutsWrapper; screen: root.screen; borderThickness: root.borderThickness }
-    BarPopouts.CortetsuWindowInfoPopup {
-        id: windowInfo
-        screen: root.screen
-        client: CortetsuHypr.activeToplevel
-        popouts: popoutsWrapper.content
-        visible: popoutsWrapper.content.detachedMode === "winfo"
+    Loader {
+        active: popoutsWrapper.content.detachedMode === "winfo"
+        focus: active
         anchors.centerIn: parent
         z: 100
+        sourceComponent: BarPopouts.CortetsuWindowInfoPopup {
+            screen: root.screen
+            client: CortetsuHypr.activeToplevel
+            popouts: popoutsWrapper.content
+        }
     }
     // The notification center: as tall as its content, opening out of the
     // Hub's system island towards the middle of the screen, wherever the Hub

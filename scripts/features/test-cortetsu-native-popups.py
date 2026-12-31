@@ -130,7 +130,7 @@ for path in (
 
 assert "closeTimer" in wrapper
 assert "BarPopouts.CortetsuWindowInfoPopup" in panels
-assert 'visible: popoutsWrapper.content.detachedMode === "winfo"' in panels
+assert 'active: popoutsWrapper.content.detachedMode === "winfo"' in panels
 # An open popout keeps the drawer window keyboard-focusable. One binding owns
 # the mode: `focusable` writes the same Quickshell property, so it is not bound.
 assert "\n    focusable:" not in content_window

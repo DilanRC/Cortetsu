@@ -20,6 +20,9 @@ Scope {
         ClipboardGuard;
         // Its file has to be read before a context asks for a scene.
         DesktopScenes;
+        // Read by the time the dashboard or the lock ask for it; nothing
+        // runs while its integration is off.
+        Weather;
         // Loads each opt-in integration only while it is enabled.
         Integrations;
     }

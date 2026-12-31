@@ -14,7 +14,7 @@ for name, source in drawers.items():
 
 owners = {"Dash": [], "LauncherHost": []}
 for path in MODULES.rglob("*.qml"):
-    if re.search(r"^\s*Dash \{", path.read_text(encoding="utf-8"), re.M):
+    if re.search(r'"Dash\.qml"', path.read_text(encoding="utf-8")):
         owners["Dash"].append(path.name)
 assert owners["Dash"] == ["DashboardLayer.qml"], owners["Dash"]
 
@@ -26,12 +26,12 @@ named = set(re.findall(r'"([\w/]+\.qml)"', warm))
 for file in named:
     assert (MODULES / file).is_file(), file
 lazy = set()
-for path in [*MODULES.rglob("*Wrapper.qml"), MODULES / "SettingsHost.qml"]:
+for path in [*MODULES.rglob("*Wrapper.qml"), MODULES / "SettingsHost.qml", MODULES / "dashboard/DashboardLayer.qml"]:
     for file in re.findall(r'setSource\(Qt\.resolvedUrl\("([\w/]+\.qml)"\)', path.read_text(encoding="utf-8")):
         lazy.add(str((path.parent / file).relative_to(MODULES)))
 assert lazy - {"center/Content.qml"} == named, lazy ^ named
 # "active: true" would build it at start whatever its Loader says.
-for file in ("hardware", "keyboards", "clipboard", "wallpaper", "claude", "cheatsheet"):
+for file in ("calendar", "hardware", "keyboards", "clipboard", "wallpaper", "claude", "cheatsheet"):
     assert "active: true" not in (MODULES / file / "Wrapper.qml").read_text(encoding="utf-8"), f"{file} is built at start"
 # The strip that opens the launcher is as wide as the launcher.
 assert "launcherWindow?.panelSize?.width" in drawers["Panels.qml"]

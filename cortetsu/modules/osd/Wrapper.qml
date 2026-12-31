@@ -34,8 +34,8 @@ Item {
     property var settledSource: CortetsuAudio.source
     readonly property bool fullVisible: !!screenState?.osd
     // Interactions.qml controls hover state through the wrapper instance.
-    // Expose the child state instead of assigning an undeclared property.
-    property alias hovered: content.hovered
+    property bool hovered: false
+    onFullVisibleChanged: if (fullVisible) content.active = true
 
     function show(): void {
         if (!screenState)
@@ -162,17 +162,24 @@ Item {
         onTriggered: root.compactVisible = false
     }
 
-    Content {
+    // The control center, built on its first opening and kept. The mini OSD
+    // does not wait for it.
+    Loader {
         id: content
+        active: false
+        Component.onCompleted: if (root.fullVisible) active = true
         visible: root.fullVisible
         anchors.verticalCenter: parent.verticalCenter
         anchors.left: parent.left
-        monitor: root.monitor
-        screenState: root.screenState
-        screen: root.screen
-        volume: root.volume
-        muted: root.muted
-        brightness: root.brightness
+        sourceComponent: Content {
+            monitor: root.monitor
+            screenState: root.screenState
+            screen: root.screen
+            volume: root.volume
+            muted: root.muted
+            brightness: root.brightness
+            onHoveredChanged: root.hovered = hovered
+        }
     }
 
     // What the mini OSD shows. The capsule itself sits at the top centre of
