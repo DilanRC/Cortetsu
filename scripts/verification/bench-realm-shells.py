@@ -27,12 +27,13 @@ start  ms from exec of `qs` to the first mapped bar layer (compositor event),
        discarded and the shell starts again a second later (`restarts`).
 idle   cgroup CPU, context switches, memory, processes spawned, GPU from sysfs.
 panels memory of the shell after opening each main panel, and the peak.
-notify CPU per notification (cgroup, notify-send included) with 64, 300 and
+notify CPU per notification (cgroup, notify-send included) with 0, 64, 300 and
        1000 already received (--history), the part spent in the shell
-       process itself, and its memory.
+       process itself, and its memory. Every attempt starts from the same
+       stored history, which is counted before measuring.
 cli    wall time of common commands, processes and syscalls.
 """
-import argparse, collections, glob, json, os, re, shutil, signal, socket, statistics, subprocess, sys, threading, time
+import argparse, collections, glob, hashlib, json, math, os, re, shutil, signal, socket, statistics, subprocess, sys, threading, time
 from pathlib import Path
 
 KINDS = {
@@ -63,13 +64,19 @@ KINDS = {
 
 
 def p95(xs):
-    s = sorted(xs)
-    return s[min(len(s) - 1, round(0.95 * (len(s) - 1)))]
+    """Nearest rank: the 29th of 30."""
+    return sorted(xs)[math.ceil(0.95 * len(xs)) - 1]
+
+
+def observed(samples):
+    """Mean of what was read, None when nothing was: absent is not zero."""
+    xs = [x for x in samples if x is not None]
+    return {'mean': statistics.mean(xs) if xs else None, 'read': len(xs), 'absent': len(samples) - len(xs)}
 
 
 def summary(runs):
     out = {}
-    for key in runs[0]:
+    for key in dict.fromkeys(k for r in runs for k in r):
         xs = [r[key] for r in runs if isinstance(r.get(key), (int, float))]
         if xs:
             out[key] = {'n': len(xs), 'median': round(statistics.median(xs), 1), 'p95': round(p95(xs), 1),
@@ -269,36 +276,67 @@ def inside(a):
                 seen = seen | procs(); g.append(gpu()); time.sleep(0.2)
             dt = time.monotonic() - t0
             own = (time.process_time() - self0) * 1000
-            mean = lambda i: statistics.mean([x[i] for x in g if x[i] is not None] or [0])
+            igpu, dgpu = (observed([x[i] for x in g]) for i in (0, 1))
             woken = switches() - w0
             runs.append({'cpu_ms_per_min': ((cpu_usec(cg) - u0) / 1000 - own) * 60 / dt,
                          'wakeups_per_s': woken.total() / dt,
                          'threads': {k: round(v / dt, 2) for k, v in woken.most_common(12)}, **rollup(sh.p.pid),
                          'procs': len(before), 'spawned': len(seen - before),
-                         'igpu_busy_pct': mean(0), 'dgpu_awake_pct': mean(1)})
+                         'igpu_busy_pct': igpu['mean'], 'igpu_read': igpu['read'], 'igpu_absent': igpu['absent'],
+                         'dgpu_awake_pct': dgpu['mean'], 'dgpu_read': dgpu['read'], 'dgpu_absent': dgpu['absent']})
     elif a.mode == 'notify':
-        sh.start(); time.sleep(8)
-        sent = 0
-        def send(count, pause):
-            nonlocal sent
-            for _ in range(count):
-                sent += 1
-                subprocess.run(['notify-send', '-a', f'App {sent % 8}', '-t', '1000', f'Aviso {sent}', 'Texto de prueba'], env=sh.env)
+        # Each attempt starts from the same history: it is made once per size,
+        # its file is kept, and every attempt gets that file and a new shell.
+        store = Path(sh.env.get('XDG_STATE_HOME', '/home/agent/.local/state')) / a.kind / 'notifs.json'
+
+        def send(first, count, pause):
+            for i in range(first, first + count):
+                subprocess.run(['notify-send', '-a', f'App {i % 8}', '-t', '1000', f'Aviso {i}', 'Texto de prueba'], env=sh.env)
                 time.sleep(pause)
+
         def shell_ms():
             f = Path(f'/proc/{sh.p.pid}/stat').read_text().rsplit(')', 1)[1].split()
             return (int(f[11]) + int(f[12])) * 1000 / os.sysconf('SC_CLK_TCK')
+
+        def stored(wanted):
+            """How many the file holds, once it stops short of `wanted` or gives up."""
+            end, held = time.monotonic() + 30, 0
+            while time.monotonic() < end:
+                try:
+                    data = json.loads(store.read_text())
+                    held = len(data if isinstance(data, list) else data.get('notifications', data.get('items', [])))
+                except (OSError, ValueError):
+                    held = 0
+                if held >= wanted:
+                    break
+                time.sleep(0.5)
+            return held
         for history in map(int, a.history.split(',')):
-            send(history - sent, 0.01); time.sleep(12)
-            idle0 = cpu_usec(cg); time.sleep(10); idle = (cpu_usec(cg) - idle0) / 10
-            samples, own = [], []
+            store.unlink(missing_ok=True)
+            sh.start(); time.sleep(8)
+            send(0, history, 0.01); time.sleep(12)
+            held = stored(history)
+            assert held == history, f'se pidieron {history} avisos y hay {held}'
+            sh.stop()
+            kept = store.read_bytes() if store.exists() else None
+            samples, own, counts, pss = [], [], [], []
             for _ in range(a.n):
+                store.unlink(missing_ok=True)
+                if kept is not None:
+                    store.write_bytes(kept)
+                sh.start(); time.sleep(12)
+                counts.append(stored(history))
+                idle0 = cpu_usec(cg); time.sleep(10); idle = (cpu_usec(cg) - idle0) / 10
                 u0, t0, s0 = cpu_usec(cg), time.monotonic(), shell_ms()
-                send(10, 0.5); time.sleep(3)
+                send(history, 10, 0.5); time.sleep(3)
                 own.append((shell_ms() - s0) / 10)
                 samples.append({'ms': ((cpu_usec(cg) - u0) - idle * (time.monotonic() - t0)) / 10000})
-            runs.append({'name': f'{history} guardados', **summary(samples)['ms'],
-                         'shell_ms': statistics.median(own), 'pss_mib': rollup(sh.p.pid)['pss_mib']})
+                pss.append(rollup(sh.p.pid)['pss_mib'])
+                sh.stop()
+            assert set(counts) == {history}, f'la población cambió entre intentos: {counts}'
+            runs.append({'name': f'{history} guardados', **summary(samples)['ms'], 'history': counts,
+                         'raw_ms': [x['ms'] for x in samples], 'raw_shell_ms': own,
+                         'shell_ms': statistics.median(own), 'pss_mib': statistics.median(pss)})
     elif a.mode == 'panels':
         for _ in range(a.n):
             sh.start(); time.sleep(8)
@@ -336,13 +374,44 @@ def inside(a):
 
 # --- host ------------------------------------------------------------------
 
+def environment():
+    """What two series must share to be compared. None: could not be read."""
+    def out(*cmd):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout.strip().splitlines()[0]
+        except (OSError, IndexError, subprocess.TimeoutExpired):
+            return None
+
+    def first(pattern):
+        for path in sorted(glob.glob(pattern)):
+            try:
+                return Path(path).read_text().strip()
+            except OSError:
+                pass
+    supplies = {}
+    for path in glob.glob('/sys/class/power_supply/*/online'):
+        supplies[Path(path).parent.name] = first(path)
+    return {'instrument': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16], 'kernel': os.uname().release,
+            'packages': {p: out('pacman', '-Q', p) for p in ('qt6-base', 'qt6-declarative', 'quickshell', 'quickshell-git', 'hyprland', 'mesa')},
+            'power_online': supplies, 'platform_profile': first('/sys/firmware/acpi/platform_profile'),
+            'governor': first('/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor'),
+            'epp': first('/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference'),
+            'nvidia': next((first(d + '/power/runtime_status') for d in glob.glob('/sys/bus/pci/drivers/nvidia/0*')), None),
+            'load': os.getloadavg(), 'time': time.strftime('%FT%T%z')}
+
+
+def commit_of(tree):
+    r = subprocess.run(['git', '-C', tree, 'rev-parse', 'HEAD'], capture_output=True, text=True)
+    return r.stdout.strip() or None
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('mode', choices=['start', 'idle', 'panels', 'notify', 'cli', 'prepare'])
     ap.add_argument('--shell', action='append', default=[], metavar='LABEL=DIR')
     ap.add_argument('-n', type=int, default=5)
     ap.add_argument('--seconds', type=float, default=60); ap.add_argument('--settle', type=float, default=300)
-    ap.add_argument('--history', default='64,300,1000', help='notify: already received at each step')
+    ap.add_argument('--history', default='0,64,300,1000', help='notify: already received at each step')
     ap.add_argument('--size', default='1920x1080'); ap.add_argument('--wallpaper', help='image copied into each realm')
     ap.add_argument('--cold', action='store_true'); ap.add_argument('--first', action='store_true')
     ap.add_argument('--qml-cache', choices=['empty', 'corrupt', 'installed']); ap.add_argument('--shots', metavar='DIR')
@@ -354,6 +423,7 @@ def main():
         return inside(a)
     repo = Path(__file__).resolve().parents[2]
     realm = str(repo / 'agent-realms/bin/agent-realm')
+    before = environment()
     commands = json.loads(Path(a.commands).read_text()) if a.commands else {}
     results = {}
     for item in a.shell:
@@ -394,7 +464,7 @@ def main():
                 if line is None:
                     sys.exit(f'{label}: {r.stdout[-2000:]}{r.stderr[-3000:]}')
                 return json.loads(line[7:])
-            entry = {'tree': tree, 'prepare': run('prepare', '--wallpaper', wall)[0]}
+            entry = {'tree': tree, 'commit': commit_of(tree), 'prepare': run('prepare', '--wallpaper', wall)[0]}
             cache = ['--qml-cache', a.qml_cache] if a.qml_cache and kind == 'cortetsu' else []
             opts = ['-n', str(a.n), '--seconds', str(a.seconds), '--settle', str(a.settle), '--history', a.history]
             if a.mode == 'start' and a.cold:
@@ -418,7 +488,8 @@ def main():
             results[label] = entry
         finally:
             subprocess.run([realm, 'stop', name], stdout=subprocess.DEVNULL)
-    text = json.dumps({'mode': a.mode, 'cold': a.cold, 'first': a.first, 'qml_cache': a.qml_cache, 'size': a.size, 'results': results}, indent=1, ensure_ascii=False)
+    text = json.dumps({'mode': a.mode, 'cold': a.cold, 'first': a.first, 'qml_cache': a.qml_cache, 'size': a.size,
+                       'environment': {'before': before, 'after': environment()}, 'results': results}, indent=1, ensure_ascii=False)
     if a.out:
         Path(a.out).write_text(text + '\n')
     for label, entry in results.items():
