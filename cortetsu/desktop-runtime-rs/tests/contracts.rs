@@ -2414,6 +2414,234 @@ fn an_entry_that_expires_goes_with_its_image_and_nothing_else_does() {
     );
 }
 
+/// As clipse does: the whole history is read, and written again at the end.
+/// `slow` is what it takes in between.
+fn rewriting_clipse(home: &TempDir, slow: &str) {
+    fs::write(
+        home.path().join("bin/clipse"),
+        format!(
+            r#"#!/usr/bin/python3
+import json, os, sys, time
+path = os.environ["XDG_CONFIG_HOME"] + "/clipse/clipboard_history.json"
+data = json.load(open(path))
+open(os.environ["HOME"] + "/reading", "a").write("x")
+time.sleep({slow})
+data["clipboardHistory"].insert(0, {{"value": sys.stdin.read(), "recorded": str(time.time_ns()), "filePath": "null", "pinned": False}})
+json.dump(data, open(path, "w"))
+"#
+        ),
+    )
+    .unwrap();
+}
+fn feed(mut c: Command, what: &str) -> std::process::Child {
+    let mut child = c.stdin(Stdio::piped()).spawn().unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(what.as_bytes())
+        .unwrap();
+    child
+}
+fn values(home: &TempDir) -> Vec<String> {
+    let path = home.path().join("config/clipse/clipboard_history.json");
+    let mut all: Vec<String> =
+        serde_json::from_slice::<Value>(&fs::read(path).unwrap()).unwrap()["clipboardHistory"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["value"].as_str().unwrap().into())
+            .collect();
+    all.sort();
+    all
+}
+fn wait_for(path: &std::path::Path) {
+    for _ in 0..400 {
+        if path.exists() {
+            return;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    panic!("{} never came", path.display());
+}
+fn make_due(home: &TempDir) {
+    let path = home.path().join("state/cortetsu/clipboard/expiry.json");
+    let map: serde_json::Map<String, Value> =
+        serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    let map: serde_json::Map<String, Value> =
+        map.into_iter().map(|(key, _)| (key, json!(1))).collect();
+    fs::write(&path, Value::Object(map).to_string()).unwrap();
+}
+
+#[test]
+fn a_copy_and_a_sweep_at_once_lose_nothing() {
+    // The sweep comes while clipse holds an old reading: it waits for it.
+    let home = TempDir::new().unwrap();
+    let plain = |value: &str, recorded: &str| json!({"recorded": recorded, "value": value, "filePath": "null", "pinned": false});
+    let run = clipboard(&home, &json!([plain("X", "1"), plain("queda", "2")]));
+    rewriting_clipse(&home, "0.3");
+    payload(run(&["expire", "1", "10"]));
+    make_due(&home);
+    let mut one = feed(run(&["store"]), "Y");
+    wait_for(&home.path().join("reading"));
+    payload(run(&["sweep"]));
+    assert!(one.wait().unwrap().success());
+    assert_eq!(values(&home), ["Y", "queda"]);
+
+    // The copy comes while the sweep is reading, which a big image makes long.
+    let home = TempDir::new().unwrap();
+    let big = home.path().join("config/clipse/tmp_files/big.png");
+    let run = clipboard(
+        &home,
+        &json!([plain("X", "1"), {"recorded": "2", "value": "imagen", "filePath": big, "pinned": false}]),
+    );
+    rewriting_clipse(&home, "0");
+    fs::File::create(&big).unwrap().set_len(40_000_000).unwrap();
+    payload(run(&["expire", "1", "10"]));
+    make_due(&home);
+    let mut sweep = run(&["sweep"]).stdout(Stdio::null()).spawn().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(40));
+    // Two kinds at once, as the two that listen do.
+    let both = [feed(run(&["store"]), "Y"), feed(run(&["store"]), "Z")];
+    for mut child in both {
+        assert!(child.wait().unwrap().success());
+    }
+    assert!(sweep.wait().unwrap().success());
+    assert_eq!(values(&home), ["Y", "Z", "imagen"]);
+    assert!(big.exists());
+}
+
+#[test]
+fn what_the_panel_asks_for_is_done_on_what_the_history_holds_now() {
+    let home = TempDir::new().unwrap();
+    let images = home.path().join("config/clipse/tmp_files");
+    let (a, b) = (images.join("a.png"), images.join("b.png"));
+    let entry = |recorded: &str, value: &str, file: Option<&PathBuf>| json!({"recorded": recorded, "value": value, "filePath": file.map_or_else(|| "null".into(), |f| f.display().to_string()), "pinned": false, "suyo": 7});
+    let run = clipboard(
+        &home,
+        &json!([
+            entry("5", "Y", None),
+            entry("4", "a", Some(&a)),
+            entry("3", "a otra vez", Some(&a)),
+            entry("2", "b", Some(&b)),
+            entry("1", "X", None)
+        ]),
+    );
+    for file in [&a, &b] {
+        fs::write(file, "A").unwrap();
+    }
+    payload(run(&["forget", "4"]));
+    assert!(a.exists(), "another entry uses it");
+    payload(run(&["pin", "1", "on"]));
+    // "5" came after the panel read: clearing what it showed leaves it.
+    assert_eq!(payload(run(&["clear", "3"]))["pinned"], 1);
+    assert_eq!(values(&home), ["X", "Y"]);
+    assert!(!a.exists() && !b.exists());
+    let path = home.path().join("config/clipse/clipboard_history.json");
+    let left: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    assert_eq!(
+        left["clipboardHistory"][0]["suyo"], 7,
+        "clipse's own fields stay"
+    );
+    assert!(!run(&["pin", "9", "on"]).output().unwrap().status.success());
+    fs::write(&path, "{").unwrap();
+    assert!(!run(&["clear", "9"]).output().unwrap().status.success());
+    assert_eq!(fs::read_to_string(&path).unwrap(), "{");
+}
+
+#[test]
+fn a_sweep_that_was_cut_short_is_finished_by_the_next() {
+    let home = TempDir::new().unwrap();
+    let images = home.path().join("config/clipse/tmp_files");
+    let (a, b, link) = (
+        images.join("a.png"),
+        images.join("b.png"),
+        images.join("l.png"),
+    );
+    let image = |recorded: &str, file: &PathBuf| json!({"recorded": recorded, "value": "", "filePath": file, "pinned": false});
+    let run = clipboard(&home, &json!([image("1", &a), image("2", &b)]));
+    let outside = home.path().join("outside.png");
+    for file in [&a, &b, &outside] {
+        fs::write(file, "A").unwrap();
+    }
+    std::os::unix::fs::symlink(&outside, &link).unwrap();
+    payload(run(&["expire", "1", "10"]));
+    make_due(&home);
+    // As if it had stopped right after writing the history.
+    let path = home.path().join("config/clipse/clipboard_history.json");
+    fs::write(&path, r#"{"clipboardHistory":[]}"#).unwrap();
+    payload(run(&["sweep"]));
+    assert!(!a.exists() && !b.exists());
+    assert!(link.symlink_metadata().is_ok() && outside.exists());
+    assert!(
+        !home
+            .path()
+            .join("state/cortetsu/clipboard/expiry.json")
+            .exists()
+    );
+}
+
+#[test]
+fn who_does_not_know_the_lock_makes_a_sweep_wait_and_say_so() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(
+        &home,
+        &json!([{"recorded": "1", "value": "X", "filePath": "null", "pinned": false}]),
+    );
+    payload(run(&["expire", "1", "10"]));
+    make_due(&home);
+    // `exec -a` gives a process the arguments wl-paste would have.
+    let listen = |kind: &str, target: &str, config: &std::path::Path| {
+        let mut c = Command::new("bash");
+        c.args([
+            "-c",
+            "exec -a wl-paste python3 -c 'import time; time.sleep(30)' --type \"$0\" --watch $1",
+            kind,
+            target,
+        ])
+        .env("XDG_CONFIG_HOME", config);
+        let child = c.spawn().unwrap();
+        let line = format!("/proc/{}/cmdline", child.id());
+        for _ in 0..400 {
+            if fs::read(&line).is_ok_and(|l| l.starts_with(b"wl-paste")) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        child
+    };
+    let config = home.path().join("config");
+    let said = |word: &str| payload(run(&[word]));
+    assert_eq!(said("status")["watcher"], "none");
+    let mut other = listen(
+        "text",
+        "/usr/bin/clipse -wl-store",
+        std::path::Path::new("/nonexistent"),
+    );
+    assert_eq!(said("status")["watcher"], "none", "the one of another home");
+    let mut text = listen("text", "/usr/bin/clipse -wl-store", &config);
+    let mut mine = listen("image/png", "cortetsu-privacy store", &config);
+    let now = said("sweep");
+    assert_eq!(
+        (&now["watcher"], &now["overdue"], &now["waiting"]),
+        (&json!("mixed"), &json!(1), &json!("listener"))
+    );
+    assert_eq!(values(&home), ["X"]);
+    assert!(!run(&["pause"]).output().unwrap().status.success());
+    text.kill().unwrap();
+    text.wait().unwrap();
+    let now = said("sweep");
+    assert_eq!(
+        (&now["watcher"], &now["overdue"], &now["waiting"]),
+        (&json!("partial"), &json!(0), &json!(""))
+    );
+    assert!(values(&home).is_empty());
+    for child in [&mut other, &mut mine] {
+        child.kill().unwrap();
+        child.wait().unwrap();
+    }
+}
+
 #[test]
 fn excluding_an_application_keeps_the_rest_of_the_settings_of_clipse() {
     let home = TempDir::new().unwrap();

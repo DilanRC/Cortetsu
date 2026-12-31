@@ -35,11 +35,13 @@ SettingsGroup {
         objectName: "clipboardKeep"
         title: qsTr("Guardar lo que copio")
         detail: root.status === null ? "" : root.status.watcher === "clipse" ? qsTr("Se puede pausar desde el próximo inicio de sesión: a este lo vigila clipse directamente")
+            : root.status.watcher === "mixed" ? qsTr("Se puede pausar desde el próximo inicio de sesión: clipse vigila por su cuenta una parte de lo que copias")
+            : root.status.watcher === "partial" ? qsTr("Solo se guarda una parte: falta quien vigile el texto o las imágenes. Vuelve al cerrar y abrir sesión")
             : root.status.watcher === "none" ? qsTr("Ahora nada lo guarda: clipse no está en marcha")
             : checked ? qsTr("Apagarlo lo deja en pausa hasta que lo enciendas o cierres sesión") : qsTr("En pausa: copiar y pegar funciona, pero nada nuevo entra en el historial")
         detailMaxLines: 3
         checked: root.status !== null && !ClipboardGuard.paused && root.status.watcher !== "none"
-        disabled: ClipboardGuard.busy || (root.status?.watcher !== "cortetsu" && !ClipboardGuard.paused)
+        disabled: ClipboardGuard.busy || (!["cortetsu", "partial"].includes(root.status?.watcher) && !ClipboardGuard.paused)
         status: ClipboardGuard.failure !== "" ? "error" : ""
         statusText: ClipboardGuard.failure
         onToggled: value => value ? ClipboardGuard.resume() : ClipboardGuard.pause(0)
@@ -50,6 +52,16 @@ SettingsGroup {
         detail: !root.known ? "" : root.status.deleteAfter > 0 ? qsTr("Hasta %1; se borran a los %2 s").arg(root.status.limit).arg(root.status.deleteAfter)
             : qsTr("Hasta %1, sin fecha de borrado. En el portapapeles, E borra uno a los 10 minutos").arg(root.status.limit ?? "?")
         value: !root.known ? qsTr("Sin información") : qsTr("%1, %2 con imagen").arg(root.status.count).arg(root.status.images)
+    }
+    SettingActionRow {
+        objectName: "clipboardWaiting"
+        visible: ClipboardGuard.waiting !== ""
+        title: qsTr("Caducidad pendiente")
+        detail: qsTr("%1 sin borrar: %2").arg(root.status?.overdue ?? 0).arg(ClipboardGuard.waiting)
+        detailMaxLines: 3
+        actionLabel: qsTr("Reintentar")
+        actionDisabled: ClipboardGuard.busy
+        onActivated: ClipboardGuard.sweep()
     }
     SettingValueRow {
         objectName: "clipboardExcluded"

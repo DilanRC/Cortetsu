@@ -41,6 +41,11 @@ El bloqueo solo enseña el nombre de la aplicación que avisó. Lo copiado no sa
   reconoce por su contenido, así que pegarlo antes no lo salva. No vacía el
   portapapeles: si es lo último que copiaste, `Ctrl+V` aún lo pega. Con el equipo
   suspendido se borra como mucho cinco minutos después de volver.
+- **Copiar mientras algo caduca.** Clipse reescribe el historial entero con cada copia,
+  y borrar, fijar o caducar también. `cortetsu-privacy` hace todo eso de uno en uno, así
+  que una copia hecha en ese instante no se pierde. Con clipse vigilando por su cuenta
+  (hasta el próximo inicio de sesión) o abierto en una terminal, esa garantía no existe:
+  lo vencido espera y el panel dice «Caducidad pendiente» y por qué.
 - **Exclusiones.** Clipse compara cada una con la clase de la ventana que está delante
   al copiar; basta un trozo, sin distinguir mayúsculas. No reconoce una web dentro
   del navegador ni un programa que copia en segundo plano. Para eso está la pausa.
@@ -52,6 +57,7 @@ El bloqueo solo enseña el nombre de la aplicación que avisó. Lo copiado no sa
 | --- | --- |
 | `$XDG_RUNTIME_DIR/cortetsu/clipboard-pause.json` | Hasta cuándo dura la pausa |
 | `~/.local/state/cortetsu/clipboard/expiry.json` | Huella SHA-256 y hora de lo que caduca; se borra con ello |
+| `~/.local/state/cortetsu/clipboard/history.lock` | Nada: es el turno para cambiar el historial |
 
 El ayudante contesta con cuentas y horas, nunca con lo copiado.
 

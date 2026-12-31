@@ -140,17 +140,6 @@ FocusScope {
         }
     }
 
-    function saveHistory(): void {
-        try {
-            historyFile.setText(
-                JSON.stringify({ clipboardHistory: history }, null, 2)
-            );
-        } catch (error) {
-            statusText = qsTr("No se pudo guardar el historial del portapapeles");
-            console.warn(`Clipboard QML: failed to save history: ${error}`);
-        }
-    }
-
     function normalizeSelection(): void {
         if (filteredEntries.length === 0) {
             selectedIndex = -1;
@@ -257,23 +246,9 @@ FocusScope {
         }
     }
 
-    // Images of removed entries, deleted once the history without them is saved.
-    // Only clipse's own copies: the path comes from a file anyone can edit.
-    property var forgottenImages: []
-    readonly property string imageFolder: String(historyPath).replace(/^file:\/\//, "").replace(/[^/]*$/, "tmp_files/")
-
-    function forgetImages(removed, kept): void {
-        const used = kept.map(item => item.filePath);
-        forgottenImages = forgottenImages.concat(removed.map(item => String(item.filePath ?? "")).filter(path =>
-            path.startsWith(imageFolder) && /^[^/]+$/.test(path.slice(imageFolder.length)) && !used.includes(path)));
-    }
-
-    function deleteForgottenImages(): void {
-        if (forgottenImages.length > 0)
-            Quickshell.execDetached(["rm", "-f", "--", ...forgottenImages]);
-        forgottenImages = [];
-    }
-
+    // The history is clipse's and is written while somebody copies: the changes
+    // are asked of the helper, which makes them on what the file holds then.
+    // Here they show at once, and a refusal reads the file again.
     function deleteEntry(entry): void {
         if (!entry)
             return;
@@ -284,9 +259,9 @@ FocusScope {
             return;
 
         const next = history.slice();
-        forgetImages(next.splice(idx, 1), next);
+        next.splice(idx, 1);
         history = next;
-        saveHistory();
+        ClipboardGuard.forget(String(entry.item.recorded));
         normalizeSelection();
         statusText = qsTr("Eliminado");
     }
@@ -305,7 +280,7 @@ FocusScope {
         copy.pinned = !Boolean(copy.pinned);
         next[idx] = copy;
         history = next;
-        saveHistory();
+        ClipboardGuard.pin(String(copy.recorded), copy.pinned);
         normalizeSelection();
         statusText = copy.pinned ? qsTr("Fijado") : qsTr("Ya no está fijado");
     }
@@ -327,8 +302,10 @@ FocusScope {
         target: ClipboardGuard
         function onAnswered(ok: bool): void {
             const asked = root.expiryAsked;
-            if (!ok)
+            if (!ok) {
                 root.statusText = ClipboardGuard.failure;
+                historyFile.reload();
+            }
             else if (asked && (asked.recorded in ClipboardGuard.expiring) === asked.on)
                 root.statusText = asked.on ? qsTr("Se borrará en 10 minutos") : qsTr("Ya no se borra solo");
             else
@@ -349,10 +326,11 @@ FocusScope {
     }
 
     function clearNonPinned(): void {
-        const kept = history.filter(item => Boolean(item.pinned));
-        forgetImages(history.filter(item => !item.pinned), kept);
-        history = kept;
-        saveHistory();
+        // Newest first: what is copied from here on is not part of this.
+        const newest = String(history[0]?.recorded ?? "");
+        history = history.filter(item => Boolean(item.pinned));
+        if (newest)
+            ClipboardGuard.clear(newest);
         selectedIndex = filteredEntries.length > 0 ? 0 : -1;
         statusText = qsTr("Historial limpiado; los elementos fijados se conservaron");
     }
@@ -394,19 +372,11 @@ FocusScope {
 
         path: root.historyPath
         watchChanges: true
-        atomicWrites: true
         printErrors: true
 
         onFileChanged: reload()
         onTextChanged: root.reloadHistory()
         onLoaded: root.reloadHistory()
-
-        onSaved: root.deleteForgottenImages()
-        onSaveFailed: error => {
-            root.forgottenImages = [];
-            root.statusText = qsTr("No se pudo guardar el historial");
-            console.warn(`Clipboard QML save error: ${error}`);
-        }
     }
 
     Keys.onEscapePressed:
@@ -552,9 +522,10 @@ FocusScope {
 
                     CortetsuText {
                         text: ClipboardGuard.paused ? qsTr("En pausa: lo que copies no se guarda") :
+                            ClipboardGuard.waiting ? qsTr("Caducidad pendiente: %1").arg(ClipboardGuard.waiting) :
                             root.filteredEntries.length === 1 ? qsTr("1 elemento · Clipse")
                                 : qsTr("%1 elementos · Clipse").arg(root.filteredEntries.length)
-                        color: ClipboardGuard.paused ? CortetsuDesign.colorWarning : root.textMuted
+                        color: ClipboardGuard.paused || ClipboardGuard.waiting ? CortetsuDesign.colorWarning : root.textMuted
                         textSize: CortetsuTypography.labelMediumPx
                     }
                 }
@@ -596,10 +567,10 @@ FocusScope {
                         icon: ClipboardGuard.paused ? "play_arrow" : "pause"
                         label: ""
                         active: ClipboardGuard.paused
-                        disabled: ClipboardGuard.status === null || (!ClipboardGuard.paused && ClipboardGuard.status.watcher !== "cortetsu")
+                        disabled: ClipboardGuard.status === null || (!ClipboardGuard.paused && !["cortetsu", "partial"].includes(ClipboardGuard.status.watcher))
                         Accessible.name: tooltipText
                         tooltipText: ClipboardGuard.paused ? qsTr("Volver a guardar lo que copies")
-                            : ClipboardGuard.status?.watcher === "clipse" ? qsTr("La pausa funciona desde el próximo inicio de sesión")
+                            : ["clipse", "mixed"].includes(ClipboardGuard.status?.watcher) ? qsTr("La pausa funciona desde el próximo inicio de sesión")
                             : qsTr("No guardar lo que copies hasta que lo reanudes")
                         onClicked: ClipboardGuard.paused ? ClipboardGuard.resume() : ClipboardGuard.pause(0)
                     }

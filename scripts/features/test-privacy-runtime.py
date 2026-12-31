@@ -47,7 +47,7 @@ ShellRoot {
     IpcHandler {
         target: "privacy"
         function state(): string {
-            return JSON.stringify({ busy: ClipboardGuard.busy, status: ClipboardGuard.status, failure: ClipboardGuard.failure, due: ClipboardGuard.due,
+            return JSON.stringify({ busy: ClipboardGuard.busy, status: ClipboardGuard.status, failure: ClipboardGuard.failure, due: ClipboardGuard.due, stale: ClipboardGuard.stale,
                 entries: panel.item?.filteredEntries.map(entry => entry.item.recorded) });
         }
         function hide(on: bool): void { CortetsuConfig.notificationPrivate = on; }
@@ -55,6 +55,10 @@ ShellRoot {
         function search(text: string): void { panel.item.query = text; }
         function panelWords(): string { return shell.words(panel.item); }
         function expire(recorded: string): void { panel.item.toggleExpiry(panel.item.filteredEntries.find(entry => entry.item.recorded === recorded)); }
+        function remove(recorded: string): void { panel.item.deleteEntry(panel.item.filteredEntries.find(entry => entry.item.recorded === recorded)); }
+        function pin(recorded: string): void { panel.item.togglePin(panel.item.filteredEntries.find(entry => entry.item.recorded === recorded)); }
+        function clear(): void { panel.item.clearNonPinned(); }
+        function exclude(id: string): void { ClipboardGuard.exclude(id, true); }
         function refresh(): void { ClipboardGuard.refresh(); }
         function row(name: string): string {
             const row = shell.find(page.item, name);
@@ -201,6 +205,31 @@ def main(native):
         privacy("expire", "2026-12-31 03:00:03", "off")
         ipc("refresh")
         until(lambda: state()["due"] == 0 and state()["failure"] == "", "and it recovers")
+
+        # An answer cut short: the last one stays, marked old, and the queue goes on.
+        script("cortetsu-privacy", f'if [ "$1" = exclude ]; then printf "{{"; exit 0; fi\n{helper}')
+        ipc("exclude", "org.ejemplo.Uno")
+        ipc("expire", "2026-12-31 03:00:03")
+        until(lambda: len(state()["status"]["expiring"]) == 1 and state()["failure"] == "" and not state()["stale"], "the order after a broken answer")
+        ipc("exclude", "org.ejemplo.Uno")
+        until(lambda: state()["stale"] and state()["failure"] and state()["status"]["count"] == 1, "the last answer stays, marked")
+        script("cortetsu-privacy", helper)
+        privacy("expire", "2026-12-31 03:00:03", "off")
+        ipc("refresh")
+        until(lambda: state()["due"] == 0 and not state()["stale"], "and it recovers again")
+
+        # From the panel, on what the file holds when it is asked.
+        def entry(value, second):
+            return {"value": value, "recorded": f"2026-12-31 03:00:{second}", "pinned": False, "filePath": "null", "suyo": 1}
+        history.write_text(json.dumps({"clipboardHistory": [entry("uno", 20), entry("dos", 21), entry("tres", 22)]}))
+        until(lambda: len(state()["entries"]) == 3, "the panel follows the file")
+        ipc("remove", "2026-12-31 03:00:20")
+        ipc("pin", "2026-12-31 03:00:21")
+        until(lambda: [(e["value"], e["pinned"], e["suyo"]) for e in json.loads(history.read_text())["clipboardHistory"]] == [("dos", True, 1), ("tres", False, 1)], "one gone, one pinned")
+        ipc("clear")
+        until(lambda: [e["value"] for e in json.loads(history.read_text())["clipboardHistory"]] == ["dos"], "cleared but for the pinned one")
+        history.write_text(good)
+        until(lambda: len(state()["entries"]) == 1, "as it was")
 
         # Pausing from Settings: nothing new gets in until it is resumed.
         until(lambda: row("clipboardKeep")[3:] == [True, False], "it can be paused")

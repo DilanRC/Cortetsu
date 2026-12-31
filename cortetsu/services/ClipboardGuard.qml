@@ -18,6 +18,13 @@ Singleton {
     readonly property bool paused: status?.paused ?? false
     // { recorded: epoch in seconds }
     readonly property var expiring: status?.expiring ?? ({})
+    // The last order gave no answer to be trusted: `status` is an older one.
+    property bool stale: false
+    // Why what is due has not gone yet, in words, or "".
+    readonly property string waiting: ({
+        listener: qsTr("clipse vigila el portapapeles por su cuenta; se borrará al volver a iniciar sesión"),
+        open: qsTr("clipse está abierto; se borrará al cerrarlo")
+    })[status?.waiting ?? ""] ?? ""
     property var pending: []
     // One order was answered; `ok` false leaves the reason in `failure`.
     signal answered(ok: bool)
@@ -34,6 +41,11 @@ Singleton {
     function pause(minutes: int): void { ask(minutes > 0 ? ["pause", String(minutes)] : ["pause"]); }
     function resume(): void { ask(["resume"]); }
     function expire(recorded: string, minutes: int): void { ask(["expire", recorded, minutes > 0 ? String(minutes) : "off"]); }
+    function sweep(): void { holdUntil = 0; ask(["sweep"]); }
+    function forget(recorded: string): void { ask(["forget", recorded]); }
+    function pin(recorded: string, on: bool): void { ask(["pin", recorded, on ? "on" : "off"]); }
+    // Everything not pinned up to `newest`, the last one that was on screen.
+    function clear(newest: string): void { ask(["clear", newest]); }
     function exclude(windowClass: string, on: bool): void { ask(["exclude", windowClass, on ? "on" : "off"]); }
 
     function next(): void {
@@ -50,16 +62,26 @@ Singleton {
         stdout: StdioCollector { id: answer }
         stderr: StdioCollector { id: complaint }
         onExited: code => {
-            root.failure = code === 0 ? "" : complaint.text.trim().replace(/^cortetsu-privacy: /, "") || qsTr("No se pudo consultar el portapapeles");
-            if (code === 0)
-                root.status = JSON.parse(answer.text);
-            // A sweep that cannot be done now is not asked for at once again.
-            if (command[1] === "sweep")
-                root.holdUntil = code === 0 ? 0 : Date.now() + 300000;
-            root.arm();
-            deadlines.reload();
-            root.answered(code === 0);
-            Qt.callLater(root.next);
+            let ok = false;
+            // Whatever comes back, the next order goes: a broken answer must
+            // not leave the ones behind it waiting.
+            try {
+                const said = code === 0 ? JSON.parse(answer.text) : null;
+                ok = typeof said?.watcher === "string" && typeof said.expiring === "object" && said.expiring !== null;
+                if (ok)
+                    root.status = said;
+            } catch (error) {
+            } finally {
+                root.stale = !ok;
+                root.failure = ok ? "" : code !== 0 && complaint.text.trim().replace(/^cortetsu-privacy: /, "") || qsTr("No se pudo consultar el portapapeles");
+                // A sweep that cannot be done now is not asked for at once again.
+                if (command[1] === "sweep")
+                    root.holdUntil = ok && !root.status.overdue ? 0 : Date.now() + 300000;
+                root.arm();
+                deadlines.reload();
+                root.answered(ok);
+                Qt.callLater(root.next);
+            }
         }
     }
 
