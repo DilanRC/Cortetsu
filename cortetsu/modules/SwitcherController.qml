@@ -129,6 +129,7 @@ Scope {
     }
 
     function commit(): void {
+        root.dropGone();
         if (!root.open)
             return;
         const entry = root.selected;
@@ -183,6 +184,21 @@ Scope {
         CortetsuHypr.closeWindow(entry.address);
         const rest = Logic.afterClose(root.entries, root.index, root.index);
         root.shown = true;
+        root.entries = rest.records;
+        root.index = rest.index;
+        if (rest.records.length === 0)
+            root.dismiss();
+    }
+
+    // A window that closes by itself takes its card with it, so letting go of
+    // Alt always lands on one that exists.
+    function dropGone(): void {
+        if (!root.open)
+            return;
+        const live = CortetsuHypr.toplevels.values;
+        const rest = Logic.withoutGone(root.entries, root.index, entry => live.includes(entry.client));
+        if (rest.records.length === root.entries.length)
+            return;
         root.entries = rest.records;
         root.index = rest.index;
         if (rest.records.length === 0)
@@ -315,8 +331,11 @@ Scope {
 
     Connections {
         target: CortetsuHypr.toplevels
-        enabled: root.open && root.movesPending
-        function onValuesChanged(): void { root.reconcileBadges(); }
+        enabled: root.open
+        function onValuesChanged(): void {
+            root.dropGone();
+            root.reconcileBadges();
+        }
     }
 
     Timer {

@@ -116,6 +116,16 @@ TestCase {
         compare(result.index, 0);
     }
 
+    function test_windows_that_close_by_themselves() {
+        const list = [win("1", "a"), win("2", "b"), win("3", "c"), win("4", "d")];
+        let result = Logic.withoutGone(list, 2, record => !["1", "3"].includes(record.address));
+        compare(addresses(result.records).join(), "2,4");
+        compare(result.records[result.index].address, "4", "the next one takes the place");
+        result = Logic.withoutGone(list, 1, record => record.address !== "4");
+        compare(result.records[result.index].address, "2");
+        compare(Logic.withoutGone(list, 1, () => false).index, -1);
+    }
+
     function test_closing_the_only_window_leaves_nothing() {
         const result = Logic.afterClose([win("1", "a")], 0, 0);
         compare(result.records.length, 0);

@@ -20,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import signal
 from pathlib import Path
 import sys
 import tempfile
@@ -122,6 +123,8 @@ def main() -> int:
         t = Switcher(session)
         try:
             session.start(outputs=3)
+            # Echo is private: its title never reaches a card.
+            session.rewrite_preferences(lambda data: data.__setitem__("privateApps", [ECHO]))
             t.check(session.ipc("variants", "set", "switcher", variant).stdout.strip() == "ok", f"variante {variant}")
             t.check(session.ipc("variants", "get", "switcher").stdout.strip() == variant, f"variante {variant} activa")
             home, other = session.headless()
@@ -369,6 +372,30 @@ def main() -> int:
             H.wait_for(lambda: t.active().get("address") == selected, "foco en la tarjeta que quedó", timeout=5)
             t.wait_closed("Alt+Q")
             t.typed_reaches_active("tras Alt+Q")
+
+            # 8b. The private one is chosen, goes to another workspace and closes by
+            # itself: its card leaves and letting go lands on a window that exists.
+            t.alt_down()
+            t.tab()
+            t.wait_visible("antes de elegir la privada")
+            for _ in range(8):
+                state = t.inspect()
+                if state["entries"][state["index"]]["class"] == ECHO:
+                    break
+                t.tab()
+                time.sleep(0.1)
+            chosen = state["entries"][state["index"]]
+            t.check(chosen["class"] == ECHO and chosen["title"] == "Ventana privada", f"título de la privada: {chosen}")
+            session.tap(KEY_5)
+            H.wait_for(lambda: {c["address"]: c["workspace"]["id"] for c in t.clients()}[chosen["address"]] % 10 == 5, "la privada en el 5", timeout=5)
+            os.kill(next(c["pid"] for c in t.clients() if c["address"] == chosen["address"]), signal.SIGTERM)
+            H.wait_for(lambda: chosen["address"] not in [e["address"] for e in t.inspect()["entries"]], "su tarjeta se va", timeout=5)
+            state = t.inspect()
+            t.check(state["open"] and 0 <= state["index"] < len(state["entries"]), f"selección válida: {state['index']}")
+            selected = state["entries"][state["index"]]["address"]
+            t.alt_up()
+            H.wait_for(lambda: t.active().get("address") == selected, "foco en una ventana que existe", timeout=5)
+            t.wait_closed("la privada cerrada")
 
             # 9. Closing the last remaining cards closes the strip.
             remaining = len(t.clients())

@@ -120,6 +120,16 @@ function afterClose(records, index, removed) {
     return { records: list, index: Math.max(0, Math.min(next, list.length - 1)) };
 }
 
+// Without the windows that closed by themselves; the chosen one, if it was one
+// of them, gives its place to the next. `alive(record)` tells.
+function withoutGone(records, index, alive) {
+    var state = { records: records || [], index: index };
+    for (var i = state.records.length - 1; i >= 0; --i)
+        if (!alive(state.records[i]))
+            state = afterClose(state.records, state.index, i);
+    return state;
+}
+
 // The workspace badge of a card: its number, S for a special workspace.
 function workspaceBadge(record) {
     var name = String((record && record.workspaceName) || "");
