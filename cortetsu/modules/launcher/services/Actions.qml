@@ -7,6 +7,7 @@ import Quickshell
 import Quickshell.Io
 import "../../settings" as Settings
 import "../../CortetsuOverlayPolicy.js" as OverlayPolicy
+import "../../WindowPrivacy.js" as WindowPrivacy
 import "../../../services"
 import "../../../utils"
 import "LauncherProviders.js" as Providers
@@ -52,6 +53,12 @@ Searcher {
         }));
     }
 
+    // A private window is offered, and found, by its application only.
+    function windowTitle(window: var): string {
+        return WindowPrivacy.title(window.lastIpcObject?.class, window.lastIpcObject?.title ?? "", CortetsuConfig.privateApps,
+            qsTr("Ventana privada de %1").arg(window.lastIpcObject?.class ?? ""));
+    }
+
     function parsePaletteQuery(query: string): var {
         const trimmed = query.trim();
         const filter = /^(app|acciones|ajustes|ventanas|fondos):\s*/i.exec(trimmed);
@@ -82,10 +89,10 @@ Searcher {
                 OverlayPolicy.open(CortetsuShellState.allStates(), list.screenState, "settings");
             }));
         const windows = (category && category !== "ventanas") || !on("windows") ? [] : CortetsuHypr.toplevels.values.filter(window => CortetsuHypr.isTaskbarToplevel(window)
-                && contains(window.lastIpcObject?.title, window.lastIpcObject?.class))
+                && contains(root.windowTitle(window), window.lastIpcObject?.class))
             .map(window => {
                 const address = window.address;
-                return entry(`window:${address}`, window.lastIpcObject?.title || window.lastIpcObject?.class, "select_window", qsTr("Ventana abierta"), list => {
+                return entry(`window:${address}`, root.windowTitle(window) || window.lastIpcObject?.class, "select_window", qsTr("Ventana abierta"), list => {
                     if (!CortetsuHypr.toplevels.values.some(item => item.address === address && CortetsuHypr.isTaskbarToplevel(item)))
                         return;
                     list.screenState.launcher = false;

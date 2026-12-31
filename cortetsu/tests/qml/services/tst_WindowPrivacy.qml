@@ -20,4 +20,13 @@ TestCase {
         compare(WindowPrivacy.sanitise("a"), []);
         compare(WindowPrivacy.sanitise(undefined), []);
     }
+
+    function test_a_private_window_has_no_title() {
+        compare(WindowPrivacy.title("org.claves", "Banco — clave", ["org.claves"], "Ventana privada"), "Ventana privada");
+        compare(WindowPrivacy.title("kitty", "~/x", ["org.claves"], "Ventana privada"), "~/x");
+        // Not known which application: private while a list is in use.
+        compare(WindowPrivacy.title("", "Banco", ["org.claves"], "Ventana privada"), "Ventana privada");
+        compare(WindowPrivacy.title("", "Banco", [], "Ventana privada"), "Banco");
+        compare(WindowPrivacy.source({ wayland: { appId: "" } }, ["org.claves"]), null);
+    }
 }

@@ -8,6 +8,8 @@ import "../../services"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
 import "../MediaTime.js" as MediaTime
+import "../WindowPrivacy.js" as WindowPrivacy
+import ".."
 
 // What plays, as a tall card at the clock's side (Nebula's music wing): the
 // cover large, title, artist and the controls the player supports. A
@@ -16,6 +18,8 @@ Item {
     id: root
 
     readonly property var player: Players.active
+    // A player marked in «Ventanas privadas» plays on, unnamed.
+    readonly property bool concealed: WindowPrivacy.isPrivate(root.player?.desktopEntry, CortetsuConfig.privateApps)
     signal handBackFocus()
 
     implicitWidth: CortetsuDesign.spacingUnit * 75
@@ -59,13 +63,13 @@ Item {
                 id: cover
                 anchors.fill: parent
                 radius: width / 2
-                source: Players.getArtUrl(root.player)
+                source: root.concealed ? "" : Players.getArtUrl(root.player)
             }
         }
         CortetsuText {
             Layout.fillWidth: true
             horizontalAlignment: Text.AlignHCenter
-            text: root.player?.trackTitle || qsTr("Sin título")
+            text: root.concealed ? qsTr("Aplicación privada") : root.player?.trackTitle || qsTr("Sin título")
             textSize: CortetsuTypography.titleSmallPx
             font.weight: Font.DemiBold
             color: CortetsuDesign.colorOnPrimaryContainer
@@ -75,7 +79,7 @@ Item {
             Layout.fillWidth: true
             Layout.topMargin: -6
             horizontalAlignment: Text.AlignHCenter
-            text: root.player?.trackArtist || Players.getIdentity(root.player)
+            text: root.concealed ? "" : root.player?.trackArtist || Players.getIdentity(root.player)
             textSize: CortetsuTypography.bodySmallPx
             color: CortetsuDesign.colorOnPrimaryContainer
             elide: Text.ElideRight
@@ -116,7 +120,7 @@ Item {
             objectName: "lockLyricLine"
             width: parent.width
             visible: text.length > 0
-            text: Lyrics.currentLine
+            text: root.concealed ? "" : Lyrics.currentLine
             horizontalAlignment: Text.AlignHCenter
             textSize: CortetsuTypography.bodySmallPx
             font.italic: true

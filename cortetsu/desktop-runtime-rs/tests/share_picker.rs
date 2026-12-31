@@ -98,34 +98,53 @@ fn prints_one_selection_for_the_shell_answer() {
     assert_eq!(socks, 0, "socket must be removed");
 }
 
+/// C09: xdph does not say who asks, so a choice made for one request must
+/// never answer another, not even with the same window offered a moment later.
 #[test]
-fn a_second_session_right_after_reuses_the_choice() {
+fn a_second_request_right_after_asks_again() {
     let dir = tempfile::tempdir().unwrap();
-    let child = run(
-        dir.path(),
-        &format!("echo \"$@\" > {}/args", dir.path().display()),
-        "5000",
-    );
+    let record = format!("echo \"$@\" > {}/args", dir.path().display());
+    let child = run(dir.path(), &record, "5000");
     answer(dir.path(), |r| {
         format!(
-            "{{\"token\":\"{}\",\"type\":\"screen\",\"output\":\"DP-1\"}}\n",
+            "{{\"token\":\"{}\",\"type\":\"window\",\"handle\":12}}\n",
             r["token"].as_str().unwrap()
         )
     });
     assert!(finish(child).status.success());
-    let mode = fs::metadata(dir.path().join("cortetsu/share-picker-last.json"))
+    // The second one reaches the shell on its own and is cancelled there.
+    fs::remove_file(dir.path().join("args")).unwrap();
+    let child = run(dir.path(), &record, "5000");
+    answer(dir.path(), |r| {
+        format!(
+            "{{\"token\":\"{}\",\"type\":\"cancel\"}}\n",
+            r["token"].as_str().unwrap()
+        )
+    });
+    let out = finish(child);
+    assert!(!out.status.success());
+    assert!(out.stdout.is_empty(), "no choice is inherited");
+}
+
+/// A choice saved by 6.0 is not read, and is removed.
+#[test]
+fn a_choice_saved_by_an_older_version_is_ignored() {
+    let dir = tempfile::tempdir().unwrap();
+    let saved = dir.path().join("cortetsu/share-picker-last.json");
+    fs::create_dir(dir.path().join("cortetsu")).unwrap();
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
-        .permissions()
-        .mode()
-        & 0o777;
-    assert_eq!(mode, 0o600);
-    // The shell is gone now: only the saved choice can answer.
-    let out = finish(run(dir.path(), "exit 1", "5000"));
-    assert!(out.status.success());
-    assert_eq!(
-        String::from_utf8_lossy(&out.stdout),
-        "[SELECTION]/screen:DP-1\n"
-    );
+        .as_millis();
+    fs::write(
+        &saved,
+        format!("{{\"at\":{now},\"answer\":{{\"type\":\"screen\",\"output\":\"DP-1\"}}}}"),
+    )
+    .unwrap();
+    let out = finish(run(dir.path(), "exit 0", "300"));
+    assert!(!out.status.success());
+    assert!(out.stdout.is_empty());
+    assert!(!saved.exists());
 }
 
 #[test]

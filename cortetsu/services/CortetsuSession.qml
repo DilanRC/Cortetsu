@@ -9,6 +9,9 @@ Singleton {
 
     signal aboutToSleep
     signal resumed
+    // A requested sleep did not happen: logind refused it, or it gave no sign
+    // of starting within `sleepAnswerMs`.
+    signal sleepFailed(mode: string)
     // logind's LidClosed changed (the lid moved, or the dock state did).
     signal lidChanged
 
@@ -44,13 +47,73 @@ Singleton {
         return "";
     }
 
+    // What is known of the sleep last asked for. Asking is not sleeping:
+    //   ""           nothing pending
+    //   "requested"  sent to logind, no evidence yet
+    //   "preparing"  logind announced it (PrepareForSleep true)
+    // It returns to "" when the equipment wakes, logind refuses or the wait
+    // ends. Meanwhile a second request is not sent.
+    property string sleepState: ""
+    property string sleepMode: ""
+    readonly property bool sleepInFlight: sleepState !== ""
+    // Longer than the 5 s logind gives its delay inhibitors.
+    property int sleepAnswerMs: 30000
+
     // Asks for exactly the mode named; nothing falls back to another mode
-    // behind the caller's back. Returns false when logind said it would refuse.
+    // behind the caller's back. Returns false when logind said it would refuse
+    // or while another sleep is on its way.
     function request(mode: string): bool {
-        if (!modes[mode] || !available(mode))
+        if (!modes[mode] || !available(mode) || sleepInFlight)
             return false;
-        Quickshell.execDetached(["systemctl", modes[mode].verb]);
+        sleepMode = mode;
+        sleepState = "requested";
+        sleepCall.command = sleepCommand(modes[mode].verb);
+        sleepCall.running = true;
+        sleepAnswer.restart();
         return true;
+    }
+
+    // Test seam: a fixture answers for logind.
+    property var sleepCommand: verb => ["systemctl", verb]
+
+    function sleepEnded(failed: bool): void {
+        const mode = sleepMode;
+        sleepAnswer.stop();
+        sleepState = "";
+        sleepMode = "";
+        if (failed)
+            sleepFailed(mode);
+    }
+
+    // PrepareForSleep, whoever asked for the sleep.
+    function prepareForSleep(starting: bool): void {
+        if (starting) {
+            // Still counted: a wake that is never announced must not leave
+            // every later sleep refused. The timer does not run while asleep.
+            sleepAnswer.restart();
+            sleepState = "preparing";
+            aboutToSleep();
+        } else {
+            sleepEnded(false);
+            resumed();
+            refreshCapabilities();
+        }
+    }
+
+    // startup inventory: cortetsu:session-sleep-request
+    Process {
+        id: sleepCall
+        // 0 is logind taking the request, not the equipment asleep.
+        onExited: code => {
+            if (code !== 0 && root.sleepState === "requested")
+                root.sleepEnded(true);
+        }
+    }
+
+    Timer {
+        id: sleepAnswer
+        interval: root.sleepAnswerMs
+        onTriggered: root.sleepEnded(root.sleepState === "requested")
     }
 
     // What the lid does, read from logind and nothing else. Every value is null
@@ -208,11 +271,9 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 if (line.includes("boolean true"))
-                    root.aboutToSleep();
-                else if (line.includes("boolean false")) {
-                    root.resumed();
-                    root.refreshCapabilities();
-                }
+                    root.prepareForSleep(true);
+                else if (line.includes("boolean false"))
+                    root.prepareForSleep(false);
             }
         }
         onExited: restart.running = true

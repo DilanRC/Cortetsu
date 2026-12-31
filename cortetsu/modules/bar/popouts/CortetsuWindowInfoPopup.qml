@@ -9,6 +9,7 @@ import "../../../components"
 import "../../../theme"
 import "../../CortetsuTypography.js" as CortetsuTypography
 import "../../CortetsuToplevels.js" as Toplevels
+import "../../WindowPrivacy.js" as WindowPrivacy
 import ".."
 import "../.."
 
@@ -52,7 +53,7 @@ CortetsuSurface {
 
                 CortetsuText {
                     width: parent.width
-                    text: root.client?.title ?? qsTr("No hay ventana activa")
+                    text: root.client ? WindowPrivacy.title(root.client.lastIpcObject?.class, root.client.title, CortetsuConfig.privateApps, qsTr("Ventana privada")) : qsTr("No hay ventana activa")
                     textSize: CortetsuTypography.titleMediumPx
                     wrapMode: Text.WordWrap
                 }

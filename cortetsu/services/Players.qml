@@ -64,7 +64,18 @@ Singleton {
         return alias?.to ?? player.identity;
     }
 
+    // Fed by shell.qml from the session lock. Locked, a new song downloads
+    // nothing: only a cover on this disk, or the one there was, is shown.
+    property bool locked: false
+    property string artAtLock: ""
+    onLockedChanged: artAtLock = locked ? artUrl(active) : ""
+
     function getArtUrl(player: MprisPlayer): string {
+        const url = artUrl(player);
+        return locked && /^https?:/i.test(url) && url !== artAtLock ? "" : url;
+    }
+
+    function artUrl(player: MprisPlayer): string {
         if (!player) return "";
         if (player.trackArtUrl) return player.trackArtUrl;
         const url = player.metadata["xesam:url"] ?? "";

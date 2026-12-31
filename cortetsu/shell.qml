@@ -102,6 +102,7 @@ ShellRoot {
     SurfaceWindowsHost {}
     Lock { id: lock }
     Binding { target: Orbital; property: "locked"; value: lock.lockReady }
+    Binding { target: Players; property: "locked"; value: lock.lockReady }
     Shortcuts {}
     GestureShortcuts { lockController: lock }
     BatteryMonitor {}

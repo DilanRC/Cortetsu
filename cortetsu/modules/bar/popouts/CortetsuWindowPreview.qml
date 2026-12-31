@@ -37,7 +37,8 @@ CortetsuPopupSurface {
     readonly property var hub: CortetsuShellState.forScreen(popouts.screen)?.cortetsuState?.bottomHub ?? null
     readonly property var app: hub?.dockViewItems.find(item => item.key === root.appKey) ?? null
     readonly property var group: hub?.dockItemForKey(root.appKey) ?? null
-    readonly property var cards: WindowPreview.describe(group?.windows ?? [], hub?.activeAddress ?? "")
+    readonly property var cards: WindowPreview.describe(group?.windows ?? [], hub?.activeAddress ?? "").map(card =>
+        Object.assign(card, { title: WindowPrivacy.title(card.client?.lastIpcObject?.class, card.title, CortetsuConfig.privateApps, qsTr("Ventana privada")) }))
     readonly property int cardCount: cards.length
     readonly property bool thumbnails: CortetsuConfig.bottomHub.windowThumbnails
     readonly property int columns: (hub?.hubVertical ?? false) ? 1 : Math.max(1, Math.min(3, cards.length))

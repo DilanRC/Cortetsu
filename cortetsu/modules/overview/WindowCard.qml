@@ -9,6 +9,7 @@ import "../../utils"
 import ".."
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "../WindowPrivacy.js" as WindowPrivacy
 
 Item {
     id: root
@@ -37,10 +38,9 @@ Item {
     readonly property string className:
         client?.lastIpcObject?.class ?? ""
 
-    readonly property string title:
-        client?.title ??
-        client?.lastIpcObject?.title ??
-        className
+    readonly property string title: WindowPrivacy.title(className,
+        client?.title ?? client?.lastIpcObject?.title ?? className,
+        CortetsuConfig.privateApps, qsTr("Ventana privada"))
 
     readonly property int workspaceId:
         client?.workspace?.id ?? 0

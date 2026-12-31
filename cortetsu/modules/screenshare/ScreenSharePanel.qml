@@ -33,7 +33,7 @@ Item {
     property int selected: 0
     property bool remember: false
 
-    readonly property var outputs: CortetsuScreens.screens
+    readonly property var outputs: controller.screens
     readonly property var windows: controller.windows
     readonly property int count: tab === 0 ? outputs.length : tab === 1 ? windows.length : 0
 
@@ -44,6 +44,9 @@ Item {
         return CortetsuHypr.toplevels.values.find(t =>
             String(t.address ?? t.lastIpcObject?.address ?? "").replace(/^0x/, "").toLowerCase() === want) ?? null;
     }
+
+    // The tile chosen is still there to share.
+    readonly property bool usable: tab === 2 || (selected >= 0 && selected < count && !(tab === 0 ? outputs : windows)[selected].gone)
 
     function share(index: int): void {
         if (tab === 0 && index >= 0 && index < outputs.length)
@@ -108,7 +111,9 @@ Item {
 
             CortetsuText {
                 Layout.fillWidth: true
-                text: qsTr("Una aplicación quiere ver tu pantalla. Elige qué compartir.")
+                text: controller.followsAnother
+                    ? qsTr("Otra petición. Puede venir de la misma aplicación o de otra: el portal no dice cuál. Elige de nuevo o cancela.")
+                    : qsTr("Una aplicación quiere ver tu pantalla. El portal no dice cuál: si no has pedido compartir nada, cancela.")
                 color: CortetsuDesign.colorOnSurfaceVariant
                 wrapMode: Text.WordWrap
             }
@@ -157,13 +162,18 @@ Item {
                     required property var modelData
                     required property int index
                     readonly property bool isScreen: win.tab === 0
-                    readonly property bool hidden: !isScreen && WindowPrivacy.isPrivate(modelData.class, CortetsuConfig.privateApps)
-                    readonly property var source: isScreen ? modelData : WindowPrivacy.source(win.hyprToplevel(modelData.address), CortetsuConfig.privateApps)
+                    readonly property bool gone: modelData.gone === true
+                    readonly property bool hidden: !isScreen && WindowPrivacy.concealed(modelData.class, CortetsuConfig.privateApps)
+                    readonly property var source: gone ? null : isScreen ? modelData.screen : WindowPrivacy.source(win.hyprToplevel(modelData.address), CortetsuConfig.privateApps)
                     width: grid.cellWidth
                     height: grid.cellHeight
                     Accessible.role: Accessible.Button
                     Accessible.name: isScreen ? qsTr("Compartir %1").arg(modelData.name || qsTr("pantalla %1").arg(index + 1))
-                        : qsTr("Compartir %1").arg(modelData.title || modelData.class)
+                        : qsTr("Compartir %1").arg(label)
+                    readonly property string label: isScreen ? modelData.name || qsTr("Pantalla %1").arg(index + 1)
+                        : WindowPrivacy.title(modelData.class, modelData.title, CortetsuConfig.privateApps, qsTr("Ventana privada")) || modelData.class
+                    enabled: !gone
+                    opacity: gone ? 0.5 : 1
                     Accessible.selected: win.selected === index
                     Accessible.onPressAction: win.share(index)
 
@@ -219,7 +229,7 @@ Item {
                                 CortetsuIcon {
                                     anchors.centerIn: parent
                                     visible: !preview.hasContent
-                                    text: tile.isScreen ? "monitor" : tile.hidden ? "visibility_off" : "web_asset_off"
+                                    text: tile.gone ? "block" : tile.isScreen ? "monitor" : tile.hidden ? "visibility_off" : "web_asset_off"
                                     color: CortetsuDesign.colorOnSurfaceVariant
                                 }
                             }
@@ -242,12 +252,12 @@ Item {
                                     spacing: 0
                                     CortetsuText {
                                         Layout.fillWidth: true
-                                        text: tile.isScreen ? (tile.modelData.name || qsTr("Pantalla %1").arg(tile.index + 1)) : (tile.modelData.title || tile.modelData.class)
+                                        text: tile.label
                                         elide: Text.ElideRight
                                     }
                                     CortetsuText {
                                         Layout.fillWidth: true
-                                        text: tile.isScreen
+                                        text: tile.gone ? qsTr("Ya no está disponible. Elige otra") : tile.isScreen
                                             ? qsTr("%1 × %2").arg(tile.modelData.width).arg(tile.modelData.height)
                                             : tile.hidden ? qsTr("Privada: se compartirá en negro")
                                             : !tile.source ? qsTr("%1 · sin vista previa").arg(tile.modelData.class) : tile.modelData.class
@@ -345,7 +355,7 @@ Item {
                     activeFocusOnTab: false
                     label: qsTr("Compartir")
                     active: true
-                    disabled: win.tab !== 2 && win.count === 0
+                    disabled: !win.usable
                     onClicked: win.share(win.selected)
                 }
             }

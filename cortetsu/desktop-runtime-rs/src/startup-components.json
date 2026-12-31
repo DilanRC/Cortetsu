@@ -206,10 +206,37 @@
     "source": "modules/BatteryMonitor.qml",
     "qmlId": null,
     "startupPhase": "conditional",
-    "condition": "Cinco segundos después de alcanzar 3% en batería; suspende si logind no admite hibernar",
+    "condition": "Cinco segundos después de alcanzar 3% en batería, si una lectura nueva de UPower lo confirma; suspende si logind no admite hibernar",
     "command": [],
     "commandSource": "CortetsuSession.hibernate()",
     "commandDisplay": "systemctl hibernate o systemctl suspend, según logind",
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:battery-live-read",
+    "name": "Live battery reading",
+    "source": "services/CortetsuPower.qml",
+    "qmlId": "liveProbe",
+    "startupPhase": "conditional",
+    "condition": "Antes de dormir por batería crítica, y cada 30 s mientras UPower no responda tras ese aviso",
+    "command": [
+      "sh",
+      "-c"
+    ],
+    "commandDisplay": "busctl (DisplayDevice y OnBattery de UPower)",
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:session-sleep-request",
+    "name": "Sleep request",
+    "source": "services/CortetsuSession.qml",
+    "qmlId": "sleepCall",
+    "startupPhase": "conditional",
+    "condition": "Al pedir suspender o hibernar desde el menú, el launcher, la inactividad o la batería crítica",
+    "command": [
+      "systemctl"
+    ],
+    "commandDisplay": "systemctl suspend, hibernate o suspend-then-hibernate",
     "manageable": false
   },
   {

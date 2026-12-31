@@ -35,6 +35,8 @@ ShellRoot {
     QtObject {
         id: controller
         property bool choosing: true
+        property bool followsAnother: false
+        property var screens: Quickshell.screens.map(screen => ({ name: screen.name, width: screen.width, height: screen.height, screen, gone: false }))
         property var windows: [
             { handle: 7, class: "kitty", title: "notas — un título de ventana muy largo que no cabe en la tarjeta", address: "0" },
             { handle: 9, class: "firefox", title: "Docs", address: "0" }
@@ -65,7 +67,12 @@ ShellRoot {
         () => { grab("screens"); key(Qt.Key_1); return true; },
         () => { verify(controller.calls.length === 1 && controller.calls[0][0] === "screen"
                     && controller.calls[0][2] === false, "1 shares the first screen"); key(Qt.Key_Tab); return true; },
-        () => { verify(panel.tab === 1, "Tab reaches Ventanas"); key(Qt.Key_Right); key(Qt.Key_R, Qt.AltModifier); return true; },
+        () => { verify(panel.tab === 1, "Tab reaches Ventanas");
+                verify(panel.usable, "a window that is there can be shared");
+                const all = controller.windows;
+                controller.windows = all.map((w, i) => i === 0 ? Object.assign({}, w, { gone: true }) : w);
+                verify(!panel.usable && panel.count === 2, "a closed window keeps its place and cannot be shared");
+                controller.windows = all; key(Qt.Key_Right); key(Qt.Key_R, Qt.AltModifier); return true; },
         () => { verify(panel.selected === 1 && panel.remember, `arrow and Alt+R tab=${panel.tab} sel=${panel.selected} rem=${panel.remember} count=${panel.count}`); grab("windows"); key(Qt.Key_Return); return true; },
         () => { const c = controller.calls[1]; verify(c && c[0] === "window" && c[1] === 9 && c[2] === true, `Enter shares window 9 remembered: ${JSON.stringify(c)}`);
                 key(Qt.Key_Tab); return true; },
@@ -108,7 +115,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-share-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env,
                             capture_output=True, text=True, timeout=90)
     output = result.stdout + result.stderr
-    assert "SHARE_RUNTIME_PASS 9" in output, output
+    assert "SHARE_RUNTIME_PASS 11" in output, output
     for marker in ("SHARE_FAIL", "TypeError", "ReferenceError", "Binding loop", "Unable to assign", "is not a type"):
         assert marker not in output, output
 

@@ -34,7 +34,7 @@ Item {
                 IconImage { Layout.preferredWidth: 32; Layout.preferredHeight: 32; source: Icons.getAppIcon(CortetsuHypr.activeToplevel?.lastIpcObject.class ?? "", "application-x-executable") }
                 ColumnLayout {
                     Layout.fillWidth: true
-                    CortetsuText { Layout.fillWidth: true; text: CortetsuHypr.activeToplevel?.title ?? qsTr("No hay ventana activa"); elide: Text.ElideRight }
+                    CortetsuText { Layout.fillWidth: true; text: CortetsuHypr.activeToplevel ? WindowPrivacy.title(CortetsuHypr.activeToplevel.lastIpcObject?.class, CortetsuHypr.activeToplevel.title, CortetsuConfig.privateApps, qsTr("Ventana privada")) : qsTr("No hay ventana activa"); elide: Text.ElideRight }
                     CortetsuText { Layout.fillWidth: true; text: CortetsuHypr.activeToplevel?.lastIpcObject.class ?? qsTr("Escritorio"); color: CortetsuDesign.colorOnSurfaceVariant; elide: Text.ElideRight }
                 }
                 CortetsuButton { compact: true; icon: "open_in_full"; label: qsTr("Detalles"); onClicked: root.popouts.detachRequested("winfo") }

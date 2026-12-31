@@ -106,6 +106,11 @@ Singleton {
         onTriggered: if (root.trackKey && LyricsCache.needsLookup(root.entry, Date.now())) lookup.startFor(root.trackKey)
     }
 
+    Connections {
+        target: Players
+        function onLockedChanged(): void { if (!Players.locked) fallbackDelay.restart(); }
+    }
+
     onTrackKeyChanged: {
         positionMs = (player?.position ?? 0) * 1000;
         if (trackKey && LyricsCache.needsLookup(entry, Date.now()))
@@ -117,7 +122,8 @@ Singleton {
         id: lookup
         property string key: ""
         function startFor(k: string): void {
-            if (running || !root.title)
+            // Locked, no song is looked up online (Players.locked).
+            if (running || !root.title || (Players.locked && !root.localOnly))
                 return;
             key = k;
             const length = root.player?.length ?? 0;

@@ -955,7 +955,7 @@ FocusScope {
                         overviewVisible:
                             root.overviewVisible
 
-                        previewMode: WindowPrivacy.isPrivate(modelData?.wayland?.appId, CortetsuConfig.privateApps) ? "icon" : root.prefPreviews
+                        previewMode: WindowPrivacy.concealed(modelData?.wayland?.appId, CortetsuConfig.privateApps) ? "icon" : root.prefPreviews
                         hoverLift: root.prefHoverLift
 
                         selected:

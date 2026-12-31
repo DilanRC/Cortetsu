@@ -30,15 +30,22 @@ Nombres verificados en el binario de xdph 1.4.1 (`screencopy:custom_picker_binar
    Sin shell (la llamada IPC falla, se cuelga o `qs` imprime `Target not found.`
    con código 0): `exec hyprland-share-picker`.
 
-Chromium y Electron abren varias sesiones por cada compartición. La última
-elección se guarda 15 s en `$XDG_RUNTIME_DIR/cortetsu/share-picker-last.json`
-(0600; `CORTETSU_SHARE_PICKER_REUSE_MS` cambia el plazo) y responde a las
-peticiones siguientes si lo que nombra sigue ofrecido. Cancelar la borra.
-Límite conocido: xdph no dice al selector qué app pide, así que otra app que
-pida dentro de esos 15 s recibe la misma elección sin preguntar.
+Cada petición pregunta. xdph no dice al selector qué aplicación pide, así que
+ninguna elección anterior responde a otra petición, ni con la misma ventana ni
+segundos después. Hasta la 6.0 la última elección se reutilizaba 15 s y otra
+aplicación podía heredarla; el archivo que quedara de entonces se borra sin leerlo.
+Coste: Chrome y Electron piden dos veces por una compartición y ahora se ven los dos
+diálogos. El segundo lo dice («Otra petición…») si llega antes de 15 s.
+
+Lo que se cierra mientras eliges sigue en su sitio, apagado y con «Ya no está
+disponible»: quitarlo movería las demás bajo la tecla que ya estabas pulsando. Ni la
+ventana cerrada ni la pantalla desconectada se pueden compartir; el selector sigue
+abierto para elegir otra.
 
 «Recordar para esta app» (Alt+R) añade la marca `r`: xdph emite un token de
-restauración y Chromium/Electron no vuelven a preguntar.
+restauración para quien hizo la petición y Chromium/Electron no vuelven a preguntar
+al presentarlo. Una app que no pide restaurar ignora la marca. Ese token es del
+portal; Cortetsu no guarda ninguno.
 
 ## Ventanas privadas
 
@@ -51,7 +58,11 @@ las ya marcadas. Una marcada sale en negro para quien vea tu pantalla.
 - Si `preferences.json` se rompe al editarlo a mano, la lista se sigue leyendo del texto.
 - Si Hyprland rechaza el cambio, la fila lo dice, porque la ventana se seguiría viendo.
 - También sale en negro en tus capturas, y «Leer» no puede leerla. Overview, Alt+Tab, las
-  vistas del Hub y este selector enseñan su icono.
+  vistas del Hub y este selector enseñan su icono y «Ventana privada» en vez del título;
+  el launcher la ofrece solo por su aplicación. Con la lista en uso, una ventana que aún
+  no ha dicho de qué aplicación es se trata como privada.
+- En el bloqueo, un reproductor marcado suena sin decir qué. Con la sesión bloqueada no
+  se descargan carátulas ni letras nuevas.
 
 **Límite:** la grabadora de Cortetsu lee la imagen que va al monitor (KMS), antes de que
 Hyprland tape nada: esas ventanas sí quedan grabadas.
@@ -66,8 +77,8 @@ cambian entre Pantallas, Ventanas y Región; Alt+R; Escape cancela.
 
 ## Pruebas
 
-- `cargo test --test share_picker` (selección, cancelación, reserva, timeout, IPC colgada).
-- `cortetsu/ScreenShareFixture.qml` (protocolo QML real con `SocketServer`).
+- `cargo test --test share_picker` (selección, dos peticiones seguidas, cancelación, reserva, timeout, IPC colgada).
+- `cortetsu/ScreenShareFixture.qml` (protocolo QML real con `SocketServer`, y una ventana que se cierra mientras eliges).
 - `scripts/features/test-private-windows-nested.py`: comparte una salida con el portal
   real y mira los píxeles antes de marcar, después y al desmarcar.
 - `scripts/features/test-cortetsu-screenshare-runtime.py` (teclado y estados;

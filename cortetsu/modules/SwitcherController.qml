@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import "CortetsuOverlayPolicy.js" as OverlayPolicy
 import "CortetsuToplevels.js" as Toplevels
+import "WindowPrivacy.js" as WindowPrivacy
 import "overview/OverviewKeys.js" as OverviewKeys
 import "switcher"
 import "switcher/SwitcherLogic.js" as Logic
@@ -68,7 +69,7 @@ Scope {
                 address: String(window.address ?? ""),
                 class: String(window.class ?? ""),
                 initialClass: String(window.initialClass ?? ""),
-                title: String(client.title ?? window.title ?? ""),
+                title: WindowPrivacy.title(window.class, String(client.title ?? window.title ?? ""), CortetsuConfig.privateApps, qsTr("Ventana privada")),
                 workspaceId: client.workspace?.id ?? 0,
                 workspaceName: String(client.workspace?.name ?? ""),
                 monitor: String(client.workspace?.monitor?.name ?? client.monitor?.name ?? ""),

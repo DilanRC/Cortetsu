@@ -25,6 +25,44 @@ Scope {
 
     readonly property bool choosing: phase === "choosing"
 
+    // A request that comes while another was answered moments ago: Chrome and
+    // Electron ask twice for one share, but so could another application, and
+    // the portal does not say which. It is told, and asked, again.
+    property bool followsAnother: false
+    property real answeredAt: 0
+
+    // Windows and screens offered now. Something that closes while choosing
+    // stays in its place, marked `gone`: taking it out would move the others
+    // under the digit or the Enter already on its way.
+    property var liveWindows: CortetsuHypr.toplevels.values.map(client => root.key(client.address ?? client.lastIpcObject?.address))
+    property var liveScreens: CortetsuScreens.screens
+    property var screens: []
+    property var seen: ({})
+    onLiveWindowsChanged: root.reconcile()
+    onLiveScreensChanged: root.reconcile()
+
+    function key(address: var): string {
+        return String(address ?? "").replace(/^0x/, "").toLowerCase();
+    }
+
+    function reconcile(): void {
+        if (root.phase !== "choosing" && root.phase !== "region")
+            return;
+        // Only a window that was seen can be missed: Hyprland may list it late.
+        for (const address of root.liveWindows)
+            root.seen[address] = true;
+        const lost = window => root.seen[root.key(window.address)] === true && !root.liveWindows.includes(root.key(window.address));
+        if (root.windows.some(window => !window.gone && lost(window)))
+            root.windows = root.windows.map(window => lost(window) ? Object.assign({}, window, { gone: true }) : window);
+        const now = Array.from(root.liveScreens);
+        const kept = root.screens.map(old => {
+            const screen = now.find(item => item.name === old.name) ?? null;
+            return { name: old.name, width: screen?.width ?? old.width, height: screen?.height ?? old.height, screen, gone: screen === null };
+        });
+        root.screens = kept.concat(now.filter(item => !kept.some(old => old.name === item.name))
+            .map(screen => ({ name: screen.name, width: screen.width, height: screen.height, screen, gone: false })));
+    }
+
     function request(socketPath: string, requestToken: string): void {
         if (socketPath.length === 0 || requestToken.length === 0)
             return;
@@ -58,7 +96,11 @@ Scope {
             return;
         }
         root.windows = Array.isArray(data.windows) ? data.windows : [];
+        root.screens = [];
+        root.seen = {};
+        root.followsAnother = Date.now() - root.answeredAt < 15000;
         root.phase = "choosing";
+        root.reconcile();
     }
 
     function reply(answer: var): void {
@@ -71,11 +113,18 @@ Scope {
         root.finish();
     }
 
+    // Both refuse what is no longer there; the picker stays open to choose again.
     function shareScreen(output: string, remember: bool): void {
+        if (!root.screens.some(screen => screen.name === output && !screen.gone))
+            return;
+        root.answeredAt = Date.now();
         root.reply({ type: "screen", output, remember });
     }
 
     function shareWindow(handle: int, remember: bool): void {
+        if (!root.windows.some(window => window.handle === handle && !window.gone))
+            return;
+        root.answeredAt = Date.now();
         root.reply({ type: "window", handle, remember });
     }
 
@@ -92,10 +141,12 @@ Scope {
         }
         root.phase = "region";
         root.areaPicker.pickRegion(region => {
-            if (!region)
+            if (!region || !root.screens.some(screen => screen.name === region.output && !screen.gone)) {
                 root.cancel();
-            else
-                root.reply({ type: "region", output: region.output, x: region.x, y: region.y,
+                return;
+            }
+            root.answeredAt = Date.now();
+            root.reply({ type: "region", output: region.output, x: region.x, y: region.y,
                     w: region.w, h: region.h, remember });
         });
     }
@@ -106,6 +157,7 @@ Scope {
         socket.connected = false;
         root.token = "";
         root.windows = [];
+        root.screens = [];
         Qt.callLater(root.next);
     }
 

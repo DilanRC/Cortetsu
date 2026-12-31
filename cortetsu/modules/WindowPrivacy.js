@@ -7,10 +7,22 @@ function isPrivate(windowClass, hidden) {
     return Array.from(hidden || []).indexOf(windowClass) >= 0;
 }
 
+// Private, or not known not to be: with a list in use, a window that has not
+// said which application it is may be one of them.
+function concealed(windowClass, hidden) {
+    return isPrivate(windowClass, hidden) || (!windowClass && Array.from(hidden || []).length > 0);
+}
+
 // What a preview of `client` may capture: its window, or nothing.
 function source(client, hidden) {
     var window = client ? client.wayland : null;
-    return window && !isPrivate(window.appId, hidden) ? window : null;
+    return window && !concealed(window.appId, hidden) ? window : null;
+}
+
+// The title a view may show: `generic` for a private window, whose title can
+// name a document, a contact or an account.
+function title(windowClass, text, hidden, generic) {
+    return concealed(windowClass, hidden) ? generic : text;
 }
 
 // Classes a file may hold: text on one line, once each.

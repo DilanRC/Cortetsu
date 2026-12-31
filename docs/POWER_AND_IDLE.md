@@ -7,11 +7,29 @@ ninguna unit de inhibición permanente.
 
 | Pieza | Responsabilidad |
 |---|---|
-| `services/CortetsuSession.qml` | Pregunta a logind `CanSuspend`, `CanHibernate` y `CanSuspendThenHibernate` (al cargar, al abrir el menú de sesión, al reanudar y antes de actuar por batería crítica). `request(modo)` pide solo el modo nombrado y devuelve `false` si logind respondió que lo rechazaría; una respuesta desconocida no bloquea la petición. Emite `aboutToSleep`/`resumed` desde `PrepareForSleep`. |
+| `services/CortetsuSession.qml` | Pregunta a logind `CanSuspend`, `CanHibernate` y `CanSuspendThenHibernate` (al cargar, al abrir el menú de sesión, al reanudar y antes de actuar por batería crítica). `request(modo)` pide solo el modo nombrado y devuelve `false` si logind respondió que lo rechazaría; una respuesta desconocida no bloquea la petición. `sleepState` separa «pedido» de «durmiendo», con una sola petición a la vez. Emite `aboutToSleep`/`resumed` desde `PrepareForSleep` y `sleepFailed` si logind rechaza la petición o no empieza en 30 s. |
 | `modules/IdleMonitors.qml` | Las entradas de `idleTimeouts` (`lock`, `dpms`, `suspend` u otra acción) con `IdleMonitor` (ext-idle-notify, sin sondeo). Bloquea antes de dormir y retiene un inhibidor `delay` de logind mientras la sesión está desbloqueada. |
 | `modules/CortetsuIdleInhibitor.qml` | Interruptor keep-awake. Desactivado al arrancar el shell. |
 | `modules/session/Content.qml`, `launcher/services/Actions.qml` | Menú de sesión y acciones del launcher (`suspend`, `hibernate`, `suspendThenHibernate`). Un modo que logind no admite se muestra deshabilitado con el motivo. |
-| `modules/BatteryMonitor.qml` | Batería crítica: avisa, reconsulta logind y a los 5 s hiberna si se puede; si no, suspende. La segunda notificación dice cuál de las dos ocurrió. |
+| `modules/BatteryMonitor.qml` | Batería crítica (3 % o menos, descargando): avisa y a los 5 s pide a logind hibernar; si no se puede, suspender. [Cuándo no lo hace](#batería-crítica). |
+
+## Batería crítica
+
+Avisar no compromete a dormir. Al acabar los 5 s, `CortetsuPower.verify()` lee otra vez
+UPower por D-Bus, porque las propiedades guardadas conservan su último valor si UPower
+se va, y solo una lectura válida que siga en 3 % o menos y descargando pide el sueño.
+
+| Durante los 5 s | Qué pasa |
+|---|---|
+| Se enchufa, o el nivel se corrige a más de 3 % | se cancela; una nueva bajada vuelve a avisar |
+| Se pierde la lectura o UPower no responde | se cancela y avisa «No se pudo comprobar la batería»; pregunta cada 30 s y, si vuelve y sigue crítica, empieza de cero |
+| Ya hay un sueño pedido sin respuesta | no se pide otro ni se cambia de modo |
+
+Una lectura fuera de rango o de una batería que ya no está (`IsPresent`) no es 0 %: es
+desconocida. Los avisos dicen «Hibernación solicitada» porque aceptar la petición no es
+dormir. Si logind la rechaza o no hace nada, el aviso pide conectar el cargador y no se
+prueba otro modo. Casos: `cortetsu/BatteryMonitorFixture.qml` (C01 a C08) y
+`cortetsu/SessionSleepFixture.qml`.
 
 ## Keep-awake
 
