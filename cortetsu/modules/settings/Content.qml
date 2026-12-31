@@ -173,10 +173,13 @@ FocusScope {
 
     onFocusItemChanged: {
         nexus.noteFocus(root.focusItem);
-        root.revealFocus();
+        // Who had scrolled away from the lost control is not taken back to it.
+        const lost = pageLoader.y + keeper.spot.y;
+        if (!keeper.moving || lost >= scroller.contentY && lost <= scroller.contentY + scroller.height)
+            root.revealFocus();
     }
     // A deleted scene or a row that no longer applies leaves its neighbour the keyboard.
-    FocusKeeper { area: pageLoader.item }
+    FocusKeeper { id: keeper; area: pageLoader.item }
     Connections {
         target: root.controller
         function onRevealChanged(): void { Qt.callLater(root.revealSetting); }

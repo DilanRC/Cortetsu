@@ -50,7 +50,7 @@ function newId(rules) {
 function clean(raw, id) {
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
         return null;
-    var name = typeof raw.name === "string" ? raw.name.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 48) : "";
+    var name = typeof raw.name === "string" ? raw.name.replace(/[\u0000-\u001f\u007f]/g, " ").trim().slice(0, 48).trim() : "";
     if (!name)
         return null;
     var unknown = TRIGGERS.indexOf(raw.trigger) < 0 ? 1 : 0;
@@ -103,7 +103,7 @@ function parse(text) {
         // Kept as it came, to give it back whole to a version that knows it.
         if (rule.unknown > 0)
             rule.raw = raw;
-        else if (id !== raw.id || !Stored.kept(raw, rule))
+        else if (id !== raw.id || !Stored.kept(Object.assign({}, raw, { name: raw.name.trim() }), rule))
             note(known && id !== raw.id ? "duplicate" : "adjusted");
         rules.push(rule);
     });

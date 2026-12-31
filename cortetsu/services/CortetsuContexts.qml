@@ -643,7 +643,8 @@ Singleton {
     function keepLeftover(): void { commit(Object.assign({}, record, { leftover: null })); }
     readonly property bool ready: loaded && CortetsuConfig.loaded
     onReadyChanged: {
-        if (!ready || !record.leftover)
+        // With another one on it waits: it is asked once that one is off.
+        if (!ready || !record.leftover || record.active)
             return;
         // Changed since, or put back already: there is nothing to ask.
         if (leftover.length === 0)

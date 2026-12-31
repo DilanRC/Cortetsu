@@ -196,4 +196,10 @@ assert.equal(F.beside("/c/scenes.json", "original", new Date(2026, 0, 2, 3, 4, 5
 assert.deepEqual(plain(S.clean({ ...plain(work), outputs: [{ role: "internal", widgets: [], hub: { order: ["core", "apps", "system"], hidden: ["mode", "status"] } }] }).outputs[0].hub.hidden), ["mode"]);
 assert.deepEqual(plain(S.compare(work, play).map(c => c.kind)), ["changed", "added"]);
 assert.deepEqual(plain(S.compare(work, work)), []);
+// A name cut at a space is read back as it was written, also by who wrote the space.
+const longLabel = `${"a".repeat(59)} b`;
+const cutScene = plain(S.clean({ ...plain(work), label: longLabel }));
+assert.equal(cutScene.label, "a".repeat(59));
+for (const label of [cutScene.label, longLabel.slice(0, 60)])
+    assert.equal(S.parseLibrary(JSON.stringify({ schema: 1, scenes: [{ ...cutScene, label }] })).state, "ok", JSON.stringify(label));
 console.log("OK: scene model");

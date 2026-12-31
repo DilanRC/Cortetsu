@@ -146,6 +146,15 @@ def main(base):
         off = start(new, "CortetsuContexts.deactivate();", extra)
         assert not off["hidden"] and off["leftover"] == [], off
 
+        # It left another context on: what it had dropped is asked about later.
+        shutil.rmtree(home)
+        shutil.copytree(saved, home)
+        other = start(old, """CortetsuContexts.deactivate(); CortetsuContexts.activate("development");""")
+        assert other["active"] == "development", other
+        assert start(new, "", extra)["leftover"] == [], "not while another one is on"
+        off = start(new, "CortetsuContexts.deactivate();", extra)
+        assert ("notificationPrivate" in off["leftover"]) == other["hidden"], off
+
         # Nothing can be written: it starts all the same, and says so.
         (config / "preferences.json").write_text(before)
         config.chmod(0o555)

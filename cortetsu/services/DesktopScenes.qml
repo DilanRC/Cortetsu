@@ -531,6 +531,9 @@ Singleton {
                 next = text;
                 return;
             }
+            // FileView writes nothing, and answers nothing, for what it has.
+            if (text === intent.text())
+                return;
             writing = true;
             about = root.op?.phase === "intent" ? root.op.number : 0;
             setText(text);

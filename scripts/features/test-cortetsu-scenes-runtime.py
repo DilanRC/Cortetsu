@@ -160,7 +160,7 @@ ShellRoot {
     readonly property var cuts: [
         () => {
             const side = mode.split("-")[2];
-            need((DesktopScenes.recovery !== null) === (side === "mixed"), `recovery: ${JSON.stringify(DesktopScenes.recovery)}`);
+            need((DesktopScenes.recovery !== null) === (side === "mixed" || side === "kept"), `recovery: ${JSON.stringify(DesktopScenes.recovery)}`);
             need(DesktopScenes.canUndo === (side === "after"), "the way back after a cut");
             need(DesktopScenes.library.local.applied.id === (side === "after" ? "scene-aaaa1" : side === "before" ? "" : DesktopScenes.library.local.applied.id), "the library goes with the desktop");
             first = list();
@@ -168,7 +168,16 @@ ShellRoot {
                 need(DesktopScenes.giveBack(), "give back");
             else if (side === "after")
                 need(DesktopScenes.undo(), "undo after a cut");
+            else if (side === "kept")
+                need(DesktopScenes.applyNow("scene-aaaa1"), "a scene while it waits for an answer");
         },
+        () => {
+            if (!mode.endsWith("kept"))
+                return;
+            need(DesktopScenes.recovery !== null && !DesktopScenes.busy, "the question went away on its own");
+            DesktopScenes.keepCurrent();
+        },
+        () => { if (mode.endsWith("kept")) need(DesktopScenes.recovery === null && DesktopScenes.undo(), "left as it is, and undone"); },
         () => {
             need(DesktopScenes.recovery === null && !DesktopScenes.busy, "over");
             console.log("SCENES_LEFT", list(), CortetsuConfig.wallpaperList);
@@ -309,7 +318,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
         assert ("folder:luna" in left) == (side == "mixed"), "what somebody chose since stays"
         assert json.loads((config.parents[1] / ".local/state/cortetsu/scene-step.json").read_text()) == {}
 
-    jobs = [lambda k=k, s=s: cut(k, s) for k in ("apply", "undo") for s in ("before", "after", "mixed")]
+    def kept() -> None:
+        # «Dejarlo así» with the file already clean: what comes next still ends.
+        run("cut-apply-kept", json.dumps({"schema": 1, "scenes": [scene]}), mixed, {"schema": 1, "number": 1, "when": 0, "kind": "apply", "step": step})
+
+    jobs = [kept] + [lambda k=k, s=s: cut(k, s) for k in ("apply", "undo") for s in ("before", "after", "mixed")]
     if os.geteuid() != 0:
         jobs.append(lambda: run("failing"))
     with ThreadPoolExecutor(4) as pool:

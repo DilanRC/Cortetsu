@@ -344,6 +344,18 @@ fn visual_profile_leaves_the_wallpaper_list_of_each_screen_at_home() {
         read(&profile)["preferences"]["screens"],
         json!({"A": screen(json!({"hub.density": "compact"}))})
     );
+    // One edited by hand into something else neither stops it nor travels.
+    write(json!({
+        "A": screen(json!({"hub.density": "compact"})),
+        "B": "texto",
+        "C": {"label": "C", "name": "DP-2"}
+    }));
+    let by_hand = home.path().join("by-hand.json");
+    run(&["profile", "export", by_hand.to_str().unwrap()]);
+    assert_eq!(
+        read(&by_hand)["preferences"]["screens"],
+        json!({"A": screen(json!({"hub.density": "compact"}))})
+    );
     // One that arrives brings its density and leaves the lists alone.
     let here =
         json!({"A": screen(json!({"hub.density": "standard", "wallpaper.list": "folder:mia"}))});

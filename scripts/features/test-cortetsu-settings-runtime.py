@@ -977,7 +977,6 @@ ShellRoot {
             CortetsuConfig.colorTemperature = 4500;
             CortetsuConfig.nightLightSchedule = false;
             CortetsuConfig.nightLightTo = "07:00";
-            page("nightLightGroup").expanded = false;
             mode("systemctl-mode", "fail");
             memo.filter.forceActiveFocus();
             key(Qt.Key_Space);
@@ -994,6 +993,7 @@ ShellRoot {
         }],
         [() => DisplayCalibration.state === "applied", () => {
             verify(CortetsuConfig.colorCalibrationEnabled && find(memo.filter, "switch").checked && memo.filter.status === "", "the retry applies it");
+            page("nightLightGroup").expanded = false;
             mode("hyprsunset-mute", "x");
             DisplayCalibration.setTemperature(4400);
         }],

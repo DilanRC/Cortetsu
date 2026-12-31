@@ -100,4 +100,10 @@ for (const [text, state, reason] of [["", "empty", "empty"], ["{", "broken", "js
 assert.equal(parse('{"schema":1,"rules":[null]}').state, "partial");
 assert.equal(M.clean({ name: "x", enabled: true, trigger: "power-connected", actions: [{ kind: "notice", value: "" }] }, "rule-1").enabled, false);
 assert.equal(M.clean({ name: "x", trigger: "power-connected", conditions: [{ kind: "time", value: "25:00-07:00" }] }, "rule-1").unknown, 1);
+// A name cut at a space is read back as it was written, also by who wrote the space.
+const long = `${"a".repeat(47)} b`;
+const cutAt = rule("rule-1", { name: long });
+assert.equal(cutAt.name, "a".repeat(47));
+assert.equal(parse(M.stringify([cutAt])).state, "ok");
+assert.equal(parse(M.stringify([{ ...cutAt, name: long.slice(0, 48) }])).state, "ok");
 console.log("OK: rule model");

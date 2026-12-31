@@ -14,6 +14,28 @@ Item {
     // on one of those, or nowhere.
     property point spot
     property var holders: []
+    // While it hands the keyboard over: nobody asked for that move.
+    property bool moving: false
+    // A control that is only disabled may be busy with what it was asked. It
+    // has a second to come back, so that the next key is not for its
+    // neighbour, and later it still gets back what was only lent.
+    property bool waited: false
+    property Item lender: null
+    property Item borrower: null
+
+    function give(item: Item): void {
+        root.moving = true;
+        item?.forceActiveFocus(Qt.OtherFocusReason);
+        root.moving = false;
+    }
+    function answered(): void {
+        const item = root.lender;
+        if (!item?.enabled || !item.visible)
+            return;
+        root.lender = null;
+        if (root.current === root.borrower)
+            root.give(item);
+    }
 
     function inside(item: Item): bool {
         for (let at = item; at; at = at.parent)
@@ -24,6 +46,9 @@ Item {
 
     function note(): void {
         const item = root.current;
+        if (!root.moving)
+            root.lender = null;
+        root.waited = false;
         if (item && root.area && item !== root.area && item.activeFocusOnTab && root.inside(item)) {
             root.last = item;
             root.spot = item.mapToItem(root.area, item.width / 2, item.height / 2);
@@ -45,6 +70,13 @@ Item {
         // Still there: it gave the focus away by itself.
         if (root.last?.visible && root.last.enabled)
             return;
+        const busy = !!root.last?.visible;
+        if (busy && !root.waited) {
+            root.waited = true;
+            patience.restart();
+            return;
+        }
+        const lost = root.last;
         root.holders = [];
         let best = null, distance = Infinity;
         const first = root.area.nextItemInFocusChain(true);
@@ -61,7 +93,9 @@ Item {
             if (at === first)
                 break;
         }
-        best?.forceActiveFocus(Qt.OtherFocusReason);
+        root.give(best);
+        root.borrower = best;
+        root.lender = busy ? lost : null;
     }
 
     // The rows left close up first: the neighbour is the one near then, and
@@ -73,7 +107,17 @@ Item {
         onTriggered: root.recover()
     }
 
+    Timer {
+        id: patience
+        interval: 1000
+        onTriggered: root.recover()
+    }
+
     onCurrentChanged: note()
+    Connections {
+        target: root.lender
+        function onEnabledChanged(): void { root.answered(); }
+    }
     // Qt leaves the keyboard on a control that is hidden.
     Connections {
         target: root.last
@@ -81,6 +125,7 @@ Item {
     }
     onAreaChanged: {
         root.last = null;
+        root.lender = null;
         root.holders = [];
     }
 }

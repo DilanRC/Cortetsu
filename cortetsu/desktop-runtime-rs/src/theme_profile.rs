@@ -72,12 +72,16 @@ const LOCAL_SCREEN_PATH: &str = "wallpaper.list";
 /// `screens` with the local exceptions of `own` and of nobody else.
 fn with_local_of(screens: &Value, own: &Value) -> Value {
     let mut out = screens.as_object().cloned().unwrap_or_default();
-    for entry in out.values_mut() {
-        if let Some(overrides) = entry["overrides"].as_object_mut() {
-            overrides.remove(LOCAL_SCREEN_PATH);
-        }
-    }
-    out.retain(|_, entry| entry["overrides"].as_object().is_none_or(|o| !o.is_empty()));
+    // One edited by hand into something else says nothing that can travel.
+    out.retain(|_, entry| {
+        entry
+            .get_mut("overrides")
+            .and_then(Value::as_object_mut)
+            .is_some_and(|overrides| {
+                overrides.remove(LOCAL_SCREEN_PATH);
+                !overrides.is_empty()
+            })
+    });
     for (key, entry) in own.as_object().into_iter().flatten() {
         if let Some(list) = entry["overrides"].get(LOCAL_SCREEN_PATH) {
             let place = out.entry(key.clone()).or_insert_with(

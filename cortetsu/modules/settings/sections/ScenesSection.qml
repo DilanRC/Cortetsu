@@ -95,6 +95,7 @@ ColumnLayout {
             title: qsTr("Dejar el escritorio como está ahora")
             actionLabel: qsTr("Dejarlo así")
             actionIcon: "check"
+            actionDisabled: DesktopScenes.busy
             onActivated: DesktopScenes.keepCurrent()
         }
         SettingActionRow {

@@ -58,7 +58,26 @@ TestCase {
     }
     function test_disabledRow(): void {
         rows.setProperty(2, "off", true);
-        tryVerify(() => ["b", "d"].includes(focused()), 1000, "a neighbour that can be used");
+        tryVerify(() => ["b", "d"].includes(focused()), 3000, "a neighbour that can be used");
+        rows.setProperty(2, "off", false);
+        compare(focused(), "c", "it was only lent");
+    }
+    function test_busyRow(): void {
+        rows.setProperty(2, "off", true);
+        wait(300);
+        verify(!["b", "d"].includes(focused()), "the next key is not for its neighbour");
+        rows.setProperty(2, "off", false);
+        compare(focused(), "c");
+        wait(1200);
+        compare(focused(), "c");
+    }
+    function test_lentAndMovedOn(): void {
+        rows.setProperty(2, "off", true);
+        tryVerify(() => ["b", "d"].includes(focused()), 3000);
+        named("a").forceActiveFocus();
+        rows.setProperty(2, "off", false);
+        wait(120);
+        compare(focused(), "a", "who moved on is left alone");
     }
     function test_hiddenRow(): void {
         rows.setProperty(2, "gone", true);
