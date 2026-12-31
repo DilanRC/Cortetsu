@@ -1,16 +1,16 @@
 # Continuación
 
 Estado para retomar sin historial de conversación. Solo hechos vigentes; las
-narrativas de sesión están en [history/](history/). Actualizado el 26 de
+narrativas de sesión están en [history/](history/). Actualizado el 30 de
 diciembre de 2026.
 
 ## Estado actual
 
 | | |
 | --- | --- |
-| Rama y publicación | `main`, publicada el 2026-12-26. Publicar e instalar siguen el [permiso fijo](DEVELOPMENT.md#permiso-fijo-de-claude) |
-| Generación instalada | shell `20261226-171515-1416275`, código de `435b00e3`: las superficies que son ventanas llenan la suya hasta el borde de Hyprland ([THEMING.md](THEMING.md#materiales)). CI 5/5, prueba anidada de las siete ventanas, `cortetsu verify` PASS y sin errores nuevos en el registro. Sin ver todavía: el encendido de la luz nocturna a las 20:00 y una caída real de Hyprland con la unidad nueva |
-| Rollback | `cortetsu rollback` vuelve a `20261226-163031-1311627` (`91277ddf`); después, `hyprctl reload && cortetsu shell restart`. No se ha ejecutado en esta generación. La temperatura (antes 6500 K) y la duración de los avisos (antes 1,33 s) son preferencias y no cambian con el rollback |
+| Rama y publicación | `main`, publicada el 2026-12-30. Publicar e instalar siguen el [permiso fijo](DEVELOPMENT.md#permiso-fijo-de-claude) |
+| Generación instalada | shell `20261230-221312-307557`, código de `838fd682`: la ventana del launcher queda lista al cerrar, abre en la mitad de tiempo y un solo `Escape` la cierra con su menú abierto ([PERFORMANCE.md](PERFORMANCE.md#apertura-del-launcher-2026-12-30)). CI 5/5, `test-launcher-window-nested.py` y `test-launcher-dismiss.py` en verde, `cortetsu verify` PASS y sin errores nuevos en el registro. Sin ver todavía: el launcher con un juego real a pantalla completa, el encendido de la luz nocturna a las 20:00 y una caída real de Hyprland con la unidad nueva |
+| Rollback | `cortetsu rollback` vuelve a `20261226-171515-1416275` (`435b00e3`); después, `hyprctl reload && cortetsu shell restart`. No se ha ejecutado en esta generación |
 | Código posterior a la generación | Solo documentación |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
