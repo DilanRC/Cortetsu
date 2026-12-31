@@ -16,9 +16,6 @@ import "../controls"
 SettingsPage {
     id: root
 
-    required property var context
-    required property var controller
-
     wide: true
 
     readonly property var tiles: [

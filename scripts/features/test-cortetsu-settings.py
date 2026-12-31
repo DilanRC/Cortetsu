@@ -36,11 +36,11 @@ subpages = re.findall(r'(?m)^            \{ id: "([a-z]+)", title: qsTr\("([^"]+
 subpage_ids = [item[0] for item in subpages]
 assert len(subpage_ids) == len(set(subpage_ids)) >= 20, subpage_ids
 registry = (SETTINGS / "PageRegistry.qml").read_text(encoding="utf-8")
-table = re.search(r"const table = \{(.*?)\};", registry, re.S).group(1)
-registered = set(re.findall(r"([a-z]+): [a-z]+", table))
+table = dict(re.findall(r'\b([a-z]+): Qt\.resolvedUrl\("pages/(\w+)\.qml"\)', registry))
+registered = set(table)
 assert set(subpage_ids) | {"home", "about"} <= registered, sorted(set(subpage_ids) - registered)
-for page in registered:
-    assert f"readonly property Component {page}: Component {{" in registry, page
+# Every one is a file, and every file is one: a page is compiled when visited.
+assert {f"{name}.qml" for name in table.values()} == {path.name for path in (SETTINGS / "pages").glob("*.qml")}
 for category, body in re.findall(r'(?ms)^        \{ id: "([a-z]+)".*?pages: \[(.*?)\] \}', controller):
     assert category in ("home", "about") or re.search(r'\{ id: "', body), f"{category} has no subpages"
 # Old destinations keep leading somewhere real.
@@ -83,7 +83,7 @@ assert not unread, f"Settings writes preferences nothing reads: {unread}"
 
 # The content is built only while the window is open; a page only while selected.
 assert "active: false" in host and 'setSource(Qt.resolvedUrl("settings/Content.qml")' in host
-assert "sourceComponent: registry.component(pageId)" in content
+assert "setSource(registry.source(pageId), {" in content
 assert not re.search(r"visible: root\.(section|controller\.selectedId) ===", "\n".join(sources.values()))
 
 # Views bind and draw. Processes belong to services, except read-only reports

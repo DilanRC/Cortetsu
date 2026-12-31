@@ -64,7 +64,7 @@ FAMILIES = {
         surface="Ajustes → Bluetooth", refs=[CA], deficiency="Dos divisores escritos a mano",
         keep="Rediseñado en la fase 2", deps="ConnectivityBluetooth", risks="—", qa="Detalle de dispositivo emparejado y bloqueado"),
     "modules/settings/pages/": dict(
-        surface="Ajustes → Inicio y Acerca de", refs=[E4, CA], deficiency="—",
+        surface="Ajustes → una página por archivo", refs=[E4, CA], deficiency="—",
         keep="Inicio rediseñado en la fase 2 (grupo Estado); Acerca de y la página de categoría ya listan su contenido real",
         deps="SettingsContext", risks="—", qa="Regresión de Ajustes"),
     "modules/osd/": dict(

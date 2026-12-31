@@ -12,8 +12,6 @@ import "../controls"
 SettingsPage {
     id: root
 
-    required property var context
-
     readonly property var build: context.build
     readonly property bool known: (build.buildId ?? "").length > 0
     readonly property string builtAt: {

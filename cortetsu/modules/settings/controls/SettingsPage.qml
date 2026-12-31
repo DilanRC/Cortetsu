@@ -10,6 +10,10 @@ import "../../../theme"
 Item {
     id: root
 
+    // Handed over by Content to whatever page it loads.
+    property var context: null
+    property var controller: null
+
     // Dashboards and master-detail pages take the width that two columns
     // need, once there is room for them.
     property bool wide: false

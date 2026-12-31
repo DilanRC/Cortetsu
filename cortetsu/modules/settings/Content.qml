@@ -217,8 +217,6 @@ FocusScope {
 
     PageRegistry {
         id: registry
-        context: settingsContext
-        controller: root.controller
     }
 
     // One frame, two grounds. The sidebar sits on the window's own material
@@ -334,13 +332,16 @@ FocusScope {
                         // scroll bar, so it never covers a control.
                         x: root.gutter
                         width: scroller.width - root.gutter * 2
-                        sourceComponent: registry.component(pageId)
-
-                        onPageIdChanged: {
+                        function show(): void {
+                            if (pageId === shownId)
+                                return;
                             if (shownId)
                                 root.positions[shownId] = scroller.contentY;
                             shownId = pageId;
+                            setSource(registry.source(pageId), { context: settingsContext, controller: root.controller });
                         }
+                        onPageIdChanged: show()
+                        Component.onCompleted: show()
                         onLoaded: {
                             scroller.contentY = root.returning ? root.positions[pageId] ?? 0 : 0;
                             root.returning = false;

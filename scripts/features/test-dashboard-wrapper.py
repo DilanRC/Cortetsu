@@ -29,6 +29,8 @@ lazy = set()
 for path in [*MODULES.rglob("*Wrapper.qml"), MODULES / "SettingsHost.qml", MODULES / "dashboard/DashboardLayer.qml"]:
     for file in re.findall(r'setSource\(Qt\.resolvedUrl\("([\w/]+\.qml)"\)', path.read_text(encoding="utf-8")):
         lazy.add(str((path.parent / file).relative_to(MODULES)))
+# Of the pages of Settings, only the one it opens on.
+lazy.add("settings/pages/HomePage.qml")
 assert lazy - {"center/Content.qml"} == named, lazy ^ named
 # "active: true" would build it at start whatever its Loader says.
 for file in ("calendar", "hardware", "keyboards", "clipboard", "wallpaper", "claude", "cheatsheet"):

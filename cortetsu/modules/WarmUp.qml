@@ -10,9 +10,9 @@ Item {
     // The most used first. The Center is left out: it is an opt-in guest and
     // its code is read only when it opens.
     property list<string> pending: [
-        "bar/popouts/Content.qml", "dashboard/Dash.qml", "settings/Content.qml", "calendar/Content.qml", "clipboard/Content.qml",
-        "wallpaper/Content.qml", "hardware/Content.qml", "keyboards/Content.qml",
-        "claude/Content.qml", "cheatsheet/Content.qml", "desktop/Editor.qml",
+        "bar/popouts/Content.qml", "dashboard/Dash.qml", "settings/Content.qml", "settings/pages/HomePage.qml",
+        "calendar/Content.qml", "clipboard/Content.qml", "wallpaper/Content.qml", "hardware/Content.qml",
+        "keyboards/Content.qml", "claude/Content.qml", "cheatsheet/Content.qml", "desktop/Editor.qml",
         "bar/popouts/CortetsuDetachedPopup.qml"
     ]
     property list<Component> ready: []
