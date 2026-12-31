@@ -26,7 +26,7 @@ fail_body = function_body(service, "failApply")
 request_start = launcher.index("function requestWallpaper")
 request_body = launcher[request_start:launcher.index("\n    implicitWidth", request_start)]
 
-assert "function apply(path: string): bool" in service
+assert "function apply(path: string, by = " in service
 assert "readonly property bool applying: pendingApplyPath.length > 0" in service
 assert "property int applyGeneration: 0" in service
 assert 'readonly property string applyStatus: applying' in service

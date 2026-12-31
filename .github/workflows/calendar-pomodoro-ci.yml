@@ -28,7 +28,7 @@ jobs:
           # -Syyuu: refresh the databases and allow the downgrade that the
           # snapshot implies relative to the current image. The archive stalls at
           # times: download first, keeping what arrived, and then install.
-          packages="base-devel git python nodejs qt6-declarative quickshell rust go libxkbcommon dbus jq weston libnotify noto-fonts fontconfig ttf-material-symbols-variable fish gsettings-desktop-schemas ripgrep"
+          packages="base-devel git python nodejs qt6-declarative quickshell rust go libxkbcommon dbus jq weston libnotify noto-fonts fontconfig ttf-material-symbols-variable fish gsettings-desktop-schemas ripgrep pipewire pipewire-audio wireplumber"
           for attempt in 1 2 3 4 5; do
             pacman -Syyuuw --noconfirm --disable-download-timeout $packages && break
             echo "Arch Linux Archive: attempt $attempt failed"

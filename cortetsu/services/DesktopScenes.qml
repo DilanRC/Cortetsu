@@ -364,7 +364,9 @@ Singleton {
     }
     function read(text: string): void {
         const result = SceneModel.parseLibrary(text);
-        library = result.library;
+        // The same library is not a change: who lists the scenes would build again.
+        if (JSON.stringify(result.library) !== JSON.stringify(library))
+            library = result.library;
         state = result.state;
         error = result.state === "future" ? qsTr("scenes.json tiene un formato más nuevo; no se modifica")
             : result.state === "broken" ? qsTr("scenes.json está dañado; se conserva hasta que guardes una escena") : "";

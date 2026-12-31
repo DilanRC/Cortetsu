@@ -150,15 +150,16 @@ Searcher {
             { name: qsTr("Fondos favoritos"), icon: "star", description: qsTr("Abre los favoritos guardados en Orbital"), command: ["orbital-favorites"] },
             { name: qsTr("Centro de Integraciones"), icon: "hub", description: qsTr("GitHub, Vercel, agenda, sistema, red y clima en una ventana (SUPER+O)"), command: ["center", "home"] },
             // Only what is on: an entry to something off would lead to a switch.
-            ...Nav.all().filter(entry => entry.ids.length > 0 && CortetsuConfig.integrationEnabled(entry.ids[0])).map(entry => (
+            // Tareas has a row of its own, that also says when it is off.
+            ...Nav.all().filter(entry => entry.id !== "tasks" && entry.ids.length > 0 && CortetsuConfig.integrationEnabled(entry.ids[0])).map(entry => (
                 { name: qsTr("Centro: %1").arg(entry.title), icon: entry.icon, description: qsTr("Abre %1 en el Centro de Integraciones").arg(entry.title), command: ["center", entry.id] })),
             { name: qsTr("Batería"), icon: "battery_full", aliases: qsTr("energía carga autonomía cargador"), description: qsTr("Nivel, salud y perfil de energía"), command: ipc("hardwarePage", "show", "power"),
-                needs: CortetsuPower.hasBattery ? "" : qsTr("Este equipo no tiene batería o no informa de ella") },
+                needs: "battery" },
             { name: qsTr("¿Por qué está así?"), icon: "help", aliases: qsTr("por qué motivo quién cambió decisión regla"), description: qsTr("Quién manda en cada ajuste automático y qué decidió"), command: settings("automation") },
             { name: qsTr("Diagnóstico de Cortetsu"), icon: "monitor_heart", aliases: qsTr("consumo memoria lento estado"), description: qsTr("Qué gasta el escritorio y qué falla"), command: ipc("hardwarePage", "show", "system") },
             { name: qsTr("Escenas"), icon: "space_dashboard", aliases: qsTr("escena escritorio widgets guardar distribución"), description: qsTr("Guarda el escritorio y tráelo de vuelta"), command: settings("background") },
             { name: qsTr("Tareas"), icon: "checklist", aliases: qsTr("pendientes agenda hoy"), description: qsTr("Tus tareas en el Centro de Integraciones"), command: ["center", "tasks"],
-                needs: CortetsuConfig.integrationEnabled("tasks") ? "" : qsTr("Está apagado en Ajustes → Integraciones") },
+                needs: "tasks" },
             { name: qsTr("Ajustes"), icon: "settings", description: qsTr("Abre los ajustes de Cortetsu"), command: surface("settings") },
             { name: qsTr("Hardware"), icon: "memory", description: qsTr("Rendimiento, sensores, energía y procesos"), command: surface("hardware") },
             { name: qsTr("Pantallas"), icon: "monitor", aliases: qsTr("monitor resolución escala frecuencia proyector"), description: qsTr("Resolución, escala y posición de los monitores"), command: surface("displayManager") },
@@ -223,7 +224,10 @@ Searcher {
         // here: the model above drops every "setMode" entry (no Cortetsu
         // command switches the mode of the current scheme).
         // An action that cannot run stays in the list and says what it needs.
-        readonly property string needs: modelData.needs ?? ""
+        // Asked here and not in the model: a battery that is found a moment
+        // after the start would build every action again.
+        readonly property string needs: modelData.needs === "battery" && !CortetsuPower.hasBattery ? qsTr("Este equipo no tiene batería o no informa de ella")
+            : modelData.needs === "tasks" && !CortetsuConfig.integrationEnabled("INT-PROD-02") ? qsTr("Está apagado en Ajustes → Integraciones") : ""
         readonly property bool available: needs === "" && (!sleepMode || CortetsuSession.available(sleepMode))
         readonly property bool disabled: !available
         readonly property string aliases: modelData.aliases ?? ""

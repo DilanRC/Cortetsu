@@ -46,6 +46,13 @@ ShellRoot {
             // No battery here: it stays, and says why it does nothing.
             const battery = Actions.list.find(action => action.name === "Batería");
             console.log("DISABLED", JSON.stringify([battery.available, battery.desc]));
+            // One found later is known without building the actions again.
+            CortetsuPower.hasBattery = true;
+            console.log("FOUND", JSON.stringify([battery.available, Actions.list.find(action => action.name === "Batería") === battery]));
+            const tasks = () => Actions.list.find(action => action.name === "Tareas").available;
+            const off = tasks();
+            CortetsuConfig.enabledIntegrations = ["INT-PROD-01", "INT-PROD-02"];
+            console.log("TASKS", JSON.stringify([off, tasks(), Actions.list.some(action => action.name === "Centro: Tareas")]));
             // What cannot be taken back waits for a second Enter.
             const out = Actions.list.find(action => action.name === "Borrar");
             const list = { screenState: { launcher: true } };
@@ -92,6 +99,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-actions-") as tempora
     assert "PALETTE_FAVORITE true" in output, output
     assert "TYPED [true,true,true,true,true]" in output, output
     assert 'DISABLED [false,"Este equipo no tiene batería' in output, output
+    assert "FOUND [true,true]" in output, output
+    assert "TASKS [false,true,false]" in output, output
     assert 'REVIEW [true,"Borrar","Intro otra vez' in output, output
     assert "REVIEW_CLEARED Vacía la papelera" in output, output
     assert "Ajustes" in actions and names.index("Ajustes") < names.index("Lock"), names
