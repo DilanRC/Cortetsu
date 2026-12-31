@@ -43,8 +43,20 @@ cabe baja de tamaño, y si no cabe ni en el pequeño se deja fuera y se dice.
 ## Archivo
 
 `$XDG_CONFIG_HOME/cortetsu/scenes.json`, `schema: 1`, hasta 32 escenas. Se escribe de forma
-atómica. Uno de un formato más nuevo se deja como está y la sección lo dice; uno dañado se
-conserva hasta que guardes una escena.
+atómica y solo cuenta como guardado cuando se relee del disco.
+
+Si el archivo está dañado, vacío, incompleto, sin permiso o es de un formato más nuevo, no se
+escribe encima: se muestra en solo lectura lo que se pudo leer y cuántas escenas faltan. Desde
+ahí puedes:
+
+- **Volver a leer**, si ya lo arreglaste.
+- **Guardar copia recuperada** en `scenes.recuperada-FECHA.json`, sin tocar el original.
+- **Usar lo recuperado** (o **Empezar de cero**). Antes deja el original, byte a byte, en
+  `scenes.original-FECHA.json`. Las dos copias quedan legibles solo para ti.
+
+Un cambio hecho desde fuera mientras el shell estaba abierto se detecta al guardar: ninguno de
+los dos se pierde y la sección pide volver a leer. Las reglas siguen el mismo contrato
+([RULES.md](RULES.md)).
 
 Las coordenadas son un ancla (nueve posibles) y una distancia en píxeles lógicos desde el
 área útil, que deja 24 px de margen y descuenta el Hub. Por eso el margen se mantiene al
@@ -60,10 +72,12 @@ anterior de Cortetsu lee eso e ignora el ancla.
 | Pieza | Archivo |
 | --- | --- |
 | Modelo puro | `cortetsu/modules/desktop/SceneModel.js` |
+| Qué vale un archivo y su escritura protegida | `cortetsu/services/StoredFile.js`, `GuardedFile.qml` |
 | Biblioteca, prueba y deshacer | `cortetsu/services/DesktopScenes.qml` |
 | Sección y mapa | `cortetsu/modules/settings/sections/ScenesSection.qml`, `SceneMap.qml` |
 | Modelo | `cortetsu/tests/test-scene-model.node.js` |
 | Servicios reales, corte a mitad y disco sin permiso | `scripts/features/test-cortetsu-scenes-runtime.py` |
+| Escritura que no pisa cambios ajenos, copia privada y original intacto | `scripts/features/test-guarded-file-runtime.py` |
 | Monitor que se va y vuelve, y diez cambios seguidos | `scripts/features/test-scenes-nested.py` |
 
 Volver atrás: «Deshacer» o borrar la escena. Instalar una generación anterior deja

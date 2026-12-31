@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **298** se ejecutan en CI en cada push y pull request.
+- **301** se ejecutan en CI en cada push y pull request.
 - **55** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -59,6 +59,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-audio-routes-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-battery-live-read-runtime.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-battery-policy.node.js` | CI: Cortetsu static validation |
+| `test-bench-instrument.py` | CI: Cortetsu static validation |
 | `test-bottom-hub-target.py` | CI: Cortetsu static validation |
 | `test-bottom-hub-v3.py` | CI: Cortetsu static validation |
 | `test-bottom-hub-v4.py` | CI: Cortetsu static validation |
@@ -218,6 +219,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-gamemode-helper.py` | CI: Cortetsu native owners |
 | `test-global-shortcut-receivers.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-gpu-passive.py` | CI: Cortetsu native owners |
+| `test-guarded-file-runtime.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-hardware-capabilities.node.js` | CI: Cortetsu static validation |
 | `test-hardware-design.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-hardware-probe.py` | CI: Cortetsu native owners |
@@ -244,6 +246,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `scripts/verification/test-native-source.py` | CI: Cortetsu static validation; build-regressions.sh |
 | `test-nested-gpu-quiet.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-net-traffic.node.js` | CI: Cortetsu static validation |
+| `test-network-usage-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-notification-backend-boundary.py` | CI: Cortetsu static validation |
 | `test-notification-dismiss-popup.py` | CI: Cortetsu static validation |
 | `test-notification-history-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |

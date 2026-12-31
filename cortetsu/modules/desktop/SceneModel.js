@@ -1,5 +1,6 @@
 .pragma library
 .import "DesktopLayout.js" as DesktopLayout
+.import "../../services/StoredFile.js" as Stored
 
 // Scenes: what goes where on each monitor, by role and not by connector. Pure
 // functions; services/DesktopScenes.qml owns the file, the preview and the
@@ -99,30 +100,33 @@ function emptyLibrary() {
     return { schema: SCHEMA, scenes: [], local: { roles: {}, projects: {}, lists: {}, applied: { id: "", missing: [] } } };
 }
 
-// { library, state }: "ok", "future" (a newer format: shown as empty and never
-// written over) or "broken" (nothing is written until the user saves one).
+// { library, state, reason, omitted, adjusted, notes }, as RuleModel.parse():
+// only "ok" is all there was, and only then may the file be written over.
 function parseLibrary(text) {
-    if (!String(text || "").trim())
-        return { library: emptyLibrary(), state: "ok" };
-    var data;
-    try {
-        data = JSON.parse(text);
-    } catch (e) {
-        return { library: emptyLibrary(), state: "broken" };
-    }
-    if (!data || typeof data !== "object")
-        return { library: emptyLibrary(), state: "broken" };
-    if (typeof data.schema === "number" && data.schema > SCHEMA)
-        return { library: emptyLibrary(), state: "future" };
-    var out = emptyLibrary(), seen = {};
-    (Array.isArray(data.scenes) ? data.scenes : []).forEach(function (raw) {
+    var opened = Stored.open(text, SCHEMA);
+    var data = opened.data;
+    if (opened.state === "ok" && !Array.isArray(data.scenes))
+        opened = { state: "broken", reason: "list", data: null };
+    else if (opened.state === "ok" && ![data.local].concat(["roles", "projects", "lists", "applied"].map(function (k) { return (data.local || {})[k]; })).every(function (v) {
+        return v === undefined || !!v && typeof v === "object" && !Array.isArray(v);
+    }))
+        opened = { state: "broken", reason: "local", data: null };
+    if (opened.state !== "ok")
+        return Object.assign({ library: emptyLibrary() }, Stored.result(opened.state, opened.reason, []));
+    var out = emptyLibrary(), seen = {}, notes = [];
+    data.scenes.forEach(function (raw, at) {
         var scene = clean(raw);
-        if (scene && !seen[scene.id] && out.scenes.length < MAX_SCENES) {
+        var reason = !scene ? "invalid" : seen[scene.id] ? "duplicate" : out.scenes.length >= MAX_SCENES ? "too-many" : "";
+        if (!reason) {
             seen[scene.id] = true;
             out.scenes.push(scene);
+            if (!Stored.kept(raw, scene))
+                reason = "adjusted";
         }
+        if (reason)
+            notes.push({ at: at, reason: reason });
     });
-    var local = data.local && typeof data.local === "object" ? data.local : {};
+    var local = data.local || {};
     ROLES.forEach(function (role) {
         var key = local.roles ? local.roles[role] : undefined;
         if (typeof key === "string" && key && key.length <= 200)
@@ -138,7 +142,9 @@ function parseLibrary(text) {
     });
     if (local.applied && seen[local.applied.id])
         out.local.applied = { id: local.applied.id, missing: (Array.isArray(local.applied.missing) ? local.applied.missing : []).filter(function (r) { return ROLES.indexOf(r) >= 0; }) };
-    return { library: out, state: "ok" };
+    // A project or a list of a scene that was removed is not damage: 7.0 left
+    // them behind.
+    return Object.assign({ library: out }, Stored.result("ok", "", notes));
 }
 
 // --- Which monitor plays which role ---------------------------------------

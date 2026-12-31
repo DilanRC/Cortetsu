@@ -14,6 +14,11 @@ Una regla dice cuándo, solo si, excepto si, y qué. El archivo es
 | Solo si / Excepto si | Con batería, con un juego abierto, con un monitor externo, contexto activo, horario (puede cruzar la medianoche) |
 | Entonces | Contexto, No molestar, modo juego, perfil de energía, proponer una escena, avisar |
 
+- Una regla recién encendida actúa cuando ya está guardada en el disco. Una recién
+  apagada deja de actuar en el momento, aunque el guardado falle; la sección lo dice y
+  ofrece guardar otra vez o descartar.
+- Un archivo dañado, incompleto o más nuevo no se modifica. Lo que se pudo leer se ve
+  con las reglas apagadas, y se recupera como las [escenas](SCENES.md#archivo).
 - No ejecuta órdenes ni texto. Para eso están los [hooks](HOOKS.md), que siguen aparte.
 - Nace apagada. Una acción o un suceso que esta versión no conoce deja la regla
   apagada y el archivo la conserva entera.

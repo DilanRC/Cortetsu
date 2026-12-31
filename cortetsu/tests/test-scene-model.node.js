@@ -11,7 +11,8 @@ const load = (name, extra, names) => {
     return context.__exports;
 };
 const L = load("DesktopLayout.js", {}, "validAnchor, validType, area, rectFor, centreFor, anchorOf, placeBox, sizeOf, sizes, faces, maxWidgets, sanitise, sanitiseList, anchors");
-const S = load("SceneModel.js", { DesktopLayout: L }, "capture, plan, undo, clean, parseLibrary, emptyLibrary, resolveRoles, rolesFor, exportText, importText, compare, newId, MAX_SCENES");
+const F = load("../../services/StoredFile.js", {}, "open, kept, result, beside, WRITABLE");
+const S = load("SceneModel.js", { DesktopLayout: L, Stored: F }, "capture, plan, undo, clean, parseLibrary, emptyLibrary, resolveRoles, rolesFor, exportText, importText, compare, newId, MAX_SCENES");
 const plain = value => JSON.parse(JSON.stringify(value));
 const none = { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -121,10 +122,30 @@ Object.assign(sly, { command: "rm -rf /", wallpaper: "/home/ana/x.png" });
 sly.outputs[0].widgets[1].text = "secreto";
 assert.ok(!/rm -rf|ana|secreto/.test(JSON.stringify(S.importText(JSON.stringify({ format: "cortetsu-scene", ...sly }), S.emptyLibrary()).scene)));
 
-// The file on disk: current, empty, cut short, from the future.
+// The file on disk: only a whole reading may be written over.
 const disk = JSON.stringify(library);
-assert.equal(S.parseLibrary(disk).library.scenes.length, 1);
-assert.deepEqual([S.parseLibrary("").state, S.parseLibrary(disk.slice(0, 80)).state, S.parseLibrary('{"schema":2}').state], ["ok", "broken", "future"]);
+const read = text => plain(S.parseLibrary(typeof text === "string" ? text : JSON.stringify(text)));
+assert.deepEqual([read(disk).state, read(disk).library.scenes.length, read(disk).omitted], ["ok", 1, 0]);
+for (const [text, state, reason] of [["", "empty", "empty"], ["  \n", "empty", "empty"], ["{", "broken", "json"], [disk.slice(0, 80), "broken", "json"],
+        ["[]", "broken", "root"], ["null", "broken", "root"], ["{}", "broken", "schema"], ['{"schema":-1,"scenes":[]}', "broken", "schema"],
+        ['{"schema":0,"scenes":[]}', "broken", "schema"], ['{"schema":1.5,"scenes":[]}', "broken", "schema"], ['{"schema":"2","scenes":[]}', "broken", "schema"],
+        ['{"schema":1}', "broken", "list"], ['{"schema":1,"scenes":42}', "broken", "list"], ['{"schema":1,"scenes":[],"local":[]}', "broken", "local"],
+        ['{"schema":1,"scenes":[],"local":{"roles":7}}', "broken", "local"], ['{"schema":2}', "future", "future"], ['{"schema":2,"scenes":42}', "future", "future"]])
+    assert.deepEqual([read(text).state, read(text).reason, read(text).library.scenes.length], [state, reason, 0], text);
+const second = plain(play);
+const partial = read({ ...plain(library), scenes: [null, plain(work), 7, plain(work), { ...second, outputs: [...second.outputs, { role: "ceiling" }] }] });
+assert.equal(partial.state, "partial");
+assert.deepEqual(partial.notes, [{ at: 0, reason: "invalid" }, { at: 2, reason: "invalid" }, { at: 3, reason: "duplicate" }, { at: 4, reason: "adjusted" }]);
+assert.deepEqual([partial.omitted, partial.adjusted, partial.library.scenes.length], [3, 1, 2]);
+assert.ok(!JSON.stringify(partial.notes).includes("Trabajo"), "a reason names nothing of the user's");
+const crowd = read({ ...plain(library), scenes: Array.from({ length: S.MAX_SCENES + 2 }, (_, i) => ({ ...plain(work), id: `scene-aaaa${i}` })) });
+assert.deepEqual([crowd.state, crowd.omitted, crowd.library.scenes.length], ["partial", 2, S.MAX_SCENES]);
+// A widget of another version is a widget, and what 7.0 left behind on
+// removing a scene is not damage.
+assert.equal(read({ ...plain(library), scenes: [odd] }).state, "ok");
+const left = read({ ...plain(library), local: { roles: {}, projects: { "/p": "scene-gone1" }, lists: { "scene-gone1": "" }, applied: { id: "scene-gone1", missing: [] } } });
+assert.deepEqual([left.state, left.library.local.projects], ["ok", {}]);
+assert.equal(F.beside("/c/scenes.json", "original", new Date(2026, 0, 2, 3, 4, 5)), "/c/scenes.original-20260102-030405");
 // The Hub never loses both ways back to Settings.
 assert.deepEqual(plain(S.clean({ ...plain(work), outputs: [{ role: "internal", widgets: [], hub: { order: ["core", "apps", "system"], hidden: ["mode", "status"] } }] }).outputs[0].hub.hidden), ["mode"]);
 assert.deepEqual(plain(S.compare(work, play).map(c => c.kind)), ["changed", "added"]);

@@ -6,6 +6,7 @@ import Quickshell.Io
 import "../modules"
 import "../utils"
 import "RuleModel.js" as Model
+import "StoredFile.js" as Stored
 
 // The user's rules ($XDG_CONFIG_HOME/cortetsu/rules.json) and the only place
 // that runs them. It listens to what the shell already knows and asks each
@@ -14,12 +15,22 @@ import "RuleModel.js" as Model
 Singleton {
     id: root
 
+    // What Ajustes shows and edits. It runs nothing: what runs is `active`.
     property var rules: []
-    // "loading", "ok", "future", "broken", "unreadable" or "failed".
+    // The rules on disk. A change counts once it can be read back from there.
+    property var confirmed: []
+    readonly property bool pending: JSON.stringify(rules) !== JSON.stringify(confirmed)
+    // As they were saved, less the ones just turned off: that does not wait.
+    readonly property var active: confirmed.filter(rule => rule.enabled && rules.some(draft => draft.id === rule.id && draft.enabled))
+    // "loading"; "ok"; "failed" (the last change is not on disk); or one of the
+    // read only ones: "partial", "empty", "broken", "future", "denied",
+    // "unreadable", "conflict".
     property string state: "loading"
     property string error: ""
-    readonly property bool writable: state === "ok" || state === "broken" || state === "failed"
-    readonly property bool watching: rules.some(rule => rule.enabled)
+    property int omitted: 0
+    property int adjusted: 0
+    readonly property bool writable: Stored.WRITABLE.includes(state)
+    readonly property bool watching: active.length > 0
 
     // When each rule last ran, the rules behind the event being handled, and
     // what each rule wrote: { ruleId: { kind: { before, after } } }.
@@ -54,7 +65,7 @@ Singleton {
     function handle(event: var): void {
         if (!watching || !ready)
             return;
-        const result = Model.step(rules, event, facts(), last, CortetsuContexts.ownedDomains(), Date.now(), chain);
+        const result = Model.step(active, event, facts(), last, CortetsuContexts.ownedDomains(), Date.now(), chain);
         last = result.last;
         for (const note of result.notes)
             DecisionLog.add("rule", note.rule, note.detail, "skipped", note.reason);
@@ -166,16 +177,21 @@ Singleton {
 
     function store(next: var): bool {
         if (!writable) {
-            error = state === "future" ? qsTr("rules.json tiene un formato más nuevo; no se modifica") : qsTr("Las reglas todavía no se pueden cambiar");
+            error = error || qsTr("Las reglas todavía no se pueden cambiar");
+            // Kept as a draft until the file is read again: turning one off
+            // holds from now on.
+            if (state === "conflict")
+                rules = next;
             return false;
         }
         error = "";
         rules = next;
-        const text = Model.stringify(next);
-        if (text !== file.text())
-            file.setText(text);
+        disk.write(Model.stringify(next));
         return true;
     }
+    // Sends the pending change again, or drops it.
+    function retry(): void { if (pending) store(rules); }
+    function discard(): void { if (writable) { rules = confirmed; state = "ok"; error = ""; } }
     function add(name: string): string {
         const id = Model.newId(rules);
         const rule = Model.clean({ name, trigger: "power-disconnected" }, id);
@@ -215,32 +231,39 @@ Singleton {
         return chosen.length > 0 ? Model.simulate(chosen, Model.examples(chosen[0], facts(), Date.now()), CortetsuContexts.ownedDomains()) : [];
     }
 
-    readonly property FileView file: FileView {
+    readonly property GuardedFile disk: GuardedFile {
         path: `${Paths.config}/rules.json`
-        blockLoading: false
-        atomicWrites: true
-        printErrors: false
-        onLoaded: root.load(text())
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound)
-                root.load("");
-            else {
-                root.state = "unreadable";
-                root.error = qsTr("No se pudo leer rules.json");
-            }
+        onOpened: reason => root.load(reason, base, missing)
+        onSaved: text => {
+            // Only what was written: there may be a newer change on its way.
+            root.confirmed = Model.stringify(root.rules) === text ? root.rules : Model.parse(text).rules;
+            root.state = "ok";
+            root.error = "";
         }
-        onSaved: root.state = "ok"
-        onSaveFailed: {
-            root.state = "failed";
-            root.error = qsTr("No se pudieron guardar las reglas; el archivo anterior sigue como estaba");
+        onRefused: reason => {
+            root.state = reason === "conflict" ? "conflict" : "failed";
+            root.error = reason === "conflict" ? qsTr("rules.json cambió fuera de Cortetsu; tu cambio no se guardó. Vuelve a leer el archivo")
+                : qsTr("No se pudieron guardar las reglas; el archivo anterior sigue como estaba");
         }
+        onAdopted: root.state = "ok"
     }
-    function load(text: string): void {
-        const result = Model.parse(text);
+    function load(reason: string, text: string, missing: bool): void {
+        const result = reason ? { rules: [], state: reason, omitted: 0, adjusted: 0 } : missing ? { rules: [], state: "ok", omitted: 0, adjusted: 0 } : Model.parse(text);
         // By hand in the file, or from before this check: off, and said.
-        rules = result.rules.map((rule, i, all) => rule.enabled && Model.cycle(rule, all) ? Object.assign({}, rule, { enabled: false }) : rule);
+        confirmed = rules = result.rules.map((rule, i, all) => rule.enabled && Model.cycle(rule, all) ? Object.assign({}, rule, { enabled: false }) : rule);
+        omitted = result.omitted;
+        adjusted = result.adjusted;
         state = result.state;
-        error = state === "future" ? qsTr("rules.json tiene un formato más nuevo; no se modifica")
-            : state === "broken" ? qsTr("rules.json está dañado; se conserva hasta que guardes una regla") : "";
+        error = ({
+            future: qsTr("rules.json es de una versión más nueva; no se modifica"),
+            broken: qsTr("rules.json está dañado; no se modifica"),
+            empty: qsTr("rules.json está vacío; no se modifica"),
+            partial: qsTr("rules.json tiene partes que no se entienden; no se modifica y sus reglas están apagadas"),
+            denied: qsTr("No hay permiso para leer rules.json"),
+            unreadable: qsTr("No se pudo leer rules.json")
+        })[state] ?? "";
     }
+    function reread(): void { state = "loading"; disk.reread(); }
+    function saveCopy(): void { disk.saveCopy(Model.stringify(rules)); }
+    function adopt(): void { disk.adopt(Model.stringify(rules)); }
 }

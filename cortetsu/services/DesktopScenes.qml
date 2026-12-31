@@ -7,6 +7,7 @@ import "../modules"
 import "../modules/ScreenPrefs.js" as ScreenPrefs
 import "../modules/desktop/SceneModel.js" as SceneModel
 import "../utils"
+import "StoredFile.js" as Stored
 
 // The one owner of the scene library ($XDG_CONFIG_HOME/cortetsu/scenes.json)
 // and of the scene on trial. A trial lives in memory: DesktopWidgets.preview
@@ -19,12 +20,16 @@ Singleton {
     id: root
 
     property var library: SceneModel.emptyLibrary()
-    // "loading", "ok", "future" (a newer format, never written over),
-    // "broken" (kept until the user saves something) or "failed".
+    // The library on disk; `library` may hold a change that is not there yet.
+    property var confirmed: library
+    readonly property bool pending: JSON.stringify(library) !== JSON.stringify(confirmed)
+    // The same words as CortetsuRules: only "ok" and "failed" can be changed.
     property string state: "loading"
     property string error: ""
+    property int omitted: 0
+    property int adjusted: 0
     readonly property var scenes: library.scenes
-    readonly property bool writable: state === "ok" || state === "broken" || state === "failed"
+    readonly property bool writable: Stored.WRITABLE.includes(state)
     readonly property bool full: scenes.length >= SceneModel.MAX_SCENES
 
     // The scene on trial and what it would change (SceneModel.plan).
@@ -79,17 +84,17 @@ Singleton {
 
     function store(next: var): bool {
         if (!writable) {
-            error = state === "future" ? qsTr("scenes.json tiene un formato más nuevo; no se modifica") : qsTr("La biblioteca todavía se está leyendo");
+            error = error || qsTr("La biblioteca todavía se está leyendo");
             return false;
         }
         error = "";
         library = next;
-        const text = JSON.stringify(next, null, 2) + "\n";
-        // FileView says nothing when the text is the same.
-        if (text !== file.text())
-            file.setText(text);
+        file.write(stringify(next));
         return true;
     }
+    function stringify(value: var): string { return JSON.stringify(value, null, 2) + "\n"; }
+    function retry(): void { if (pending) store(library); }
+    function discard(): void { if (writable) { library = confirmed; state = "ok"; error = ""; } }
     function withScenes(list: var, local = library.local): var {
         return { schema: SceneModel.SCHEMA, scenes: list, local: local };
     }
@@ -126,7 +131,13 @@ Singleton {
     function remove(id: string): bool {
         if (plan?.id === id)
             cancel();
-        const local = library.local.applied.id === id ? Object.assign({}, library.local, { applied: { id: "", missing: [] } }) : library.local;
+        const local = Object.assign({}, library.local, { projects: Object.assign({}, library.local.projects), lists: Object.assign({}, library.local.lists) });
+        if (local.applied.id === id)
+            local.applied = { id: "", missing: [] };
+        delete local.lists[id];
+        for (const path of Object.keys(local.projects))
+            if (local.projects[path] === id)
+                delete local.projects[path];
         return !!find(id) && store(withScenes(scenes.filter(s => s.id !== id), local));
     }
     function exportText(id: string): string {
@@ -340,37 +351,42 @@ Singleton {
         return true;
     }
 
-    FileView {
-        id: file
+    readonly property GuardedFile file: GuardedFile {
         path: `${Paths.config}/scenes.json`
-        blockLoading: false
-        atomicWrites: true
-        printErrors: false
-        onLoaded: root.read(text())
-        onLoadFailed: error => {
-            if (error === FileViewError.FileNotFound) {
-                root.read("");
-                return;
-            }
-            // Unreadable is not empty: nothing may be written over it.
-            root.state = "unreadable";
-            root.error = qsTr("No se pudo leer scenes.json");
+        onOpened: reason => root.read(reason, base, missing)
+        onSaved: text => {
+            root.confirmed = root.stringify(root.library) === text ? root.library : JSON.parse(text);
+            root.state = "ok";
+            root.error = "";
         }
-        onSaved: root.state = "ok"
-        onSaveFailed: {
-            root.state = "failed";
-            root.error = qsTr("No se pudo guardar la biblioteca de escenas; el archivo anterior sigue como estaba");
+        onRefused: reason => {
+            root.state = reason === "conflict" ? "conflict" : "failed";
+            root.error = reason === "conflict" ? qsTr("scenes.json cambió fuera de Cortetsu; tu cambio no se guardó. Vuelve a leer el archivo")
+                : qsTr("No se pudo guardar la biblioteca de escenas; el archivo anterior sigue como estaba");
         }
+        onAdopted: root.state = "ok"
     }
-    function read(text: string): void {
-        const result = SceneModel.parseLibrary(text);
+    function read(reason: string, text: string, missing: bool): void {
+        const result = reason || missing ? { library: SceneModel.emptyLibrary(), state: reason || "ok", omitted: 0, adjusted: 0 } : SceneModel.parseLibrary(text);
         // The same library is not a change: who lists the scenes would build again.
         if (JSON.stringify(result.library) !== JSON.stringify(library))
             library = result.library;
+        confirmed = library;
+        omitted = result.omitted;
+        adjusted = result.adjusted;
         state = result.state;
-        error = result.state === "future" ? qsTr("scenes.json tiene un formato más nuevo; no se modifica")
-            : result.state === "broken" ? qsTr("scenes.json está dañado; se conserva hasta que guardes una escena") : "";
+        error = ({
+            future: qsTr("scenes.json es de una versión más nueva; no se modifica"),
+            broken: qsTr("scenes.json está dañado; no se modifica"),
+            empty: qsTr("scenes.json está vacío; no se modifica"),
+            partial: qsTr("scenes.json tiene partes que no se entienden; no se modifica"),
+            denied: qsTr("No hay permiso para leer scenes.json"),
+            unreadable: qsTr("No se pudo leer scenes.json")
+        })[state] ?? "";
     }
+    function reread(): void { state = "loading"; file.reread(); }
+    function saveCopy(): void { file.saveCopy(stringify(library)); }
+    function adopt(): void { file.adopt(stringify(library)); }
 
     IpcHandler {
         target: "scenes"

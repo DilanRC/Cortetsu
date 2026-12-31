@@ -58,6 +58,11 @@ ColumnLayout {
         icon: "space_dashboard"
         detail: qsTr("Dónde va cada widget y cada isla del Hub en cada pantalla. No guardan el texto de tus notas ni cambian la resolución")
 
+        StoredFileRows {
+            owner: DesktopScenes
+            disk: DesktopScenes.file
+            readable: DesktopScenes.scenes.length === 1 ? qsTr("1 escena") : qsTr("%1 escenas").arg(DesktopScenes.scenes.length)
+        }
         SettingTextRow {
             objectName: "sceneSaveAs"
             title: qsTr("Guardar el escritorio como escena")
@@ -91,12 +96,12 @@ ColumnLayout {
             onActivated: root.tryScene(DesktopScenes.offer.id)
         }
         SettingValueRow {
-            visible: !!(root.message || DesktopScenes.error)
+            visible: DesktopScenes.state === "ok" && !!(root.message || DesktopScenes.error)
             title: root.message || DesktopScenes.error
             value: ""
         }
         SettingValueRow {
-            visible: DesktopScenes.scenes.length === 0
+            visible: DesktopScenes.state === "ok" && DesktopScenes.scenes.length === 0
             title: qsTr("Todavía no hay escenas")
             detail: qsTr("Coloca tus widgets y guárdalos aquí con un nombre")
             value: ""

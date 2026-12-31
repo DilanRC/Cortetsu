@@ -1,4 +1,5 @@
 .pragma library
+.import "StoredFile.js" as Stored
 
 // Rules: when something happens, and only if, do one of the known actions.
 // Pure functions. services/CortetsuRules.qml feeds them the real events and
@@ -77,32 +78,38 @@ function clean(raw, id) {
         priority: clamp(raw.priority, 0, 100, 50), minSeconds: clamp(raw.minSeconds, 5, 86400, 60), unknown: unknown };
 }
 
-// { rules, state }: "ok", "future" or "broken" (neither is written over).
+// { rules, state, reason, omitted, adjusted, notes }. "ok" is the only state
+// in which `rules` is all there was; in "partial" it is what could be read, off.
+// "empty", "broken" and "future" have none. A file that does not exist is the
+// caller's to know: it starts with no rules.
 function parse(text) {
-    if (!String(text || "").trim())
-        return { rules: [], state: "ok" };
-    var data;
-    try {
-        data = JSON.parse(text);
-    } catch (e) {
-        return { rules: [], state: "broken" };
-    }
-    if (!data || typeof data !== "object" || !Array.isArray(data.rules))
-        return { rules: [], state: data && data.schema > SCHEMA ? "future" : "broken" };
-    if (data.schema > SCHEMA)
-        return { rules: [], state: "future" };
-    var rules = [];
-    data.rules.slice(0, MAX_RULES).forEach(function (raw) {
-        var id = raw && /^rule-[0-9]{1,6}$/.test(raw.id) && !rules.some(function (r) { return r.id === raw.id; }) ? raw.id : newId(rules);
+    var opened = Stored.open(text, SCHEMA);
+    if (opened.state === "ok" && !Array.isArray(opened.data.rules))
+        opened = { state: "broken", reason: "list", data: null };
+    if (opened.state !== "ok")
+        return Object.assign({ rules: [] }, Stored.result(opened.state, opened.reason, []));
+    var rules = [], notes = [], list = opened.data.rules;
+    list.forEach(function (raw, at) {
+        var note = function (reason) { notes.push({ at: at, reason: reason }); };
+        if (rules.length >= MAX_RULES)
+            return note("too-many");
+        var known = !!raw && typeof raw === "object" && /^rule-[0-9]{1,6}$/.test(raw.id);
+        // The ids still to come are taken too: a new one must not be theirs.
+        var id = known && !rules.some(function (r) { return r.id === raw.id; }) ? raw.id
+            : newId(rules.concat(list.filter(function (r) { return r && typeof r === "object"; })));
         var rule = clean(raw, id);
         if (!rule)
-            return;
+            return note("invalid");
         // Kept as it came, to give it back whole to a version that knows it.
         if (rule.unknown > 0)
             rule.raw = raw;
+        else if (id !== raw.id || !Stored.kept(raw, rule))
+            note(known && id !== raw.id ? "duplicate" : "adjusted");
         rules.push(rule);
     });
-    return { rules: rules, state: "ok" };
+    if (notes.length > 0)
+        rules.forEach(function (rule) { rule.enabled = false; });
+    return Object.assign({ rules: rules }, Stored.result("ok", "", notes));
 }
 
 function stringify(rules) {

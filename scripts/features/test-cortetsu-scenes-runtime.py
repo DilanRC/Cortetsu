@@ -117,9 +117,18 @@ ShellRoot {
             if (root.mode === "future") {
                 root.need(DesktopScenes.state === "future" && DesktopScenes.save("x") === "", "a newer file was written over");
                 root.done();
-            } else if (root.mode === "broken") {
-                root.need(DesktopScenes.state === "broken" && DesktopScenes.error !== "", "a damaged file said nothing");
-                root.done();
+            } else if (["broken", "empty", "partial", "denied"].includes(root.mode)) {
+                if (root.step++ === 0) {
+                    root.need(DesktopScenes.state === root.mode && DesktopScenes.error !== "", `said ${DesktopScenes.state}`);
+                    root.need(DesktopScenes.save("x") === "" && !DesktopScenes.rename("scene-aaaa1", "y"), "an ordinary change reached a file in doubt");
+                    root.need(DesktopScenes.scenes.length === (root.mode === "partial" ? 1 : 0) && DesktopScenes.omitted === (root.mode === "partial" ? 1 : 0), "what can be read");
+                    if (root.mode === "partial")
+                        DesktopScenes.adopt();
+                    else
+                        root.done();
+                } else if (root.need(DesktopScenes.state === "ok" && DesktopScenes.rename("scene-aaaa1", "y"), "goes on with what was read")) {
+                    root.done();
+                }
             } else if (root.mode === "readonly") {
                 if (root.step++ === 0)
                     DesktopScenes.save("x");
@@ -158,6 +167,8 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
                "XDG_CACHE_HOME": str(home / ".cache"), "XDG_RUNTIME_DIR": str(home / "run")}
         for key in ("WAYLAND_DISPLAY", "HYPRLAND_INSTANCE_SIGNATURE"):
             env.pop(key, None)
+        if mode == "denied":
+            (config / "scenes.json").chmod(0)
         if mode == "readonly":
             config.chmod(0o500)
         proc = subprocess.Popen(["quickshell", "-p", str(folder / "shell.qml"), "--no-color"], env=env, text=True,
@@ -193,8 +204,19 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
     half = '{"schema":1,"scenes":[{"sch'
     _, config = run("broken", half)
     assert (config / "scenes.json").read_text() == half
+    _, config = run("empty", "")
+    assert (config / "scenes.json").read_bytes() == b""
+    scene = {"schema": 1, "id": "scene-aaaa1", "label": "Casa", "theme": "", "missingOutput": "keep-template",
+             "outputs": [{"role": "internal", "widgets": [], "hub": {"order": ["core", "apps", "system"], "hidden": []}}]}
+    torn = json.dumps({"schema": 1, "scenes": [None, scene]})
+    _, config = run("partial", torn)
+    assert [path.read_text() for path in config.glob("scenes.original-*.json")] == [torn], "the original stays beside"
+    assert [item["id"] for item in json.loads((config / "scenes.json").read_text())["scenes"]] == ["scene-aaaa1"]
     old = '{"schema":1,"scenes":[]}'
     if os.geteuid() != 0:
+        _, config = run("denied", old)
+        (config / "scenes.json").chmod(0o600)
+        assert (config / "scenes.json").read_text() == old
         _, config = run("readonly", old)
         assert (config / "scenes.json").read_text() == old
 

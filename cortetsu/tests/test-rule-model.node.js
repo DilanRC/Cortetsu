@@ -3,8 +3,11 @@
 const assert = require("node:assert/strict");
 const vm = require("node:vm");
 const fs = require("node:fs");
-const context = {};
-vm.runInNewContext(fs.readFileSync(`${__dirname}/../services/RuleModel.js`, "utf8").replace(/^\.pragma.*$/m, "")
+const source = name => fs.readFileSync(`${__dirname}/../services/${name}`, "utf8").replace(/^\.(pragma|import).*$/gm, "");
+const stored = {};
+vm.runInNewContext(source("StoredFile.js") + "\nglobalThis.__S__ = { open, kept, result };", stored);
+const context = { Stored: stored.__S__ };
+vm.runInNewContext(source("RuleModel.js")
     + "\nglobalThis.__M__ = { clean, parse, stringify, holds, triggered, step, simulate, cycle, examples, newId, MAX_CHAIN };", context);
 const M = context.__M__;
 const plain = value => JSON.parse(JSON.stringify(value));
@@ -77,11 +80,24 @@ for (const list of [[out], [quiet, loud], [enter, rule("rule-9", { trigger: "con
 
 // The file: an action from another version stays, off, and goes back whole.
 const future = { id: "rule-1", name: "Mañana", enabled: true, trigger: "power-connected", actions: [{ kind: "teleport", value: 1 }], extra: 7 };
-const read = M.parse(JSON.stringify({ schema: 1, rules: [future, out, { name: "" }] }));
-assert.deepEqual([read.state, read.rules.length, read.rules[0].enabled, read.rules[0].unknown], ["ok", 2, false, 1]);
+const parse = value => plain(M.parse(typeof value === "string" ? value : JSON.stringify(value)));
+const saved = JSON.parse(M.stringify([out, low, asks, quiet]));
+assert.deepEqual([parse(saved).state, parse(saved).rules.length, parse(saved).rules[0].enabled], ["ok", 4, true], "what is written reads back whole");
+const read = parse({ schema: 1, rules: [future, low] });
+assert.deepEqual([read.state, read.rules.length, read.rules[0].enabled, read.rules[0].unknown, read.rules[1].enabled], ["ok", 2, false, 1, true]);
 assert.deepEqual(JSON.parse(M.stringify(read.rules)).rules[0], future);
-assert.notEqual(read.rules[1].id, "rule-1", "two rules with one id");
-assert.deepEqual([M.parse("").state, M.parse("{").state, M.parse('{"schema":9,"rules":[]}').state, M.parse("[]").state], ["ok", "broken", "future", "broken"]);
+// What is not whole is shown, off, and says how much is missing.
+const half = parse({ schema: 1, rules: [low, null, { name: "" }, low, { ...low, id: "rule-7", below: 900 }, { ...low, id: undefined, name: "a mano" }] });
+assert.equal(half.state, "partial");
+assert.deepEqual(half.notes, [{ at: 1, reason: "invalid" }, { at: 2, reason: "invalid" }, { at: 3, reason: "duplicate" }, { at: 4, reason: "adjusted" }, { at: 5, reason: "adjusted" }]);
+assert.ok(half.rules.every(r => !r.enabled), "nothing half read runs");
+assert.equal(new Set(half.rules.map(r => r.id)).size, half.rules.length);
+assert.equal(parse({ schema: 1, rules: Array.from({ length: 30 }, (_, i) => ({ ...low, id: `rule-${i + 1}` })) }).omitted, 6);
+for (const [text, state, reason] of [["", "empty", "empty"], ["{", "broken", "json"], ["[]", "broken", "root"], ["{}", "broken", "schema"], ['{"rules":[]}', "broken", "schema"],
+        ['{"schema":-1,"rules":[]}', "broken", "schema"], ['{"schema":"x","rules":[]}', "broken", "schema"], ['{"schema":1,"rules":42}', "broken", "list"],
+        ['{"schema":9,"rules":[]}', "future", "future"], ['{"schema":2}', "future", "future"]])
+    assert.deepEqual([parse(text).state, parse(text).reason, parse(text).rules.length], [state, reason, 0], text);
+assert.equal(parse('{"schema":1,"rules":[null]}').state, "partial");
 assert.equal(M.clean({ name: "x", enabled: true, trigger: "power-connected", actions: [{ kind: "notice", value: "" }] }, "rule-1").enabled, false);
 assert.equal(M.clean({ name: "x", trigger: "power-connected", conditions: [{ kind: "time", value: "25:00-07:00" }] }, "rule-1").unknown, 1);
 console.log("OK: rule model");

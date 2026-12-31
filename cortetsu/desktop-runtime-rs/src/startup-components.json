@@ -1533,5 +1533,17 @@
       "cortetsu-orbital"
     ],
     "manageable": false
+  },
+  {
+    "id": "cortetsu:recovery-copy",
+    "name": "Recovered copy of a library",
+    "source": "services/GuardedFile.qml",
+    "qmlId": "put",
+    "startupPhase": "on-demand",
+    "condition": "Únicamente al pulsar Guardar copia, Usar lo recuperado o Empezar en Ajustes, con la biblioteca de escenas o de reglas dañada o cambiada por fuera",
+    "command": [
+      "mktemp"
+    ],
+    "manageable": false
   }
 ]

@@ -37,11 +37,14 @@ DOUBLES = {
 
 SHELL = """import QtQuick
 import Quickshell
+import Quickshell.Io
 import "modules"
 import "services"
 
 ShellRoot {
     id: root
+    Process { id: outside }
+    function sh(command: string): void { outside.command = ["sh", "-c", command, "sh", Quickshell.env("XDG_CONFIG_HOME") + "/cortetsu"]; outside.running = true; }
     property int checks: 0
     property int step: 0
     function verify(value, reason) { if (!value) console.log("RULES_FAIL", reason); else checks++; }
@@ -66,8 +69,13 @@ ShellRoot {
             CortetsuPower.onBattery = true; CortetsuPower.onBattery = false;
             verify(CortetsuPower.calls.length === 0 && !CortetsuRules.ready, "what was already so does not set a rule off");
             CortetsuRules.ready = true;
+            // Turned on and not on disk yet: it is a draft, and runs nothing.
+            verify(CortetsuRules.pending && !CortetsuRules.watching, "a draft is not watching");
+            CortetsuPower.onBattery = true; CortetsuPower.onBattery = false;
+            verify(CortetsuPower.calls.length === 0, "a draft does not run");
             return true;
         },
+        () => !CortetsuRules.pending && CortetsuRules.watching,
         () => {
             CortetsuPower.onBattery = true;
             verify(CortetsuPower.calls.join() === "power-saver" && CortetsuToaster.toasts.join() === "Con batería", `what the trial said is what ran (${CortetsuPower.calls}; ${CortetsuToaster.toasts})`);
@@ -84,6 +92,10 @@ ShellRoot {
             // Changed by someone else meanwhile: it stays.
             CortetsuRules.last = ({});
             CortetsuRules.change("rule-2", { enabled: true });
+            return true;
+        },
+        () => !CortetsuRules.pending,
+        () => {
             CortetsuPower.onBattery = true;
             CortetsuPower.profile = "performance";
             CortetsuRules.change("rule-2", { enabled: false });
@@ -93,12 +105,20 @@ ShellRoot {
             ShellState.shellRoot = ({ policyBridge: { activation: domain => ({ enabled: ShellState.owned.includes(domain) }) } });
             CortetsuRules.last = ({}); CortetsuPower.calls = []; CortetsuPower.onBattery = false;
             CortetsuRules.change("rule-2", { enabled: true });
+            return true;
+        },
+        () => !CortetsuRules.pending,
+        () => {
             CortetsuPower.onBattery = true;
             verify(CortetsuPower.calls.length === 0 && DecisionLog.last("powerProfile")?.reason === "owned", "the coordinator keeps its profile");
             CortetsuRules.change("rule-2", { enabled: false });
             ShellState.owned = [];
             // The level: only crossing it.
             CortetsuRules.change("rule-2", { trigger: "battery-low", below: 20, enabled: true });
+            return true;
+        },
+        () => !CortetsuRules.pending,
+        () => {
             CortetsuRules.last = ({}); CortetsuPower.profile = "balanced";
             CortetsuPower.percent = 21; CortetsuPower.percent = 20;
             verify(CortetsuPower.calls.join() === "power-saver", `crossing the level (${CortetsuPower.calls})`);
@@ -119,6 +139,10 @@ ShellRoot {
             const by = CortetsuRules.add("Al conectar");
             CortetsuRules.setAction(by, "context", "gaming");
             CortetsuRules.change(by, { trigger: "power-connected", enabled: true });
+            return true;
+        },
+        () => !CortetsuRules.pending,
+        () => {
             Notifs.obey = false;
             CortetsuPower.onBattery = false;
             verify(CortetsuContexts.activeId === "gaming" && !CortetsuContexts.manualOverride, "the rule activated Gaming");
@@ -151,15 +175,76 @@ ShellRoot {
             CortetsuRules.setAction(id, "notice", "cambio");
             CortetsuRules.setCondition(id, "context", "", false);
             CortetsuRules.change(id, { enabled: true });
+            return true;
+        },
+        () => !CortetsuRules.pending,
+        () => {
             CortetsuContexts.activate("gaming");
             CortetsuToaster.toasts = [];
             CortetsuContexts.activate("university");
             verify(CortetsuContexts.activeId === "university" && !CortetsuToaster.toasts.includes("cambio"), `a switch is one change (${CortetsuToaster.toasts})`);
             CortetsuContexts.deactivate();
+            const id = CortetsuRules.rules.find(rule => rule.name === "Cambio").id;
             verify(CortetsuToaster.toasts.includes("cambio"), `and leaving is another (${JSON.stringify(CortetsuRules.find(id))})`);
             CortetsuRules.remove(id);
             return true;
         },
+        // No room: what is turned on waits for the disk, what is turned off does not.
+        () => !CortetsuRules.pending,
+        () => {
+            CortetsuRules.change("rule-2", { trigger: "power-disconnected", enabled: true });
+            CortetsuRules.setCondition("rule-2", "gameRunning", undefined);
+            return true;
+        },
+        () => !CortetsuRules.pending,
+        () => { sh("chmod 500 $1"); return true; },
+        () => !outside.running,
+        () => {
+            CortetsuPower.onBattery = false; CortetsuPower.calls = []; CortetsuRules.last = ({}); CortetsuPower.profile = "balanced";
+            CortetsuRules.change("rule-2", { enabled: false });
+            CortetsuPower.onBattery = true; CortetsuPower.onBattery = false;
+            verify(CortetsuPower.calls.length === 0, "turned off, it stops before the disk answers");
+            return true;
+        },
+        () => CortetsuRules.state === "failed",
+        () => {
+            verify(CortetsuRules.pending && CortetsuRules.confirmed.find(r => r.id === "rule-2").enabled && !CortetsuRules.watching, "and stays off with the disk saying on");
+            CortetsuRules.change("rule-3", { trigger: "power-disconnected", enabled: true, actions: [{ kind: "notice", value: "borrador" }] });
+            return true;
+        },
+        () => CortetsuRules.state === "failed" && !CortetsuRules.disk.busy,
+        () => {
+            CortetsuToaster.toasts = [];
+            CortetsuPower.onBattery = true; CortetsuPower.onBattery = false;
+            verify(CortetsuToaster.toasts.length === 0, `a rule that could not be saved ran (${CortetsuToaster.toasts})`);
+            sh("chmod 700 $1");
+            return true;
+        },
+        () => !outside.running,
+        () => { CortetsuRules.retry(); return true; },
+        () => !CortetsuRules.pending,
+        () => {
+            verify(CortetsuRules.state === "ok" && CortetsuRules.error === "" && CortetsuRules.watching, "saved, it watches");
+            CortetsuRules.last = ({});
+            CortetsuPower.onBattery = true;
+            verify(CortetsuToaster.toasts.join() === "borrador", "and runs");
+            CortetsuRules.change("rule-3", { enabled: false });
+            // Changed by somebody else: neither side is lost.
+            sh("cp $1/rules.json $1/kept; printf x >> $1/rules.json");
+            return true;
+        },
+        () => !outside.running && !CortetsuRules.pending || CortetsuRules.state === "conflict",
+        () => { CortetsuRules.change("rule-3", { name: "Otra" }); return true; },
+        () => CortetsuRules.state === "conflict",
+        () => {
+            verify(CortetsuRules.find("rule-3").name === "Otra" && CortetsuRules.pending && !CortetsuRules.writable, "the draft is kept");
+            sh("mv $1/kept $1/rules.json");
+            return true;
+        },
+        () => !outside.running,
+        () => { CortetsuRules.reread(); return true; },
+        () => CortetsuRules.state === "ok",
+        () => { verify(CortetsuRules.find("rule-3").name === "Al conectar" && !CortetsuRules.pending, "read again"); return true; },
         () => {
             // The log: no names nor free text, pause, export, erase.
             const text = DecisionLog.exportText();
@@ -179,13 +264,13 @@ ShellRoot {
         () => { console.log("RULES_PASS", root.checks); Qt.quit(); return true; }
     ]
     Timer {
-        interval: 60; repeat: true; running: true
+        interval: 40; repeat: true; running: true
         onTriggered: {
             try { if (root.steps[root.step]()) root.step++; }
             catch (error) { console.log("RULES_FAIL", root.step, error); Qt.quit(); }
         }
     }
-    Timer { interval: 25000; running: true; onTriggered: { console.log("RULES_FAIL timeout at", root.step); Qt.quit(); } }
+    Timer { interval: 20000; running: true; onTriggered: { console.log("RULES_FAIL timeout at", root.step); Qt.quit(); } }
 }
 """
 

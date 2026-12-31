@@ -69,10 +69,15 @@ SettingsGroup {
         });
     }
 
+    StoredFileRows {
+        owner: CortetsuRules
+        disk: CortetsuRules.disk
+        readable: CortetsuRules.rules.length === 1 ? qsTr("1 regla") : qsTr("%1 reglas").arg(CortetsuRules.rules.length)
+    }
     SettingTextRow {
         objectName: "ruleAdd"
         title: qsTr("Regla nueva")
-        detail: CortetsuRules.error || qsTr("Escribe un nombre y pulsa Intro. Nace apagada")
+        detail: CortetsuRules.state === "ok" && CortetsuRules.error || qsTr("Escribe un nombre y pulsa Intro. Nace apagada")
         placeholderText: qsTr("Sin cargador")
         disabled: !CortetsuRules.writable
         value: ""
@@ -87,9 +92,11 @@ SettingsGroup {
             title: rule?.name ?? ""
             detail: !rule ? "" : rule.unknown > 0 ? qsTr("Pide algo que esta versión no conoce; se conserva apagada")
                 : [root.triggerLabel(rule), rule.actions.map(action => root.actionText(action.kind, action.value)).join(", ") || qsTr("sin acciones")].join(" → ")
+                    + (CortetsuRules.state !== "failed" || rule.enabled === (CortetsuRules.confirmed.find(item => item.id === modelData)?.enabled ?? false) ? ""
+                        : rule.enabled ? qsTr(" · No actúa hasta que se guarde") : qsTr(" · Ya no actúa, falta guardarlo"))
             actionLabel: rule?.enabled ? qsTr("Apagar") : qsTr("Encender")
             actionIcon: rule?.enabled ? "toggle_on" : "toggle_off"
-            actionDisabled: !rule?.enabled && (!rule?.actions.length || rule?.unknown > 0)
+            actionDisabled: !CortetsuRules.writable && CortetsuRules.state !== "conflict" || !rule?.enabled && (!rule?.actions.length || rule?.unknown > 0)
             onActivated: CortetsuRules.change(modelData, { enabled: !rule.enabled })
             interactive: true
             onClicked: { root.openId = root.openId === modelData ? "" : modelData; root.againstId = ""; root.tried = false; }
