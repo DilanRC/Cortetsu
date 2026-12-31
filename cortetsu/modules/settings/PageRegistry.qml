@@ -1,4 +1,8 @@
 import QtQuick
+// Not used here: without the disk cache Quickshell serves the shell itself,
+// and only prepares the folders that some import names. Without this one the
+// pages would not find their sections (test-early-open-nested.py).
+import "pages"
 
 // What each destination shows: a file of pages/, read and compiled the first
 // time it is visited. Settings used to compile the whole of them to show one.
