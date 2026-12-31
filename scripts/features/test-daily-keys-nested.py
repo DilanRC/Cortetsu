@@ -31,8 +31,15 @@ D, J, V, DOT, B, R = 32, 36, 47, 52, 48, 19
 EXECS = (ROOT / "dotfiles/home/.config/hypr/hyprland/execs.lua").read_text(encoding="utf-8")
 PERSIST = re.search(r"\[\[(wl-clip-persist .+?)\]\]", EXECS).group(1)
 
+NATIVE = next((path for path in (ROOT / "dist/native/cortetsu-desktop-runtime",
+                                 ROOT / "cortetsu/desktop-runtime-rs/target/release/cortetsu-desktop-runtime") if path.is_file()), None)
+
 
 def main(session: H.Session) -> None:
+    # The one that changes the clipboard history (services/ClipboardGuard.qml).
+    helper = session.base / "bin/cortetsu-privacy"
+    helper.write_text(f'#!/bin/sh\nexec "{NATIVE}" cortetsu-privacy "$@"\n')
+    helper.chmod(0o755)
     session.start(outputs=2)
     home = session.headless()[0]
     session.focus_monitor(home)
@@ -218,7 +225,7 @@ def main(session: H.Session) -> None:
         H.wait_for(is_open, "SUPER+V", 5)
         time.sleep(0.5)
         session.chord(29, 25)
-        H.wait_for(lambda: json.loads(history.read_text())["clipboardHistory"][0]["pinned"], "Ctrl+P fija desde la búsqueda", 3)
+        H.wait_for(lambda: [entry["value"] for entry in json.loads(history.read_text())["clipboardHistory"] if entry["pinned"]] == ["primero €"], "Ctrl+P fija desde la búsqueda", 3)
         session.send(f"key {SHIFT} 1")
         session.tap(ENTER)
         session.send(f"key {SHIFT} 0")
