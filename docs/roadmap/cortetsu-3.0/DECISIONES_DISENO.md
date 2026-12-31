@@ -100,7 +100,7 @@ sus tarjetas en Washi: oscurece sobre fondo claro como `CortetsuSurface`.
 
 | Superficie | Teclado | Ratón |
 | --- | --- | --- |
-| Editor del escritorio | Tab/Mayús+Tab eligen; flechas mueven 8 px (Mayús, 32); + y − cambian el tamaño; Supr quita; Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y; Intro o Escape salen | Arrastre con guías y fantasma de destino; clic en el vacío deselecciona |
+| Editor del escritorio | Tab/Mayús+Tab eligen; flechas mueven 8 px (Mayús, 32); + y − cambian el tamaño; Supr quita; F6, o Tab tras el último widget, pasa al panel (7.1); Ctrl+Z / Ctrl+Mayús+Z / Ctrl+Y; Intro o Escape salen | Arrastre con guías y fantasma de destino; clic en el vacío deselecciona |
 | Hoja de atajos | Se abre en la búsqueda; RePág/AvPág desplazan; Escape vacía y luego cierra | Editar abre Atajos y teclados |
 | Vista general | `/` o Ctrl+F filtran; Intro enfoca la primera; Abajo vuelve a la rejilla; Escape vacía y luego cierra el filtro | — |
 | Portapapeles | P fija, Intro copia, Supr borra (las acciones por fila no son paradas de Tab) | Botones con su tecla en el texto emergente |

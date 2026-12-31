@@ -41,7 +41,7 @@ FocusScope {
         DesktopWidgets.beginSession();
         if (!root.ids.includes(DesktopWidgets.selected))
             DesktopWidgets.selected = "";
-        root.forceActiveFocus();
+        desk.forceActiveFocus();
     }
 
     // Out of a trial by its own button: it is kept.
@@ -60,6 +60,13 @@ FocusScope {
             .map(other => DesktopWidgets.rectOf(DesktopWidgets.entry(other), root.screen));
     }
 
+    function within(item: Item, ancestor: Item): bool {
+        for (let at = item; at; at = at.parent)
+            if (at === ancestor)
+                return true;
+        return false;
+    }
+
     function nudge(dx: int, dy: int): void {
         const item = root.selectedItem;
         if (!item)
@@ -68,16 +75,43 @@ FocusScope {
         DesktopWidgets.placeAt(item.id, { x: rect.x + dx, y: rect.y + dy, w: rect.w, h: rect.h }, root.screen);
     }
 
+    // The desktop is one stop of the Tab chain and the panel's controls are the
+    // rest: past the last widget Tab goes into the panel, and from its last
+    // control it comes back to the first widget. F6 goes straight across.
+    property bool cameAround: false
+    readonly property bool onDesk: Window.activeFocusItem === desk
+    Item {
+        id: desk
+        anchors.fill: parent
+        focus: true
+        activeFocusOnTab: true
+        Keys.onPressed: event => root.press(event)
+        Accessible.role: Accessible.Pane
+        Accessible.name: qsTr("Escritorio de %1").arg(root.screenName)
+        Accessible.focusable: true
+    }
+    function focusPanel(forward: bool): void {
+        root.cameAround = forward;
+        desk.nextItemInFocusChain(forward)?.forceActiveFocus(forward ? Qt.TabFocusReason : Qt.BacktabFocusReason);
+    }
+
     function cycle(step: int): void {
-        if (root.ids.length === 0)
-            return;
         const index = root.ids.indexOf(DesktopWidgets.selected);
+        const leaves = index < 0 ? root.ids.length === 0 : step > 0 ? index === root.ids.length - 1 : index === 0;
+        if (leaves && !(root.cameAround && step > 0 && root.ids.length > 0)) {
+            root.focusPanel(step > 0);
+            return;
+        }
+        root.cameAround = false;
         const next = index < 0 ? (step > 0 ? 0 : root.ids.length - 1) : (index + step + root.ids.length) % root.ids.length;
         DesktopWidgets.selected = root.ids[next];
     }
 
     // Keys act on the selected widget unless a text field has the keyboard.
-    Keys.onPressed: event => {
+    // Heard on the desktop itself too: a Tab stop moves the focus before its
+    // parents hear the key.
+    Keys.onPressed: event => root.press(event)
+    function press(event: var): void {
         if (noteField.activeFocus)
             return;
         const ctrl = event.modifiers & Qt.ControlModifier;
@@ -87,7 +121,13 @@ FocusScope {
             shift ? DesktopWidgets.redo() : DesktopWidgets.undo();
         } else if (ctrl && event.key === Qt.Key_Y) {
             DesktopWidgets.redo();
+        } else if (event.key === Qt.Key_F6) {
+            root.onDesk ? root.focusPanel(true) : desk.forceActiveFocus(Qt.OtherFocusReason);
+            root.cameAround = false;
         } else if (event.key === Qt.Key_Tab || event.key === Qt.Key_Backtab) {
+            // In the panel Tab is the usual one.
+            if (!root.onDesk)
+                return;
             root.cycle(event.key === Qt.Key_Backtab ? -1 : 1);
         } else if (event.key === Qt.Key_Left) {
             root.nudge(-step, 0);
@@ -115,7 +155,7 @@ FocusScope {
     TapHandler {
         onTapped: {
             DesktopWidgets.selected = "";
-            root.forceActiveFocus();
+            desk.forceActiveFocus();
         }
     }
 
@@ -218,7 +258,7 @@ FocusScope {
                     moved = false;
                     frame.dragging = true;
                     DesktopWidgets.selected = frame.modelData;
-                    root.forceActiveFocus();
+                    desk.forceActiveFocus();
                 }
                 onPositionChanged: {
                     if (!drag.active)
@@ -267,6 +307,16 @@ FocusScope {
         CortetsuInkPanel {
             anchors.fill: parent
             radius: CortetsuDesign.radiusSurface
+        }
+        // «Quitar» and its neighbours go away with the widget.
+        FocusKeeper {
+            area: panel
+            onCurrentChanged: {
+                if (!current || !root.within(current, panelBody))
+                    return;
+                const top = current.mapToItem(panelBody, 0, 0).y;
+                body.contentY = Math.max(0, Math.min(top - 8, Math.max(body.contentY, top + current.height + 8 - body.height)));
+            }
         }
 
         ColumnLayout {
@@ -321,6 +371,7 @@ FocusScope {
             CortetsuDivider { Layout.fillWidth: true }
 
             Flickable {
+                id: body
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
@@ -456,7 +507,7 @@ FocusScope {
                             onTextChanged: if (activeFocus && root.selectedItem?.type === "note")
                                 DesktopWidgets.setNoteText(DesktopWidgets.selected, text.slice(0, DesktopLayout.maxNoteLength))
                             Keys.onEscapePressed: event => {
-                                root.forceActiveFocus();
+                                desk.forceActiveFocus();
                                 event.accepted = true;
                             }
                         }
@@ -523,7 +574,7 @@ FocusScope {
 
             CortetsuText {
                 Layout.fillWidth: true
-                text: qsTr("Tab elige · flechas mueven (Mayús, más) · + y − cambian el tamaño · Supr quita")
+                text: qsTr("Tab elige · flechas mueven (Mayús, más) · + y − cambian el tamaño · Supr quita · F6 pasa a este panel")
                 textSize: CortetsuTypography.labelSmallPx
                 color: CortetsuDesign.colorOnSurfaceVariant
                 wrapMode: Text.WordWrap

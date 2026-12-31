@@ -22,8 +22,25 @@ Item {
     // "" | "busy" | "error"
     property string status: ""
     property string statusText: ""
-    // Set by the rows that react to a click anywhere on them.
+    // Set by the rows that react to a click anywhere on them; the keyboard
+    // reaches them too, and Enter and Space are the same click.
     property bool interactive: false
+    // Qt will not drop the flag from the item that holds the focus.
+    activeFocusOnTab: root.interactive && (!root.disabled || root.activeFocus)
+    Accessible.role: root.interactive ? Accessible.Button : Accessible.NoRole
+    Accessible.name: root.title
+    Accessible.description: root.detail
+    Accessible.focusable: root.activeFocusOnTab
+    Accessible.onPressAction: root.press()
+    Keys.onReturnPressed: event => event.accepted = root.press()
+    Keys.onEnterPressed: event => event.accepted = root.press()
+    Keys.onSpacePressed: event => event.accepted = root.press()
+    function press(): bool {
+        if (!root.interactive || root.disabled)
+            return false;
+        root.clicked();
+        return true;
+    }
     property bool disabled: false
     // The glyph before the labels. Never inherited from the group: a column
     // of the same icon tells nothing apart.

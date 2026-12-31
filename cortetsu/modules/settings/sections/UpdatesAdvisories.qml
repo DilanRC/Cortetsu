@@ -196,7 +196,6 @@ SettingsGroup {
             SettingRow {
                 objectName: "advisory"
                 interactive: true
-                activeFocusOnTab: true
                 leadingIcon: advisory.modelData.severity === "Critical" || advisory.modelData.severity === "High" ? "gpp_bad" : "gpp_maybe"
                 title: qsTr("%1 · %2").arg(advisory.modelData.packages.map(p => `${p.name} ${p.installed}`).join(", "))
                     .arg(UpgradeModel.severityLabel(advisory.modelData.severity))
@@ -206,11 +205,7 @@ SettingsGroup {
                         : qsTr("corregido en %1, aún no en tus repositorios").arg(advisory.modelData.fixed)].join(" · ")
                 status: advisory.modelData.severity === "Critical" ? "error" : ""
                 statusText: status === "error" ? detail : ""
-                Accessible.role: Accessible.Button
                 Accessible.name: `${title}. ${detail}`
-                Accessible.onPressAction: clicked()
-                Keys.onReturnPressed: clicked()
-                Keys.onSpacePressed: clicked()
                 onClicked: {
                     root.expanded = advisory.open ? "" : advisory.modelData.avg;
                     if (root.expanded !== "")

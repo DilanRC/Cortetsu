@@ -175,6 +175,8 @@ FocusScope {
         nexus.noteFocus(root.focusItem);
         root.revealFocus();
     }
+    // A deleted scene or a row that no longer applies leaves its neighbour the keyboard.
+    FocusKeeper { area: pageLoader.item }
     Connections {
         target: root.controller
         function onRevealChanged(): void { Qt.callLater(root.revealSetting); }

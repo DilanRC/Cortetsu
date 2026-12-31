@@ -18,16 +18,10 @@ SettingRow {
     signal activated()
 
     interactive: true
-    activeFocusOnTab: true
     leadingIcon: root.icon
     Accessible.role: Accessible.Link
     Accessible.name: root.alertText.length > 0 ? qsTr("%1, requiere atención: %2").arg(root.title).arg(root.alertText) : root.title
-    Accessible.description: root.detail
-    Accessible.onPressAction: root.activated()
     onClicked: root.activated()
-    Keys.onReturnPressed: root.activated()
-    Keys.onEnterPressed: root.activated()
-    Keys.onSpacePressed: root.activated()
 
     CortetsuText {
         objectName: "value"

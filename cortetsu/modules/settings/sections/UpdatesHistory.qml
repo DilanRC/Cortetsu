@@ -118,7 +118,6 @@ SettingsGroup {
                 id: row
                 objectName: "historyEntry"
                 interactive: entry.modelData.changes.length > 0
-                activeFocusOnTab: interactive
                 leadingIcon: entry.modelData.result === "completed" ? "check_circle"
                     : entry.modelData.result === "open" ? "pending" : "error"
                 title: isNaN(entry.when.getTime()) ? entry.modelData.started
@@ -129,11 +128,7 @@ SettingsGroup {
                 status: ["failed", "interrupted"].includes(entry.modelData.result) ? "error" : ""
                 statusText: status === "error" ? qsTr("%1 · %2").arg(UpgradeModel.resultLabel(entry.modelData.result))
                     .arg(UpgradeModel.changeSummary(entry.modelData.changes)) : ""
-                Accessible.role: Accessible.Button
                 Accessible.name: `${title}. ${detail}. ${UpgradeModel.resultLabel(entry.modelData.result)}`
-                Accessible.onPressAction: clicked()
-                Keys.onReturnPressed: clicked()
-                Keys.onSpacePressed: clicked()
                 onClicked: root.expanded = entry.open ? "" : entry.modelData.started
 
                 CortetsuIcon {

@@ -291,6 +291,9 @@ FocusScope {
         }
     }
 
+    // A volume that leaves or a process that ends leaves its neighbour the keyboard.
+    FocusKeeper { area: pageLoader.item }
+
     Component {
         id: gamingComponent
         GamingPage {

@@ -7,8 +7,9 @@ import "../theme"
 // and saved networks, output and input). The bar is a single Tab stop; Left
 // and Right move the selection inside it, as a tab list does.
 //
-// model: [{ label, icon }]. The caller owns currentIndex.
-Item {
+// model: [{ label, icon }]. The caller owns currentIndex. A scope, so a tab
+// chosen from outside (a widget resized with «+») does not take the keyboard.
+FocusScope {
     id: root
 
     property var model: []

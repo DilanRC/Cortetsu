@@ -75,6 +75,8 @@ CHECKS = (
     "test-scenes-nested.py",
     # A hundred openings: no consumer, helper or memory left.
     "test-surface-cycles-nested.py",
+    # The desktop editor and the scenes page with keys alone, at 1.25 and 2.
+    "test-desktop-keyboard-nested.py",
     # What is opened while WarmUp still compiles.
     "test-early-open-nested.py",
     # Locked: no request, no title of a private player, nothing a notification says.
