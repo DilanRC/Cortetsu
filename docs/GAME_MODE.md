@@ -155,7 +155,11 @@ Al encenderlo, `cortetsu-hardware-probe --games connect` añade un bloque marcad
 `autostart_log=1` y `log_interval=100`. Al apagarlo se quita y el archivo queda byte
 a byte como estaba. Si ya tenías tu carpeta de registros, se usa la tuya.
 
-- El 1 % peor es 1000 entre el percentil 99 del frametime, como en MangoHud.
+- El 1 % peor es 1000 entre el percentil 99 del frametime, como en MangoHud. Con menos
+  de 100 muestras no se dice.
+- Cada partida guarda cómo se jugó: tamaño de la ventana, límite de FPS, perfil de
+  energía y si había cargador, leídos una vez a los 10 segundos. Dos partidas se
+  comparan solo si coinciden; si no, el aviso dice qué cambió y no da diferencia.
 - El ayudante arranca con el juego, duerme hasta que termina y se va. Sin juego no
   queda ningún proceso.
 - Se guardan 100 partidas en `~/.local/state/cortetsu/games/history.json` y los

@@ -63,7 +63,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-gpu-passive-") as tmp:
     assert smi_calls() == 2, "an active dGPU is queried once by each tool"
     assert probe == [{"vendor": "NVIDIA", "name": "NVIDIA GeForce RTX 4060 Laptop GPU", "state": "active",
                       "usage": 37.0, "temp_c": 52.0, "vram_used_gb": 0.79, "vram_total_gb": 8.0,
-                      "power_w": 21.4}], probe
+                      "power_w": 21.4, "displays": []}], probe
     assert power[0]["state"] == "active" and power[0]["power_w"] == 21.4, power
 
 print("PASS: a suspended dGPU is reported from runtime_status without nvidia-smi; an active one is queried")

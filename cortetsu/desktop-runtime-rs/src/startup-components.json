@@ -751,6 +751,19 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:hardware-capabilities",
+    "name": "Hardware capability map",
+    "source": "modules/hardware/CapabilitiesPanel.qml",
+    "qmlId": "probe",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir «Qué puede hacer este equipo» en Hardware → Sistema",
+    "command": [
+      "cortetsu-hardware-probe",
+      "--capabilities"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:hardware-volumes-action",
     "name": "Removable volume action",
     "source": "modules/hardware/VolumesPanel.qml",

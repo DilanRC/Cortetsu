@@ -78,7 +78,8 @@ Item {
             { label: qsTr("Memoria"), value: Format.gib(root.snapshot?.memory?.total_gb, 1) }
         ];
         for (const gpu of root.gpus)
-            rows.push({ label: qsTr("Gráficos"), value: Format.join([gpu?.name ?? "", Format.size(gpu?.vram_total_gb)]) });
+            rows.push({ label: qsTr("Gráficos"), value: Format.join([gpu?.name ?? "", Format.size(gpu?.vram_total_gb), Format.gpuState(gpu).toLowerCase(),
+                gpu?.displays?.length > 0 ? qsTr("lleva %1").arg(gpu.displays.join(", ")) : qsTr("sin pantallas")]) });
         for (const screen of Quickshell.screens)
             rows.push({
                 label: screen.name ? qsTr("Pantalla %1").arg(screen.name) : qsTr("Pantalla"),
@@ -156,6 +157,11 @@ Item {
                         copyButton.copied = true;
                         copiedReset.restart();
                     }
+                }
+
+                CapabilitiesPanel {
+                    objectName: "capabilities"
+                    width: parent.width
                 }
 
                 Timer {

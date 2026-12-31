@@ -504,7 +504,7 @@ ShellRoot {
             verify(row.title === "ollama" && row.subtitle === "2.1 GiB de VRAM · PID 105", `${row.title} ${row.subtitle}`);
             verify(row.icon === "terminal" && row.iconSource === "", "a program that is no application keeps a glyph");
             const said = text("game");
-            verify(said.startsWith("Hades II · 94 FPS · 1 % peor: 25 · 74") && said.endsWith("24 dic"), said);
+            verify(said.startsWith("Hades II · 94 FPS · 1 % peor: 25 · 74") && said.endsWith("24 dic · sin datos de cómo se jugó"), said);
             verify(find(content, "gpuFreeOllama").visible && !find(content, "gpuFreeOrbital").visible, "only what is there can be freed");
         }],
         [() => waitedMs >= 400, () => render("gaming")],

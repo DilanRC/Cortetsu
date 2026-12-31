@@ -238,6 +238,8 @@ Singleton {
         sceneApplied = context.scene ? DesktopScenes.applyNow(context.scene) : false;
         if (context.scene)
             DecisionLog.add("context", id, "scene", sceneApplied ? "applied" : "failed", sceneApplied ? "" : "choose");
+        if (context.output)
+            sendTo(id, context.output);
         CortetsuToaster.toast(qsTr("Contexto"), notice, context.icon);
         failures = [];
         settle.restart();
@@ -247,6 +249,16 @@ Singleton {
     // Whether the scene on the desktop came with the context. Only this run
     // knows how to give the previous one back.
     property bool sceneApplied: false
+    // The output a context chose, and the one there was: { before, after }.
+    property var outputWrote: null
+    function sendTo(id: string, name: string): void {
+        const node = CortetsuAudio.sinks.find(item => item.name === name);
+        DecisionLog.add("context", id, "output", node ? "asked" : "failed", node ? "" : "missing");
+        if (!node)
+            return;
+        outputWrote = { before: CortetsuAudio.sink?.name ?? "", after: name };
+        CortetsuAudio.setAudioSink(node);
+    }
     // Settings of the active context whose owner did not do what was asked.
     property var failures: []
     // What this activation asked for and nobody has asked against since.
@@ -294,6 +306,12 @@ Singleton {
         writeAll(back);
         for (const key of Object.keys(back))
             DecisionLog.add("context", id, key, "restored", "");
+        if (outputWrote) {
+            const back = CortetsuAudio.sinks.find(item => item.name === outputWrote.before);
+            if (back && CortetsuAudio.sink?.name === outputWrote.after)
+                CortetsuAudio.setAudioSink(back);
+            outputWrote = null;
+        }
         if (sceneApplied)
             DesktopScenes.undo();
         sceneApplied = false;
@@ -344,7 +362,7 @@ Singleton {
         if (!source || record.custom.length >= 32)
             return "";
         const copy = Model.clean({ name: qsTr("%1 (copia)").arg(source.name), icon: source.icon,
-                                   summary: source.summary, settings: source.settings, scene: source.scene }, Model.newId(record.custom));
+                                   summary: source.summary, settings: source.settings, scene: source.scene, output: source.output }, Model.newId(record.custom));
         commit(Object.assign({}, record, { custom: record.custom.concat([copy]) }));
         return copy.id;
     }

@@ -22,6 +22,18 @@ Column {
         root.games = (Array.isArray(all) ? all : []).filter(game => Number.isFinite(game?.fps)).slice(0, 8);
     }
 
+    // How it was played. An older entry, or one that ended without the shell,
+    // does not say.
+    function how(game: var): string {
+        const seen = game.context;
+        if (!seen)
+            return qsTr("sin datos de cómo se jugó");
+        const changed = Array.isArray(game.changed) && game.changed.length > 0 ? qsTr("no comparable con la anterior") : "";
+        return [seen.window, seen.limit ? qsTr("límite de %1 FPS").arg(seen.limit) : "",
+            ({ "power-saver": qsTr("Ahorro"), balanced: qsTr("Equilibrado"), performance: qsTr("Rendimiento") })[seen.profile] ?? "",
+            seen.power === "battery" ? qsTr("con batería") : "", changed].filter(Boolean).join(" · ");
+    }
+
     FileView {
         path: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/games/history.json`
         printErrors: false
@@ -46,8 +58,8 @@ Column {
             width: root.width
             wrapMode: Text.Wrap
             text: Format.join([modelData.game, qsTr("%1 FPS").arg(Math.round(modelData.fps)),
-                qsTr("1 % peor: %1").arg(Math.round(modelData.low_fps)), Format.celsius(modelData.temp_c),
-                Format.duration(modelData.seconds), CortetsuRegional.formatDate(new Date(modelData.ended * 1000), "dayMonth", false)])
+                Number.isFinite(modelData.low_fps) ? qsTr("1 % peor: %1").arg(Math.round(modelData.low_fps)) : "", Format.celsius(modelData.temp_c),
+                Format.duration(modelData.seconds), CortetsuRegional.formatDate(new Date(modelData.ended * 1000), "dayMonth", false), root.how(modelData)])
         }
     }
 }

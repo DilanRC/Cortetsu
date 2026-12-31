@@ -610,7 +610,45 @@ pub fn gpus() -> Vec<Value> {
     let mut out = amd_gpus();
     out.extend(nvidia_gpus());
     out.extend(other_gpus());
+    let shown = displays();
+    for gpu in &mut out {
+        let of_it: Vec<&String> = shown
+            .iter()
+            .filter(|(card, vendor, _)| {
+                gpu["card"]
+                    .as_str()
+                    .map_or(gpu["vendor"] == "NVIDIA" && vendor == "0x10de", |name| {
+                        name == card
+                    })
+            })
+            .map(|(_, _, output)| output)
+            .collect();
+        gpu["displays"] = json!(of_it);
+    }
     out
+}
+/// The connected and lit outputs: (card, vendor, output). The kernel answers
+/// from what it already knows: no card wakes up for it.
+fn displays() -> Vec<(String, String, String)> {
+    let class = sysfs().join("class/drm");
+    children(&class)
+        .iter()
+        .filter_map(|node| {
+            let name = basename(node);
+            let (card, output) = name.split_once('-')?;
+            (read(&node.join("status")) == "connected" && read(&node.join("enabled")) == "enabled")
+                .then(|| {
+                    let vendor = read(&class.join(card).join("device/vendor")).to_lowercase();
+                    (card.to_owned(), vendor, output.to_owned())
+                })
+        })
+        .collect()
+}
+/// The power state of the first NVIDIA card, or nothing without one.
+pub fn nvidia_status() -> Option<String> {
+    nvidia_devices()
+        .first()
+        .map(|card| text(card, "status", "unknown"))
 }
 // Readings from a sysfs tree other than /sys come from a test or a
 // simulation; the UI marks them so they are never taken for real hardware.
@@ -932,10 +970,22 @@ pub fn main(args: &[String]) -> (Value, i32) {
     {
         return crate::volumes::list();
     }
+    if let [option] = args
+        && option == "--capabilities"
+    {
+        return crate::capabilities::probe();
+    }
+    // A volume is acted on as the one that was seen, not as whoever has its name now.
+    if let [option, target, expect, identity] = args
+        && option == "--volume"
+        && expect == "--identity"
+    {
+        return crate::volumes::act(target, Some(identity));
+    }
     if let [option, target] = args
         && option == "--volume"
     {
-        return crate::volumes::act(target);
+        return crate::volumes::act(target, None);
     }
     // F5 H-2: SMART/hwmon disk health and failed systemd units.
     if let [option] = args
@@ -1031,7 +1081,7 @@ pub fn main(args: &[String]) -> (Value, i32) {
             },
             "-h" | "--help" => {
                 eprintln!(
-                    "usage: cortetsu-hardware-probe [(--gpus | --cpu-temp | --disk | --self PID) [--watch SECONDS] | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME | --health | --battery-now | --interfaces | --wifi-scan DEVICE | --ports | --container stop:ID] [--top-processes N]"
+                    "usage: cortetsu-hardware-probe [(--gpus | --cpu-temp | --disk | --self PID) [--watch SECONDS] | --mangohud-log FILE | --process-detail PID:START_TICKS | --signal PID:START_TICKS:SIGNAL | --volumes | --volume ACTION:/dev/NAME [--identity ID] | --capabilities | --health | --battery-now | --interfaces | --wifi-scan DEVICE | --ports | --container stop:ID] [--top-processes N]"
                 );
                 return (Value::Null, 0);
             }

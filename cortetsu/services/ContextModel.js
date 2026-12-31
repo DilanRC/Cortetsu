@@ -101,7 +101,9 @@ function clean(raw, id) {
         summary: typeof raw.summary === "string" ? raw.summary.slice(0, 120) : "",
         settings: cleanSettings(raw.settings),
         // A scene of this machine (DesktopScenes); an export leaves it out.
-        scene: typeof raw.scene === "string" && /^scene-[0-9a-z]{4,32}$/.test(raw.scene) ? raw.scene : ""
+        scene: typeof raw.scene === "string" && /^scene-[0-9a-z]{4,32}$/.test(raw.scene) ? raw.scene : "",
+        // The name of an output of this machine; it does not travel either.
+        output: typeof raw.output === "string" && /^[A-Za-z0-9_.:-]{0,200}$/.test(raw.output) ? raw.output : ""
     };
 }
 
@@ -258,5 +260,5 @@ function importText(text, custom) {
     }
     if (!data || data.kind !== "cortetsu-context" || data.version !== 1)
         return null;
-    return clean(Object.assign({}, data, { scene: "" }), newId(custom));
+    return clean(Object.assign({}, data, { scene: "", output: "" }), newId(custom));
 }

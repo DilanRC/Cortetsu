@@ -23,7 +23,7 @@ function parseList(code, stdout) {
 }
 
 const OUTCOMES = ["ok", "denied", "busy", "already-mounted", "not-mounted", "unsupported",
-    "unmounted", "unavailable", "not-removable", "siblings-mounted", "lock-failed", "failed"];
+    "unmounted", "unavailable", "not-removable", "replaced", "siblings-mounted", "lock-failed", "failed"];
 
 // { outcome, mountpoint, detail, unmounted, blocked } from the exit code and stdout of `--volume`.
 function parseAction(code, stdout) {
@@ -73,6 +73,8 @@ function message(action, outcome, title, mountpoint, detail) {
         return qsTr("Desmonta las otras ranuras primero (%1): apagar el lector las apagaría todas").arg(detail || "");
     case "lock-failed":
         return qsTr("No se pudo cerrar el volumen cifrado de %1; la unidad no se apagó").arg(title);
+    case "replaced":
+        return qsTr("Ahora hay otra unidad en el lugar de %1; no se hizo nada").arg(title);
     case "not-removable":
         return qsTr("%1 ya no está conectado como unidad extraíble; no se hizo nada").arg(title);
     default:
@@ -83,8 +85,9 @@ function message(action, outcome, title, mountpoint, detail) {
 // A stopped eject says what it already did: "A desmontado; B sigue en uso".
 // `unmounted` and `blocked` are device paths; `titleOf` names one.
 function partial(unmounted, blocked, titleOf, outcome) {
+    // Which one of several is in use, also when it was the first.
     if (!unmounted || unmounted.length === 0)
-        return "";
+        return outcome === "busy" && blocked ? qsTr("Lo que está en uso es %1").arg(titleOf(blocked)) : "";
     const done = unmounted.map(titleOf).join(", ");
     const rest = blocked ? titleOf(blocked) : "";
     if (outcome === "busy" && rest)

@@ -39,7 +39,7 @@ SettingsGroup {
             unconfirmed: qsTr("Se pidió y no se vio el cambio"), retry: qsTr("La volviste a pedir"), choose: qsTr("Falta elegir qué monitor es cada uno") })[entry.reason] ?? "";
     }
     function subject(entry: var): string {
-        return ({ context: qsTr("Contexto"), scene: qsTr("Escena"), notice: qsTr("Aviso") })[entry.key] ?? (entry.key && CortetsuContexts.keys[entry.key] ? CortetsuContexts.describe(entry.key) : qsTr("Regla"));
+        return ({ context: qsTr("Contexto"), scene: qsTr("Escena"), output: qsTr("Salida de audio"), notice: qsTr("Aviso") })[entry.key] ?? (entry.key && CortetsuContexts.keys[entry.key] ? CortetsuContexts.describe(entry.key) : qsTr("Regla"));
     }
 
     SettingToggleRow {

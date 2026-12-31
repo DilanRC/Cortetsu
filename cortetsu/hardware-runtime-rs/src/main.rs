@@ -1,3 +1,4 @@
+mod capabilities;
 mod diagnose;
 mod display;
 mod docker;

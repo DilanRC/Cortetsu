@@ -25,6 +25,7 @@ const INTERVAL_MS: u64 = 100;
 const SHORTEST_SECONDS: f64 = 60.0;
 /// An older log is kept without a notice: nobody is waiting for it.
 const RECENT: Duration = Duration::from_secs(600);
+const SETTLE_SECONDS: f64 = 10.0;
 const MAX_GAMES: usize = 100;
 const MAX_LOGS: usize = 10;
 const MAX_LOG_BYTES: u64 = 256 * 1024 * 1024;
@@ -256,9 +257,44 @@ fn seconds(when: SystemTime) -> u64 {
         .map_or(0, |since| since.as_secs())
 }
 
+/// What makes two games comparable.
+const CONTEXT: [&str; 4] = ["window", "limit", "profile", "power"];
+/// With fewer, the worst 1 % is a single frame.
+const ENOUGH_SAMPLES: usize = 100;
+
+/// How it is being played, while it is. The log says none of it. The size is
+/// the one of the window: what the game draws inside is not known.
+fn context(pid: i32) -> Value {
+    let clients = hypr_json(&["clients"]);
+    let window = clients
+        .as_array()
+        .into_iter()
+        .flatten()
+        .find(|client| client["pid"].as_i64() == Some(pid.into()))
+        .and_then(|client| Some((client["size"][0].as_i64()?, client["size"][1].as_i64()?)));
+    let Some((width, height)) = window else {
+        return Value::Null;
+    };
+    let limit = fs::read_to_string(settings())
+        .ok()
+        .and_then(|text| option(&text, "fps_limit").map(str::to_owned))
+        .unwrap_or_default();
+    let profile = run_str("powerprofilesctl", &["get"], 2.0)
+        .ok()
+        .filter(|output| output.code == 0)
+        .map(|output| output.stdout.trim().to_owned())
+        .unwrap_or_default();
+    let mains = children(&sysfs().join("class/power_supply"))
+        .iter()
+        .filter(|supply| read(&supply.join("type")) == "Mains")
+        .find_map(|supply| integer(&supply.join("online")));
+    json!({"window": format!("{width}×{height}"), "limit": limit, "profile": profile,
+        "power": mains.map_or("", |on| if on == 0 { "battery" } else { "mains" })})
+}
+
 /// What is kept of a log. A short or unreadable one keeps its name, so that it
 /// is not read again, and nothing else.
-fn figures(path: &Path, ended: SystemTime, before: &[Value]) -> Value {
+fn figures(path: &Path, ended: SystemTime, before: &[Value], context: Value) -> Value {
     let name = game(path);
     let mut entry = json!({"log": basename(path), "game": name, "ended": seconds(ended)});
     let Some(log) = read_log(path, MAX_LOG_BYTES)
@@ -269,14 +305,38 @@ fn figures(path: &Path, ended: SystemTime, before: &[Value]) -> Value {
     };
     // As MangoHud reckons it: frames over time.
     let fps = 1000.0 / mean(&log.times).unwrap_or(f64::INFINITY);
-    let previous = before
+    let mut same = before
         .iter()
-        .find(|other| other["game"] == entry["game"] && other["fps"].is_number())
+        .filter(|other| other["game"] == entry["game"] && other["fps"].is_number());
+    let last = same.clone().next();
+    let previous = same
+        .find(|other| context.is_object() && other["context"] == context)
         .map_or(Value::Null, |other| other["fps"].clone());
+    // The last time was not like this one: said, instead of a difference that
+    // would look like a better or a worse game.
+    let changed = match last {
+        Some(last) if previous.is_null() && context.is_object() && last["context"].is_object() => {
+            json!(
+                CONTEXT
+                    .iter()
+                    .filter(|key| last["context"][**key] != context[**key])
+                    .collect::<Vec<_>>()
+            )
+        }
+        _ => json!([]),
+    };
+    let low = if log.times.len() >= ENOUGH_SAMPLES {
+        round(1000.0 / log.percentile(99), 1)
+    } else {
+        Value::Null
+    };
     for (key, value) in [
         ("seconds", round(log.seconds, 0)),
         ("fps", round(fps, 1)),
-        ("low_fps", round(1000.0 / log.percentile(99), 1)),
+        ("low_fps", low),
+        ("samples", json!(log.times.len())),
+        ("context", context),
+        ("changed", changed),
         (
             "temp_c",
             mean(&log.temps).map_or(Value::Null, |t| round(t, 0)),
@@ -308,10 +368,10 @@ fn length(seconds: f64) -> String {
 /// The notice, or nothing for a game without figures.
 fn words(entry: &Value) -> Option<(String, String)> {
     let fps = entry["fps"].as_f64()?;
-    let mut first = vec![
-        format!("{fps:.0} FPS de media"),
-        format!("1 % peor: {:.0}", entry["low_fps"].as_f64()?),
-    ];
+    let mut first = vec![format!("{fps:.0} FPS de media")];
+    if let Some(low) = entry["low_fps"].as_f64() {
+        first.push(format!("1 % peor: {low:.0}"));
+    }
     if let (Some(mean), Some(most)) = (entry["temp_c"].as_f64(), entry["temp_max_c"].as_f64()) {
         first.push(format!("GPU a {mean:.0} °C, máximo {most:.0}"));
     }
@@ -323,6 +383,19 @@ fn words(entry: &Value) -> Option<(String, String)> {
             more if more > 0.0 => format!("{more:.0} FPS más que la vez anterior"),
             less => format!("{:.0} FPS menos que la vez anterior", -less),
         });
+    } else if let Some(changed) = entry["changed"].as_array().filter(|all| !all.is_empty()) {
+        let names: Vec<&str> = changed
+            .iter()
+            .filter_map(|key| {
+                Some(match key.as_str()? {
+                    "window" => "el tamaño de la ventana",
+                    "limit" => "el límite de FPS",
+                    "profile" => "el perfil de energía",
+                    _ => "la corriente",
+                })
+            })
+            .collect();
+        second.push(format!("no se compara: cambió {}", names.join(", ")));
     }
     Some((
         format!("Partida terminada: {}", text(entry, "game", "Juego")),
@@ -369,6 +442,7 @@ fn collect() -> Result<Value> {
     let store = folder().join("history.json");
     let source = source();
     let mut told = 0;
+    let mut playing = (PathBuf::new(), Value::Null);
     loop {
         let mut history = json_file(&store, json!([]));
         let known = history.as_array_mut().ok_or("historial dañado")?;
@@ -385,6 +459,13 @@ fn collect() -> Result<Value> {
             });
         let Some((_, path)) = next else { break };
         if let Some(pid) = writer(path) {
+            // Once per game, when its window has had time to take its size.
+            if playing.0 != *path {
+                if !wait_interruptible(SETTLE_SECONDS) {
+                    break;
+                }
+                playing = (path.clone(), context(pid));
+            }
             if !cortetsu_signal::wait_end(pid) || cancelled() {
                 break;
             }
@@ -393,7 +474,12 @@ fn collect() -> Result<Value> {
         let ended = fs::metadata(path)
             .and_then(|about| about.modified())
             .map_err(|error| error.to_string())?;
-        let entry = figures(path, ended, known);
+        let seen = if playing.0 == *path {
+            playing.1.clone()
+        } else {
+            Value::Null
+        };
+        let entry = figures(path, ended, known, seen);
         known.insert(0, entry.clone());
         known.truncate(MAX_GAMES);
         atomic_json(&store, &history)?;
@@ -498,9 +584,71 @@ mod tests {
                 .1
                 .ends_with("1 h 7 min")
         );
+        let mut other = entry(120.0, Value::Null);
+        other["changed"] = json!(["window", "limit"]);
+        other["low_fps"] = Value::Null;
+        let told = words(&other).unwrap().1;
+        assert!(
+            told.ends_with("no se compara: cambió el tamaño de la ventana, el límite de FPS"),
+            "{told}"
+        );
+        assert!(!told.contains("1 % peor"), "{told}");
         assert!(
             words(&json!({"game": "x"})).is_none(),
             "a short one says nothing"
+        );
+    }
+
+    #[test]
+    fn only_games_played_alike_are_compared() {
+        let folder = tempfile::tempdir().unwrap();
+        let write = |name: &str, samples: usize, frame: f64| {
+            let path = folder.path().join(name);
+            let step = 70_000_000_000 / samples as u64;
+            let rows: String = (0..samples)
+                .map(|i| format!("{:.1},{frame},60,{}\n", 1000.0 / frame, i as u64 * step + 1))
+                .collect();
+            fs::write(
+                &path,
+                format!("os,cpu\nx,y\nfps,frametime,gpu_temp,elapsed\n{rows}"),
+            )
+            .unwrap();
+            path
+        };
+        let now = SystemTime::now();
+        let how = |window: &str| json!({"window": window, "limit": "", "profile": "performance", "power": "mains"});
+        let first = figures(&write("a_1_1.csv", 700, 10.0), now, &[], how("1920×1080"));
+        assert_eq!(
+            (&first["fps"], &first["previous_fps"]),
+            (&json!(100.0), &Value::Null)
+        );
+        // Smaller, and faster: what changed is said and no improvement is.
+        let small = figures(
+            &write("a_1_2.csv", 700, 5.0),
+            now,
+            std::slice::from_ref(&first),
+            how("1280×720"),
+        );
+        assert_eq!(
+            (&small["previous_fps"], &small["changed"]),
+            (&Value::Null, &json!(["window"]))
+        );
+        // Back as it was: with the one that was like it, not with the last.
+        let again = figures(
+            &write("a_1_3.csv", 700, 8.0),
+            now,
+            &[small, first.clone()],
+            how("1920×1080"),
+        );
+        assert_eq!(
+            (&again["previous_fps"], &again["changed"]),
+            (&json!(100.0), &json!([]))
+        );
+        // Not known how it was played: nothing to compare.
+        let blind = figures(&write("a_1_4.csv", 60, 8.0), now, &[first], Value::Null);
+        assert_eq!(
+            (&blind["previous_fps"], &blind["low_fps"]),
+            (&Value::Null, &Value::Null)
         );
     }
 }

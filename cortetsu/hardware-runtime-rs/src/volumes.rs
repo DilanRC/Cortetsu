@@ -145,6 +145,17 @@ fn drive_identity(disk: &Value) -> String {
         str_of(disk, "size")
     )
 }
+/// Without the numbers of the kernel: another drive can take the same ones.
+fn identity_of(node: &Value, disk: &Value) -> String {
+    [
+        str_of(disk, "serial"),
+        str_of(disk, "model"),
+        &s(&disk["size"]),
+        str_of(node, "uuid"),
+        &s(&node["size"]),
+    ]
+    .join("|")
+}
 fn volume(node: &Value, disk: &Value, encrypted: bool) -> Option<Value> {
     let fstype = str_of(node, "fstype");
     let size = node.get("size").and_then(num).unwrap_or(0);
@@ -202,6 +213,8 @@ fn volume(node: &Value, disk: &Value, encrypted: bool) -> Option<Value> {
         // The LUKS container that closing this device needs `lock` on.
         "parent": if crypt && !pkname.is_empty() { format!("/dev/{pkname}") } else { String::new() },
         "group": group_of(disk),
+        // The drive and this filesystem: what an action must still find here.
+        "identity": identity_of(node, disk),
     }))
 }
 fn collect(node: &Value, disk: &Value, encrypted: bool, out: &mut Vec<Value>) {
@@ -246,7 +259,7 @@ fn read_lsblk() -> Result<Value> {
             "--json",
             "-b",
             "-o",
-            "NAME,PATH,LABEL,PARTLABEL,SIZE,FSTYPE,MOUNTPOINTS,RM,HOTPLUG,TYPE,FSUSED,FSAVAIL,RO,PKNAME,MODEL,VENDOR,TRAN,HCTL,SERIAL,MAJ:MIN",
+            "NAME,PATH,LABEL,PARTLABEL,SIZE,FSTYPE,MOUNTPOINTS,RM,HOTPLUG,TYPE,FSUSED,FSAVAIL,RO,PKNAME,MODEL,VENDOR,TRAN,HCTL,SERIAL,UUID,MAJ:MIN",
         ],
         10.0,
     )
@@ -301,7 +314,7 @@ fn device_arg(arg: &str) -> Option<(&str, &str)> {
     (["mount", "unmount", "eject"].contains(&action) && DEVICE_PATH.is_match(device))
         .then_some((action, device))
 }
-pub fn act(arg: &str) -> (Value, i32) {
+pub fn act(arg: &str, identity: Option<&str>) -> (Value, i32) {
     let Some((action, device)) = device_arg(arg) else {
         eprintln!("cortetsu-hardware-probe: --volume requires mount|unmount|eject:/dev/NAME");
         return (Value::Null, 2);
@@ -321,6 +334,9 @@ pub fn act(arg: &str) -> (Value, i32) {
     let Some(target) = volumes.iter().find(|v| v["device"] == device) else {
         return reply("not-removable", String::new(), "");
     };
+    if identity.is_some_and(|seen| target["identity"] != seen) {
+        return reply("replaced", String::new(), "");
+    }
     match action {
         "mount" => {
             let (outcome, detail) = udisks(&["mount", "-b", device, "--no-user-interaction"]);

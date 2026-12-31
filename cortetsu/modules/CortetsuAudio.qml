@@ -70,7 +70,7 @@ Singleton {
         function request(node): void {
             if (!node)
                 return;
-            wanted = { id: node.id, name: node.description || node.name || "" };
+            wanted = { id: AudioPolicy.nodeKey(node), name: node.description || node.name || "" };
             if (isSink)
                 Pipewire.preferredDefaultAudioSink = node;
             else
@@ -99,6 +99,30 @@ Singleton {
     }
     readonly property DeviceSwitch sinkSwitch: DeviceSwitch { isSink: true }
     readonly property DeviceSwitch sourceSwitch: DeviceSwitch { isSink: false }
+    function nodeLabel(node): string { return node?.description || node?.name || qsTr("Salida desconocida"); }
+    // The device an application sounds through now. PwNodeLinkTracker looks for
+    // what enters a playback stream (isSink is true for it) and finds nothing.
+    function streamTarget(stream): var {
+        return !stream ? null : Pipewire.linkGroups.values.find(group => group.source === stream && group.target && !group.target.isStream)?.target ?? null;
+    }
+    // Sends one application to a device, or back to the default one (null).
+    // By serial: the number of a node that left is given to the next. Once:
+    // if the device goes, PipeWire decides, and nothing insists from here.
+    function routeCommand(stream, node): var {
+        if (!stream || !streams.includes(stream) || (node && !sinks.includes(node)))
+            return [];
+        const serial = node?.properties?.["object.serial"] ?? "";
+        if (!node)
+            return ["pw-metadata", "-d", String(stream.id), "target.object"];
+        return /^[0-9]+$/.test(serial) ? ["pw-metadata", String(stream.id), "target.object", serial, "Spa:Id"] : [];
+    }
+    function routeStream(stream, node): void {
+        const command = routeCommand(stream, node);
+        if (command.length > 0)
+            Quickshell.execDetached(command);
+        else
+            CortetsuToaster.toast(qsTr("Sin cambiar"), qsTr("La aplicación o la salida ya no están"), "volume_off", 2);
+    }
     function setStreamVolume(node, value: real): void { if (node?.ready && node.audio) node.audio.volume = Math.max(0, Math.min(CortetsuConfig.maxVolume, value)); }
     function setStreamMuted(node, value: bool): void { if (node?.ready && node.audio) node.audio.muted = value; }
     function getStreamVolume(node): real { return node?.audio?.volume ?? 0; }

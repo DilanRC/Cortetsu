@@ -199,6 +199,9 @@ QtObject {
     function getStreamVolume(node) { return 0; }
     function getStreamMuted(node) { return false; }
     function getStreamName(node) { return ""; }
+    function nodeLabel(node) { return ""; }
+    function streamTarget(stream) { return null; }
+    function routeStream(stream, node) {}
 }
 """
 

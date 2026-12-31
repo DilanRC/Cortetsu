@@ -122,7 +122,7 @@ Panel {
         actor.output = null;
         // The probe reads lsblk again and refuses what is no longer a
         // removable volume, so a stale row cannot reach another device.
-        actor.command = [probe, "--volume", `${action}:${volume.device}`];
+        actor.command = [probe, "--volume", `${action}:${volume.device}`, ...(volume.identity ? ["--identity", volume.identity] : [])];
         busyDevice = volume.device;
         status = action === "mount" ? qsTr("Montando %1…").arg(titleOf(volume))
             : action === "unmount" ? qsTr("Desmontando %1…").arg(titleOf(volume))

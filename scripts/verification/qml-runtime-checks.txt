@@ -105,3 +105,4 @@ test-center-routes.py
 scripts/features/test-cortetsu-recorder-runtime.py
 test-cortetsu-scenes-runtime.py
 test-cortetsu-rules-runtime.py
+test-audio-routes-runtime.py

@@ -245,6 +245,19 @@ ColumnLayout {
             onChosen: value => CortetsuContexts.update(root.selected.id, { scene: value })
         }
 
+        SettingSelectRow {
+            objectName: "contextOutput"
+            Layout.fillWidth: true
+            visible: root.editable && (CortetsuAudio.sinks.length > 1 || !!root.selected?.output)
+            presentation: "dropdown"
+            title: qsTr("Salida de audio")
+            detail: root.selected?.output && !CortetsuAudio.sinks.some(node => node.name === root.selected.output) ? qsTr("No está conectada: al activarlo se deja la que haya")
+                : CortetsuAudio.streams.length > 0 ? qsTr("Ahora movería: %1").arg(Array.from(new Set(CortetsuAudio.streams.map(node => CortetsuAudio.getStreamName(node)))).join(", ")) : qsTr("Ahora no suena nada")
+            options: [{ value: "", label: qsTr("Sin cambio") }].concat(CortetsuAudio.sinks.map(node => ({ value: node.name, label: CortetsuAudio.nodeLabel(node) })))
+            current: root.selected?.output ?? ""
+            onChosen: value => CortetsuContexts.update(root.selected.id, { output: value })
+        }
+
         // A built-in context is read only: what it changes reads as plain
         // values. A context of one's own offers every setting to edit.
         Repeater {

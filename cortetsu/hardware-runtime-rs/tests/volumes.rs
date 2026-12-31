@@ -257,3 +257,36 @@ fn a_drive_that_changed_during_the_unmount_is_never_powered_off() {
     assert_eq!(r["unmounted"], serde_json::json!(["/dev/sdb1"]));
     assert_eq!(calls(&t), ["unmount -b /dev/sdb1 --no-user-interaction"]);
 }
+
+#[test]
+fn another_drive_with_the_same_name_does_not_get_the_order() {
+    let t = setup_volumes();
+    let seen = probe(&t, &["--volumes"], "")["volumes"][0].clone();
+    assert_eq!(seen["device"], "/dev/sdb1");
+    let identity = seen["identity"].as_str().unwrap();
+    // The one that was seen leaves, and the next takes /dev/sdb1.
+    let list = fs::read_to_string(t.path().join("lsblk.json")).unwrap();
+    fs::write(t.path().join("lsblk.json"), list.replace("AA01", "ZZ99")).unwrap();
+    for action in ["mount", "unmount", "eject"] {
+        let r = probe(
+            &t,
+            &[
+                "--volume",
+                &format!("{action}:/dev/sdb1"),
+                "--identity",
+                identity,
+            ],
+            "",
+        );
+        assert_eq!(r["outcome"], "replaced", "{action}");
+    }
+    assert!(calls(&t).is_empty(), "{:?}", calls(&t));
+    // Itself, back.
+    fs::write(t.path().join("lsblk.json"), list).unwrap();
+    let r = probe(
+        &t,
+        &["--volume", "unmount:/dev/sdb1", "--identity", identity],
+        "",
+    );
+    assert_eq!(r["outcome"], "ok");
+}

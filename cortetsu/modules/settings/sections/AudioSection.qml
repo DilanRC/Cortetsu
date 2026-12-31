@@ -168,6 +168,14 @@ SettingsFlow {
                 onMuteToggled: CortetsuAudio.setStreamMuted(modelData, !CortetsuAudio.getStreamMuted(modelData))
             }
         }
+        Repeater {
+            model: ScriptModel { values: CortetsuAudio.sinks.length > 1 ? [...CortetsuAudio.streams] : [] }
+            delegate: StreamRoute {
+                required property var modelData
+                objectName: "streamRoute"
+                stream: modelData
+            }
+        }
     }
 
     // The opt-in equalizer. Its controls exist only when the filter-chain

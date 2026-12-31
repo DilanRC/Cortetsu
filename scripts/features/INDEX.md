@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **292** se ejecutan en CI en cada push y pull request.
+- **294** se ejecutan en CI en cada push y pull request.
 - **54** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -56,6 +56,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `scripts/verification/test-active-policy.py` | CI: Cortetsu native end-to-end |
 | `cortetsu/tests/test-alarm-service.py` | CI: Cortetsu QML and native installation |
 | `test-ascension-motion.js` | CI: Cortetsu static validation; cortetsu test |
+| `test-audio-routes-runtime.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-battery-policy.node.js` | CI: Cortetsu static validation |
 | `test-bottom-hub-target.py` | CI: Cortetsu static validation |
 | `test-bottom-hub-v3.py` | CI: Cortetsu static validation |
@@ -215,6 +216,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-gamemode-helper.py` | CI: Cortetsu native owners |
 | `test-global-shortcut-receivers.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-gpu-passive.py` | CI: Cortetsu native owners |
+| `cortetsu/tests/test-hardware-capabilities.node.js` | CI: Cortetsu static validation |
 | `test-hardware-design.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-hardware-probe.py` | CI: Cortetsu native owners |
 | `test-hub-button-focus-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |

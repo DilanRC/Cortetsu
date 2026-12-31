@@ -46,6 +46,15 @@ Al exportarlo la escena no viaja. Si falta elegir qué monitor hace cada papel, 
 escena se propone en vez de aplicarse. Al salir del contexto se deshace, salvo que
 la sesión se haya reiniciado entretanto.
 
+También puede elegir una salida de audio. Antes de activarlo se ve qué aplicaciones se
+moverían; si la salida no está conectada se deja la que haya y se dice. Al salir vuelve
+la anterior, salvo que hayas cambiado de salida entretanto. No viaja al exportar: el
+nombre de un auricular Bluetooth lleva su dirección.
+
+**Ajustes → Audio → Aplicaciones** dice por dónde suena cada una, leído de PipeWire, y con
+dos o más salidas deja mandarla a otra. Se pide una vez: si el aparato se va, decide
+PipeWire y Cortetsu no insiste.
+
 ## Contextos incluidos
 
 | Id | Cambia |
