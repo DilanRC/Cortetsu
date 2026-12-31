@@ -351,7 +351,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/keyboards/ProbeBar.qml` | owned-first-party | modules/keyboards | 78 | 1 | - | ratón | deshabilitado | 0 |
 | `modules/keyboards/SelectableRow.qml` | owned-first-party | modules/keyboards | 118 | 1 | - | teclado, ratón | - | 1 |
 | `modules/keyboards/Wrapper.qml` | owned-first-party | modules/keyboards | 45 | 7 | - | - | movimiento | 53 |
-| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 1147 | 4 | Actions, Apps, Calc, CortetsuProcessLauncher, Emojis, Files, M3Variants, Projects, Schemes, TmuxSessions | ratón | deshabilitado | 12 |
+| `modules/launcher/AppList.qml` | owned-first-party | modules/launcher | 1162 | 4 | Actions, Apps, Calc, CortetsuProcessLauncher, Emojis, Files, M3Variants, Projects, Schemes, TmuxSessions | ratón | deshabilitado | 12 |
 | `modules/launcher/Content.qml` | owned-first-party | modules/launcher | 482 | 29 | Actions, Apps, CortetsuProcessLauncher | teclado, ratón | - | 82 |
 | `modules/launcher/ContentList.qml` | owned-first-party | modules/launcher | 214 | 1 | Files, Projects, TmuxSessions | teclado | vacío/error, movimiento | 8 |
 | `modules/launcher/LauncherAppDialog.qml` | owned-first-party | modules/launcher | 24 | 1 | - | - | - | 0 |

@@ -422,6 +422,8 @@ GridView {
     Components.CortetsuContextMenu {
         id: appMenu
         objectName: "launcherAppMenu"
+        // Escape goes on to the window, which closes the launcher in one press.
+        closePolicy: Popup.CloseOnPressOutside
         heading: appName
         subheading: appComment
         property var entry: null
@@ -487,6 +489,19 @@ GridView {
                 uninstallApp.backend = appMenu.backend;
                 uninstallApp.open();
             }
+        }
+    }
+
+    // They are drawn over the window, not inside the panel, and the window
+    // outlives it: left open they would stay on the desktop.
+    Connections {
+        target: root.screenState
+        function onLauncherChanged(): void {
+            if (root.screenState.launcher)
+                return;
+            appMenu.close();
+            appProperties.close();
+            uninstallApp.close();
         }
     }
 

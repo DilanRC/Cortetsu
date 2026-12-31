@@ -216,7 +216,7 @@ contenido y sin entrada, y no dibuja (0 fotogramas en 2 s). En una salida con un
 ventana a pantalla completa se desmapea, porque una capa Overlay impide que un
 juego sea el cliente único del monitor; allí el launcher se abre como antes. En
 reposo está en la capa Top y sube a Overlay al abrirse, encima de un diálogo que ya
-estuviera abierto. La
+estuviera abierto. Su menú de clic derecho y sus diálogos se cierran con él. La
 animación pasa de `motionSummonMs` (140 ms) a `motionInstantMs` (80 ms); Overview y
 el selector Alt+Tab conservan la suya. PSS del shell de prueba con tres salidas: 420
 y 453 MiB, una ejecución de cada uno, dentro de lo que varía entre arranques.

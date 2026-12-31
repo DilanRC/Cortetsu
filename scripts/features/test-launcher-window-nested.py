@@ -9,6 +9,8 @@ root of the test's own copy that stamps the frames of the launcher's window:
 
 - closed, the same layer stays mapped on each output, draws nothing and lets
   clicks and keys through;
+- closed with its right-click menu open (Escape once, or Super), nothing of the
+  menu stays on screen or comes back;
 - open, it is above an Overlay surface mapped before it (a password dialog);
 - trigger -> first frame, and -> 99 % opacity, over --runs openings;
 - with a window fullscreen, the layer leaves that output only, Hyprland makes
@@ -32,6 +34,7 @@ import launcher_harness as H  # noqa: E402
 
 PROBE = """
 import QtQuick
+import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -79,6 +82,15 @@ Scope {
             dialog.screen = Quickshell.screens.find(item => item.name === screen);
             dialog.visible = on;
             return "ok";
+        }
+        // Whether a menu or dialog of the launcher is on screen.
+        function popups(): string {
+            return "popups:" + (root.host.contentItem.Overlay.overlay?.visible ?? false);
+        }
+        function searchPoint(): string {
+            const field = root.find(root.host.contentItem, "launcherSearch");
+            const point = field.mapToItem(null, field.width / 2, field.height / 2);
+            return "at:" + JSON.stringify([Math.round(point.x), Math.round(point.y)]);
         }
         function query(): string {
             return "query:" + (root.find(root.host.contentItem, "launcherSearch")?.text ?? "");
@@ -183,6 +195,40 @@ def main() -> int:
                   f"primer fotograma {statistics.median(first)} ms ({min(first)}-{max(first)}), completo {statistics.median(whole)} ms ({min(whole)}-{max(whole)})")
             check(layers() == ready, "tras abrir y cerrar es la misma capa")
             reaches_client("tras cerrar")
+
+            def popups() -> str:
+                return session.ipc("bench", "popups").stdout.strip()
+
+            def open_menu() -> None:
+                session.focus_monitor(home)
+                bench("open", home)
+                session.tap(H.KEY_E)
+                time.sleep(0.4)
+                session.move(monitor(home)["x"] + 960, monitor(home)["y"] + 560)
+                session.send(f"button {H.BTN_LEFT + 1} 1")
+                session.send(f"button {H.BTN_LEFT + 1} 0")
+                time.sleep(0.5)
+                check(popups() == "popups:true", "el clic derecho abre el menú")
+
+            open_menu()
+            field = json.loads(session.ipc("bench", "searchPoint").stdout.strip().removeprefix("at:"))
+            session.click(monitor(home)["x"] + field[0], monitor(home)["y"] + field[1])
+            time.sleep(0.5)
+            check(popups() == "popups:false" and session.launcher_states()[home],
+                  "un clic en otra parte del launcher cierra solo el menú")
+            bench("close")
+
+            for label, key in (("Escape", H.KEY_ESC), ("Super", H.KEY_LEFTMETA)):
+                open_menu()
+                session.tap(key)
+                time.sleep(0.5)
+                check(not session.launcher_states()[home], f"{label} con el menú abierto cierra el launcher de una vez")
+                bench("close")
+                check(popups() == "popups:false", f"{label}: no queda menú a la vista")
+                bench("open", home)
+                check(popups() == "popups:false", f"{label}: el menú no vuelve al abrir")
+                bench("close")
+                reaches_client(f"{label} con menú")
 
             bench("showDialog", home, "true")
             bench("open", home)
