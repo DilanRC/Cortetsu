@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **296** se ejecutan en CI en cada push y pull request.
+- **298** se ejecutan en CI en cada push y pull request.
 - **55** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -57,6 +57,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `cortetsu/tests/test-alarm-service.py` | CI: Cortetsu QML and native installation |
 | `test-ascension-motion.js` | CI: Cortetsu static validation; cortetsu test |
 | `test-audio-routes-runtime.py` | CI: Cortetsu QML and native installation |
+| `test-battery-live-read-runtime.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-battery-policy.node.js` | CI: Cortetsu static validation |
 | `test-bottom-hub-target.py` | CI: Cortetsu static validation |
 | `test-bottom-hub-v3.py` | CI: Cortetsu static validation |
@@ -310,6 +311,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-wallpaper-service.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-we-theme-contrast.node.js` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-weather-refresh.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
+| `test-weather-wallpaper-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-wire-sad-shell.py` | CI: Cortetsu native owners |
 | `test-zero-caelestia-gate.py` | CI: Cortetsu static validation |
 

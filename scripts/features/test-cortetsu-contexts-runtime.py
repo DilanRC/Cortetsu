@@ -22,6 +22,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 
 DOUBLES = {
+    # As PipeWire: the default changes when it is answered, not when asked.
+    "DesktopScenes.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property var lastApplied: null; property int undone: 0\n'
+                         '    function find(id: string): var { return { id }; }\n'
+                         '    function applyNow(id: string): bool { lastApplied = { id }; return true; }\n'
+                         '    function undo(): bool { undone++; lastApplied = null; return true; } }\n',
     "CortetsuPower.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property bool onBattery: false; property string profile: "balanced"\n'
                         '    function setProfile(name: string): void { profile = name; } }\n',
     # setDnd is answered later by the helper: dnd does not change here.
@@ -36,6 +41,16 @@ DOUBLES = {
     "ShellState.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property var owned: []\n'
                       '    property var shellRoot: ({ policyBridge: { activation: domain => ({ enabled: owned.includes(domain) }) } }) }\n',
 }
+
+AUDIO = """pragma Singleton
+import Quickshell
+Singleton {
+    readonly property var sinks: [{ name: "x" }, { name: "y" }, { name: "z" }]
+    property var sink: sinks[0]
+    property var asked: sinks[0]
+    function setAudioSink(node: var): void { asked = node; }
+}
+"""
 
 SHELL = """import QtQuick
 import Quickshell
@@ -126,6 +141,33 @@ ShellRoot {
             verify(CortetsuContexts.activeId === "", "importing does not activate it");
             CortetsuContexts.remove(imported.id);
             verify(CortetsuContexts.custom.length === 1, "an own context can be removed");
+            return true;
+        },
+        () => {
+            // The output and the scene of a context: leaving the second one goes
+            // back to what there was before the first.
+            const name = () => CortetsuAudio.sink.name;
+            const answer = () => CortetsuAudio.sink = CortetsuAudio.asked;
+            CortetsuAudio.sink = CortetsuAudio.sinks[0];
+            const a = CortetsuContexts.duplicate("university"), b = CortetsuContexts.duplicate("university");
+            CortetsuContexts.update(a, { output: "y", scene: "scene-aaaaaa" });
+            CortetsuContexts.update(b, { output: "z" });
+            CortetsuContexts.activate(a); answer();
+            verify(name() === "y", `the context's output (${name()})`);
+            CortetsuContexts.setSetting(a, "reducedMotion", true); answer();
+            verify(name() === "y" && CortetsuContexts.outputWrote.before === "x", "editing it keeps what there was");
+            const undone = DesktopScenes.undone;
+            CortetsuContexts.activate(b); answer();
+            verify(name() === "z" && CortetsuContexts.outputWrote.before === "x", `from one to the other (${JSON.stringify(CortetsuContexts.outputWrote)})`);
+            verify(DesktopScenes.undone === undone + 1, "its scene goes with it");
+            CortetsuContexts.deactivate(); answer();
+            verify(name() === "x", `the first output is back (${name()})`);
+            CortetsuContexts.activate(a); answer();
+            const kept = DesktopScenes.undone;
+            DesktopScenes.applyNow("scene-bbbbbb");
+            CortetsuContexts.deactivate();
+            verify(DesktopScenes.undone === kept, "a scene chosen by hand meanwhile stays");
+            CortetsuContexts.remove(a); CortetsuContexts.remove(b);
             return true;
         },
         () => {
@@ -220,6 +262,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-contexts-") as temporary:
     folder = Path(temporary)
     for name in ("modules", "components", "services", "theme", "assets", "utils"):
         shutil.copytree(ROOT / name, folder / name)
+    (folder / "modules/CortetsuAudio.qml").write_text(AUDIO)
     for name, text in DOUBLES.items():
         (folder / "services" / name).write_text(text)
     (folder / "shell.qml").write_text(SHELL)

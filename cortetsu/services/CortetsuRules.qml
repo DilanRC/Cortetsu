@@ -35,7 +35,7 @@ Singleton {
         return {
             onBattery: CortetsuPower.hasBattery ? CortetsuPower.onBattery : undefined,
             gameRunning: CortetsuHypr.steamGameWindows.length > 0,
-            externalMonitor: Quickshell.screens.some(screen => !/^(eDP|LVDS|DSI)/i.test(screen.name)),
+            externalMonitor: Quickshell.screens.some(screen => !/^(eDP|LVDS|DSI|HEADLESS|WL|X11|WAYLAND)-|^FALLBACK$/i.test(screen.name)),
             context: CortetsuContexts.loaded ? CortetsuContexts.activeId : undefined,
             minute: now.getHours() * 60 + now.getMinutes()
         };
@@ -43,8 +43,16 @@ Singleton {
 
     // --- Running --------------------------------------------------------------
 
+    // The first readings after a start are how things already were, not
+    // something that has just happened.
+    property bool ready: false
+    readonly property Timer warmup: Timer {
+        interval: 5000
+        running: root.watching
+        onTriggered: root.ready = true
+    }
     function handle(event: var): void {
-        if (!watching)
+        if (!watching || !ready)
             return;
         const result = Model.step(rules, event, facts(), last, CortetsuContexts.ownedDomains(), Date.now(), chain);
         last = result.last;

@@ -213,7 +213,8 @@ Singleton {
         // Notifications and game mode answer asynchronously: what deactivate
         // just asked for counts as current, or a second context wanting the
         // same value would think it is already there.
-        const pending = record.active.length > 0 ? deactivate(false) : ({});
+        outputBack = "";
+        const pending = record.active.length > 0 ? deactivate(false, true) : ({});
         const settings = Object.assign({}, context.settings);
         // Gaming asks for performance with the charger only: on battery the
         // power supply is the limit and the game lasts less.
@@ -235,9 +236,11 @@ Singleton {
             DecisionLog.add("context", id, key, settled(key) ? "asked" : "applied", "");
         for (const key of step.skipped)
             DecisionLog.add("context", id, key, "skipped", "owned");
-        sceneApplied = context.scene ? DesktopScenes.applyNow(context.scene) : false;
-        if (context.scene)
-            DecisionLog.add("context", id, "scene", sceneApplied ? "applied" : "failed", sceneApplied ? "" : "choose");
+        if (context.scene) {
+            const done = DesktopScenes.applyNow(context.scene);
+            sceneStep = done ? DesktopScenes.lastApplied : null;
+            DecisionLog.add("context", id, "scene", done ? "applied" : "failed", done ? "" : "choose");
+        }
         if (context.output)
             sendTo(id, context.output);
         CortetsuToaster.toast(qsTr("Contexto"), notice, context.icon);
@@ -246,17 +249,19 @@ Singleton {
         return true;
     }
 
-    // Whether the scene on the desktop came with the context. Only this run
-    // knows how to give the previous one back.
-    property bool sceneApplied: false
+    // The step that put the context's scene on the desktop, null for none. Only
+    // this run knows how to give the previous one back.
+    property var sceneStep: null
     // The output a context chose, and the one there was: { before, after }.
     property var outputWrote: null
+    // What leaving a context has just asked for: PipeWire has not answered yet.
+    property string outputBack: ""
     function sendTo(id: string, name: string): void {
         const node = CortetsuAudio.sinks.find(item => item.name === name);
         DecisionLog.add("context", id, "output", node ? "asked" : "failed", node ? "" : "missing");
         if (!node)
             return;
-        outputWrote = { before: CortetsuAudio.sink?.name ?? "", after: name };
+        outputWrote = { before: outputBack || (CortetsuAudio.sink?.name ?? ""), after: name };
         CortetsuAudio.setAudioSink(node);
     }
     // Settings of the active context whose owner did not do what was asked.
@@ -290,7 +295,9 @@ Singleton {
         }
     }
 
-    function deactivate(manual = true): var {
+    // `switching`: another context comes right after and saves both changes as
+    // one, so nobody sees a moment without a context.
+    function deactivate(manual = true, switching = false): var {
         if (!loaded)
             return ({});
         if (record.active.length === 0) {
@@ -308,13 +315,19 @@ Singleton {
             DecisionLog.add("context", id, key, "restored", "");
         if (outputWrote) {
             const back = CortetsuAudio.sinks.find(item => item.name === outputWrote.before);
-            if (back && CortetsuAudio.sink?.name === outputWrote.after)
+            // Still on the one before: the change was asked for and not answered.
+            if (back && [outputWrote.before, outputWrote.after].includes(CortetsuAudio.sink?.name)) {
                 CortetsuAudio.setAudioSink(back);
+                outputBack = outputWrote.before;
+            }
             outputWrote = null;
         }
-        if (sceneApplied)
+        // A scene applied by hand since then is not the context's to undo.
+        if (sceneStep && DesktopScenes.lastApplied === sceneStep)
             DesktopScenes.undo();
-        sceneApplied = false;
+        sceneStep = null;
+        if (switching)
+            return back;
         commit(Object.assign({}, record, { active: "", applied: ({}), restore: ({}), skipped: [],
             automatic: false, manualOverride: manual || manualOverride, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
         notice = qsTr("%1 desactivado; se restauraron %2 ajustes").arg(name).arg(Object.keys(back).length);

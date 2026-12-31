@@ -18,3 +18,4 @@ está.
 | P09 Hardware y audio | Qué puede hacer el equipo y qué falta, unidades que no se confunden al cambiarlas, salida de audio por aplicación y partidas que solo se comparan si se jugaron igual ([HARDWARE_CENTER.md](../../HARDWARE_CENTER.md)) | Hecho |
 | P10 Fondos y capturas | Quién eligió el fondo, listas por escena, el clima respeta lo que eliges, todas las causas de pausa a la vez y grabaciones cortadas que se dicen ([WALLPAPER_MANAGER.md](../../WALLPAPER_MANAGER.md)) | Hecho |
 | P11 Integraciones y privacidad | Una página con lo que se guarda, se oculta y se permite, portapapeles que se pausa y caduca, el Centro dice qué está probado y PhoneBox se queda como está ([PRIVACY.md](../../PRIVACY.md)) | Hecho |
+| P12 Laboratorios | Cuatro hipótesis decididas con datos, ninguna adoptada, y el resto sin evaluar ni código dentro ([LABORATORIOS.md](LABORATORIOS.md)) | Hecho |

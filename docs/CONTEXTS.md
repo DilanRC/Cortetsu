@@ -44,11 +44,12 @@ pedir»; lo demás sigue aplicado.
 Un contexto propio puede llevar una escena de este equipo ([SCENES.md](SCENES.md)).
 Al exportarlo la escena no viaja. Si falta elegir qué monitor hace cada papel, la
 escena se propone en vez de aplicarse. Al salir del contexto se deshace, salvo que
-la sesión se haya reiniciado entretanto.
+hayas aplicado otra después o se haya reiniciado el shell. Si tienes una escena a
+prueba, la del contexto también se propone: tu prueba no se pierde.
 
 También puede elegir una salida de audio. Antes de activarlo se ve qué aplicaciones se
 moverían; si la salida no está conectada se deja la que haya y se dice. Al salir vuelve
-la anterior, salvo que hayas cambiado de salida entretanto. No viaja al exportar: el
+la anterior, salvo que hayas cambiado de salida o reiniciado el shell entretanto. No viaja al exportar: el
 nombre de un auricular Bluetooth lleva su dirección.
 
 **Ajustes → Audio → Aplicaciones** dice por dónde suena cada una, leído de PipeWire, y con

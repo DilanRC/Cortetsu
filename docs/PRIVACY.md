@@ -68,6 +68,10 @@ verdad. Los casos del ayudante están en `desktop-runtime-rs/tests/contracts.rs`
 ## Revertir
 
 Con la generación anterior vuelve `clipse -listen` en el siguiente inicio de sesión.
+**Cierra la sesión al volver**: si ya habías entrado con 7.0, lo que escucha el
+portapapeles llama a `cortetsu-privacy`, que esa generación no trae, y lo que copies no
+se guarda hasta entrar otra vez. «Modo privado» se queda como esté: si lo encendió
+Presentación, apágalo en Ajustes.
 El historial no cambia de sitio ni de formato. Las exclusiones añadidas quedan en
 `~/.config/clipse/config.json`, en `excludedApps`.
 

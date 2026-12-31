@@ -20,8 +20,8 @@ RUST = re.compile(r'"icon"\s*:\s*"([a-z][a-z0-9_]*)"')
 # a mode, a key or an id and never an icon goes in WORDS.
 LITERAL = re.compile(r'"([a-z][a-z0-9_]+)"')
 WORDS = set("""accessibility automation browse cached call capture cards comment commit create details dropdown enable
-    explicit feedback files filter gif grain hardware label light lists lyrics maximize minimize mode move navigation news
-    odt package pages password phone pinch poll radio scale scan scene select sleep source stack start step switch
+    explicit feedback files filter gif grain hardware label launch light lists lyrics maximize minimize mode move navigation news
+    odt output package pages password phone pinch poll privacy radio scale scan scene select sleep source stack start step sweep switch
     transform watch""".split())
 # Names put together at run time: utils/Icons.qml.
 LEVELS = ([f"battery_{n}_bar" for n in range(7)] + [f"battery_charging_{n}" for n in (30, 50, 60, 80, 90, "full")] + ["battery_full", "signal_wifi_0_bar"]

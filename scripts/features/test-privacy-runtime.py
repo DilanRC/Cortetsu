@@ -186,6 +186,22 @@ def main(native):
         assert not picture.exists() and not deadlines.exists()
         until(lambda: state()["due"] == 0, "and nothing is awaited")
 
+        # A history that cannot be read: it fails once and is not asked again at once.
+        good = history.read_text()
+        ipc("expire", "2026-12-31 03:00:03")
+        until(lambda: len(state()["status"]["expiring"]) == 1, "one more expires")
+        history.write_text("{")
+        deadlines.write_text(json.dumps({key: time.time() - 1 for key in json.loads(deadlines.read_text())}))
+        script("cortetsu-privacy", f'echo "$1" >> "{base}/asked"\n{helper}')
+        ipc("refresh")
+        until(lambda: "sweep" in (base / "asked").read_text(), "it tries")
+        time.sleep(2)
+        assert (base / "asked").read_text().count("sweep") == 1, "a sweep that fails is repeated without end"
+        history.write_text(good)
+        privacy("expire", "2026-12-31 03:00:03", "off")
+        ipc("refresh")
+        until(lambda: state()["due"] == 0 and state()["failure"] == "", "and it recovers")
+
         # Pausing from Settings: nothing new gets in until it is resumed.
         until(lambda: row("clipboardKeep")[3:] == [True, False], "it can be paused")
         privacy("store", copied="antes ")

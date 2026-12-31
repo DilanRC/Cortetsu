@@ -55,15 +55,29 @@ Singleton {
     // is { available: false }. The call starts UPower if it is not running.
     signal verified(reading: var)
     function verify(): void {
-        if (!liveProbe.running)
-            liveProbe.running = true;
+        if (liveProbe.running)
+            return;
+        liveProbe.answered = false;
+        liveProbe.running = true;
     }
     // startup inventory: cortetsu:battery-live-read
     Process {
         id: liveProbe
         command: [`${Quickshell.env("HOME")}/.local/bin/cortetsu-hardware-probe`, "--battery-now"]
         stdout: StdioCollector { id: liveText }
-        onExited: code => Qt.callLater(() => root.verified(code === 0 ? BatteryPolicy.liveReading(liveText.text) : { available: false, onBattery: false, percent: -1 }))
+        property bool answered: true
+        readonly property var nothing: ({ available: false, onBattery: false, percent: -1 })
+        onExited: code => {
+            answered = true;
+            Qt.callLater(() => root.verified(code === 0 ? BatteryPolicy.liveReading(liveText.text) : nothing));
+        }
+        // One that could not even start says no exit: it is a lost reading too.
+        onRunningChanged: if (!running) Qt.callLater(() => {
+            if (answered || running)
+                return;
+            answered = true;
+            root.verified(nothing);
+        })
     }
 
     readonly property int timeToFull: Number(root.device?.timeToFull) || 0

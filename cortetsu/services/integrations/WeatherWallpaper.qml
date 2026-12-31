@@ -21,6 +21,9 @@ QtObject {
     readonly property string appliedKey: CortetsuWallpapers.choice.sky
     // One library rescan per sky when the catalog is still empty.
     property string rescannedFor: ""
+    // The sky already tried: one that failed waits for another sky or another
+    // library, it is not asked for again at once.
+    property string attemptedKey: ""
 
     function evaluate(): void {
         if (!CortetsuWallpapers.choiceLoaded)
@@ -28,7 +31,7 @@ QtObject {
         const verdict = Rule.decide(CortetsuWallpapers.choice, key, Date.now() / 1000);
         if (verdict === "adopt")
             CortetsuWallpapers.markSky(key);
-        if (verdict !== "apply")
+        if (verdict !== "apply" || attemptedKey === key)
             return;
         // An animated Orbital wallpaper wins; retried when it stops.
         if (Orbital.anyRunning || CortetsuWallpapers.applying)
@@ -46,18 +49,26 @@ QtObject {
             return;
         }
         // Accepted: done for this sky once it is on screen. Refused: the watch
-        // below retries.
-        CortetsuWallpapers.apply(target, "weather", key);
+        // below retries. Marked before: a failure answers from inside.
+        attemptedKey = key;
+        if (!CortetsuWallpapers.apply(target, "weather", key))
+            attemptedKey = "";
     }
 
-    onKeyChanged: evaluate()
+    onKeyChanged: {
+        attemptedKey = "";
+        evaluate();
+    }
     Component.onCompleted: evaluate()
 
     // Retries while this sky is pending: after a rescan, a busy apply or Orbital stopping.
     property Connections wallpapers: Connections {
         target: CortetsuWallpapers
         enabled: root.key !== root.appliedKey
-        function onListChanged(): void { root.evaluate(); }
+        function onListChanged(): void {
+            root.attemptedKey = "";
+            root.evaluate();
+        }
         function onApplyingChanged(): void { root.evaluate(); }
         function onChoiceChanged(): void { root.evaluate(); }
         function onChoiceLoadedChanged(): void { root.evaluate(); }

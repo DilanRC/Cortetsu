@@ -296,8 +296,13 @@ Singleton {
         return true;
     }
 
-    // Without a trial, for a context: false when a monitor has to be chosen.
+    // Without a trial, for a context: false when a monitor has to be chosen or
+    // a person has a trial open, which is not theirs to throw away.
     function applyNow(id: string): bool {
+        if (previewing) {
+            suggested = id;
+            return false;
+        }
         if (!preview(id))
             return false;
         if (plan.ask.length > 0) {
@@ -308,9 +313,10 @@ Singleton {
         return confirm();
     }
 
-    // Gives back only what still holds the value the scene wrote.
+    // Gives back only what still holds the value the scene wrote. An open trial
+    // stays on screen: only the preferences under it change.
     function undo(): bool {
-        if (!canUndo)
+        if (!lastApplied)
             return false;
         const step = lastApplied;
         lastApplied = null;

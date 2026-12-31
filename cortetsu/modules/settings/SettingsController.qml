@@ -90,7 +90,7 @@ QtObject {
             { id: "automation", title: qsTr("Automatización"), icon: "smart_toy", summary: "automation", detail: qsTr("Coordinador, reglas y muestreo de hardware"),
               keywords: qsTr("automatización coordinador reglas modo de juego energía automática muestreo hardware scripts ganchos hooks eventos"),
               settings: [qsTr("Intervalo de actualización"), qsTr("Notificaciones automáticas"), qsTr("Modo de juego automático"), qsTr("Energía automática"), qsTr("Reglas de pantalla"), qsTr("Ejecutar mis scripts"), qsTr("Decisiones recientes")] },
-            { id: "privacy", title: qsTr("Privacidad"), icon: "privacy_tip", summary: "", detail: qsTr("Qué se guarda, qué se oculta y qué permisos hay dados"),
+            { id: "privacy", title: qsTr("Privacidad"), icon: "shield", summary: "", detail: qsTr("Qué se guarda, qué se oculta y qué permisos hay dados"),
               keywords: qsTr("privacidad portapapeles historial clipse permisos portal micrófono cámara compartir pantalla ocultar presentación excluir caducar pausa contraseña"),
               settings: [qsTr("Modo privado"), qsTr("Guardar lo que copio"), qsTr("Permisos concedidos")] },
             { id: "weather", title: qsTr("Clima"), icon: "partly_cloudy_day", summary: "", detail: qsTr("Ubicación y frecuencia del pronóstico"),

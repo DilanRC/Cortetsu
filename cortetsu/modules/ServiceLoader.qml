@@ -18,6 +18,8 @@ Scope {
         Orbital;
         // Takes out of the clipboard history what was told to expire.
         ClipboardGuard;
+        // Its file has to be read before a context asks for a scene.
+        DesktopScenes;
         // Loads each opt-in integration only while it is enabled.
         Integrations;
     }

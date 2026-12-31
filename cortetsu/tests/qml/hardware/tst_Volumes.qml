@@ -72,7 +72,8 @@ TestCase {
         compare(Volumes.partial(["/dev/sdb1"], "/dev/sdb2", name, "busy"), "FOTOS desmontado; Backup sigue en uso");
         compare(Volumes.partial(["/dev/sdb1"], "/dev/sdd1", name, "lock-failed"), "FOTOS desmontado; /dev/sdd1 no se pudo cerrar");
         compare(Volumes.partial(["/dev/sdb1"], "", name, "busy"), "FOTOS desmontado; la unidad no se apagó");
-        compare(Volumes.partial([], "/dev/sdb2", name, "busy"), "");
+        compare(Volumes.partial([], "/dev/sdb2", name, "busy"), "Lo que está en uso es Backup");
+        compare(Volumes.partial([], "/dev/sdb2", name, "lock-failed"), "");
     }
 
     function test_new_outcomes_and_their_extras() {

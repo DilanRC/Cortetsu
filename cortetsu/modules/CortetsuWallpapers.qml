@@ -213,8 +213,16 @@ Singleton {
     function readActual(raw: string): void {
         const next = String(raw ?? "").trim() || fallback;
         actualCurrent = next;
-        if (!applying)
+        if (!applying) {
+            // By another way: a person's, from now. One of ours that came after
+            // its time was up is still of who asked for it.
+            if (choiceLoaded && choice.path && canonical(next) !== canonical(choice.path)) {
+                const ours = pendingChoice && canonical(next) === canonical(lastApplyPath) ? pendingChoice : { by: "person", sky: "" };
+                pendingChoice = null;
+                setChoice({ path: next, by: ours.by, sky: ours.sky || choice.sky, at: Math.floor(Date.now() / 1000) });
+            }
             return;
+        }
         const confirmed = randomApply ? canonical(next) !== canonical(pendingApplyPath) : canonical(next) === canonical(pendingApplyPath);
         if (!confirmed)
             return;

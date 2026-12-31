@@ -92,6 +92,11 @@ ShellRoot {
             need(DesktopScenes.undo() && list() === first, `undo: ${list()} / ${first}`);
             need(CortetsuConfig.forScreen(panel, "bottomHub.hidden") === "tray", "undo lost the Hub");
             need(!DesktopScenes.canUndo, "undo twice");
+            // A context does not throw away a trial somebody has open.
+            DesktopScenes.preview(sceneId);
+            need(!DesktopScenes.applyNow(sceneId) && DesktopScenes.previewing && DesktopScenes.suggested === sceneId, "a context took the trial away");
+            DesktopScenes.cancel();
+            DesktopScenes.suggested = "";
             // A plan made for another set of monitors is not confirmed.
             DesktopScenes.preview(sceneId);
             DesktopScenes.plannedFor = "other";

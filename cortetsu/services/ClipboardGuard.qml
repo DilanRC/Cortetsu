@@ -19,6 +19,8 @@ Singleton {
     // { recorded: epoch in seconds }
     readonly property var expiring: status?.expiring ?? ({})
     property var pending: []
+    // One order was answered; `ok` false leaves the reason in `failure`.
+    signal answered(ok: bool)
 
     function ask(args: var): void {
         // Reading twice says the same: only the orders wait for their turn.
@@ -51,13 +53,19 @@ Singleton {
             root.failure = code === 0 ? "" : complaint.text.trim().replace(/^cortetsu-privacy: /, "") || qsTr("No se pudo consultar el portapapeles");
             if (code === 0)
                 root.status = JSON.parse(answer.text);
+            // A sweep that cannot be done now is not asked for at once again.
+            if (command[1] === "sweep")
+                root.holdUntil = code === 0 ? 0 : Date.now() + 300000;
+            root.arm();
             deadlines.reload();
+            root.answered(code === 0);
             Qt.callLater(root.next);
         }
     }
 
     // When the next one is due, in milliseconds; 0 when nothing expires.
     property real due: 0
+    property real holdUntil: 0
     FileView {
         id: deadlines
         path: `${Quickshell.env("XDG_STATE_HOME") || Quickshell.env("HOME") + "/.local/state"}/cortetsu/clipboard/expiry.json`
@@ -76,12 +84,12 @@ Singleton {
     // sleeps, at least every five minutes until then. Off with nothing pending.
     function arm(): void {
         if (due > 0) {
-            clock.interval = Math.max(250, Math.min(300000, due - Date.now()));
+            clock.interval = Math.max(250, Math.min(300000, Math.max(due, holdUntil) - Date.now()));
             clock.restart();
         }
     }
     Timer {
         id: clock
-        onTriggered: Date.now() >= root.due ? root.ask(["sweep"]) : root.arm()
+        onTriggered: Date.now() >= Math.max(root.due, root.holdUntil) ? root.ask(["sweep"]) : root.arm()
     }
 }

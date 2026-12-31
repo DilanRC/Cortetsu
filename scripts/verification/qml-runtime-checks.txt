@@ -15,6 +15,8 @@ test-cortetsu-scheme.py
 test-cortetsu-icon-names.py
 test-cortetsu-screenshare-runtime.py
 test-cortetsu-wallpaper-catalog-runtime.py
+test-weather-wallpaper-runtime.py
+test-battery-live-read-runtime.py
 test-cortetsu-wallpaper-orbital-runtime.py
 test-nested-gpu-quiet.py
 test-orbital-workshop-provider.py

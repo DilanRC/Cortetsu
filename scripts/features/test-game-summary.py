@@ -121,7 +121,7 @@ def main() -> int:
             game.kill()
             game.wait()
             wait(lambda: len(notices()) == 2, "the notice of a game that was killed")
-            assert notices()[1][1:] == ["125 FPS de media · 1 % peor: 125 · GPU a 71 °C, máximo 71", "2 min · 31 FPS más que la vez anterior"], notices()[1]
+            assert notices()[1][1:] == ["125 FPS de media · 1 % peor: 125 · GPU a 71 °C, máximo 71", "2 min"], notices()[1]  # how it was played is unknown here: not compared
 
             # Too short to be a game, and one that is no log: kept out, once.
             log(logs / "menu_2026-12-24_22-10-00.csv", [10.0] * 50, 20)

@@ -12,10 +12,13 @@ TestCase {
         compare(AudioPolicy.request(0.2, NaN, 1, true, 0.1), 0.2);
     }
     function test_switch_is_confirmed_only_by_the_reported_default() {
-        verify(AudioPolicy.switchConfirmed(42, { id: 42 }));
-        verify(!AudioPolicy.switchConfirmed(42, { id: 7 }));
-        verify(!AudioPolicy.switchConfirmed(42, null));
-        verify(!AudioPolicy.switchConfirmed(null, { id: 0 }));
-        verify(AudioPolicy.switchConfirmed(0, { id: 0 }));
+        const node = (id, serial, name) => ({ id: id, name: name, properties: { "object.serial": serial } });
+        const wanted = AudioPolicy.nodeKey(node(42, "900", "headset"));
+        verify(AudioPolicy.switchConfirmed(wanted, node(42, "900", "headset")));
+        verify(!AudioPolicy.switchConfirmed(wanted, node(7, "31", "speakers")));
+        verify(!AudioPolicy.switchConfirmed(wanted, node(42, "901", "speakers")), "a number given again is another device");
+        verify(!AudioPolicy.switchConfirmed(wanted, null));
+        verify(!AudioPolicy.switchConfirmed(null, node(0, "1", "x")));
+        verify(!AudioPolicy.switchConfirmed(undefined, null));
     }
 }

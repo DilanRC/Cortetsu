@@ -317,15 +317,23 @@ FocusScope {
         const recorded = String(entry.item.recorded ?? "");
         const off = recorded in ClipboardGuard.expiring;
         ClipboardGuard.expire(recorded, off ? 0 : 10);
-        statusText = off ? qsTr("Ya no se borra solo") : qsTr("Se borrará en 10 minutos");
+        statusText = "";
+        expiryAsked = { recorded, on: !off };
     }
+    property var expiryAsked: null
 
-    // An order that failed says why where its result would be.
+    // The result is said when it is one; a failure says why in its place.
     Connections {
         target: ClipboardGuard
-        function onFailureChanged(): void {
-            if (ClipboardGuard.failure !== "")
+        function onAnswered(ok: bool): void {
+            const asked = root.expiryAsked;
+            if (!ok)
                 root.statusText = ClipboardGuard.failure;
+            else if (asked && (asked.recorded in ClipboardGuard.expiring) === asked.on)
+                root.statusText = asked.on ? qsTr("Se borrará en 10 minutos") : qsTr("Ya no se borra solo");
+            else
+                return;
+            root.expiryAsked = null;
         }
     }
     Component.onCompleted: ClipboardGuard.refresh()

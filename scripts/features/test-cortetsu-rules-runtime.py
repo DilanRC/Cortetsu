@@ -62,6 +62,10 @@ ShellRoot {
                 `the trial (${JSON.stringify(said)})`);
             verify(CortetsuPower.calls.length === 0 && CortetsuToaster.toasts.length === 0 && DecisionLog.entries.length === 0, "a trial writes nothing");
             verify(CortetsuRules.change(id, { enabled: true }), "it turns on");
+            // The first reading after a start is not an event.
+            CortetsuPower.onBattery = true; CortetsuPower.onBattery = false;
+            verify(CortetsuPower.calls.length === 0 && !CortetsuRules.ready, "what was already so does not set a rule off");
+            CortetsuRules.ready = true;
             return true;
         },
         () => {
@@ -138,6 +142,22 @@ ShellRoot {
             const calls = Notifs.calls.length;
             verify(!CortetsuContexts.activate(copy) && CortetsuContexts.activeId === "" && Notifs.calls.length === calls, "nothing moves when the scene is gone");
             verify(CortetsuContexts.error.length > 0, "and it says so");
+            return true;
+        },
+        () => {
+            // From one context to another there is no moment without one.
+            const id = CortetsuRules.add("Cambio");
+            CortetsuRules.change(id, { trigger: "context-changed" });
+            CortetsuRules.setAction(id, "notice", "cambio");
+            CortetsuRules.setCondition(id, "context", "", false);
+            CortetsuRules.change(id, { enabled: true });
+            CortetsuContexts.activate("gaming");
+            CortetsuToaster.toasts = [];
+            CortetsuContexts.activate("university");
+            verify(CortetsuContexts.activeId === "university" && !CortetsuToaster.toasts.includes("cambio"), `a switch is one change (${CortetsuToaster.toasts})`);
+            CortetsuContexts.deactivate();
+            verify(CortetsuToaster.toasts.includes("cambio"), `and leaving is another (${JSON.stringify(CortetsuRules.find(id))})`);
+            CortetsuRules.remove(id);
             return true;
         },
         () => {

@@ -24,6 +24,8 @@ Una regla dice cuándo, solo si, excepto si, y qué. El archivo es
 - Una regla que se dispararía a sí misma, sola o a través de otra, no se puede encender.
 - Al apagarla o borrarla devuelve lo que cambió y sigue igual. Lo que cambiaste
   después se queda.
+- Los cinco segundos que siguen al arranque no disparan nada: lo primero que se lee es
+  cómo estaban ya las cosas. Pasar de un contexto a otro cuenta como un solo cambio.
 - Si falta un dato (sin batería, por ejemplo) la condición es desconocida y la regla no actúa.
 
 ## Probar sin cambiar nada
