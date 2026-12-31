@@ -56,6 +56,10 @@ QtObject {
     property int attempts: 0
     property string seenCurrent: ""
 
+    // The time is up and nothing holds it: the screens with a list of their
+    // own change too, also when this one has no other image to show.
+    signal turned()
+
     function now(): real { return clock > 0 ? clock : Math.floor(Date.now() / 1000); }
 
     function save(): void {
@@ -83,6 +87,7 @@ QtObject {
         reason = Policy.pauseReason(ctx);
         if (reason.length > 0)
             return "waiting";
+        turned();
         if (probing.length > 0 || asked.length > 0)
             return "waiting";
         attempts = 0;

@@ -73,6 +73,8 @@ CHECKS = (
     "test-game-replay-nested.py",
     # A scene on trial while a monitor leaves and returns; ten toggles in a row leave no surface open.
     "test-scenes-nested.py",
+    # What a narrow Hub folds into «Más», and a list of wallpapers for one screen.
+    "test-screen-differences-nested.py",
     "bench-osd-lock-latency.py",
 )
 

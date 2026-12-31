@@ -67,6 +67,7 @@ SettingsFlow {
             return ({ top: qsTr("Arriba"), bottom: qsTr("Abajo") })[value] ?? HubAnchor.labels[value] ?? String(value);
         if (path === "notifications.popups") return value ? qsTr("Se muestran") : qsTr("Solo en el historial");
         if (path === "transparencyEnabled") return value ? qsTr("Translúcidas") : qsTr("Opacas");
+        if (path === "wallpaper.list") return CortetsuWallpapers.listLabel(value);
         return labels[value] ?? String(value);
     }
     function titleOf(path: string): string {
@@ -77,7 +78,7 @@ SettingsFlow {
             "bottomHub.anchor": qsTr("Posición del Hub"), "bottomHub.offset": qsTr("Distancia del Hub a la esquina"),
             "bottomHub.position": qsTr("Punto del Hub en el borde"), "bottomHub.order": qsTr("Orden de las islas"), "bottomHub.hidden": qsTr("Partes ocultas del Hub"), "hub.density": qsTr("Densidad del Hub"), "hub.shape": qsTr("Forma del Hub"), workspacesShown: qsTr("Espacios visibles"),
             "osd.position": qsTr("Indicador de volumen y brillo"), "notifications.popups": qsTr("Avisos emergentes"),
-            "transparencyEnabled": qsTr("Superficies")
+            "transparencyEnabled": qsTr("Superficies"), "wallpaper.list": qsTr("Lista de fondos")
         })[path] ?? path;
     }
     function rowDetail(path: string): string {
@@ -262,6 +263,28 @@ SettingsFlow {
                 resetAction: () => root.inherit(modelData.path)
                 onChosen: value => root.set(modelData.path, value)
             }
+        }
+    }
+
+    SettingsGroup {
+        visible: root.screen !== null && (CortetsuWallpapers.listOptions.length > 1 || root.own("wallpaper.list") !== undefined)
+        title: qsTr("Fondo en esta pantalla")
+        icon: "wallpaper"
+
+        SettingSelectRow {
+            objectName: "screen-wallpaper.list"
+            readonly property bool gone: !CortetsuWallpapers.listOptions.includes(current)
+            presentation: "dropdown"
+            title: qsTr("De dónde salen")
+            detail: !CortetsuWallpapers.rotation.enabled ? qsTr("Se usa con la rotación encendida; ahora sigue el fondo general")
+                : gone ? qsTr("«%1» ya no existe; sigue el fondo general").arg(CortetsuWallpapers.listLabel(current))
+                : root.rowDetail("wallpaper.list")
+            options: CortetsuWallpapers.listOptions.map(value => ({ value, label: CortetsuWallpapers.listLabel(value) }))
+            current: root.shown("wallpaper.list")
+            overridden: root.own("wallpaper.list") !== undefined
+            resetHint: root.inheritHint("wallpaper.list")
+            resetAction: () => root.inherit("wallpaper.list")
+            onChosen: value => root.set("wallpaper.list", value)
         }
     }
 

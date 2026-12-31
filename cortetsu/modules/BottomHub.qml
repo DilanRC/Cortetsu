@@ -602,6 +602,48 @@ Scope {
                     popouts.keyboardHeld = true;
             }
 
+            // The parts this screen has no room for, as rows of «Más».
+            readonly property var foldedRows: {
+                const rows = [];
+                for (const part of bottomHubView.folded) {
+                    if (part === "media")
+                        rows.push({ id: "media", icon: "music_note", iconSource: "", title: bottomHubView.mediaTrack?.title ?? "", detail: bottomHubView.mediaTrack?.artist || qsTr("Reproductor") });
+                    else if (part === "tray")
+                        for (const item of win.trayViewItems)
+                            rows.push({ id: `tray:${item.key}`, icon: "apps", iconSource: item.iconSource, title: item.title.split("\n")[0], detail: item.needsAttention ? qsTr("Pide atención") : qsTr("Bandeja") });
+                    else
+                        for (const item of win.dockViewItems)
+                            rows.push({ id: `app:${item.key}`, icon: "apps", iconSource: item.iconSource, title: item.title, detail: item.running ? qsTr("Abierta") : qsTr("Fijada") });
+                }
+                return rows;
+            }
+            readonly property real moreCentre: alongScreen(bottomHubView.moreAt + bottomHubView.metrics.island / 2)
+            function activateFolded(id: string): void {
+                if (!foldedRows.some(row => row.id === id))
+                    return;
+                const key = id.slice(id.indexOf(":") + 1);
+                if (id === "media") {
+                    hubRoot.openAttachedControlNow(modelData, "media", moreCentre);
+                } else if (id.startsWith("tray:") && BottomHubTray.primaryAction(trayItemForKey(key)) === "menu") {
+                    win.openTrayMenu(key, bottomHubView.moreAt + bottomHubView.metrics.island / 2);
+                } else {
+                    CortetsuShellState.componentsFor(modelData)?.popouts?.close();
+                    if (id.startsWith("tray:"))
+                        activateTrayItem(key);
+                    else
+                        activateDockKey(key);
+                }
+            }
+            function openMore(byKeyboard: bool): void {
+                hubRoot.openAttachedControlNow(modelData, "hubmore", moreCentre);
+                const popouts = CortetsuShellState.componentsFor(modelData)?.popouts;
+                if (!popouts)
+                    return;
+                popouts.keyboardHeld = true;
+                if (byKeyboard)
+                    Qt.callLater(() => popouts.current?.selectInitial?.());
+            }
+
             // A tray menu opened by a click, or a window preview opened from
             // the keyboard, is driven from here: the Hub already has the
             // keyboard (OnDemand), and an attached popout's window never
@@ -718,6 +760,7 @@ Scope {
                 Region { item: hubRoot.shown && bottomHubView.islands[2].visible ? bottomHubView.islands[2] : null }
                 Region { item: hubRoot.shown && bottomHubView.islands[3].visible ? bottomHubView.islands[3] : null }
                 Region { item: hubRoot.shown && bottomHubView.islands[4].visible ? bottomHubView.islands[4] : null }
+                Region { item: hubRoot.shown && bottomHubView.islands[5].visible ? bottomHubView.islands[5] : null }
                 // The band is one surface: a click between two groups lands on it, not on the window below.
                 Region { item: hubRoot.shown && bottomHubView.band.visible ? bottomHubView.band : null }
                 Region {
@@ -923,6 +966,10 @@ Scope {
                         hubRoot.enterAttachedControl(win.modelData, "media", win.alongScreen(centerX), 350);
                 }
                 onMediaHoverEnded: hoverSurfaceController.leaveTrigger("media")
+                moreKeyHandler: (key, modifiers) => win.forwardHeldKey(key, modifiers)
+                onMoreRequested: (centerX, byKeyboard) => win.openMore(byKeyboard)
+                onMoreHoverRequested: hubRoot.enterAttachedControl(win.modelData, "hubmore", win.moreCentre)
+                onMoreHoverEnded: hoverSurfaceController.leaveTrigger("hubmore")
             }
 
             CortetsuBottomHubHoverTarget {

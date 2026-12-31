@@ -1,11 +1,16 @@
 import QtQuick
 import ".."
 import "../../theme"
+import "../ScreenPrefs.js" as ScreenPrefs
 
 Item {
     id: root
 
-    readonly property string sourcePath: CortetsuWallpapers.current
+    property var screen: null
+    readonly property string screenKey: ScreenPrefs.keyFor(screen)
+    readonly property string sourcePath: CortetsuWallpapers.shownOn(screenKey)
+    // The one that did not load; the next one is tried as any other.
+    property string failed: ""
 
     Rectangle {
         anchors.fill: parent
@@ -22,11 +27,11 @@ Item {
         // Decode at screen resolution: with PreserveAspectCrop Qt scales to
         // cover this size, so a 4625x2600 wallpaper costs ~8 MiB, not ~48 MiB.
         sourceSize: Qt.size(Math.ceil(width * Screen.devicePixelRatio), Math.ceil(height * Screen.devicePixelRatio))
-        source: width > 0 && height > 0 ? root.sourcePath : ""
+        source: width <= 0 || height <= 0 ? "" : root.failed === root.sourcePath ? CortetsuWallpapers.fallback : root.sourcePath
 
         onStatusChanged: {
-            if (status === Image.Error && source !== CortetsuWallpapers.fallback)
-                source = CortetsuWallpapers.fallback;
+            if (status === Image.Error && root.failed !== root.sourcePath && !CortetsuWallpapers.reject(root.screenKey, root.sourcePath))
+                root.failed = root.sourcePath;
         }
     }
 }

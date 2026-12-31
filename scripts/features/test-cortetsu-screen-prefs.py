@@ -103,6 +103,11 @@ def main() -> int:
           "a screen can have its own transparency")
     check(js(f'withOverride({{}}, {sankey}, "transparencyEnabled", 1)') == {}, "transparency takes only a boolean")
 
+    check(js(f'override(withOverride({{}}, {sankey}, "wallpaper.list", "folder:mar"), "AAA", "wallpaper.list")') == "folder:mar",
+          "a screen can have its own list of wallpapers")
+    for value in ('"/home/x"', '"folder:"', "3"):
+        check(js(f'withOverride({{}}, {sankey}, "wallpaper.list", {value})') == {}, f"a list is a folder, a label or all of it, not {value}")
+
     # Hub Next: each screen's own density and shape, from the variant registry.
     for path, value in (("hub.density", "compact"), ("hub.density", "standard"), ("hub.shape", "band"), ("hub.shape", "islands")):
         check(js(f'override(withOverride({{}}, {sankey}, "{path}", "{value}"), "AAA", "{path}")') == value,
@@ -116,7 +121,8 @@ def main() -> int:
     scoped = js("SCOPED")
     rust = (REPO / "cortetsu/desktop-runtime-rs/src/theme_profile.rs").read_text()
     native = re.findall(r'"([\w.]+)"', re.search(r"const SCREEN_PATHS[^=]*= &\[(.*?)\];", rust, re.S).group(1))
-    check(native == scoped, "the profile validator knows the same per-screen paths")
+    local = re.search(r'const LOCAL_SCREEN_PATH[^=]*= "([\w.]+)"', rust).group(1)
+    check(native + [local] == scoped, "the profile validator knows the same per-screen paths, and which one stays home")
     native_overview = re.findall(r'"(\w+)"', re.search(r"const OVERVIEW_KEYS[^=]*= &\[(.*?)\];", rust, re.S).group(1))
     check(sorted(native_overview) == sorted(js("Object.keys(OverviewStyle.DEFAULTS)")),
           "the profile validator knows the same Overview keys")

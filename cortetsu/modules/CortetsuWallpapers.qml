@@ -92,9 +92,15 @@ Singleton {
         list = paths.map(path => entry(path));
     }
 
+    // Asked again while it read: the folder may be another one by now (the
+    // preference loads after the first scan starts).
+    property bool scanAgain: false
     function reload(): void {
-        if (scan.running)
+        if (scan.running) {
+            scanAgain = true;
             return;
+        }
+        scanAgain = false;
         scan.command = ["find", wallsdir, "-type", "f", "(", "-iname", "*.jpg", "-o", "-iname", "*.jpeg", "-o", "-iname", "*.png", "-o", "-iname", "*.webp", "-o", "-iname", "*.tif", "-o", "-iname", "*.tiff", "-o", "-iname", "*.gif", ")", "-print"];
         scan.running = true;
     }
@@ -120,6 +126,52 @@ Singleton {
     readonly property var listOptions: Lists.options(list.map(item => item.path), wallsdir, lists)
     function listLabel(id: string): string {
         return !id ? qsTr("Toda la carpeta") : id.startsWith("folder:") ? qsTr("Carpeta %1").arg(id.slice(7)) : qsTr("Etiqueta %1").arg(id.slice(6));
+    }
+    // A screen can have a list of its own (Ajustes → Pantallas); without one,
+    // or with nothing left in it, it shows the general wallpaper. Only while
+    // the rotation is on, as the general list.
+    property var picks: ({})
+    property bool picksLoaded: false
+    // Images that did not load, until the next start.
+    property var broken: []
+    readonly property var ownLists: {
+        const out = {};
+        if (picksLoaded && listsState === "ok" && rotator.enabled)
+            for (const key of Object.keys(CortetsuConfig.screens ?? {})) {
+                const own = CortetsuConfig.screens[key].overrides["wallpaper.list"];
+                if (own !== undefined)
+                    out[key] = own;
+            }
+        return out;
+    }
+    onOwnListsChanged: Qt.callLater(turnScreens, false)
+    onListsChanged: Qt.callLater(turnScreens, false)
+    onListChanged: Qt.callLater(turnScreens, false)
+    function turnScreens(due: bool): void {
+        // Until the folder is read, each screen keeps what it last showed.
+        if (Object.keys(ownLists).length === 0 || list.length === 0)
+            return;
+        const seconds = Rotation.intervalSeconds(CortetsuConfig.wallpaperRotation), now = rotator.now();
+        const all = Rotation.pool(rotator.paths, rotator.wallsdir).filter(path => !broken.includes(path));
+        const next = Lists.turn(ownLists, picks, id => Lists.select(all, rotator.wallsdir, lists, id),
+            (images, played, shown) => Rotation.pick(images, played, shown, null), at => due && now - at >= seconds, now);
+        if (JSON.stringify(next) === JSON.stringify(picks))
+            return;
+        picks = next;
+        picksFile.setText(JSON.stringify(next));
+    }
+    // `key`: ScreenPrefs.keyFor() of the screen; "" is the general wallpaper.
+    function shownOn(key: string): string {
+        return showPreview ? previewPath : ownLists[key] !== undefined && picks[key]?.list === ownLists[key] ? picks[key].path : actualCurrent;
+    }
+    // The image of a screen did not load. True when it was its own: another
+    // takes its place.
+    function reject(key: string, path: string): bool {
+        if (showPreview || path === actualCurrent || picks[key]?.path !== path || broken.includes(path))
+            return false;
+        broken = broken.concat([path]);
+        turnScreens(false);
+        return picks[key]?.path !== path;
     }
     function storeLists(next: var): void {
         if (!listsWritable)
@@ -326,6 +378,7 @@ Singleton {
         list: root.listsState === "ok" ? CortetsuConfig.wallpaperList || "" : ""
         applier: root
         statePath: root.rotationStatePath
+        onTurned: root.turnScreens(true)
         context: ({
             disabled: !CortetsuConfig.wallpaperEnabled,
             locked: Orbital.locked,
@@ -373,6 +426,15 @@ Singleton {
     }
 
     FileView {
+        id: picksFile
+        path: `${root.stateRoot}/cortetsu/wallpaper/screens.json`
+        atomicWrites: true
+        printErrors: false
+        onLoaded: { root.picks = Lists.parsePicks(text()); root.picksLoaded = true; }
+        onLoadFailed: root.picksLoaded = true
+    }
+
+    FileView {
         id: listsFile
         path: `${root.stateRoot}/cortetsu/wallpaper/lists.json`
         atomicWrites: true
@@ -405,8 +467,10 @@ Singleton {
     Process {
         id: scan
         stdout: StdioCollector {
-            onStreamFinished: root.acceptScan(text)
+            onStreamFinished: if (!root.scanAgain) root.acceptScan(text)
         }
+        // Later: `running` follows once this handler returns.
+        onExited: if (root.scanAgain) Qt.callLater(root.reload) // qmllint disable signal-handler-parameters
     }
 
     Process {

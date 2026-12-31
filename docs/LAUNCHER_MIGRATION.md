@@ -267,9 +267,10 @@ With something marked, Enter calls `cortetsu-project open JSON`
   that, so it can take as long to open.
 
 Limits: a program that opens later than that, or whose class has nothing to do
-with its executable, stays where it appeared and is not remembered. Two projects
-with the same folder name and the same editor can be confused, because the title
-is the only thing the editor tells.
+with its executable, stays where it appeared and is not remembered. The title is the
+only thing an editor tells of a window, so a window that is already open is taken for a
+project only when it is the only one with that title and no other recent project has the
+same folder name (7.1). Otherwise the editor is asked for the full path.
 
 ### Antes de abrir (7.0)
 
@@ -288,7 +289,10 @@ Escenas → «Proponerla con un proyecto»); nunca la aplica solo.
 - Una acción que no puede funcionar sigue en la lista, apagada y con el motivo.
 - Una acción marcada `dangerous` pide un segundo Intro. Escribir o cambiar de fila lo anula.
 - Mover la selección la fija para esa búsqueda: un resultado que llega tarde no
-  cambia lo que hará Intro.
+  cambia lo que hará Intro. Si lo elegido desaparece (se desinstala, se cierra),
+  Intro no hace nada hasta elegir otra vez (7.1).
+- «Ver operación pendiente» aparece solo si hay una escena en prueba o un contexto a
+  medias, y lleva a donde se resuelve (7.1).
 
 ## tmux sessions (`>tmux`)
 

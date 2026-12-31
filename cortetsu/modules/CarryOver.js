@@ -6,7 +6,8 @@
 // (KeptCopy.qml). One that is there is what somebody chose last, and stays.
 
 // What came with a key, inside something an older generation does write.
-var WITH = { wallpaperList: ["bottomHub.order", "bottomHub.hidden"] };
+// `wallpaperByScreen` says nothing else: only that its writer knew the path.
+var WITH = { wallpaperList: ["bottomHub.order", "bottomHub.hidden"], wallpaperByScreen: ["wallpaper.list"] };
 
 function has(object, key) { return !!object && typeof object === "object" && Object.prototype.hasOwnProperty.call(object, key); }
 function plain(value) { return !!value && typeof value === "object" && !Array.isArray(value); }

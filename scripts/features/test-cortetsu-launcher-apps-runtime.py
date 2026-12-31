@@ -98,6 +98,10 @@ ShellRoot {
 
     Process { id: touch; command: ["touch", `${root.dataHome}/recently-used.xbel`] }
     Process {
+        id: remove
+        command: ["rm", `${root.dataHome}/applications/late.desktop`]
+    }
+    Process {
         id: install
         command: ["cp", Quickshell.env("LAUNCHER_NEW_APP"), `${root.dataHome}/applications/new-app.desktop`]
     }
@@ -141,7 +145,7 @@ ShellRoot {
                 } catch (error) {
                     root.check(false, `a launcher view threw: ${error}`);
                 }
-                list.currentIndex = 3;
+                list.point(3);
                 root.selectedId = list.currentItem.modelData.id;
                 root.steamCell = root.cellFor("steam");
                 root.lowestCount = list.count;
@@ -161,7 +165,7 @@ ShellRoot {
                 root.checkOrder(["new-app", "zz-first", "cc", "dd", "kk", "steam", "aa-last"]);
                 root.check(list.currentItem?.modelData?.id === root.selectedId,
                     `the selection left ${root.selectedId} for ${list.currentItem?.modelData?.id} (index ${list.currentIndex}) when an application was installed`);
-                list.currentIndex = 5;
+                list.point(5);
                 search.text = "st";
                 root.step = 3;
             } else if (root.step === 3 && list.count === 1 && root.cellFor("steam")) {
@@ -227,6 +231,15 @@ ShellRoot {
                 root.step = 8;
             } else if (root.step === 8 && list.count === 3 && root.cellFor("late")) {
                 root.check(list.currentItem?.modelData?.id === root.selectedId, `a late result moved the selection to ${list.currentItem?.modelData?.id}`);
+                // The chosen one goes: Enter must not run the row that took its place.
+                list.point(root.cellFor("late").index);
+                root.selectedId = "late";
+                remove.running = true;
+                root.step = 81;
+            } else if (root.step === 81 && list.count === 2 && !root.cellFor(root.selectedId)) {
+                root.check(list.currentIndex === -1 && !list.currentItem, `with the chosen one gone, ${list.currentItem?.modelData?.id} would run`);
+                list.moveGridDown();
+                root.check(list.currentIndex >= 0 && !!list.currentItem, "an arrow does not choose again");
                 // No application is called that: an action is.
                 search.text = "bloquear";
                 root.step = 9;

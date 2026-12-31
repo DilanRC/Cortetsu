@@ -132,6 +132,11 @@ Searcher {
         return recent.concat(results.filter(row => !ranks.has(row.id))).slice(0, 80);
     }
 
+    // The one thing that waits for the person, with the page that answers it.
+    readonly property var pending: DesktopScenes.previewing ? { text: qsTr("Una escena en prueba: quédatela o vuelve"), page: "" }
+        : CortetsuContexts.leftover.length > 0 ? { text: qsTr("Ajustes que dejó puestos otra versión"), page: "contexts" }
+        : CortetsuContexts.waiting ? { text: qsTr("Un contexto a medio activar"), page: "contexts" } : null
+
     readonly property var builtins: {
         const ipc = (...args) => ["cortetsu", "shell", "ipc", ...args];
         const surface = name => ipc("drawers", "open", name);
@@ -156,8 +161,10 @@ Searcher {
             { name: qsTr("Batería"), icon: "battery_full", aliases: qsTr("energía carga autonomía cargador"), description: qsTr("Nivel, salud y perfil de energía"), command: ipc("hardwarePage", "show", "power"),
                 needs: "battery" },
             { name: qsTr("¿Por qué está así?"), icon: "help", aliases: qsTr("por qué motivo quién cambió decisión regla"), description: qsTr("Quién manda en cada ajuste automático y qué decidió"), command: settings("automation") },
+            // Only while there is one: what waits for an answer, where it is given.
+            ...(root.pending ? [{ name: qsTr("Ver operación pendiente"), icon: "history", aliases: qsTr("espera deshacer contexto escena decidir"), description: root.pending.text, command: root.pending.page ? settings(root.pending.page) : surface("desktopWidgets") }] : []),
             { name: qsTr("Diagnóstico de Cortetsu"), icon: "monitor_heart", aliases: qsTr("consumo memoria lento estado"), description: qsTr("Qué gasta el escritorio y qué falla"), command: ipc("hardwarePage", "show", "system") },
-            { name: qsTr("Escenas"), icon: "space_dashboard", aliases: qsTr("escena escritorio widgets guardar distribución"), description: qsTr("Guarda el escritorio y tráelo de vuelta"), command: settings("background") },
+            { name: qsTr("Escenas"), icon: "space_dashboard", aliases: qsTr("probar escena escritorio widgets guardar distribución"), description: qsTr("Guarda el escritorio y tráelo de vuelta"), command: settings("background") },
             { name: qsTr("Tareas"), icon: "checklist", aliases: qsTr("pendientes agenda hoy"), description: qsTr("Tus tareas en el Centro de Integraciones"), command: ["center", "tasks"],
                 needs: "tasks" },
             { name: qsTr("Ajustes"), icon: "settings", description: qsTr("Abre los ajustes de Cortetsu"), command: surface("settings") },
@@ -165,7 +172,7 @@ Searcher {
             { name: qsTr("Pantallas"), icon: "monitor", aliases: qsTr("monitor resolución escala frecuencia proyector"), description: qsTr("Resolución, escala y posición de los monitores"), command: surface("displayManager") },
             { name: qsTr("Teclados"), icon: "keyboard", description: qsTr("Distribuciones y atajos"), command: surface("keyboards") },
             { name: qsTr("Buscar archivos"), icon: "folder_open", description: qsTr("Por nombre, en tu carpeta personal (índice de plocate)"), command: ["autocomplete", "files"] },
-            { name: qsTr("Proyectos recientes"), icon: "code", description: qsTr("De VS Code y JetBrains, con el editor que los abre"), command: ["autocomplete", "proy"] },
+            { name: qsTr("Proyectos recientes"), icon: "code", aliases: qsTr("reanudar retomar proyecto carpeta código"), description: qsTr("De VS Code y JetBrains, con el editor que los abre"), command: ["autocomplete", "proy"] },
             { name: qsTr("Sesiones de tmux"), icon: "terminal", description: qsTr("Va a la terminal que tiene cada una, o abre una"), command: ["autocomplete", "tmux"] },
             { name: qsTr("Editar el escritorio"), icon: "widgets", aliases: qsTr("escena widget"), description: qsTr("Añadir, mover y quitar widgets"), command: surface("desktopWidgets") },
             { name: qsTr("Hoja de atajos"), icon: "keyboard_command_key", description: qsTr("Todas las combinaciones, con búsqueda (SUPER+F1)"), command: surface("cheatsheet") },

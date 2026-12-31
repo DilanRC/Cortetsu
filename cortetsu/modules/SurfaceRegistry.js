@@ -205,18 +205,32 @@ function cleanChoices(raw) {
     return out;
 }
 
-// { choices, foreign }: `foreign` is the stored value when it comes from a
-// newer schema (to be written back as it was), otherwise null.
-function sanitiseVariants(raw) {
+// What the same schema says and this version cannot draw: a variant or a
+// component retired, or not here yet. The fallback shows meanwhile, and the
+// words go back to disk until somebody chooses again for that component.
+function unknownChoices(raw) {
+    const out = {};
     if (!raw || typeof raw !== "object" || Array.isArray(raw))
-        return { choices: {}, foreign: null };
-    if (raw.schema === undefined)
-        return { choices: cleanChoices(raw), foreign: null };
-    if (raw.schema === VARIANT_SCHEMA)
-        return { choices: cleanChoices(raw.choices), foreign: null };
-    return { choices: {}, foreign: raw };
+        return out;
+    const word = /^[A-Za-z][A-Za-z0-9_-]{0,47}$/;
+    for (const name of Object.keys(raw).slice(0, 64))
+        if (word.test(name) && typeof raw[name] === "string" && word.test(raw[name]) && !isVariant(name, raw[name]))
+            out[name] = raw[name];
+    return out;
 }
 
-function serialiseVariants(choices, foreign) {
-    return foreign ?? { schema: VARIANT_SCHEMA, choices: cleanChoices(choices) };
+// { choices, foreign, unknown }: `foreign` is the stored value when it comes
+// from a newer schema (to be written back as it was), otherwise null.
+function sanitiseVariants(raw) {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw))
+        return { choices: {}, foreign: null, unknown: {} };
+    if (raw.schema === undefined)
+        return { choices: cleanChoices(raw), foreign: null, unknown: unknownChoices(raw) };
+    if (raw.schema === VARIANT_SCHEMA)
+        return { choices: cleanChoices(raw.choices), foreign: null, unknown: unknownChoices(raw.choices) };
+    return { choices: {}, foreign: raw, unknown: {} };
+}
+
+function serialiseVariants(choices, foreign, unknown) {
+    return foreign ?? { schema: VARIANT_SCHEMA, choices: Object.assign({}, unknown ?? {}, cleanChoices(choices)) };
 }

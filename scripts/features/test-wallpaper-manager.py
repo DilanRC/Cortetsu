@@ -180,6 +180,6 @@ for needle in ("previewGeneration += 1", "requestGeneration === root.previewGene
 assert "caelestia" not in service.lower()
 for legacy in ("Caelestia.Config", "qs.services", "qs.components", "Colours.", "Tokens.", "StyledRect", "StyledText", "MaterialIcon"):
     assert legacy not in renderer, legacy
-assert "CortetsuWallpapers.current" in renderer and "CortetsuWallpapers.fallback" in renderer
+assert "CortetsuWallpapers.shownOn(screenKey)" in renderer and "CortetsuWallpapers.fallback" in renderer
 
 print("test-wallpaper-manager: OK (neutral open, final-candidate debounce, cancellation, wheel reversal, canonical retained wiring, and two-way overlay exclusion)")

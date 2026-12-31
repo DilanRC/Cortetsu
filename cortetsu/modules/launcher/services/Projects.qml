@@ -102,8 +102,16 @@ QtObject {
             editor: item.exe,
             terminal: extra.includes("terminal") ? [...CortetsuConfig.terminalCommand] : [],
             browser: extra.includes("browser"),
+            namesake: root.hasNamesake(item),
             partial
         });
+    }
+
+    // Another project of the list with the same name in another folder: a
+    // window's title does not say which of the two it has.
+    function hasNamesake(item: var): bool {
+        const name = Recents.baseName(item.path);
+        return root.all.some(other => other.path !== item.path && Recents.baseName(other.path) === name);
     }
 
     // What opening the selected project would do: `cortetsu-project plan` reads
@@ -175,6 +183,7 @@ QtObject {
         if (missing)
             return root.asked === root.idOf(item) ? qsTr("Falta %1. Intro otra vez abre lo demás").arg(missing) : qsTr("Falta %1 · %2").arg(missing).arg(place);
         return (launch ? open ? qsTr("Vuelve a %1 y abre %2").arg(open).arg(launch) : qsTr("Abre %1").arg(launch) : qsTr("Vuelve a %1").arg(open))
+            + (launch.includes(root.partLabel("editor")) && root.hasNamesake(item) ? qsTr(" por su ruta, que hay otro con ese nombre") : "")
             + (root.plan.workspace > 0 ? qsTr(" en el escritorio %1").arg(root.plan.workspace) : "") + more;
     }
     // startup inventory: cortetsu:launcher-project-plan (on a selected project only)

@@ -76,7 +76,7 @@ Variants {
                 asynchronous: true
                 active: CortetsuConfig.wallpaperEnabled || win.participating
                 visible: !win.animated
-                sourceComponent: Wallpaper {}
+                sourceComponent: Wallpaper { screen: win.modelData }
             }
 
             // No layer at 0 %: an undimmed desktop pays nothing for it.

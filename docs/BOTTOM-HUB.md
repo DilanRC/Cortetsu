@@ -24,6 +24,7 @@ No existe un camino soportado que escriba directamente en `/etc/xdg/quickshell/c
 - `CortetsuMediaSegment.qml`: lo que suena, junto a Núcleo.
 - `CortetsuSpectrumView.qml`: el sonido dibujado, compartido con el fondo, el reproductor y los widgets.
 - `CortetsuAppRail.qml`: favoritas y aplicaciones abiertas.
+- `CortetsuMoreSegment.qml`: el botón «Más», cuando algo no cabe.
 - `CortetsuTraySegment.qml`: bandeja SNI proyectada como datos simples.
 - `CortetsuStatusSegment.qml`: volumen, red, Bluetooth, batería, notificaciones, reloj y sesión.
 - `HubButton.qml`: botón visual Cortetsu reutilizable. `active` rellena el botón mientras su superficie está abierta; `indicator` marca un estado duradero (red o dispositivo conectado) con icono claro y una raya corta, sin relleno.
@@ -61,6 +62,24 @@ Manda el que suena; elegir otro a mano gana mientras siga abierto.
   `bars`, `mirror`, `dots`, `wave`, `ring` u `horizon`. Vale para el fondo y el
   reproductor; donde un anillo no cabe se dibujan barras o espejo.
 - El widget de escritorio «Anillo de sonido» pone la carátula dentro del anillo.
+
+## «Más»: lo que no cabe
+
+En una pantalla estrecha el Hub guarda detrás de un botón «Más» lo que no cabe, en
+este orden: la música, la bandeja y las aplicaciones. El modo y el estado se quedan
+siempre, porque son el camino a Ajustes. Las preferencias no cambian: al haber sitio
+otra vez, todo vuelve.
+
+- «Más» se abre con clic, `Intro` o dejando el puntero encima. Dentro, las flechas
+  eligen, `Intro` hace lo mismo que haría el control en el Hub y `Escape` cierra. Si
+  algo guardado de la bandeja pide atención, el botón lo marca.
+- La decisión es de `HubLayout.folded`: compara el sitio con lo que ocuparía cada
+  parte, no con lo dibujado, para que un título corto no la haga ir y volver.
+- Límite: por debajo de unos 645 px (540 en un lateral) ya no caben ni el modo ni el
+  estado juntos, y se tocan.
+
+Prueba: `scripts/features/test-screen-differences-nested.py` (720 px, ratón y teclado)
+y los anchos de 1920 a 680 en `test-cortetsu-hub-islands-runtime.py`.
 
 ## Posición
 

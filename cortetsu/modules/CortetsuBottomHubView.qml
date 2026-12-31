@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import "../theme"
 import "HubAnchor.js" as HubAnchor
+import "HubLayout.js" as HubLayout
 import "HubMetrics.js" as HubMetrics
 import "WindowPreview.js" as WindowPreview
 
@@ -159,6 +160,10 @@ Item {
     signal mediaOpenRequested(real centerX)
     signal mediaHoverRequested(real centerX)
     signal mediaHoverEnded()
+    signal moreRequested(real centerX, bool byKeyboard)
+    signal moreHoverRequested(real centerX)
+    signal moreHoverEnded()
+    property var moreKeyHandler: null
 
     readonly property Item notificationsButton: statusSegment.notificationsButton
     readonly property Item batteryControl: statusSegment.batteryControl
@@ -200,7 +205,7 @@ Item {
     // The islands the pointer can reach, in this item's coordinates. The
     // window's input mask is exactly these, so the air between two islands
     // belongs to whatever is behind the Hub.
-    readonly property var islands: [leftSegment, appSegment, traySegment, statusSegment, mediaSegment]
+    readonly property var islands: [leftSegment, appSegment, traySegment, statusSegment, mediaSegment, moreSegment]
     function along(item: Item): real { return !item.visible ? 0 : root.vertical ? item.height : item.width; }
     function across(item: Item): real {
         return Math.round(((root.vertical ? root.width : root.height) - (root.vertical ? item.width : item.height)) / 2);
@@ -208,12 +213,33 @@ Item {
     function step(item: Item): real { return root.along(item) > 0 ? root.along(item) + root.gap : 0; }
 
     readonly property real length: vertical ? height : width
+    // What does not fit waits behind «Más» (HubLayout.folded). It is worked
+    // out from what each part would take, never from what is drawn now, and
+    // the media island counts with its full room: a short title must not
+    // bring it back for one song.
+    readonly property real mediaRoom: Math.min(200, Math.round(length * 0.09))
+    readonly property var fit: HubLayout.folded(length - edgeGap * 2 - (position >= 0 ? HubAnchor.dragTravel(length) : 0), {
+        mode: modeVisible ? (vertical ? leftSegment.implicitHeight : leftSegment.implicitWidth) : 0,
+        status: statusVisible ? (vertical ? statusSegment.implicitHeight : statusSegment.implicitWidth) : 0,
+        apps: appsVisible && dockItems.length > 0
+            ? Math.min(position >= 0 ? thickness + CortetsuDesign.spacingStandard : 180,
+                dockItems.length * ((vertical ? metrics.appItemLong : metrics.appItem) + HubMetrics.pillSpacing) + 24) : 0,
+        tray: trayVisible && trayItems.length > 0
+            ? trayItems.length * ((vertical ? metrics.trayItemLong : metrics.trayItem) + 2) + 18 : 0,
+        media: !mediaTrack?.title ? 0 : 20 + metrics.island - 16 + CortetsuDesign.spacingCompact + 22
+            + (vertical || mediaRoom < 60 ? 0 : mediaRoom + CortetsuDesign.spacingCompact),
+        more: metrics.island
+    }, gap, pairGap)
+    // As text: a new list that says the same must not build anything again.
+    readonly property string foldedNames: fit.parts.join(",")
+    readonly property var folded: foldedNames.length > 0 ? foldedNames.split(",") : []
     readonly property real mediaLength: along(mediaSegment)
     readonly property real coreLength: along(leftSegment) + mediaLength + (along(leftSegment) > 0 && mediaLength > 0 ? pairGap : 0)
     readonly property real appsLength: along(appSegment)
     readonly property real trayLength: along(traySegment)
     readonly property real statusLength: along(statusSegment)
-    readonly property real systemLength: trayLength + statusLength + (trayLength > 0 && statusLength > 0 ? pairGap : 0)
+    readonly property real moreStep: folded.length > 0 ? moreSegment.implicitWidth + pairGap : 0
+    readonly property real systemLength: moreStep + trayLength + statusLength + (trayLength > 0 && statusLength > 0 ? pairGap : 0)
     // The visible groups end to end, without a gap after the last one.
     readonly property real packedLength: {
         const steps = groupStep("core") + groupStep("apps") + groupStep("system");
@@ -263,8 +289,9 @@ Item {
     readonly property real modeAt: groupAt("core")
     readonly property real mediaAt: modeAt + (along(leftSegment) > 0 ? along(leftSegment) + pairGap : 0)
     readonly property real appsAt: groupAt("apps")
-    // Inside Sistema the tray comes first, then the status island.
-    readonly property real trayAt: groupAt("system")
+    // Inside Sistema «Más» comes first, then the tray and the status island.
+    readonly property real moreAt: groupAt("system")
+    readonly property real trayAt: moreAt + moreStep
     readonly property real statusAt: trayAt + (trayLength > 0 ? trayLength + pairGap : 0)
 
     // The rail grows as far as its slot allows. Centred (spread, middle
@@ -369,9 +396,10 @@ Item {
         tooltipPlacement: root.tooltipPlacement
         x: root.vertical ? root.across(mediaSegment) : root.mediaAt
         y: root.vertical ? root.mediaAt : root.across(mediaSegment)
-        track: root.mediaTrack
+        track: root.folded.includes("media") ? null : root.mediaTrack
         lively: root.mediaLively && root.visible
-        textRoom: Math.min(200, Math.round(root.length * 0.09))
+        textRoom: root.mediaRoom
+        roomy: root.vertical || root.fit.spare >= root.mediaRoom * 0.6
         onToggleRequested: root.mediaToggleRequested()
         onStepRequested: direction => root.mediaStepRequested(direction)
         onOpenRequested: centerX => root.mediaOpenRequested(root.mediaAt + centerX)
@@ -389,7 +417,7 @@ Item {
         // design-lint: allow motion-layout-property: same glide along a lateral Hub
         Behavior on y { enabled: root.glide; HubGlide {} }
 
-        visible: root.appsVisible && root.dockItems.length > 0
+        visible: root.appsVisible && root.dockItems.length > 0 && !root.folded.includes("apps")
         vertical: root.vertical
         compact: root.compact
         banded: root.banded
@@ -412,6 +440,30 @@ Item {
         onPreviewRequested: (key, centerX) => root.appPreviewRequested(key, root.appsAt + centerX)
     }
 
+    CortetsuMoreSegment {
+        id: moreSegment
+
+        engaged: root.engagedPopout === "hubmore"
+        transform: HubLean { engaged: moreSegment.engaged; inward: root.inward }
+        // design-lint: allow motion-layout-property: an island glides to the place its neighbours left it; the input mask follows
+        Behavior on x { enabled: root.glide; HubGlide {} }
+        // design-lint: allow motion-layout-property: same glide along a lateral Hub
+        Behavior on y { enabled: root.glide; HubGlide {} }
+
+        visible: root.folded.length > 0
+        vertical: root.vertical
+        compact: root.compact
+        banded: root.banded
+        tooltipPlacement: root.tooltipPlacement
+        attention: root.folded.includes("tray") && root.trayItems.some(item => item.needsAttention)
+        keyHandler: root.moreKeyHandler
+        x: root.vertical ? root.across(moreSegment) : root.moreAt
+        y: root.vertical ? root.moreAt : root.across(moreSegment)
+        onOpenRequested: (centerX, byKeyboard) => root.moreRequested(root.moreAt + centerX, byKeyboard)
+        onHoverRequested: centerX => root.moreHoverRequested(root.moreAt + centerX)
+        onHoverEnded: root.moreHoverEnded()
+    }
+
     CortetsuTraySegment {
         id: traySegment
 
@@ -422,7 +474,7 @@ Item {
         // design-lint: allow motion-layout-property: same glide along a lateral Hub
         Behavior on y { enabled: root.glide; HubGlide {} }
 
-        visible: root.trayVisible && root.trayItems.length > 0
+        visible: root.trayVisible && root.trayItems.length > 0 && !root.folded.includes("tray")
         vertical: root.vertical
         compact: root.compact
         banded: root.banded

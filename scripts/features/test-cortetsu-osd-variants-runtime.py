@@ -271,7 +271,7 @@ ShellRoot {
 
     readonly property var steps: scenario === "render" ? renderSteps
         : scenario === "scaled" ? scaledSteps
-        : scenario === "choose-after-foreign" ? chooseAfterForeignSteps : migrateSteps
+        : scenario === "choose-after-foreign" ? chooseAfterForeignSteps : scenario === "choose-after-unknown" ? chooseAfterForeignSteps : migrateSteps
 
     Timer {
         interval: 50; repeat: true; running: true
@@ -323,9 +323,14 @@ def main():
         _, saved = scenario(folder, "migrate:capsule", {"schema": 1, "variants": {"schema": 1, "choices": {"miniOsd": "capsule"}}}, "capsule")
         assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "capsule"}}, saved.get("variants")
 
-        # A variant that no longer exists: the default, and nothing stale is written back.
+        # A variant this build cannot draw: the default shows, and what somebody
+        # chose is still there for the build that can (7.1, N3).
         _, saved = scenario(folder, "migrate:gone", {"schema": 1, "variants": {"schema": 1, "choices": {"miniOsd": "sideways"}}}, "floating")
-        assert saved["variants"] == {"schema": 1, "choices": {}}, saved.get("variants")
+        assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "sideways"}}, saved.get("variants")
+        # Choosing for that component takes its place; for another, it stays.
+        other = {"schema": 1, "choices": {"miniOsd": "sideways", "dial": "round"}}
+        _, saved = scenario(folder, "choose-after-unknown", {"schema": 1, "variants": other})
+        assert saved["variants"] == {"schema": 1, "choices": {"dial": "round", "miniOsd": "minimal"}}, saved.get("variants")
 
         # A newer schema: the default here, the stored value kept for the newer build.
         newer = {"schema": 2, "choices": {"miniOsd": "orbit"}, "perScreen": {"DP-1": "orbit"}}
@@ -337,7 +342,7 @@ def main():
         assert saved["variants"] == {"schema": 1, "choices": {"miniOsd": "minimal"}}, saved.get("variants")
     print("PASS: the three mini OSD variants hold every reading at its size, also at 1.4× text, with no layout finding; the picker marks "
           "the floating slab as the default, saves, shows and undoes the choice; preferences migrate schema 0, keep an explicit "
-          "choice equal to the default, drop a gone variant and keep a newer schema")
+          "choice equal to the default, keep the word of one it cannot draw, and a newer schema")
 
 
 if __name__ == "__main__":

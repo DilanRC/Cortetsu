@@ -27,6 +27,8 @@ Item {
     // Room for the words. It depends on the monitor only, never on another
     // island, so the Hub's layout cannot chase itself.
     property real textRoom: 160
+    // A new track may take more than that for a moment.
+    property bool roomy: true
 
     signal toggleRequested()
     signal stepRequested(int direction)
@@ -42,7 +44,7 @@ Item {
     readonly property int coverSize: thickness - 16
     readonly property bool wordy: !vertical && textRoom >= 60
     readonly property real wordsWidth: Math.min(Math.ceil(Math.max(titleText.implicitWidth, artistText.visible ? artistText.implicitWidth : 0)),
-        textRoom * (announcing ? 1.6 : 1))
+        textRoom * (announcing && roomy ? 1.6 : 1))
     readonly property bool announcing: notice.running
     readonly property real centre: vertical ? height / 2 : width / 2
 

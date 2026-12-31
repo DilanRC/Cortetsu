@@ -306,14 +306,23 @@ fn kept_windows(state: &Path) -> Map<String, Value> {
     }
 }
 
-/// What is already there: the window that was kept or, for the editor, one
-/// that has the project open, whoever opened it.
+/// Whether the title says which project it is: a title only has its name, and
+/// another project of the list can be called the same (`namesake`).
+fn sure(request: &Value) -> bool {
+    request["namesake"] != true
+}
+
+/// What is already there: the window that was kept or, for the editor, the
+/// only one that has the project open, whoever opened it. With two that could
+/// be, or a name that two projects share, none is: the editor is asked for the
+/// folder, and it knows which window is whose.
 fn found<'a>(
     parts: &[Part],
     clients: &'a [Value],
     saved: &Map<String, Value>,
     key: &str,
     name: &str,
+    sure: bool,
 ) -> Vec<Option<&'a Value>> {
     let of_others: Vec<&Value> = saved
         .iter()
@@ -332,12 +341,16 @@ fn found<'a>(
                         .is_some_and(|s| s[part.id] == identity(client))
                 })
                 .or_else(|| {
-                    clients.iter().find(|client| {
+                    let mut named = clients.iter().filter(|client| {
                         part.id == "editor"
                             && same_program(text(&client["class"]), &part.program)
                             && names_project(text(&client["title"]), name)
                             && !of_others.contains(&&json!(identity(client)))
-                    })
+                    });
+                    match (named.next(), named.next()) {
+                        (Some(one), None) if sure => Some(one),
+                        _ => None,
+                    }
                 })
         })
         .collect()
@@ -377,6 +390,7 @@ fn plan(request: &Value) -> Result<Value> {
         &kept_windows(&state_file()),
         &path.to_string_lossy(),
         &name,
+        sure(request),
     );
     let workspace = match found
         .iter()
@@ -424,7 +438,7 @@ fn open(request: &Value) -> Result<i32> {
     let clients = hyprland("clients");
     let clients: Vec<Value> = clients.as_array().cloned().unwrap_or_default();
     let parts = parts(request, folder);
-    let found = found(&parts, &clients, &saved, &key, &name);
+    let found = found(&parts, &clients, &saved, &key, &name, sure(request));
     // Something is not installed: the rest is opened only when it was asked for.
     if request["partial"] == false
         && let Some((part, _)) = parts
@@ -646,6 +660,41 @@ mod tests {
             assert!(!names_project(title, "tienda"), "{title}");
         }
         assert!(names_project("a - mi tienda - Code", "mi tienda"));
+    }
+
+    #[test]
+    fn a_window_is_taken_only_when_it_can_be_no_other() {
+        let window = |address: &str, title: &str| json!({"address": address, "pid": 7, "stableId": address, "class": "Code", "title": title});
+        let parts = [Part {
+            id: "editor",
+            program: "code".into(),
+            command: vec![],
+        }];
+        let one = [
+            window("0x1", "a.rs - tienda - Visual Studio Code"),
+            window("0x2", "b.rs - otra - Visual Studio Code"),
+        ];
+        let two = [
+            window("0x1", "a.rs - tienda - Visual Studio Code"),
+            window("0x3", "c.rs - tienda - Visual Studio Code"),
+        ];
+        let nothing = Map::new();
+        let taken = |clients: &[Value], saved: &Map<String, Value>, sure| {
+            found(&parts, clients, saved, "/a/tienda", "tienda", sure)[0]
+                .map(|c| text(&c["address"]).to_owned())
+        };
+        assert_eq!(taken(&one, &nothing, true).as_deref(), Some("0x1"));
+        // A name two projects share, and two windows that say the same.
+        assert_eq!(taken(&one, &nothing, false), None);
+        assert_eq!(taken(&two, &nothing, true), None);
+        // The one that was kept is known, whatever the titles say.
+        let mut kept = Map::new();
+        kept.insert("/a/tienda".into(), json!({"editor": identity(&two[1])}));
+        assert_eq!(taken(&two, &kept, false).as_deref(), Some("0x3"));
+        // The other project's window is not this one's.
+        let mut others = Map::new();
+        others.insert("/b/tienda".into(), json!({"editor": identity(&one[0])}));
+        assert_eq!(taken(&one, &others, true), None);
     }
 
     #[test]

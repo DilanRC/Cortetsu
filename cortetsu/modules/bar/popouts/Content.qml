@@ -111,6 +111,13 @@ Item {
             }
         }
 
+        Popout {
+            name: "hubmore"
+            sourceComponent: CortetsuHubMorePopup {
+                popouts: root.popouts
+            }
+        }
+
         // Every app of the rail shares this one popout: moving between icons
         // changes what it shows instead of reloading it.
         Popout {

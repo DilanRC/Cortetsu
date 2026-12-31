@@ -68,7 +68,7 @@ def static_contracts() -> None:
     assert "canonical(next) === canonical(pendingApplyPath)" in service
     config = (REPO / "cortetsu/modules/CortetsuConfig.qml").read_text()
     assert '["off", "15m", "30m", "1h", "3h", "1d"].includes(data.wallpaperRotation)' in config
-    assert "wallpaperRotation, wallpaperList, transparencyEnabled" in config
+    assert "wallpaperRotation, wallpaperList, wallpaperByScreen: true, transparencyEnabled" in config
 
 
 def main() -> int:

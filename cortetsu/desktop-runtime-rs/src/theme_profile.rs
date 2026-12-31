@@ -65,6 +65,30 @@ fn valid_overview(value: &Value) -> bool {
     })
 }
 
+/// Which wallpapers a screen takes is about the folders of this computer: it
+/// does not travel in a profile, and one that arrives leaves it as it was.
+const LOCAL_SCREEN_PATH: &str = "wallpaper.list";
+
+/// `screens` with the local exceptions of `own` and of nobody else.
+fn with_local_of(screens: &Value, own: &Value) -> Value {
+    let mut out = screens.as_object().cloned().unwrap_or_default();
+    for entry in out.values_mut() {
+        if let Some(overrides) = entry["overrides"].as_object_mut() {
+            overrides.remove(LOCAL_SCREEN_PATH);
+        }
+    }
+    out.retain(|_, entry| entry["overrides"].as_object().is_none_or(|o| !o.is_empty()));
+    for (key, entry) in own.as_object().into_iter().flatten() {
+        if let Some(list) = entry["overrides"].get(LOCAL_SCREEN_PATH) {
+            let place = out.entry(key.clone()).or_insert_with(
+                || json!({"label": entry["label"], "name": entry["name"], "overrides": {}}),
+            );
+            place["overrides"][LOCAL_SCREEN_PATH] = list.clone();
+        }
+    }
+    Value::Object(out)
+}
+
 fn valid_screens(value: &Value) -> bool {
     value.as_object().is_some_and(|m| {
         m.len() <= 32
@@ -164,6 +188,7 @@ pub fn run(args: &[String]) -> Result<i32> {
             for key in KEYS {
                 visual[*key] = prefs.get(*key).unwrap_or(&defaults[*key]).clone();
             }
+            visual["screens"] = with_local_of(&visual["screens"], &Value::Null);
             let mut integrations = defaults["themeIntegrations"].clone();
             for (key, value) in visual["themeIntegrations"]
                 .as_object()
@@ -254,6 +279,8 @@ pub fn run(args: &[String]) -> Result<i32> {
                             }
                         }
                         prefs[*key] = merged;
+                    } else if *key == "screens" {
+                        prefs[*key] = with_local_of(value, &prefs[*key]);
                     } else {
                         prefs[*key] = value.clone();
                     }
@@ -306,6 +333,7 @@ fn restore_last() -> Result<i32> {
     let saved_prefs = json_object(&latest.1.join("preferences.json"))?;
     let current_scheme = json_object(&scheme)?;
     let mut prefs = preferences_object(&preferences)?;
+    let screens = with_local_of(&saved_prefs["screens"], &prefs["screens"]);
     for key in KEYS {
         match saved_prefs.get(*key) {
             Some(value) => prefs[*key] = value.clone(),
@@ -315,6 +343,9 @@ fn restore_last() -> Result<i32> {
                 }
             }
         }
+    }
+    if saved_prefs.get("screens").is_some() || screens.as_object().is_some_and(|s| !s.is_empty()) {
+        prefs["screens"] = screens;
     }
     let mut next = saved_scheme;
     let effective = crate::theme_sync::effective(&next)?;

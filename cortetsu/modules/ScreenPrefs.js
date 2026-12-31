@@ -35,7 +35,9 @@ var SCOPED = [
     // screen (each screen draws its own copy), and translucent surfaces.
     "osd.position",
     "notifications.popups",
-    "transparencyEnabled"
+    "transparencyEnabled",
+    // Where the rotation takes this screen's wallpaper from (WallpaperLists.js).
+    "wallpaper.list"
 ];
 
 // The mini OSD's edge, or a corner of it (osd/MiniPlacement.js).
@@ -97,6 +99,8 @@ function clean(path, value) {
         return SurfaceRegistry.isVariant(HUB_VARIANTS[path], value) ? value : undefined;
     if (path === "workspacesShown")
         return typeof value === "number" && isFinite(value) ? Math.max(1, Math.min(20, Math.round(value))) : undefined;
+    if (path === "wallpaper.list")
+        return typeof value === "string" && /^((folder|label):.{1,255})?$/.test(value) ? value : undefined;
     if (path === "osd.position")
         return OSD_POSITIONS.indexOf(value) >= 0 ? value : undefined;
     if (path === "notifications.popups" || path === "transparencyEnabled")

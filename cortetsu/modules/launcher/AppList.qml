@@ -171,27 +171,30 @@ GridView {
     // top with the first result selected, not where it was left.
     function resetView(): void {
         currentIndex = count > 0 ? 0 : -1;
+        noteSelection();
         positionViewAtBeginning();
     }
 
     function moveGridLeft(): void {
-        if (count <= 0)
+        if (count <= 0 || resumeSelection())
             return;
         claimSelection();
         currentIndex = currentIndex <= 0 ? count - 1 : currentIndex - 1;
+        noteSelection();
         positionViewAtIndex(currentIndex, GridView.Contain);
     }
 
     function moveGridRight(): void {
-        if (count <= 0)
+        if (count <= 0 || resumeSelection())
             return;
         claimSelection();
         currentIndex = currentIndex >= count - 1 ? 0 : currentIndex + 1;
+        noteSelection();
         positionViewAtIndex(currentIndex, GridView.Contain);
     }
 
     function moveGridUp(): void {
-        if (count <= 0)
+        if (count <= 0 || resumeSelection())
             return;
         claimSelection();
 
@@ -203,11 +206,12 @@ GridView {
         }
 
         currentIndex = next;
+        noteSelection();
         positionViewAtIndex(currentIndex, GridView.Contain);
     }
 
     function moveGridDown(): void {
-        if (count <= 0)
+        if (count <= 0 || resumeSelection())
             return;
         claimSelection();
 
@@ -216,6 +220,7 @@ GridView {
             next = currentIndex % columns;
 
         currentIndex = Math.min(next, count - 1);
+        noteSelection();
         positionViewAtIndex(currentIndex, GridView.Contain);
     }
 
@@ -226,6 +231,12 @@ GridView {
 
     function decrementCurrentIndex(): void {
         moveGridLeft();
+    }
+
+    // The pointer chose it.
+    function point(index: int): void {
+        currentIndex = index;
+        noteSelection();
     }
 
     function toggleFavourite(entry): void {
@@ -314,7 +325,33 @@ GridView {
     // this query, so results that arrive later do not take Enter elsewhere.
     property string selectionQuery: ""
     function claimSelection(): void {
-        selectionQuery = search.text;
+        selectionQuery = question();
+    }
+    // Another category or order asks for another list, as another text does.
+    function question(): string {
+        return [search.text, category, CortetsuConfig.launcherSort, classic].join("\n");
+    }
+    // What the selection is, not where: results that change under it (an
+    // application uninstalled, an action renamed) must not leave Enter on the
+    // row that took its place. Then nothing is selected, and the first arrow
+    // starts from there.
+    property string selectedKey: ""
+    property int vacated: -1
+    function keyOf(item: var): string {
+        return String(item?.id ?? [item?.name, item?.flavour].filter(Boolean).join(" "));
+    }
+    function noteSelection(): void {
+        selectedKey = keyOf(model.values[currentIndex]);
+        vacated = -1;
+    }
+    function resumeSelection(): bool {
+        if (currentIndex >= 0 || vacated < 0)
+            return false;
+        currentIndex = Math.min(vacated, count - 1);
+        claimSelection();
+        noteSelection();
+        positionViewAtIndex(currentIndex, GridView.Contain);
+        return true;
     }
 
     model: ScriptModel {
@@ -327,10 +364,20 @@ GridView {
         // (a rescan, a hidden app) leaves the selection to the view, which
         // follows the selected application through row changes.
         onValuesChanged: {
-            const refreshed = root.search.text === root.selectionQuery;
-            root.selectionQuery = root.search.text;
-            if (!refreshed || root.currentIndex < 0)
-                root.currentIndex = root.count > 0 ? 0 : -1;
+            const refreshed = root.question() === root.selectionQuery;
+            root.claimSelection();
+            if (refreshed && root.selectedKey.length > 0 && root.count > 0) {
+                const at = values.findIndex(item => root.keyOf(item) === root.selectedKey);
+                if (at < 0 && root.vacated < 0)
+                    root.vacated = Math.max(0, root.currentIndex);
+                root.currentIndex = at;
+                if (at >= 0)
+                    root.vacated = -1;
+                return;
+            }
+            root.currentIndex = root.count > 0 ? 0 : -1;
+            root.selectedKey = root.keyOf(values[0]);
+            root.vacated = -1;
         }
     }
 
@@ -613,7 +660,7 @@ GridView {
                 anchors.margins: CortetsuDesign.spacingUnit
                 radius: CortetsuDesign.radiusLarge
 
-                onEntered: root.currentIndex = index
+                onEntered: root.point(index)
 
                 onClicked: {
                     Apps.launch(app.modelData);
@@ -674,10 +721,10 @@ GridView {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 cursorShape: Qt.PointingHandCursor
 
-                onEntered: root.currentIndex = index
+                onEntered: root.point(index)
 
                 onClicked: event => {
-                    root.currentIndex = index;
+                    root.point(index);
 
                     if (event.button === Qt.RightButton) {
                         const point = appMouse.mapToItem(root, event.x, event.y);
@@ -724,7 +771,7 @@ GridView {
                 anchors.margins: CortetsuDesign.spacingUnit
                 radius: CortetsuDesign.radiusLarge
 
-                onEntered: root.currentIndex = index
+                onEntered: root.point(index)
                 onClicked: {
                     if (typeof action.modelData?.onClicked === "function")
                         action.modelData.onClicked(root);
@@ -817,7 +864,7 @@ GridView {
                 anchors.margins: CortetsuDesign.spacingUnit
                 radius: CortetsuDesign.radiusLarge
 
-                onEntered: root.currentIndex = index
+                onEntered: root.point(index)
                 onClicked: calc.onClicked()
             }
 
@@ -924,7 +971,7 @@ GridView {
                 anchors.margins: CortetsuDesign.spacingUnit
                 radius: CortetsuDesign.radiusLarge
 
-                onEntered: root.currentIndex = index
+                onEntered: root.point(index)
                 onClicked: emoji.modelData?.onClicked(root)
             }
 
@@ -1016,7 +1063,7 @@ GridView {
                 anchors.fill: parent
                 anchors.margins: CortetsuDesign.spacingUnit
                 radius: CortetsuDesign.radiusLarge
-                onEntered: root.currentIndex = index
+                onEntered: root.point(index)
                 onClicked: scheme.modelData?.onClicked(root)
             }
 
@@ -1120,7 +1167,7 @@ GridView {
                 anchors.margins: CortetsuDesign.spacingUnit
                 radius: CortetsuDesign.radiusLarge
 
-                onEntered: root.currentIndex = index
+                onEntered: root.point(index)
                 onClicked: variant.modelData?.onClicked(root)
             }
 

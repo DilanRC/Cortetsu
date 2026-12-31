@@ -37,7 +37,7 @@ print("PASS: launcher wallpaper list and delegate are first-party")
 
 for legacy in ("Caelestia", "qs.services", "qs.components", "Colours.", "Tokens.", "StyledRect", "StyledText", "MaterialIcon"):
     assert legacy not in renderer, legacy
-for contract in ("CortetsuWallpapers.current", "asynchronous: true", "fillMode: Image.PreserveAspectCrop", "CortetsuWallpapers.fallback"):
+for contract in ("CortetsuWallpapers.shownOn(screenKey)", "asynchronous: true", "fillMode: Image.PreserveAspectCrop", "CortetsuWallpapers.fallback"):
     assert contract in renderer, contract
 
 print("PASS: Wallpaper renderer is first-party and has a local fallback")

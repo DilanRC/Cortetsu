@@ -352,8 +352,8 @@ TestCase {
     }
 
     function test_stored_variants_migrate_and_keep_a_newer_schema() {
-        compare(JSON.stringify(Surfaces.sanitiseVariants(undefined)), JSON.stringify({ choices: {}, foreign: null }));
-        compare(JSON.stringify(Surfaces.sanitiseVariants([1])), JSON.stringify({ choices: {}, foreign: null }));
+        compare(JSON.stringify(Surfaces.sanitiseVariants(undefined)), JSON.stringify({ choices: {}, foreign: null, unknown: {} }));
+        compare(JSON.stringify(Surfaces.sanitiseVariants([1])), JSON.stringify({ choices: {}, foreign: null, unknown: {} }));
         compare(JSON.stringify(Surfaces.sanitiseVariants({ miniOsd: "floating" }).choices), JSON.stringify({ miniOsd: "floating" }),
             "schema 0, a flat map, is migrated");
         compare(JSON.stringify(Surfaces.sanitiseVariants({ schema: 1, choices: { miniOsd: "sideways", bar: "x", nothing: "y" } }).choices), "{}",
@@ -364,6 +364,12 @@ TestCase {
             JSON.stringify({ miniOsd: "floating" }), "an explicit choice equal to the fallback is kept");
         compare(JSON.stringify(Surfaces.serialiseVariants({ miniOsd: "floating", bar: "standard" }, null)),
             JSON.stringify({ schema: 1, choices: { miniOsd: "floating", bar: "standard" } }));
+        // One retired, or not here yet: the fallback shows and the word stays.
+        const held = Surfaces.sanitiseVariants({ schema: 1, choices: { miniOsd: "sideways", bar: "compact", dial: "round", lock: 3, hub: "no vale" } });
+        compare(JSON.stringify(held), JSON.stringify({ choices: { bar: "compact" }, foreign: null, unknown: { miniOsd: "sideways", dial: "round" } }));
+        compare(Surfaces.variantFor(held.choices, "miniOsd"), Surfaces.fallbackOf("miniOsd"));
+        compare(JSON.stringify(Surfaces.serialiseVariants(held.choices, null, held.unknown)),
+            JSON.stringify({ schema: 1, choices: { miniOsd: "sideways", dial: "round", bar: "compact" } }), "saving something else keeps them");
         const newer = { schema: 2, choices: { miniOsd: "orbit" } };
         const read = Surfaces.sanitiseVariants(newer);
         compare(JSON.stringify(read.choices), "{}");

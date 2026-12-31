@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 RENDER_DIR = os.environ.get("CORTETSU_RENDER_DIR", "")
-CHECKS = 170
+CHECKS = 221
 
 SHELL = """import QtQuick
 import QtQuick.Window
@@ -215,7 +215,30 @@ ShellRoot {
                             verify(Math.abs(span[order[2]][1] - (view.length - view.edgeGap)) < 0.5, `${label}: packed into the right corner`);
                     }
                 }
+                // Less and less room: what is folded waits behind «Más», nothing
+                // overlaps, and mode and status (the way to Settings) stay.
                 view.order = ["core", "apps", "system"];
+                view.anchor = "bottom-center";
+                const track = view.mediaTrack;
+                view.mediaTrack = { title: "Canción con un nombre largo", artist: "Artista", art: "", playing: false };
+                let before = 0;
+                for (const width of [1920, 1280, 1000, 900, 820, 760, 720, 680]) {
+                    view.width = width;
+                    const shown = view.islands.filter(item => item.visible).sort((a, b) => a.x - b.x);
+                    verify(view.folded.length >= before, `${width}: less room folds no less (${view.folded})`);
+                    before = view.folded.length;
+                    verify(view.islands[0].visible && view.islands[3].visible, `${width}: mode and status stay`);
+                    verify(view.islands[5].visible === (view.folded.length > 0), `${width}: «Más» only with something behind it`);
+                    verify(!view.folded.includes("tray") || !view.islands[2].visible, `${width}: a folded tray is not drawn`);
+                    if (view.fit.spare >= 0)
+                        for (let i = 1; i < shown.length; ++i)
+                            verify(shown[i - 1].x + shown[i - 1].width <= shown[i].x + 0.5, `${width}: ${shown[i - 1]} over ${shown[i]} (${view.folded})`);
+                }
+                verify(view.folded.join(",").startsWith("media"), `the music goes first (${view.folded})`);
+                verify(before >= 2, `not enough was folded at the end (${view.folded})`);
+                view.width = 1920;
+                verify(view.folded.length === 0 && view.islands[4].visible, "with room again it all comes back");
+                view.mediaTrack = track;
                 view.width = 1280;
                 view.height = view.thickness;
                 CortetsuDesign.reducedMotion = false;

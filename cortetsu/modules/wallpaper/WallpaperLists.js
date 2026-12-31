@@ -6,6 +6,9 @@
 // Lists:  { schema, labels: { label: [path] }, excluded: [path] }
 // Choice: { path, by, sky, at }  by: "person" | "rotation" | "weather"
 //
+// Picks:  { "<screen key>": { list, path, played, at } }, the image of each
+//         screen that has a list of its own.
+//
 // A list is "" (the whole folder), "folder:<name>" or "label:<name>".
 
 const SCHEMA = 1;
@@ -93,6 +96,40 @@ function options(all, wallsdir, lists) {
             folders[rest.slice(0, slash)] = true;
     }
     return [""].concat(Object.keys(folders).sort().map(name => "folder:" + name), Object.keys(lists.labels).sort().map(name => "label:" + name));
+}
+
+function parsePicks(text) {
+    let data = null;
+    try { data = JSON.parse(text); } catch (error) { data = null; }
+    const out = {};
+    for (const key of Object.keys(data && typeof data === "object" && !Array.isArray(data) ? data : {}).slice(0, 32)) {
+        const pick = data[key];
+        if (pick && typeof pick.list === "string" && paths([pick.path]).length === 1)
+            out[key] = { list: pick.list, path: pick.path, played: paths(pick.played), at: Number.isFinite(pick.at) ? pick.at : 0 };
+    }
+    return out;
+}
+
+// The picks after a change. `wanted` is { key: list }; `pool(list)` the images
+// of a list, `next(images, played, current)` the rotation's own choice and
+// `due(at)` whether a screen's turn is over. A screen keeps its image until
+// then, unless its list changed or the image is not in it any more. A list
+// with nothing in it gives no pick: that screen shows the general wallpaper.
+function turn(wanted, picks, pool, next, due, now) {
+    const out = {};
+    for (const key of Object.keys(wanted)) {
+        const images = pool(wanted[key]), old = picks[key] && picks[key].list === wanted[key] ? picks[key] : null;
+        if (old && images.includes(old.path) && !due(old.at)) {
+            out[key] = old;
+            continue;
+        }
+        const chosen = next(images, old ? old.played : [], old ? old.path : "");
+        if (chosen)
+            out[key] = { list: wanted[key], path: chosen.path, played: chosen.played, at: now };
+        else if (old && images.includes(old.path))
+            out[key] = Object.assign({}, old, { at: now });
+    }
+    return out;
 }
 
 function parseChoice(text) {

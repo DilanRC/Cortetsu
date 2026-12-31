@@ -313,6 +313,50 @@ fn visual_profile_export_import_preserves_unrelated_preferences() {
     );
 }
 
+/// The list of wallpapers of a screen names folders of this computer.
+#[test]
+fn visual_profile_leaves_the_wallpaper_list_of_each_screen_at_home() {
+    let home = TempDir::new().unwrap();
+    payload(command(&home, "cortetsu-scheme", &["theme", "washi"]));
+    let config = home.path().join("config/cortetsu/preferences.json");
+    fs::create_dir_all(config.parent().unwrap()).unwrap();
+    let write = |screens: Value| {
+        fs::write(
+            &config,
+            serde_json::to_vec(&json!({"themeId": "washi", "screens": screens})).unwrap(),
+        )
+        .unwrap();
+    };
+    let read = |path: &std::path::Path| -> Value {
+        serde_json::from_slice(&fs::read(path).unwrap()).unwrap()
+    };
+    let screen = |overrides: Value| json!({"label": "A", "name": "DP-1", "overrides": overrides});
+    write(json!({
+        "A": screen(json!({"hub.density": "compact", "wallpaper.list": "folder:privada"})),
+        "B": screen(json!({"wallpaper.list": "label:otra"}))
+    }));
+    let profile = home.path().join("visual.json");
+    let run = |action: &[&str]| payload(command(&home, "cortetsu-scheme", action));
+    run(&["profile", "export", profile.to_str().unwrap()]);
+    let raw = fs::read_to_string(&profile).unwrap();
+    assert!(!raw.contains("privada") && !raw.contains("otra"), "{raw}");
+    assert_eq!(
+        read(&profile)["preferences"]["screens"],
+        json!({"A": screen(json!({"hub.density": "compact"}))})
+    );
+    // One that arrives brings its density and leaves the lists alone.
+    let here =
+        json!({"A": screen(json!({"hub.density": "standard", "wallpaper.list": "folder:mia"}))});
+    write(here.clone());
+    run(&["profile", "import", profile.to_str().unwrap()]);
+    assert_eq!(
+        read(&config)["screens"],
+        json!({"A": screen(json!({"hub.density": "compact", "wallpaper.list": "folder:mia"}))})
+    );
+    run(&["profile", "restore-last"]);
+    assert_eq!(read(&config)["screens"], here);
+}
+
 #[test]
 fn visual_profile_carries_window_look_and_last_import_can_be_undone() {
     let home = TempDir::new().unwrap();
