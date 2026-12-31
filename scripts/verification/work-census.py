@@ -64,6 +64,14 @@ REASONS: dict[str, list[tuple[str, str]]] = {
     "services/integrations/VercelDeployments.qml": [("fondo", "Despliegues de Vercel, solo con la integración encendida")],
     "services/integrations/WeatherFeed.qml": [("fondo", "Clima, solo con la integración encendida")],
 }
+# When one started by code stops. Required for those: the rest say it in `running`.
+STOPS = {
+    "modules/CortetsuRetryTimer.qml": "Lo decide quien lo usa: mientras su archivo no esté listo",
+    "modules/keyboards/KeyboardsBackend.qml": "Desde «Probar teclas» hasta terminar la prueba o cerrar la vista",
+    "modules/lock/LockClock.qml": "Sesión bloqueada, tarjeta a la vista y movimiento permitido (LockCard)",
+    "modules/session/Content.qml": "Desde elegir la acción hasta confirmarla, cancelarla, cerrar el menú o vencer el plazo",
+    "services/ConnectivityBluetooth.qml": "Hasta que BlueZ lo confirma, falla o vence el plazo de la operación",
+}
 KINDS = {"vista": "Con una vista abierta", "tarea": "Por una tarea pedida", "reintento": "Reintento acotado", "fondo": "De fondo"}
 
 
@@ -104,6 +112,7 @@ def render(found: dict[str, list[tuple[str, str, str]]]) -> str:
     lines = ["# Censo de trabajo repetido", "",
              "Generado por `scripts/verification/work-census.py`; no lo edites a mano. Los procesos",
              "del shell están en Hardware → Procesos → Inicio y en `startup-components.json`.", "",
+             "El dueño es el archivo. «Mientras» es a la vez lo que lo activa y lo que lo para.", "",
              "El motivo se escribe en ese script. Un temporizador nuevo sin motivo hace fallar la prueba.", ""]
     rows = [(kind, name, why, *item) for name, items in found.items() for (kind, why), item in zip(REASONS[name], items)]
     for kind, title in KINDS.items():
@@ -111,7 +120,7 @@ def render(found: dict[str, list[tuple[str, str, str]]]) -> str:
         lines += [f"## {title} ({len(chosen)})", "", "| Archivo | Motivo | Cada | Mientras |", "| --- | --- | --- | --- |"]
         for _, name, why, _, every, running in chosen:
             every = f"{every} ms" if every.isdigit() else f"`{every}`" if every and not every.endswith(" ms") else every
-            running = f"`{running}`".replace("|", "\\|") if running else "se arranca y se para desde el código"
+            running = f"`{running}`".replace("|", "\\|") if running else STOPS[name]
             lines.append(f"| `{name}` | {why} | {every} | {running} |")
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
@@ -124,6 +133,8 @@ def main() -> int:
     found = census()
     problems = [f"{name}: {len(found.get(name, []))} repeticiones y {len(REASONS.get(name, []))} motivos"
                 for name in sorted(set(found) | set(REASONS)) if len(found.get(name, [])) != len(REASONS.get(name, []))]
+    started = {name for name, items in found.items() for item in items if not item[2]}
+    problems += [f"{name}: {'falta decir cuándo para' if name in started else 'sobra en STOPS'} (STOPS)" for name in sorted(started ^ set(STOPS))]
     if problems:
         print("\n".join(["Repeticiones sin motivo o motivos sin repetición (REASONS):", *problems]), file=sys.stderr)
         return 1

@@ -73,6 +73,8 @@ CHECKS = (
     "test-game-replay-nested.py",
     # A scene on trial while a monitor leaves and returns; ten toggles in a row leave no surface open.
     "test-scenes-nested.py",
+    # A hundred openings: no consumer, helper or memory left.
+    "test-surface-cycles-nested.py",
     # What is opened while WarmUp still compiles.
     "test-early-open-nested.py",
     # Locked: no request, no title of a private player, nothing a notification says.

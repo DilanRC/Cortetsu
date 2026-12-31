@@ -221,6 +221,34 @@ animación pasa de `motionSummonMs` (140 ms) a `motionInstantMs` (80 ms); Overvi
 el selector Alt+Tab conservan la suya. PSS del shell de prueba con tres salidas: 420
 y 453 MiB, una ejecución de cada uno, dentro de lo que varía entre arranques.
 
+## Arranque (2026-12-31)
+
+`bench-realm-shells.py start` con la caché de QML hecha, antes, después y antes otra
+vez en el mismo rato, medianas de n=5 (commits `66cd4933` y `7bd2cf35`):
+
+| | Antes | Ahora | Antes, repetido |
+| --- | --- | --- | --- |
+| Barra a la vista | 709 ms | 581 ms | 716 ms |
+| CPU de los primeros 5 s | 1418 ms | 1224 ms | 1441 ms |
+
+El perfil (`qmlprofiler`) daba más de la mitad de esa CPU al hilo que carga tipos QML.
+Lo que se quitó, por orden de efecto:
+
+- El panel, el calendario, el centro de control y la ficha de ventana se construían al
+  arrancar aunque nadie los abriera. Ahora se construyen al abrirse y se conservan.
+- Ajustes leía sus 30 páginas para enseñar una. Cada página es un archivo de
+  `settings/pages/` y se lee al visitarla; `WarmUp` solo prepara la de inicio.
+
+`WarmUp` compila las superficies cerradas unos segundos después de arrancar. Lo que se
+abre antes también queda entero (`test-early-open-nested.py`): en cada `Wrapper.qml` el
+contenido se prepara al abrir y otra vez al terminar de cargar. Descartado por ahorrar
+poco para el riesgo que trae: reescribir la lectura inicial de `nmcli`, unos 30 ms.
+
+`test-surface-cycles-nested.py` abre Hardware y Ajustes cien veces, quita la pantalla
+con Hardware abierto y recorre tres veces una carpeta con fondos 4K, rotos y sin
+permiso: ningún servicio sigue midiendo, no queda ningún ayudante y la memoria no crece
+(478 MiB a las 20 vueltas y 473 a las 100; 455, 453 y 454 tras cada recorrido).
+
 ## Coste de cada aviso
 
 `bench-realm-shells.py notify` en un realm, CPU del cgroup por aviso
