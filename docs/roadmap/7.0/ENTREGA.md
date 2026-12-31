@@ -61,3 +61,41 @@ comprobación física.
 - La salida y la escena de un contexto no vuelven si el shell se reinicia con él activo.
 - El orden de las islas del Hub se valida en dos sitios (`ScreenPrefs.js` y
   `SceneModel.js`); si cambia una lista hay que cambiar la otra.
+
+## Resultados
+
+Corte `13d75204`, el instalado el 2026-12-31 como `20261231-054915-1677750`.
+
+| Prueba | Resultado |
+| --- | --- |
+| CI de ese commit | 5 de 5 en verde, con las comprobaciones de Quickshell |
+| `static-checks.txt` | 178 pasadas, 0 fallos |
+| `nested-regressions.py` | Todas pasan |
+| `cortetsu realm qa` | 835 comprobaciones, 0 fallos, 220 capturas, ningún aviso sin clasificar |
+| `test-launcher-window-nested.py` | Pasa: primer fotograma a 8 ms (7 antes) y completo a 69 ms (71 antes) |
+| `rehearse-rollback.py` | Pasa, de `23ee020d` y vuelta |
+| Instalación | `cortetsu verify` PASS; preferencias idénticas antes y después; ningún error de QML en el registro |
+
+La revisión (thermos, un revisor) se hizo sobre el código hasta P11: cinco hallazgos
+importantes corregidos, cada uno con su prueba. Los arreglos posteriores no han pasado
+por un revisor independiente.
+
+### Frente a la versión anterior
+
+`bench-realm-shells.py` en A-B-A, con `23ee020d` a los dos lados. Medianas.
+
+| | `23ee020d` | 7.0 | `23ee020d` otra vez |
+| --- | --- | --- | --- |
+| Barra visible (n=7) | 738 ms | 785 ms | 732 ms |
+| CPU en los primeros 5 s (n=7) | 1369 ms | 1530 ms | 1351 ms |
+| PSS tras arrancar (n=7) | 357 MiB | 372 MiB | 362 MiB |
+| CPU en reposo, por minuto (n=3) | 31,7 ms | 30,1 ms | 30,6 ms |
+| Despertares por segundo (n=3) | 2,5 | 2,5 | 2,3 |
+| PSS en reposo (n=3) | 381 MiB | 383 MiB | 384 MiB |
+| PSS tras abrir Ajustes (n=3) | 434 MiB | 448 MiB | 433 MiB |
+| CPU por aviso con 1000 guardados (n=2) | 39,3 ms | 40,8 ms | 39,3 ms |
+
+El arranque empeora: la barra tarda unos 50 ms más y los primeros 5 s gastan un 12 % más
+de CPU. En reposo y con avisos no hay diferencia fuera del ruido. Quitar del arranque
+las reglas, las escenas y la guarda del portapapeles no lo cambia (781 ms con ellas y sin
+ellas, n=6), y medido por fases sube poco a poco. La causa exacta no se conoce.

@@ -19,3 +19,4 @@ está.
 | P10 Fondos y capturas | Quién eligió el fondo, listas por escena, el clima respeta lo que eliges, todas las causas de pausa a la vez y grabaciones cortadas que se dicen ([WALLPAPER_MANAGER.md](../../WALLPAPER_MANAGER.md)) | Hecho |
 | P11 Integraciones y privacidad | Una página con lo que se guarda, se oculta y se permite, portapapeles que se pausa y caduca, el Centro dice qué está probado y PhoneBox se queda como está ([PRIVACY.md](../../PRIVACY.md)) | Hecho |
 | P12 Laboratorios | Cuatro hipótesis decididas con datos, ninguna adoptada, y el resto sin evaluar ni código dentro ([LABORATORIOS.md](LABORATORIOS.md)) | Hecho |
+| P13 Entrega | Validación sobre un solo corte, comparación con la versión anterior, ensayo de vuelta e instalación ([ENTREGA.md](ENTREGA.md)) | Hecho; faltan las comprobaciones con hardware real |

@@ -17,6 +17,9 @@ iconos con relleno, peso y tamaño óptico) se instaló el 2026-12-25.
 
 Abierta el mismo día: [Cortetsu 6.0](roadmap/6.0-borrador/README.md), por olas.
 
+[Cortetsu 7.0](roadmap/7.0/README.md) se instaló completa el 2026-12-31. Lo que dejó sin
+adoptar está en [LABORATORIOS.md](roadmap/7.0/LABORATORIOS.md).
+
 Las comprobaciones de las misiones cerradas están en el
 [seguimiento](CONTINUATION.md#seguimiento) y no son misiones.
 
