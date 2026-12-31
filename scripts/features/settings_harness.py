@@ -298,6 +298,19 @@ QtObject {
     property string applyError: ""
     // The rotation as Settings reads it: off, nothing waiting, no round yet.
     property var rotation: ({ enabled: false, reason: "", progress: { seen: 0, total: 0 } })
+    property var choice: ({ path: "", by: "", sky: "", at: 0 })
+    property bool choiceLoaded: true
+    readonly property string chosenBy: "person"
+    property var lists: ({ labels: {}, excluded: [] })
+    property bool listsWritable: true
+    readonly property var listOptions: [""]
+    function listLabel(id) { return id || "Toda la carpeta"; }
+    function labelsOf(path) { return []; }
+    function isExcluded(path) { return false; }
+    function setLabels(path, names) {}
+    function setExcluded(path, on) {}
+    function markSky(sky) { choice = Object.assign({}, choice, { sky }); }
+    function forgetChoice() { choice = { path: "", by: "", sky: "", at: 0 }; }
 }
 """
 

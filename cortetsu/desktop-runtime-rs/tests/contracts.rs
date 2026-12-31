@@ -1295,6 +1295,56 @@ while :; do sleep 0.05; done
 }
 
 #[test]
+fn a_recording_that_was_cut_is_said_to_be_incomplete() {
+    // `ftyp` and images, with and without the index a player needs.
+    for (index, name, title) in [
+        ("", "_incompleta.mp4", "Grabación incompleta"),
+        (r"\000\000\000\010moov", ".mp4", "La grabación terminó sola"),
+    ] {
+        let home = TempDir::new().unwrap();
+        script(
+            &home,
+            "hyprctl",
+            r#"printf '[{"name":"eDP-1","focused":true,"refreshRate":60}]'"#,
+        );
+        script(
+            &home,
+            "notify-send",
+            r#"printf '%s\n' "$*" >> "$HOME/notices""#,
+        );
+        script(
+            &home,
+            "gpu-screen-recorder",
+            &format!(
+                r#"
+if [ "$1" = --list-monitors ]; then exit 0; fi
+while [ "$#" -gt 0 ]; do if [ "$1" = -o ]; then shift; printf '\000\000\000\010ftyp\000\000\000\014mdatxxxx{index}' > "$1"; break; fi; shift; done
+sleep 1.5
+"#
+            ),
+        );
+        let start = isolated(&home, "cortetsu-record", &["start"])
+            .status()
+            .unwrap();
+        assert!(start.success());
+        // The screen or the permission went away: nobody asked it to end.
+        std::thread::sleep(std::time::Duration::from_millis(900));
+        let status = isolated(&home, "cortetsu-record", &["status"]).status();
+        assert_eq!(status.unwrap().code(), Some(1));
+        let out = isolated(&home, "cortetsu-record", &["stop"])
+            .output()
+            .unwrap();
+        let saved = String::from_utf8(out.stdout).unwrap();
+        assert!(saved.trim().ends_with(name), "{saved}");
+        assert_eq!(saved.contains("_incompleta"), index.is_empty());
+        assert!(PathBuf::from(saved.trim()).is_file());
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        let said = fs::read_to_string(home.path().join("notices")).unwrap();
+        assert!(said.contains(title), "{said}");
+    }
+}
+
+#[test]
 fn recorder_says_at_once_that_it_records_and_a_second_press_stops_it() {
     let home = TempDir::new().unwrap();
     script(

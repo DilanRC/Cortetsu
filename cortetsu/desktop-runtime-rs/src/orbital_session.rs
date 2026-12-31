@@ -638,7 +638,8 @@ struct Output {
     manual_pending: bool,
     since: Instant,
     error: Option<Value>,
-    pause_reason: Option<&'static str>,
+    /// Every cause at once, most important first; empty while it plays.
+    pause_reasons: Vec<&'static str>,
     /// QML confirmed a frame with the static cover opaque for this generation.
     covered: bool,
     restarts: Vec<Instant>,
@@ -658,7 +659,7 @@ impl Default for Output {
             manual_pending: false,
             since: Instant::now(),
             error: None,
-            pause_reason: None,
+            pause_reasons: Vec::new(),
             covered: true,
             restarts: Vec::new(),
             fallback: None,
@@ -695,7 +696,7 @@ impl Output {
         json!({"state": self.phase, "generation": self.generation, "pid": self.child.as_ref().map(|c| c.pid()),
             "owner": if matches!(self.phase, Phase::Applying | Phase::Active) { self.selection.as_ref().map(|s| s.backend.as_str()) } else { Some("cortetsu-background") },
             "reveal": matches!(self.phase, Phase::Applying | Phase::Active), "covered": self.covered,
-            "error": self.error, "pauseReason": self.pause_reason, "selection": self.selection,
+            "error": self.error, "pauseReason": self.pause_reasons.first(), "pauseReasons": self.pause_reasons, "selection": self.selection,
             "restarts": self.restarts.len()})
     }
 }
@@ -782,6 +783,8 @@ struct Session {
     battery: bool,
     /// A Cortetsu context (Gaming, Battery) asked to hold animated wallpapers.
     hold: bool,
+    /// Game mode is on: the card is for the game.
+    game: bool,
     /// The session is locked (WlSessionLock): nobody sees the wallpaper.
     locked: bool,
     last_heartbeat: Instant,
@@ -888,19 +891,20 @@ impl Session {
         if self.use_equivalent_selection(monitor, &selection) {
             return Ok(());
         }
-        let pause = pause_reason(
+        let pause = pause_reasons(
             true,
-            self.battery && selection.pause_on_battery,
-            self.hold,
             self.locked,
+            self.battery && selection.pause_on_battery,
+            self.game,
+            self.hold,
             false,
         );
         self.begin(monitor, selection)?;
-        if let Some(reason) = pause
+        if !pause.is_empty()
             && let Some(out) = self.outputs.get_mut(monitor)
         {
             out.transition(out.generation, Phase::Paused);
-            out.pause_reason = Some(reason);
+            out.pause_reasons = pause;
         }
         Ok(())
     }
@@ -945,7 +949,7 @@ impl Session {
                     if let Some(out) = self.outputs.get_mut(&name) {
                         out.transition(generation, Phase::Stopped);
                         out.selection = None;
-                        out.pause_reason = None;
+                        out.pause_reasons.clear();
                         out.error = None;
                     }
                 }
@@ -1043,7 +1047,7 @@ impl Session {
         out.command = Some(command);
         out.group = group;
         out.error = None;
-        out.pause_reason = None;
+        out.pause_reasons.clear();
         Ok(())
     }
     fn stop(&mut self, monitor: &str) -> Result<()> {
@@ -1064,7 +1068,7 @@ impl Session {
         out.fallback = None;
         out.manual_pending = false;
         out.error = saved.err().map(|e| json!({"code": "persist", "message": format!("Stopped, but the preference could not be saved: {e}")}));
-        out.pause_reason = None;
+        out.pause_reasons.clear();
         Ok(())
     }
     fn request(&mut self, v: Value) -> Result<()> {
@@ -1080,7 +1084,9 @@ impl Session {
                 self.last_heartbeat = Instant::now();
                 self.battery = v["battery"].as_bool().unwrap_or(false);
                 self.hold = v["hold"].as_bool().unwrap_or(false);
-                self.locked = v["locked"].as_bool().unwrap_or(false);
+                self.game = v["game"].as_bool().unwrap_or(false);
+                // Not knowing is not unlocked: what was held stays held.
+                self.locked = v["locked"].as_bool().unwrap_or(self.locked);
                 if let Some(context) = v.get("context") {
                     let mut next: ContextProfiles = serde_json::from_value(context.clone())?;
                     if next.id.len() > 64
@@ -1509,25 +1515,31 @@ impl Session {
                 .iter()
                 .find(|m| m["name"] == name.as_str())
                 .is_some_and(|m| m["dpmsStatus"] != false);
-            let reason = pause_reason(
+            let reasons = pause_reasons(
                 powered,
-                self.battery && out.selection.as_ref().is_some_and(|s| s.pause_on_battery),
-                self.hold,
                 self.locked,
+                self.battery && out.selection.as_ref().is_some_and(|s| s.pause_on_battery),
+                self.game,
+                self.hold,
                 resumed,
             );
             let running = matches!(
                 out.phase,
                 Phase::Preparing | Phase::Applying | Phase::Active
             );
-            if let (Some(reason), true) = (reason, running) {
+            if !reasons.is_empty() && running {
                 generation += 1;
                 out.transition(generation, Phase::Paused);
-                out.pause_reason = Some(reason);
+                out.pause_reasons = reasons;
                 continue;
             }
+            // Held by something else now: say what, do not go on as before.
+            let free = reasons.iter().all(|reason| *reason == "resume");
+            if out.phase == Phase::Paused && !free {
+                out.pause_reasons = reasons;
+            }
             if out.phase == Phase::Paused
-                && (reason.is_none() || reason == Some("resume"))
+                && free
                 && out.covered
                 && out.child.is_none()
                 && let Some(s) = &out.selection
@@ -1713,30 +1725,28 @@ fn audible(s: &Selection) -> bool {
     !s.muted && s.volume > 0
 }
 
-/// Why a monitor's renderer must stop now, most important first: monitor-off,
-/// locked, battery, context, resume. `None` keeps it playing. "resume" is the
-/// only reason that restarts by itself on the next tick: the others hold until
-/// their cause goes away (unlocking releases "locked").
-fn pause_reason(
+/// Every reason why a monitor's renderer must stay stopped now, most important
+/// first. Empty lets it play, once: the start leaves `Paused`. "resume" alone
+/// restarts by itself on the next tick; the others hold until all are gone.
+fn pause_reasons(
     powered: bool,
-    battery_pause: bool,
-    hold: bool,
     locked: bool,
+    battery: bool,
+    game: bool,
+    hold: bool,
     resumed: bool,
-) -> Option<&'static str> {
-    if !powered {
-        Some("monitor-off")
-    } else if locked {
-        Some("locked")
-    } else if battery_pause {
-        Some("battery")
-    } else if hold {
-        Some("context")
-    } else if resumed {
-        Some("resume")
-    } else {
-        None
-    }
+) -> Vec<&'static str> {
+    [
+        (!powered, "monitor-off"),
+        (locked, "locked"),
+        (battery, "battery"),
+        (game, "game"),
+        (hold, "context"),
+        (resumed, "resume"),
+    ]
+    .into_iter()
+    .filter_map(|(on, name)| on.then_some(name))
+    .collect()
 }
 
 fn next_playlist_index(list: &Playlist, current: Option<&Selection>) -> usize {
@@ -1868,6 +1878,7 @@ pub fn main() -> Result<i32> {
         path,
         battery: false,
         hold: false,
+        game: false,
         locked: false,
         last_heartbeat: Instant::now(),
         generation: 0,
@@ -2227,6 +2238,7 @@ mod tests {
             path: dir.join("orbital.json"),
             battery: false,
             hold: false,
+            game: false,
             locked: false,
             last_heartbeat: Instant::now(),
             generation: 1,
@@ -2244,32 +2256,32 @@ mod tests {
     }
 
     #[test]
-    fn pause_reasons_rank_and_release() {
-        assert_eq!(pause_reason(true, false, false, false, false), None);
+    fn pause_reasons_are_a_set() {
+        let none: Vec<&str> = Vec::new();
+        assert_eq!(pause_reasons(true, false, false, false, false, false), none);
         assert_eq!(
-            pause_reason(false, true, true, true, true),
-            Some("monitor-off")
+            pause_reasons(false, true, true, true, true, true),
+            [
+                "monitor-off",
+                "locked",
+                "battery",
+                "game",
+                "context",
+                "resume"
+            ]
         );
-        // A locked session outranks battery and context, and unlocking frees it.
-        assert_eq!(pause_reason(true, true, true, true, true), Some("locked"));
+        // Locked during a game, then unlocked: the game still holds it.
         assert_eq!(
-            pause_reason(true, false, false, true, false),
-            Some("locked")
-        );
-        assert_eq!(pause_reason(true, false, false, false, false), None);
-        assert_eq!(pause_reason(true, true, true, false, true), Some("battery"));
-        // A context (Gaming, Batería) holds every monitor until it is lifted.
-        assert_eq!(
-            pause_reason(true, false, true, false, true),
-            Some("context")
-        );
-        assert_eq!(
-            pause_reason(true, false, true, false, false),
-            Some("context")
+            pause_reasons(true, true, false, true, false, false),
+            ["locked", "game"]
         );
         assert_eq!(
-            pause_reason(true, false, false, false, true),
-            Some("resume")
+            pause_reasons(true, false, false, true, false, false),
+            ["game"]
+        );
+        assert_eq!(
+            pause_reasons(true, false, false, false, false, true),
+            ["resume"]
         );
     }
 

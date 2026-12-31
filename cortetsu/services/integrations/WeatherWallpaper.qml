@@ -16,12 +16,19 @@ QtObject {
     readonly property var current: Weather.cc
     readonly property string sky: current ? Rule.sky(current.weatherCode) : ""
     readonly property string key: sky ? `${sky}:${current.isDay}` : ""
-    property string appliedKey: ""
+    // Kept with the choice itself, so a restart does not take a wallpaper away
+    // from who chose it.
+    readonly property string appliedKey: CortetsuWallpapers.choice.sky
     // One library rescan per sky when the catalog is still empty.
     property string rescannedFor: ""
 
     function evaluate(): void {
-        if (!key || key === appliedKey)
+        if (!CortetsuWallpapers.choiceLoaded)
+            return;
+        const verdict = Rule.decide(CortetsuWallpapers.choice, key, Date.now() / 1000);
+        if (verdict === "adopt")
+            CortetsuWallpapers.markSky(key);
+        if (verdict !== "apply")
             return;
         // An animated Orbital wallpaper wins; retried when it stops.
         if (Orbital.anyRunning || CortetsuWallpapers.applying)
@@ -35,12 +42,12 @@ QtObject {
         const target = Rule.pick(paths, CortetsuWallpapers.wallsdir, current.weatherCode, current.isDay, CortetsuWallpapers.actualCurrent);
         // No folder for this sky, or already showing it: nothing to do.
         if (!target || target === CortetsuWallpapers.actualCurrent) {
-            appliedKey = key;
+            CortetsuWallpapers.markSky(key);
             return;
         }
-        // Accepted: done for this sky. Refused: the watch below retries.
-        if (CortetsuWallpapers.apply(target))
-            appliedKey = key;
+        // Accepted: done for this sky once it is on screen. Refused: the watch
+        // below retries.
+        CortetsuWallpapers.apply(target, "weather", key);
     }
 
     onKeyChanged: evaluate()
@@ -52,6 +59,8 @@ QtObject {
         enabled: root.key !== root.appliedKey
         function onListChanged(): void { root.evaluate(); }
         function onApplyingChanged(): void { root.evaluate(); }
+        function onChoiceChanged(): void { root.evaluate(); }
+        function onChoiceLoadedChanged(): void { root.evaluate(); }
     }
     property Connections orbital: Connections {
         target: Orbital

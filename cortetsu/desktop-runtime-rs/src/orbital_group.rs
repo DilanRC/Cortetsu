@@ -358,6 +358,7 @@ mod tests {
             path: PathBuf::new(),
             battery: false,
             hold: false,
+            game: false,
             locked: false,
             last_heartbeat: Instant::now(),
             generation: 1,

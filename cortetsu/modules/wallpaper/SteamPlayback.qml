@@ -60,6 +60,7 @@ Column {
         battery: qsTr("Con batería se mantiene el fondo estático."),
         "monitor-off": qsTr("El monitor está apagado."),
         locked: qsTr("La sesión está bloqueada; se reanuda al desbloquear."),
+        game: qsTr("El fondo seguirá en pausa mientras juegas."),
         context: qsTr("El contexto activo mantiene el fondo estático."),
         resume: qsTr("Volviendo de la suspensión; se reanuda en unos segundos.")
     })
@@ -242,7 +243,7 @@ Column {
             width: parent.width
             visible: root.phase === "paused" && !!root.output.pauseReason
             wrapMode: Text.Wrap
-            text: root.pauseLabels[root.output.pauseReason] || ""
+            text: (root.output.pauseReasons ?? []).length > 1 ? Orbital.pauseText(root.monitor) + "." : root.pauseLabels[root.output.pauseReason] || ""
             color: We.textSecondary
             textSize: We.fontSmall + 1
         }

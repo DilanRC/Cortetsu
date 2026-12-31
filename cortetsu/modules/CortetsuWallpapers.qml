@@ -9,6 +9,7 @@ import "../theme"
 import "CortetsuWallpaperSearch.js" as WallpaperSearch
 import "wallpaper"
 import "wallpaper/WallpaperRotation.js" as Rotation
+import "wallpaper/WallpaperLists.js" as Lists
 
 Singleton {
     id: root
@@ -98,11 +99,45 @@ Singleton {
         scan.running = true;
     }
 
-    function apply(path: string): bool {
+    // Who chose the wallpaper on screen: a person, the rotation or the weather.
+    // One that arrived by another way (the command line) was a person's.
+    property var choice: Lists.parseChoice("")
+    property bool choiceLoaded: false
+    property var pendingChoice: null
+    readonly property string chosenBy: choice.path === actualCurrent ? choice.by : "person"
+    function setChoice(next: var): void {
+        choice = next;
+        choiceFile.setText(JSON.stringify(next));
+    }
+    function markSky(sky: string): void { setChoice(Object.assign({}, choice, { sky })); }
+    // Turning the weather on is asking for its wallpaper now.
+    function forgetChoice(): void { setChoice(Lists.parseChoice("")); }
+
+    // Labels and exclusions of the rotation, and the list in use.
+    property var lists: Lists.parse("").lists
+    property string listsState: "loading"
+    readonly property bool listsWritable: listsState === "ok"
+    readonly property var listOptions: Lists.options(list.map(item => item.path), wallsdir, lists)
+    function listLabel(id: string): string {
+        return !id ? qsTr("Toda la carpeta") : id.startsWith("folder:") ? qsTr("Carpeta %1").arg(id.slice(7)) : qsTr("Etiqueta %1").arg(id.slice(6));
+    }
+    function storeLists(next: var): void {
+        if (!listsWritable)
+            return;
+        lists = next;
+        listsFile.setText(JSON.stringify(next));
+    }
+    function labelsOf(path: string): var { return Lists.labelsOf(lists, canonical(path)); }
+    function setLabels(path: string, names: var): void { storeLists(Lists.withLabels(lists, canonical(path), names)); }
+    function isExcluded(path: string): bool { return lists.excluded.includes(canonical(path)); }
+    function setExcluded(path: string, on: bool): void { storeLists(Lists.withExcluded(lists, canonical(path), on)); }
+
+    function apply(path: string, by = "person", sky = ""): bool {
         const target = String(path ?? "").trim();
         if (!target || applying || canonical(target) === canonical(actualCurrent))
             return false;
         stopPreview();
+        pendingChoice = { by, sky };
         if (wallsReal.length === 0 && !realWalls.running)
             resolveWalls();
         applyGeneration += 1;
@@ -121,6 +156,7 @@ Singleton {
         if (applying)
             return false;
         stopPreview();
+        pendingChoice = { by: "person", sky: "" };
         applyGeneration += 1;
         applyState.pendingPath = actualCurrent;
         randomApply = true;
@@ -184,6 +220,10 @@ Singleton {
             return;
         const generation = applyGeneration;
         lastApplyPath = next;
+        // A person's choice keeps the sky it was made under; "" is none seen.
+        if (pendingChoice)
+            setChoice({ path: next, by: pendingChoice.by, sky: pendingChoice.sky || choice.sky, at: Math.floor(Date.now() / 1000) });
+        pendingChoice = null;
         if (CortetsuConfig.smartScheme) {
             paletteApply.requestGeneration = generation;
             paletteApply.requestPath = next;
@@ -274,6 +314,8 @@ Singleton {
         wallsdir: root.wallsReal.length > 0 ? root.wallsReal : root.wallsdir
         current: root.canonical(root.actualCurrent)
         fallback: root.fallback
+        lists: root.lists
+        list: root.listsState === "ok" ? CortetsuConfig.wallpaperList || "" : ""
         applier: root
         statePath: root.rotationStatePath
         context: ({
@@ -311,6 +353,24 @@ Singleton {
         onFileChanged: { root.readActual(text()); reload(); }
         onLoaded: { present = true; root.readActual(text()); }
         onLoadFailed: { present = false; root.readActual(root.fallback); }
+    }
+
+    FileView {
+        id: choiceFile
+        path: `${root.stateRoot}/cortetsu/wallpaper/choice.json`
+        atomicWrites: true
+        printErrors: false
+        onLoaded: { root.choice = Lists.parseChoice(text()); root.choiceLoaded = true; }
+        onLoadFailed: root.choiceLoaded = true
+    }
+
+    FileView {
+        id: listsFile
+        path: `${root.stateRoot}/cortetsu/wallpaper/lists.json`
+        atomicWrites: true
+        printErrors: false
+        onLoaded: { const read = Lists.parse(text()); root.lists = read.lists; root.listsState = read.state; }
+        onLoadFailed: error => root.listsState = error === FileViewError.FileNotFound ? "ok" : "broken"
     }
 
     Process {

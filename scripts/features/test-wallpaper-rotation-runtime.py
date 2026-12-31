@@ -20,6 +20,7 @@ FIXTURE = REPO / "cortetsu/tests/qml/wallpaper/fixture_WallpaperRotation.qml"
 RUNTIME_FILES = (
     "modules/wallpaper/WallpaperRotation.qml",
     "modules/wallpaper/WallpaperRotation.js",
+    "modules/wallpaper/WallpaperLists.js",
 )
 
 
@@ -57,7 +58,7 @@ def select_refuses_empty_files() -> None:
 def static_contracts() -> None:
     service = (REPO / "cortetsu/modules/CortetsuWallpapers.qml").read_text()
     # Rotation goes through the manual apply path, with the palette it brings.
-    assert "applier: root" in service and "function apply(path: string): bool" in service
+    assert "applier: root" in service and "function apply(path: string, by = " in service
     for context in ("Orbital.locked", "GameMode.enabled", "CortetsuHypr.anyFullscreen", "Orbital.anyRunning"):
         assert context in service, context
     # Any monitor, not just the focused workspace; no rotation without the wallpaper.
@@ -67,7 +68,7 @@ def static_contracts() -> None:
     assert "canonical(next) === canonical(pendingApplyPath)" in service
     config = (REPO / "cortetsu/modules/CortetsuConfig.qml").read_text()
     assert '["off", "15m", "30m", "1h", "3h", "1d"].includes(data.wallpaperRotation)' in config
-    assert "wallpaperRotation, transparencyEnabled" in config
+    assert "wallpaperRotation, wallpaperList, transparencyEnabled" in config
 
 
 def main() -> int:

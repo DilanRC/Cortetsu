@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell.Io
 import "WallpaperRotation.js" as Policy
+import "WallpaperLists.js" as Lists
 
 // Automatic wallpaper rotation. It owns the clock and the state file; the
 // policy (what is due, why it waits, which image) is WallpaperRotation.js and
@@ -20,6 +21,9 @@ QtObject {
     property var paths: []
     property string wallsdir: ""
     property string current: ""
+    // WallpaperLists.js: the list in use and what is left out of any.
+    property string list: ""
+    property var lists: ({ labels: {}, excluded: [] })
     // What CortetsuWallpapers shows when there is no wallpaper yet.
     property string fallback: ""
     // { locked, gameMode, fullscreen, animated, weather } as booleans.
@@ -37,7 +41,7 @@ QtObject {
 
     // What Settings shows.
     readonly property bool enabled: Policy.intervalSeconds(interval) > 0
-    readonly property var pool: Policy.pool(paths, wallsdir)
+    readonly property var pool: Lists.select(Policy.pool(paths, wallsdir), wallsdir, lists, list)
     property var played: []
     property real last: 0
     property string reason: ""
@@ -71,7 +75,7 @@ QtObject {
             save();
         }
         const seconds = Policy.intervalSeconds(interval);
-        if (!Policy.due({ played: played, last: last }, now(), seconds)) {
+        if (!moved && !Policy.due({ played: played, last: last }, now(), seconds)) {
             reason = "";
             return "waiting";
         }
@@ -89,8 +93,9 @@ QtObject {
     // asked: an empty or damaged file never reaches path.txt.
     function attempt(): string {
         const next = Policy.pick(pool, played, current, random);
+        moved = false;
         if (next === null) {
-            reason = "No hay otro fondo en la carpeta";
+            reason = list ? "No hay otro fondo en la lista" : "No hay otro fondo en la carpeta";
             return "empty";
         }
         // Counted as shown now: an image that fails is not offered again in
@@ -118,13 +123,24 @@ QtObject {
         askedLast = last;
         asked = path;
         last = now();
-        if (!applier || applier.apply(path) !== true) {
+        if (!applier || applier.apply(path, "rotation") !== true) {
             asked = "";
             last = askedLast;
             failed("No se pudo aplicar el fondo");
             return;
         }
         save();
+    }
+
+    // Another list, and the wallpaper on screen is not in it: do not wait for
+    // the clock. A wallpaper chosen by hand afterwards is left alone.
+    property bool moved: false
+    // Later: `pool` may not have followed `list` yet inside its handler.
+    onListChanged: Qt.callLater(followList)
+    function followList(): void {
+        moved = loaded && enabled && pool.length > 0 && !pool.includes(current);
+        if (moved)
+            evaluate();
     }
 
     onIntervalChanged: {
@@ -181,6 +197,7 @@ QtObject {
         }
         if (previous.length === 0 || previous === fallback || previous === current)
             return;
+        moved = false;
         if (last > 0) {
             last = now();
             save();

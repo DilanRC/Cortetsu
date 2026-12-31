@@ -16,3 +16,4 @@ está.
 | P07 Encontrar y retomar | El lanzador entiende «batería», «monitor» o «por qué», no cambia la fila elegida y dice qué abriría un proyecto antes de abrirlo ([LAUNCHER_MIGRATION.md](../../LAUNCHER_MIGRATION.md)) | Hecho |
 | P08 Reglas y motivos | Reglas que se prueban sin cambiar nada, quién manda en cada ajuste e historial que se borra ([RULES.md](../../RULES.md)) | Hecho |
 | P09 Hardware y audio | Qué puede hacer el equipo y qué falta, unidades que no se confunden al cambiarlas, salida de audio por aplicación y partidas que solo se comparan si se jugaron igual ([HARDWARE_CENTER.md](../../HARDWARE_CENTER.md)) | Hecho |
+| P10 Fondos y capturas | Quién eligió el fondo, listas por escena, el clima respeta lo que eliges, todas las causas de pausa a la vez y grabaciones cortadas que se dicen ([WALLPAPER_MANAGER.md](../../WALLPAPER_MANAGER.md)) | Hecho |

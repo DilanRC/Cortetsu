@@ -9,7 +9,7 @@
 // note, a path, a command, an account and the identity of a monitor stay out
 // of it, so an exported file can be handed to somebody else as it is.
 //
-// Library: { schema, scenes: [scene], local: { roles: { role: screenKey }, applied: { id, missing } } }
+// Library: { schema, scenes: [scene], local: { roles: { role: screenKey }, lists: { id: wallpaperList }, applied: { id, missing } } }
 // Scene:   { schema, id, label, theme, outputs: [{ role, widgets, hub }], missingOutput }
 // `local` (which monitor plays each role, the projects that propose a scene)
 // belongs to this machine and is never exported.
@@ -96,7 +96,7 @@ function clean(raw) {
 }
 
 function emptyLibrary() {
-    return { schema: SCHEMA, scenes: [], local: { roles: {}, projects: {}, applied: { id: "", missing: [] } } };
+    return { schema: SCHEMA, scenes: [], local: { roles: {}, projects: {}, lists: {}, applied: { id: "", missing: [] } } };
 }
 
 // { library, state }: "ok", "future" (a newer format: shown as empty and never
@@ -131,6 +131,10 @@ function parseLibrary(text) {
     Object.keys(local.projects && typeof local.projects === "object" ? local.projects : {}).slice(0, MAX_SCENES).forEach(function (path) {
         if (path[0] === "/" && path.length <= 4096 && seen[local.projects[path]])
             out.local.projects[path] = local.projects[path];
+    });
+    Object.keys(local.lists && typeof local.lists === "object" ? local.lists : {}).forEach(function (id) {
+        if (seen[id] && typeof local.lists[id] === "string" && /^((folder|label):.{1,255})?$/.test(local.lists[id]))
+            out.local.lists[id] = local.lists[id];
     });
     if (local.applied && seen[local.applied.id])
         out.local.applied = { id: local.applied.id, missing: (Array.isArray(local.applied.missing) ? local.applied.missing : []).filter(function (r) { return ROLES.indexOf(r) >= 0; }) };

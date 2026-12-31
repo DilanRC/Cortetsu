@@ -157,6 +157,17 @@ Singleton {
     function projectOf(id: string): string {
         return Object.keys(library.local.projects).find(path => library.local.projects[path] === id) ?? "";
     }
+    // The wallpaper list a scene brings; null leaves the one there is. It names
+    // a folder of this machine, so it is not exported.
+    function listOf(id: string): var { return library.local.lists[id] ?? null; }
+    function setList(id: string, list: var): bool {
+        const lists = Object.assign({}, library.local.lists);
+        if (list === null)
+            delete lists[id];
+        else
+            lists[id] = list;
+        return !!find(id) && store(withScenes(scenes, Object.assign({}, library.local, { lists })));
+    }
     function bindProject(id: string, path: string): bool {
         const projects = Object.assign({}, library.local.projects);
         for (const known of Object.keys(projects))
@@ -273,10 +284,15 @@ Singleton {
             for (const change of step.hub[name])
                 CortetsuConfig.setScreenOverride(screen, change.path, change.after);
         }
+        const list = library.local.lists[done.id];
+        if (list !== undefined && list !== CortetsuConfig.wallpaperList) {
+            step.list = [CortetsuConfig.wallpaperList, list];
+            CortetsuConfig.wallpaperList = list;
+        }
         CortetsuConfig.save();
         DesktopWidgets.record();
         lastApplied = step;
-        store(withScenes(scenes, { roles, projects: library.local.projects, applied: { id: done.id, missing: done.missing } }));
+        store(withScenes(scenes, { roles, projects: library.local.projects, lists: library.local.lists, applied: { id: done.id, missing: done.missing } }));
         return true;
     }
 
@@ -310,6 +326,8 @@ Singleton {
                     CortetsuConfig.setScreenOverride(screen, change.path, change.before);
             }
         }
+        if (step.list && CortetsuConfig.wallpaperList === step.list[1])
+            CortetsuConfig.wallpaperList = step.list[0];
         CortetsuConfig.save();
         DesktopWidgets.record();
         store(withScenes(scenes, Object.assign({}, library.local, { applied: { id: "", missing: [] } })));

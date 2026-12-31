@@ -262,10 +262,23 @@ Singleton {
     property bool applying: false
     property string wallsdir: "/fondos"
     property var rotation: ({ enabled: false, reason: "", progress: { seen: 0, total: 0 } })
+    property var choice: ({ path: "", by: "", sky: "", at: 0 })
+    property bool choiceLoaded: true
+    readonly property string chosenBy: "person"
+    property var lists: ({ labels: {}, excluded: [] })
+    property bool listsWritable: true
+    readonly property var listOptions: [""]
+    function listLabel(id) { return id || "Toda la carpeta"; }
+    function labelsOf(path) { return []; }
+    function isExcluded(path) { return false; }
+    function setLabels(path, names) {}
+    function setExcluded(path, on) {}
+    function markSky(sky) { choice = Object.assign({}, choice, { sky }); }
+    function forgetChoice() { choice = { path: "", by: "", sky: "", at: 0 }; }
     property var list: [{ path: "/fondos/clima/despejado/sol.png", name: "sol.png", relativePath: "clima/despejado/sol.png" }]
     property Process log: Process {}
     function reload(): void {}
-    function apply(path: string): bool { log.command = ["wallpaper", path]; log.running = true; return true; }
+    function apply(path: string, by = "", sky = ""): bool { log.command = ["wallpaper", path]; log.running = true; markSky(sky); return true; }
 }
 """
 

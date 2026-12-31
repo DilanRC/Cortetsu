@@ -68,3 +68,10 @@ anterior de Cortetsu lee eso e ignora el ancla.
 
 Volver atrás: «Deshacer» o borrar la escena. Instalar una generación anterior deja
 `scenes.json` sin leer y los widgets donde estén.
+
+## Fondos de una escena
+
+Una escena puede traer una lista de fondos (toda la carpeta, una subcarpeta o una etiqueta).
+Al aplicarla, la rotación pasa a esa lista; al deshacerla vuelve la anterior si no la has
+cambiado. Sin «Cambiar el fondo solo» no hace nada, y Ajustes lo dice. La lista queda en
+este equipo y no viaja al exportar.

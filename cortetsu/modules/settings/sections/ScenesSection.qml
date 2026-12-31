@@ -155,6 +155,17 @@ ColumnLayout {
             value: Paths.shortenHome(DesktopScenes.projectOf(root.openId))
             onCommitted: path => root.message = DesktopScenes.bindProject(root.openId, path ? Paths.absolutePath(path) : "") ? "" : DesktopScenes.error
         }
+        SettingSelectRow {
+            objectName: "sceneWallpapers"
+            readonly property string chosen: DesktopScenes.listOf(root.openId) ?? "keep"
+            visible: CortetsuWallpapers.listOptions.length > 1 || chosen !== "keep"
+            presentation: "dropdown"
+            title: qsTr("Fondos de esta escena")
+            detail: CortetsuWallpapers.rotation.enabled ? qsTr("La rotación pasa a esta lista al aplicar la escena") : qsTr("Hace falta «Cambiar el fondo solo», en Fondo")
+            options: [{ value: "keep", label: qsTr("Los que haya") }].concat(CortetsuWallpapers.listOptions.map(id => ({ value: id, label: CortetsuWallpapers.listLabel(id) })))
+            current: chosen
+            onChosen: value => DesktopScenes.setList(root.openId, value === "keep" ? null : value)
+        }
         SettingActionRow {
             objectName: "sceneOverwrite"
             title: qsTr("Guardar encima el escritorio de ahora")

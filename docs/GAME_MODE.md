@@ -169,6 +169,13 @@ a byte como estaba. Si ya tenías tu carpeta de registros, se usa la tuya.
 - **Límite:** sin MangoHud no hay registro, y se muestrea una vez cada 100 ms: un
   tirón más corto puede no salir.
 
+### Una grabación que se corta
+
+Si el grabador termina sin que nadie se lo pida (se va la pantalla, se retira el permiso,
+se llena el disco), Cortetsu guarda lo que haya. Con el archivo cerrado avisa «La grabación
+terminó sola». Sin el índice que necesita un reproductor, el archivo se llama
+`recording_…_incompleta.mp4`, el aviso lo dice y no se copia al portapapeles.
+
 ### Guardar los últimos 30 segundos
 
 **Ajustes → Contextos → Durante un juego → Poder guardar los últimos 30 segundos**,

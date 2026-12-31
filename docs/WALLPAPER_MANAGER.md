@@ -92,8 +92,31 @@ Ajuste de Ajustes › Fondo y widgets, en la misma página que la atenuación.
 - **Coste.** La lista se prepara una vez por cambio de carpeta y las búsquedas son diccionarios, no `Set`: el `Set` del motor QML tarda unos 30 µs por entrada (20 000 imágenes, 1,3 s), un objeto simple unos 0,3.
 - **Estado.** `~/.local/state/cortetsu/wallpaper/rotation.json`: `{played: [rutas de la ronda], last: segundos}`. Es estado, no preferencia: `preferences.json` no se toca al rotar. Un archivo dañado equivale a empezar de cero. Al activar la rotación el reloj arranca entonces (no cambia al instante); al apagarla se olvida.
 - **Reloj.** Una comprobación cada 30 s compara hora de pared con `last` (un `Timer` largo no cuenta la suspensión). Solo corre con la rotación activada. Si el reloj retrocede, se considera vencida.
+- **Listas.** `wallpaperList` elige de dónde salen: vacío es toda la carpeta, `folder:NOMBRE` una carpeta de primer nivel y `label:NOMBRE` una etiqueta. Ajustes pone etiquetas al fondo que está puesto y lo excluye de todas las listas; ambas cosas viven en `~/.local/state/cortetsu/wallpaper/lists.json` (`modules/wallpaper/WallpaperLists.js`), que no se sobrescribe si está dañado o es de un formato más nuevo. Al cambiar de lista, si el fondo puesto no está en ella, se cambia sin esperar al reloj. Una escena puede traer la suya ([SCENES.md](SCENES.md)). El fondo estático es común a todas las pantallas; las listas por pantalla son las de los fondos animados, en la biblioteca de Orbital.
 - **Revertir.** Poner `wallpaperRotation` en `off` y/o borrar `rotation.json`; `wallpaperDim` en 0. `git revert` del commit quita todo sin migraciones.
 
 ### Pruebas
 
 `tests/qml/wallpaper/tst_WallpaperRotation.qml` (política pura) y `scripts/features/test-wallpaper-rotation-runtime.py` con `fixture_WallpaperRotation.qml` (reloj, archivo, pausas y ronda sin repetir con un doble del aplicador, en un HOME privado).
+
+## Quién eligió el fondo
+
+Ajustes → Fondo dice si lo elegiste tú, la rotación o el clima. Se guarda en
+`~/.local/state/cortetsu/wallpaper/choice.json` (`path`, `by`, `sky`, `at`). Un fondo que
+llega por la línea de comandos cuenta como tuyo.
+
+«Fondo según el clima» respeta lo que elijas a mano: un cielo que llega durante la hora
+siguiente, o el primero que se conoce después de elegir, se da por visto y no cambia nada.
+El siguiente cambio de cielo sí pone el suyo. Reiniciar el shell no lo olvida. Encender la
+función sí: es pedir el fondo del cielo de ahora.
+
+## Por qué está en pausa un fondo animado
+
+El supervisor lleva todas las causas a la vez: pantalla apagada, bloqueo, batería, modo
+juego, contexto y vuelta de la suspensión. Ajustes y la biblioteca dicen «Pausado por
+bloqueo, modo juego». Desbloquear durante una partida deja la pausa del juego; quitar la
+última causa lo reanuda una vez. Si el shell no sabe si la sesión está bloqueada, se
+mantiene lo último que supo.
+
+El modo juego pausa los fondos de todas las pantallas aunque no haya un contexto activo.
+`pauseReason` sigue siendo la causa principal y `pauseReasons` es la lista entera.

@@ -95,7 +95,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-wallpaper-catalog-") as tempor
     for name in ("CortetsuWallpapers.qml", "CortetsuWallpaperSearch.js"):
         shutil.copy(ROOT / "modules" / name, folder / "modules" / name)
     (folder / "modules/wallpaper").mkdir()
-    for name in ("WallpaperRotation.qml", "WallpaperRotation.js"):
+    for name in ("WallpaperRotation.qml", "WallpaperRotation.js", "WallpaperLists.js"):
         shutil.copy(ROOT / "modules/wallpaper" / name, folder / "modules/wallpaper" / name)
     for relative, text in STUBS.items():
         (folder / relative).write_text(text)

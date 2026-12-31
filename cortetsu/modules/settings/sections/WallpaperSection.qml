@@ -149,6 +149,14 @@ ColumnLayout {
             }
         }
 
+        SettingValueRow {
+            objectName: "wallpaperChosenBy"
+            visible: !root.activeLocation && CortetsuConfig.wallpaperEnabled
+            title: qsTr("Quién lo eligió")
+            detail: CortetsuWallpapers.chosenBy === "person" && CortetsuConfig.enabledIntegrations.includes("INT-PERS-03") ? qsTr("El clima lo respeta durante una hora y hasta que cambie el cielo") : ""
+            value: ({ rotation: qsTr("La rotación"), weather: qsTr("El clima") })[CortetsuWallpapers.chosenBy] ?? qsTr("Tú")
+        }
+
         SettingToggleRow {
             title: qsTr("Cortetsu pone el fondo")
             detail: qsTr("Si se apaga, el escritorio queda sin fondo de Cortetsu")
@@ -196,6 +204,38 @@ ColumnLayout {
             value: CortetsuWallpapers.rotation.reason.length > 0 ? qsTr("En pausa") : qsTr("Activa")
         }
 
+        SettingSelectRow {
+            objectName: "wallpaperList"
+            visible: CortetsuWallpapers.rotation.enabled && (CortetsuWallpapers.listOptions.length > 1 || CortetsuConfig.wallpaperList.length > 0)
+            presentation: "dropdown"
+            title: qsTr("De dónde salen")
+            detail: CortetsuWallpapers.listOptions.includes(CortetsuConfig.wallpaperList) ? qsTr("Una carpeta dentro de la tuya o una etiqueta. Una escena puede elegir la suya")
+                : qsTr("«%1» ya no existe").arg(CortetsuWallpapers.listLabel(CortetsuConfig.wallpaperList))
+            options: CortetsuWallpapers.listOptions.map(id => ({ value: id, label: CortetsuWallpapers.listLabel(id) }))
+            current: CortetsuConfig.wallpaperList
+            defaultValue: ""
+            onChosen: value => { CortetsuConfig.wallpaperList = value; CortetsuConfig.save(); }
+        }
+        SettingTextRow {
+            objectName: "wallpaperLabels"
+            visible: CortetsuWallpapers.rotation.enabled
+            title: qsTr("Etiquetas de este fondo")
+            detail: CortetsuWallpapers.listsWritable ? qsTr("Separadas por comas. Con una etiqueta tienes una lista") : qsTr("No se pudo leer lists.json; no se modifica")
+            placeholderText: qsTr("noche, trabajo")
+            disabled: !CortetsuWallpapers.listsWritable
+            value: CortetsuWallpapers.lists ? CortetsuWallpapers.labelsOf(CortetsuWallpapers.actualCurrent).join(", ") : ""
+            onCommitted: text => CortetsuWallpapers.setLabels(CortetsuWallpapers.actualCurrent, text.split(","))
+        }
+        SettingToggleRow {
+            objectName: "wallpaperExcluded"
+            visible: CortetsuWallpapers.rotation.enabled
+            title: qsTr("No volver a poner este fondo")
+            detail: qsTr("La rotación lo salta en todas las listas; a mano se puede elegir")
+            checked: CortetsuWallpapers.lists ? CortetsuWallpapers.isExcluded(CortetsuWallpapers.actualCurrent) : false
+            disabled: !CortetsuWallpapers.listsWritable
+            onToggled: checked => CortetsuWallpapers.setExcluded(CortetsuWallpapers.actualCurrent, checked)
+        }
+
         // INT-PERS-02, opt-in: off means no Workshop tab and no request. What
         // Steam already downloaded stays in Instalados.
         SettingToggleRow {
@@ -214,7 +254,11 @@ ColumnLayout {
             checked: CortetsuConfig.enabledIntegrations.includes("INT-PERS-03")
             status: checked && !CortetsuConfig.integrationEnabled("INT-INFO-01") ? "error" : ""
             statusText: qsTr("Necesita el pronóstico: actívalo en Clima")
-            onToggled: checked => CortetsuConfig.setIntegrationEnabled("INT-PERS-03", checked)
+            onToggled: checked => {
+                if (checked)
+                    CortetsuWallpapers.forgetChoice();
+                CortetsuConfig.setIntegrationEnabled("INT-PERS-03", checked);
+            }
         }
     }
 
@@ -252,7 +296,7 @@ ColumnLayout {
                 readonly property string wallpaper: (output.selection?.location ?? "").split("/").pop()
                 title: name
                 detail: phase === "active" ? qsTr("Activo · %1").arg(wallpaper)
-                    : phase === "paused" ? qsTr("En pausa · fondo estático")
+                    : phase === "paused" ? qsTr("%1 · fondo estático").arg(Orbital.pauseText(name))
                     : phase === "error" ? qsTr("Error: %1").arg(output.error?.message ?? output.error?.code ?? "")
                     : ["preparing", "applying"].includes(phase) ? qsTr("Cambiando de fondo…")
                     : qsTr("Fondo estático")

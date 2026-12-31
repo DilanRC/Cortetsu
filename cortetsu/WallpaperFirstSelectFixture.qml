@@ -59,9 +59,11 @@ ShellRoot {
                     return;
                 if (w.actualCurrent !== `${fixture.walls}/first.png`)
                     return fixture.fail("first selection not read back");
+                if (w.chosenBy !== "person" || w.choice.path !== w.actualCurrent)
+                    return fixture.fail("a plain selection is a person's");
                 if (w.apply(`${fixture.walls}/first.png`))
                     return fixture.fail("re-applying the current wallpaper must be a no-op");
-                if (!w.apply(`${fixture.walls}/second.png`))
+                if (!w.apply(`${fixture.walls}/second.png`, "weather", "lluvia:1"))
                     return fixture.fail("second apply refused");
                 fixture.next();
                 break;
@@ -86,6 +88,8 @@ ShellRoot {
                     return fixture.fail("the failure waited for the timeout");
                 if (w.actualCurrent !== `${fixture.walls}/second.png`)
                     return fixture.fail("a failed selection changed the wallpaper");
+                if (w.chosenBy !== "weather" || w.choice.sky !== "lluvia:1")
+                    return fixture.fail(`a failed selection changed who chose it: ${JSON.stringify(w.choice)}`);
                 if (JSON.stringify(fixture.successes) !== JSON.stringify([`${fixture.walls}/first.png`, `${fixture.walls}/second.png`]))
                     return fixture.fail(`one success per selection, got ${JSON.stringify(fixture.successes)}`);
                 if (JSON.stringify(fixture.failures) !== JSON.stringify([`${fixture.walls}/broken.png`]))

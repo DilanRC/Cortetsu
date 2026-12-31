@@ -137,6 +137,62 @@ fn reason(log: &std::path::Path) -> String {
         })
         .unwrap_or_default()
 }
+/// Whether an MP4 has its index: a recorder that was killed leaves the images
+/// without the `moov` box, and no player opens that. Another container
+/// (`record.extraArgs`) is taken as it is.
+fn has_index(path: &std::path::Path) -> bool {
+    use std::io::{Read, Seek, SeekFrom};
+    let Ok(mut file) = fs::File::open(path) else {
+        return false;
+    };
+    let length = file.metadata().map(|m| m.len()).unwrap_or(0);
+    let mut at = 0u64;
+    if length > 0 && length < 8 {
+        return true;
+    }
+    let mut head = [0u8; 16];
+    while at + 8 <= length {
+        let wanted = 16.min(length - at) as usize;
+        if file.seek(SeekFrom::Start(at)).is_err() || file.read_exact(&mut head[..wanted]).is_err()
+        {
+            return false;
+        }
+        let size = match u32::from_be_bytes([head[0], head[1], head[2], head[3]]) {
+            0 => length - at,
+            1 if wanted == 16 => u64::from_be_bytes(head[8..16].try_into().unwrap_or_default()),
+            size => size.into(),
+        };
+        if at == 0 && &head[4..8] != b"ftyp" {
+            return true;
+        }
+        // The box itself must be whole.
+        if size < 8 || at.checked_add(size).is_none_or(|end| end > length) {
+            return false;
+        }
+        if &head[4..8] == b"moov" {
+            return true;
+        }
+        at += size;
+    }
+    false
+}
+/// The logical size of a monitor: regions come in logical pixels, and a scaled
+/// or rotated screen reports its own.
+fn logical(monitor: &Value) -> (f64, f64) {
+    let scale = match number(&monitor["scale"]) {
+        scale if scale > 0. => scale,
+        _ => 1.,
+    };
+    let (w, h) = (
+        number(&monitor["width"]) / scale,
+        number(&monitor["height"]) / scale,
+    );
+    if number(&monitor["transform"]) as i64 % 2 == 1 {
+        (h, w)
+    } else {
+        (w, h)
+    }
+}
 fn owned() -> Value {
     let s = load();
     if ours(&s) { s } else { json!({}) }
@@ -200,15 +256,8 @@ fn start_args(o: &Options) -> Result<Vec<String>> {
         let fps = monitors
             .iter()
             .filter(|m| {
-                intersects(
-                    (
-                        number(&m["x"]),
-                        number(&m["y"]),
-                        number(&m["width"]),
-                        number(&m["height"]),
-                    ),
-                    selected,
-                )
+                let (w, h) = logical(m);
+                intersects((number(&m["x"]), number(&m["y"]), w, h), selected)
             })
             .map(|m| number(&m["refreshRate"]).round_ties_even() as i64)
             .max()
@@ -344,7 +393,10 @@ fn stop(o: &Options) -> Result<i32> {
     if s.as_object().is_none_or(|m| m.is_empty()) {
         return Ok(0);
     }
-    if ours(&s) {
+    // It ended without being asked: the screen went away, the permission was
+    // taken back, the disk filled up.
+    let early = !ours(&s);
+    if !early {
         signal(&s, Signal::SIGINT);
     }
     let start = Instant::now();
@@ -380,9 +432,11 @@ fn stop(o: &Options) -> Result<i32> {
     }
     let recordings = recordings_directory();
     fs::create_dir_all(&recordings)?;
+    let whole = has_index(&path);
     let target = recordings.join(format!(
-        "recording_{}.mp4",
-        Local::now().format("%Y%m%d_%H-%M-%S")
+        "recording_{}{}.mp4",
+        Local::now().format("%Y%m%d_%H-%M-%S"),
+        if whole { "" } else { "_incompleta" }
     ));
     if target.exists() {
         return Err("recording destination already exists; temporary recording retained".into());
@@ -402,17 +456,32 @@ fn stop(o: &Options) -> Result<i32> {
         Err(e) => return Err(e.into()),
     }
     let id = text(&s["notificationId"]);
-    let message = format!("Grabación guardada en {}", target.display());
-    if !id.is_empty() {
-        notify(
-            &["-r", id, "-t", "5000", "Grabación terminada", &message],
-            false,
-        );
+    let (title, message) = if !whole {
+        (
+            "Grabación incompleta",
+            format!(
+                "Se cortó antes de cerrar el archivo y puede no abrirse: {}",
+                target.display()
+            ),
+        )
+    } else if early {
+        (
+            "La grabación terminó sola",
+            format!("Lo grabado hasta ese momento está en {}", target.display()),
+        )
     } else {
-        notify(&["Grabación terminada", &message], false);
+        (
+            "Grabación terminada",
+            format!("Grabación guardada en {}", target.display()),
+        )
+    };
+    if !id.is_empty() {
+        notify(&["-r", id, "-t", "5000", title, &message], false);
+    } else {
+        notify(&[title, &message], false);
     }
     clear()?;
-    if o.clipboard {
+    if o.clipboard && whole {
         let uri = url::Url::from_file_path(fs::canonicalize(&target)?)
             .map_err(|_| "invalid recording URI")?;
         let _ = run(
@@ -472,6 +541,10 @@ pub fn main(args: &[String]) -> Result<i32> {
     if o.self_test {
         assert!(!ours(&json!({"pid":std::process::id()})));
         assert!(intersects((0., 0., 10., 10.), (5., 5., 20., 20.)));
+        assert_eq!(
+            logical(&json!({"width":1920,"height":1080,"scale":1.25,"transform":1})),
+            (864., 1536.)
+        );
         return Ok(0);
     }
     let result = (|| {

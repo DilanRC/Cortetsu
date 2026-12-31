@@ -188,8 +188,22 @@ Singleton {
     // back and locking must free the GPU at once.
     onLockedChanged: if (available) Qt.callLater(heartbeat)
 
+    // Why a monitor keeps its still wallpaper, all of it: unlocking during a
+    // game says that the game still holds it.
+    readonly property var pauseNames: ({
+        "monitor-off": qsTr("pantalla apagada"), locked: qsTr("bloqueo"), battery: qsTr("batería"),
+        game: qsTr("modo juego"), context: qsTr("contexto"), resume: qsTr("vuelta de la suspensión")
+    })
+    function pauseText(monitor: string): string {
+        const state = output(monitor);
+        const names = (state.pauseReasons ?? [state.pauseReason]).map(reason => pauseNames[reason]).filter(Boolean);
+        return names.length > 0 ? qsTr("Pausado por %1").arg(names.join(", ")) : qsTr("En pausa");
+    }
+
+    readonly property bool game: GameMode.enabled
+    onGameChanged: if (available) Qt.callLater(heartbeat)
     function heartbeat(): void {
-        send({ op: "heartbeat", battery: CortetsuPower.onBattery, hold, locked,
+        send({ op: "heartbeat", battery: CortetsuPower.onBattery, hold, locked, game,
             context: { id: contextProfileId, revision: contextRevision, profiles: contextProfiles, overrides: contextOverrides } });
     }
     readonly property string statePath: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/orbital.json`

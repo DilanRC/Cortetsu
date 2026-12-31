@@ -186,3 +186,4 @@ cortetsu/tests/test-signal-setup.sh
 cortetsu/tests/test-scene-model.node.js
 cortetsu/tests/test-rule-model.node.js
 cortetsu/tests/test-hardware-capabilities.node.js
+cortetsu/tests/test-wallpaper-lists.node.js

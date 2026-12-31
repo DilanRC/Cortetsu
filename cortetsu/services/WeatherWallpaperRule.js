@@ -23,6 +23,21 @@ function folders(code, isDay) {
     return isDay !== undefined && isDay !== null && !Number(isDay) ? [name + "-noche", name] : [name];
 }
 
+// How long a wallpaper that a person chose is left alone by the next sky.
+const KEEP_SECONDS = 3600;
+
+// What a sky does to the wallpaper there is: "apply" (put one of this sky),
+// "adopt" (a person chose theirs moments ago, or before any sky was known: it
+// stays, and this sky counts as seen) or "none". `choice` is WallpaperLists'
+// { by, sky, at }; by "" is nobody yet, or the switch was just turned on.
+function decide(choice, key, nowSec) {
+    if (!key || choice.sky === key)
+        return "none";
+    if (choice.by === "person" && (!choice.sky || Math.abs(nowSec - choice.at) < KEEP_SECONDS))
+        return "adopt";
+    return "apply";
+}
+
 // A random image from the first folder that has any, never the current one
 // when another is available. `paths` are absolute; `root` may end in /.
 function pick(paths, root, code, isDay, current, random) {

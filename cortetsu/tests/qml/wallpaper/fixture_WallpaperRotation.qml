@@ -162,7 +162,24 @@ ShellRoot {
         ["a rotation stays quiet while Cortetsu is not putting the wallpaper", () => { shell.failing = []; shell.disabled = true; shell.at(210000); },
             () => shell.settled() && shell.applied.length === 8 && rotation.reason === "Fondo desactivado"],
         ["and goes on when it does", () => { shell.disabled = false; },
-            () => shell.applied.length === 9]
+            () => shell.applied.length === 9],
+        ["another list changes the wallpaper without waiting for the clock", () => {
+                rotation.lists = { labels: { uno: [shell.w("sub/e.jpg")], ida: [shell.w("borrada.png")], nada: [] }, excluded: [] };
+                rotation.current = shell.w("a.png");
+                rotation.list = "label:uno";
+            },
+            () => shell.settled() && shell.applied.length === 10 && shell.applied[9] === shell.w("sub/e.jpg")],
+        ["a spent list says so and keeps the wallpaper", () => shell.at(220000),
+            () => shell.settled() && shell.applied.length === 10 && rotation.reason === "No hay otro fondo en la lista"],
+        ["a deleted file is not put on", () => { shell.extra = [shell.w("borrada.png")]; rotation.list = "label:ida"; },
+            () => shell.settled() && shell.applied.length === 10 && rotation.current === shell.w("sub/e.jpg")],
+        ["an excluded one is skipped in the whole folder", () => {
+                shell.extra = [];
+                rotation.lists = { labels: {}, excluded: shell.round.concat([shell.w("a.png")]) };
+                rotation.list = "";
+                shell.at(230000);
+            },
+            () => shell.settled() && rotation.pool.length === 0 && shell.applied.length === 10]
     ]
 
     Timer {
