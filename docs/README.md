@@ -60,6 +60,7 @@ evidencia de una entrega cerrada.
 | Orbital (fondos) | [ORBITAL.md](roadmap/cortetsu-3.0/ORBITAL.md), [contrato](roadmap/cortetsu-3.0/ORBITAL_CONTRATO.md), [motores](roadmap/cortetsu-3.0/ORBITAL_MOTORES.md), [estado 2.0](roadmap/orbital-2.0/ESTADO.md), [rendimiento](roadmap/orbital-2.0/RENDIMIENTO.md) |
 | Wallpaper Manager y Wall Utility | [WALLPAPER_MANAGER.md](WALLPAPER_MANAGER.md) |
 | Contextos | [CONTEXTS.md](CONTEXTS.md) |
+| Privacidad, pausa y caducidad del portapapeles | [PRIVACY.md](PRIVACY.md) |
 | Notificaciones | [NOTIFICATIONS.md](NOTIFICATIONS.md) |
 | Centro de Integraciones | [INTEGRATIONS_CENTER.md](INTEGRATIONS_CENTER.md) |
 | Launcher | [LAUNCHER_MIGRATION.md](LAUNCHER_MIGRATION.md) |

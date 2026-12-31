@@ -16,6 +16,7 @@ var KEYS = {
     transparencyEnabled: { kind: "bool" },
     visualiserEnabled: { kind: "bool" },
     toastNowPlaying: { kind: "bool" },
+    notificationPrivate: { kind: "bool" },
     suppressNotificationsInFullscreen: { kind: "bool" },
     "bottomHub.windowPreviews": { kind: "bool" },
     "bottomHub.windowThumbnails": { kind: "bool" },
@@ -50,8 +51,8 @@ var BUILTIN = [
       settings: { powerProfile: "performance", gameMode: true, dnd: true, orbitalHold: true, visualiserEnabled: false,
                   "bottomHub.windowThumbnails": false, "bottomHub.spacing": "compact" } },
     { id: "presentation", builtin: true, name: "Presentación", icon: "present_to_all",
-      summary: "Pausa los fondos animados y silencia los avisos durante una presentación",
-      settings: { dnd: true, orbitalHold: true, toastNowPlaying: false, reducedMotion: true,
+      summary: "Pausa los fondos animados, silencia los avisos y oculta su contenido y el del portapapeles",
+      settings: { dnd: true, notificationPrivate: true, orbitalHold: true, toastNowPlaying: false, reducedMotion: true,
                   "bottomHub.windowPreviews": false, "bottomHub.windowThumbnails": false } },
     { id: "focus", builtin: true, name: "Concentración", icon: "center_focus_strong",
       summary: "Silencia los avisos y oculta los paneles de clima y multimedia",
@@ -236,7 +237,7 @@ function undo(applied, restore, current) {
 function describe(key) {
     var labels = {
         themeId: "Tema", reducedMotion: "Reducir movimiento", transparencyEnabled: "Transparencia",
-        visualiserEnabled: "Visualizador", toastNowPlaying: "Aviso de lo que suena",
+        visualiserEnabled: "Visualizador", toastNowPlaying: "Aviso de lo que suena", notificationPrivate: "Modo privado",
         suppressNotificationsInFullscreen: "Ocultar avisos en pantalla completa",
         "bottomHub.windowPreviews": "Vistas previas de ventanas", "bottomHub.windowThumbnails": "Miniaturas de ventanas", "bottomHub.spacing": "Separación del Hub",
         "dashboard.showMedia": "Multimedia en el dashboard", "dashboard.showWeather": "Clima en el dashboard",

@@ -2265,3 +2265,190 @@ fn worldclock_cli_reports_zones_and_rejects_bad_input() {
         assert_eq!(run(bad).output().unwrap().status.code(), Some(2), "{bad:?}");
     }
 }
+
+/// A clipse that writes down what reaches it, and a `config/clipse` with a history.
+fn clipboard(home: &TempDir, history: &Value) -> impl Fn(&[&str]) -> Command + use<> {
+    let bin = home.path().join("bin");
+    fs::create_dir_all(&bin).unwrap();
+    fs::create_dir_all(home.path().join("run")).unwrap();
+    let fake = bin.join("clipse");
+    fs::write(&fake, "#!/bin/sh\ncat >> \"$HOME/stored\"\n").unwrap();
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+    let folder = home.path().join("config/clipse");
+    fs::create_dir_all(folder.join("tmp_files")).unwrap();
+    fs::write(
+        folder.join("clipboard_history.json"),
+        json!({ "clipboardHistory": history }).to_string(),
+    )
+    .unwrap();
+    fs::write(
+        folder.join("config.json"),
+        r#"{"maxHistory":100,"excludedApps":["KeePassXC"],"theme":"x"}"#,
+    )
+    .unwrap();
+    let root = home.path().to_path_buf();
+    let base = command(home, "cortetsu-privacy", &[]);
+    let vars: Vec<_> = base
+        .get_envs()
+        .filter_map(|(k, v)| Some((k.to_owned(), v?.to_owned())))
+        .collect();
+    move |args| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_cortetsu-desktop-runtime"));
+        c.arg("cortetsu-privacy")
+            .args(args)
+            .envs(vars.clone())
+            .env("XDG_RUNTIME_DIR", root.join("run"))
+            .env(
+                "PATH",
+                format!("{}:/usr/bin:/bin", root.join("bin").display()),
+            );
+        c
+    }
+}
+fn copy(mut c: Command, what: &str) {
+    let mut child = c.stdin(Stdio::piped()).spawn().unwrap();
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(what.as_bytes())
+        .unwrap();
+    assert!(child.wait().unwrap().success());
+}
+
+#[test]
+fn nothing_copied_during_a_pause_reaches_the_history() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(&home, &json!([]));
+    let stored = || fs::read_to_string(home.path().join("stored")).unwrap_or_default();
+    copy(run(&["store"]), "uno ");
+    let pause = home.path().join("run/cortetsu/clipboard-pause.json");
+    fs::create_dir_all(pause.parent().unwrap()).unwrap();
+    fs::write(&pause, r#"{"until":0}"#).unwrap();
+    copy(run(&["store"]), &"secreto ".repeat(100_000));
+    assert_eq!(payload(run(&["status"]))["paused"], true);
+    assert_eq!(stored(), "uno ");
+    // Its time is up: it ends by itself.
+    fs::write(&pause, r#"{"until":12}"#).unwrap();
+    copy(run(&["store"]), "dos ");
+    assert_eq!(payload(run(&["status"]))["paused"], false);
+    fs::write(&pause, r#"{"until":0}"#).unwrap();
+    assert_eq!(payload(run(&["resume"]))["paused"], false);
+    copy(run(&["store"]), "tres");
+    assert_eq!(stored(), "uno dos tres");
+    for bad in ["0", "-3", "NaN", "inf", "x", "99999999"] {
+        assert!(!run(&["pause", bad]).output().unwrap().status.success());
+    }
+}
+
+#[test]
+fn an_entry_that_expires_goes_with_its_image_and_nothing_else_does() {
+    let home = TempDir::new().unwrap();
+    let images = home.path().join("config/clipse/tmp_files");
+    let outside = home.path().join("outside.png");
+    let entry = |recorded: &str, value: &str, file: Option<&PathBuf>| json!({"recorded": recorded, "value": value, "filePath": file.map_or_else(|| "null".into(), |f| f.display().to_string()), "pinned": recorded == "3"});
+    let (a, b) = (images.join("a.png"), images.join("b.png"));
+    let run = clipboard(
+        &home,
+        &json!([
+            entry("1", "clave", None),
+            entry("2", "", Some(&a)),
+            entry("3", "queda", None),
+            entry("4", "", Some(&b)),
+            entry("5", "fuera", Some(&outside))
+        ]),
+    );
+    for (file, bytes) in [(&a, "A"), (&b, "B"), (&outside, "C")] {
+        fs::write(file, bytes).unwrap();
+    }
+    let path = home.path().join("config/clipse/clipboard_history.json");
+    let left = || -> Vec<String> {
+        serde_json::from_slice::<Value>(&fs::read(&path).unwrap()).unwrap()["clipboardHistory"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|e| e["recorded"].as_str().unwrap().into())
+            .collect()
+    };
+    for recorded in ["1", "2", "5"] {
+        payload(run(&["expire", recorded, "10"]));
+    }
+    payload(run(&["expire", "3", "10"]));
+    let said = payload(run(&["expire", "3", "off"]));
+    let mut waiting: Vec<_> = said["expiring"].as_object().unwrap().keys().collect();
+    waiting.sort();
+    assert_eq!(waiting, ["1", "2", "5"]);
+    // The answer and the file of deadlines carry no copied text.
+    let deadlines = home.path().join("state/cortetsu/clipboard/expiry.json");
+    let kept = fs::read_to_string(&deadlines).unwrap();
+    assert!(!said.to_string().contains("clave") && !kept.contains("clave"));
+    payload(run(&["sweep"]));
+    assert_eq!(left().len(), 5, "nothing is due yet");
+
+    // Pasted again meanwhile: recorded anew, the same content.
+    let mut history: Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+    history["clipboardHistory"][0]["recorded"] = json!("9");
+    fs::write(&path, history.to_string()).unwrap();
+    let due: serde_json::Map<String, Value> =
+        serde_json::from_str::<serde_json::Map<String, Value>>(&kept)
+            .unwrap()
+            .into_iter()
+            .map(|(key, _)| (key, json!(1)))
+            .collect();
+    fs::write(&deadlines, Value::Object(due).to_string()).unwrap();
+    let said = payload(run(&["sweep"]));
+    assert_eq!(left(), ["3", "4"]);
+    assert_eq!(
+        (said["count"].as_u64(), said["pinned"].as_u64()),
+        (Some(2), Some(1))
+    );
+    assert!(!a.exists() && b.exists());
+    assert!(outside.exists(), "only clipse's own images are deleted");
+    assert!(!deadlines.exists());
+    assert!(
+        !run(&["expire", "1", "10"])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+}
+
+#[test]
+fn excluding_an_application_keeps_the_rest_of_the_settings_of_clipse() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(&home, &json!([]));
+    let said = payload(run(&["exclude", "org.mozilla.firefox", "on"]));
+    assert_eq!(
+        said["excluded"],
+        json!(["KeePassXC", "org.mozilla.firefox"])
+    );
+    payload(run(&["exclude", "ORG.mozilla.firefox", "on"]));
+    let said = payload(run(&["exclude", "org.mozilla.firefox", "off"]));
+    assert_eq!(said["excluded"], json!(["KeePassXC"]));
+    let config: Value =
+        serde_json::from_slice(&fs::read(home.path().join("config/clipse/config.json")).unwrap())
+            .unwrap();
+    assert_eq!(
+        (&config["theme"], &config["maxHistory"]),
+        (&json!("x"), &json!(100))
+    );
+    // One letter would match nearly every window.
+    for bad in ["", "a", "a\nb"] {
+        assert!(
+            !run(&["exclude", bad, "on"])
+                .output()
+                .unwrap()
+                .status
+                .success()
+        );
+    }
+}
+
+#[test]
+fn without_a_portal_its_permissions_are_unknown_not_empty() {
+    let home = TempDir::new().unwrap();
+    let mut run = command(&home, "cortetsu-privacy", &["permissions"]);
+    run.env("DBUS_SESSION_BUS_ADDRESS", "unix:path=/nonexistent");
+    assert_eq!(payload(run)["known"], false);
+}

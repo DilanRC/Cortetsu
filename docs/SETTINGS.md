@@ -63,7 +63,7 @@ Grouped by what the user comes looking for.
 | Dispositivos | Bluetooth, Teclado y entrada, Touchpad y gestos, Atajos de teclado |
 | Apariencia | Temas y colores, Fondo y widgets, Iconos, Ventanas |
 | Escritorio | Hub y paneles, Lanzador y Overview, Notificaciones e indicadores |
-| Apps y servicios | Capturas y grabación, Contextos, Automatización, Clima, Integraciones |
+| Apps y servicios | Capturas y grabación, Contextos, Automatización, Privacidad, Clima, Integraciones |
 | Accesibilidad | Movimiento y contraste |
 | Mantenimiento | Actualizar el sistema, Diagnóstico, Perfiles y recuperación, Componentes |
 | Acerca de Cortetsu | Identity, components and their state, credits, documentation |

@@ -657,7 +657,7 @@ Item {
             Repeater {
                 model: [
                     { title: qsTr("No molestar"), detail: qsTr("Llegan al centro sin aparecer"), on: CortetsuNotifications.dnd, set: value => CortetsuNotifications.setDnd(value) },
-                    { title: qsTr("Modo privado"), detail: qsTr("Quién avisa, no lo que dice"), on: CortetsuConfig.notificationPrivate, set: value => CortetsuConfig.notificationPrivate = value },
+                    { title: qsTr("Modo privado"), detail: qsTr("Oculta lo que dicen los avisos y el portapapeles"), on: CortetsuConfig.notificationPrivate, set: value => CortetsuConfig.notificationPrivate = value },
                     { title: qsTr("Avisos de reproducción"), detail: qsTr("Un aviso al cambiar de pista"), on: CortetsuConfig.toastNowPlaying, set: value => { CortetsuConfig.toastNowPlaying = value; CortetsuConfig.save(); } }
                 ]
                 delegate: RowLayout {

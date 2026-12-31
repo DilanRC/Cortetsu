@@ -165,6 +165,7 @@ test-bottom-hub-v4.py
 test-contentwindow-focusgrab-parity.py
 test-cortetsu-hypr-adapters.py
 test-cortetsu-native-design-system.py
+test-center-proof.py
 test-cortetsu-native-notification-center.py
 test-cortetsu-osd.py
 test-cortetsu-progress-bar.py

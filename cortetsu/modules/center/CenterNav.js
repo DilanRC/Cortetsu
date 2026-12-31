@@ -138,6 +138,30 @@ function resume(history) {
     return history && Array.isArray(history.entries) && history.entries.length > 0 ? history : start("home");
 }
 
+// ---- What has been seen working ----------------------------------------------
+//
+// From integraciones-registro.csv: a row there that says «simulado» is
+// `simulated` here (test-center-proof.py). `read`: its data was read with the
+// real account or service. Without a row, nothing is claimed.
+const proofs = Object.freeze({
+    github: { read: true, simulated: true },
+    vercel: { read: true, simulated: true },
+    calendar: { read: true, simulated: true },
+    tasks: { read: true, simulated: true },
+    news: { read: true, simulated: false },
+    sync: { read: false, simulated: true },
+    tailscale: { read: true, simulated: true },
+    warp: { read: true, simulated: true },
+    climate: { read: true, simulated: true }
+});
+function simulated(id) { return proofs[id]?.simulated === true; }
+function proof(id) {
+    const known = proofs[id];
+    if (!known) return "";
+    return [known.read ? "La lectura está comprobada con datos reales." : "", known.simulated ? "Las acciones solo se han probado en simulación." : ""]
+        .filter(part => part).join(" ");
+}
+
 // ---- What the menu says of each section --------------------------------------
 
 // `code` is a helper error code or "". A section is never told by colour only.

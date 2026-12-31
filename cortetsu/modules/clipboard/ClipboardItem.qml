@@ -11,16 +11,21 @@ Rectangle {
 
     required property var entry
     required property bool selected
+    // During a presentation: what it is and when, not what it says.
+    property bool concealed: false
+    // When it leaves the history by itself, in milliseconds; 0 if it stays.
+    property real expiresAt: 0
 
     signal activateRequested()
     signal copyRequested()
     signal deleteRequested()
     signal pinRequested()
+    signal expireRequested()
     signal selectRequested()
 
     Accessible.role: Accessible.ListItem
-    Accessible.name: root.isImage ? qsTr("Imagen %1").arg(root.fileName) : root.trimmedValue.slice(0, 120)
-    Accessible.description: root.pinned ? qsTr("Fijado · %1").arg(root.recordedDisplay) : root.recordedDisplay
+    Accessible.name: root.concealed ? root.concealedText : root.isImage ? qsTr("Imagen %1").arg(root.fileName) : root.trimmedValue.slice(0, 120)
+    Accessible.description: root.pinned ? qsTr("Fijado · %1").arg(root.whenText) : root.whenText
     Accessible.selected: root.selected
 
     readonly property string value:
@@ -81,6 +86,10 @@ Rectangle {
 
         return text;
     }
+
+    readonly property string concealedText: isImage ? qsTr("Imagen oculta") : qsTr("Texto oculto")
+    readonly property string whenText: expiresAt > 0
+        ? qsTr("%1 · se borra a las %2").arg(recordedDisplay).arg(Qt.locale().toString(new Date(expiresAt), CortetsuRegional.clockPattern)) : recordedDisplay
 
     readonly property color surfaceColour: CortetsuDesign.colorSurface
     readonly property color hoverColour: CortetsuDesign.colorSurfaceHigh
@@ -216,11 +225,11 @@ Rectangle {
             clip: true
 
             Image {
-                visible: root.isImage
+                visible: root.isImage && !root.concealed
                 anchors.fill: parent
                 anchors.margins: CortetsuDesign.spacingUnit
                 source:
-                    root.isImage
+                    root.isImage && !root.concealed
                         ? `file://${root.filePath}`
                         : ""
                 fillMode: Image.PreserveAspectCrop
@@ -235,9 +244,9 @@ Rectangle {
             }
 
             CortetsuIcon {
-                visible: !root.isImage
+                visible: !root.isImage || root.concealed
                 anchors.centerIn: parent
-                text: root.iconName
+                text: root.concealed ? "visibility_off" : root.iconName
                 color: root.accent
                 iconSize: CortetsuTypography.iconLargePx
             }
@@ -262,7 +271,8 @@ Rectangle {
                 width: parent.width
 
                 text:
-                    root.isImage
+                    root.concealed ? root.concealedText
+                        : root.isImage
                         ? qsTr("Imagen")
                         : root.value
 
@@ -273,7 +283,7 @@ Rectangle {
                 wrapMode: Text.Wrap
 
                 color:
-                    root.isUrl || root.looksCommand
+                    !root.concealed && (root.isUrl || root.looksCommand)
                         ? root.accent
                         : root.textPrimary
 
@@ -284,9 +294,9 @@ Rectangle {
                 width: parent.width
 
                 text:
-                    root.isImage
-                        ? `${root.recordedDisplay} · ${root.fileName}`
-                        : root.recordedDisplay
+                    root.isImage && !root.concealed
+                        ? `${root.whenText} · ${root.fileName}`
+                        : root.whenText
 
                 maximumLineCount: 1
                 elide: Text.ElideRight
@@ -296,7 +306,7 @@ Rectangle {
         }
 
         // Mouse shortcuts for what the keys already do on the selected item
-        // (P pins, Shift+Enter copies, Supr deletes), so they stay out of the Tab
+        // (P pins, E expires, Shift+Enter copies, Supr deletes), so they stay out of the Tab
         // order instead of adding three stops per row.
         Row {
             id: actions
@@ -314,6 +324,19 @@ Rectangle {
                 onClicked: {
                     root.selectRequested();
                     root.pinRequested();
+                }
+            }
+
+            CortetsuButton {
+                compact: true
+                activeFocusOnTab: false
+                icon: "timer"
+                label: ""
+                active: root.expiresAt > 0
+                tooltipText: root.expiresAt > 0 ? qsTr("No borrarlo solo (E)") : qsTr("Borrar del historial en 10 minutos (E)")
+                onClicked: {
+                    root.selectRequested();
+                    root.expireRequested();
                 }
             }
 

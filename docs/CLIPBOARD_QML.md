@@ -16,6 +16,10 @@ Reemplazar la apertura de Clipse con un drawer nativo de Cortetsu integrado en e
 - `Supr` elimina una entrada, y del disco su imagen. «Limpiar» hace lo mismo con todo
   lo que no está fijado. Solo se borran archivos de `~/.config/clipse/tmp_files`.
 - `Ctrl+P` fija/desfija la entrada seleccionada (`P` sola, fuera de la búsqueda).
+- `E` (fuera de la búsqueda) o el reloj de la tarjeta: se borra solo del historial en
+  10 minutos; otra vez, se queda.
+- El botón de pausa deja de guardar lo que copies; copiar y pegar sigue igual.
+- Con el modo privado encendido no se lee lo copiado, y un ojo lo enseña hasta cerrar.
 - `Ctrl+F` enfoca la búsqueda.
 - clic selecciona.
 - doble clic pega, como `Intro`; el botón de copiar solo copia.
@@ -51,7 +55,7 @@ Integraciones upstream:
 
 ## Backend
 
-Clipse sigue siendo el backend de captura de historial mediante `clipse -listen` y sus procesos `wl-paste --watch`. El QML reemplaza únicamente la interfaz TUI. El historial se consume desde `~/.config/clipse/clipboard_history.json` mediante `FileView` con vigilancia de cambios y escrituras atómicas.
+Clipse sigue siendo el backend de captura de historial mediante dos `wl-paste --watch`. Los arranca `cortetsu-privacy watch`, que pasa cada copia a `clipse -wl-store` o la descarta si hay una pausa; si ese ayudante no está, `execs.lua` arranca `clipse -listen` como antes. Pausa, caducidad y exclusiones están en [PRIVACY.md](PRIVACY.md). El QML reemplaza únicamente la interfaz TUI. El historial se consume desde `~/.config/clipse/clipboard_history.json` mediante `FileView` con vigilancia de cambios y escrituras atómicas.
 
 Al cerrar el overlay, `Wrapper.qml` destruye el `Loader` del contenido pesado. `FileView`, `ListView`, previews y delegates dejan de existir mientras Clipboard está cerrado; no se mata el proceso completo de Quickshell porque ese proceso aloja las superficies de Cortetsu.
 

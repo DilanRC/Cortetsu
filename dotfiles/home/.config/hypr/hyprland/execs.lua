@@ -10,8 +10,9 @@ hl.on("hyprland.start", function()
     -- to polkit-gnome itself if it cannot register.
     hl.exec_cmd("gnome-keyring-daemon --start --components=secrets")
 
-    -- Clipboard history
-    hl.exec_cmd("clipse -listen")
+    -- Clipboard history. cortetsu-privacy passes each copy on to clipse and can
+    -- pause; without it (an older generation), clipse listens by itself.
+    hl.exec_cmd([[command -v cortetsu-privacy > /dev/null && exec cortetsu-privacy watch; exec clipse -listen]])
     -- What was copied outlives the application it came from. Passwords, which
     -- carry the hint, still go with it (docs/CLIPBOARD_QML.md).
     hl.exec_cmd([[wl-clip-persist --clipboard regular --selection-size-limit 67108864 --all-mime-type-regex '(?i)^(?!x-kde-passwordManagerHint).+']])

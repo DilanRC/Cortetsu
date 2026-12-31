@@ -15,7 +15,7 @@ través de su dueño actual.
 
 | Ajuste | Dueño | Notas |
 | --- | --- | --- |
-| Tema, movimiento, transparencia, visualizador, avisos, Hub (vistas previas, miniaturas, separación entre islas), dashboard | `CortetsuConfig` (`preferences.json`) | El tema se aplica primero, porque `selectTheme` carga el movimiento y la transparencia propios de ese tema |
+| Tema, movimiento, transparencia, visualizador, avisos, modo privado, Hub (vistas previas, miniaturas, separación entre islas), dashboard | `CortetsuConfig` (`preferences.json`) | El tema se aplica primero, porque `selectTheme` carga el movimiento y la transparencia propios de ese tema |
 | No molestar | `Notifs.setDnd` → `cortetsu-notifications dnd` | Asíncrono |
 | Modo juego | `GameMode.setEnabled` → `cortetsu-gamemode` | Asíncrono; sus fallos los avisa GameMode |
 | Perfil de energía | `CortetsuPower.setProfile` (power-profiles-daemon) | «Rendimiento» se ignora si el daemon no lo ofrece. No toca frecuencias ni otro hardware |

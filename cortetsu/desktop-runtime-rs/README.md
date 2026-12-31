@@ -8,6 +8,8 @@
   announces them through the notification server (see docs/CALENDAR.md).
 - `cortetsu-worldclock`: time of any IANA zone from the system tz files (search, now, convert); no daemon and no
   network (see docs/CALENDAR.md).
+- `cortetsu-privacy`: pauses and expires the clipboard history and reads the permissions of the portal; `watch` leaves
+  two `wl-paste --watch` and nothing else resident (see [PRIVACY.md](../../docs/PRIVACY.md)).
 - `cortetsu-waiting`: which session of Claude Code or Codex waits; connects and disconnects their hooks; nothing resident (see
   [NOTIFICATIONS.md](../../docs/NOTIFICATIONS.md#agentes-que-te-esperan)).
 - `cortetsu-crash`: tells that a program closed by itself and keeps its trace; nothing resident (see

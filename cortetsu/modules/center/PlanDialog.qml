@@ -5,6 +5,7 @@ import ".."
 import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "CenterNav.js" as Nav
 
 // Everything the Center writes goes through here, in two steps: `cortetsu-center`
 // says what it would do and to whom (nothing has changed yet), and only this
@@ -198,6 +199,15 @@ FocusScope {
                     CortetsuText {
                         width: parent.width
                         text: root.plan?.undo ? qsTr("Se puede deshacer: %1").arg(root.plan.undo.label) : qsTr("No se puede deshacer desde aquí")
+                        color: CortetsuDesign.colorOnSurfaceVariant
+                        textSize: CortetsuTypography.labelMediumPx
+                        wrapMode: Text.WordWrap
+                    }
+                    CortetsuText {
+                        objectName: "planProof"
+                        width: parent.width
+                        visible: Nav.simulated(root.args[0] ?? "")
+                        text: qsTr("Hasta ahora solo se ha probado en simulación: comprueba el resultado")
                         color: CortetsuDesign.colorOnSurfaceVariant
                         textSize: CortetsuTypography.labelMediumPx
                         wrapMode: Text.WordWrap

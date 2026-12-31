@@ -75,10 +75,16 @@ captura que ningún texto se corte ni pise a otro, también con el texto al 125 
    elegido y posición de la lista.
 6. **Datos honestos:** cada vista dice la hora de su lectura; sin red enseña lo
    último guardado con su hora, nunca un cero.
-7. **Lo ajeno no manda.** El texto de una issue se dibuja sin imágenes ni HTML:
+7. **Lo probado y lo simulado, por su nombre.** Las opciones de cada sección dicen si
+   su lectura está comprobada con datos reales y si sus acciones solo se han probado en
+   simulación; en ese caso lo repite el plan antes de aplicar. Sale de
+   `integraciones-registro.csv`, y `test-center-proof.py` falla si dejan de coincidir o
+   si una sección usa algo que el registro no autoriza. Que un producto esté autorizado
+   no dice que haya una sesión: eso lo dice el estado del menú.
+8. **Lo ajeno no manda.** El texto de una issue se dibuja sin imágenes ni HTML:
    abrirla no pide nada a nadie. Un paquete de sincronización no trae órdenes ni
    enciende integraciones o avisos.
-8. **El correo de Google es un identificador.** Google llama a tu calendario
+9. **El correo de Google es un identificador.** Google llama a tu calendario
    principal con tu correo, así que aparece en la caché de lecturas (permiso
    0600, se borra al cerrar sesión) y como argumento de la orden mientras corre.
    Los tokens nunca: viven en el llavero.

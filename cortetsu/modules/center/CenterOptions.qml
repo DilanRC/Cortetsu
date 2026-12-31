@@ -5,6 +5,7 @@ import ".."
 import "../../components"
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "CenterNav.js" as Nav
 
 // The options of the section on screen: its switch, its extras, its alerts and
 // whatever the section adds (its account).
@@ -66,6 +67,15 @@ FocusScope {
                 detail: checked ? qsTr("Apagarla corta sus procesos y conexiones") : qsTr("Apagada no hace nada")
                 checked: root.center.sectionOn(root.section.id)
                 onToggled: on => on ? root.center.turnOn(root.section.ids[0]) : CortetsuConfig.setIntegrationEnabled(root.section.ids[0], false)
+            }
+            CortetsuText {
+                objectName: "optionProof"
+                width: parent.width
+                visible: text.length > 0
+                text: Nav.proof(root.section.id)
+                textSize: CortetsuTypography.labelMediumPx
+                color: CortetsuDesign.colorOnSurfaceVariant
+                wrapMode: Text.WordWrap
             }
             Repeater {
                 model: root.section.ids.slice(1).filter(id => root.names[id])

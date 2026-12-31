@@ -201,6 +201,32 @@
     "manageable": false
   },
   {
+    "id": "cortetsu:clipboard-privacy",
+    "name": "Privacy of the clipboard history",
+    "source": "services/ClipboardGuard.qml",
+    "qmlId": "helper",
+    "startupPhase": "conditional",
+    "condition": "Al abrir el portapapeles o Ajustes → Privacidad, con cada orden de ahí y cuando vence algo que debía caducar; termina enseguida",
+    "command": [
+      "cortetsu-privacy",
+      "status"
+    ],
+    "manageable": false
+  },
+  {
+    "id": "cortetsu:settings-permissions",
+    "name": "Permissions of the portal",
+    "source": "modules/settings/sections/PermissionsGroup.qml",
+    "qmlId": "reader",
+    "startupPhase": "on-demand",
+    "condition": "Al abrir Ajustes → Privacidad y al pulsar «Volver a leer»",
+    "command": [
+      "cortetsu-privacy",
+      "permissions"
+    ],
+    "manageable": false
+  },
+  {
     "id": "cortetsu:battery-sleep",
     "name": "Critical battery sleep",
     "source": "modules/BatteryMonitor.qml",

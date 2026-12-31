@@ -8,6 +8,7 @@ import Quickshell.Io
 import ".."
 import "../../theme"
 import "../../components"
+import "../../services"
 import "../CortetsuTypography.js" as CortetsuTypography
 
 FocusScope {
@@ -27,6 +28,9 @@ FocusScope {
     property bool pinnedOnly: false
     property int selectedIndex: -1
     property string statusText: ""
+    // «Modo privado» covers this panel too; «Mostrar» lifts it until it closes.
+    property bool revealed: false
+    readonly property bool concealed: CortetsuConfig.notificationPrivate && !revealed
 
     readonly property url historyPath:
         StandardPaths.writableLocation(StandardPaths.ConfigLocation) + "/clipse/clipboard_history.json"
@@ -60,8 +64,9 @@ FocusScope {
             const value = String(item.value ?? "");
             const recorded = String(item.recorded ?? "");
             const isImage = item.filePath && item.filePath !== "null";
+            // A search that finds hidden text would tell what it says.
             const haystack =
-                `${value} ${recorded} ${isImage ? "image" : "text"}`.toLowerCase();
+                `${concealed ? "" : value} ${recorded} ${isImage ? "image" : "text"}`.toLowerCase();
 
             if (needle.length === 0 || haystack.includes(needle))
                 output.push({ item: item, originalIndex: i });
@@ -305,6 +310,26 @@ FocusScope {
         statusText = copy.pinned ? qsTr("Fijado") : qsTr("Ya no está fijado");
     }
 
+    // Ten minutes: enough to use it, and nobody has to remember it later.
+    function toggleExpiry(entry): void {
+        if (!entry)
+            return;
+        const recorded = String(entry.item.recorded ?? "");
+        const off = recorded in ClipboardGuard.expiring;
+        ClipboardGuard.expire(recorded, off ? 0 : 10);
+        statusText = off ? qsTr("Ya no se borra solo") : qsTr("Se borrará en 10 minutos");
+    }
+
+    // An order that failed says why where its result would be.
+    Connections {
+        target: ClipboardGuard
+        function onFailureChanged(): void {
+            if (ClipboardGuard.failure !== "")
+                root.statusText = ClipboardGuard.failure;
+        }
+    }
+    Component.onCompleted: ClipboardGuard.refresh()
+
     // Clearing is armed by the first press and disarmed after 4 s.
     property bool clearArmed: false
     readonly property int unpinnedCount: history.filter(item => !item.pinned).length
@@ -408,6 +433,9 @@ FocusScope {
         // With Ctrl it also works from the search field, where P is a letter.
         if (event.key === Qt.Key_P) {
             togglePin(selectedEntry);
+            event.accepted = true;
+        } else if (event.key === Qt.Key_E) {
+            toggleExpiry(selectedEntry);
             event.accepted = true;
         }
     }
@@ -515,10 +543,10 @@ FocusScope {
                     }
 
                     CortetsuText {
-                        text:
+                        text: ClipboardGuard.paused ? qsTr("En pausa: lo que copies no se guarda") :
                             root.filteredEntries.length === 1 ? qsTr("1 elemento · Clipse")
                                 : qsTr("%1 elementos · Clipse").arg(root.filteredEntries.length)
-                        color: root.textMuted
+                        color: ClipboardGuard.paused ? CortetsuDesign.colorWarning : root.textMuted
                         textSize: CortetsuTypography.labelMediumPx
                     }
                 }
@@ -539,6 +567,33 @@ FocusScope {
                         model: [{ label: qsTr("Todo"), icon: "" }, { label: qsTr("Fijados"), icon: "keep" }]
                         currentIndex: root.pinnedOnly ? 1 : 0
                         onSelected: index => root.pinnedOnly = index === 1
+                    }
+
+                    CortetsuButton {
+                        objectName: "clipboardReveal"
+                        anchors.verticalCenter: parent.verticalCenter
+                        visible: CortetsuConfig.notificationPrivate
+                        compact: true
+                        icon: root.concealed ? "visibility" : "visibility_off"
+                        label: ""
+                        Accessible.name: tooltipText
+                        tooltipText: root.concealed ? qsTr("Mostrar el contenido hasta cerrar") : qsTr("Volver a ocultar")
+                        onClicked: root.revealed = !root.revealed
+                    }
+
+                    CortetsuButton {
+                        objectName: "clipboardPause"
+                        anchors.verticalCenter: parent.verticalCenter
+                        compact: true
+                        icon: ClipboardGuard.paused ? "play_arrow" : "pause"
+                        label: ""
+                        active: ClipboardGuard.paused
+                        disabled: ClipboardGuard.status === null || (!ClipboardGuard.paused && ClipboardGuard.status.watcher !== "cortetsu")
+                        Accessible.name: tooltipText
+                        tooltipText: ClipboardGuard.paused ? qsTr("Volver a guardar lo que copies")
+                            : ClipboardGuard.status?.watcher === "clipse" ? qsTr("La pausa funciona desde el próximo inicio de sesión")
+                            : qsTr("No guardar lo que copies hasta que lo reanudes")
+                        onClicked: ClipboardGuard.paused ? ClipboardGuard.resume() : ClipboardGuard.pause(0)
                     }
 
                     CortetsuButton {
@@ -719,6 +774,8 @@ FocusScope {
 
                     entry: modelData.item
                     selected: index === root.selectedIndex
+                    concealed: root.concealed
+                    expiresAt: (ClipboardGuard.expiring[String(modelData.item.recorded)] ?? 0) * 1000
 
                     onSelectRequested:
                         root.selectedIndex = index
@@ -734,6 +791,9 @@ FocusScope {
 
                     onPinRequested:
                         root.togglePin(modelData)
+
+                    onExpireRequested:
+                        root.toggleExpiry(modelData)
                 }
 
                 footer:

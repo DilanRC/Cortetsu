@@ -26,7 +26,7 @@ QtObject {
             themes: themes, windows: windows, background: background, bottomhub: bottomhub,
             launcher: launcher, notifications: notifications,
             automation: automation, weather: weather, motion: motion,
-            sync: sync, profiles: profiles, contexts: contexts, library: library, updates: updates, diagnostics: diagnostics
+            sync: sync, profiles: profiles, contexts: contexts, privacy: privacy, library: library, updates: updates, diagnostics: diagnostics
         };
         return table[id] ?? null;
     }
@@ -185,6 +185,15 @@ QtObject {
     readonly property Component contexts: Component {
         SettingsPage {
             ContextsSection { context: root.context }
+        }
+    }
+    readonly property Component privacy: Component {
+        SettingsPage {
+            PrivacySection { context: root.context }
+            RelatedSection {
+                controller: root.controller
+                pages: ["windows", "notifications", "capture", "automation"]
+            }
         }
     }
     readonly property Component library: Component {

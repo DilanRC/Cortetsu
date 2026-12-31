@@ -254,6 +254,7 @@ NOTIFICATIONS = """pragma Singleton
 import QtQuick
 QtObject {
     property int count: 3
+    property var history: [{ id: "1", appName: "Prueba" }]
     property bool dnd: false
     function setDnd(value) { dnd = value; }
     function clear() { count = 0; }
@@ -451,6 +452,10 @@ COMMANDS = {
                  '[ "$mode" = ok ] || { sleep 0.25; echo "hyprsunset.service no existe" >&2; exit 5; }\n',
     "cortetsu-hook": """#!/bin/sh
 echo '{"folder": "/home/prueba/hooks", "hooks": [{"event": "theme", "name": "10-luces", "state": "refused", "reason": "otros usuarios pueden escribir en 10-luces"}]}'
+""",
+    "cortetsu-privacy": """#!/bin/sh
+[ "$1" = permissions ] && { echo '{"known": true, "grants": [{"table": "devices", "what": "camera", "app": "org.ejemplo.App", "state": "allowed"}]}'; exit 0; }
+echo '{"installed": true, "watcher": "cortetsu", "paused": false, "until": 0, "known": true, "count": 62, "pinned": 1, "images": 18, "limit": 100, "deleteAfter": 0, "excluded": ["KeePassXC", "Bitwarden"], "expiring": {}}'
 """,
     "hyprctl": '#!/bin/sh\nprintf "hyprctl %s\\n" "$*" >> "$SETTINGS_FIXTURES/calls.log"\n'
                '[ "$1" = reload ] && echo ok\n'
