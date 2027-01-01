@@ -33,10 +33,12 @@ Singleton {
             const value = JSON.parse(stateFile.text());
             state.running = Number.isInteger(value.pid) && value.pid > 1;
             state.paused = value.paused === true;
+            state.session = state.running ? `${value.pid}-${value.starttime}` : "";
             state.startedAt = state.running ? value.startedAt || "" : "";
         } catch (error) {
             state.running = false;
             state.paused = false;
+            state.session = "";
             state.startedAt = "";
         }
     }
@@ -49,7 +51,8 @@ Singleton {
     }
 
     function stop(): void {
-        ask("stop");
+        // The one on screen: another may have begun by the time this runs.
+        ask("stop", ...(state.session ? [`--session=${state.session}`] : []));
     }
 
     function togglePause(): void {
@@ -68,6 +71,7 @@ Singleton {
         property bool running: false
         property bool paused: false
         property real elapsed: 0
+        property string session: ""
         property string startedAt: ""
     }
 

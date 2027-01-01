@@ -99,7 +99,33 @@ ShellRoot {
                     return;
                 if (fixture.replies.length !== 1)
                     return fixture.fail("a request with a foreign token was answered");
-                console.log("SCREENSHARE_PASS choose, gone sources, reply, queue and token check");
+                // The session locks with one being chosen and another waiting,
+                // and a third comes behind the lock: all are refused.
+                fixture.serverToken = "tok-3";
+                share.request(fixture.socketPath, "tok-3");
+                share.request(fixture.socketPath, "tok-3");
+                fixture.step = 4;
+                break;
+            case 4:
+                if (share.phase !== "choosing")
+                    return;
+                share.locked = true;
+                share.request(fixture.socketPath, "tok-3");
+                fixture.step = 5;
+                break;
+            case 5:
+                if (fixture.replies.length < 4 || share.phase !== "idle")
+                    return;
+                if (fixture.replies.length !== 4 || fixture.replies.slice(1).some(r => r.type !== "cancel" || r.token !== "tok-3"))
+                    return fixture.fail(`locked: ${JSON.stringify(fixture.replies)}`);
+                share.locked = false;
+                share.request(fixture.socketPath, "tok-3");
+                fixture.step = 6;
+                break;
+            case 6:
+                if (share.phase !== "choosing")
+                    return;
+                console.log("SCREENSHARE_PASS choose, gone sources, reply, queue, token check and lock");
                 Qt.quit();
             }
         }

@@ -221,34 +221,39 @@ Para revertir: git revert del commit de F09
 
 ## F10 · Consentimiento, captura, bloqueo y energía crítica
 
-**TODO** · Depende de: F00 y F08 · A72-10
+**VERIFIED** · Depende de: F00 y F08 · A72-10
+
+Riesgo: El fin del flujo sin señal solo se ve al parar
+
+Para revertir: git revert del commit de F10
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.10.1 | Localizar el origen real de consentimiento de cada función | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.10.2 | Coordinar atajo y Hub sobre una sesión identificada | Paso del plan |  |  |  |  | `TODO` |
+| 7.2.10.1 | Localizar el origen real de consentimiento de cada función | Paso del plan | gpu-screen-recorder lee el monitor por KMS: no hay portal ni señal de retirada. Se dice que no se sabe; el doble deja de producir con el proceso vivo | recorder.rs, docs/GAME_MODE.md | test-recording-hub-nested.py PASS en dos salidas a 1,25; 8 de 8 repeticiones |  | `VERIFIED` |
+| 7.2.10.2 | Coordinar atajo y Hub sobre una sesión identificada | Paso del plan | Parar lleva pid e inicio de la grabación mostrada; una orden antigua no toca otra; si el grabador no responde se avisa | CortetsuRecorder.qml, recorder.rs | test-recording-hub-nested.py, test-cortetsu-recorder-runtime.py, contracts.rs Cinco grabaciones, cinco archivos, cinco avisos, cero copias y lecturas |  | `VERIFIED` |
 | 7.2.10.3 | Conservar selección por petición del portal y restauración expresamente elegida | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.10.4 | Ejecutar C01–C08 con reloj, UPower y proveedor de sueño simulados | Paso del plan |  |  |  |  | `TODO` |
+| 7.2.10.4 | Ejecutar C01–C08 con reloj, UPower y proveedor de sueño simulados | Paso del plan | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
 | P01.01 | Sustituir la reutilización global | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
 | P01.02 | Selector y cancelación | Equipo en 7.1; simular y observar |  |  |  |  | `TODO` |
-| P01.03 | Revalidar el umbral | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P01.04 | Confirmar el sueño | Equipo en 7.1; simular y observar |  |  |  |  | `TODO` |
-| P01.05 | Resguardar contenido privado | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P10.05 | Captura y grabación | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| P11.02 | Resumen de privacidad | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| A72-10 | Interrumpir un proceso y perder un permiso son eventos distintos | P1. Cierra con: Revocación con productor vivo y cierre concurrente |  |  |  |  | `TODO` |
-| B07 | Bloqueo y DPMS | F08 · Ensayo de marcadores bajo bloqueo. Completar energía y recursos durante DPMS sin provocar cambios en la sesión cotidiana. |  |  |  |  | `TODO` |
-| C01 | Sin cambios, lectura crítica disponible y simulador admite hibernar | F08 · Política local y fixture documentado. Mantener una sola solicitud en el umbral inclusivo de 3 %. |  |  |  |  | `TODO` |
-| C02 | Conectar corriente | F08 · Node confirma salida no crítica con corriente. Mantener el cambio justo antes de la fecha límite. |  |  |  |  | `TODO` |
-| C03 | Perder la lectura y pasar a −1 | F08 · El modelo descarta la lectura inválida. Verificar el mensaje y que la UI no la convierta en batería agotada. |  |  |  |  | `TODO` |
-| C04 | Lectura corregida a 5 % | F08 · El modelo excluye 5 %. Conservar la secuencia completa al volver al 3 % en el fixture. |  |  |  |  | `TODO` |
-| C05 | Corriente y pérdida de lectura en el mismo ciclo | F08 · El proyecto declara C01–C08 simulados. Mantener ambos órdenes de señal como casos identificables. |  |  |  |  | `TODO` |
-| C06 | Reinicio de UPower antes del plazo | F08 · Relevo de proveedor incluido en el fixture. Repetir con lectura vieja que llegue después de la nueva. |  |  |  |  | `TODO` |
-| C07 | Dos eventos de reanudación con estado crítico válido | F08 · La protección en vuelo cubre el protocolo. Para sueño efectivo corresponde H1. |  |  |  |  | `TODO` |
-| C08 | Capacidad de sueño desconocida y operación previa en curso | F08 · Mantener respuesta perdida sin segunda orden. El simulador debe registrar la orden exacta, no solo el estado final. |  |  |  |  | `TODO` |
+| P01.03 | Revalidar el umbral | Cubierta en 7.1; conservar y probar | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
+| P01.04 | Confirmar el sueño | Equipo en 7.1; simular y observar | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
+| P01.05 | Resguardar contenido privado | Cubierta en 7.1; conservar y probar | Letra pedida antes de bloquear que llega después: ni a la vista, ni accesible, ni en el registro; sin red nueva | AreaPicker.qml, Lyrics.qml, LockMusicCard.qml | test-lock-private-nested.py PASS con proveedor simulado; fondos en pausa con pantalla apagada o bloqueo en las pruebas de Orbital |  | `VERIFIED` |
+| P10.05 | Captura y grabación | Parcial en 7.1; cerrar y demostrar | Parar lleva pid e inicio de la grabación mostrada; una orden antigua no toca otra; si el grabador no responde se avisa | CortetsuRecorder.qml, recorder.rs | test-recording-hub-nested.py, test-cortetsu-recorder-runtime.py, contracts.rs Cinco grabaciones, cinco archivos, cinco avisos, cero copias y lecturas |  | `VERIFIED` |
+| P11.02 | Resumen de privacidad | Cubierta en 7.1; conservar y probar | Sin cambios: relee tras la retirada externa | PermissionsGroup.qml | test-privacy-runtime.py dist/native PASS con bus privado |  | `VERIFIED` |
+| A72-10 | Interrumpir un proceso y perder un permiso son eventos distintos | P1. Cierra con: Revocación con productor vivo y cierre concurrente | gpu-screen-recorder lee el monitor por KMS: no hay portal ni señal de retirada. Se dice que no se sabe; el doble deja de producir con el proceso vivo | recorder.rs, docs/GAME_MODE.md | test-recording-hub-nested.py PASS en dos salidas a 1,25; 8 de 8 repeticiones |  | `VERIFIED` |
+| B07 | Bloqueo y DPMS | F08 · Ensayo de marcadores bajo bloqueo. Completar energía y recursos durante DPMS sin provocar cambios en la sesión cotidiana. | Letra pedida antes de bloquear que llega después: ni a la vista, ni accesible, ni en el registro; sin red nueva | AreaPicker.qml, Lyrics.qml, LockMusicCard.qml | test-lock-private-nested.py PASS con proveedor simulado; fondos en pausa con pantalla apagada o bloqueo en las pruebas de Orbital |  | `VERIFIED` |
+| C01 | Sin cambios, lectura crítica disponible y simulador admite hibernar | F08 · Política local y fixture documentado. Mantener una sola solicitud en el umbral inclusivo de 3 %. | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
+| C02 | Conectar corriente | F08 · Node confirma salida no crítica con corriente. Mantener el cambio justo antes de la fecha límite. | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
+| C03 | Perder la lectura y pasar a −1 | F08 · El modelo descarta la lectura inválida. Verificar el mensaje y que la UI no la convierta en batería agotada. | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
+| C04 | Lectura corregida a 5 % | F08 · El modelo excluye 5 %. Conservar la secuencia completa al volver al 3 % en el fixture. | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
+| C05 | Corriente y pérdida de lectura en el mismo ciclo | F08 · El proyecto declara C01–C08 simulados. Mantener ambos órdenes de señal como casos identificables. | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
+| C06 | Reinicio de UPower antes del plazo | F08 · Relevo de proveedor incluido en el fixture. Repetir con lectura vieja que llegue después de la nueva. | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
+| C07 | Dos eventos de reanudación con estado crítico válido | F08 · La protección en vuelo cubre el protocolo. Para sueño efectivo corresponde H1. | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
+| C08 | Capacidad de sueño desconocida y operación previa en curso | F08 · Mantener respuesta perdida sin segunda orden. El simulador debe registrar la orden exacta, no solo el estado final. | Sin cambios de producto: los casos ya estaban y se repiten | BatteryMonitor.qml, CortetsuSession.qml | BatteryMonitorFixture.qml, SessionSleepFixture.qml, test-battery-live-read-runtime.py, test-cortetsu-session-runtime.py PASS, todo simulado; sueño real: H1 |  | `VERIFIED` |
 | C09 | Dos aplicaciones solicitan compartir pantalla dentro del intervalo histórico | F08 · Pruebas de selector independientes documentadas. H4 separa petición nueva de recuperación por el portal. |  |  |  |  | `TODO` |
 | C10 | Se cancela al desaparecer la fuente | F08 · Una fuente que desaparece se deshabilita. Probar cancelación, selección inválida y restablecimiento de otra fuente. |  |  |  |  | `TODO` |
-| C16 | Fuente remota falla durante bloqueo | F08 · La prueba privada vigila solicitudes y marcadores. Repetir con retorno tardío de una descarga en vuelo. |  |  |  |  | `TODO` |
+| C16 | Fuente remota falla durante bloqueo | F08 · La prueba privada vigila solicitudes y marcadores. Repetir con retorno tardío de una descarga en vuelo. | Letra pedida antes de bloquear que llega después: ni a la vista, ni accesible, ni en el registro; sin red nueva | AreaPicker.qml, Lyrics.qml, LockMusicCard.qml | test-lock-private-nested.py PASS con proveedor simulado; fondos en pausa con pantalla apagada o bloqueo en las pruebas de Orbital |  | `VERIFIED` |
+| EXTRA-72-005 | Bloquear con el recorte o el selector de compartir abiertos los dejaba vivos bajo el bloqueo |  |  |  | test-lock-private-nested.py, ScreenShareFixture.qml |  | `VERIFIED` |
 
 ## F11 · Gaming, Hardware, audio y Orbital
 

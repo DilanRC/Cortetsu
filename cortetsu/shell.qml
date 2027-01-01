@@ -88,9 +88,9 @@ ShellRoot {
     Background {}
     Drawers {}
     BottomHub {}
-    AreaPicker { id: areaPicker }
+    AreaPicker { id: areaPicker; locked: lock.lockReady }
     // Screencast picker for xdg-desktop-portal-hyprland (cortetsu-share-picker).
-    ScreenShare { areaPicker: areaPicker }
+    ScreenShare { areaPicker: areaPicker; locked: lock.lockReady }
     DashboardHost {}
     LauncherHost {}
     SettingsHost {}

@@ -98,7 +98,9 @@ def main() -> int:
         helper = session.home / ".local/bin/cortetsu-lyrics"
         helper.parent.mkdir(parents=True)
         # The remote is down: every lookup fails.
-        helper.write_text(f'#!/bin/sh\n[ "$1" = serve ] && exec sleep 600\nprintf "%s\\n" "$*" >> "{lookups}"\nexit 1\n')
+        helper.write_text(f'#!/bin/sh\n[ "$1" = serve ] && exec sleep 600\nprintf "%s\\n" "$*" >> "{lookups}"\n'
+                          # One answers late, with the session locked by then.
+                          'case "$*" in *TITULO-TARDE*) sleep 2; echo \'{"source":"lrclib","synced":false,"lines":[{"time":0,"text":"LETRA-PRIVADA"}]}\'; exit 0;; esac\nexit 1\n')
         helper.chmod(0o755)
         preferences = session.home / ".config/cortetsu/preferences.json"
         preferences.parent.mkdir(parents=True, exist_ok=True)
@@ -119,7 +121,44 @@ def main() -> int:
             player = subprocess.Popen([sys.executable, "-c", PLAYER, str(server.server_port)], env=session.env(), stdout=subprocess.PIPE, text=True)
             assert player.stdout.readline().strip() == "ready"
             H.wait_for(lambda: "TITULO-ANTES" in looked(), "la letra se busca con la sesión abierta")
+            # A capture on screen, and another area being chosen.
+            capture = session.base / "bin/cortetsu-area-capture"
+            capture.write_text('#!/bin/sh\ncase "$1" in --*) exit 0;; esac\necho "$*" >> "%s/captures"\nmkdir -p "${2%%/*}"\nexec magick -size 120x120 xc:teal "$2"\n' % session.base)
+            capture.chmod(0o755)
+            captures = session.base / "captures"
+            monitor = session.area(next(m for m in session.monitors() if m["focused"]))
+            x, y = monitor["x"] + monitor["width"] // 2, monitor["y"] + monitor["height"] // 2
+
+            def layers() -> set[str]:
+                return {layer["namespace"] for output in session.hjson("layers").values() for level in output["levels"].values() for layer in level
+                        if layer["namespace"] in ("cortetsu-area-picker", "cortetsu-screenshot-preview")}
+
+            def choose(let_go: bool) -> None:
+                session.ipc("picker", "open")
+                H.wait_for(lambda: "cortetsu-area-picker" in layers(), "el selector de área")
+                time.sleep(0.8)
+                session.move(x, y)
+                time.sleep(0.1)
+                session.send(f"button {H.BTN_LEFT} 1")
+                time.sleep(0.1)
+                for step in (4, 60, 120):
+                    session.move(x + step, y + step)
+                    time.sleep(0.1)
+                if let_go:
+                    session.send(f"button {H.BTN_LEFT} 0")
+            choose(True)
+            H.wait_for(lambda: "cortetsu-screenshot-preview" in layers(), "la captura a la vista")
+            song("TARDE")
+            H.wait_for(lambda: "TITULO-TARDE" in looked(), "una letra pedida antes de bloquear")
+            choose(False)
+            song("ANTES")
             session.ipc("lock", "lock")
+            H.wait_for(lambda: not layers(), "ni el recorte ni la captura siguen al bloquear")
+            session.send(f"button {H.BTN_LEFT} 0")
+            session.ipc("picker", "open")
+            session.ipc("picker", "record")
+            time.sleep(0.6)
+            assert not layers() and captures.read_text().count("\n") == 1, (layers(), captures.read_text())
             H.wait_for(lambda: "TITULO-ANTES" in seen(), "el bloqueo dice qué suena")
             # The card of the lock shows the cover there already was.
             H.settled(lambda: len(asked), "la carátula de antes", quiet=1)
@@ -132,7 +171,7 @@ def main() -> int:
             assert len(asked) == before, f"red con la sesión bloqueada: {asked[before:]}"
             assert looked().count("\n") == count, looked()
             shown = seen()
-            for private in ("ASUNTO", "CUERPO", "CARATULA-NUEVA"):
+            for private in ("ASUNTO", "CUERPO", "CARATULA-NUEVA", "LETRA-PRIVADA"):
                 assert private not in shown, (private, shown)
             print("ok  bloqueada: quién avisó y qué suena; ni red, ni letra, ni lo que dice el aviso", flush=True)
 
@@ -144,12 +183,12 @@ def main() -> int:
             # Qt itself writes the address of an image that failed; the
             # diagnosis takes every address out (diagnose.rs, redact).
             log = "\n".join(line for line in log.splitlines() if "Error transferring" not in line)
-            for private in ("TITULO", "ARTISTA", "ASUNTO", "CUERPO", "CARATULA"):
+            for private in ("TITULO", "ARTISTA", "ASUNTO", "CUERPO", "CARATULA", "LETRA"):
                 assert private not in log, [line for line in log.splitlines() if private in line][:3]
             bad = [line for line in log.splitlines() if any(w in line for w in ("TypeError", "ReferenceError", "Binding loop", "is not a type"))]
             assert not bad, bad[:8]
         except AssertionError:
-            print(seen(), asked, looked(), (session.logs / "qs.log").read_text(errors="replace")[-1500:], sep="\n")
+            print(seen(), asked, looked(), layers(), captures.exists() and captures.read_text(), (session.logs / "qs.log").read_text(errors="replace")[-1500:], sep="\n")
             raise
         finally:
             if player:

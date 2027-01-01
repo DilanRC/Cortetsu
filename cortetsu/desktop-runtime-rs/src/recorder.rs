@@ -24,6 +24,8 @@ struct Options {
     pause: bool,
     clipboard: bool,
     self_test: bool,
+    /// The recording that was meant, as `pid-starttime`; empty is whichever runs.
+    session: String,
 }
 fn options(args: &[String]) -> Option<Options> {
     let mut o = Options {
@@ -38,6 +40,7 @@ fn options(args: &[String]) -> Option<Options> {
             "-p" | "--pause" => o.pause = true,
             "-c" | "--clipboard" => o.clipboard = true,
             "--self-test" => o.self_test = true,
+            a if a.starts_with("--session=") => o.session = a[10..].into(),
             "-r" | "--region" => {
                 o.region = Some(if iter.peek().is_some_and(|n| !n.starts_with('-')) {
                     iter.next()?.clone()
@@ -192,6 +195,9 @@ fn logical(monitor: &Value) -> (f64, f64) {
     } else {
         (w, h)
     }
+}
+fn session(state: &Value) -> String {
+    format!("{}-{}", state["pid"], state["starttime"])
 }
 fn owned() -> Value {
     let s = load();
@@ -393,8 +399,12 @@ fn stop(o: &Options) -> Result<i32> {
     if s.as_object().is_none_or(|m| m.is_empty()) {
         return Ok(0);
     }
-    // It ended without being asked: the screen went away, the permission was
-    // taken back, the disk filled up.
+    // Asked about one that is over, answered when another has begun.
+    if !o.session.is_empty() && o.session != session(&s) {
+        return Ok(0);
+    }
+    // It ended without being asked. Nothing says whether the screen went away,
+    // the disk filled up or somebody stopped it, so no cause is given.
     let early = !ours(&s);
     if !early {
         signal(&s, Signal::SIGINT);
@@ -404,6 +414,13 @@ fn stop(o: &Options) -> Result<i32> {
         thread::sleep(Duration::from_millis(100));
     }
     if ours(&s) {
+        notify(
+            &[
+                "La grabación sigue en marcha",
+                "El grabador no respondió. Vuelve a detenerla",
+            ],
+            false,
+        );
         return Err("recorder did not stop; recording state retained".into());
     }
     let path = PathBuf::from(

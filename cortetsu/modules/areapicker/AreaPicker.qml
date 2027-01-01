@@ -22,6 +22,20 @@ Scope {
     property string mode: "capture"
     property bool recordSound: false
 
+    // The session lock: nothing is chosen, captured or begun behind it, and
+    // what was captured is not shown until it opens.
+    property bool locked: false
+    onLockedChanged: {
+        if (!locked)
+            return;
+        pendingCapture = null;
+        pendingRecord = "";
+        if (active)
+            close();
+        else
+            returnRegion(null);
+    }
+
     onActiveChanged: CortetsuShellState.screenshotActive = active
     Component.onDestruction: {
         CortetsuShellState.screenshotActive = false;
@@ -31,6 +45,8 @@ Scope {
     }
 
     function open(freezeFrame: bool, copyToClipboard: bool): void {
+        if (locked)
+            return;
         mode = "capture";
         freeze = freezeFrame;
         clipboardOnly = copyToClipboard;
@@ -53,7 +69,8 @@ Scope {
             return;
         }
         open(false, false);
-        mode = "record";
+        if (active)
+            mode = "record";
     }
 
     // Same deferral as capture(): the recorder must start after the dimming
@@ -79,6 +96,8 @@ Scope {
         root.returnRegion(null);
         regionHandler = handler;
         open(false, false);
+        if (!active)
+            root.returnRegion(null);
     }
 
     function returnRegion(region: var): void {
@@ -309,7 +328,7 @@ Scope {
     LazyLoader {
         // Hidden while a new area is chosen and captured, so the old card
         // never ends up inside the new image.
-        active: !!root.shot && !root.editing && !!root.shotScreen
+        active: !root.locked && !!root.shot && !root.editing && !!root.shotScreen
             && !root.active && !captureTimer.running && !capturer.running
 
         StyledWindow {
@@ -349,7 +368,7 @@ Scope {
     }
 
     LazyLoader {
-        active: root.editing && !!root.shotScreen
+        active: !root.locked && root.editing && !!root.shotScreen
 
         StyledWindow {
             id: drawing

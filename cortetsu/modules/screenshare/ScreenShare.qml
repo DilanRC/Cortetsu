@@ -25,6 +25,11 @@ Scope {
 
     readonly property bool choosing: phase === "choosing"
 
+    // Nobody chooses behind the session lock: what was asked is refused, and
+    // so is what is asked while it is on.
+    property bool locked: false
+    onLockedChanged: if (locked && phase !== "connecting") cancel()
+
     // A request that comes while another was answered moments ago: Chrome and
     // Electron ask twice for one share, but so could another application, and
     // the portal does not say which. It is told, and asked, again.
@@ -93,6 +98,10 @@ Scope {
         }
         if (!data || data.token !== root.token) {
             root.finish();
+            return;
+        }
+        if (root.locked) {
+            root.cancel();
             return;
         }
         root.windows = Array.isArray(data.windows) ? data.windows : [];

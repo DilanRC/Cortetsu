@@ -171,10 +171,17 @@ a byte como estaba. Si ya tenías tu carpeta de registros, se usa la tuya.
 
 ### Una grabación que se corta
 
-Si el grabador termina sin que nadie se lo pida (se va la pantalla, se retira el permiso,
-se llena el disco), Cortetsu guarda lo que haya. Con el archivo cerrado avisa «La grabación
+Si el grabador termina sin que nadie se lo pida (se va la pantalla, se llena el disco),
+Cortetsu guarda lo que haya y no dice la causa, porque el grabador tampoco la da. Con el archivo cerrado avisa «La grabación
 terminó sola». Sin el índice que necesita un reproductor, el archivo se llama
 `recording_…_incompleta.mp4`, el aviso lo dice y no se copia al portapapeles.
+
+La orden de parar lleva la grabación que se ve (`--session=PID-INICIO`): si esa ya terminó
+y hay otra en marcha, no la toca. Puedes empezar y parar desde el Hub, el centro de control
+o el atajo: hay un final y un aviso.
+
+- **Límite:** si se retira lo que graba y el grabador sigue vivo, no hay señal que lo diga.
+  La grabación sigue en el Hub hasta que la pares, con lo que se haya escrito.
 
 ### Guardar los últimos 30 segundos
 

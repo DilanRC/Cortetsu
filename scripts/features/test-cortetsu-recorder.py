@@ -19,7 +19,7 @@ contracts = (repo / "cortetsu/desktop-runtime-rs/tests/contracts.rs").read_text(
 assert "fn recorder_owns_process_and_preserves_output()" in contracts
 assert 'ask("start"' in module
 assert 'ask("pause")' in module
-assert 'ask("stop")' in module
+assert 'ask("stop", ' in module and "--session=" in module and '"--session="' in native, "a stop names its recording"
 # The state file is watched while it exists, and only then.
 assert re.search(r"onLoaded: \{\s*watchChanges = true;", module) and re.search(r"onLoadFailed: \{\s*watchChanges = false;", module)
 assert module.count("watchChanges = ") == 2 and "watchChanges:" not in module and "stateFile.reload()" in module
@@ -30,7 +30,6 @@ card = (repo / "cortetsu/modules/osd/FullContent.qml").read_text(encoding="utf-8
 assert not re.search(r"(?<!Cortetsu)Recorder\.(running|paused)", card)
 assert "CortetsuRecorder." in card
 assert 'Timer { interval: 2000' not in module
-assert 'ask("stop")' in module
 assert "CortetsuRecorder.running" in hub and "CortetsuRecorder.stop()" in hub
 assert "record) record_cmd" in cli
 assert 'create_bind(vars.kbRecord, hl.dsp.exec_cmd("cortetsu-record toggle"))' in keybinds

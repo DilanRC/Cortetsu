@@ -70,6 +70,12 @@ Hyprland tape nada: esas ventanas sí quedan grabadas.
 Los avisos se callan aparte: Ajustes › Automatización › «Notificaciones automáticas»
 activa No molestar mientras compartes.
 
+## Con la sesión bloqueada
+
+Al bloquear, la petición que tuvieras abierta se cancela y las que lleguen se rechazan: la
+aplicación tiene que volver a pedirlo. El recorte de pantalla a medias también se cierra, y
+una captura que esperaba en su tarjeta vuelve al desbloquear.
+
 ## Teclado
 
 1–9 comparte el elemento N; flechas mueven; Enter comparte; Tab / Shift+Tab
@@ -78,7 +84,7 @@ cambian entre Pantallas, Ventanas y Región; Alt+R; Escape cancela.
 ## Pruebas
 
 - `cargo test --test share_picker` (selección, dos peticiones seguidas, cancelación, reserva, timeout, IPC colgada).
-- `cortetsu/ScreenShareFixture.qml` (protocolo QML real con `SocketServer`, y una ventana que se cierra mientras eliges).
+- `cortetsu/ScreenShareFixture.qml` (protocolo QML real con `SocketServer`, una ventana que se cierra mientras eliges y el bloqueo con peticiones abiertas).
 - `scripts/features/test-private-windows-nested.py`: comparte una salida con el portal
   real y mira los píxeles antes de marcar, después y al desmarcar.
 - `scripts/features/test-cortetsu-screenshare-runtime.py` (teclado y estados;

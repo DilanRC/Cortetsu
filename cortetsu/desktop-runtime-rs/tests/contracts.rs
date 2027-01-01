@@ -1278,7 +1278,19 @@ while :; do sleep 0.05; done
             .unwrap()
             .success()
     );
-    let out = isolated(&home, "cortetsu-record", &["stop"])
+    // An order about another recording, that is over by now, leaves this one alone.
+    let out = isolated(&home, "cortetsu-record", &["stop", "--session=2-1"])
+        .output()
+        .unwrap();
+    assert!(out.status.success() && out.stdout.is_empty());
+    assert!(
+        isolated(&home, "cortetsu-record", &["status"])
+            .status()
+            .unwrap()
+            .success()
+    );
+    let mine = format!("--session={}-{}", s["pid"], s["starttime"]);
+    let out = isolated(&home, "cortetsu-record", &["stop", &mine])
         .output()
         .unwrap();
     assert!(

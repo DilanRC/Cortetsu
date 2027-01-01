@@ -17,6 +17,7 @@ NATIVE = Path(os.environ.get("CORTETSU_NATIVE_BIN_DIR", REPO / "dist/native"))
 
 SHELL = """import QtQuick
 import Quickshell
+import Quickshell.Io
 import "modules"
 
 ShellRoot {
@@ -33,8 +34,16 @@ ShellRoot {
         ["a recording started elsewhere shows", () => CortetsuRecorder.running && CortetsuRecorder.elapsed > 1, () => Quickshell.execDetached(["cortetsu-record", "toggle"])],
         ["and so does its end", () => !CortetsuRecorder.running, () => CortetsuRecorder.start()],
         ["a third one runs", () => CortetsuRecorder.running && !CortetsuRecorder.busy, () => Quickshell.execDetached(["sh", "-c", "kill -9 $(cat $HOME/recorder.pid)"])],
-        ["one that dies on its own is noticed", () => !CortetsuRecorder.running && !CortetsuRecorder.busy, () => {}]
+        ["one that dies on its own is noticed", () => !CortetsuRecorder.running && !CortetsuRecorder.busy, () => CortetsuRecorder.start()],
+        // What it records is taken from it, and it goes on alive with nothing to
+        // write: the button and the shortcut stop it at the same time.
+        ["a fourth one runs", () => CortetsuRecorder.running && !CortetsuRecorder.busy, () => {
+            Quickshell.execDetached(["sh", "-c", ": > $HOME/withdrawn"]); CortetsuRecorder.stop(); Quickshell.execDetached(["cortetsu-record", "stop"]); }],
+        ["it ends once", () => !CortetsuRecorder.running && !CortetsuRecorder.busy, () => Quickshell.execDetached(["sh", "-c", "sleep 0.5; : > $HOME/settled"])],
+        ["and stays ended", () => settled.loaded && !CortetsuRecorder.running, () => {}]
     ]
+    FileView { id: settled; path: Quickshell.env("HOME") + "/settled"; printErrors: false }
+    Timer { interval: 100; repeat: true; running: !settled.loaded; onTriggered: settled.reload() }
     Timer {
         interval: 25; repeat: true; running: true
         onTriggered: {
@@ -73,7 +82,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-recorder-") as temporary:
     (folder / "shell.qml").write_text(SHELL)
     for name, body in {
         "gpu-screen-recorder": RECORDER,
-        "notify-send": "#!/bin/sh\necho 42\n",
+        "notify-send": '#!/bin/sh\nfor word; do :; done; printf "%s\\n" "$*" >> "$HOME/notices"; echo 42\n',
         "hyprctl": "#!/bin/sh\necho '[{\"name\":\"eDP-1\",\"focused\":true,\"refreshRate\":60}]'\n",
         "cortetsu-record": f'#!/bin/sh\nexec "{NATIVE}/cortetsu-desktop-runtime" cortetsu-record "$@"\n',
     }.items():
@@ -87,11 +96,14 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-recorder-") as temporary:
     result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml"), "--no-color"],
                             env=env, capture_output=True, text=True, timeout=60)
     output = result.stdout + result.stderr
+    notices = (folder / "home/notices").read_text().splitlines()
     runs = (folder / "home/runs").read_text().count("run") if (folder / "home/runs").exists() else 0
     saved = len(list((folder / "saved").glob("*.mp4"))) if (folder / "saved").exists() else 0
 if "RECORDER_RUNTIME_PASS" not in output:
     raise SystemExit(output)
 assert "RECORDER_FAIL" not in output, output
-assert runs == 3, f"one recorder per recording, not {runs}"
-assert saved >= 2, f"{saved} files kept"
+assert runs == 4, f"one recorder per recording, not {runs}"
+assert saved == 4, f"{saved} files kept"
+ends = [line for line in notices if "terminada" in line or "terminó sola" in line or "incompleta" in line or "No se pudo" in line]
+assert len(ends) == 4, f"one notice for each end: {ends}"
 print("PASS: the shell follows a recording from the button, from outside and when it dies")
