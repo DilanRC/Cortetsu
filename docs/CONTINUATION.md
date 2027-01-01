@@ -12,6 +12,7 @@ diciembre de 2026.
 | Generación instalada | shell `20261231-054915-1677750`, código de `13d75204`: [Cortetsu 7.0](roadmap/7.0/README.md). CI 5/5, `cortetsu verify` PASS, 835 comprobaciones de realm y las pruebas anidadas sin fallos, y sin errores de QML al arrancar. Adoptada con `hyprctl reload` y `cortetsu shell restart`. Resultados y lo que falta ver en el equipo: [ENTREGA.md](roadmap/7.0/ENTREGA.md) |
 | Rollback | `cortetsu rollback` vuelve a `20261230-221312-307557` (`838fd682`); después, `hyprctl reload && cortetsu shell restart` y cerrar la sesión para que el portapapeles vuelva a guardarse. Ensayado con un HOME desechable, no en el portátil |
 | Código posterior a la generación | Solo documentación |
+| Candidata | [Cortetsu 7.1](roadmap/7.1/README.md) en la rama local `cortetsu-7.1`. **No está publicada ni instalada.** Todo lo demás de esta tabla es de 7.0 |
 | CI remoto | `gh run list` para el último commit. Los fallos de `prompter` y `ports` solo ocurren en la sandbox local (sin keyring ni /proc legible) |
 
 ## Misiones recientes
@@ -22,6 +23,7 @@ seguimiento: no reabre la misión ni la deja en `BLOCKED`.
 
 | Misión | Estado | Fuente |
 | --- | --- | --- |
+| Cortetsu 7.1: datos que no se pierden, teclado y arranque más rápido | `DONE_WITH_CONCERNS`: candidata local probada en aislado, sin CI remota ni instalación. Faltan las comprobaciones H1 a H10 | [7.1](roadmap/7.1/README.md), [INFORME.md](roadmap/7.1/INFORME.md) |
 | Cortetsu 7.0: escenas, reglas, motivos, privacidad y estados reales | `DONE_WITH_CONCERNS`: las 14 fases instaladas el 2026-12-31. Reservas: siete comprobaciones con hardware real sin hacer y un arranque unos 50 ms más lento | [7.0](roadmap/7.0/README.md), [ENTREGA.md](roadmap/7.0/ENTREGA.md) |
 | Uso diario: teclas, portapapeles y movimiento | `DONE`: instalado el 2026-12-26 y probado en Hyprland anidado; los atajos, con los programas instalados en un entorno sin red ni cuentas (`test-app-keys-nested.py`). Dilan confirmó el 2026-12-26, con su teclado y sus cuentas, WhatsApp, Steam y `Intro` para pegar. Un Steam abierto desde hacía horas no mostró su ventana con ninguna orden, ni con `steam` a secas; al arrancarlo de nuevo funcionó y la causa no se conoce. Desde la segunda entrega `Intro` pega, borrar una entrada borra su imagen y tres atajos sin programa abren Steam, WhatsApp y Obsidian | [PERFORMANCE.md](PERFORMANCE.md#teclas-y-movimiento-del-compositor-2026-12-26), [CLIPBOARD_QML.md](CLIPBOARD_QML.md) |
 | Cortetsu 6.0: velocidad, sonido, gestos, capturas, iconos y Claude | `DONE_WITH_CONCERNS`: instalado. Falta el uso real de los gestos con los dedos, Gaming en un juego y los ventiladores tras suspender | [Cortetsu 6.0](roadmap/6.0-borrador/README.md) |
@@ -61,6 +63,7 @@ misión; se hacen cuando llegue la condición.
 | Comprobación | Condición | Qué confirmar |
 | --- | --- | --- |
 | Cortetsu 7.0 en el equipo real | cada fila dice la suya | la tabla de [ENTREGA.md](roadmap/7.0/ENTREGA.md#sin-comprobar-en-el-equipo-real): batería crítica, escena con HDMI, audio por aplicación, compartir pantalla, pausa del portapapeles, juego a pantalla completa y expulsar un USB |
+| Cortetsu 7.1 en el equipo real | después de instalarla | H1 a H10 de [INFORME.md](roadmap/7.1/INFORME.md#12-lo-que-solo-puede-comprobar-dilan); incluyen las siete de 7.0 |
 | Portal cautivo | una red pública que pida iniciar sesión | sale un solo aviso y «Abrir la página» lleva a ella |
 | Funciones de 5.0 apagadas de serie | uso diario; Dilan las encendió el 2026-12-25, salvo «Ventanas privadas» y los agentes de Codex | órdenes largas, Claude que te espera, espacio de proyecto, resumen de partida, últimos 30 segundos y scripts. Ajustes de antes: `~/.config/cortetsu/preferences.json.pre-5.0` y `~/.claude/settings.json.pre-cortetsu` |
 | GPU NVIDIA con Orbital | NVML responde desde el reinicio del 2026-12-05 | `bench-orbital-renderer.py` con la política `system` |

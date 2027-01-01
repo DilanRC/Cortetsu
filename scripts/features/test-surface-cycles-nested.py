@@ -83,11 +83,11 @@ def main() -> int:
             out = subprocess.run(["ps", "--ppid", str(session.shell.pid), "-o", "comm="], capture_output=True, text=True).stdout
             return sorted(out.split())
 
-        def pss() -> float:
-            for line in Path(f"/proc/{session.shell.pid}/smaps_rollup").read_text().splitlines():
-                if line.startswith("Pss:"):
-                    return round(int(line.split()[1]) / 1024, 1)
-            raise AssertionError("no Pss")
+        def own() -> float:
+            # Not Pss: the libraries are split among the shells running, and it
+            # jumps 20 MiB here when another one closes. Swap is still ours.
+            rollup = dict(line.split()[:2] for line in Path(f"/proc/{session.shell.pid}/smaps_rollup").read_text().splitlines()[1:])
+            return round(sum(int(rollup[key]) for key in ("Pss_Anon:", "Pss_Shmem:", "SwapPss:")) / 1024, 1)
 
         def rest(what: str) -> None:
             H.wait_for(lambda: json.loads(call("cyclestest", "consumers")) == calm, f"{what}: consumidores de {SERVICES}", timeout=8)
@@ -96,7 +96,7 @@ def main() -> int:
         def steady() -> float:
             call("cyclestest", "collect")
             time.sleep(1.5)
-            return pss()
+            return own()
 
         try:
             session.start(outputs=2)
@@ -121,9 +121,9 @@ def main() -> int:
             print(f"consumidores en reposo {calm}, con las vistas {peak}; ayudantes en reposo {idle}, con las vistas {sorted(during)}", flush=True)
             assert during - set(idle) or peak != calm, "nothing was sampled: the cycle proves nothing"
             half, end = readings[str(CYCLES // 2 // 20 * 20)], readings[str(CYCLES)]
-            print("PSS MiB", readings, flush=True)
+            print("MiB propios", readings, flush=True)
             # ponytail: 12 MiB over half the cycles is a leak of 0,25 MiB per opening; below that it is the allocator.
-            assert end - half < 12, f"PSS keeps growing: {readings}"
+            assert end - half < 12, f"memory keeps growing: {readings}"
 
             second = session.headless()[0]
             session.focus_monitor(second)
@@ -148,11 +148,11 @@ def main() -> int:
                 assert call("cyclestest", "decoded") != "0", "no picture was decoded: the walk proves nothing"
                 call("wallpapermanager", "close")
                 walks.append(steady())
-            print("PSS MiB tras cada recorrido de imágenes", walks, flush=True)
+            print("MiB propios tras cada recorrido de imágenes", walks, flush=True)
             assert walks[2] - walks[0] < 12, f"pictures are kept: {walks}"
             readings["imagenes"] = walks
             if os.environ.get("CORTETSU_CYCLES_JSON"):
-                Path(os.environ["CORTETSU_CYCLES_JSON"]).write_text(json.dumps({"cycles": CYCLES, "pss_mib": readings, "peak": peak, "calm": calm}, indent=1))
+                Path(os.environ["CORTETSU_CYCLES_JSON"]).write_text(json.dumps({"cycles": CYCLES, "own_mib": readings, "peak": peak, "calm": calm}, indent=1))
         finally:
             session.stop()
     print(f"PASS: {CYCLES} aperturas de Hardware y Ajustes sin consumidores, procesos ni memoria de más")

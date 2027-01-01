@@ -231,6 +231,10 @@ vez en el mismo rato, medianas de n=5 (commits `66cd4933` y `7bd2cf35`):
 | Barra a la vista | 709 ms | 581 ms | 716 ms |
 | CPU de los primeros 5 s | 1418 ms | 1224 ms | 1441 ms |
 
+Con todo 7.1 (`3bf37f40`) frente a 7.0, n=20 por lado en bloques alternados y con el
+equipo en uso: 900 ms de barra frente a 1115 y 1106, y 1708 ms de CPU frente a 2079 y
+2057. Las demás medidas, en el [informe](roadmap/7.1/INFORME.md#7-rendimiento).
+
 El perfil (`qmlprofiler`) daba más de la mitad de esa CPU al hilo que carga tipos QML.
 Lo que se quitó, por orden de efecto:
 
@@ -246,8 +250,9 @@ poco para el riesgo que trae: reescribir la lectura inicial de `nmcli`, unos 30 
 
 `test-surface-cycles-nested.py` abre Hardware y Ajustes cien veces, quita la pantalla
 con Hardware abierto y recorre tres veces una carpeta con fondos 4K, rotos y sin
-permiso: ningún servicio sigue midiendo, no queda ningún ayudante y la memoria no crece
-(478 MiB a las 20 vueltas y 473 a las 100; 455, 453 y 454 tras cada recorrido).
+permiso: ningún servicio sigue midiendo, no queda ningún ayudante y la memoria propia no crece
+(441 MiB a las 20 vueltas y 437 a las 100; 423, 417 y 421 tras cada recorrido). Cuenta
+anónima, compartida suya y swap: el PSS sube unos 15 MiB cuando se cierra otro shell.
 
 ## Coste de cada aviso
 
