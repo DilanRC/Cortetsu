@@ -55,9 +55,13 @@ escribe encima: se muestra en solo lectura lo que se pudo leer y cuántas escena
 ahí puedes:
 
 - **Volver a leer**, si ya lo arreglaste.
+- Si un enlace con una pantalla, un proyecto o una lista no se entiende, dice cuántos son.
 - **Guardar copia recuperada** en `scenes.recuperada-FECHA.json`, sin tocar el original.
 - **Usar lo recuperado** (o **Empezar de cero**). Antes deja el original, byte a byte, en
   `scenes.original-FECHA.json`. Las dos copias quedan legibles solo para ti.
+
+Lo que otra versión de Cortetsu añada al archivo, en la raíz o en los datos de este equipo,
+se queda donde estaba y vuelve con él. No se usa y no sale al exportar una escena.
 
 Un cambio hecho desde fuera mientras el shell estaba abierto se detecta al guardar: ninguno de
 los dos se pierde y la sección pide volver a leer. Las reglas siguen el mismo contrato

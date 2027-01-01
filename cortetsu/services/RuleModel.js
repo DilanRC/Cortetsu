@@ -78,7 +78,28 @@ function clean(raw, id) {
         priority: clamp(raw.priority, 0, 100, 50), minSeconds: clamp(raw.minSeconds, 5, 86400, 60), unknown: unknown };
 }
 
-// { rules, state, reason, omitted, adjusted, notes }. "ok" is the only state
+// The id of each entry. Every id the file brings is taken before a new one is
+// given out. One that is repeated belongs to the rule this version does not
+// understand, which goes back as it came; if not, to the first. Two of those
+// with the same id cannot be told apart: only the first has a place (null).
+function identities(list) {
+    var said = list.map(function (raw) { return raw && typeof raw === "object" && typeof raw.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(raw.id) ? raw.id : ""; });
+    var opaque = list.map(function (raw) { var rule = clean(raw, "x"); return !!rule && rule.unknown > 0; });
+    var taken = said.filter(Boolean).map(function (id) { return { id: id }; });
+    return said.map(function (id, at) {
+        var mine = id && (opaque[at] || /^rule-[0-9]{1,6}$/.test(id));
+        var owner = said.findIndex(function (other, i) { return other === id && opaque[i]; });
+        if (mine && (owner < 0 ? said.indexOf(id) : owner) === at)
+            return id;
+        if (id && opaque[at])
+            return null;
+        var made = newId(taken);
+        taken.push({ id: made });
+        return made;
+    });
+}
+
+// { rules, rest, state, reason, omitted, adjusted, notes }. "ok" is the only state
 // in which `rules` is all there was; in "partial" it is what could be read, off.
 // "empty", "broken" and "future" have none. A file that does not exist is the
 // caller's to know: it starts with no rules.
@@ -87,16 +108,18 @@ function parse(text) {
     if (opened.state === "ok" && !Array.isArray(opened.data.rules))
         opened = { state: "broken", reason: "list", data: null };
     if (opened.state !== "ok")
-        return Object.assign({ rules: [] }, Stored.result(opened.state, opened.reason, []));
-    var rules = [], notes = [], list = opened.data.rules;
+        return Object.assign({ rules: [], rest: {} }, Stored.result(opened.state, opened.reason, []));
+    var rules = [], notes = [], list = opened.data.rules, ids = identities(list);
+    // One that is not a plain name could not be given back.
+    if (Object.keys(opened.data).indexOf("__proto__") >= 0)
+        notes.push({ at: -1, reason: "invalid" });
     list.forEach(function (raw, at) {
         var note = function (reason) { notes.push({ at: at, reason: reason }); };
         if (rules.length >= MAX_RULES)
             return note("too-many");
-        var known = !!raw && typeof raw === "object" && /^rule-[0-9]{1,6}$/.test(raw.id);
-        // The ids still to come are taken too: a new one must not be theirs.
-        var id = known && !rules.some(function (r) { return r.id === raw.id; }) ? raw.id
-            : newId(rules.concat(list.filter(function (r) { return r && typeof r === "object"; })));
+        var id = ids[at];
+        if (id === null)
+            return note("conflict");
         var rule = clean(raw, id);
         if (!rule)
             return note("invalid");
@@ -104,22 +127,22 @@ function parse(text) {
         if (rule.unknown > 0)
             rule.raw = raw;
         else if (id !== raw.id || !Stored.kept(Object.assign({}, raw, { name: raw.name.trim() }), rule))
-            note(known && id !== raw.id ? "duplicate" : "adjusted");
+            note(id !== raw.id && list.some(function (r, i) { return i !== at && !!r && r.id === raw.id && ids[i] === raw.id; }) ? "duplicate" : "adjusted");
         rules.push(rule);
     });
     if (notes.length > 0)
         rules.forEach(function (rule) { rule.enabled = false; });
-    return Object.assign({ rules: rules }, Stored.result("ok", "", notes));
+    return Object.assign({ rules: rules, rest: Stored.rest(opened.data, ["schema", "rules"]) }, Stored.result("ok", "", notes));
 }
 
-function stringify(rules) {
-    return JSON.stringify({ schema: SCHEMA, rules: rules.map(function (rule) {
+function stringify(rules, rest) {
+    return JSON.stringify(Object.assign({ schema: SCHEMA, rules: rules.map(function (rule) {
         if (rule.raw)
             return rule.raw;
         var out = Object.assign({}, rule);
         delete out.unknown;
         return out;
-    }) }, null, 2) + "\n";
+    }) }, rest), null, 2) + "\n";
 }
 
 function minutes(text) {

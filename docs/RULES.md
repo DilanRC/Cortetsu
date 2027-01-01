@@ -19,6 +19,9 @@ Una regla dice cuándo, solo si, excepto si, y qué. El archivo es
   ofrece guardar otra vez o descartar.
 - Un archivo dañado, incompleto o más nuevo no se modifica. Lo que se pudo leer se ve
   con las reglas apagadas, y se recupera como las [escenas](SCENES.md#archivo).
+- Dos reglas con el mismo identificador apagan todas hasta que decidas. En la copia
+  recuperada, la que esta versión entiende recibe otro; la que es de una versión más nueva
+  no se toca, y si son dos de esas solo cabe la primera.
 - No ejecuta órdenes ni texto. Para eso están los [hooks](HOOKS.md), que siguen aparte.
 - Nace apagada. Una acción o un suceso que esta versión no conoce deja la regla
   apagada y el archivo la conserva entera.

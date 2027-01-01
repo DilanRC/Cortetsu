@@ -30,6 +30,8 @@ Singleton {
     property string error: ""
     property int omitted: 0
     property int adjusted: 0
+    // What to know before going on with what could be read.
+    property string note: ""
     readonly property var scenes: library.scenes
     readonly property bool writable: Stored.WRITABLE.includes(state)
     readonly property bool full: scenes.length >= SceneModel.MAX_SCENES
@@ -111,7 +113,8 @@ Singleton {
     function retry(): void { if (pending) store(library); }
     function discard(): void { if (writable) { library = confirmed; state = "ok"; error = ""; } }
     function withScenes(list: var, local = library.local): var {
-        return { schema: SceneModel.SCHEMA, scenes: list, local: local };
+        // Over what there was: the file may say something only another version knows.
+        return Object.assign({}, library, { scenes: list, local: local });
     }
 
     // Saves what is on the desktop now. With an id, over that scene: monitors
@@ -613,12 +616,15 @@ Singleton {
         onAdopted: root.state = "ok"
     }
     function read(reason: string, text: string, missing: bool): void {
-        const result = reason || missing ? { library: SceneModel.emptyLibrary(), state: reason || "ok", omitted: 0, adjusted: 0 } : SceneModel.parseLibrary(text);
+        const result = reason || missing ? { library: SceneModel.emptyLibrary(), state: reason || "ok", omitted: 0, adjusted: 0, notes: [] } : SceneModel.parseLibrary(text);
         // The same library is not a change: who lists the scenes would build again.
         if (JSON.stringify(result.library) !== JSON.stringify(library))
             library = result.library;
         confirmed = library;
-        omitted = result.omitted;
+        const links = result.notes.filter(note => note.reason === "link").length;
+        note = links === 0 ? "" : links === 1 ? qsTr("1 enlace con una pantalla, un proyecto o una lista no se entiende; las escenas están enteras si no se dice otra cosa")
+            : qsTr("%1 enlaces con pantallas, proyectos o listas no se entienden; las escenas están enteras si no se dice otra cosa").arg(links);
+        omitted = result.omitted - links;
         adjusted = result.adjusted;
         state = result.state;
         error = ({

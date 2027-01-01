@@ -29,6 +29,10 @@ Singleton {
     property string error: ""
     property int omitted: 0
     property int adjusted: 0
+    // What else the file says and this version does not know: it goes back with it.
+    property var rest: ({})
+    // What to know before going on with what could be read.
+    property string note: ""
     readonly property bool writable: Stored.WRITABLE.includes(state)
     readonly property bool watching: active.length > 0
 
@@ -186,7 +190,7 @@ Singleton {
         }
         error = "";
         rules = next;
-        disk.write(Model.stringify(next));
+        disk.write(Model.stringify(next, rest));
         return true;
     }
     // Sends the pending change again, or drops it.
@@ -237,7 +241,7 @@ Singleton {
         onOpened: reason => root.load(reason, base, missing)
         onSaved: text => {
             // Only what was written: there may be a newer change on its way.
-            root.confirmed = Model.stringify(root.rules) === text ? root.rules : Model.parse(text).rules;
+            root.confirmed = Model.stringify(root.rules, root.rest) === text ? root.rules : Model.parse(text).rules;
             root.state = "ok";
             root.error = "";
         }
@@ -249,9 +253,13 @@ Singleton {
         onAdopted: root.state = "ok"
     }
     function load(reason: string, text: string, missing: bool): void {
-        const result = reason ? { rules: [], state: reason, omitted: 0, adjusted: 0 } : missing ? { rules: [], state: "ok", omitted: 0, adjusted: 0 } : Model.parse(text);
+        const result = reason || missing ? { rules: [], rest: {}, state: reason || "ok", omitted: 0, adjusted: 0, notes: [] } : Model.parse(text);
         // By hand in the file, or from before this check: off, and said.
         confirmed = rules = result.rules.map((rule, i, all) => rule.enabled && Model.cycle(rule, all) ? Object.assign({}, rule, { enabled: false }) : rule);
+        rest = result.rest;
+        const clashes = result.notes.filter(note => note.reason === "duplicate" || note.reason === "conflict").length;
+        note = clashes === 0 ? "" : clashes === 1 ? qsTr("1 regla repite el identificador de otra: en la copia recibe uno nuevo, o se queda fuera si es de otra versión")
+            : qsTr("%1 reglas repiten el identificador de otra: en la copia reciben uno nuevo, o se quedan fuera si son de otra versión").arg(clashes);
         omitted = result.omitted;
         adjusted = result.adjusted;
         state = result.state;
@@ -265,6 +273,6 @@ Singleton {
         })[state] ?? "";
     }
     function reread(): void { state = "loading"; disk.reread(); }
-    function saveCopy(): void { disk.saveCopy(Model.stringify(rules)); }
-    function adopt(): void { disk.adopt(Model.stringify(rules)); }
+    function saveCopy(): void { disk.saveCopy(Model.stringify(rules, rest)); }
+    function adopt(): void { disk.adopt(Model.stringify(rules, rest)); }
 }

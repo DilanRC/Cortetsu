@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **302** se ejecutan en CI en cada push y pull request.
+- **304** se ejecutan en CI en cada push y pull request.
 - **60** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -59,6 +59,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-audio-routes-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-battery-live-read-runtime.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-battery-policy.node.js` | CI: Cortetsu static validation |
+| `test-bench-compare.py` | CI: Cortetsu static validation |
 | `test-bench-instrument.py` | CI: Cortetsu static validation |
 | `test-bottom-hub-target.py` | CI: Cortetsu static validation |
 | `test-bottom-hub-v3.py` | CI: Cortetsu static validation |
@@ -240,6 +241,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-launcher-focus-runtime-contract.py` | CI: Cortetsu static validation |
 | `test-launcher-fonts.py` | CI: Cortetsu static validation |
 | `test-launcher-process-scope.py` | CI: Cortetsu static validation |
+| `cortetsu/tests/test-library-corpus.node.js` | CI: Cortetsu static validation |
 | `test-lid-monitor-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-lid-status-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-long-jobs.py` | CI: Cortetsu QML and native installation |

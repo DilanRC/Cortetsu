@@ -24,7 +24,9 @@ ColumnLayout {
     SettingValueRow {
         objectName: "storedState"
         title: root.owner.error
-        detail: root.recoverable ? qsTr("Se puede leer: %1. Omitidas: %2. Ajustadas: %3. Se muestran en solo lectura").arg(root.readable).arg(root.owner.omitted).arg(root.owner.adjusted) : ""
+        detail: root.recoverable ? qsTr("Se puede leer: %1. Omitidas: %2. Ajustadas: %3. Se muestran en solo lectura").arg(root.readable).arg(root.owner.omitted).arg(root.owner.adjusted)
+            + (root.owner.note ? ". " + root.owner.note : "") : ""
+        detailMaxLines: 5
         attention: true
         value: root.stuck ? qsTr("Solo lectura") : qsTr("Sin guardar")
     }

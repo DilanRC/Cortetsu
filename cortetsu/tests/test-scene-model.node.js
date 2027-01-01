@@ -11,7 +11,7 @@ const load = (name, extra, names) => {
     return context.__exports;
 };
 const L = load("DesktopLayout.js", {}, "validAnchor, validType, area, rectFor, centreFor, anchorOf, placeBox, sizeOf, sizes, faces, maxWidgets, sanitise, sanitiseList, anchors");
-const F = load("../../services/StoredFile.js", {}, "open, kept, result, beside, WRITABLE");
+const F = load("../../services/StoredFile.js", {}, "open, kept, result, rest, beside, WRITABLE");
 const H = load("../HubLayout.js", {}, "order, hidden, GROUPS, PARTS");
 const O = load("../OverviewStyle.js", {}, "clean");
 const P = load("../ScreenPrefs.js", { HubLayout: H, OverviewStyle: O }, "clean, override, withValue, withoutOverride");

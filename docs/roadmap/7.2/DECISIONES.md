@@ -1,0 +1,33 @@
+# Cortetsu 7.2: decisiones
+
+## F00. Banco
+
+- **Dos programas.** `bench-realm-shells.py` mide y `bench-compare.py` decide. Así el que
+  mide no cambia cuando cambia el criterio, y su huella sigue siendo la misma.
+- **El árbol se identifica por su contenido.** HEAD no ve una edición sin confirmar ni un
+  archivo nuevo, y los dos se compilan. La documentación no cuenta como entrada.
+- **Las condiciones se leen de sysfs cada 5 s, desde fuera del realm.** Cuesta lo mismo a
+  las dos versiones y no arranca procesos.
+
+## F01. Portapapeles
+
+- **Sin turno no se escribe.** Antes, pasados 3 s, la copia se guardaba igualmente para no
+  perderla. Era peor: quien tenía el turno la borraba al guardar su lectura vieja, y a
+  veces borraba también la suya.
+- **Lo que espera vive en memoria**, hasta 64 MiB. Lo que pase de ahí se queda en la
+  tubería, sin recortar. No hay cola en disco: sería un segundo historial con textos
+  privados.
+- **El resultado de clipse se comprueba en el historial**, no por su código de salida. La
+  copia nunca se envía dos veces. Si clipse muere a mitad de escribir, vuelve el historial
+  anterior.
+- **El tipo viaja en una variable de entorno** y no como argumento de `store`. Una
+  generación anterior no conoce ese argumento y, al volver a ella, rechazaría las copias.
+
+## F02. Bibliotecas
+
+- **Lo desconocido se queda en su sitio** en vez de ir a un campo aparte: se conserva solo
+  al copiar el objeto, y exportar sigue usando la lista cerrada de campos admitidos.
+- **Un enlace con una escena borrada no es un daño**: 7.0 los dejaba. Un número donde va
+  una pantalla sí lo es, y protege el archivo.
+- **Entre dos reglas con el mismo identificador gana la que no se entiende**, porque es la
+  única que no se puede cambiar sin saber qué dice.

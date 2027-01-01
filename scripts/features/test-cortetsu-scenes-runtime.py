@@ -200,6 +200,7 @@ ShellRoot {
                     root.need(DesktopScenes.state === root.mode && DesktopScenes.error !== "", `said ${DesktopScenes.state}`);
                     root.need(DesktopScenes.save("x") === "" && !DesktopScenes.rename("scene-aaaa1", "y"), "an ordinary change reached a file in doubt");
                     root.need(DesktopScenes.scenes.length === (root.mode === "partial" ? 1 : 0) && DesktopScenes.omitted === (root.mode === "partial" ? 1 : 0), "what can be read");
+                    root.need((root.mode === "partial") === DesktopScenes.note.includes("1 enlace"), `the link that is lost is said: ${DesktopScenes.note}`);
                     if (root.mode === "partial")
                         DesktopScenes.adopt();
                     else
@@ -297,10 +298,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
     assert (config / "scenes.json").read_bytes() == b""
     scene = {"schema": 1, "id": "scene-aaaa1", "label": "Casa", "theme": "", "missingOutput": "keep-template",
              "outputs": [{"role": "internal", "widgets": [], "hub": {"order": ["core", "apps", "system"], "hidden": []}}]}
-    torn = json.dumps({"schema": 1, "scenes": [None, scene]})
+    # And a number where a monitor goes, beside what only another version knows.
+    torn = json.dumps({"schema": 1, "scenes": [None, scene], "sync": {"a": [1]}, "local": {"roles": {"internal": 42}, "pins": ["x"]}})
     _, config = run("partial", torn)
     assert [path.read_text() for path in config.glob("scenes.original-*.json")] == [torn], "the original stays beside"
     assert [item["id"] for item in json.loads((config / "scenes.json").read_text())["scenes"]] == ["scene-aaaa1"]
+    kept = json.loads((config / "scenes.json").read_text())
+    assert (kept["sync"], kept["local"]["pins"], kept["local"]["roles"]) == ({"a": [1]}, ["x"], {}), "what this version does not know goes back with it"
     # The shell went away between the two writes, or before the first.
     step = {"id": "scene-aaaa1", "label": "Casa", "hub": [], "list": {"before": "", "after": "folder:mar"}, "widgets": [
         {"id": "a", "before": {"type": "note", "screen": "eDP-1", "cx": 0.5, "cy": 0.5, "size": "m"}, "after": {"type": "note", "screen": "eDP-1", "cx": 0.2, "cy": 0.2, "size": "m"}},

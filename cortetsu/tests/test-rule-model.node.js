@@ -5,7 +5,7 @@ const vm = require("node:vm");
 const fs = require("node:fs");
 const source = name => fs.readFileSync(`${__dirname}/../services/${name}`, "utf8").replace(/^\.(pragma|import).*$/gm, "");
 const stored = {};
-vm.runInNewContext(source("StoredFile.js") + "\nglobalThis.__S__ = { open, kept, result };", stored);
+vm.runInNewContext(source("StoredFile.js") + "\nglobalThis.__S__ = { open, kept, result, rest };", stored);
 const context = { Stored: stored.__S__ };
 vm.runInNewContext(source("RuleModel.js")
     + "\nglobalThis.__M__ = { clean, parse, stringify, holds, triggered, step, simulate, cycle, examples, newId, MAX_CHAIN };", context);

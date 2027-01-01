@@ -1,0 +1,43 @@
+{
+ "version": 1,
+ "about": "Files a library of the user's may hold (7.2 F02). `text` is the file byte by byte; `data` is written as JSON. The reader must say `state` and `reason`; `omitted`, `links` and `adjusted` are counts. An entry with `keeps` is read, edited and written twice, and each of those paths must still say the same.",
+ "scene": {"schema": 1, "id": "scene-aaaa", "label": "Trabajo", "theme": "", "outputs": [{"role": "internal", "widgets": [], "hub": null}], "missingOutput": "keep-template"},
+ "rule": {"id": "rule-1", "name": "Uno", "enabled": true, "trigger": "power-connected", "below": 20, "conditions": [], "actions": [{"kind": "notice", "value": "Hola"}], "priority": 50, "minSeconds": 60},
+ "opaque": {"id": "rule-1", "name": "Mañana", "enabled": true, "trigger": "power-connected", "actions": [{"kind": "teleport", "value": 1}], "extra": {"deep": [1, "dos"]}},
+ "scenes": [
+  {"name": "zero bytes", "text": "", "state": "empty", "reason": "empty"},
+  {"name": "only blanks", "text": " \n", "state": "empty", "reason": "empty"},
+  {"name": "cut short", "text": "{\"schema\":1,\"scenes\":[{\"sch", "state": "broken", "reason": "json"},
+  {"name": "a list at the root", "text": "[]", "state": "broken", "reason": "root"},
+  {"name": "a later version", "data": {"schema": 2, "scenes": {"a": 1}}, "state": "future", "reason": "future"},
+  {"name": "nothing yet", "data": {"schema": 1, "scenes": []}, "state": "ok", "reason": ""},
+  {"name": "a new key at the root and in local", "data": {"schema": 1, "scenes": ["@scene"], "sync": {"when": 7, "who": [null, "x"]}, "local": {"roles": {"internal": "P"}, "pins": ["a", 2]}}, "state": "ok", "reason": "", "keeps": ["sync", "local.pins", "local.roles.internal"]},
+  {"name": "a role of another version", "data": {"schema": 1, "scenes": ["@scene"], "local": {"roles": {"projector": "P-1"}}}, "state": "ok", "reason": "", "keeps": ["local.roles.projector"]},
+  {"name": "a number where a monitor goes", "data": {"schema": 1, "scenes": ["@scene"], "local": {"roles": {"internal": 42}}}, "state": "partial", "reason": "", "links": 1},
+  {"name": "a number where a list goes, for a scene that exists", "data": {"schema": 1, "scenes": ["@scene"], "local": {"lists": {"scene-aaaa": 7}}}, "state": "partial", "reason": "", "links": 1},
+  {"name": "a list nobody can read", "data": {"schema": 1, "scenes": ["@scene"], "local": {"lists": {"scene-aaaa": "query:x"}}}, "state": "partial", "reason": "", "links": 1},
+  {"name": "links of a scene that was removed", "data": {"schema": 1, "scenes": ["@scene"], "local": {"lists": {"scene-gone1": "label:a"}, "projects": {"/p": "scene-gone1"}, "applied": {"id": "scene-gone1", "missing": []}}}, "state": "ok", "reason": ""},
+  {"name": "a project that is no path and one that is no scene", "data": {"schema": 1, "scenes": ["@scene"], "local": {"projects": {"p": "scene-aaaa", "/q": 3, "/r": "scene-aaaa"}}}, "state": "partial", "reason": "", "links": 2},
+  {"name": "what was applied, of an impossible kind", "data": {"schema": 1, "scenes": ["@scene"], "local": {"applied": {"id": 5, "missing": "internal"}}}, "state": "partial", "reason": "", "links": 1},
+  {"name": "an id that is a word of the engine", "data": {"schema": 1, "scenes": ["@scene"], "local": {"lists": {"constructor": "label:a"}}}, "state": "partial", "reason": "", "links": 1},
+  {"name": "a name that would be lost", "text": "{\"schema\":1,\"scenes\":[],\"__proto__\":{\"a\":1}}", "state": "partial", "reason": "", "links": 1},
+  {"name": "the same scene twice", "data": {"schema": 1, "scenes": ["@scene", "@scene"]}, "state": "partial", "reason": "", "omitted": 1},
+  {"name": "a scene with more than this version reads", "data": {"schema": 1, "scenes": [{"@": "scene", "sound": "rain"}]}, "state": "partial", "reason": "", "adjusted": 1}
+ ],
+ "rules": [
+  {"name": "zero bytes", "text": "", "state": "empty", "reason": "empty"},
+  {"name": "cut short", "text": "{\"schema\":1,\"rules\":[", "state": "broken", "reason": "json"},
+  {"name": "a list at the root", "text": "[]", "state": "broken", "reason": "root"},
+  {"name": "a later version", "data": {"schema": 2, "rules": []}, "state": "future", "reason": "future"},
+  {"name": "a new key at the root", "data": {"schema": 1, "rules": ["@rule"], "groups": [{"n": 1}]}, "state": "ok", "reason": "", "keeps": ["groups"]},
+  {"name": "a rule of another version", "data": {"schema": 1, "rules": ["@opaque"]}, "state": "ok", "reason": "", "keeps": ["rules.0"]},
+  {"name": "one of another version with an id of its own", "data": {"schema": 1, "rules": [{"@": "opaque", "id": "amanecer"}, "@rule"]}, "state": "ok", "reason": "", "keeps": ["rules.0"], "ids": ["amanecer", "rule-1"]},
+  {"name": "a known one first and then one of another version, same id", "data": {"schema": 1, "rules": ["@rule", "@opaque"]}, "state": "partial", "reason": "", "omitted": 1, "ids": ["rule-2", "rule-1"]},
+  {"name": "the other way round", "data": {"schema": 1, "rules": ["@opaque", "@rule"]}, "state": "partial", "reason": "", "omitted": 1, "ids": ["rule-1", "rule-2"]},
+  {"name": "two of another version with the same id", "data": {"schema": 1, "rules": ["@opaque", {"@": "opaque", "name": "Otra"}]}, "state": "partial", "reason": "", "omitted": 1, "ids": ["rule-1"]},
+  {"name": "a third has the id that would be given", "data": {"schema": 1, "rules": ["@rule", "@opaque", {"@": "rule", "id": "rule-2", "name": "Dos"}]}, "state": "partial", "reason": "", "omitted": 1, "ids": ["rule-3", "rule-1", "rule-2"]},
+  {"name": "three known ones with one id", "data": {"schema": 1, "rules": ["@rule", "@rule", "@rule"]}, "state": "partial", "reason": "", "omitted": 2, "ids": ["rule-1", "rule-2", "rule-3"]},
+  {"name": "a known one with more than this version reads", "data": {"schema": 1, "rules": [{"@": "rule", "colour": "red"}]}, "state": "partial", "reason": "", "adjusted": 1, "ids": ["rule-1"]},
+  {"name": "a name that would be lost", "text": "{\"schema\":1,\"rules\":[],\"__proto__\":{\"a\":1}}", "state": "partial", "reason": "", "omitted": 1}
+ ]
+}

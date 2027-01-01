@@ -15,7 +15,8 @@
 // Library: { schema, scenes: [scene], local: { roles: { role: screenKey }, lists: { id: wallpaperList }, applied: { id, missing } } }
 // Scene:   { schema, id, label, theme, outputs: [{ role, widgets, hub }], missingOutput }
 // `local` (which monitor plays each role, the projects that propose a scene)
-// belongs to this machine and is never exported.
+// belongs to this machine and is never exported. What the root or `local` say
+// that is not named here stays where it was and goes back with the library.
 
 var SCHEMA = 1;
 var FORMAT = "cortetsu-scene";
@@ -106,6 +107,38 @@ function emptyLibrary() {
     return { schema: SCHEMA, scenes: [], local: { roles: {}, projects: {}, lists: {}, applied: { id: "", missing: [] } } };
 }
 
+// The links of this machine: { local, lost }. `lost` counts those that cannot
+// be a link of any version so far. One to a scene that was removed is not
+// among them: 7.0 left them behind, and they just go.
+function readLocal(raw, scenes) {
+    var out = Object.assign(emptyLibrary().local, Stored.rest(raw, ["roles", "projects", "lists", "applied"])), lost = 0;
+    var has = function (id) { return scenes.some(function (s) { return s.id === id; }); };
+    var each = function (part, good, keep) {
+        Object.keys(raw[part] || {}).forEach(function (key) {
+            var value = raw[part][key];
+            if (key === "__proto__" || !good(key, value))
+                lost++;
+            else if (keep(key, value))
+                out[part][key] = value;
+        });
+    };
+    // A role nobody here plays yet is another version's, and harms nobody.
+    each("roles", function (role, key) { return typeof key === "string" && key.length > 0 && key.length <= 200; }, function () { return true; });
+    var projects = 0;
+    each("projects", function (path, id) { return path[0] === "/" && path.length <= 4096 && validId(id) && (!has(id) || ++projects <= MAX_SCENES); }, function (path, id) { return has(id); });
+    each("lists", function (id, list) { return validId(id) && typeof list === "string" && /^((folder|label):.{1,255})?$/.test(list); }, has);
+    var applied = raw.applied;
+    if (applied) {
+        var missing = applied.missing === undefined ? [] : applied.missing;
+        if (applied.id !== undefined && applied.id !== "" && !validId(applied.id) || !Array.isArray(missing) || !missing.every(function (r) { return ROLES.indexOf(r) >= 0; })
+                || Object.keys(applied).some(function (key) { return key !== "id" && key !== "missing"; }))
+            lost++;
+        if (has(applied.id))
+            out.applied = { id: applied.id, missing: (Array.isArray(missing) ? missing : []).filter(function (r) { return ROLES.indexOf(r) >= 0; }) };
+    }
+    return { local: out, lost: lost };
+}
+
 // { library, state, reason, omitted, adjusted, notes }, as RuleModel.parse():
 // only "ok" is all there was, and only then may the file be written over.
 function parseLibrary(text) {
@@ -119,7 +152,7 @@ function parseLibrary(text) {
         opened = { state: "broken", reason: "local", data: null };
     if (opened.state !== "ok")
         return Object.assign({ library: emptyLibrary() }, Stored.result(opened.state, opened.reason, []));
-    var out = emptyLibrary(), seen = {}, notes = [];
+    var out = Object.assign(emptyLibrary(), Stored.rest(data, ["schema", "scenes", "local"])), seen = Object.create(null), notes = [];
     data.scenes.forEach(function (raw, at) {
         var scene = clean(raw);
         var reason = !scene ? "invalid" : seen[scene.id] ? "duplicate" : out.scenes.length >= MAX_SCENES ? "too-many" : "";
@@ -132,24 +165,11 @@ function parseLibrary(text) {
         if (reason)
             notes.push({ at: at, reason: reason });
     });
-    var local = data.local || {};
-    ROLES.forEach(function (role) {
-        var key = local.roles ? local.roles[role] : undefined;
-        if (typeof key === "string" && key && key.length <= 200)
-            out.local.roles[role] = key;
-    });
-    Object.keys(local.projects && typeof local.projects === "object" ? local.projects : {}).slice(0, MAX_SCENES).forEach(function (path) {
-        if (path[0] === "/" && path.length <= 4096 && seen[local.projects[path]])
-            out.local.projects[path] = local.projects[path];
-    });
-    Object.keys(local.lists && typeof local.lists === "object" ? local.lists : {}).forEach(function (id) {
-        if (seen[id] && typeof local.lists[id] === "string" && /^((folder|label):.{1,255})?$/.test(local.lists[id]))
-            out.local.lists[id] = local.lists[id];
-    });
-    if (local.applied && seen[local.applied.id])
-        out.local.applied = { id: local.applied.id, missing: (Array.isArray(local.applied.missing) ? local.applied.missing : []).filter(function (r) { return ROLES.indexOf(r) >= 0; }) };
-    // A project or a list of a scene that was removed is not damage: 7.0 left
-    // them behind.
+    var links = readLocal(data.local || {}, out.scenes);
+    out.local = links.local;
+    var odd = [data, data.local || {}].filter(function (part) { return Object.keys(part).indexOf("__proto__") >= 0; }).length;
+    for (var i = 0; i < links.lost + odd; i++)
+        notes.push({ at: -1, reason: "link" });
     return Object.assign({ library: out }, Stored.result("ok", "", notes));
 }
 

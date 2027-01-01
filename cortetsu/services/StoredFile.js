@@ -40,6 +40,18 @@ function kept(raw, out) {
     return Object.keys(raw).every(function (key) { return Object.prototype.hasOwnProperty.call(out, key) && kept(raw[key], out[key]); });
 }
 
+// What the root says that this version has no name for, to give it back as it
+// came. It is never read nor run, and never leaves this machine.
+function rest(data, known) {
+    var out = {};
+    Object.keys(data).forEach(function (key) {
+        // JSON may carry this one; written in an object it would be lost.
+        if (known.indexOf(key) < 0 && key !== "__proto__")
+            out[key] = data[key];
+    });
+    return out;
+}
+
 // notes: [{ at, reason }], by position and never by name.
 function result(state, reason, notes) {
     var omitted = notes.filter(function (n) { return n.reason !== "adjusted"; }).length;
