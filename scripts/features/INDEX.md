@@ -3,8 +3,8 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **311** se ejecutan en CI en cada push y pull request.
-- **62** solo se ejecutan en suites locales o en workflows manuales.
+- **314** se ejecutan en CI en cada push y pull request.
+- **65** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
 
@@ -245,6 +245,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-launcher-focus-runtime-contract.py` | CI: Cortetsu static validation |
 | `test-launcher-fonts.py` | CI: Cortetsu static validation |
 | `test-launcher-process-scope.py` | CI: Cortetsu static validation |
+| `test-launcher-project-plan-runtime.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-library-corpus.node.js` | CI: Cortetsu static validation |
 | `test-library-drafts-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-lid-monitor-runtime.py` | CI: Cortetsu QML and native installation |
@@ -266,6 +267,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-nvibrant.py` | CI: Cortetsu native owners |
 | `test-orbital-playback-colours-runtime.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-orbital-quality-runtime.py` | CI: Cortetsu QML and native installation |
+| `test-orbital-query-cancel-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-orbital-stop-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-orbital-workshop-provider.py` | CI: Cortetsu QML and native installation |
 | `test-orbital-workshop-runtime.py` | CI: Cortetsu QML and native installation |
@@ -314,6 +316,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `cortetsu/tests/test-startup-inventory.py` | CI: Cortetsu static validation; build-regressions.sh |
 | `cortetsu/tests/test-status-pill.sh` | CI: Cortetsu QML and native installation |
 | `test-super-e-dolphin.py` | CI: Cortetsu static validation |
+| `test-surfaces-over-video-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-system-update-alpm.sh` | CI: Cortetsu native owners; cortetsu test |
 | `test-user-hooks.py` | CI: Cortetsu QML and native installation |
 | `test-v2-migration-unreadable.sh` | CI: Cortetsu static validation |
@@ -373,12 +376,15 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-lock-private-nested.py` | nested-regressions.py |
 | `test-long-jobs-nested.py` | nested-regressions.py |
 | `test-mixed-scale-nested.py` | nested-regressions.py |
+| `test-motion-interrupted-nested.py` | nested-regressions.py |
+| `test-orbital-first-frame-nested.py` | nested-regressions.py |
 | `test-orbital-library-nested.py` | nested-regressions.py |
 | `test-orbital-nested-playback.py` | nested-regressions.py |
 | `test-privacy-runtime.py` | build-regressions.sh |
 | `test-private-windows-nested.py` | nested-regressions.py |
 | `test-project-space-nested.py` | nested-regressions.py |
 | `test-qml-geometry-debt.py` | build-regressions.sh |
+| `test-recording-hub-nested.py` | nested-regressions.py |
 | `test-scenes-nested.py` | nested-regressions.py |
 | `test-screen-differences-nested.py` | nested-regressions.py |
 | `test-screen-text-nested.py` | nested-regressions.py |

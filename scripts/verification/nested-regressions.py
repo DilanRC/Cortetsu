@@ -37,6 +37,8 @@ CHECKS = (
     "test-orbital-nested-playback.py",
     # SUPER+W's wide library: header, filters, keyboard and Descubrir on a double helper.
     "test-orbital-library-nested.py",
+    # The cover is lifted over a picture; no video and no picture are not «active».
+    "test-orbital-first-frame-nested.py",
     # The file chooser's layer window with a filter (it froze the shell, 2026-12-11).
     "test-cortetsu-file-chooser-window-runtime.py",
     "test-cortetsu-hub-fullscreen-nested.py",
@@ -67,6 +69,8 @@ CHECKS = (
     "test-surface-windows-nested.py",
     # The text and the QR of an area, at scale 1 and 1.5: read exactly, and copied only when asked.
     "test-screen-text-nested.py",
+    # Five surfaces turned back at 25, 50 and 75 %, reduced motion, a lost screen.
+    "test-motion-interrupted-nested.py",
     # One recording on two screens at 1.25: one end and one notice, whoever ends it.
     "test-recording-hub-nested.py",
     # A private application is black through the real portal, and the rest is not.

@@ -68,6 +68,7 @@ Ajuste de Ajustes › Fondo y widgets (`WallpaperSection.qml`), guardado en `pre
 - **Bloqueo y capturas.** La capa vive en la ventana del fondo. El bloqueo de sesión es otra superficie por encima de todo, y las capturas de otras superficies (ventanas, hub, lanzador) no incluyen esta capa porque son otras superficies.
 - **Movimiento.** El fundido usa `motionStandardMs`, que vale 0 con movimiento reducido: el valor cambia de golpe.
 - **Control rápido.** El deslizador de Ajustes (con teclado: flechas, pasos de 5), `qs ipc call cortetsu-wallpaper dim 40` y la acción del lanzador «Atenuar el fondo», que recorre 0, 20, 40, 60 y 80 (`ipc call cortetsu-wallpaper dimStep`).
+- **Primera imagen.** El motor de Orbital no avisa de cuándo dibuja. Un vídeo crea su superficie en negro y pinta entre 0,25 y 0,6 s después, así que el fondo fijo se queda 600 ms más antes de retirarse. Mientras tanto Orbital dice «Motor iniciado, aún sin imagen». Un archivo que `ffprobe` no reconoce como vídeo se rechaza sin tocar el fondo anterior, y un motor que sigue vivo sin dibujar se da por fallido a los 15 s. Lo comprueba `test-orbital-first-frame-nested.py` con el motor real y vídeos sintéticos.
 - **Si falla.** Un valor fuera de rango o no numérico en `preferences.json` se recorta a 0 a 80 o se ignora. Con «Cortetsu pone el fondo» apagado y sin Orbital no hay capa, porque no hay nada que atenuar.
 
 ### Pruebas

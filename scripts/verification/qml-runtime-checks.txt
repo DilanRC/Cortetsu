@@ -116,3 +116,5 @@ test-context-durability-runtime.py
 test-library-drafts-runtime.py
 test-connectivity-selection-runtime.py
 test-network-usage-runtime.py
+test-surfaces-over-video-runtime.py
+test-orbital-query-cancel-runtime.py

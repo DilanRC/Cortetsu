@@ -32,7 +32,7 @@ use std::{
         mpsc,
     },
     thread,
-    time::{Duration, Instant},
+    time::{Duration, Instant, SystemTime},
 };
 
 // Several monitors served by one renderer process (Orbital 2.2).
@@ -46,6 +46,11 @@ const ALMAMU_DIR: &str = "/opt/linux-wallpaperengine";
 const MESA_EGL_VENDOR: &str = "/usr/share/glvnd/egl_vendor.d/50_mesa.json";
 const TRANSITION_TIMEOUT: Duration = Duration::from_secs(15);
 const COVER_TIMEOUT: Duration = Duration::from_secs(3);
+/// A scene maps its surface with the picture on it. A video maps it black and
+/// libmpv draws 0.3-0.6 s later, without telling anybody.
+// ponytail: a measured wait, test-orbital-first-frame-nested.py watches it;
+// drop it if the engine ever announces its first frame.
+const VIDEO_LEAD: Duration = Duration::from_millis(600);
 const TICK_FAILURE_LIMIT: u32 = 3;
 const HEARTBEAT_TIMEOUT: Duration = Duration::from_secs(30);
 const RESTART_WINDOW: Duration = Duration::from_secs(120);
@@ -244,7 +249,8 @@ trait Backend: Sync {
     fn available(&self) -> bool;
     /// What this backend can do for a catalog entry, without starting anything.
     fn inspect(&self, entry: &Value) -> std::result::Result<Value, Refusal>;
-    fn prepare(&self, monitor: &str, selection: &Selection) -> Result<Command>;
+    /// The command, and how long after mapping its surface has a picture.
+    fn prepare(&self, monitor: &str, selection: &Selection) -> Result<(Command, Duration)>;
 }
 fn backend(id: &str) -> Option<&'static dyn Backend> {
     static ALMAMU: Almamu = Almamu;
@@ -337,7 +343,7 @@ impl Backend for Almamu {
             },
         }))
     }
-    fn prepare(&self, monitor: &str, s: &Selection) -> Result<Command> {
+    fn prepare(&self, monitor: &str, s: &Selection) -> Result<(Command, Duration)> {
         if s.backend != self.id() {
             return Err(refuse("incompatible", "unsupported backend"));
         }
@@ -361,6 +367,17 @@ impl Backend for Almamu {
         let entry = orbital::item(&root, "custom");
         self.inspect(&entry)
             .map_err(|r| Box::new(r) as Box<dyn std::error::Error>)?;
+        let video = entry["type"] == "video";
+        if video
+            && entry["entrypoint"]
+                .as_str()
+                .is_some_and(|p| !has_video(Path::new(p)))
+        {
+            return Err(refuse(
+                "unreadable",
+                "the file has no video that can be read; the engine would show a black screen",
+            ));
+        }
         let mut c = Command::new(Self::executable());
         // Same library path as the package's /usr/bin wrapper; no shell between us and the renderer.
         c.current_dir(ALMAMU_DIR)
@@ -374,7 +391,44 @@ impl Backend for Almamu {
         if s.gpu == "integrated" && Path::new(MESA_EGL_VENDOR).is_file() {
             c.env("__EGL_VENDOR_LIBRARY_FILENAMES", MESA_EGL_VENDOR);
         }
-        Ok(c)
+        Ok((c, if video { VIDEO_LEAD } else { Duration::ZERO }))
+    }
+}
+
+/// Whether a file holds a video stream. Without ffprobe, or if it takes too
+/// long, nothing is known and the file is given to the engine as before.
+fn has_video(path: &Path) -> bool {
+    /// The files that were fine, as they were then: a login or a resume does
+    /// not ask again for each monitor.
+    static FINE: Mutex<BTreeSet<(PathBuf, u64, Option<SystemTime>)>> = Mutex::new(BTreeSet::new());
+    let Ok(meta) = path.metadata() else {
+        return false;
+    };
+    let key = (path.to_path_buf(), meta.len(), meta.modified().ok());
+    if FINE.lock().is_ok_and(|fine| fine.contains(&key)) {
+        return true;
+    }
+    let mut probe = Command::new("ffprobe");
+    probe
+        .args([
+            "-v",
+            "error",
+            "-protocol_whitelist",
+            "file",
+            "-select_streams",
+            "v:0",
+        ])
+        .args(["-show_entries", "stream=codec_name", "-of", "csv=p=0", "-i"])
+        .arg(path);
+    match common::run(&mut probe, None, Duration::from_secs(3)) {
+        Ok(out) if !out.status.success() || out.stdout.trim_ascii().is_empty() => false,
+        Ok(_) => {
+            if let Ok(mut fine) = FINE.lock() {
+                fine.insert(key);
+            }
+            true
+        }
+        Err(_) => true,
     }
 }
 
@@ -635,6 +689,10 @@ struct Output {
     group: Option<group::Key>,
     selection: Option<Selection>,
     command: Option<Command>,
+    /// Since when the renderer's surface is mapped, and how long it then takes
+    /// to have a picture.
+    mapped_since: Option<Instant>,
+    lead: Duration,
     manual_pending: bool,
     since: Instant,
     error: Option<Value>,
@@ -656,6 +714,8 @@ impl Default for Output {
             group: None,
             selection: None,
             command: None,
+            mapped_since: None,
+            lead: Duration::ZERO,
             manual_pending: false,
             since: Instant::now(),
             error: None,
@@ -672,6 +732,7 @@ impl Output {
         self.phase = phase;
         self.covered = false;
         self.command = None;
+        self.mapped_since = None;
         self.since = Instant::now();
     }
     fn fail(&mut self, generation: u64, code: &str, message: impl ToString) {
@@ -1010,7 +1071,7 @@ impl Session {
             };
             &quiet
         };
-        let command = engine.prepare(monitor, effective)?;
+        let (command, lead) = engine.prepare(monitor, effective)?;
         let group = group::key(effective);
         let own = out.child.as_ref().map(|c| c.pid() as u64);
         let ours = self.renderer_pids();
@@ -1045,6 +1106,7 @@ impl Session {
         out.transition(generation, Phase::Preparing);
         out.selection = Some(selection);
         out.command = Some(command);
+        out.lead = lead;
         out.group = group;
         out.error = None;
         out.pause_reasons.clear();
@@ -1594,7 +1656,11 @@ impl Session {
                     );
                     continue;
                 }
-                if out.phase == Phase::Preparing && out.covered && mapped {
+                if out.phase == Phase::Preparing
+                    && out.covered
+                    && mapped
+                    && out.mapped_since.get_or_insert_with(Instant::now).elapsed() >= out.lead
+                {
                     out.phase = Phase::Applying;
                     out.since = Instant::now();
                 }
@@ -1690,6 +1756,12 @@ impl Session {
     }
     fn cadence(&self) -> Duration {
         if self
+            .outputs
+            .values()
+            .any(|o| o.phase == Phase::Preparing && o.child.is_some())
+        {
+            Duration::from_millis(100)
+        } else if self
             .outputs
             .values()
             .any(|o| matches!(o.phase, Phase::Preparing | Phase::Applying))

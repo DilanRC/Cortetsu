@@ -87,6 +87,8 @@ FocusScope {
         id: browse
         stdout: SplitParser {
             onRead: line => {
+                // Stopped for another one: what it still had to say is not the answer.
+                if (root.pending) return;
                 let message;
                 try { message = JSON.parse(line); } catch (_) { return; }
                 if (message.event === "page") {

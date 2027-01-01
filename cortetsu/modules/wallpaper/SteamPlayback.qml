@@ -53,7 +53,8 @@ Column {
     function truthy(value: var): bool { return value === true || value === 1 || value === "1"; }
 
     readonly property var phaseLabels: ({
-        preparing: qsTr("Preparando"), applying: qsTr("Aplicando"), active: qsTr("Activo"),
+        // Alive, it has drawn nothing yet. Until covered, the process is the one before.
+        preparing: output.pid && output.covered ? qsTr("Motor iniciado, aún sin imagen") : qsTr("Preparando"), applying: qsTr("Aplicando"), active: qsTr("Activo"),
         stopped: qsTr("Detenido · fondo estático"), paused: qsTr("En pausa · fondo estático"), error: qsTr("Error · fondo estático")
     })
     readonly property var pauseLabels: ({
@@ -70,6 +71,7 @@ Column {
         "foreign-owner": qsTr("Otro programa ya dibuja el fondo de este monitor. Ciérralo antes de aplicar."),
         unavailable: qsTr("Falta un recurso del motor."),
         invalid: qsTr("El proyecto o los ajustes no son válidos."),
+        unreadable: qsTr("El vídeo no se puede leer. Sigue el fondo que había."),
         incompatible: qsTr("Este motor no admite el fondo."),
         missing: qsTr("No hay nada guardado que restaurar."),
         limit: qsTr("Se alcanzó un límite de la biblioteca."),

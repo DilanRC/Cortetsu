@@ -505,6 +505,8 @@ ShellRoot {
             verify(row.icon === "terminal" && row.iconSource === "", "a program that is no application keeps a glyph");
             const said = text("game");
             verify(said.startsWith("Hades II · 94 FPS · 1 % peor: 25 · 74") && said.endsWith("24 dic · sin datos de cómo se jugó"), said);
+            const other = find(content, "game").parent.children[3]?.text ?? "";
+            verify(other.includes("Celeste · 60 FPS · 15") && !other.includes("1 %") && other.endsWith("no se compara con la anterior: cambió el tamaño de la ventana, el límite de FPS"), other);
             verify(find(content, "gpuFreeOllama").visible && !find(content, "gpuFreeOrbital").visible, "only what is there can be freed");
         }],
         [() => waitedMs >= 400, () => render("gaming")],
@@ -617,7 +619,9 @@ def run(folder: Path, scenario: str, start_mode: str, with_probe: bool = True, t
         (entries / f"{name}.desktop").write_text(f"[Desktop Entry]\nType=Application\nName={name}\nExec={name}\nIcon={path}\n")
     (home / "state/cortetsu/games").mkdir(parents=True)
     (home / "state/cortetsu/games/history.json").write_text(json.dumps([
-        {"game": "Hades II", "fps": 94.2, "low_fps": 25.0, "temp_c": 74.0, "seconds": 5400, "ended": 1798146000}, {"game": "roto"}]))
+        {"game": "Hades II", "fps": 94.2, "low_fps": 25.0, "temp_c": 74.0, "seconds": 5400, "ended": 1798146000},
+        {"game": "Celeste", "fps": 60.0, "seconds": 900, "ended": 1798146000, "changed": ["window", "limit"],
+         "context": {"window": "1280×720", "limit": "60", "profile": "balanced", "power": "mains"}}, {"game": "roto"}]))
     env = {**os.environ, "QT_QPA_PLATFORM": os.environ.get("CORTETSU_TEST_QPA", "offscreen"), "HOME": str(home),
            "XDG_STATE_HOME": str(home / "state"), "XDG_DATA_HOME": str(home / ".local/share"), "XDG_CACHE_HOME": str(home / "cache"),
            "HARDWARE_FIXTURES": str(fixtures), "HARDWARE_SCENARIO": scenario, "CORTETSU_RENDER_DIR": RENDER_DIR,

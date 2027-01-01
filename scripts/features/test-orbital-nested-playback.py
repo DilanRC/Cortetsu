@@ -534,6 +534,40 @@ def main() -> int:
                 if not [f for f in failures if "lock" in f]:
                     print("OK locked: renderer stopped while locked, restarted on unlock", flush=True)
 
+            # A game and the lock, in both orders: whoever leaves first brings
+            # nothing back, the last one brings one renderer, once.
+            free = {"op": "heartbeat", "locked": False, "game": False}
+            for first, second_cause in (("locked", "game"), ("game", "locked")) if output().get("state") == "active" else ():
+                send({**free, first: True})
+                wait(lambda e: output().get("state") == "paused", 8, beat=False)
+                send({"op": "covered", "monitor": monitor, "generation": output().get("generation")})
+                for _ in range(2):
+                    send({"op": "heartbeat", "locked": True, "game": True})
+                    wait(lambda e: set(output().get("pauseReasons") or []) == {"locked", "game"} and not output().get("pid"), 8, beat=False)
+                check(set(output().get("pauseReasons") or []) == {"locked", "game"}, f"pauses {first} first: both causes are kept ({output()})")
+                send({**free, second_cause: True})
+                wait(lambda e: output().get("pauseReasons") == [second_cause], 8, beat=False)
+                time.sleep(2)
+                check(output().get("pauseReasons") == [second_cause] and not renderer_pids(), f"pauses {first} first: one cause is left and it still holds ({output()})")
+                starts = set()
+                def note(_event):
+                    if output().get("state") == "preparing":
+                        starts.add(output().get("generation"))
+                    return False
+                send(free)
+                back = wait(lambda e: note(e) or output().get("state") == "preparing", 12, beat=False)
+                if back:
+                    send({"op": "covered", "monitor": monitor, "generation": output().get("generation")})
+                    wait(lambda e: note(e) or output().get("state") == "applying", 20, beat=False)
+                    send({"op": "revealed", "monitor": monitor, "generation": output().get("generation")})
+                    wait(lambda e: note(e) or output().get("state") == "active", 10, beat=False)
+                check(output().get("state") == "active", f"pauses {first} first: it does not come back ({output()})")
+                send(free)
+                wait(note, 2, beat=False)
+                check(len(starts) == 1 and len(renderer_pids()) == 1, f"pauses {first} first: one start, not {starts}, {renderer_pids()}")
+            if not [f for f in failures if f.startswith("pauses")]:
+                print("OK pauses: lock and game in both orders, one start when the last one leaves", flush=True)
+
             # EOF: the supervisor leaves and takes its renderers with it.
             play(projects[0])
             own = output().get("pid")
