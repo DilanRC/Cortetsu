@@ -193,8 +193,8 @@ Singleton {
             // Another writer edited the file since we last knew it: read it.
             const known = answer.base === syncedDigest;
             syncedDigest = known ? answer.digest : "";
-            if (known) CortetsuNotifications.adopt(answer.digest, answer.count);
-            if (!known || (externalPending && Qt.md5(history.text()) !== syncedDigest))
+            if (known) CortetsuNotifications.adopt(answer.count);
+            if (!known || (externalPending && fileDigest() !== syncedDigest))
                 history.reload();
         }
         externalPending = false;
@@ -212,6 +212,11 @@ Singleton {
     }
     // Whole-history parses, counted so a test can see what one arrival costs.
     property int historyParses: 0
+    property int historyChecks: 0
+    function fileDigest(): string {
+        historyChecks += 1;
+        return Qt.md5(history.text());
+    }
     function parseHistory(text: string): var {
         historyParses += 1;
         return HistoryModel.parseHistory(text);
@@ -246,14 +251,15 @@ Singleton {
         if (clearState === null || clearState.pending) return;
         // The file this process already knows (its own save, or an edit it
         // applied) cannot close anything new.
-        const digest = Qt.md5(history.text());
+        const digest = fileDigest();
         if (digest === syncedDigest) return;
         // Invalid/unreadable state is never interpreted as a clear.
         const edit = HistoryModel.externalEdit(savedIds, readSnapshot());
-        if (edit === null) return;
+        if (edit === null) { CortetsuNotifications.readNotifications(); return; }
         closeRemoved(edit.removed);
         savedIds = new Set(edit.savedIds);
         syncedDigest = digest;
+        CortetsuNotifications.adopt(savedIds.size);
     }
 
     FileView {

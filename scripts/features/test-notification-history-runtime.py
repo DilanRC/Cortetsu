@@ -44,7 +44,8 @@ ShellRoot {
                 writing: Notifs.snapshotInFlight, writeError: Notifs.lastWriteError,
                 clearRevision: Notifs.clearState?.revision ?? -1,
                 clearPending: Notifs.clearState?.pending ?? false,
-                notifsParses: Notifs.historyParses, facadeParses: CortetsuNotifications.historyParses
+                notifsParses: Notifs.historyParses, facadeParses: CortetsuNotifications.historyParses,
+                checks: Notifs.historyChecks
             });
         }
         function reading(on: bool): void { CortetsuNotifications.readHistory(on); }
@@ -267,6 +268,20 @@ def main() -> int:
                 facade_parses = after["facadeParses"] - before["facadeParses"]
                 assert notifs_parses == 0, notifs_parses
                 assert facade_parses == 0, facade_parses
+                # Nor is the whole file read twice to see that it is ours.
+                assert after["checks"] - before["checks"] == 1, (before, after)
+                assert "md5" not in (ROOT / "cortetsu/modules/CortetsuNotifications.qml").read_text()
+                # An edit by another writer reaches the count with nobody reading.
+                cli("dismiss", next(entry for entry in snapshot() if entry["summary"] == "Contada")["id"])
+                wait_for(lambda: (s := ipc()) and s["facadeCount"] == 2 and "Contada" not in s["live"], "edit counted unread")
+                # A file nobody can read is not counted as the last good one.
+                whole = history.read_text()
+                history.write_text("{")
+                wait_for(lambda: (s := ipc()) and not s["historyReady"], "a broken file is said")
+                history.write_text(whole)
+                wait_for(lambda: (s := ipc()) and s["historyReady"] and s["facadeCount"] == 2, "and it is back")
+                notify("Contada")
+                wait_for(lambda: ipc()["facadeCount"] == 3 and len(snapshot()) == 3 and not ipc()["writing"], "arrival saved again")
                 assert ipc("reading", "true") is True
                 expect_live(["Uno", "Dos", "Contada"])
                 cli("dismiss", next(entry for entry in snapshot() if entry["summary"] == "Contada")["id"])

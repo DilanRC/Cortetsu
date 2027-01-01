@@ -33,15 +33,16 @@ Singleton {
     // would cost more the longer the history is.
     property int historyReaders: 0
     property bool historyStale: false
-    property string knownDigest: ""
 
     function readHistory(reading: bool): void {
         historyReaders = Math.max(0, historyReaders + (reading ? 1 : -1));
         if (historyReaders > 0 && historyStale) readNotifications();
     }
-    // services/Notifs.qml saved the file and the owner answered with its MD5.
-    function adopt(digest: string, total: int): void {
-        knownDigest = digest;
+    // services/Notifs.qml knows what the file holds now: it saved it, or it
+    // read what another writer left there. It sees every change, so checking
+    // here as well would only be one more copy of the whole history in memory
+    // for each arrival, and Qt collects by how much text was made.
+    function adopt(total: int): void {
         historyStale = true;
         if (historyReaders > 0) return;
         count = total;
@@ -50,13 +51,6 @@ Singleton {
     function historyLoaded(): void {
         historyAwaitingClear = false;
         if (historyReaders > 0 || !historyReady) readNotifications();
-        else settle.restart();
-    }
-    // The file changes just before its writer answers.
-    Timer {
-        id: settle
-        interval: 150
-        onTriggered: if (Qt.md5(notifications.text()) !== root.knownDigest) root.readNotifications()
     }
 
     function readNotifications(): void {
