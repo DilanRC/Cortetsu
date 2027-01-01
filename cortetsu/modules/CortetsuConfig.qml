@@ -1386,10 +1386,31 @@ QtObject {
         if (data?.schema !== 1)
             return raw;
         captureDefaults();
-        const known = Object.keys(JSON.parse(JSON.stringify(snapshot())));
-        const kept = CarryOver.missing(data, known).length > 0 ? keptCopy.recall() : null;
+        const known = JSON.parse(JSON.stringify(snapshot()));
+        const absent = CarryOver.missing(data, known);
+        const kept = absent.length > 0 ? keptCopy.recall() : null;
+        if (absent.length > 0) {
+            // What could not be given back, and whether the user may still want it.
+            lost = CarryOver.unusable(data, kept, known);
+            if (keptCopy.foreign)
+                offered = { absent, data: keptCopy.foreign };
+        }
         const whole = kept ? CarryOver.preferences(data, kept, known) : data;
         return whole === data ? raw : JSON.stringify(whole);
+    }
+
+    property var lost: []
+    // Values of a copy of another user or machine: never used without asking.
+    property var offered: null
+    function useOffered(): void {
+        const now = JSON.parse(JSON.stringify(snapshot()));
+        const { absent, data } = offered;
+        offered = null;
+        const known = Object.assign({}, now);
+        for (const key of absent)
+            delete now[key];
+        load(JSON.stringify(CarryOver.preferences(now, data, known)));
+        save();
     }
 
     // Every key, always: a missing one says an older generation wrote the file.

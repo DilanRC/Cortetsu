@@ -182,63 +182,55 @@ fn exec_v1_shared_fixture_verifies_a_real_generation() {
     assert_eq!(reply["body"]["revision"], "test");
 }
 
+// Killed before the first pointer moves (0), after each of the eight, and with
+// all of them in place: the pair that is left is always the one there was.
 #[test]
-fn sigkill_between_pointer_moves_recovers_from_durable_journal() {
+fn sigkill_around_every_pointer_move_recovers_from_durable_journal() {
     use cortetsu_rescue::transaction::capture_pointers;
     use std::process::{Command, Stdio};
     use std::thread;
     use std::time::{Duration, Instant};
 
-    let f = Fixture::new();
-    f.populate();
-    f.add_second_generation();
-    let roots = f.roots();
-    let before = capture_pointers(&roots).unwrap();
     let child_path = env!("CARGO_BIN_EXE_cortetsu-rescue");
-    let mut child = Command::new(child_path)
-        .arg("rollback")
-        .arg("--acknowledge-unmanaged-helpers")
-        .env("CORTETSU_DATA_ROOT", &roots.data)
-        .env("CORTETSU_RUNTIME_ROOT", &roots.runtime)
-        .env("CORTETSU_RESCUE_TEST_PAUSE_AFTER", "3")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .spawn()
-        .unwrap();
-    let start = Instant::now();
-    let reached = loop {
-        let shell_current = fs::read_link(roots.runtime.join("current")).unwrap();
+    for step in 0..=8 {
+        let f = Fixture::new();
+        f.populate();
+        f.add_second_generation();
+        let roots = f.roots();
+        let before = capture_pointers(&roots).unwrap();
+        let reached_file = roots.data.join("reached");
+        let mut child = Command::new(child_path)
+            .arg("rollback")
+            .arg("--acknowledge-unmanaged-helpers")
+            .env("CORTETSU_DATA_ROOT", &roots.data)
+            .env("CORTETSU_RUNTIME_ROOT", &roots.runtime)
+            .env("CORTETSU_RESCUE_TEST_PAUSE_AFTER", step.to_string())
+            .env("CORTETSU_RESCUE_TEST_REACHED", &reached_file)
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .spawn()
+            .unwrap();
+        let start = Instant::now();
+        while !reached_file.exists() && start.elapsed() < Duration::from_secs(10) {
+            thread::sleep(Duration::from_millis(5));
+        }
+        child.kill().unwrap();
+        child.wait().unwrap();
+        assert!(reached_file.exists(), "step {step} was never reached");
         let journal = roots.data.join("system/rescue-transaction-v1.json");
-        if journal.exists() && shell_current == roots.data.join("builds/shell-2") {
-            break true;
-        }
-        if start.elapsed() > Duration::from_secs(10) {
-            break false;
-        }
-        thread::sleep(Duration::from_millis(15));
-    };
-    child.kill().unwrap();
-    child.wait().unwrap();
-    assert!(
-        reached,
-        "transaction never reached the fault injection point"
-    );
-    assert!(
-        roots
-            .data
-            .join("system/rescue-transaction-v1.json")
-            .exists()
-    );
-    let output = Command::new(child_path)
-        .arg("recover")
-        .env("CORTETSU_DATA_ROOT", &roots.data)
-        .env("CORTETSU_RUNTIME_ROOT", &roots.runtime)
-        .output()
-        .unwrap();
-    assert!(
-        output.status.success(),
-        "{}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    assert_eq!(capture_pointers(&roots).unwrap(), before);
+        assert!(journal.exists(), "step {step} left no journal");
+        let output = Command::new(child_path)
+            .arg("recover")
+            .env("CORTETSU_DATA_ROOT", &roots.data)
+            .env("CORTETSU_RUNTIME_ROOT", &roots.runtime)
+            .output()
+            .unwrap();
+        assert!(
+            output.status.success(),
+            "step {step}: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(capture_pointers(&roots).unwrap(), before, "step {step}");
+        assert!(!journal.exists(), "step {step} kept the journal");
+    }
 }

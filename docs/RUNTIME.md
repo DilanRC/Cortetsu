@@ -42,7 +42,9 @@ El rollback comparte el lock del constructor y conmuta enlaces atómicamente. El
 Una generación anterior escribe solo las claves que conoce. Para que lo nuevo no se pierda si
 guarda, esta deja una copia de `preferences.json` y de `contexts.json` en
 `$XDG_STATE_HOME/cortetsu/compat/` (carpeta `700`, sin nada del portapapeles), con la
-generación que la escribió y su número de revisión. Se renueva en cada guardado.
+generación y la revisión de Git que la escribieron, su número y una huella que distingue tu
+usuario y tu equipo sin nombrarlos. Se renueva en cada guardado y cuenta cuando se puede
+volver a leer. Las copias de 7.1 no llevan huella y se usan igual.
 
 Al volver, en el primer arranque:
 
@@ -50,14 +52,20 @@ Al volver, en el primer arranque:
 | --- | --- |
 | La versión antigua no conocía la clave | Vuelve la de la copia |
 | La conocía y la cambió o la vació | Se queda lo que hizo |
-| Borró un contexto propio | Sigue borrado |
+| Borró un contexto propio, o los ajustes de una pantalla | Sigue borrado |
+| La copia está dañada, o una clave no es del tipo que toca | Arranca con lo que dice tu archivo. La dañada se aparta |
+| La copia es de otro usuario o de otro equipo | Se aparta y Ajustes pregunta si completar con ella |
 | El contexto sigue activo | Recupera lo que cambió, su escena y su salida de audio |
 | Cerró el contexto sin devolver un ajuste que no conocía, como el modo privado | Se queda como estaba, con aviso, y Ajustes → Contextos pregunta si devolverlo |
 
 `scenes.json`, `rules.json` y la caducidad del portapapeles no los toca una versión que no los
-conoce. Si falta espacio al volver, lo recuperado vale en la sesión, Ajustes dice que no se
+conoce. Si la copia no se puede guardar, tus preferencias sí lo están: Ajustes dice
+«Preferencias guardadas · copia pendiente», y Mantenimiento → Perfiles y recuperación la
+reintenta. Una copia apartada queda en la misma carpeta, como `preferences.apartada.json` o
+`contexts.apartada.json`. Hay un límite: si la copia se quedó atrás y justo entonces vuelves
+de versión, al regresar recibes la última que se guardó. Si falta espacio al volver, lo recuperado vale en la sesión, Ajustes dice que no se
 guardó y la copia sigue ahí. Borrar la carpeta solo quita esta recuperación. Lo comprueba
-`scripts/verification/rehearse-rollback.py BASE`.
+`scripts/verification/rehearse-rollback.py`, con 7.1, 7.0 y su base.
 
 ## Ciclo de vida y recuperación
 

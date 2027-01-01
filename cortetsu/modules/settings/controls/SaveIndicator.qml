@@ -13,11 +13,13 @@ Row {
 
     readonly property string state: CortetsuConfig.saveState
     readonly property bool failed: state === "failed"
+    // They are saved; the copy for coming back from an older version is not.
+    readonly property bool behind: !failed && CortetsuConfig.keptCopy.state === "pending"
     property bool recent: false
 
     spacing: CortetsuDesign.spacingUnit
     visible: opacity > 0
-    opacity: root.failed || root.state === "pending" || root.state === "saving" || root.recent ? 1 : 0
+    opacity: root.failed || root.behind || root.state === "pending" || root.state === "saving" || root.recent ? 1 : 0
 
     onStateChanged: {
         if (root.state === "saved") {
@@ -38,7 +40,7 @@ Row {
 
     CortetsuIcon {
         anchors.verticalCenter: parent.verticalCenter
-        text: root.failed ? "error_outline" : root.state === "saved" ? "check" : "sync"
+        text: root.failed || root.behind ? "error_outline" : root.state === "saved" ? "check" : "sync"
         iconSize: CortetsuTypography.labelLargePx
         color: root.failed ? CortetsuDesign.colorVermillion : CortetsuDesign.colorOnSurfaceVariant
     }
@@ -48,6 +50,7 @@ Row {
         anchors.verticalCenter: parent.verticalCenter
         text: root.failed
             ? qsTr("No se pudo guardar: %1").arg(CortetsuConfig.saveError)
+            : root.behind ? qsTr("Preferencias guardadas · copia pendiente")
             : root.state === "saved" ? qsTr("Guardado") : qsTr("Guardando…")
         textSize: CortetsuTypography.labelSmallPx
         color: root.failed ? CortetsuDesign.dangerText : CortetsuDesign.colorOnSurfaceVariant

@@ -352,6 +352,7 @@ fn apply(
     pointers.validate(roots)?;
     let roles = roots.roles();
     let members = pointers.members();
+    hook(0)?;
     // Previous pointers before current; system/current is the commit marker.
     for (step, i) in [3, 2, 5, 4, 7, 6, 1, 0].into_iter().enumerate() {
         atomic_pointer(&roles[i].0, members[i], &roles[i].1, step)?;
@@ -480,6 +481,9 @@ pub fn rollback_pointers(
             .and_then(|v| v.parse::<usize>().ok())
             == Some(step)
         {
+            if let Some(path) = std::env::var_os("CORTETSU_RESCUE_TEST_REACHED") {
+                let _ = std::fs::write(path, []);
+            }
             std::thread::sleep(std::time::Duration::from_secs(30));
         }
         let _ = step;

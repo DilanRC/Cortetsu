@@ -31,3 +31,12 @@
   una pantalla sí lo es, y protege el archivo.
 - **Entre dos reglas con el mismo identificador gana la que no se entiende**, porque es la
   única que no se puede cambiar sin saber qué dice.
+
+## F03. Volver de versión
+
+- **Una pantalla que ya no está no vuelve** si tenía algún ajuste que la versión anterior
+  conocía: esa versión lo habría conservado, así que alguien la quitó.
+- **La copia no lleva rutas ni nombres**, sino una huella de equipo y usuario. Una copia de
+  otro perfil no se mezcla sola ni se pierde.
+- **Una copia que no se guardó no invalida las preferencias.** Son dos resultados y Ajustes
+  los dice por separado.

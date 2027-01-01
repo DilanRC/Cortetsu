@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **304** se ejecutan en CI en cada push y pull request.
+- **305** se ejecutan en CI en cada push y pull request.
 - **60** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -234,6 +234,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-hyprland-self-contained.py` | CI: Cortetsu static validation |
 | `test-integrations-disabled.py` | CI: Cortetsu QML and native installation; build-regressions.sh |
 | `test-keep-awake.py` | CI: Cortetsu static validation |
+| `test-kept-copy-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-keybinds-equivalence.py` | CI: Cortetsu native owners |
 | `test-keybinds-preview.py` | CI: Cortetsu native owners |
 | `test-keybinds-scope.py` | CI: Cortetsu native owners |

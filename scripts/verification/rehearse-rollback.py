@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """Going to this version, back to an older one and forward again, with one HOME.
 
-    python3 scripts/verification/rehearse-rollback.py [BASE]
+    python3 scripts/verification/rehearse-rollback.py [BASE...]
 
-BASE is a commit of this clone (23ee020d, what 7.0 started from). Each step is a
-new process of that version's own code, offscreen, in a temporary home with no
-session bus and no helpers. The switch of generations itself is rehearsed by
-scripts/features/test-cortetsu-build.py.
+BASE is a commit of this clone; by default 7.1 (711c16ef), 7.0 (13d75204) and
+what 7.0 started from (23ee020d), at the same time. Each step is a new process
+of that version's own code, offscreen, in a temporary home with no session bus
+and no helpers. The switch of generations itself is rehearsed by
+scripts/features/test-cortetsu-build.py and cortetsu/rescue/tests/verify.rs.
 """
 import json
 import os
@@ -17,6 +18,12 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+BASES = ("711c16ef", "13d75204", "23ee020d")
+# As root no permission stops anything: without these two it is an owner like any other.
+AS_OWNER = ["setpriv", "--bounding-set=-dac_override,-dac_read_search"] if os.geteuid() == 0 else []
+# Files other programs own. No generation of the shell may touch them.
+OTHERS = {".config/cortetsu/keybinds.json": '{"schema":1,"binds":[{"id":"x","keys":"SUPER+F9"}]}', ".local/state/cortetsu/clipboard/expiry.json": '{"t:1":1893456000}',
+          ".local/state/cortetsu/projects.json": '{"recent":["/p/uno"]}'}
 SHELL = """import QtQuick
 import Quickshell
 import "modules"
@@ -30,7 +37,7 @@ ShellRoot {
     function said() {
         return { theme: CortetsuConfig.themeId, favourites: Array.from(CortetsuConfig.favouriteApps), spacing: CortetsuConfig.bottomHub.spacing,
             hidden: CortetsuConfig.notificationPrivate, visualiser: CortetsuConfig.visualiserEnabled, save: CortetsuConfig.saveState,
-            screens: CortetsuConfig.screens, active: CortetsuContexts.activeId, contexts: CortetsuContexts.contexts.filter(item => !item.builtin).map(item => item.name) };
+            screens: CortetsuConfig.screens, all: JSON.parse(JSON.stringify(CortetsuConfig.snapshot())), active: CortetsuContexts.activeId, contexts: CortetsuContexts.contexts.filter(item => !item.builtin).map(item => item.name) };
     }
     Timer {
         interval: 200; running: true; repeat: true
@@ -67,14 +74,18 @@ def main(base):
         for folder in (config, state, tools):
             folder.mkdir(parents=True)
         run_dir.mkdir(mode=0o700)
-        (tools / "mkdir").symlink_to("/usr/bin/mkdir")
+        for tool in ("mkdir", "chmod"):
+            (tools / tool).symlink_to(f"/usr/bin/{tool}")
+        for name, text in OTHERS.items():
+            (home / name).parent.mkdir(parents=True, exist_ok=True)
+            (home / name).write_text(text)
         env = {"HOME": str(home), "PATH": str(tools), "XDG_RUNTIME_DIR": str(run_dir), "LANG": "C.UTF-8", "QT_QPA_PLATFORM": "offscreen",
                "QT_QUICK_BACKEND": "software", "QS_DISABLE_CRASH_HANDLER": "1", "DBUS_SESSION_BUS_ADDRESS": "unix:path=/nonexistent",
                "DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/nonexistent", "PIPEWIRE_REMOTE": "none"}
 
         def start(where, step="", extra="{}"):
             (where / "shell.qml").write_text(SHELL.replace("STEP", step).replace("EXTRA", extra))
-            run = subprocess.run([shutil.which("quickshell"), "-p", str(where / "shell.qml")], env=env, text=True, capture_output=True, timeout=60)
+            run = subprocess.run([*AS_OWNER, shutil.which("quickshell"), "-p", str(where / "shell.qml")], env=env, text=True, capture_output=True, timeout=60)
             output = run.stdout + run.stderr
             for line in output.splitlines():
                 if "REHEARSAL " in line:
@@ -105,6 +116,35 @@ def main(base):
         assert {**again, "save": ""} == {**said, "save": ""}, (said, again)
         compat = state / "compat"
         assert (compat.stat().st_mode & 0o777, sorted(path.name for path in compat.iterdir())) == (0o700, ["contexts.json", "preferences.json"]), "a copy, for its owner only"
+
+        # Every field, at each leg: the older one and this one, in turns. What a
+        # version writes is what the next reads, key by key.
+        def legs():
+            edits = [(old, {"favouriteApps": ["foot"], "projectSpace": ["terminal", "browser"], "notificationPrivate": False}, 'CortetsuConfig.setVariant("hub", "island");'),
+                     (new, {"privateApps": ["org.x.Y"], "wallpaperList": "folder:dia", "idleTimeouts": [{"enabled": True, "timeout": 60000, "idleAction": "lock"}]}, ""),
+                     (old, {"motionScale": 0.5, "favouriteApps": [], "screens": {"serial:X": {"label": "X", "name": "DP-9", "overrides": {"bottomHub.spacing": "airy"}}}}, ""),
+                     (new, {"privateApps": []}, "")]
+            previous, rows = None, 0
+            # One that drops the Hub's order of a screen: `whole` says what comes back.
+            apart = {"screens"} if '"bottomHub.order"' not in (old / "modules/ScreenPrefs.js").read_text() else set()
+            for where, edit, more in edits:
+                sets = "".join(f"CortetsuConfig[{json.dumps(key)}] = {json.dumps(value)};" for key, value in edit.items())
+                after = start(where, sets + more + "CortetsuConfig.save();")["all"]
+                # Read again by the same one, and by the other.
+                for reader in (where, old if where is new else new):
+                    seen = start(reader)["all"]
+                    for key in set(seen) & set(after) - apart:
+                        assert seen[key] == after[key], (key, "read by", "this one" if reader is new else base, seen[key], after[key])
+                        rows += 1
+                for key in set(previous or {}) & set(after) - set(edit) - {"variants"} - apart:
+                    assert previous[key] == after[key], (key, "changed by nobody", previous[key], after[key])
+                previous = {**(previous or {}), **after}
+            assert {name: (home / name).read_text() for name in OTHERS} == OTHERS, "what is not the shell's"
+            return rows
+        whole_home = shutil.copytree(home, temp / "legs")
+        rows = legs()
+        shutil.rmtree(home)
+        shutil.copytree(whole_home, home)
 
         # Back: the older one starts, keeps what it knows and is used.
         kept = {name: (config / name).read_bytes() for name in ("scenes.json", "rules.json")}
@@ -146,6 +186,25 @@ def main(base):
         off = start(new, "CortetsuContexts.deactivate();", extra)
         assert not off["hidden"] and off["leftover"] == [], off
 
+        # The copy is of no use, and keys are missing: it starts with what the
+        # file says, writes, and never with what is of uncertain origin.
+        good = json.loads((saved / ".local/state/cortetsu/compat/preferences.json").read_text())
+        torn = {**good, "data": {**good["data"], "screens": {"serial:X": None}, "wallpaperList": 7}}
+        for name, text in {"damaged": "{", "a null screen": json.dumps(torn), "somebody else's": json.dumps({**good, "profile": "other"}), "gone": None}.items():
+            shutil.rmtree(home)
+            shutil.copytree(saved, home)
+            data = json.loads((config / "preferences.json").read_text())
+            for key in ("wallpaperList", "wallpaperByScreen"):
+                data.pop(key, None)
+            data["screens"] = {}
+            (config / "preferences.json").write_text(json.dumps(data))
+            copy = state / "compat/preferences.json"
+            copy.unlink() if text is None else copy.write_text(text)
+            odd = start(new, "CortetsuConfig.save();", "{ list: CortetsuConfig.wallpaperList }")
+            assert (odd["theme"], odd["favourites"], odd["list"], odd["screens"], odd["save"]) == ("washi", ["kitty", "steam"], "", {}, "saved"), (name, odd)
+            assert json.loads(copy.read_text())["data"]["favouriteApps"] == ["kitty", "steam"], name
+            assert (state / "compat/preferences.apartada.json").exists() == (name in ("damaged", "somebody else's")), name
+
         # It left another context on: what it had dropped is asked about later.
         shutil.rmtree(home)
         shutil.copytree(saved, home)
@@ -160,13 +219,17 @@ def main(base):
         config.chmod(0o555)
         try:
             stuck = start(new, 'CortetsuConfig.favouriteApps = []; CortetsuConfig.save();')
-            assert stuck["theme"] == "washi" and (stuck["save"] == "failed" or os.geteuid() == 0), stuck
+            assert stuck["theme"] == "washi" and stuck["save"] == "failed", ("a write that had to fail did not", stuck)
             assert start(new)["favourites"] == ["kitty", "steam"], "and what was there is untouched"
         finally:
             config.chmod(0o755)
-        print(f"rehearsal: PASS from {base} and back")
+        print(f"rehearsal: PASS from {base} and back, {rows} values compared over four legs")
         print("  lost by the older one, and recovered:", ", ".join(name for name, was in lost.items() if was) or "nothing")
 
 
 if __name__ == "__main__":
-    main(sys.argv[1] if len(sys.argv) > 1 else "23ee020d")
+    if len(sys.argv) == 2:
+        main(sys.argv[1])
+    else:
+        running = [subprocess.Popen([sys.executable, __file__, base]) for base in sys.argv[1:] or BASES]
+        sys.exit(max([abs(process.wait()) for process in running]))

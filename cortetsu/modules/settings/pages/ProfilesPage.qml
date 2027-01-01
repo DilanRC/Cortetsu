@@ -8,6 +8,7 @@ SettingsPage {
     id: root
 
     SettingsFlow {
+        KeptCopySection {}
         ThemeProfileSection {}
         ThemeResetSection {}
     }

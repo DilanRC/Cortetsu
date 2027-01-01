@@ -5,68 +5,173 @@ import Quickshell.Io
 // The last text this generation read or wrote of one of its own files, for
 // when an older one writes over it (CarryOver.js). Private: its folder opens
 // for its owner only. Without it nothing is recovered and nothing else fails.
+//
+// File: { schema, version, generation, profile, revision, data }. 7.1 reads and
+// writes the same without `version` nor `profile`: those are used as they are.
 QtObject {
     id: root
 
     required property string name
     readonly property string folder: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/compat`
+    // What is known to be on disk. "pending": the last text is not there yet,
+    // which says nothing of the file it is a copy of.
     property var entry: null
-    property bool read: false
-    property string text: ""
+    property string state: "idle"
+    // Why what was found is not used by itself: "damaged", or "profile" when it
+    // comes from another user or machine (`foreign` has it). It is set aside,
+    // never dropped.
+    property string doubt: ""
+    property var foreign: null
 
+    property bool read: false
+    property bool ready: false
+    property string found: ""
+    // The text that should be there, and the one on its way.
+    property var wanted: null
+    property var sending: null
+
+    // Who it belongs to, told apart from others and naming nobody.
+    readonly property string profile: Qt.md5(`cortetsu ${machine.text().trim()} ${Quickshell.env("HOME")} ${Quickshell.env("XDG_CONFIG_HOME") ?? ""}`)
+
+    function plain(value: var): bool { return !!value && typeof value === "object" && !Array.isArray(value); }
     function recall(): var {
         if (!read) {
             read = true;
             file.reload();
-            try {
-                const data = JSON.parse(file.text());
-                if (data?.schema === 1 && data.data && typeof data.data === "object")
-                    entry = data;
-            } catch (nothingKept) {}
+            found = file.text();
+            let said = null;
+            try { said = JSON.parse(found); } catch (damaged) {}
+            if (!found)
+                return null;
+            if (!plain(said) || said.schema !== 1 || !plain(said.data)) {
+                doubt = "damaged";
+            } else if (said.profile !== undefined && said.profile !== profile) {
+                doubt = "profile";
+                foreign = said.data;
+            } else {
+                entry = said;
+            }
         }
         return entry?.data ?? null;
     }
     // `raw`: what is on disk now.
     function keep(raw: string): void {
-        let data;
-        try {
-            data = JSON.parse(raw);
-        } catch (damaged) {
+        let data = null;
+        try { data = JSON.parse(raw); } catch (damaged) {}
+        if (!plain(data))
+            return;
+        const before = recall();
+        wanted = data;
+        if (sending)
+            return;
+        if (before && JSON.stringify(before) === JSON.stringify(data)) {
+            state = "kept";
             return;
         }
-        const before = recall();
-        if (before && JSON.stringify(before) === JSON.stringify(data))
-            return;
-        entry = { schema: 1, generation: build.text().trim(), revision: (entry?.revision ?? 0) + 1, data };
-        text = JSON.stringify(entry);
-        if (before || makeFolder.done)
-            file.setText(text);
+        send();
+    }
+    // Once, and only what is current.
+    function retry(): void { if (state === "pending" && wanted) send(); }
+
+    function send(): void {
+        state = "saving";
+        let made = {};
+        try { made = JSON.parse(build.text()); } catch (fromSource) {}
+        sending = { schema: 1, version: made.repositoryRevision ?? "", generation: made.buildId ?? "", profile,
+            revision: (Number.isInteger(entry?.revision) ? entry.revision : 0) + 1, data: wanted };
+        if (ready) {
+            write();
+        } else {
+            folders.command = ["mkdir", "-p", "-m", "700", "--", folder];
+            folders.running = true;
+        }
+    }
+    function write(): void {
+        const text = JSON.stringify(sending);
+        file.reload();
+        // FileView writes nothing, and answers nothing, for what it has.
+        if (file.text() === text)
+            answered(true);
         else
-            makeFolder.running = true;
+            file.setText(text);
+    }
+    // It counts once it can be read back.
+    function answered(ok: bool): void {
+        const mine = sending;
+        if (!mine)
+            return;
+        sending = null;
+        file.reload();
+        if (ok && file.text() === JSON.stringify(mine)) {
+            entry = mine;
+            state = "kept";
+        } else {
+            state = "pending";
+        }
+        // Another came meanwhile: an answer to this one says nothing of it.
+        if (wanted !== mine.data)
+            Qt.callLater(send);
     }
 
-    readonly property Process makeFolder: Process {
+    readonly property Process folders: Process {
         // startup inventory: cortetsu:compat-folder
-        id: makeFolder
-        property bool done: false
-        command: ["mkdir", "-p", "-m", "700", "--", root.folder]
+        id: folders
+        property bool failed: true
+        onExited: code => failed = code !== 0
         onRunningChanged: {
-            if (running || done)
+            if (running)
                 return;
-            done = true;
-            Qt.callLater(() => root.file.setText(root.text));
+            const step = command[0], wrong = failed;
+            failed = true;
+            if (wrong)
+                Qt.callLater(root.answered, false);
+            else if (step === "mkdir")
+                Qt.callLater(root.close);
+            else
+                Qt.callLater(root.open);
         }
     }
+    // It may have been there before, open to others.
+    function close(): void {
+        folders.command = ["chmod", "-R", "go=", "--", folder];
+        folders.running = true;
+    }
+    function open(): void {
+        ready = true;
+        if (doubt && found)
+            aside.setText(found);
+        else
+            write();
+    }
+
     readonly property FileView build: FileView {
-        path: `${Quickshell.shellDir}/BUILD_ID`
+        path: `${Quickshell.shellDir}/BUILD.json`
         preload: false
         blockAllReads: true
         printErrors: false
+    }
+    readonly property FileView machine: FileView {
+        path: "/etc/machine-id"
+        preload: false
+        blockAllReads: true
+        printErrors: false
+    }
+    // What is not used is left here before its place is taken.
+    readonly property FileView aside: FileView {
+        path: `${root.folder}/${root.name}.apartada.json`
+        preload: false
+        printErrors: false
+        atomicWrites: true
+        onSaved: { root.found = ""; Qt.callLater(root.write); }
+        onSaveFailed: { root.ready = false; Qt.callLater(root.answered, false); }
     }
     readonly property FileView file: FileView {
         path: `${root.folder}/${root.name}.json`
         preload: false
         blockAllReads: true
         printErrors: false
+        atomicWrites: true
+        onSaved: Qt.callLater(root.answered, true)
+        onSaveFailed: Qt.callLater(root.answered, false)
     }
 }
