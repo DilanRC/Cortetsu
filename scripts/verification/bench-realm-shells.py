@@ -10,6 +10,8 @@ measures it; nothing here talks to the live session.
   bench-realm-shells.py idle  --shell ... [-n 5] [--seconds 60] [--settle 300]
   bench-realm-shells.py panels --shell ... [-n 5]
   bench-realm-shells.py notify --shell ... [-n 5]
+  bench-realm-shells.py open --shell ... [-n 10] [--after 2.6,9]
+  bench-realm-shells.py pictures --shell ... [-n 20]
   bench-realm-shells.py cli   --shell ... [-n 30] --commands bench-realm-cli.json
 
 WORKTREE is a `cortetsu realm build` result. PREFIX is a tree installed with
@@ -30,7 +32,13 @@ panels memory of the shell after opening each main panel, and the peak.
 notify CPU per notification (cgroup, notify-send included) with 0, 64, 300 and
        1000 already received (--history), the part spent in the shell
        process itself, and its memory. Every attempt starts from the same
-       stored history, which is counted before measuring.
+       stored history, which is counted before measuring. --actions N: also
+       the time from a click on a popup's action to its sender being told.
+open   ms from asking for a view to its window or layer, the first time it is
+       opened, each at --after seconds from the bar: while WarmUp still compiles
+       and once it is done. Every sample is a new shell.
+pictures  memory of the shell after each of N walks through the wallpaper
+       library with 24 4K pictures, a broken one and one it may not read.
 cli    wall time of common commands, processes and syscalls.
 
 Every label of the result is a block with its `manifest`: what was built, with
@@ -51,6 +59,8 @@ KINDS = {
                    'notificaciones': ['drawers', 'toggle', 'sidebar'],
                    'panel': ['drawers', 'toggle', 'dashboard'],
                    'ajustes': ['drawers', 'toggle', 'settings']},
+        'views': {'ajustes': ['drawers', 'toggle', 'settings'], 'hardware': ['hardware', 'open'],
+                  'fondos': ['wallpapermanager', 'open'], 'teclas': ['cheatsheet', 'toggle']},
     },
     'caelestia': {
         # Its CLI finds the shell as config "caelestia", so it runs from there.
@@ -307,6 +317,21 @@ def inside(a):
             f = Path(f'/proc/{sh.p.pid}/stat').read_text().rsplit(')', 1)[1].split()
             return (int(f[11]) + int(f[12])) * 1000 / os.sysconf('SC_CLK_TCK')
 
+        def act(i):
+            """ms from a click on the action of a popup to the sender being told. None: it never was."""
+            sender = subprocess.Popen(['notify-send', '-a', 'Acción', '-t', '8000', '-A', 'ok=Aceptar', '-w', f'Pregunta {i}', 'Texto de prueba'],
+                                      env=sh.env, stdout=subprocess.PIPE, text=True)
+            time.sleep(0.8)
+            t = time.monotonic()
+            subprocess.run(['/home/agent/realm-input', 'click', '1641', '112', '1920', '1080', 'left'], env=sh.env, check=True, capture_output=True)
+            try:
+                told = sender.communicate(timeout=4)[0].strip() == 'ok'
+            except subprocess.TimeoutExpired:
+                sender.kill(); told = False
+            ms = (time.monotonic() - t) * 1000
+            time.sleep(0.5)
+            return ms if told else None
+
         def stored(wanted):
             """How many the file holds, once it stops short of `wanted` or gives up."""
             end, held = time.monotonic() + 30, 0
@@ -328,7 +353,7 @@ def inside(a):
             assert held == history, f'se pidieron {history} avisos y hay {held}'
             sh.stop()
             kept = store.read_bytes() if store.exists() else None
-            samples, own, counts, pss = [], [], [], []
+            samples, own, counts, pss, acted = [], [], [], [], []
             for _ in range(a.n):
                 store.unlink(missing_ok=True)
                 if kept is not None:
@@ -341,10 +366,12 @@ def inside(a):
                 own.append((shell_ms() - s0) / 10)
                 samples.append({'ms': ((cpu_usec(cg) - u0) - idle * (time.monotonic() - t0)) / 10000})
                 pss.append(rollup(sh.p.pid)['pss_mib'])
+                for i in range(a.actions):
+                    acted.append(act(i))
                 sh.stop()
             assert set(counts) == {history}, f'la población cambió entre intentos: {counts}'
             runs.append({'name': f'{history} guardados', **summary(samples)['ms'], 'history': counts,
-                         'raw_ms': [x['ms'] for x in samples], 'raw_shell_ms': own,
+                         'raw_ms': [x['ms'] for x in samples], 'raw_shell_ms': own, **({'raw_action_ms': acted} if acted else {}),
                          'shell_ms': statistics.median(own), 'pss_mib': statistics.median(pss)})
     elif a.mode == 'panels':
         for _ in range(a.n):
@@ -365,6 +392,42 @@ def inside(a):
                     sh.ipc('call', *call); time.sleep(1)
             run['pico_rss'] = int(re.search(r'VmHWM:\s+(\d+)', Path(f'/proc/{sh.p.pid}/status').read_text())[1]) / 1024
             sh.stop(); runs.append(run)
+    elif a.mode == 'open':
+        for after in map(float, a.after.split(',')):
+            for _ in range(a.n):
+                for name, call in sh.k['views'].items():
+                    sh.start(); time.sleep(after)
+                    events = socket.socket(socket.AF_UNIX); events.settimeout(15)
+                    events.connect(f"{os.environ['XDG_RUNTIME_DIR']}/hypr/{os.environ['HYPRLAND_INSTANCE_SIGNATURE']}/.socket2.sock")
+                    t, seen = time.monotonic(), b''
+                    asked = subprocess.Popen(['/usr/bin/qs', 'ipc', '--path', sh.k['shell'], 'call', *call], env=sh.env, stdout=subprocess.DEVNULL)
+                    while b'openwindow>>' not in seen:
+                        seen += events.recv(4096)
+                    runs.append({f'{name} a {after:g} s': (time.monotonic() - t) * 1000})
+                    assert asked.wait(10) == 0, call
+                    events.close(); sh.stop()
+    elif a.mode == 'pictures':
+        walls = Path('/home/agent/Imágenes/Wallpapers'); walls.mkdir(parents=True, exist_ok=True)
+        subprocess.run(['magick', '-size', '3840x2160', 'plasma:fractal', '-quality', '85', str(walls / 'muro-00.jpg')], check=True, timeout=60)
+        picture = (walls / 'muro-00.jpg').read_bytes()
+        for i in range(1, 24):
+            (walls / f'muro-{i:02}.jpg').write_bytes(picture)
+        (walls / 'muro-rota.jpg').write_bytes(picture[:900])
+        (walls / 'muro-denegada.jpg').write_bytes(picture); (walls / 'muro-denegada.jpg').chmod(0)
+        sh.start(); time.sleep(8)
+        for _ in range(a.n):
+            assert sh.ipc('call', 'wallpapermanager', 'open').returncode == 0
+            time.sleep(0.8)
+            for key in ['Tab'] * 3 + ['Down'] * 12 + ['Up'] * 12:
+                subprocess.run(['wtype', '-k', key], env=sh.env, check=True); time.sleep(0.03)
+            assert sh.ipc('call', 'wallpapermanager', 'close').returncode == 0
+            time.sleep(1)
+            runs.append(rollup(sh.p.pid))
+        # MiB per walk over the second half, past the caches of the first visits.
+        ys = [r['own_heap_mib'] for r in runs[len(runs) // 2:]]
+        if len(ys) > 1:
+            runs[-1]['slope_mib'] = statistics.linear_regression(range(len(ys)), ys).slope
+        sh.stop()
     elif a.mode == 'cli':
         sh.start(); time.sleep(5)
         for name, cmd in json.loads(a.commands).items():
@@ -481,11 +544,13 @@ def toolchain():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument('mode', choices=['start', 'idle', 'panels', 'notify', 'cli', 'prepare'])
+    ap.add_argument('mode', choices=['start', 'idle', 'panels', 'notify', 'open', 'pictures', 'cli', 'prepare'])
     ap.add_argument('--shell', action='append', default=[], metavar='LABEL=DIR')
     ap.add_argument('-n', type=int, default=5)
     ap.add_argument('--seconds', type=float, default=60); ap.add_argument('--settle', type=float, default=300)
     ap.add_argument('--history', default='0,64,300,1000', help='notify: already received at each step')
+    ap.add_argument('--actions', type=int, default=0, help='notify: popups answered with a click after each attempt, at 1920x1080')
+    ap.add_argument('--after', default='2.6,9', help='open: seconds from the bar')
     ap.add_argument('--size', default='1920x1080'); ap.add_argument('--wallpaper', help='image copied into each realm')
     ap.add_argument('--cold', action='store_true'); ap.add_argument('--first', action='store_true')
     ap.add_argument('--qml-cache', choices=['empty', 'corrupt', 'installed']); ap.add_argument('--shots', metavar='DIR')
@@ -495,7 +560,11 @@ def main():
     a = ap.parse_args()
     a.cold = a.cold or a.first
     if a.inside:
-        return inside(a)
+        try:
+            return inside(a)
+        finally:
+            # A shell left behind would keep the realm, and this error, waiting.
+            kill_namespace()
     repo = Path(__file__).resolve().parents[2]
     realm = str(repo / 'agent-realms/bin/agent-realm')
     before, tools = environment(), toolchain()
@@ -510,6 +579,9 @@ def main():
         try:
             home = Path.home() / '.local/share/cortetsu-agent-realms' / name / 'home'
             shutil.copy(__file__, home / 'bench.py')
+            if a.actions:
+                # The realm built it to start; only its supervisor can see it.
+                shutil.copy(max(Path.home().glob('.cache/cortetsu-agent-realms/realm-input*'), key=os.path.getmtime), home / 'realm-input')
             wall = '/workspace/dist/runtime/assets/wallpaper.webp' if kind == 'cortetsu' else '/workspace/share/caelestia/wallpaper.webp'
             if a.wallpaper:
                 wall = '/home/agent/wall' + Path(a.wallpaper).suffix
@@ -546,7 +618,7 @@ def main():
             block['build']['toolchain'] = tools
             entry = {'tree': tree, 'commit': block['source']['sha'], 'manifest': block, 'prepare': run('prepare', '--wallpaper', wall)[0]}
             cache = ['--qml-cache', a.qml_cache] if a.qml_cache and kind == 'cortetsu' else []
-            opts = ['-n', str(a.n), '--seconds', str(a.seconds), '--settle', str(a.settle), '--history', a.history]
+            opts = ['-n', str(a.n), '--seconds', str(a.seconds), '--settle', str(a.settle), '--history', a.history, '--after', a.after, '--actions', str(a.actions)]
             start = environment()
             with Conditions() as meanwhile:
                 if a.mode == 'start' and a.cold:

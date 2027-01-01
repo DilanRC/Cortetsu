@@ -61,3 +61,64 @@
   y se ofrece pedirlo.
 - **Reglas y escenas comparten la prueba, no el código**: el motivo está en
   [ADR-012](../../architecture/adr-012-reading-contract.md).
+
+## F06. Lecturas vivas
+
+- **Una lectura a medias no borra lo que había.** La fila que el núcleo no dio se queda como
+  antigua, sin velocidad. Al volver tampoco se calcula con el hueco: saldría un pico falso.
+- **Una respuesta que llega tarde no se guarda «por si acaso».** Se descarta y se pregunta
+  una vez más; dos respuestas nunca se mezclan.
+- **Si la ventana elegida se cierra, el conmutador pasa a la vecina y no ejecuta nada.**
+
+## F07. Hub en pantallas estrechas
+
+- **Lo que se pliega se calcula, no se mide en pantalla.** Medir lo dibujado haría que
+  plegar cambiara la medida que decidió plegar.
+- **Nunca se pliegan** el lanzador, el escritorio en uso, «Más», la campana, lo que se está
+  grabando ni la sesión. Por debajo de unos 340 px no cabe ni eso, y se dice en
+  [BOTTOM-HUB.md](../../BOTTOM-HUB.md).
+
+## F08. Lectura y movimiento
+
+- **El cristal oscuro tiene un suelo de 0,87 de opacidad.** Es lo que aguanta el texto sobre
+  un vídeo que alterna blanco y negro; menos lo hacía ilegible por momentos.
+- **Un control activo y deshabilitado tiene su propio par de colores** en vez de una
+  transparencia encima de otra.
+
+## F09. Búsqueda y Centro
+
+- **Intro vuelve a leer el plan.** Lo que se ve pudo cambiar en disco desde que se dibujó.
+- **Una fila que desaparece deja Intro sin destino.** Pasar a la siguiente ejecutaría algo que
+  nadie eligió.
+- **Una cuenta caducada conserva el botón «Iniciar sesión».** Dice la acción; el motivo va al
+  lado.
+
+## F10. Grabación y compartir
+
+- **No se afirma que nadie mire la pantalla.** `gpu-screen-recorder` la lee del núcleo, sin
+  portal ni aviso de retirada. Cuando no se sabe, se dice.
+- **Bloquear cancela lo pendiente y no lo reanuda.** Al volver se pide otra vez.
+
+## F11. Juegos y fondos
+
+- **El fondo fijo tapa el vídeo hasta 600 ms después de que exista su ventana.** El motor no
+  avisa de su primera imagen; en el equipo tardó entre 237 y 290 ms.
+- **Una búsqueda que se deja no enseña su página**, aunque su proceso ya hubiera terminado.
+
+## F12. Rendimiento y tecnología
+
+- **El lanzador y el menú de sesión se construyen 300 ms después de arrancar**, o al pedirlos.
+  Estaban cerrados y hacían esperar a la barra. La espera es fija: un aviso de «barra
+  pintada» no existe para todas las pantallas, y sin pantalla no llegaría.
+- **La traza del arranque es optativa y externa** (`qmlprofiler`). El shell no lleva código
+  para medirse.
+
+| Tarea | Decisión | Dato de 7.2 | Se revisa si |
+| --- | --- | --- | --- |
+| P04.05 Presión y batería | No actuar | Sin ahorro medido en el equipo | Hay vatios medidos y una regla que no oscile |
+| P11.04 y P11.05 PhoneBox | Cero cambios | Ningún archivo del producto lo nombra | Dilan señala una tarea repetida |
+| P12.01 AOT, CXX-Qt | No se adopta | El arranque baja construyendo menos antes de la barra | La compilación vuelve a dominar con la caché hecha |
+| P12.02 Otro backend | No se adopta | Ninguna vista pasa su presupuesto por dibujar | Una lo pasa y un prototipo baja su p95 |
+| P12.03 Vídeo con la gráfica | Se queda la política | El motor sigue sin VA-API | La ofrece y se mide menos energía |
+| P12.04 FTS5 | Descartado | La biblioteca sigue dentro de su presupuesto | Una biblioteca real lo pasa |
+| P12.05 Protocolos, kernel, SCX, eBPF, io_uring | Descartado | Ningún recorrido los pide | Aparece uno con su medida |

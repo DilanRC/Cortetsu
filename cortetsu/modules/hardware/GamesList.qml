@@ -29,8 +29,9 @@ Column {
         if (!seen)
             return qsTr("sin datos de cómo se jugó");
         // The same reasons as the notice at the end of the game (games.rs, words).
+        // A list that came through a model is no Array to Array.isArray.
         const reasons = { window: qsTr("el tamaño de la ventana"), limit: qsTr("el límite de FPS"), profile: qsTr("el perfil de energía"), power: qsTr("la corriente") };
-        const named = (Array.isArray(game.changed) ? game.changed : []).map(key => reasons[key] ?? "").filter(Boolean);
+        const named = Array.from(game.changed ?? []).map(key => reasons[key] ?? "").filter(Boolean);
         const changed = named.length > 0 ? qsTr("no se compara con la anterior: cambió %1").arg(named.join(", ")) : "";
         return [seen.window, seen.limit ? qsTr("límite de %1 FPS").arg(seen.limit) : "",
             ({ "power-saver": qsTr("Ahorro"), balanced: qsTr("Equilibrado"), performance: qsTr("Rendimiento") })[seen.profile] ?? "",

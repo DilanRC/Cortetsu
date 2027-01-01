@@ -92,9 +92,19 @@ ShellRoot {
     // Screencast picker for xdg-desktop-portal-hyprland (cortetsu-share-picker).
     ScreenShare { areaPicker: areaPicker; locked: lock.lockReady }
     DashboardHost {}
-    LauncherHost {}
+    // Closed at start, and everything built here keeps the bar waiting: these
+    // two come right after it, or at once for whoever asks first.
+    property bool barUp: false
+    Timer { interval: 300; running: true; onTriggered: root.barUp = true }
+    Loader {
+        active: root.barUp || CortetsuShellState.allStates().some(state => state.launcher)
+        source: "modules/LauncherHost.qml"
+    }
     SettingsHost {}
-    SessionHost { lockController: lock }
+    Loader {
+        active: root.barUp || CortetsuShellState.allStates().some(state => state.session)
+        Component.onCompleted: setSource("modules/SessionHost.qml", { lockController: lock })
+    }
     PolkitHost {}
     SecretPromptHost {}
     FileChooserHost {}

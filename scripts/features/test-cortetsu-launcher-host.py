@@ -18,5 +18,5 @@ for marker in (
     assert marker in host, marker
 assert "CortetsuShellState.forActive()" not in host
 assert "visible: false" in panels
-assert "LauncherHost {}" in shell
+assert 'source: "modules/LauncherHost.qml"' in shell
 print("PASS: launcher has a monitor-local first-party overlay host and no legacy panel visual consumer")

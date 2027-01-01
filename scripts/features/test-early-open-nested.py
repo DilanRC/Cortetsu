@@ -58,6 +58,24 @@ def main() -> int:
                 session.ipc("calendar", "toggle")
                 healthy(f"arranque {turn}, a los {wait} s")
             print("ok  panel, calendario, centro de control y Ajustes abren enteros desde el primer segundo", flush=True)
+            # The launcher and the session menu are built after the bar. Asked
+            # for before that, they open at once and with the keyboard. The
+            # wait is made longer than the test, so only being asked builds them.
+            shell = session.shell_dir / "shell.qml"
+            soon, late = "interval: 300; running: true; onTriggered: root.barUp", "interval: 600000; running: true; onTriggered: root.barUp"
+            assert shell.read_text().count(soon) == 1
+            shell.write_text(shell.read_text().replace(soon, late))
+            for drawer in ("launcher", "session"):
+                session.restart_shell()
+                toggle(drawer)
+                H.wait_for(lambda: opened(drawer), f"{drawer} recién arrancado", 6)
+                H.wait_for(lambda: any(layer["namespace"] == f"cortetsu-{drawer}" for level in session.hjson("layers").values()
+                                       for layers in level["levels"].values() for layer in layers), f"ventana de {drawer}", 6)
+                time.sleep(0.6)
+                session.tap(1)
+                H.wait_for(lambda: not opened(drawer), f"Escape cierra {drawer}", 6)
+                healthy(f"{drawer} recién arrancado")
+            print("ok  el lanzador y la sesión pedidos antes de estar abren con el teclado puesto", flush=True)
             for page in PAGES:
                 session.ipc("drawers", "settingsPage", page)
                 time.sleep(0.25)

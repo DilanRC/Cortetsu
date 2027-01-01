@@ -41,7 +41,7 @@ ShellRoot {
     }
     IpcHandler {
         target: "harness"
-        function use(): void { Cpu.consumers = 1; Gpu.consumers = 1; Storage.consumers = 1; }
+        function use(views: int): void { Cpu.consumers = views; Gpu.consumers = views; Storage.consumers = views; }
         function release(): void { Cpu.consumers = 0; Gpu.consumers = 0; Storage.consumers = 0; }
         function state(): string {
             return JSON.stringify({ cpu: Cpu.sampled, cpuTemp: Cpu.temperature, disk: Storage.primaryDisk, gpuSamples: gpuSamples.count });
@@ -131,8 +131,8 @@ def main() -> int:
                 proc = subprocess.Popen([quickshell, "-p", str(base / "shell/shell.qml"), "--no-color"], env=env,
                                         stdout=qs_log, stderr=subprocess.STDOUT, start_new_session=True)
 
-                def ipc(method):
-                    return subprocess.run([quickshell, "ipc", "--pid", str(proc.pid), "call", "harness", method],
+                def ipc(method, *args):
+                    return subprocess.run([quickshell, "ipc", "--pid", str(proc.pid), "call", "harness", method, *args],
                                           capture_output=True, text=True, timeout=4, env=env)
 
                 deadline = time.monotonic() + 12
@@ -140,13 +140,14 @@ def main() -> int:
                     assert time.monotonic() < deadline and proc.poll() is None, "the fixture shell did not start"
                     time.sleep(0.1)
                 assert not log.exists(), "nothing runs before a view holds the services"
-                ipc("use")
+                # Three views: one helper of each kind for all of them.
+                ipc("use", "3")
                 time.sleep(WINDOW)
                 state = json.loads(ipc("state").stdout)
                 counts = launches(log)
                 print(f"launches in {WINDOW:.0f} s at 1/{SCALE} of the real periods: { {k: len(v) for k, v in counts.items()} }; state {state}")
                 for mode, pids in counts.items():
-                    assert len(pids) == 1, f"{mode} launched {len(pids)} processes for one view"
+                    assert len(pids) == 1, f"{mode} launched {len(pids)} processes for three views"
                     assert alive(pids[0]), f"{mode} died while a view held it"
                 assert state["cpu"], "Cpu still reads the load"
                 disk = state["disk"]
@@ -155,6 +156,14 @@ def main() -> int:
 
                 os.kill(counts["--disk"][0], signal.SIGKILL)
                 until(lambda: len(launches(log)["--disk"]) == 2, "a killed helper did not come back")
+
+                # Two views leave, one of them with its output: the one that
+                # stays keeps the same helpers, nothing is started again.
+                held = launches(log)
+                ipc("use", "1")
+                time.sleep(1.0)
+                assert launches(log) == held, "a view that left restarted a helper"
+                assert all(alive(pids[-1]) for pids in held.values()), "the last view lost its helper"
 
                 ipc("release")
                 pids = [pid for group in launches(log).values() for pid in group]

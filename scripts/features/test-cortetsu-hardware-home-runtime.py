@@ -724,7 +724,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-hardware-home-") as temporary:
     assert "HARDWARE_RUNTIME_PASS 15" in output, output
 
     output, calls = run(folder, "gaming", "ok")
-    assert "HARDWARE_RUNTIME_PASS 8" in output, output
+    assert "HARDWARE_RUNTIME_PASS 9" in output, output
     # Once on opening and once after freeing: nobody asks in between.
     assert calls.count("--gpu-users") == 2 and calls.count("--free-ollama") == 1, calls
 

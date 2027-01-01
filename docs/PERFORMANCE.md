@@ -248,8 +248,13 @@ abre antes también queda entero (`test-early-open-nested.py`): en cada `Wrapper
 contenido se prepara al abrir y otra vez al terminar de cargar. Descartado por ahorrar
 poco para el riesgo que trae: reescribir la lectura inicial de `nmcli`, unos 30 ms.
 
+Desde 7.2 el lanzador y el menú de sesión, cerrados al arrancar, tampoco hacen esperar a la
+barra: se construyen 300 ms después, o al instante si alguien los pide antes. Las medidas
+están en [RENDIMIENTO.md](roadmap/7.2/RENDIMIENTO.md), y el reparto por archivo se saca con
+`scripts/verification/qml-trace.py`.
+
 `test-surface-cycles-nested.py` abre Hardware y Ajustes cien veces, quita la pantalla
-con Hardware abierto y recorre tres veces una carpeta con fondos 4K, rotos y sin
+con Hardware abierto y recorre veinte veces (tres en 7.1) una carpeta con fondos 4K, rotos y sin
 permiso: ningún servicio sigue midiendo, no queda ningún ayudante y la memoria propia no crece
 (441 MiB a las 20 vueltas y 437 a las 100; 423, 417 y 421 tras cada recorrido). Cuenta
 anónima, compartida suya y swap: el PSS sube unos 15 MiB cuando se cierra otro shell.

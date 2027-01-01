@@ -18,7 +18,7 @@ HubFlow {
 
     // What one takes along the Hub, drawn or not.
     function showsIcon(wsId: int): bool {
-        return showAppIcons && displayType === 0 && occupiedWorkspaceIds.includes(wsId) && (appIconSources[String(wsId)] ?? "").length > 0;
+        return showAppIcons && displayType === 0 && occupiedWorkspaceIds.includes(wsId) && String(appIconSources[String(wsId)] ?? "").length > 0;
     }
     function lengthFor(wsId: int): real {
         return displayType === 1 ? 24 : showsIcon(wsId) ? 28 : wsId === activeWsId ? 20 : 6;

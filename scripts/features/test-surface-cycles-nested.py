@@ -5,7 +5,7 @@ The real shell, two outputs and the real read-only hardware probe. After every
 block the sampling services must have no consumer, no helper may survive its
 view, and memory must have stopped growing. Then the output that shows Hardware
 goes away with it open, and a folder of large, broken and forbidden pictures is
-walked twice.
+walked three times.
 
 Run it through scripts/integration/ws2_run.py (nested-regressions.py does).
 CORTETSU_CYCLES_JSON=FILE keeps the readings.
@@ -32,18 +32,18 @@ PROBE = '''
         function consumers(): string { return JSON.stringify([%s]); }
         function shown(): int { return CortetsuGlass.grounds.filter(ground => ground.visible).length; }
         function collect(): void { gc(); }
-        // Pictures of the wall folder on screen now, and the largest side kept.
+        // Pictures of the wall folder kept now: how many and their decoded bytes.
         function decoded(): string {
-            let count = 0, side = 0;
+            let count = 0, bytes = 0;
             function walk(item: var): void {
                 if (String(item.source ?? "").includes("/muro-") && item.status === Image.Ready && item.paintedWidth !== undefined) {
                     count++;
-                    side = Math.max(side, item.implicitWidth);
+                    bytes += item.implicitWidth * item.implicitHeight * 4;
                 }
                 for (const child of item.children ?? []) walk(child);
             }
             for (const ground of CortetsuGlass.grounds) if (ground.Window.window?.title === "Orbital de Cortetsu") { walk(ground.Window.window.contentItem); break; }
-            return count ? `${count} de ${side} px` : "0";
+            return JSON.stringify([count, Math.round(bytes / 1024)]);
         }
     }
 ''' % ", ".join(f"{name}.consumers" for name in SERVICES)
@@ -136,21 +136,28 @@ def main() -> int:
                 call("hardware", "close")
             rest("sin la pantalla")
             print("ok  la pantalla se fue con Hardware abierto y no quedó nada midiendo", flush=True)
-            # Pictures: 4K ones, broken ones and ones it may not read. The
-            # second and third walk must not keep more than the first.
-            walks = []
+            # Pictures: 4K ones, broken ones and ones it may not read. None
+            # is kept at its full size and nothing piles up. Three walks: on a
+            # workspace nobody sees Hyprland stops drawing and the fourth would
+            # wait for a frame for ever (7.1 too). Twenty are walked in a realm,
+            # `bench-realm-shells.py pictures`.
+            walks, kept = [], []
             for walk in range(3):
                 call("wallpapermanager", "open")
-                time.sleep(2 if walk == 0 else 1)
+                time.sleep(2 if walk == 0 else 0.6)
                 for key in [H.KEY_TAB] * 3 + [H.KEY_DOWN] * 12 + [KEY_UP] * 12:
                     session.tap(key)
-                    time.sleep(0.06)
-                assert call("cyclestest", "decoded") != "0", "no picture was decoded: the walk proves nothing"
+                    time.sleep(0.03)
+                count, kib = json.loads(call("cyclestest", "decoded"))
+                assert count, "no picture was decoded: the walk proves nothing"
+                kept.append(kib)
+                # A 4K picture decoded whole is 31,6 MiB.
+                assert kib / count < 8 * 1024, f"{count} pictures in {kib} KiB"
                 call("wallpapermanager", "close")
                 walks.append(steady())
-            print("MiB propios tras cada recorrido de imágenes", walks, flush=True)
-            assert walks[2] - walks[0] < 12, f"pictures are kept: {walks}"
-            readings["imagenes"] = walks
+            print(f"imágenes: MiB propios tras cada recorrido {walks}, máximo decodificado {max(kept)} KiB", flush=True)
+            assert walks[-1] - walks[0] < 12, f"pictures are kept: {walks}"
+            readings |= {"imagenes": walks, "decodificado_kib": max(kept)}
             if os.environ.get("CORTETSU_CYCLES_JSON"):
                 Path(os.environ["CORTETSU_CYCLES_JSON"]).write_text(json.dumps({"cycles": CYCLES, "own_mib": readings, "peak": peak, "calm": calm}, indent=1))
         finally:
