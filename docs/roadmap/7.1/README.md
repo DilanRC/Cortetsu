@@ -4,7 +4,7 @@ Misión abierta el 2026-12-31 con el plan maestro de Dilan (14 fases, F00 a F13)
 página dice qué cambia. Las pruebas, las medidas y lo que falta están en
 [INFORME.md](INFORME.md). Lo descartado, en [DECISIONES.md](DECISIONES.md).
 
-**Es una candidata local: rama `cortetsu-7.1`, sin publicar y sin instalar.**
+Se instaló el 2026-12-31 como `20261231-212919-698180`, con el código de `711c16ef`.
 
 | Fase | Qué cambia para quien lo usa | Estado |
 | --- | --- | --- |
@@ -21,4 +21,4 @@ página dice qué cambia. Las pruebas, las medidas y lo que falta están en
 | F10 Encontrar y retomar | «Más» en un Hub estrecho; Intro no abre lo que ocupa el sitio de otra cosa | Hecho |
 | F11 Hardware, audio y fondos | Elegir un fondo a mano gana a lo que estaba en camino | Hecho; faltan USB, audio, HDMI y un juego reales |
 | F12 Decisiones | Cada tecnología descartada tiene su dato y su condición | Hecho |
-| F13 Entrega | Comprobaciones sobre un solo corte, comparación con 7.0 e informe | Hecho; sin CI remota |
+| F13 Entrega | Comprobaciones sobre un solo corte, comparación con 7.0 e informe | Hecho, con CI 5 de 5 |

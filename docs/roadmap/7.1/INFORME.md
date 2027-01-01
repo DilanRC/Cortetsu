@@ -4,6 +4,13 @@ Cierre de la misión abierta el 2026-12-31 con el plan maestro de Dilan (fases F
 F13, 69 tareas). La candidata está en la rama local `cortetsu-7.1`, sin publicar y sin
 instalar. El equipo sigue con [7.0](../7.0/README.md).
 
+> **Después de este informe.** Dilan autorizó publicarla e instalarla el mismo día. La
+> CI encontró cuatro fallos que aquí no se habían visto: el formato de un archivo Rust,
+> una prueba que confundía `apply` con `applyWaiting` y dos que quitaban permisos sin
+> contar con que la CI corre como root. Ninguno era del programa. Con eso corregido dio
+> 5 de 5 sobre `711c16ef`, que es lo instalado (`20261231-212919-698180`). Lo de abajo
+> describe la candidata antes de publicarse.
+
 ## 1. Resumen
 
 Las 69 tareas tienen cierre: 56 `DONE` y 13 `DONE_WITH_CONCERNS`. Están corregidos los

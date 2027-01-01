@@ -20,8 +20,8 @@ Abierta el mismo día: [Cortetsu 6.0](roadmap/6.0-borrador/README.md), por olas.
 [Cortetsu 7.0](roadmap/7.0/README.md) se instaló completa el 2026-12-31. Lo que dejó sin
 adoptar está en [LABORATORIOS.md](roadmap/7.0/LABORATORIOS.md).
 
-[Cortetsu 7.1](roadmap/7.1/README.md) está terminada en la rama local `cortetsu-7.1`, sin
-publicar ni instalar. Lo siguiente es que Dilan decida: publicarla, pasar la CI e instalar.
+[Cortetsu 7.1](roadmap/7.1/README.md) se instaló el 2026-12-31. Lo que dejó fuera está en
+[DECISIONES.md](roadmap/7.1/DECISIONES.md).
 
 Las comprobaciones de las misiones cerradas están en el
 [seguimiento](CONTINUATION.md#seguimiento) y no son misiones.
