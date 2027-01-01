@@ -14,7 +14,7 @@ wallpaper_item = (ROOT / "cortetsu/modules/launcher/WallpaperItem.qml").read_tex
 
 
 def function_body(source: str, name: str) -> str:
-    start = source.index(f"function {name}")
+    start = source.index(f"function {name}(")
     end = source.find("\n    function ", start + 1)
     return source[start:] if end < 0 else source[start:end]
 

@@ -159,7 +159,15 @@ mod tests {
         fs::remove_dir_all(&root).unwrap();
         assert_eq!(
             found,
-            ["physical", "bridge", "tunnel", "wireguard", "linked", "linked", "type1"]
+            [
+                "physical",
+                "bridge",
+                "tunnel",
+                "wireguard",
+                "linked",
+                "linked",
+                "type1"
+            ]
         );
     }
 }
