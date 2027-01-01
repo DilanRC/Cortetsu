@@ -23,11 +23,40 @@ Singleton {
     // Why what is due has not gone yet, in words, or "".
     readonly property string waiting: ({
         listener: qsTr("clipse vigila el portapapeles por su cuenta; se borrará al volver a iniciar sesión"),
-        open: qsTr("clipse está abierto; se borrará al cerrarlo")
+        open: qsTr("clipse está abierto; se borrará al cerrarlo"),
+        unreadable: qsTr("una imagen no se puede leer ahora; se reintentará"),
+        damaged: qsTr("la lista de caducidades está dañada; se empieza otra al marcar un elemento")
     })[status?.waiting ?? ""] ?? ""
+    // The last copies that did not get into the history and why:
+    // { text | image | copy: { reason, at, count } }.
+    property var lost: ({})
+    // The same in words, or "".
+    readonly property string loss: {
+        const kind = ["text", "image", "copy"].find(kind => kind in lost);
+        if (kind === undefined)
+            return "";
+        const said = ({
+            text: qsTr("no se guardó el último texto copiado"),
+            image: qsTr("no se guardó la última imagen copiada"),
+            copy: qsTr("no se guardó la última copia")
+        })[kind];
+        return lost[kind].reason === "busy" ? qsTr("Historial ocupado: %1").arg(said) : said.charAt(0).toUpperCase() + said.slice(1);
+    }
     property var pending: []
     // One order was answered; `ok` false leaves the reason in `failure`.
     signal answered(ok: bool)
+
+    function isMap(value: var): bool { return typeof value === "object" && value !== null && !Array.isArray(value); }
+    // A broken or foreign answer is valid JSON too: only one that says
+    // everything, and with the right types, replaces the last one.
+    function valid(said: var): bool {
+        const count = value => Number.isInteger(value) && value >= 0;
+        return isMap(said) && ["cortetsu", "clipse", "none", "partial", "mixed"].includes(said.watcher)
+            && isMap(said.expiring) && Object.values(said.expiring).every(at => Number.isFinite(at) && at >= 0)
+            && typeof said.paused === "boolean" && Number.isFinite(said.until) && typeof said.known === "boolean"
+            && [said.count, said.pinned, said.images, said.overdue].every(count) && typeof said.waiting === "string"
+            && (said.excluded === null || Array.isArray(said.excluded) && said.excluded.every(name => typeof name === "string"));
+    }
 
     function ask(args: var): void {
         // Reading twice says the same: only the orders wait for their turn.
@@ -67,7 +96,7 @@ Singleton {
             // not leave the ones behind it waiting.
             try {
                 const said = code === 0 ? JSON.parse(answer.text) : null;
-                ok = typeof said?.watcher === "string" && typeof said.expiring === "object" && said.expiring !== null;
+                ok = root.valid(said);
                 if (ok)
                     root.status = said;
             } catch (error) {
@@ -79,10 +108,32 @@ Singleton {
                     root.holdUntil = ok && !root.status.overdue ? 0 : Date.now() + 300000;
                 root.arm();
                 deadlines.reload();
+                losses.reload();
                 root.answered(ok);
                 Qt.callLater(root.next);
             }
         }
+    }
+
+    // Whoever stores a copy answers to nobody: what it could not keep, it writes here.
+    FileView {
+        id: losses
+        path: `${Quickshell.env("XDG_RUNTIME_DIR")}/cortetsu/clipboard-store.json`
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            let said = {};
+            try {
+                said = JSON.parse(text());
+            } catch (error) {}
+            const kept = {};
+            for (const kind of ["text", "image", "copy"])
+                if (typeof said?.[kind]?.reason === "string")
+                    kept[kind] = said[kind];
+            root.lost = kept;
+        }
+        onLoadFailed: root.lost = {}
     }
 
     // When the next one is due, in milliseconds; 0 when nothing expires.

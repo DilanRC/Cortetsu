@@ -43,9 +43,15 @@ El bloqueo solo enseña el nombre de la aplicación que avisó. Lo copiado no sa
   suspendido se borra como mucho cinco minutos después de volver.
 - **Copiar mientras algo caduca.** Clipse reescribe el historial entero con cada copia,
   y borrar, fijar o caducar también. `cortetsu-privacy` hace todo eso de uno en uno, así
-  que una copia hecha en ese instante no se pierde. Con clipse vigilando por su cuenta
+  que una copia hecha en ese instante no se pierde: espera su turno hasta 5 segundos,
+  imágenes grandes incluidas, sin frenar a la aplicación de la que copiaste. Si no lo
+  consigue no se guarda, y el panel dice «Historial ocupado». Nunca se escribe sin turno.
+  Con clipse vigilando por su cuenta
   (hasta el próximo inicio de sesión) o abierto en una terminal, esa garantía no existe:
   lo vencido espera y el panel dice «Caducidad pendiente» y por qué.
+- **Una imagen que no se puede leer** conserva su caducidad hasta que se pueda. Si la
+  lista de caducidades se daña, el panel lo dice y al marcar otro elemento empieza una
+  nueva; la dañada queda al lado, como `expiry.json.damaged`.
 - **Exclusiones.** Clipse compara cada una con la clase de la ventana que está delante
   al copiar; basta un trozo, sin distinguir mayúsculas. No reconoce una web dentro
   del navegador ni un programa que copia en segundo plano. Para eso está la pausa.
@@ -57,6 +63,8 @@ El bloqueo solo enseña el nombre de la aplicación que avisó. Lo copiado no sa
 | --- | --- |
 | `$XDG_RUNTIME_DIR/cortetsu/clipboard-pause.json` | Hasta cuándo dura la pausa |
 | `~/.local/state/cortetsu/clipboard/expiry.json` | Huella SHA-256 y hora de lo que caduca; se borra con ello |
+| `$XDG_RUNTIME_DIR/cortetsu/clipboard-store.json` | Si la última copia de texto o de imagen no se guardó: motivo, hora y cuántas van |
+| `$XDG_RUNTIME_DIR/cortetsu/clipboard-watch-*.lock` | Nada: impide que dos arranques escuchen lo mismo |
 | `~/.local/state/cortetsu/clipboard/history.lock` | Nada: es el turno para cambiar el historial |
 
 El ayudante contesta con cuentas y horas, nunca con lo copiado.

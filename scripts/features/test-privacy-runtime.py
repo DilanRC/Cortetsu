@@ -7,6 +7,7 @@ A temporary home and a private D-Bus: the clipboard, clipse and the permissions
 of the session are never touched. Where xdg-permission-store is installed, a
 permission is granted and taken back in it for real.
 """
+import fcntl
 import json
 import os
 import shutil
@@ -47,7 +48,7 @@ ShellRoot {
     IpcHandler {
         target: "privacy"
         function state(): string {
-            return JSON.stringify({ busy: ClipboardGuard.busy, status: ClipboardGuard.status, failure: ClipboardGuard.failure, due: ClipboardGuard.due, stale: ClipboardGuard.stale,
+            return JSON.stringify({ busy: ClipboardGuard.busy, status: ClipboardGuard.status, failure: ClipboardGuard.failure, due: ClipboardGuard.due, stale: ClipboardGuard.stale, loss: ClipboardGuard.loss,
                 entries: panel.item?.filteredEntries.map(entry => entry.item.recorded) });
         }
         function hide(on: bool): void { CortetsuConfig.notificationPrivate = on; }
@@ -217,6 +218,29 @@ def main(native):
         privacy("expire", "2026-12-31 03:00:03", "off")
         ipc("refresh")
         until(lambda: state()["due"] == 0 and not state()["stale"], "and it recovers again")
+
+        # Valid JSON that is not an answer: each is refused, and the next order goes.
+        good_answer = json.loads(privacy("status").stdout)
+        for wrong in ({"expiring": []}, {"expiring": {"1": "mañana"}}, {"expiring": {"1": None}}, {"watcher": "otro"}, {"watcher": ["cortetsu"]},
+                      {"count": -1}, {"count": "3"}, {"paused": "no"}, {"waiting": None}, {"excluded": {}}, {"excluded": [1]}):
+            (base / "wrong.json").write_text(json.dumps({**good_answer, "count": 77, **wrong}))
+            script("cortetsu-privacy", f'if [ "$1" = exclude ]; then cat "{base}/wrong.json"; exit 0; fi\n{helper}')
+            ipc("exclude", "org.ejemplo.Uno")
+            until(lambda: state()["stale"] and state()["failure"] and not state()["busy"], f"{wrong} is refused")
+            assert state()["status"]["count"] == 1, wrong
+            ipc("refresh")
+            until(lambda: not state()["stale"] and state()["status"]["count"] == 1, f"the next one goes after {wrong}")
+        script("cortetsu-privacy", helper)
+
+        # A copy that got no turn: it is said at once, by kind, and the next one of its kind takes it back.
+        turn = (home / ".local/state/cortetsu/clipboard/history.lock").open("w")
+        fcntl.flock(turn, fcntl.LOCK_EX)
+        assert subprocess.run(["cortetsu-privacy", "store"], env={**env, "CORTETSU_CLIPBOARD_KIND": "text"}, input="SECRETO", text=True).returncode == 1
+        until(lambda: state()["loss"] == "Historial ocupado: no se guardó el último texto copiado", "the loss is said")
+        assert "Historial ocupado" in ipc("panelWords") and "SECRETO" not in ipc("panelWords") and row("clipboardLost")[0].startswith("Historial ocupado")
+        turn.close()
+        assert subprocess.run(["cortetsu-privacy", "store"], env={**env, "CORTETSU_CLIPBOARD_KIND": "text"}, input="", text=True).returncode == 0
+        until(lambda: state()["loss"] == "" and "Historial ocupado" not in ipc("panelWords"), "and taken back")
 
         # From the panel, on what the file holds when it is asked.
         def entry(value, second):

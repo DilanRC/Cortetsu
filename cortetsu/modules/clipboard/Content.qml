@@ -522,10 +522,11 @@ FocusScope {
 
                     CortetsuText {
                         text: ClipboardGuard.paused ? qsTr("En pausa: lo que copies no se guarda") :
+                            ClipboardGuard.loss ? ClipboardGuard.loss :
                             ClipboardGuard.waiting ? qsTr("Caducidad pendiente: %1").arg(ClipboardGuard.waiting) :
                             root.filteredEntries.length === 1 ? qsTr("1 elemento · Clipse")
                                 : qsTr("%1 elementos · Clipse").arg(root.filteredEntries.length)
-                        color: ClipboardGuard.paused || ClipboardGuard.waiting ? CortetsuDesign.colorWarning : root.textMuted
+                        color: ClipboardGuard.paused || ClipboardGuard.loss || ClipboardGuard.waiting ? CortetsuDesign.colorWarning : root.textMuted
                         textSize: CortetsuTypography.labelMediumPx
                     }
                 }

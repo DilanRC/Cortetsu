@@ -36,7 +36,8 @@ SettingsGroup {
         title: qsTr("Guardar lo que copio")
         detail: root.status === null ? "" : root.status.watcher === "clipse" ? qsTr("Se puede pausar desde el próximo inicio de sesión: a este lo vigila clipse directamente")
             : root.status.watcher === "mixed" ? qsTr("Se puede pausar desde el próximo inicio de sesión: clipse vigila por su cuenta una parte de lo que copias")
-            : root.status.watcher === "partial" ? qsTr("Solo se guarda una parte: falta quien vigile el texto o las imágenes. Vuelve al cerrar y abrir sesión")
+            : root.status.watcher === "partial" ? (root.status.kinds?.text === "none" ? qsTr("Solo se guardan las imágenes: falta quien vigile el texto. Vuelve al cerrar y abrir sesión")
+                : qsTr("Solo se guarda el texto: falta quien vigile las imágenes. Vuelve al cerrar y abrir sesión"))
             : root.status.watcher === "none" ? qsTr("Ahora nada lo guarda: clipse no está en marcha")
             : checked ? qsTr("Apagarlo lo deja en pausa hasta que lo enciendas o cierres sesión") : qsTr("En pausa: copiar y pegar funciona, pero nada nuevo entra en el historial")
         detailMaxLines: 3
@@ -52,6 +53,14 @@ SettingsGroup {
         detail: !root.known ? "" : root.status.deleteAfter > 0 ? qsTr("Hasta %1; se borran a los %2 s").arg(root.status.limit).arg(root.status.deleteAfter)
             : qsTr("Hasta %1, sin fecha de borrado. En el portapapeles, E borra uno a los 10 minutos").arg(root.status.limit ?? "?")
         value: !root.known ? qsTr("Sin información") : qsTr("%1, %2 con imagen").arg(root.status.count).arg(root.status.images)
+    }
+    SettingValueRow {
+        objectName: "clipboardLost"
+        visible: ClipboardGuard.loss !== ""
+        title: ClipboardGuard.loss
+        detail: qsTr("Si no has copiado otra cosa, aún puedes pegarlo. Cópialo otra vez para que entre en el historial")
+        detailMaxLines: 3
+        value: ""
     }
     SettingActionRow {
         objectName: "clipboardWaiting"

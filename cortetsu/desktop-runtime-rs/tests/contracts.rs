@@ -2664,6 +2664,297 @@ fn who_does_not_know_the_lock_makes_a_sweep_wait_and_say_so() {
     }
 }
 
+/// The turn, as a sweep that takes long would have it.
+fn hold(home: &TempDir) -> fs::File {
+    let path = home.path().join("state/cortetsu/clipboard/history.lock");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    let file = fs::File::create(path).unwrap();
+    file.lock().unwrap();
+    file
+}
+fn of_kind(mut c: Command, kind: &str) -> Command {
+    c.env("CORTETSU_CLIPBOARD_KIND", kind);
+    c
+}
+
+#[test]
+fn a_copy_waits_for_its_turn_and_never_writes_without_it() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(&home, &json!([]));
+    rewriting_clipse(&home, "0");
+    let started = home.path().join("reading");
+    // Longer than the three seconds it once waited before writing anyway.
+    let held = hold(&home);
+    let mut waiting = [
+        feed(of_kind(run(&["store"]), "text"), "Y"),
+        feed(of_kind(run(&["store"]), "image/png"), "Z"),
+    ];
+    std::thread::sleep(std::time::Duration::from_millis(3500));
+    assert!(!started.exists(), "clipse ran while another had the turn");
+    drop(held);
+    for child in &mut waiting {
+        assert!(child.wait().unwrap().success());
+    }
+    assert_eq!(values(&home), ["Y", "Z"]);
+    assert_eq!(payload(run(&["status"]))["lost"], json!({}));
+
+    // No turn in time: nothing is written, and it is said without the text.
+    let held = hold(&home);
+    let begun = std::time::Instant::now();
+    let mut late = feed(of_kind(run(&["store"]), "text"), "secreto");
+    assert!(!late.wait().unwrap().success());
+    let took = begun.elapsed().as_secs_f64();
+    assert!((4.9..7.0).contains(&took), "{took}");
+    drop(held);
+    assert_eq!(values(&home), ["Y", "Z"]);
+    assert_eq!(fs::read_to_string(&started).unwrap(), "xx");
+    let said = payload(run(&["status"]));
+    assert_eq!(said["lost"]["text"]["reason"], "busy");
+    assert_eq!(said["lost"]["text"]["count"], 1);
+    let kept = fs::read_to_string(home.path().join("run/cortetsu/clipboard-store.json")).unwrap();
+    assert!(!kept.contains("secreto"));
+    // One of the other kind says nothing of it; the next text does.
+    copy(of_kind(run(&["store"]), "image/png"), "W");
+    assert_eq!(payload(run(&["status"]))["lost"]["text"]["count"], 1);
+    copy(of_kind(run(&["store"]), "text"), "V");
+    assert_eq!(payload(run(&["status"]))["lost"], json!({}));
+}
+
+#[test]
+fn a_turn_that_cannot_be_asked_for_is_refused_at_once() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(&home, &json!([]));
+    let folder = home.path().join("state/cortetsu/clipboard");
+    fs::create_dir_all(&folder).unwrap();
+    // The lock is never opened through a link, whoever runs this.
+    std::os::unix::fs::symlink("/dev/null", folder.join("history.lock")).unwrap();
+    let begun = std::time::Instant::now();
+    let mut child = feed(run(&["store"]), &"z".repeat(300_000));
+    assert!(!child.wait().unwrap().success());
+    assert!(begun.elapsed().as_secs() < 2, "waiting would not help");
+    assert!(!home.path().join("stored").exists());
+    assert_eq!(payload(run(&["status"]))["lost"]["copy"]["reason"], "lock");
+}
+
+#[test]
+fn a_pause_reaches_the_copies_that_were_waiting() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(&home, &json!([]));
+    let held = hold(&home);
+    let mut waiting = feed(run(&["store"]), "secreto");
+    std::thread::sleep(std::time::Duration::from_millis(200));
+    let pause = home.path().join("run/cortetsu/clipboard-pause.json");
+    fs::create_dir_all(pause.parent().unwrap()).unwrap();
+    fs::write(&pause, r#"{"until":0}"#).unwrap();
+    assert!(waiting.wait().unwrap().success());
+    drop(held);
+    payload(run(&["resume"]));
+    copy(run(&["store"]), "dos");
+    assert_eq!(
+        fs::read_to_string(home.path().join("stored")).unwrap(),
+        "dos"
+    );
+    assert_eq!(payload(run(&["status"]))["lost"], json!({}));
+}
+
+#[test]
+fn a_big_image_does_not_stop_who_copied_it_and_arrives_whole() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(&home, &json!([]));
+    let held = hold(&home);
+    let big: String = (0..40_000_000u32)
+        .map(|n| char::from(b'a' + (n % 23) as u8))
+        .collect();
+    let begun = std::time::Instant::now();
+    let mut child = feed(run(&["store"]), &big);
+    assert!(
+        begun.elapsed().as_secs_f64() < 2.5,
+        "whoever copied waited {:?}",
+        begun.elapsed()
+    );
+    assert!(!home.path().join("stored").exists());
+    drop(held);
+    assert!(child.wait().unwrap().success());
+    assert!(fs::read_to_string(home.path().join("stored")).unwrap() == big);
+}
+
+#[test]
+fn a_clipse_that_fails_is_asked_what_it_did_and_not_run_again() {
+    let home = TempDir::new().unwrap();
+    let old = json!([{"recorded": "1", "value": "X", "filePath": "null", "pinned": true}]);
+    let run = clipboard(&home, &old);
+    let script = |last: &str| {
+        fs::write(
+            home.path().join("bin/clipse"),
+            format!(
+                "#!/bin/sh\necho x >> \"$HOME/runs\"\ncat > /dev/null\nh=\"$XDG_CONFIG_HOME/clipse/clipboard_history.json\"\n{last}\n"
+            ),
+        )
+        .unwrap();
+    };
+    // Cut in the middle of writing: what was there before comes back.
+    script(r#"printf '{"clipboardHi' > "$h"; kill -9 $$"#);
+    assert!(!feed(run(&["store"]), "Y").wait().unwrap().success());
+    assert_eq!(values(&home), ["X"]);
+    assert_eq!(
+        payload(run(&["status"]))["lost"]["copy"]["reason"],
+        "clipse"
+    );
+    // Saved and then failed: it is in, so nothing was lost.
+    script(
+        r#"printf '{"clipboardHistory":[{"recorded":"2","value":"Y","filePath":"null"}]}' > "$h"; exit 3"#,
+    );
+    assert!(!feed(run(&["store"]), "Y").wait().unwrap().success());
+    assert_eq!(values(&home), ["Y"]);
+    assert_eq!(payload(run(&["status"]))["lost"], json!({}));
+    assert_eq!(
+        fs::read_to_string(home.path().join("runs")).unwrap(),
+        "x\nx\n",
+        "once each"
+    );
+}
+
+#[test]
+fn a_hundred_copies_at_once_are_all_accounted_for() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(&home, &json!([]));
+    rewriting_clipse(&home, "0.01");
+    let mut all: Vec<_> = (0..100)
+        .map(|n| feed(run(&["store"]), &format!("{n:03}")))
+        .collect();
+    let accepted = all
+        .iter_mut()
+        .map(|child| child.wait().unwrap().success())
+        .collect::<Vec<_>>();
+    let expected: Vec<String> = (0..100)
+        .filter(|n| accepted[*n])
+        .map(|n| format!("{n:03}"))
+        .collect();
+    assert_eq!(values(&home), expected, "each one accepted is in, once");
+    // With none in flight, those lost are the rest. One kept clears the count.
+    let lost = payload(run(&["status"]))["lost"]["copy"]["count"]
+        .as_u64()
+        .unwrap_or(0) as usize;
+    assert!(expected.len() + lost <= 100 && !expected.is_empty());
+    println!(
+        "aceptadas {} rechazadas {}",
+        expected.len(),
+        100 - expected.len()
+    );
+}
+
+#[test]
+fn an_image_that_cannot_be_read_now_keeps_its_deadline() {
+    let home = TempDir::new().unwrap();
+    let images = home.path().join("config/clipse/tmp_files");
+    let a = images.join("a.png");
+    let run = clipboard(
+        &home,
+        &json!([
+            {"recorded": "1", "value": "", "filePath": a, "pinned": false},
+            {"recorded": "2", "value": "queda", "filePath": "null", "pinned": false}
+        ]),
+    );
+    fs::write(&a, "A").unwrap();
+    payload(run(&["expire", "1", "10"]));
+    make_due(&home);
+    // Its folder is away for a while, as on a disk that is not mounted yet.
+    let away = home.path().join("away");
+    fs::rename(&images, &away).unwrap();
+    let said = payload(run(&["sweep"]));
+    assert_eq!(
+        (&said["overdue"], &said["waiting"], &said["count"]),
+        (&json!(1), &json!("unreadable"), &json!(2))
+    );
+    assert!(
+        !run(&["expire", "1", "5"])
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
+    fs::rename(&away, &images).unwrap();
+    let said = payload(run(&["sweep"]));
+    assert_eq!(
+        (&said["overdue"], &said["waiting"]),
+        (&json!(0), &json!(""))
+    );
+    assert_eq!(values(&home), ["queda"]);
+    assert!(!a.exists());
+    // Gone for good is another thing: nothing is left waiting for it.
+    let run = clipboard(
+        &home,
+        &json!([{"recorded": "1", "value": "", "filePath": a, "pinned": false}]),
+    );
+    fs::write(&a, "A").unwrap();
+    payload(run(&["expire", "1", "10"]));
+    fs::remove_file(&a).unwrap();
+    payload(run(&["sweep"]));
+    assert!(
+        !home
+            .path()
+            .join("state/cortetsu/clipboard/expiry.json")
+            .exists()
+    );
+}
+
+#[test]
+fn a_damaged_list_of_deadlines_is_said_and_set_aside() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(
+        &home,
+        &json!([{"recorded": "1", "value": "X", "filePath": "null", "pinned": false}]),
+    );
+    let path = home.path().join("state/cortetsu/clipboard/expiry.json");
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    for bad in ["{\"t:1", "[]", "null"] {
+        fs::write(&path, bad).unwrap();
+        assert!(!run(&["sweep"]).output().unwrap().status.success());
+        assert_eq!(payload(run(&["status"]))["waiting"], "damaged");
+        assert_eq!(fs::read_to_string(&path).unwrap(), bad);
+    }
+    let said = payload(run(&["expire", "1", "10"]));
+    assert_eq!(said["waiting"], "");
+    assert!(said["expiring"]["1"].is_number());
+    assert_eq!(
+        fs::read_to_string(path.with_extension("json.damaged")).unwrap(),
+        "null"
+    );
+}
+
+#[test]
+fn two_that_start_at_once_listen_once_to_each_kind() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(&home, &json!([]));
+    let fake = home.path().join("bin/wl-paste");
+    fs::write(
+        &fake,
+        "#!/bin/sh\necho \"$2 $CORTETSU_CLIPBOARD_KIND\" >> \"$HOME/listening\"\nsleep 2\n",
+    )
+    .unwrap();
+    fs::set_permissions(&fake, fs::Permissions::from_mode(0o755)).unwrap();
+    let all: Vec<_> = (0..6)
+        .map(|_| run(&["watch"]).stderr(Stdio::null()).spawn().unwrap())
+        .collect();
+    std::thread::sleep(std::time::Duration::from_millis(1200));
+    let said = payload(run(&["status"]));
+    assert_eq!(said["watcher"], "cortetsu");
+    assert_eq!(
+        said["kinds"],
+        json!({"text": "cortetsu", "image": "cortetsu"})
+    );
+    for mut child in all {
+        child.wait().unwrap();
+    }
+    let mut kinds: Vec<String> = fs::read_to_string(home.path().join("listening"))
+        .unwrap()
+        .lines()
+        .map(Into::into)
+        .collect();
+    kinds.sort();
+    assert_eq!(kinds, ["image/png image/png", "text text"]);
+}
+
 #[test]
 fn excluding_an_application_keeps_the_rest_of_the_settings_of_clipse() {
     let home = TempDir::new().unwrap();
