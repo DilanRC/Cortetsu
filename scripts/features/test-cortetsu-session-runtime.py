@@ -68,6 +68,9 @@ ShellRoot {
     Session.Content { id: locked; width: 400; screenState: state; lockController: lock }
     Session.Content { id: unlocked; width: 400; screenState: state }
 
+    // As the host keeps it: built closed.
+    Item { id: shelf; visible: false; Session.Content { width: 400; screenState: state } }
+
     function action(id) { return locked.actions.find(item => item.id === id); }
 
     // Quit is only honoured once the configuration has finished loading.
@@ -93,7 +96,9 @@ ShellRoot {
         verify(!state.session, "logout closes the menu");
 
         // Sleep modes follow logind: refused ones are inert and say why.
-        verify(CortetsuSession.refreshes >= 2, "opening the menu asks logind again");
+        verify(CortetsuSession.refreshes === 2, "a menu built closed asks logind nothing");
+        shelf.visible = true;
+        verify(CortetsuSession.refreshes === 3, "opening the menu asks logind again");
         state.session = true;
         const before = lock.requests;
         locked.run(action("suspend"));
@@ -150,7 +155,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-session-test-") as temporary:
     output = result.stdout + result.stderr
     assert result.returncode == 0, output
     assert "SESSION_FAIL" not in output, output
-    assert "SESSION_RUNTIME_PASS 16" in output, output
+    assert "SESSION_RUNTIME_PASS 17" in output, output
     for marker in ("TypeError", "ReferenceError", " ERROR"):
         assert marker not in output, output
 

@@ -411,7 +411,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/screenshare/ScreenShare.qml` | owned-first-party | modules/screenshare | 200 | 1 | - | - | - | 0 |
 | `modules/screenshare/ScreenSharePanel.qml` | owned-first-party | modules/screenshare | 379 | 1 | - | teclado, ratón | vacío/error, deshabilitado, movimiento | 3 |
 | `modules/screenshare/ScreenSharePicker.qml` | owned-first-party | modules/screenshare | 53 | 1 | - | - | - | 2 |
-| `modules/session/Content.qml` | owned-first-party | modules/session | 285 | 30 | CortetsuSession | ratón | deshabilitado | 85 |
+| `modules/session/Content.qml` | owned-first-party | modules/session | 286 | 30 | CortetsuSession | ratón | deshabilitado | 85 |
 | `modules/session/Wrapper.qml` | owned-first-party | modules/session | 33 | 7 | - | - | movimiento | 54 |
 | `modules/settings/Content.qml` | owned-first-party | modules/settings | 391 | 30 | - | teclado, ratón | deshabilitado, movimiento | 85 |
 | `modules/settings/NetworkPage.qml` | owned-first-party | modules/settings | 272 | 1 | Connectivity, CortetsuSettingsNetwork | ratón | deshabilitado | 4 |

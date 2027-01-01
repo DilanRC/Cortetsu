@@ -106,7 +106,8 @@ Column {
         return !action.sleepMode || CortetsuSession.available(action.sleepMode);
     }
 
-    Component.onCompleted: CortetsuSession.refreshCapabilities()
+    // Built closed: the service asked at start, and opening asks again.
+    Component.onCompleted: if (visible) CortetsuSession.refreshCapabilities()
     onVisibleChanged: if (visible) CortetsuSession.refreshCapabilities()
 
     function execute(action): void {
