@@ -34,7 +34,7 @@ CenterPage {
     client: cve ? detail : listing
     list: view ? null : rows
     crumbs: cve ? (ref.from ? [{ label: ref.from, ref: { section: "security", view: "advisory", id: ref.from } }] : []).concat([{ label: cve, ref }]) : view ? [{ label: ref.id ?? "", ref }] : []
-    function snapshot(): var { return { all, severity, filter, index: rows.currentIndex, y: rows.contentY }; }
+    function snapshot(): var { return { all, severity, filter, at: rows.where() }; }
     function restore(state: var): void { if (!state) return; root.all = state.all; root.severity = state.severity; root.filter = state.filter; field.text = state.filter; rows.restore(state); }
     function focusFirst(): void { view ? body.forceActiveFocus() : rows.forceActiveFocus(); }
     onAdvisoriesChanged: if (!all && listing.ready) root.center.report("security", listing.error?.code ?? "", advisories.filter(one => one.fixable).length)

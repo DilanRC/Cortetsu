@@ -27,7 +27,7 @@ FocusScope {
 
     function go(ref: var): void { root.center.go(ref); }
     // A section with filters or places to remember overrides both.
-    function snapshot(): var { return root.list ? { index: root.list.currentIndex, y: root.list.contentY } : null; }
+    function snapshot(): var { return root.list ? { at: root.list.where() } : null; }
     function restore(state: var): void { if (state && root.list) root.list.restore(state); }
     function focusFirst(): void { (root.list ?? root).forceActiveFocus(); }
 }

@@ -374,9 +374,21 @@ fn here(client: &Value) -> Option<i64> {
 /// What `open` would do, without doing any of it.
 fn plan(request: &Value) -> Result<Value> {
     let (path, folder, name) = place(request)?;
-    let clients = hyprland("clients");
+    // Enter waits for this: what does not depend on the rest is asked at once.
+    let (clients, mut parts, monitors, workspaces, rules) = std::thread::scope(|scope| {
+        let parts = scope.spawn(|| parts(request, &folder));
+        let monitors = scope.spawn(|| hyprland("monitors"));
+        let workspaces = scope.spawn(|| hyprland("workspaces"));
+        let rules = scope.spawn(|| hyprland("workspacerules"));
+        (
+            hyprland("clients"),
+            parts.join().unwrap_or_default(),
+            monitors.join().unwrap_or_default(),
+            workspaces.join().unwrap_or_default(),
+            rules.join().unwrap_or_default(),
+        )
+    });
     let clients: Vec<Value> = clients.as_array().cloned().unwrap_or_default();
-    let mut parts = parts(request, &folder);
     if request["browser"] == true && !parts.iter().any(|part| part.id == "browser") {
         parts.push(Part {
             id: "browser",
@@ -398,11 +410,7 @@ fn plan(request: &Value) -> Result<Value> {
         .min_by_key(|c| c["focusHistoryID"].as_i64())
     {
         Some(client) => here(client),
-        None => free_workspace(
-            &hyprland("monitors"),
-            &hyprland("workspaces"),
-            &hyprland("workspacerules"),
-        ),
+        None => free_workspace(&monitors, &workspaces, &rules),
     };
     let states: Vec<Value> = parts
         .iter()
@@ -439,12 +447,16 @@ fn open(request: &Value) -> Result<i32> {
     let clients: Vec<Value> = clients.as_array().cloned().unwrap_or_default();
     let parts = parts(request, folder);
     let found = found(&parts, &clients, &saved, &key, &name, sure(request));
-    // Something is not installed: the rest is opened only when it was asked for.
-    if request["partial"] == false
-        && let Some((part, _)) = parts
-            .iter()
-            .zip(&found)
-            .find(|(part, window)| window.is_none() && !startable(part))
+    // Something is not installed: the rest is opened only when that was accepted.
+    let accepted = |id: &str| {
+        request["accepted"]
+            .as_array()
+            .is_none_or(|accepted| accepted.iter().any(|part| part == id))
+    };
+    if let Some((part, _)) = parts
+        .iter()
+        .zip(&found)
+        .find(|(part, window)| window.is_none() && !startable(part) && !accepted(part.id))
     {
         return Err(format!("falta un programa: {}", part.id).into());
     }
@@ -595,7 +607,13 @@ fn sessions() -> Result<Value> {
 
 pub fn main(args: &[String]) -> Result<i32> {
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
-        ["open", request] => open(&serde_json::from_str(request)?),
+        ["open", request] => open(&serde_json::from_str(request)?).inspect_err(|error| {
+            // The launcher is closed by now: nobody else would say it.
+            let _ = Command::new("notify-send")
+                .args(["-a", "cortetsu", "No se abrió el proyecto"])
+                .arg(error.to_string())
+                .status();
+        }),
         ["plan", request] => {
             emit(&plan(&serde_json::from_str(request)?)?)?;
             Ok(0)

@@ -19,7 +19,7 @@ CenterPage {
     client: listing
     list: view ? null : rows
     crumbs: view ? [{ label: item?.title ?? "", ref }] : []
-    function snapshot(): var { return { mine, index: rows.currentIndex, y: rows.contentY }; }
+    function snapshot(): var { return { mine, at: rows.where() }; }
     function restore(state: var): void { if (!state) return; root.mine = state.mine; rows.restore(state); }
     function focusFirst(): void { (view ? body : rows).forceActiveFocus(); }
     onItemsChanged: root.center.report("news", listing.error?.code ?? "", items.filter(one => one.recent && one.packages.length > 0).length)

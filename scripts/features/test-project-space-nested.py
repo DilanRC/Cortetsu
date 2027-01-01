@@ -150,7 +150,7 @@ def main() -> int:
 
             # What it would do, asked first: nothing opens, and it is what then happens.
             def plan(name, editor="code"):
-                request = {"path": str(work / name), "editor": str(session.home / "editor" / editor), "terminal": ["kitty"], "browser": True, "partial": False}
+                request = {"path": str(work / name), "editor": str(session.home / "editor" / editor), "terminal": ["kitty"], "browser": True}
                 done = subprocess.run([NATIVE, "cortetsu-project", "plan", json.dumps(request)], env=session.env(), capture_output=True, text=True, check=True)
                 answer = json.loads(done.stdout)
                 return {part["id"]: part["state"] for part in answer["parts"]}, answer["workspace"]
@@ -159,6 +159,10 @@ def main() -> int:
             assert intended == {"editor": "launch", "terminal": "launch", "browser": "launch"}, intended
             assert plan("api")[0]["editor"] == "open" and plan("api")[1] == base, plan("api")
             assert plan("tienda", "falta")[0]["editor"] == "missing", plan("tienda", "falta")
+            # A program that left after the last look: `open` refuses it by itself.
+            request = {"path": str(work / "lento"), "editor": str(session.home / "editor/falta"), "terminal": ["kitty"], "browser": False, "accepted": []}
+            refused = subprocess.run([NATIVE, "cortetsu-project", "open", json.dumps(request)], env=session.env(), capture_output=True, text=True, timeout=20)
+            assert refused.returncode != 0 and "falta un programa: editor" in refused.stderr, refused
             assert windows() == before and front() == base, windows()
 
             # The editor is not installed: it is said, and nothing opens without a second Enter.

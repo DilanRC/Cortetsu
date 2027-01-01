@@ -48,6 +48,7 @@ QtObject {
             root.active = false;
             root.consider("");
             root.plan = null;
+            root.sent = "";
             return;
         }
         if (!root.active) {
@@ -68,7 +69,7 @@ QtObject {
             return;
         }
         root.results = Recents.filter(root.all, root.query, root.maxResults).map(item => {
-            const name = Recents.baseName(item.path);
+            const name = Recents.nameAmong(item.path, root.all.map(other => other.path));
             const folder = item.path.endsWith(".code-workspace") ? Recents.parentOf(item.path) : item.path;
             return {
                 id: `${item.ide}:${item.path}`,
@@ -85,7 +86,7 @@ QtObject {
         });
     }
 
-    function open(item: var, partial = false): void {
+    function open(item: var, accepted = []): void {
         const scene = DesktopScenes.forProject(item.path);
         if (scene)
             DesktopScenes.suggest(scene.id);
@@ -93,9 +94,9 @@ QtObject {
             CortetsuProcessLauncher.launchPersistent([item.exe, item.path], "", item.ide);
             return;
         }
-        Quickshell.execDetached(["cortetsu-project", "open", root.request(item, partial)]);
+        Quickshell.execDetached(["cortetsu-project", "open", root.request(item, accepted)]);
     }
-    function request(item: var, partial: bool): string {
+    function request(item: var, accepted: var): string {
         const extra = CortetsuConfig.projectSpace;
         return JSON.stringify({
             path: item.path,
@@ -103,7 +104,7 @@ QtObject {
             terminal: extra.includes("terminal") ? [...CortetsuConfig.terminalCommand] : [],
             browser: extra.includes("browser"),
             namesake: root.hasNamesake(item),
-            partial
+            accepted
         });
     }
 
@@ -115,19 +116,27 @@ QtObject {
     }
 
     // What opening the selected project would do: `cortetsu-project plan` reads
-    // and starts nothing. { id, parts, workspace }; only with more than the
-    // editor to open.
+    // and starts nothing. { id, failed, parts, workspace }; only with more than
+    // the editor to open. `failed` is why there is no answer: that is not the
+    // same as an answer with nothing missing, and it opens nothing.
     property var plan: null
     property string considered: ""
-    // The project whose missing programs were said and is waiting for the yes.
+    // The project whose missing programs were said and is waiting for the yes,
+    // and which ones those were.
     property string asked: ""
+    property var told: []
+    property bool changed: false
+    // Enter was pressed on it: { id, item, close }, until its plan is read again.
     property var chosen: null
+    // Already on its way: another Enter while the launcher closes is not another order.
+    property string sent: ""
     function idOf(item: var): string { return `${item.ide}:${item.path}`; }
     function consider(id: string): void {
         if (id === considered)
             return;
         considered = id;
         asked = "";
+        changed = false;
         chosen = null;
         if (id && CortetsuConfig.projectSpace.length > 0)
             settle.restart();
@@ -140,34 +149,49 @@ QtObject {
     }
     function look(): void {
         const item = root.chosen?.item ?? root.all.find(entry => root.idOf(entry) === root.considered);
-        if (!item || planner.running)
+        if (!item || planner.running || !planner.answered)
             return;
         planner.item = item;
-        planner.command = ["cortetsu-project", "plan", root.request(item, false)];
+        planner.command = ["cortetsu-project", "plan", root.request(item, [])];
+        planner.answered = false;
         planner.running = true;
+        deadline.restart();
     }
-    function missingOf(item: var): var {
-        return root.plan?.id === root.idOf(item) ? root.plan.parts.filter(part => part.state === "missing") : [];
-    }
-    // Enter: at once when all of it is here; with something missing, the row
-    // says so and a second Enter opens the rest.
+    // Enter: what is missing is read again and only then it opens. With
+    // something missing that was not said yet, the row says it and another
+    // Enter opens the rest.
     function choose(item: var, close: var): void {
         const id = root.idOf(item);
-        if (CortetsuConfig.projectSpace.length === 0 || root.asked === id) {
-            root.asked = "";
-            close();
-            root.open(item, true);
-        } else if (root.plan?.id !== id) {
-            root.considered = id;
-            root.chosen = { id, item, close };
-            root.look();
-        } else if (root.missingOf(item).length > 0) {
-            root.asked = id;
-            root.shape();
-        } else {
+        if (root.sent === id || root.chosen?.id === id)
+            return;
+        if (CortetsuConfig.projectSpace.length === 0) {
+            root.sent = id;
             close();
             root.open(item);
+            return;
         }
+        root.settle.stop();
+        root.considered = id;
+        root.chosen = { id, item, close };
+        root.shape();
+        root.look();
+    }
+    function settled(item: var): void {
+        const { id, close } = root.chosen;
+        root.chosen = null;
+        const missing = root.plan.parts.filter(part => part.state === "missing").map(part => part.id);
+        const same = root.asked === id && missing.every(part => root.told.includes(part));
+        if (root.plan.failed || root.plan.parts.length === 0 || missing.length > 0 && !same) {
+            root.changed = !root.plan.failed && root.asked === id;
+            root.asked = root.plan.failed ? "" : id;
+            root.told = missing;
+            root.shape();
+            return;
+        }
+        root.asked = "";
+        root.sent = id;
+        close();
+        root.open(item, missing);
     }
     function partLabel(id: string): string {
         return ({ editor: qsTr("el editor"), terminal: qsTr("la terminal"), browser: qsTr("el navegador") })[id] ?? id;
@@ -176,12 +200,18 @@ QtObject {
         const place = `${root.shorten(item.path)} · ${item.ide}`;
         const scene = DesktopScenes.forProject(item.path);
         const more = scene ? qsTr(" · propone la escena «%1»").arg(scene.label) : "";
+        if (root.chosen?.id === root.idOf(item))
+            return qsTr("Comprobando qué abre… · %1").arg(place);
         if (root.plan?.id !== root.idOf(item))
             return place + more;
+        if (root.plan.failed)
+            return qsTr("No se pudo comprobar qué abre: %1. Intro lo reintenta").arg(root.plan.failed);
+        if (root.plan.parts.length === 0)
+            return qsTr("No hay nada que abrir · %1").arg(place);
         const named = state => root.plan.parts.filter(part => part.state === state).map(part => root.partLabel(part.id)).join(", ");
         const missing = named("missing"), launch = named("launch"), open = named("open");
         if (missing)
-            return root.asked === root.idOf(item) ? qsTr("Falta %1. Intro otra vez abre lo demás").arg(missing) : qsTr("Falta %1 · %2").arg(missing).arg(place);
+            return root.asked === root.idOf(item) ? (root.changed ? qsTr("Ha cambiado: ahora falta %1. Intro otra vez abre lo demás") : qsTr("Falta %1. Intro otra vez abre lo demás")).arg(missing) : qsTr("Falta %1 · %2").arg(missing).arg(place);
         return (launch ? open ? qsTr("Vuelve a %1 y abre %2").arg(open).arg(launch) : qsTr("Abre %1").arg(launch) : qsTr("Vuelve a %1").arg(open))
             + (launch.includes(root.partLabel("editor")) && root.hasNamesake(item) ? qsTr(" por su ruta, que hay otro con ese nombre") : "")
             + (root.plan.workspace > 0 ? qsTr(" en el escritorio %1").arg(root.plan.workspace) : "") + more;
@@ -189,24 +219,41 @@ QtObject {
     // startup inventory: cortetsu:launcher-project-plan (on a selected project only)
     property Process planner: Process {
         property var item: null
+        property bool answered: true
         stdout: StdioCollector { id: planned }
-        onExited: code => {
-            let read = null;
-            try {
-                read = code === 0 ? JSON.parse(planned.text) : null;
-            } catch (_) {}
-            const id = root.idOf(item);
-            // Without an answer nothing is missing that is known: it opens.
-            root.plan = { id, parts: read?.parts ?? [], workspace: read?.workspace ?? 0 };
-            root.shape();
-            if (root.considered !== id)
-                root.look();
-            else if (root.chosen?.id === id) {
-                const close = root.chosen.close;
-                root.chosen = null;
-                root.choose(item, close);
-            }
+        stderr: StdioCollector { id: complaint }
+        onExited: code => root.answer(code === 0 ? Recents.parsePlan(planned.text) ?? { failed: qsTr("respuesta no válida"), parts: [], workspace: 0 }
+            : { failed: complaint.text.trim().split("\n").pop().replace(/^cortetsu-project: /, "") || qsTr("el programa falló"), parts: [], workspace: 0 })
+        // One that could not even start says nothing else.
+        onRunningChanged: {
+            if (running)
+                return;
+            if (!answered)
+                root.answer({ failed: qsTr("no se pudo iniciar cortetsu-project"), parts: [], workspace: 0 });
+            else if (root.chosen)
+                Qt.callLater(root.look);
         }
+    }
+    property Timer deadline: Timer {
+        interval: 5000
+        onTriggered: {
+            root.answer({ failed: qsTr("no respondió"), parts: [], workspace: 0 });
+            planner.running = false;
+        }
+    }
+    function answer(read: var): void {
+        if (planner.answered)
+            return;
+        planner.answered = true;
+        deadline.stop();
+        const id = root.idOf(planner.item);
+        root.plan = Object.assign({ id }, read);
+        if (root.considered !== id)
+            Qt.callLater(root.look);
+        else if (root.chosen?.id === id)
+            root.settled(planner.item);
+        else
+            root.shape();
     }
 
     // The reading is a short chain of argv commands, one at a time:

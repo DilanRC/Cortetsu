@@ -79,7 +79,10 @@ Scope {
             root.fetchedAt = answer.fetchedAt ?? 0;
         } else if (answer.error?.code === "auth_required") {
             // What a session read goes with it: the way to sign in takes its place.
+            // The place in the list does not: it is there after signing in again.
+            root.replacing();
             root.data = null;
+            root.replaced();
             root.stale = false;
             root.fetchedAt = 0;
             root.center?.drop(process.key);

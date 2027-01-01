@@ -55,7 +55,7 @@ CenterPage {
             root.kept = null;
             for (let i = 0; i < columns.count; i++) {
                 const { rows, modelData } = columns.itemAt(i);
-                if (rows.activeFocus) root.kept = { list: modelData.id, row: { index: rows.currentIndex, y: rows.contentY } };
+                if (rows.activeFocus) root.kept = { list: modelData.id, row: { at: rows.where() } };
             }
         }
         function onReplaced(): void {

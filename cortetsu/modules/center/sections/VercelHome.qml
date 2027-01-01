@@ -23,8 +23,8 @@ CenterPage {
         const text = search.text.trim().toLowerCase();
         return (projects.data?.projects ?? []).filter(project => !text || `${project.name} ${project.repo ?? ""}`.toLowerCase().includes(text));
     }
-    function snapshot(): var { return { filter: search.text, index: root.list.currentIndex, y: root.list.contentY }; }
-    function restore(state: var): void { if (!state) return; search.text = state.filter ?? ""; root.list.wanted = state; root.list.settle(); }
+    function snapshot(): var { return { filter: search.text, at: root.list.where() }; }
+    function restore(state: var): void { if (!state) return; search.text = state.filter ?? ""; root.list.restore(state); }
     onReload: (awaits.all ? projects : attention).reload()
 
     CenterClient { id: projects; center: root.center; section: "vercel"; args: ["vercel", "projects"]; freshFor: 120 }
@@ -50,15 +50,18 @@ CenterPage {
         property var wanted: null
         readonly property int columns: Math.max(1, Math.floor(width / 340))
         function move(delta: int): void { if (count > 0) { currentIndex = Math.max(0, Math.min(count - 1, currentIndex + delta)); positionViewAtIndex(currentIndex, GridView.Contain); } }
-        function settle(): void {
+        function restore(state: var): void { wanted = state?.at ?? state; settle(); }
+        function where(): var { return keep.where(); }
+        function settle(): void { if (wanted) Qt.callLater(place); }
+        function place(): void {
             if (!wanted || count === 0) return;
             const state = wanted;
             wanted = null;
-            currentIndex = Math.min(state.index ?? 0, count - 1);
+            currentIndex = keep.indexOf(state);
             Qt.callLater(() => contentY = Math.max(0, Math.min(state.y ?? 0, contentHeight - height)));
         }
         onCountChanged: settle()
-        CenterKeep { client: projects; view: grid }
+        CenterKeep { id: keep; client: projects; view: grid }
         anchors { top: top.bottom; topMargin: CortetsuDesign.spacingStandard; bottom: parent.bottom; left: parent.left; right: parent.right }
         clip: true
         activeFocusOnTab: true

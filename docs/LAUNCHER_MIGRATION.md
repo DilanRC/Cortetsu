@@ -276,9 +276,21 @@ same folder name (7.1). Otherwise the editor is asked for the full path.
 
 `cortetsu-project plan JSON` dice qué haría `open` sin hacerlo: por cada parte
 `open`, `launch` o `missing`, y el escritorio. La fila seleccionada lo muestra. Si
-falta un programa, el primer Intro lo dice y el segundo abre lo demás; `open` con
-`partial: false` se niega. Un proyecto puede proponer una escena (Ajustes → Fondo →
+falta un programa, el primer Intro lo dice y el segundo abre lo demás; `open` se niega
+si falta otro que no esté en `accepted`, y lo avisa con una notificación. Un proyecto puede proponer una escena (Ajustes → Fondo →
 Escenas → «Proponerla con un proyecto»); nunca la aplica solo.
+
+Desde la 7.2:
+
+- Intro vuelve a leer el plan antes de abrir. Si entre medias falta otro programa, la
+  fila dice «Ha cambiado» y hace falta otro Intro.
+- Un plan que no se pudo leer (salida rota, error, 5 s sin respuesta) no es un plan sin
+  faltas: la fila dice el motivo, Intro lo reintenta y no se abre nada.
+- Varios Intro seguidos abren una vez. Cambiar de fila o cerrar antes de la respuesta
+  la cancela.
+- Dos proyectos con el mismo nombre llevan la carpeta que los distingue: «tienda (ana)».
+
+Prueba: `scripts/features/test-launcher-project-plan-runtime.py`.
 
 ## Acciones con nombre propio (7.0)
 
@@ -290,7 +302,7 @@ Escenas → «Proponerla con un proyecto»); nunca la aplica solo.
 - Una acción marcada `dangerous` pide un segundo Intro. Escribir o cambiar de fila lo anula.
 - Mover la selección la fija para esa búsqueda: un resultado que llega tarde no
   cambia lo que hará Intro. Si lo elegido desaparece (se desinstala, se cierra),
-  Intro no hace nada hasta elegir otra vez (7.1).
+  Intro no hace nada hasta elegir otra vez (7.1), y el pie del lanzador lo dice (7.2).
 - «Ver operación pendiente» aparece solo si hay una escena en prueba o un contexto a
   medias, y lleva a donde se resuelve (7.1).
 

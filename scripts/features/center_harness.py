@@ -30,6 +30,10 @@ key = " ".join(words)
 # The longest prefix wins, so a test names only the words it cares about.
 found = max((k for k in table if key == k or key.startswith(k + " ")), key=len, default=None)
 answer = table.get(found) if found else {"error": {"code": "failed", "message": "sin respuesta de prueba: " + key, "next": None}}
+# One answer for each time it is asked, and the last one from then on.
+if "turns" in answer:
+    asked = sum(" ".join(json.loads(line)).startswith(found) for line in open(os.environ["CENTER_LOG"]))
+    answer = answer["turns"][min(asked, len(answer["turns"])) - 1]
 if "tiles" in answer:
     x0, y0, x1, y1 = map(int, words[3:7])
     answer = {"data": {"attribution": "", "tiles": [{"x": x, "y": y, "path": answer["tiles"]} for x in range(x0, x1 + 1) for y in range(y0, y1 + 1)]}}

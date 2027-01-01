@@ -55,7 +55,9 @@ Item {
             CortetsuProcessLauncher.openUri(path.slice(0, path.lastIndexOf("/")));
         } } : null;
     }
-    readonly property bool showSecondary: !browsing && secondary !== null
+    // The chosen result left: Enter waits until another one is chosen.
+    readonly property bool lost: !list.showWallpapers && (list.currentList?.vacated ?? -1) >= 0 && list.currentList.count > 0
+    readonly property bool showSecondary: lost || !browsing && secondary !== null
     function runSecondary(): void {
         root.secondary?.run();
     }
@@ -450,7 +452,11 @@ Item {
         anchors.left: listWrapper.left
         width: listWrapper.width
         horizontalAlignment: Text.AlignRight
-        text: root.secondary ? qsTr("Mayús+Intro · %1").arg(root.secondary.label) : ""
+        text: root.lost ? qsTr("Lo que habías elegido ya no está. Elige otro con las flechas")
+            : root.secondary ? qsTr("Mayús+Intro · %1").arg(root.secondary.label) : ""
+        Accessible.role: Accessible.AlertMessage
+        Accessible.name: text
+        Accessible.ignored: !root.lost
         textSize: CortetsuTypography.labelSmallPx
         color: CortetsuDesign.colorOnSurfaceVariant
         elide: Text.ElideRight

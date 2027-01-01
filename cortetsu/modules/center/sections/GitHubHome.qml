@@ -30,7 +30,7 @@ CenterPage {
         return (repos.data?.repos ?? []).filter(repo => !text || `${repo.fullName} ${repo.description ?? ""}`.toLowerCase().includes(text));
     }
 
-    function snapshot(): var { return { filter: root.filter, index: root.list.currentIndex, y: root.list.contentY }; }
+    function snapshot(): var { return { filter: root.filter, at: root.list.where() }; }
     function restore(state: var): void { if (!state) return; root.filter = state.filter ?? ""; root.list.restore(state); }
     onReload: (awaits.all ? repos : attention).reload()
     onWaitingChanged: if (attention.data) root.center.report("github", "", root.waiting.filter(entry => entry.tone !== "off").length)

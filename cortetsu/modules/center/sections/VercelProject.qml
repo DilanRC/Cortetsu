@@ -21,7 +21,7 @@ CenterPage {
 
     client: projectName ? listing : projects
     list: rows
-    function snapshot(): var { return { target, failed, index: rows.currentIndex, y: rows.contentY }; }
+    function snapshot(): var { return { target, failed, at: rows.where() }; }
     function restore(state: var): void { if (!state) return; root.target = state.target ?? "all"; root.failed = state.failed === true; rows.restore(state); }
 
     CenterClient { id: projects; center: root.center; section: "vercel"; args: ["vercel", "projects"]; freshFor: 120 }

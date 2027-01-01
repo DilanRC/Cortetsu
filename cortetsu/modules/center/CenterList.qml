@@ -34,20 +34,24 @@ ListView {
         else if (currentItem?.modelData !== undefined) root.opened(currentItem.modelData);
     }
     function restore(state: var): void {
-        root.wanted = state;
+        root.wanted = state?.at ?? state;
         root.settle();
     }
-    function settle(): void {
+    function where(): var { return keep.where(); }
+    // Once the view has finished with its new rows: coming from none, it takes
+    // the first one after saying how many there are.
+    function settle(): void { if (root.wanted) Qt.callLater(root.place); }
+    function place(): void {
         if (!root.wanted || root.count === 0) return;
         const state = root.wanted;
         root.wanted = null;
-        root.currentIndex = Math.min(state.index ?? 0, root.count - 1);
+        root.currentIndex = keep.indexOf(state);
         Qt.callLater(() => root.contentY = Math.max(0, Math.min(state.y ?? 0, root.contentHeight - root.height)));
     }
 
     onCountChanged: settle()
     readonly property CenterEntry entry: CenterEntry { scope: root }
-    CenterKeep { client: root.client; view: root }
+    CenterKeep { id: keep; client: root.client; view: root }
     clip: true
     spacing: 2
     boundsBehavior: Flickable.StopAtBounds

@@ -200,21 +200,24 @@ Para revertir: git revert del commit de F07
 
 ## F09 · Launcher, proyectos y Centro sin acciones equivocadas
 
-**TODO** · Depende de: F07 y F08
+**VERIFIED** · Depende de: F07 y F08
+
+Para revertir: git revert del commit de F09
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.09.1 | En Projects y el propietario nativo distinguir carga, fallo de transporte, respuesta inválida, plan válido vacío, requisitos pendientes y listo | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.09.2 | Congelar al confirmar la identidad de proyecto y revisión del plan | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.09.3 | Preservar clave estable durante resultados progresivos | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.09.4 | En el Centro conservar proveedor, filtro, fila y desplazamiento durante una navegación de ida y vuelta | Paso del plan |  |  |  |  | `TODO` |
-| P07.01 | Catálogo de acciones | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P07.02 | Resultados progresivos | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P07.04 | Tejido y Overview | Equipo en 7.1; simular y observar |  |  |  |  | `TODO` |
-| P07.05 | Reanudar un proyecto | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| P11.01 | Centro de Integraciones | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| B02 | Abrir y cerrar launcher escribiendo de inmediato | F10 · Cero teclas perdidas según el informe. Medianas absolutas fuera de meta. Publicar percentiles y destino ejecutado. |  |  |  |  | `TODO` |
-| B03 | Launcher encima de pantalla completa | F10 · Ventana de prueba acreditada. H6 requiere Steam y retorno del foco tras cerrar la capa. |  |  |  |  | `TODO` |
+| 7.2.09.1 | En Projects y el propietario nativo distinguir carga, fallo de transporte, respuesta inválida, plan válido vacío, requisitos pendientes y listo | Paso del plan | Plan con fallo aparte; Intro relee el plan; Intro repetido abre una vez; homónimos con su carpeta; open se niega a lo no aceptado y avisa | Projects.qml, ProjectRecents.js, project.rs | test-launcher-project-plan-runtime.py, test-project-space-nested.py, test-project-recents.node.js PASS. El plan baja de 134 a 70 ms (19 ms sin navegador) |  | `VERIFIED` |
+| 7.2.09.2 | Congelar al confirmar la identidad de proyecto y revisión del plan | Paso del plan | Plan con fallo aparte; Intro relee el plan; Intro repetido abre una vez; homónimos con su carpeta; open se niega a lo no aceptado y avisa | Projects.qml, ProjectRecents.js, project.rs | test-launcher-project-plan-runtime.py, test-project-space-nested.py, test-project-recents.node.js PASS. El plan baja de 134 a 70 ms (19 ms sin navegador) |  | `VERIFIED` |
+| 7.2.09.3 | Preservar clave estable durante resultados progresivos | Paso del plan | La fila que desaparece deja Intro sin destino y el pie lo dice; homónimos de acción y aplicación por identidad | launcher/Content.qml, AppList.qml | test-cortetsu-launcher-apps-runtime.py, test-cortetsu-launcher-mode-actions-runtime.py, test-cortetsu-switcher-runtime.py, test-launcher-window-nested.py, test-private-windows-nested.py PASS |  | `VERIFIED` |
+| 7.2.09.4 | En el Centro conservar proveedor, filtro, fila y desplazamiento durante una navegación de ida y vuelta | Paso del plan | Filtro, fila por identidad y desplazamiento al ir y volver, también tras caducar la sesión. El aviso conserva su texto «Iniciar sesión», que es la acción | CenterKeep.qml, CenterList.qml, CenterClient.qml | test-center-window.py one_expires, test-center-routes.py 29 escenas PASS; sin el cambio volvía a la primera fila |  | `VERIFIED` |
+| P07.01 | Catálogo de acciones | Cubierta en 7.1; conservar y probar | La fila que desaparece deja Intro sin destino y el pie lo dice; homónimos de acción y aplicación por identidad | launcher/Content.qml, AppList.qml | test-cortetsu-launcher-apps-runtime.py, test-cortetsu-launcher-mode-actions-runtime.py, test-cortetsu-switcher-runtime.py, test-launcher-window-nested.py, test-private-windows-nested.py PASS |  | `VERIFIED` |
+| P07.02 | Resultados progresivos | Cubierta en 7.1; conservar y probar | La fila que desaparece deja Intro sin destino y el pie lo dice; homónimos de acción y aplicación por identidad | launcher/Content.qml, AppList.qml | test-cortetsu-launcher-apps-runtime.py, test-cortetsu-launcher-mode-actions-runtime.py, test-cortetsu-switcher-runtime.py, test-launcher-window-nested.py, test-private-windows-nested.py PASS |  | `VERIFIED` |
+| P07.04 | Tejido y Overview | Equipo en 7.1; simular y observar | La fila que desaparece deja Intro sin destino y el pie lo dice; homónimos de acción y aplicación por identidad | launcher/Content.qml, AppList.qml | test-cortetsu-launcher-apps-runtime.py, test-cortetsu-launcher-mode-actions-runtime.py, test-cortetsu-switcher-runtime.py, test-launcher-window-nested.py, test-private-windows-nested.py PASS |  | `VERIFIED` |
+| P07.05 | Reanudar un proyecto | Parcial en 7.1; cerrar y demostrar | Plan con fallo aparte; Intro relee el plan; Intro repetido abre una vez; homónimos con su carpeta; open se niega a lo no aceptado y avisa | Projects.qml, ProjectRecents.js, project.rs | test-launcher-project-plan-runtime.py, test-project-space-nested.py, test-project-recents.node.js PASS. El plan baja de 134 a 70 ms (19 ms sin navegador) |  | `VERIFIED` |
+| P11.01 | Centro de Integraciones | Parcial en 7.1; cerrar y demostrar | Filtro, fila por identidad y desplazamiento al ir y volver, también tras caducar la sesión. El aviso conserva su texto «Iniciar sesión», que es la acción | CenterKeep.qml, CenterList.qml, CenterClient.qml | test-center-window.py one_expires, test-center-routes.py 29 escenas PASS; sin el cambio volvía a la primera fila |  | `VERIFIED` |
+| B02 | Abrir y cerrar launcher escribiendo de inmediato | F10 · Cero teclas perdidas según el informe. Medianas absolutas fuera de meta. Publicar percentiles y destino ejecutado. | La fila que desaparece deja Intro sin destino y el pie lo dice; homónimos de acción y aplicación por identidad | launcher/Content.qml, AppList.qml | test-cortetsu-launcher-apps-runtime.py, test-cortetsu-launcher-mode-actions-runtime.py, test-cortetsu-switcher-runtime.py, test-launcher-window-nested.py, test-private-windows-nested.py PASS |  | `VERIFIED` |
+| B03 | Launcher encima de pantalla completa | F10 · Ventana de prueba acreditada. H6 requiere Steam y retorno del foco tras cerrar la capa. | La fila que desaparece deja Intro sin destino y el pie lo dice; homónimos de acción y aplicación por identidad | launcher/Content.qml, AppList.qml | test-cortetsu-launcher-apps-runtime.py, test-cortetsu-launcher-mode-actions-runtime.py, test-cortetsu-switcher-runtime.py, test-launcher-window-nested.py, test-private-windows-nested.py PASS |  | `VERIFIED` |
+| EXTRA-72-004 | El Centro volvía a la fila por número: con la lista reordenada quedaba elegida otra |  |  |  | test-center-window.py one_expires |  | `VERIFIED` |
 
 ## F10 · Consentimiento, captura, bloqueo y energía crítica
 

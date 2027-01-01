@@ -26,7 +26,7 @@ CenterPage {
 
     client: client_
     list: rows
-    function snapshot(): var { return { tab, path, index: rows.currentIndex, y: rows.contentY }; }
+    function snapshot(): var { return { tab, path, at: rows.where() }; }
     function restore(state: var): void { if (!state) return; root.path = state.path; field.text = state.path; root.tab = state.tab; rows.restore(state); }
     function choosePath(): void { field.forceActiveFocus(); }
     function absolute(text: string): string { return text.trim().replace(/^~(?=\/|$)/, root.home); }

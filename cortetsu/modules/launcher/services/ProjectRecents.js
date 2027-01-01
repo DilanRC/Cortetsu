@@ -267,6 +267,35 @@ function parentOf(path) {
     return cut > 0 ? path.slice(0, cut) : "/";
 }
 
+// The name, and only when another path of the list has the same one, the
+// nearest folder that tells them apart.
+function nameAmong(path, paths) {
+    var name = baseName(path);
+    var others = paths.filter(function (other) { return other !== path && baseName(other) === name; });
+    if (others.length === 0)
+        return name;
+    var up = parentOf(path);
+    others = others.map(parentOf);
+    while (up !== "/" && others.some(function (other) { return baseName(other) === baseName(up); })) {
+        up = parentOf(up);
+        others = others.map(parentOf);
+    }
+    return name + " (" + (baseName(up) || "/") + ")";
+}
+
+// The answer of `cortetsu-project plan`, or null when it is not one.
+function parsePlan(text) {
+    var read = null;
+    try {
+        read = JSON.parse(text);
+    } catch (e) {}
+    if (!read || !Array.isArray(read.parts) || !read.parts.every(function (part) {
+        return part && typeof part.id === "string" && ["open", "launch", "missing"].indexOf(part.state) >= 0;
+    }))
+        return null;
+    return { failed: "", parts: read.parts, workspace: read.workspace > 0 ? read.workspace : 0 };
+}
+
 // Every word of the query must appear in the name or the path.
 function filter(list, query, limit) {
     var words = String(query || "").toLowerCase().split(/\s+/).filter(function (w) { return w.length > 0; });

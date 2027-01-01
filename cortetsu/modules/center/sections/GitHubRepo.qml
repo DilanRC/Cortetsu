@@ -25,7 +25,7 @@ CenterPage {
     client: listing
     list: rows
 
-    function snapshot(): var { return { state: state_, mine, search: search.text, index: rows.currentIndex, y: rows.contentY }; }
+    function snapshot(): var { return { state: state_, mine, search: search.text, at: rows.where() }; }
     function restore(state: var): void {
         if (!state) return;
         root.state_ = state.state ?? "open";

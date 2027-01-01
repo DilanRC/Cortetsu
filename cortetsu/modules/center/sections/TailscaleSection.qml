@@ -26,7 +26,7 @@ CenterPage {
     client: status
     list: rows
     crumbs: machine ? [{ label: machine.name, ref }] : []
-    function snapshot(): var { return { filter, onlineOnly, index: rows.currentIndex, y: rows.contentY }; }
+    function snapshot(): var { return { filter, onlineOnly, at: rows.where() }; }
     function restore(state: var): void { if (!state) return; root.filter = state.filter; root.onlineOnly = state.onlineOnly; field.text = state.filter; rows.restore(state); }
 
     CenterClient { id: status; center: root.center; section: "tailscale"; freshFor: 15; args: ["tailscale", "status"] }

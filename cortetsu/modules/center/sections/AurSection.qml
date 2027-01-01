@@ -32,7 +32,7 @@ CenterPage {
     client: package_ ? info : tab === 0 ? (search.args.length > 0 ? search : null) : tab === 1 ? installed : risk
     list: package_ ? null : rows
     crumbs: package_ ? [{ label: ref.name ?? "", ref }] : []
-    function snapshot(): var { return { tab, query, by, sort, filter, index: rows.currentIndex, y: rows.contentY }; }
+    function snapshot(): var { return { tab, query, by, sort, filter, at: rows.where() }; }
     function restore(state: var): void {
         if (!state) return;
         root.chosen = true; root.tab = state.tab; root.by = state.by; root.sort = state.sort; root.query = state.query; root.filter = state.filter;

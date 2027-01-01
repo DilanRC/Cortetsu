@@ -10,7 +10,7 @@ const source = fs.readFileSync(path.join(__dirname, "..", "modules", "launcher",
 assert.ok(source.startsWith(".pragma library\n"));
 const context = {};
 vm.createContext(context);
-vm.runInContext(source.replace(/^\.pragma library\r?\n/, "") + "\nglobalThis.P = { parseVscodeHistory, parseVscodeStorage, parseJetbrains, sources, splitTail, candidates, unique, existing, filter, executables, candidateNames, uriToPath, product };", context);
+vm.runInContext(source.replace(/^\.pragma library\r?\n/, "") + "\nglobalThis.P = { parseVscodeHistory, parseVscodeStorage, parseJetbrains, sources, splitTail, candidates, unique, existing, filter, executables, candidateNames, uriToPath, product, nameAmong, parsePlan };", context);
 const P = context.P;
 const same = (a, b, m) => assert.strictEqual(JSON.stringify(a), JSON.stringify(b), m || `${JSON.stringify(a)} != ${JSON.stringify(b)}`);
 
@@ -104,6 +104,17 @@ same(P.filter(list, "CORTE", 10).map(i => i.path), ["/p/Cortetsu"]);
 same(P.filter(list, "web nothing", 10).length, 0);
 same(P.filter(list, "site webstorm", 10).map(i => i.path), ["/p/web/site"]);
 same(P.filter(list, "", 1).length, 1);
+
+// Namesakes say the nearest folder that tells them apart, and nobody else does.
+const shops = ["/w/ana/web/tienda", "/w/luis/web/tienda", "/w/blog", "/tienda"];
+same(shops.map(path => P.nameAmong(path, shops)), ["tienda (ana)", "tienda (luis)", "blog", "tienda (/)"]);
+same(P.nameAmong("/w/a/x", ["/w/a/x", "/w/b/x"]), "x (a)");
+
+// An answer that is not a plan is not a plan with nothing missing.
+for (const broken of ["", "{", "null", "[]", "{}", '{"parts":{}}', '{"parts":[null]}', '{"parts":[{"id":"editor"}]}', '{"parts":[{"id":"editor","state":"quizá"}]}'])
+    assert.strictEqual(P.parsePlan(broken), null, broken);
+same(P.parsePlan('{"parts":[],"workspace":null}'), { failed: "", parts: [], workspace: 0 });
+same(P.parsePlan('{"parts":[{"id":"editor","state":"open"}],"workspace":3}').workspace, 3);
 
 // Control rojo: a parser that kept remote URIs would fail here.
 assert.strictEqual(P.uriToPath("vscode-remote://x/y"), "");

@@ -16,18 +16,28 @@ QtObject {
         return String(one?.id ?? one?.number ?? one?.fullName ?? one?.name ?? one?.url ?? (one?.ref ? JSON.stringify(one.ref) : one?.title) ?? "");
     }
 
+    // Where the list is or, with no rows to be at yet (a session that ended),
+    // where it will be when they come.
+    function where(): var {
+        const at = root.view.currentIndex;
+        return root.view.wanted ?? { index: at, y: root.view.contentY, name: root.name(root.view.model?.[at]) };
+    }
+    // That row, wherever it is now; if it is gone, the one in its place.
+    function indexOf(state: var): int {
+        const now = state.name ? Array.from(root.view.model).findIndex(item => root.name(item) === state.name) : -1;
+        return now >= 0 ? now : Math.max(0, Math.min(state.index ?? 0, root.view.count - 1));
+    }
+
     property Connections reading: Connections {
         target: root.client
         function onReplacing(): void {
             const at = root.view.currentIndex;
-            root.kept = at > 0 || root.view.contentY > 0 ? { index: at, y: root.view.contentY, name: root.name(root.view.model[at]) } : null;
+            root.kept = at > 0 || root.view.contentY > 0 ? root.where() : null;
         }
         function onReplaced(): void {
             if (!root.kept) return;
-            const { index, y, name } = root.kept;
-            const now = name ? Array.from(root.view.model).findIndex(item => root.name(item) === name) : -1;
+            root.view.wanted = root.kept;
             root.kept = null;
-            root.view.wanted = { index: now < 0 ? index : now, y };
             root.view.settle();
         }
     }

@@ -165,6 +165,24 @@ def signed_out(center, options):
                 TABLE | {"github repos": gone}, **options)
 
 
+def one_expires(center, options):
+    """Two accounts and one of them expires: the other goes on, and with the
+    session back the filter, the row and the place are the ones that were left,
+    though the list has another order by then."""
+    now = TABLE["github repos"]["data"]
+    gone = {"error": {"code": "auth_required", "message": "La sesión de GitHub caducó", "next": {"label": "Iniciar sesión", "action": "terminal:gh auth login"}}}
+    later = {**now, "repos": [{**now["repos"][0], "fullName": "taller/nuevo"}] + now["repos"]}
+    mine = 'page.part.filter === "a" && page.list.currentItem?.title === "ana/puntos"'
+    said = center.play("one_expires", [
+        'open()', 'wait(500)', 'go("github")', 'wait(700)', 'page.part.filter = "a"', 'page.list.currentIndex = 2', f'check({mine}, "a filter and a row")',
+        'go("vercel")', 'wait(700)', 'key(Qt.Key_Left, Qt.AltModifier)', 'wait(600)', f'check({mine}, "there and back")',
+        'page.reload()', 'wait(700)', 'check(sees("La sesión de GitHub caducó") && sees("Iniciar sesión"), "the one that expired says so")', 'shot("one-expired")',
+        'go("vercel")', 'wait(600)', 'check(sees("portafolio") && !sees("caducó"), "the other account goes on")',
+        'key(Qt.Key_Left, Qt.AltModifier)', 'wait(600)', 'page.reload()', 'wait(800)', f'check({mine} && page.list.currentIndex === 3, "signed in again, the same row")',
+    ], TABLE | {"github repos": {"turns": [{"data": now}, gone, {"data": later}]}}, **options)
+    assert not [words for words in said if "--apply" in words], said
+
+
 def read_again(center, options):
     """The row a plan was asked from is made anew behind it: the keyboard goes back to the list."""
     home = TABLE["home"]["data"]
@@ -306,7 +324,7 @@ def keyboard(center, options):
     center.play("keyboard", steps, TABLE | ambient(folder), env={"CENTER_LIBRARY": str(folder)}, **options)
 
 
-SCENES = [home, github, last_visit, signed_out, read_again, awaits, ways_out, vercel, calendar, tasks, system, nothing_new, network, ambience, workshop, closed, hurry, pictures, keyboard]
+SCENES = [home, github, last_visit, signed_out, one_expires, read_again, awaits, ways_out, vercel, calendar, tasks, system, nothing_new, network, ambience, workshop, closed, hurry, pictures, keyboard]
 
 
 def main():

@@ -97,6 +97,7 @@ ShellRoot {
     }
 
     Process { id: touch; command: ["touch", `${root.dataHome}/recently-used.xbel`] }
+    Process { id: twin }
     Process {
         id: remove
         command: ["rm", `${root.dataHome}/applications/late.desktop`]
@@ -245,6 +246,22 @@ ShellRoot {
                 root.step = 9;
             } else if (root.step === 9 && list.state === "palette" && list.count > 0) {
                 root.check(Actions.palette("bloquear").length > 0, "no action for a word that names one");
+                // An action, a page and, later, an application with one name:
+                // each is itself, whoever answers first.
+                search.text = ">paleta hardware";
+                list.point(list.model.values.findIndex(item => item.id === "action:Hardware"));
+                root.check(list.selectedKey === "action:Hardware", `the action is not there: ${list.model.values.map(item => item.id)}`);
+                twin.command = ["cp", Quickshell.env("LAUNCHER_TWIN"), `${root.dataHome}/applications/twin.desktop`];
+                twin.running = true;
+                root.step = 91;
+            } else if (root.step === 91 && list.model.values.some(item => item.id === "app:twin")) {
+                root.check(list.currentItem?.modelData?.id === "action:Hardware", `its namesake took Enter: ${list.currentItem?.modelData?.id}`);
+                list.point(list.model.values.findIndex(item => item.id === "app:twin"));
+                twin.command = ["rm", `${root.dataHome}/applications/twin.desktop`];
+                twin.running = true;
+                root.step = 92;
+            } else if (root.step === 92 && !list.model.values.some(item => item.id === "app:twin")) {
+                root.check(!list.currentItem && list.vacated >= 0, `with the application gone, its namesake ${list.currentItem?.modelData?.id} would run`);
                 search.text = "";
                 root.step = 10;
             } else if (root.step === 10 && list.state === "apps" && list.count > 6) {
@@ -285,12 +302,13 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-launcher-apps-") as raw:
     new_app = folder / "new-app.desktop"
     new_app.write_text(desktop("Aardvark"), encoding="utf-8")
 
+    (folder / "twin.desktop").write_text(desktop("Hardware"), encoding="utf-8")
     late_app = folder / "late.desktop"
     late_app.write_text(desktop("Delta"), encoding="utf-8")
 
     output, _ = run(folder, "launcher-apps.qml", "launcher-apps", preferences=PREFERENCES,
                     env={"XDG_DATA_HOME": str(user.parent), "XDG_DATA_DIRS": str(system.parent),
-                         "LAUNCHER_NEW_APP": str(new_app), "LAUNCHER_LATE_APP": str(late_app),
+                         "LAUNCHER_NEW_APP": str(new_app), "LAUNCHER_LATE_APP": str(late_app), "LAUNCHER_TWIN": str(folder / "twin.desktop"),
                          "PATH": f"{ROOT / 'bin'}:{os.environ['PATH']}"}, timeout=60)
     assert "LAUNCHER_APPS_PASS" in output, output
 
