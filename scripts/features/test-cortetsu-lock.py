@@ -77,7 +77,7 @@ assert "property bool idleDpmsOff" in hypr and "idleDpmsOff = !on" in hypr and "
 assert 'qsTr("Bloq Mayús")' in card and 'qsTr("CAPS")' not in surface
 assert "Pulsa Enter" not in surface
 assert "Lock { id: lock }" in shell
-assert 'setSource("modules/SessionHost.qml", { lockController: lock })' in shell
+assert "SessionHost { lockController: lock }" in shell
 for marker in ("signal authenticationSucceeded", "property bool successPending", "root.authenticationSucceeded()", "function releaseAfterSuccess"):
     assert marker in pam, marker
 assert "if (passwd.active || successPending)" in pam
