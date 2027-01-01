@@ -40,6 +40,9 @@ Singleton {
     property string log: ""
     signal finished(int number, bool ok, string reason)
     function find(id: string): var { return { id }; }
+    property string blocked: ""
+    property string blockedText: ""
+    function lookBack(): void {}
     function prepare(id: string): var { return { reason: state === "loading" ? "loading" : reason }; }
     function holds(step: var): bool { return lastApplied ? lastApplied.at === step.at : applied === step.id; }
     function run(what: string, done: var): bool {
@@ -50,7 +53,7 @@ Singleton {
         return true;
     }
     function applyNow(id: string): bool { return !reason && run(`+${id.slice(-1)}`, () => { lastApplied = { id, at: ++made, widgets: [], hub: [] }; applied = id; }); }
-    function takeBack(step: var): bool { return run(`-${step.id.slice(-1)}`, () => { undone++; lastApplied = null; applied = ""; }); }
+    function takeBack(step: var): bool { return !blocked && run(`-${step.id.slice(-1)}`, () => { undone++; lastApplied = null; applied = ""; }); }
 }
 ''',
     "CortetsuPower.qml": 'pragma Singleton\nimport Quickshell\nSingleton { property bool onBattery: false; property string profile: "balanced"\n'

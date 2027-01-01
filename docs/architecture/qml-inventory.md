@@ -140,7 +140,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/HubRevealEdges.qml` | owned-first-party | modules | 70 | 1 | - | - | deshabilitado | 0 |
 | `modules/HubToasts.qml` | owned-first-party | modules | 45 | 1 | - | - | - | 3 |
 | `modules/IdleMonitors.qml` | owned-first-party | modules | 159 | 2 | CortetsuPower, CortetsuSession, Players | - | deshabilitado | 5 |
-| `modules/KeptCopy.qml` | owned-first-party | modules | 178 | 2 | - | - | - | 4 |
+| `modules/KeptCopy.qml` | owned-first-party | modules | 189 | 2 | - | - | - | 4 |
 | `modules/KeyboardsController.qml` | owned-first-party | modules | 10 | 1 | - | - | - | 0 |
 | `modules/LauncherHost.qml` | owned-first-party | modules | 158 | 4 | - | ratón | deshabilitado, movimiento | 13 |
 | `modules/LidMonitor.qml` | owned-first-party | modules | 86 | 1 | - | - | - | 1 |
@@ -498,7 +498,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/settings/sections/ClipboardPrivacyGroup.qml` | owned-first-party | modules/settings/sections | 100 | 1 | ClipboardGuard | - | deshabilitado | 0 |
 | `modules/settings/sections/ClockUnitsSection.qml` | owned-first-party | modules/settings/sections | 38 | 1 | - | - | - | 0 |
 | `modules/settings/sections/ComponentGallerySection.qml` | owned-first-party | modules/settings/sections | 165 | 1 | - | - | vacío/error, deshabilitado | 1 |
-| `modules/settings/sections/ContextsSection.qml` | owned-first-party | modules/settings/sections | 395 | 1 | CortetsuContexts, DesktopScenes, Orbital | - | deshabilitado | 0 |
+| `modules/settings/sections/ContextsSection.qml` | owned-first-party | modules/settings/sections | 396 | 1 | CortetsuContexts, DesktopScenes, Orbital | - | deshabilitado | 0 |
 | `modules/settings/sections/DashboardSection.qml` | owned-first-party | modules/settings/sections | 166 | 1 | Weather | - | deshabilitado | 1 |
 | `modules/settings/sections/DecisionsGroup.qml` | owned-first-party | modules/settings/sections | 133 | 1 | CortetsuContexts, CortetsuRules, DecisionLog | ratón | - | 0 |
 | `modules/settings/sections/DiagnosticsSection.qml` | owned-first-party | modules/settings/sections | 134 | 1 | - | - | - | 2 |
@@ -623,7 +623,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/ConnectivityWifi.qml` | owned-first-party | services | 287 | 4 | - | - | deshabilitado | 15 |
 | `services/CortetsuClaude.qml` | owned-first-party | services | 145 | 1 | CortetsuProcessLauncher, CortetsuToaster | - | - | 3 |
 | `services/CortetsuColours.qml` | owned-first-party | services | 126 | 11 | CortetsuThemes | - | - | 29 |
-| `services/CortetsuContexts.qml` | owned-first-party | services | 899 | 12 | CortetsuPower, CortetsuToaster, DecisionLog, DesktopScenes, GameMode, Notifs, Orbital, ShellState | - | - | 5 |
+| `services/CortetsuContexts.qml` | owned-first-party | services | 920 | 12 | CortetsuPower, CortetsuToaster, DecisionLog, DesktopScenes, GameMode, Notifs, Orbital, ShellState | - | - | 5 |
 | `services/CortetsuEqualizer.qml` | owned-first-party | services | 120 | 3 | - | - | deshabilitado | 1 |
 | `services/CortetsuPower.qml` | owned-first-party | services | 86 | 18 | - | - | - | 25 |
 | `services/CortetsuProcessLauncher.qml` | owned-first-party | services | 37 | 25 | - | - | - | 5 |
@@ -636,7 +636,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/CortetsuTokens.qml` | owned-first-party | services | 18 | 6 | - | - | - | 3 |
 | `services/Cpu.qml` | owned-first-party | services | 75 | 9 | - | - | - | 7 |
 | `services/DecisionLog.qml` | owned-first-party | services | 44 | 5 | - | - | - | 2 |
-| `services/DesktopScenes.qml` | owned-first-party | services | 769 | 15 | CortetsuToaster, DesktopWidgets | - | deshabilitado | 9 |
+| `services/DesktopScenes.qml` | owned-first-party | services | 773 | 15 | CortetsuToaster, DesktopWidgets | - | deshabilitado | 9 |
 | `services/DesktopWidgets.qml` | owned-first-party | services | 227 | 11 | CortetsuPower, Weather | - | - | 8 |
 | `services/DisplayCalibration.qml` | owned-first-party | services | 188 | 3 | Time | - | deshabilitado | 2 |
 | `services/DisplayModel.qml` | owned-first-party | services | 201 | 1 | - | - | - | 1 |

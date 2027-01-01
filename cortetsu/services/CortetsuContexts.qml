@@ -226,6 +226,7 @@ Singleton {
         waiting = null;
         if (context.scene) {
             scenesUsed = true;
+            DesktopScenes.lookBack();
             const ready = DesktopScenes.prepare(context.scene);
             if (ready.reason === "loading") {
                 waiting = { id, automatic, byRule };
@@ -316,6 +317,13 @@ Singleton {
                 root.advance();
         }
         function onFinished(number: int, ok: bool, reason: string): void { root.sceneEnded(ok); }
+        // Later: what was missing may be about to be written.
+        function onBlockedChanged(): void {
+            if (DesktopScenes.blocked)
+                return;
+            root.sceneKept = false;
+            Qt.callLater(root.advance);
+        }
     }
 
     // The scene is one change at a time and takes two writes: first what the
@@ -330,19 +338,30 @@ Singleton {
     // Which of the two is under way: "", "back", "apply".
     property string sceneTurn: ""
     property int sceneEpoch: 0
+    // The scene could not go back yet, and it was said.
+    property bool sceneKept: false
     function advance(): void {
         if (sceneTurn !== "" || (sceneBack || stage?.scene) && DesktopScenes.busy)
             return;
         if (sceneBack) {
-            if (DesktopScenes.state === "loading")
+            if (DesktopScenes.state === "loading" || !CortetsuConfig.loaded)
                 return;
             if (DesktopScenes.holds(sceneBack)) {
                 sceneTurn = "back";
                 if (DesktopScenes.takeBack(sceneBack))
                     return;
                 sceneTurn = "";
+                if (DesktopScenes.busy)
+                    return;
             }
-            gaveBack("scene");
+            // Still owed: what comes without a scene need not wait for it.
+            if (!DesktopScenes.holds(sceneBack) || !DesktopScenes.blocked)
+                gaveBack("scene");
+            else if (!sceneKept) {
+                sceneKept = true;
+                DecisionLog.add("context", "", "scene", "failed", DesktopScenes.blocked);
+                CortetsuToaster.toast(qsTr("Contexto"), `${qsTr("La escena sigue puesta y volverá cuando se pueda.")} ${DesktopScenes.blockedText}`, "warning");
+            }
         }
         if (!stage)
             return;
@@ -694,6 +713,8 @@ Singleton {
     function keepLeftover(): void { commit(Object.assign({}, record, { leftover: null })); }
     readonly property bool ready: loaded && CortetsuConfig.loaded
     onReadyChanged: {
+        if (ready && sceneBack && scenesUsed)
+            Qt.callLater(advance);
         // With another one on it waits: it is asked once that one is off.
         if (!ready || !record.leftover || record.active)
             return;
@@ -726,7 +747,7 @@ Singleton {
     // What is so and the file does not say. Only the file is written again.
     // Trying again does not take it back: only having it on disk does.
     property string saveProblem: ""
-    readonly property bool unsaved: loaded && saveProblem !== "" && serialize(record) !== store.base
+    readonly property bool unsaved: loaded && saveProblem !== "" && (changedOutside || serialize(record) !== store.base)
     readonly property bool saving: store.busy
     readonly property bool changedOutside: saveProblem === "conflict"
     onUnsavedChanged: if (unsaved && !securing) CortetsuToaster.toast(qsTr("Contexto"), qsTr("Falta guardar el estado de los contextos. Ajustes → Contextos lo vuelve a intentar"), "warning")

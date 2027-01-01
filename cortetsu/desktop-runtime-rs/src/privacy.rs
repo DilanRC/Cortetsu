@@ -428,7 +428,9 @@ fn pause(length: Option<&String>) -> Result<()> {
     };
     common::json_save(&pause_path(), &json!({ "until": until }))?;
     // Once this answers nothing else enters: one being stored now ends first.
-    drop(exclusive());
+    exclusive().map_err(
+        |_| "la pausa está puesta, pero una copia que ya se estaba guardando aún puede entrar",
+    )?;
     Ok(())
 }
 

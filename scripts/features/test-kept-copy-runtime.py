@@ -7,6 +7,7 @@ leaves it pending and the next try is of the current text only; its folder is
 closed again if it was open; a damaged one and one of another user or machine
 are never used and stay beside; one of 7.1, with no owner named, is used.
 """
+import hashlib
 import json
 import os
 import shutil
@@ -36,6 +37,11 @@ ShellRoot {
         : mode === "burst" ? [
             // The answer to the first says nothing of the third.
             () => { copy.keep('{"a":1}'); copy.keep('{"a":2}'); copy.keep('{"a":3}'); return true; }, () => still && copy.entry?.data.a === 3 ]
+        : mode === "aside" ? [
+            () => { copy.keep('{"a":1}'); return true; }, () => still && copy.state === "pending",
+            () => { copy.retry(); return true; }, () => still && copy.state === "pending",
+            () => { outside.command = ["rm", "-r", copy.aside.path]; outside.running = true; return true; }, () => !outside.running,
+            () => { copy.retry(); return true; }, () => still ]
         : mode === "stuck" ? [
             () => { copy.keep('{"a":1}'); return true; }, () => still && copy.state === "pending",
             () => { copy.keep('{"a":2}'); return true; }, () => still && copy.state === "pending",
@@ -83,6 +89,10 @@ def run(temp, mode, copy=None, prepare=None, state_mode=None, home=None):
     return json.loads(lines[0]), compat
 
 
+def aside(text):
+    return f"preferences.apartada-{hashlib.md5(text.encode()).hexdigest()[:8]}.json"
+
+
 with tempfile.TemporaryDirectory(prefix="cortetsu-kept-") as temp:
     said, compat = run(temp, "keep")
     made = json.loads((compat / "preferences.json").read_text())
@@ -96,7 +106,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-kept-") as temp:
     assert (said["recalled"], said["doubt"]) == ({"a": 1}, ""), said
     said, other = run(temp, "keep", text, home="/somebody")
     assert (said["doubt"], said["foreign"], said["state"]) == ("profile", {"a": 1}, "kept"), said
-    assert (other / "preferences.apartada.json").read_text() == text, "set aside before its place is taken"
+    assert (other / aside(text)).read_text() == text, "set aside before its place is taken"
     assert json.loads((other / "preferences.json").read_text())["revision"] == 1
 
     # One of 7.1 names no owner: it is used, and nothing is made up about it.
@@ -106,12 +116,22 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-kept-") as temp:
     said, compat = run(temp, "keep", old)
     assert json.loads((compat / "preferences.json").read_text())["revision"] == 8
     assert compat.stat().st_mode & 0o777 == 0o700 and (compat / "preferences.json").stat().st_mode & 0o077 == 0, "closed, though it was open"
-    assert not (compat / "preferences.apartada.json").exists()
+    assert not list(compat.glob("*.apartada*"))
 
     for torn in ("{", "[]", "null", '{"schema":1,"data":[]}', '{"schema":9,"data":{}}', '{"schema":1,"data":null}'):
         said, compat = run(temp, "keep", torn)
         assert (said["doubt"], said["state"], said["recalled"]) == ("damaged", "kept", {"a": 1}), (torn, said)
-        assert (compat / "preferences.apartada.json").read_text() == torn
+        assert (compat / aside(torn)).read_text() == torn
+    # What was set aside before stays; the same one again is not a second file.
+    def earlier(folder):
+        (folder / aside("[]")).write_text("[]")
+        (folder / aside("{")).write_text("{")
+    said, compat = run(temp, "keep", "{", prepare=earlier)
+    assert said["state"] == "kept" and {path.name for path in compat.glob("*.apartada*")} == {aside("[]"), aside("{")}, said
+    # It cannot be set aside, twice: its place is not taken, and it is still owed.
+    said, compat = run(temp, "aside", "{", prepare=lambda folder: (folder / aside("{") / "x").mkdir(parents=True))
+    assert said["states"] == ["saving", "pending", "saving", "pending", "saving", "kept"], said
+    assert (compat / aside("{")).read_text() == "{" and json.loads((compat / "preferences.json").read_text())["data"] == {"a": 1}
 
     said, _ = run(temp, "burst")
     assert said["entry"]["data"] == {"a": 3} and said["state"] == "kept", said

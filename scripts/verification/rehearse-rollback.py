@@ -203,7 +203,7 @@ def main(base):
             odd = start(new, "CortetsuConfig.save();", "{ list: CortetsuConfig.wallpaperList }")
             assert (odd["theme"], odd["favourites"], odd["list"], odd["screens"], odd["save"]) == ("washi", ["kitty", "steam"], "", {}, "saved"), (name, odd)
             assert json.loads(copy.read_text())["data"]["favouriteApps"] == ["kitty", "steam"], name
-            assert (state / "compat/preferences.apartada.json").exists() == (name in ("damaged", "somebody else's")), name
+            assert any((state / "compat").glob("preferences.apartada-*.json")) == (name in ("damaged", "somebody else's")), name
 
         # It left another context on: what it had dropped is asked about later.
         shutil.rmtree(home)

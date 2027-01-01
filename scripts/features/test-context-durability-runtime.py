@@ -150,7 +150,27 @@ ShellRoot {
         () => c.unsaved,
         () => { verify(c.changedOutside && disk().mine === 1, "written over"); was = effects(); c.saveAgain(); return true; },
         () => !c.unsaved && !c.saving,
-        () => { verify(disk().active === a && effects() === was, "then it is"); console.log("DURABLE_PASS", checks); Qt.quit(); return true; }
+        () => { verify(disk().active === a && effects() === was, "then it is"); return true; },
+        // The scene cannot go back: it is still owed, said once, and whoever comes without one does not wait.
+        () => {
+            verify(c.record.scene !== null && DesktopScenes.applied !== "", "a scene to take back");
+            DesktopScenes.slow = false; DesktopScenes.blocked = "intent"; DesktopScenes.blockedText = "BLOCKED";
+            c.deactivate();
+            verify(c.activate(b) && c.activeId === b, c.error);
+            verify(CortetsuToaster.toasts.filter(said => said.includes("BLOCKED")).length === 1, JSON.stringify(CortetsuToaster.toasts));
+            return true;
+        },
+        () => !c.unsaved && !c.saving,
+        () => { verify(disk().leaving?.scene && DesktopScenes.applied !== "" && c.activeId === b, "the scene was forgotten"); DesktopScenes.blocked = ""; return true; },
+        () => DesktopScenes.applied === "",
+        () => { verify(c.record.leaving?.scene == null && c.activeId === b, "given back once it can be"); c.deactivate(); return true; },
+        () => !c.unsaved && !c.saving,
+        // Changed by somebody with none on: an activation says so, and there is a way out.
+        () => { sh('printf "{\\"version\\":1,\\"mine\\":2}" > "$1"'); return true; },
+        () => !outside.running,
+        () => { verify(!c.activate(a) && c.unsaved && c.changedOutside && disk().mine === 2, "refused with no way out"); c.saveAgain(); return true; },
+        () => !c.unsaved && !c.saving,
+        () => { verify(c.activate(a), c.error); console.log("DURABLE_PASS", checks); Qt.quit(); return true; }
     ]
 
     // Killed with the scene under way and nothing after it asked for.
@@ -215,7 +235,7 @@ with tempfile.TemporaryDirectory(prefix="ct-durable-") as temporary:
     (folder / "modules/CortetsuAudio.qml").write_text(shared["AUDIO"].replace("sink: sinks[0]", 'sink: sinks[Number(Quickshell.env("DURABLE_SINK") || 0)]', 1))
     for name, double in shared["DOUBLES"].items():
         if name == "DesktopScenes.qml":
-            double = double.replace("property var lastApplied: null", "property var lastApplied: null\n    property var outcome: null\n    property string blockedText: \"\"\n    readonly property var library: ({ local: { applied: { id: applied } } })")
+            double = double.replace("property var lastApplied: null", "property var lastApplied: null\n    property var outcome: null\n    readonly property var library: ({ local: { applied: { id: applied } } })")
         (folder / "services" / name).write_text(double)
     (folder / "shell.qml").write_text(SHELL)
 

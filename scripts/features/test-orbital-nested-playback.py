@@ -537,6 +537,7 @@ def main() -> int:
             # A game and the lock, in both orders: whoever leaves first brings
             # nothing back, the last one brings one renderer, once.
             free = {"op": "heartbeat", "locked": False, "game": False}
+            check(output().get("state") == "active", f"pauses: nothing is playing to be paused ({output()})")
             for first, second_cause in (("locked", "game"), ("game", "locked")) if output().get("state") == "active" else ():
                 send({**free, first: True})
                 wait(lambda e: output().get("state") == "paused", 8, beat=False)

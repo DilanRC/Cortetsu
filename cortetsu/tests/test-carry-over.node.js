@@ -32,6 +32,8 @@ same(it.unusable(older, kept, known), []);
 // A screen with something the older one did know is gone because it was taken away there.
 same(it.preferences(older, { ...kept, screens: { four: { overrides: { "bottomHub.order": "apps,core,system", "bottomHub.spacing": "airy" } } } }, known).screens, older.screens, "a screen removed on purpose does not come back");
 
+same(it.untouched(["a", "b"], { a: [1], b: false }, { a: [1], b: true, c: 1 }), ["a"], "what was chosen after the copy was offered is not filled in");
+
 const before = { version: 1, custom: [{ id: "custom-1", name: "A", scene: "scene-aaaa", output: "x" }, { id: "custom-2", name: "B", scene: "scene-bbbb", output: "" }],
     active: "presentation", applied: { dnd: true, notificationPrivate: true }, restore: { dnd: false, notificationPrivate: false }, wallpaperRevision: 4, scene: { id: "s" }, output: null };
 let after = { version: 1, custom: [{ id: "custom-1", name: "A2" }], active: "presentation", applied: { dnd: true }, restore: { dnd: false }, wallpaperRevision: 4 };

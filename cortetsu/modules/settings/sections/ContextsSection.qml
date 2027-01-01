@@ -273,7 +273,8 @@ ColumnLayout {
             presentation: "dropdown"
             title: qsTr("Escena")
             detail: ({ missing: qsTr("Ya no está: el contexto no se activará hasta que elijas otra"),
-                choose: qsTr("Falta decir qué monitor es cada uno: pruébala una vez en Escenas y el contexto podrá activarse") })[root.selected?.scene ? DesktopScenes.prepare(root.selected.scene).reason : ""] ?? ""
+                choose: qsTr("Falta decir qué monitor es cada uno: pruébala una vez en Escenas y el contexto podrá activarse"),
+                blocked: DesktopScenes.blockedText })[root.selected?.scene ? DesktopScenes.prepare(root.selected.scene).reason : ""] ?? ""
             detailMaxLines: 3
             options: [{ value: "", label: qsTr("Sin cambio") }].concat(DesktopScenes.scenes.map(scene => ({ value: scene.id, label: scene.label })))
             current: root.selected?.scene ?? ""

@@ -1393,7 +1393,7 @@ QtObject {
             // What could not be given back, and whether the user may still want it.
             lost = CarryOver.unusable(data, kept, known);
             if (keptCopy.foreign)
-                offered = { absent, data: keptCopy.foreign };
+                offered = { absent, data: keptCopy.foreign, was: known };
         }
         const whole = kept ? CarryOver.preferences(data, kept, known) : data;
         return whole === data ? raw : JSON.stringify(whole);
@@ -1404,10 +1404,10 @@ QtObject {
     property var offered: null
     function useOffered(): void {
         const now = JSON.parse(JSON.stringify(snapshot()));
-        const { absent, data } = offered;
+        const { absent, data, was } = offered;
         offered = null;
         const known = Object.assign({}, now);
-        for (const key of absent)
+        for (const key of CarryOver.untouched(absent, was, now))
             delete now[key];
         load(JSON.stringify(CarryOver.preferences(now, data, known)));
         save();

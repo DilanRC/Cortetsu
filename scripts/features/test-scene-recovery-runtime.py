@@ -36,6 +36,13 @@ ShellRoot {
     }
     Connections {
         target: DesktopScenes
+        // As a context does: in the same turn the library is there.
+        function onStateChanged(): void {
+            if (root.todo[0]?.[0] === "atOnce" && DesktopScenes.state !== "loading" && CortetsuConfig.loaded && root.at === 0) {
+                root.at = 1;
+                DesktopScenes.takeBack(root.todo[0][1]);
+            }
+        }
         // Cut in the middle of the repair.
         function onOpChanged(): void { if (Quickshell.env("SCENE_KILL") && DesktopScenes.op?.repair) Quickshell.execDetached(["kill", "-9", String(Quickshell.processId)]); }
     }
@@ -94,7 +101,7 @@ with tempfile.TemporaryDirectory(prefix="ct-recover-") as temporary:
             return None
         assert lines, output[-3000:]
         for line in output.splitlines():
-            assert not ("TypeError" in line or "ReferenceError" in line) or "Scene" not in line, line
+            assert not ("TypeError" in line or "ReferenceError" in line), line
         return json.loads(lines[0])
 
     def make(name, where=0.5, applied=GONE, intent=None, library=None):
@@ -209,6 +216,14 @@ with tempfile.TemporaryDirectory(prefix="ct-recover-") as temporary:
         assert [turn["applied"]["id"] for turn in turns] == ["scene-aaaa", "scene-bbbb", "scene-aaaa"], turns
         assert turns[0]["x"] == turns[1]["x"] == turns[2]["x"] and not turns[2]["undo"], turns
     jobs.append(live)
+
+    def asked_at_once():
+        # Cut while it was taken back, and asked again before anybody looked at what was left.
+        home, config, state = make("at-once", 0.7, B, intent("undo"))
+        turn = start(home, [["atOnce", step()]])[0]
+        assert turn["x"] == [0.5] and turn["applied"] == A and not turn["undo"], turn
+        assert json.loads((state / "scene-step.json").read_text()) == {}
+    jobs.append(asked_at_once)
 
     with ThreadPoolExecutor(5) as pool:
         for job in [pool.submit(job) for job in jobs]:

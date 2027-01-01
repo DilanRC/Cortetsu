@@ -138,10 +138,21 @@ QtObject {
     }
     function open(): void {
         ready = true;
-        if (doubt && found)
-            aside.setText(found);
-        else
+        if (!doubt || !found) {
             write();
+            return;
+        }
+        // Named after what it says: another one later does not take its place.
+        aside.path = `${folder}/${name}.apartada-${Qt.md5(found).slice(0, 8)}.json`;
+        aside.reload();
+        if (aside.text() === found)
+            asideKept();
+        else
+            aside.setText(found);
+    }
+    function asideKept(): void {
+        found = "";
+        write();
     }
 
     readonly property FileView build: FileView {
@@ -158,11 +169,11 @@ QtObject {
     }
     // What is not used is left here before its place is taken.
     readonly property FileView aside: FileView {
-        path: `${root.folder}/${root.name}.apartada.json`
         preload: false
+        blockAllReads: true
         printErrors: false
         atomicWrites: true
-        onSaved: { root.found = ""; Qt.callLater(root.write); }
+        onSaved: Qt.callLater(root.asideKept)
         onSaveFailed: { root.ready = false; Qt.callLater(root.answered, false); }
     }
     readonly property FileView file: FileView {

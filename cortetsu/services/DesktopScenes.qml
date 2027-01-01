@@ -266,7 +266,6 @@ Singleton {
     // (somebody has one open), "choose". A change under way is not one: the
     // next waits for `finished`.
     function prepare(id: string, picks = {}): var {
-        lookBack();
         const scene = find(id);
         const next = scene ? makePlan(scene, picks) : null;
         return { plan: next, topology, reason: state === "loading" || !CortetsuConfig.loaded ? "loading" : !scene ? "missing" : blocked ? "blocked" : previewing ? "trial" : next.ask.length > 0 ? "choose" : "" };
@@ -382,6 +381,7 @@ Singleton {
 
     // Without a trial, for a context: false when `prepare` says it cannot be.
     function applyNow(id: string): bool {
+        lookBack();
         const ready = prepare(id);
         if (ready.reason || busy) {
             suggested = id;
@@ -396,10 +396,12 @@ Singleton {
     // The same for a step kept by somebody else, as a context does.
     function takeBack(raw: var): bool {
         const step = SceneModel.cleanStep(raw);
+        lookBack();
         if (!step || busy || unsaved || stuck || !CortetsuConfig.loaded)
             return false;
         // The scene that was there before this one is there again.
         const before = step.link?.before;
+        recovery = null;
         return begin("undo", step, Object.assign({}, library.local, { applied: before && find(before.id) ? before : { id: "", missing: [] } }));
     }
 
@@ -663,7 +665,7 @@ Singleton {
     }
     // What the file said when the shell started.
     property string cut: ""
-    readonly property bool canRecover: cut !== "" && CortetsuConfig.loaded && state !== "loading"
+    readonly property bool canRecover: cut !== "" && CortetsuConfig.loaded && state !== "loading" && !busy
     onCanRecoverChanged: if (canRecover) Qt.callLater(recover)
     // Before anything is written over it.
     function lookBack(): void {
@@ -674,6 +676,8 @@ Singleton {
     }
     function forgetStuck(): void { stuck = ""; intent.put("{}\n"); }
     function recover(): void {
+        if (!canRecover)
+            return;
         const text = cut;
         cut = "";
         if (!text.trim())

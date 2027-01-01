@@ -2749,6 +2749,21 @@ fn a_turn_that_cannot_be_asked_for_is_refused_at_once() {
 }
 
 #[test]
+fn a_pause_says_when_a_copy_may_still_enter() {
+    let home = TempDir::new().unwrap();
+    let run = clipboard(&home, &json!([]));
+    let _held = hold(&home);
+    let out = run(&["pause"]).output().unwrap();
+    assert!(!out.status.success());
+    assert!(String::from_utf8_lossy(&out.stderr).contains("aún puede entrar"));
+    assert!(
+        home.path()
+            .join("run/cortetsu/clipboard-pause.json")
+            .exists()
+    );
+}
+
+#[test]
 fn a_pause_reaches_the_copies_that_were_waiting() {
     let home = TempDir::new().unwrap();
     let run = clipboard(&home, &json!([]));

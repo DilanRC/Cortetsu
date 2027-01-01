@@ -21,6 +21,11 @@ function fits(value, sample) {
 // known: what this version writes, with its defaults.
 function missing(data, known) { return Object.keys(known).filter(function (key) { return !has(data, key); }); }
 
+// Of those, the ones nobody has chosen since: `was` is what each started as.
+function untouched(absent, was, now) {
+    return absent.filter(function (key) { return JSON.stringify(now[key]) === JSON.stringify(was[key]); });
+}
+
 // What the copy has for what is missing and cannot be used: it is of no kind
 // this version writes. The default stands and it is said (KeptCopy.doubt).
 function unusable(data, kept, known) {

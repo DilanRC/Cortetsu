@@ -61,8 +61,8 @@ Al volver, en el primer arranque:
 `scenes.json`, `rules.json` y la caducidad del portapapeles no los toca una versión que no los
 conoce. Si la copia no se puede guardar, tus preferencias sí lo están: Ajustes dice
 «Preferencias guardadas · copia pendiente», y Mantenimiento → Perfiles y recuperación la
-reintenta. Una copia apartada queda en la misma carpeta, como `preferences.apartada.json` o
-`contexts.apartada.json`. Hay un límite: si la copia se quedó atrás y justo entonces vuelves
+reintenta. Una copia apartada queda en la misma carpeta, como
+`preferences.apartada-1a2b3c4d.json` o `contexts.apartada-….json`; una nueva no pisa las de antes. Hay un límite: si la copia se quedó atrás y justo entonces vuelves
 de versión, al regresar recibes la última que se guardó. Si falta espacio al volver, lo recuperado vale en la sesión, Ajustes dice que no se
 guardó y la copia sigue ahí. Borrar la carpeta solo quita esta recuperación. Lo comprueba
 `scripts/verification/rehearse-rollback.py`, con 7.1, 7.0 y su base.
