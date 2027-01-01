@@ -69,7 +69,7 @@ ShellRoot {
     Session.Content { id: unlocked; width: 400; screenState: state }
 
     // As the host keeps it: built closed.
-    Item { id: shelf; visible: false; Session.Content { width: 400; screenState: state } }
+    Item { Item { id: shelf; visible: false; Session.Content { width: 400; screenState: state } } }
 
     function action(id) { return locked.actions.find(item => item.id === id); }
 
