@@ -22,6 +22,7 @@ generado; este documento explica las suites y los procedimientos.
 | [QA física](PHYSICAL_QA.md) | a mano, en el portátil | hardware, PAM real, monitores, NVIDIA y energía |
 | [Agent Realms](AGENT_REALMS.md) | `cortetsu realm qa .` | el checkout en un Hyprland headless privado, con capturas, auditoría de layout (`cortetsu-shell layoutAudit`: texto cortado o fuera de su caja, píldoras descentradas, celdas cortadas en una tira) e informe por superficie |
 | [`bench-realm-shells.py`](../scripts/verification/bench-realm-shells.py) | local | banco, no gate: arranque, reposo, memoria por panel, coste por aviso y CLI de una o más generaciones, o de Caelestia, cada una en su realm ([comparación](roadmap/caelestia-comparativa.md)) |
+| [`bench-compare.py`](../scripts/verification/bench-compare.py) | local | decide si dos bloques del banco se pueden comparar y qué dicen; rechaza los que cambian de perfil, de instrumento o salen de un árbol sin confirmar |
 
 `cortetsu install` ya no ejecuta pruebas de funciones: compila y verifica.
 Antes de instalar un cambio de shell, ejecutar `cortetsu test` y

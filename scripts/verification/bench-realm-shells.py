@@ -32,6 +32,10 @@ notify CPU per notification (cgroup, notify-send included) with 0, 64, 300 and
        process itself, and its memory. Every attempt starts from the same
        stored history, which is counted before measuring.
 cli    wall time of common commands, processes and syscalls.
+
+Every label of the result is a block with its `manifest`: what was built, with
+which instrument and under which conditions, read before, during and after. This
+file only collects: bench-compare.py decides whether two blocks can be compared.
 """
 import argparse, collections, glob, hashlib, json, math, os, re, shutil, signal, socket, statistics, subprocess, sys, threading, time
 from pathlib import Path
@@ -260,7 +264,12 @@ def inside(a):
             if a.qml_cache:
                 set_qml_cache(a.qml_cache)
             u0 = cpu_usec(cg)
-            run = sh.start()
+            try:
+                run = sh.start()
+            except AssertionError as error:
+                # A start that fails is a result, not a sample to leave out.
+                runs.append({'error': str(error)}); sh.stop()
+                continue
             time.sleep(max(0, 5 - run['ipc_ms'] / 1000))
             run['cpu_5s_ms'] = (cpu_usec(cg) - u0) / 1000
             run |= rollup(sh.p.pid)
@@ -374,6 +383,23 @@ def inside(a):
 
 # --- host ------------------------------------------------------------------
 
+def first(pattern):
+    for path in sorted(glob.glob(pattern)):
+        try:
+            return Path(path).read_text().strip()
+        except OSError:
+            pass
+
+
+def conditions():
+    return {'power_online': {Path(path).parent.name: first(path) for path in glob.glob('/sys/class/power_supply/*/online')},
+            'platform_profile': first('/sys/firmware/acpi/platform_profile'),
+            'governor': first('/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor'),
+            'epp': first('/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference'),
+            'nvidia': next((first(d + '/power/runtime_status') for d in glob.glob('/sys/bus/pci/drivers/nvidia/0*')), None),
+            'load': os.getloadavg(), 'time': time.strftime('%FT%T%z')}
+
+
 def environment():
     """What two series must share to be compared. None: could not be read."""
     def out(*cmd):
@@ -381,28 +407,76 @@ def environment():
             return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout.strip().splitlines()[0]
         except (OSError, IndexError, subprocess.TimeoutExpired):
             return None
-
-    def first(pattern):
-        for path in sorted(glob.glob(pattern)):
-            try:
-                return Path(path).read_text().strip()
-            except OSError:
-                pass
-    supplies = {}
-    for path in glob.glob('/sys/class/power_supply/*/online'):
-        supplies[Path(path).parent.name] = first(path)
     return {'instrument': hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16], 'kernel': os.uname().release,
             'packages': {p: out('pacman', '-Q', p) for p in ('qt6-base', 'qt6-declarative', 'quickshell', 'quickshell-git', 'hyprland', 'mesa')},
-            'power_online': supplies, 'platform_profile': first('/sys/firmware/acpi/platform_profile'),
-            'governor': first('/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor'),
-            'epp': first('/sys/devices/system/cpu/cpu0/cpufreq/energy_performance_preference'),
-            'nvidia': next((first(d + '/power/runtime_status') for d in glob.glob('/sys/bus/pci/drivers/nvidia/0*')), None),
-            'load': os.getloadavg(), 'time': time.strftime('%FT%T%z')}
+            **conditions()}
 
 
-def commit_of(tree):
-    r = subprocess.run(['git', '-C', tree, 'rev-parse', 'HEAD'], capture_output=True, text=True)
-    return r.stdout.strip() or None
+class Conditions:
+    """What may change halfway through a block, read from sysfs every few
+    seconds: it costs the same to both versions and starts no process."""
+    def __init__(self, every=5):
+        self.every, self.seen, self.stop = every, [], threading.Event()
+        self.thread = threading.Thread(target=self.watch, daemon=True)
+
+    def watch(self):
+        while not self.stop.is_set():
+            self.seen.append(conditions())
+            self.stop.wait(self.every)
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *_):
+        self.stop.set(); self.thread.join()
+
+
+# Not what is built or what builds it: they change without changing the shell.
+NOT_INPUTS = ('docs/', '.codebase-memory/', '.github/', 'CLAUDE.md', 'AGENTS.md')
+
+
+def digest(root, names):
+    """One hash for the names and the contents of some files."""
+    total = hashlib.sha256()
+    for name in sorted(names):
+        path = Path(root, name)
+        data = os.readlink(path).encode() if path.is_symlink() else path.read_bytes() if path.is_file() else b'\0gone'
+        total.update(name.encode() + b'\0' + hashlib.sha256(data).digest())
+    return total.hexdigest()
+
+
+def identity(tree):
+    """What a tree holds and what was built from it. HEAD alone does not say:
+    an edit that is not committed, or a new file, is built too."""
+    def git(*args):
+        r = subprocess.run(['git', '-C', str(tree), *args], capture_output=True, text=True)
+        return r.stdout if r.returncode == 0 else None
+
+    def inputs(names):
+        return [n for n in names if n and not n.startswith(NOT_INPUTS)]
+    listed, status = git('ls-files', '-zco', '--exclude-standard'), git('status', '--porcelain', '-z', '--untracked-files=all', '--no-renames')
+    dirty = None if status is None else inputs(entry[3:] for entry in status.split('\0'))
+    runtime, native = Path(tree, 'dist/runtime'), Path(tree, 'dist/native')
+    try:
+        built = json.loads((runtime / 'BUILD.json').read_text())
+    except (OSError, ValueError):
+        built = {}
+    made = [str(f.relative_to(tree)) for root in (runtime, native) if root.is_dir()
+            for f in root.rglob('*') if f.is_file() and f.name not in ('BUILD.json', 'BUILD_ID')]
+    return {'source': {'sha': (git('rev-parse', 'HEAD') or '').strip() or None, 'tree': (git('rev-parse', 'HEAD^{tree}') or '').strip() or None,
+                       'dirty': dirty, 'inputsDigest': None if listed is None else digest(tree, inputs(listed.split('\0')))},
+            'build': {'artifactDigest': digest(tree, made) if made else None, 'generation': built.get('buildId'),
+                      'revision': built.get('repositoryRevision')}}
+
+
+def toolchain():
+    def out(*cmd):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=10).stdout.strip() or None
+        except (OSError, subprocess.TimeoutExpired):
+            return None
+    return {'rustc': out('rustc', '--version'), 'go': out('go', 'version')}
 
 
 def main():
@@ -416,6 +490,7 @@ def main():
     ap.add_argument('--cold', action='store_true'); ap.add_argument('--first', action='store_true')
     ap.add_argument('--qml-cache', choices=['empty', 'corrupt', 'installed']); ap.add_argument('--shots', metavar='DIR')
     ap.add_argument('--commands', help='cli: JSON {label: {name: [argv]}}'); ap.add_argument('--out')
+    ap.add_argument('--phase'); ap.add_argument('--case', help='bench the block belongs to, as B05')
     ap.add_argument('--inside', action='store_true', help=argparse.SUPPRESS); ap.add_argument('--kind', help=argparse.SUPPRESS)
     a = ap.parse_args()
     a.cold = a.cold or a.first
@@ -423,7 +498,7 @@ def main():
         return inside(a)
     repo = Path(__file__).resolve().parents[2]
     realm = str(repo / 'agent-realms/bin/agent-realm')
-    before = environment()
+    before, tools = environment(), toolchain()
     commands = json.loads(Path(a.commands).read_text()) if a.commands else {}
     results = {}
     for item in a.shell:
@@ -464,20 +539,32 @@ def main():
                 if line is None:
                     sys.exit(f'{label}: {r.stdout[-2000:]}{r.stderr[-3000:]}')
                 return json.loads(line[7:])
-            entry = {'tree': tree, 'commit': commit_of(tree), 'prepare': run('prepare', '--wallpaper', wall)[0]}
+            block = {'schema': 1, 'phase': a.phase, 'case': a.case, 'block': label, **identity(tree),
+                     'measurement': {'instrumentDigest': before['instrument'], 'mode': a.mode, 'size': a.size, 'cold': a.cold, 'first': a.first,
+                                     'qmlCache': a.qml_cache, 'settle': a.settle if a.mode == 'idle' else None,
+                                     'seconds': a.seconds if a.mode == 'idle' else None, 'unit': 'ms', 'clock': 'monotonic'}}
+            block['build']['toolchain'] = tools
+            entry = {'tree': tree, 'commit': block['source']['sha'], 'manifest': block, 'prepare': run('prepare', '--wallpaper', wall)[0]}
             cache = ['--qml-cache', a.qml_cache] if a.qml_cache and kind == 'cortetsu' else []
             opts = ['-n', str(a.n), '--seconds', str(a.seconds), '--settle', str(a.settle), '--history', a.history]
-            if a.mode == 'start' and a.cold:
-                runs = []
-                for _ in range(a.n):
-                    subprocess.run(['sudo', '-n', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'], check=True)
-                    runs += run('start', '-n', '1', '--cold', *(['--first'] if a.first else []), *cache)
-            elif a.mode == 'cli':
-                runs = run('cli', *opts, '--commands', json.dumps(commands[kind]))
-            elif a.mode != 'prepare':
-                runs = run(a.mode, *opts, *cache, *(['--shots', '1'] if a.shots else []))
-            else:
-                runs = []
+            start = environment()
+            with Conditions() as meanwhile:
+                if a.mode == 'start' and a.cold:
+                    runs = []
+                    for _ in range(a.n):
+                        subprocess.run(['sudo', '-n', 'sh', '-c', 'sync; echo 3 > /proc/sys/vm/drop_caches'], check=True)
+                        runs += run('start', '-n', '1', '--cold', *(['--first'] if a.first else []), *cache)
+                elif a.mode == 'cli':
+                    runs = run('cli', *opts, '--commands', json.dumps(commands[kind]))
+                elif a.mode != 'prepare':
+                    runs = run(a.mode, *opts, *cache, *(['--shots', '1'] if a.shots else []))
+                else:
+                    runs = []
+            failed = [r for r in runs if 'error' in r]
+            block |= {'environment': {'before': start, 'during': meanwhile.seen, 'after': environment()}, 'excluded': failed,
+                      'coverage': {'attempted': len(runs), 'valid': len(runs) - len(failed), 'missing': len(failed)}, 'decision': 'unmeasured'}
+            if identity(tree) != {k: {x: y for x, y in block[k].items() if x != 'toolchain'} for k in ('source', 'build')}:
+                block['source']['dirty'] = [*(block['source']['dirty'] or []), 'cambió durante la medida']
             if a.shots:
                 for png in home.glob('*.png'):
                     Path(a.shots).mkdir(parents=True, exist_ok=True)
