@@ -13,6 +13,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
+# CI runs as root, which no permission stops: without these two it is an owner like any other.
+AS_OWNER = ["setpriv", "--bounding-set=-dac_override,-dac_read_search"] if os.geteuid() == 0 else []
 
 SHELL = r"""import QtQuick
 import Quickshell
@@ -104,7 +106,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-guard-") as temporary:
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "GUARD_DIR": str(files), "HOME": str(folder)}
     env.pop("WAYLAND_DISPLAY", None)
     try:
-        result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml"), "--no-color"], env=env, capture_output=True, text=True, timeout=20)
+        result = subprocess.run([*AS_OWNER, "quickshell", "-p", str(folder / "shell.qml"), "--no-color"], env=env, capture_output=True, text=True, timeout=20)
     finally:
         files.chmod(0o700)
     output = result.stdout + result.stderr

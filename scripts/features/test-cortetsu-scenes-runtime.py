@@ -11,6 +11,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
+# CI runs as root, which no permission stops: without these two it is an owner like any other.
+AS_OWNER = ["setpriv", "--bounding-set=-dac_override,-dac_read_search"] if os.geteuid() == 0 else []
 
 SHELL = '''import QtQuick
 import Quickshell
@@ -250,7 +252,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-scenes-") as temporary:
             (config / "scenes.json").chmod(0)
         if mode == "readonly":
             config.chmod(0o500)
-        proc = subprocess.Popen(["quickshell", "-p", str(folder / "shell.qml"), "--no-color"], env=env, text=True,
+        proc = subprocess.Popen([*AS_OWNER, "quickshell", "-p", str(folder / "shell.qml"), "--no-color"], env=env, text=True,
                                 stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         if mode == "cut":
             seen = []

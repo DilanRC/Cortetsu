@@ -19,6 +19,8 @@ import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
+# CI runs as root, which no permission stops: without these two it is an owner like any other.
+AS_OWNER = ["setpriv", "--bounding-set=-dac_override,-dac_read_search"] if os.geteuid() == 0 else []
 
 # `obey` false: do not disturb is asked for and never changes.
 DOUBLES = {
@@ -291,7 +293,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-rules-") as temporary:
     env = {**os.environ, "QT_QPA_PLATFORM": "offscreen", "HOME": str(home), "XDG_CONFIG_HOME": str(home / ".config"),
            "XDG_STATE_HOME": str(home / ".local/state"), "XDG_CACHE_HOME": str(home / ".cache")}
     env.pop("WAYLAND_DISPLAY", None)
-    result = subprocess.run(["quickshell", "-p", str(folder / "shell.qml")], env=env, capture_output=True, text=True, timeout=60)
+    result = subprocess.run([*AS_OWNER, "quickshell", "-p", str(folder / "shell.qml")], env=env, capture_output=True, text=True, timeout=60)
     output = result.stdout + result.stderr
     assert "RULES_PASS" in output and "RULES_FAIL" not in output, output
     for marker in ("TypeError", "ReferenceError", "is not a type", "Binding loop"):
