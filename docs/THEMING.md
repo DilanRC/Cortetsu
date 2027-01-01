@@ -222,11 +222,11 @@ detrás de ellos, solo ahí (`components/containers/GlassRegion.qml`, protocolo
 fotograma de la ventana de abajo; por eso no hay ninguna.
 
 La opacidad mínima es la que mantiene el texto secundario a 4,5:1 con blanco o negro
-detrás: 0,86 en los temas oscuros y 0,89 en los claros. `test-cortetsu-glass.py` la
+detrás: 0,87 en los temas oscuros y 0,89 en los claros. `test-cortetsu-glass.py` la
 recalcula para cada tema. Con el desenfoque apagado en Ajustes el mínimo sube a 0,94.
 
 Las marcas de acento y de peligro llegan a 3:1 en el mismo caso. Por eso el mínimo de
-los temas oscuros pasó de 0,84 a 0,86 y Washi tiene un bermellón más hondo (`#B8371F`):
+los temas oscuros pasó de 0,84 a 0,86 en la 7.1 y a 0,87 en la 7.2, y Washi tiene un bermellón más hondo (`#B8371F`):
 el de Ink daba 2,54:1 sobre papel translúcido. Los contornos no cuentan: en el cristal
 rematan un borde, y el foco se dibuja con el acento.
 

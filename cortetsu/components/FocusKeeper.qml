@@ -22,6 +22,8 @@ Item {
     property bool waited: false
     property Item lender: null
     property Item borrower: null
+    // Times it looked and found nothing to take the keyboard.
+    property int empty: 0
 
     function give(item: Item): void {
         root.moving = true;
@@ -50,6 +52,7 @@ Item {
             root.lender = null;
         root.waited = false;
         if (item && root.area && item !== root.area && item.activeFocusOnTab && root.inside(item)) {
+            root.empty = 0;
             root.last = item;
             root.spot = item.mapToItem(root.area, item.width / 2, item.height / 2);
             const holders = [];
@@ -77,7 +80,6 @@ Item {
             return;
         }
         const lost = root.last;
-        root.holders = [];
         let best = null, distance = Infinity;
         const first = root.area.nextItemInFocusChain(true);
         // ponytail: 400 stops; no page has a tenth of that.
@@ -93,6 +95,15 @@ Item {
             if (at === first)
                 break;
         }
+        // Nothing yet: a list still loading brings its rows later, and nothing
+        // announces them. Until then the keyboard stays on what is gone.
+        // ponytail: one minute of looking; who loads longer starts with Tab.
+        if (!best && !busy && root.empty < 240) {
+            root.empty += 1;
+            later.restart();
+            return;
+        }
+        root.holders = [];
         root.give(best);
         root.borrower = best;
         root.lender = busy ? lost : null;
@@ -104,6 +115,12 @@ Item {
     Timer {
         id: settle
         interval: 50
+        onTriggered: root.recover()
+    }
+
+    Timer {
+        id: later
+        interval: 250
         onTriggered: root.recover()
     }
 

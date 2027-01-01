@@ -131,7 +131,6 @@ Item {
         anchors.leftMargin: CortetsuDesign.spacingComfortable
         anchors.rightMargin: CortetsuDesign.spacingComfortable
         spacing: CortetsuDesign.spacingComfortable
-        opacity: root.dimmed ? 0.52 : 1
 
         CortetsuIcon {
             objectName: "rowIcon"
@@ -139,11 +138,13 @@ Item {
             text: root.glyph
             iconSize: 16
             color: CortetsuDesign.colorOnSurface
+            opacity: labels.opacity
             Accessible.ignored: true
         }
 
         ColumnLayout {
             id: labels
+            opacity: root.dimmed ? 0.52 : 1
             Layout.fillWidth: true
             spacing: 1
 
@@ -152,7 +153,8 @@ Item {
                 text: root.title
                 textSize: root.propertyStyle || root.compact ? CortetsuTypography.bodyPx : CortetsuTypography.bodyLargePx
                 color: root.propertyStyle ? CortetsuDesign.colorOnSurfaceVariant : CortetsuDesign.colorOnSurface
-                elide: Text.ElideRight
+                // A setting's name is never cut: the card grows.
+                wrapMode: Text.WordWrap
             }
 
             CortetsuText {
@@ -187,6 +189,10 @@ Item {
 
         RowLayout {
             id: trailingSlot
+            // A control that is off dims itself: dimming it a second time left
+            // its text under 2:1.
+            readonly property bool off: Array.from(children).some(child => (child.item ?? child).disabled === true)
+            opacity: root.dimmed && !trailingSlot.off ? labels.opacity : 1
             Layout.alignment: Qt.AlignVCenter
             spacing: CortetsuDesign.spacingCompact
         }

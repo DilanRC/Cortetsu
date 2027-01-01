@@ -55,6 +55,8 @@ SettingRow {
         Layout.minimumWidth: 48
         Layout.maximumWidth: Math.max(48, root.width * 0.3)
         visible: text.length > 0 && root.status !== "error"
+        // Beside a slider that is off the row no longer dims this side.
+        opacity: root.dimmed && slider.disabled ? 0.52 : 1
         horizontalAlignment: Text.AlignRight
         text: root.valueText
         textSize: CortetsuTypography.labelMediumPx

@@ -98,7 +98,7 @@ Item {
             visible: root.busy || (root.shown?.icon ?? "").length > 0
             text: root.busy ? "progress_activity" : root.shown?.icon ?? ""
             iconSize: 16
-            color: CortetsuDesign.colorOnSurfaceVariant
+            color: root.disabled ? CortetsuDesign.colorOnSurface : CortetsuDesign.colorOnSurfaceVariant
             Accessible.ignored: true
         }
 
@@ -114,7 +114,7 @@ Item {
         CortetsuIcon {
             text: "expand_more"
             iconSize: 16
-            color: CortetsuDesign.colorOnSurfaceVariant
+            color: root.disabled ? CortetsuDesign.colorOnSurface : CortetsuDesign.colorOnSurfaceVariant
             Accessible.ignored: true
         }
     }

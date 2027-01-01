@@ -8,8 +8,8 @@ TestCase {
     name: "FocusKeeper"
     when: windowShown
     visible: true
-    width: 400
-    height: 400
+    width: 700
+    height: 600
 
     ListModel { id: rows }
     component Stop: Rectangle { width: 100; height: 30; activeFocusOnTab: true }
@@ -26,6 +26,83 @@ TestCase {
             }
         }
         FocusKeeper { id: keeper; area: page }
+    }
+
+    // A list filtered by what is typed, as the real ones are: the rows are
+    // built from what is left, and with none a message offers the way out.
+    readonly property var all: ["a", "b", "c", "d"]
+    property var shown: []
+    // "ready" | "loading" | "error"
+    property string state: "ready"
+    Item {
+        id: finder
+        x: 400
+        width: 300
+        height: 600
+        Column {
+            width: parent.width
+            spacing: 8
+            Repeater {
+                model: test.state === "ready" ? test.shown : []
+                delegate: CortetsuListRow {
+                    required property string modelData
+                    objectName: "row-" + modelData
+                    width: 300
+                    title: modelData
+                }
+            }
+            CortetsuStateMessage {
+                width: parent.width
+                visible: test.state !== "ready" || test.shown.length === 0
+                kind: test.state === "ready" ? "empty" : test.state
+                title: "Nada que mostrar"
+                actionLabel: test.state === "error" ? "Reintentar" : "Borrar filtro"
+                onActivated: {
+                    if (test.state === "error")
+                        test.state = "loading";
+                    else
+                        test.shown = test.all;
+                }
+            }
+        }
+        FocusKeeper { area: finder }
+    }
+
+    function on(): string { return test.Window.activeFocusItem?.objectName ?? ""; }
+    function startAt(name: string): void {
+        test.state = "ready";
+        test.shown = test.all;
+        tryVerify(() => findChild(finder, "row-d")?.y > 0, 1000, "laid out");
+        findChild(finder, "row-" + name).forceActiveFocus();
+        compare(on(), "row-" + name);
+    }
+
+    function test_filterTakesTheRowAndGivesItBack(): void {
+        startAt("c");
+        test.shown = ["a", "b", "d"];
+        tryVerify(() => ["row-b", "row-d"].includes(on()), 1000, "a neighbour of the row filtered out");
+        const neighbour = on();
+        test.shown = test.all;
+        wait(200);
+        verify(["row-c", neighbour].includes(on()), `the same row or the neighbour it moved to, not ${on()}`);
+    }
+    function test_filteredToNothingAndOut(): void {
+        startAt("c");
+        test.shown = [];
+        tryVerify(() => on() === "stateAction", 1000, "the way out of an empty list");
+        test.Window.activeFocusItem.clicked();
+        tryVerify(() => on().startsWith("row-"), 1000, "a row of the list again");
+    }
+    function test_failedRetriedAndTheRowIsGone(): void {
+        startAt("c");
+        test.state = "error";
+        tryVerify(() => on() === "stateAction", 1000, "Reintentar");
+        test.Window.activeFocusItem.clicked();
+        compare(test.state, "loading");
+        wait(200);
+        test.shown = ["a", "b", "d"];
+        test.state = "ready";
+        tryVerify(() => ["row-a", "row-b", "row-d"].includes(on()), 1000, `a row that is there, not «${on()}»`);
     }
 
     function named(name: string): Item { return test.findChild(page, name); }

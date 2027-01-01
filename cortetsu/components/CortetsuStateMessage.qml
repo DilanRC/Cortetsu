@@ -53,7 +53,7 @@ Item {
             textSize: CortetsuTypography.bodyPx
             color: CortetsuDesign.colorOnSurface
             horizontalAlignment: Text.AlignHCenter
-            elide: Text.ElideRight
+            wrapMode: Text.WordWrap
         }
 
         CortetsuText {

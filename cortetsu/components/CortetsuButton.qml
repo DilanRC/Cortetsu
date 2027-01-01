@@ -31,9 +31,13 @@ Item {
     readonly property alias hovered: mouse.containsMouse
     signal clicked()
 
+    // The current choice of a group can be off. Its dimmed accent would leave
+    // the text on it unreadable, so it wears the selected-row pair instead.
+    readonly property bool held: root.active && root.disabled && !root.danger
+
     implicitWidth: row.implicitWidth + CortetsuDesign.spacingStandard * 2
     implicitHeight: compact ? 32 : CortetsuDesign.controlHeight
-    opacity: disabled ? 0.48 : 1
+    opacity: disabled ? 0.5 : 1
     property real visualScale: mouse.pressed
         ? CortetsuDesign.pressScale
         : mouse.containsMouse
@@ -78,8 +82,10 @@ Item {
         baseColor: root.danger
             ? Qt.alpha(CortetsuDesign.colorVermillion, 0.08)
             : root.active
-                ? CortetsuDesign.colorPrimary
+                ? (root.held ? CortetsuDesign.colorPrimaryContainer : CortetsuDesign.colorPrimary)
                 : Qt.alpha(CortetsuDesign.colorSurfaceGlass, 0.86)
+        activeColor: root.danger ? CortetsuDesign.colorVermillion
+            : root.held ? CortetsuDesign.colorPrimaryContainer : CortetsuDesign.colorIndigo
         hoverColor: root.danger
             ? Qt.alpha(CortetsuDesign.colorVermillion, 0.14)
             : root.active
@@ -105,9 +111,11 @@ Item {
                 : CortetsuTypography.iconMediumPx
             color: root.danger
                 ? CortetsuDesign.dangerText
-                : root.active
-                    ? CortetsuDesign.colorOnPrimary
-                    : CortetsuDesign.colorOnSurface
+                : root.held
+                    ? CortetsuDesign.colorOnPrimaryContainer
+                    : root.active
+                        ? CortetsuDesign.colorOnPrimary
+                        : CortetsuDesign.colorOnSurface
             anchors.verticalCenter: parent.verticalCenter
         }
 
@@ -119,9 +127,11 @@ Item {
                 : CortetsuTypography.bodyPx
             color: root.danger
                 ? CortetsuDesign.dangerText
-                : root.active
-                    ? CortetsuDesign.colorOnPrimary
-                    : CortetsuDesign.colorOnSurface
+                : root.held
+                    ? CortetsuDesign.colorOnPrimaryContainer
+                    : root.active
+                        ? CortetsuDesign.colorOnPrimary
+                        : CortetsuDesign.colorOnSurface
             font.weight: root.active ? Font.DemiBold : Font.Normal
             anchors.verticalCenter: parent.verticalCenter
         }

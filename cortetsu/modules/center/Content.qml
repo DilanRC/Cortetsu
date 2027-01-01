@@ -90,7 +90,7 @@ FocusScope {
             root.replace(place);
             root.page.create();
         }
-        else if (root.page) root.page.focusFirst();
+        else if (root.page) root.page.focusFirst?.();
         else (offState.visible ? offState : root).forceActiveFocus();
     }
     function close(): void { root.screenState?.cortetsuState?.setRetained("center", false); }

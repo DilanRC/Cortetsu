@@ -149,6 +149,7 @@ ToolTip {
         text: root.text
         textSize: CortetsuTypography.labelSmallPx
         color: CortetsuDesign.colorWashi
-        elide: Text.ElideRight
+        // A tooltip is where a cut name is read whole: it wraps, never cuts.
+        wrapMode: Text.Wrap
     }
 }

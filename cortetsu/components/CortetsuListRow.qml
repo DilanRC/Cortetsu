@@ -28,8 +28,12 @@ Item {
     property bool disabled: false
     signal clicked()
 
-    implicitHeight: CortetsuDesign.rowHeight
-    opacity: disabled ? 0.46 : 1
+    implicitHeight: root.disabled && !root.compact
+        ? Math.max(CortetsuDesign.rowHeight, labels.implicitHeight + CortetsuDesign.spacingCompact)
+        : CortetsuDesign.rowHeight
+    // A name cut short is said whole, before anything the caller adds.
+    readonly property bool cut: !root.compact && (titleText.truncated || subtitleText.truncated)
+    opacity: disabled ? 0.52 : 1
     property real visualScale: mouse.pressed ? CortetsuDesign.pressScale : 1
     // Keep the row's pointer bounds and layout stable. Only its painted
     // content contracts for press feedback, matching CortetsuButton.
@@ -106,20 +110,29 @@ Item {
                 source: root.iconSource
                 glyph: root.icon
                 fill: root.selected ? 1 : 0
+                // Dimmed, the accent falls under 2:1 on its box.
                 color: root.selected
                     ? CortetsuDesign.colorWashi
-                    : CortetsuDesign.colorPrimary
+                    : root.disabled
+                        ? CortetsuDesign.colorOnSurfaceVariant
+                        : CortetsuDesign.colorIndicator
             }
         }
 
         Column {
+            id: labels
             visible: !root.compact
             anchors.verticalCenter: parent.verticalCenter
             spacing: CortetsuDesign.spacingUnit
             width: Math.max(0, parent.width - x)
 
+            // A row that is off gets no pointer and no focus, so no tooltip:
+            // it takes a second line instead.
             CortetsuText {
+                id: titleText
                 width: parent.width
+                wrapMode: root.disabled ? Text.WordWrap : Text.NoWrap
+                maximumLineCount: root.disabled ? 2 : 1
                 text: root.title
                 textSize: CortetsuDesign.bodyPx
                 color: root.selected
@@ -130,7 +143,10 @@ Item {
             }
 
             CortetsuText {
+                id: subtitleText
                 width: parent.width
+                wrapMode: titleText.wrapMode
+                maximumLineCount: titleText.maximumLineCount
                 visible: text.length > 0
                 text: root.subtitle
                 textSize: CortetsuDesign.labelSmallPx
@@ -146,7 +162,8 @@ Item {
         target: root
         hovered: mouse.containsMouse
         focused: root.activeFocus
-        text: root.tooltipText
+        text: !root.cut || root.tooltipText.includes(root.title) && !subtitleText.truncated ? root.tooltipText
+            : [root.title, root.subtitle, root.tooltipText].filter(line => line.length > 0).join("\n")
     }
 
     MouseArea {
