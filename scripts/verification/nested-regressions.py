@@ -32,6 +32,8 @@ CHECKS = (
     "test-cortetsu-switcher-runtime.py",
     # The same keyboard flow with Alt+Tab «Clásico» (SwitcherIcons.qml).
     "test-cortetsu-switcher-runtime.py --variant icons",
+    # A window that closes while Hyprland has dropped the shell (7.2 F06).
+    "test-compositor-cut-nested.py",
     "test-orbital-nested-playback.py",
     # SUPER+W's wide library: header, filters, keyboard and Descubrir on a double helper.
     "test-orbital-library-nested.py",
@@ -83,6 +85,9 @@ CHECKS = (
     "test-lock-private-nested.py",
     # What a narrow Hub folds into «Más», and a list of wallpapers for one screen.
     "test-screen-differences-nested.py",
+    # «Más» on every shape of screen (7.2 F07).
+    "test-hub-fold-nested.py --scales 1,1.5",
+    "test-hub-fold-nested.py --scales 1.25,2",
     "bench-osd-lock-latency.py",
 )
 

@@ -22,7 +22,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2] / "cortetsu"
 RENDER_DIR = os.environ.get("CORTETSU_RENDER_DIR", "")
-CHECKS = 213
+CHECKS = 265
 
 SHELL = """import QtQuick
 import QtQuick.Window
@@ -37,6 +37,14 @@ ShellRoot {
     property int checks: 0
     property int step: 0
     property var mark: null
+    property var sizes: []
+    property int waited: 0
+    function find(item, name) {
+        if (!item) return null;
+        if (item.objectName === name) return item;
+        for (const kid of item.children ?? []) { const hit = find(kid, name); if (hit) return hit; }
+        return null;
+    }
     readonly property string renderDir: Quickshell.env("CORTETSU_RENDER_DIR")
     readonly property var colours: CortetsuColours
     function verify(value, reason) { if (!value) console.log("ISLAND_FAIL", reason); else checks++; }
@@ -149,9 +157,11 @@ ShellRoot {
                 verify(mode.engaged, "the launcher engages Núcleo");
                 view.launcherActive = false;
                 view.anchor = "middle-left";
+                view.height = 1080;
                 view.engagedPopout = "audio";
                 verify(status.transform[0].x === 2 && status.transform[0].y === 0, "a left Hub leans right");
                 view.engagedPopout = "";
+                view.height = Qt.binding(() => view.thickness);
                 view.anchor = "bottom-left";
                 CortetsuDesign.reducedMotion = false;
                 return true; },
@@ -222,7 +232,7 @@ ShellRoot {
                 const track = view.mediaTrack;
                 view.mediaTrack = { title: "Canción con un nombre largo", artist: "Artista", art: "", playing: false };
                 let before = 0;
-                for (const width of [1920, 1280, 1000, 900, 820, 760, 720, 680]) {
+                for (const width of [1920, 1280, 1000, 900, 820, 760, 720, 680, 640, 600, 540, 480, 420, 360]) {
                     view.width = width;
                     const shown = view.islands.filter(item => item.visible).sort((a, b) => a.x - b.x);
                     verify(view.folded.length >= before, `${width}: less room folds no less (${view.folded})`);
@@ -231,11 +241,29 @@ ShellRoot {
                     verify(view.islands[5].visible === (view.folded.length > 0), `${width}: «Más» only with something behind it`);
                     verify(!view.folded.includes("tray") || !view.islands[2].visible, `${width}: a folded tray is not drawn`);
                     // One check each time: how many are shown depends on the clock's text.
-                    const over = view.fit.spare < 0 ? -1 : shown.findIndex((item, i) => i > 0 && shown[i - 1].x + shown[i - 1].width > item.x + 0.5);
+                    const over = shown.findIndex((item, i) => i > 0 && shown[i - 1].x + shown[i - 1].width > item.x + 0.5);
                     verify(over < 0, `${width}: ${shown[over - 1]} over ${shown[over]} (${view.folded})`);
                 }
                 verify(view.folded.join(",").startsWith("media"), `the music goes first (${view.folded})`);
                 verify(before >= 2, `not enough was folded at the end (${view.folded})`);
+                verify(view.islands[0].brief && view.islands[3].controlsFolded && view.islands[3].dayFolded, `the least of all (${view.folded})`);
+                // The sizes are worked out: they have to be the drawn ones, or
+                // folding would go back and forth.
+                for (const side of ["bottom-left", "middle-right"])
+                    for (const dense of [false, true])
+                        for (const kind of [0, 1]) {
+                            view.anchor = side;
+                            view.compact = dense;
+                            view.workspaceDisplayType = kind;
+                            const lateral = side === "middle-right";
+                            view.width = lateral ? view.thickness : 2400;
+                            view.height = lateral ? 2400 : view.thickness;
+                            view.islands.forEach(island => { for (const child of island.children) child.forceLayout?.(); });
+                            const label = `${side} ${dense} ${kind}`;
+                            root.sizes.push({ label, mode: view.islands[0].fullLength, status: view.islands[3].fullLength, lateral, dense, kind, side });
+                        }
+                view.anchor = "bottom-center"; view.compact = false; view.workspaceDisplayType = 0;
+                view.height = view.thickness;
                 view.width = 1920;
                 verify(view.folded.length === 0 && view.islands[4].visible, "with room again it all comes back");
                 view.mediaTrack = track;
@@ -243,6 +271,51 @@ ShellRoot {
                 view.height = view.thickness;
                 CortetsuDesign.reducedMotion = false;
                 view.anchor = "bottom-center";
+                return true; },
+        // Each shape once drawn, then the room it needs exactly, one pixel
+        // less and one more, in both directions.
+        () => { const want = root.sizes[0];
+                if (!want) return true;
+                view.anchor = want.side; view.compact = want.dense; view.workspaceDisplayType = want.kind;
+                view.width = want.lateral ? view.thickness : 2400;
+                view.height = want.lateral ? 2400 : view.thickness;
+                const size = item => want.lateral ? item.implicitHeight : item.implicitWidth;
+                const [mode, , , status] = view.islands;
+                if (Math.abs(size(mode) - mode.fullLength) > 0.5 || Math.abs(size(status) - status.fullLength) > 0.5) {
+                    if (++root.waited < 12) return false;
+                    verify(false, `${want.label}: worked out ${mode.fullLength}/${status.fullLength}, drawn ${size(mode)}/${size(status)}`);
+                }
+                root.waited = 0;
+                checks++;
+                const edge = 2400 - view.fit.spare;
+                const set = length => { if (want.lateral) view.height = length; else view.width = length; return view.foldedNames; };
+                verify(set(edge) === "" && set(edge - 1) !== "" && set(edge) === "" && set(edge + 1) === "", `${want.label}: at the pixel (${edge})`);
+                root.sizes.shift();
+                return false; },
+        // The keyboard was on a control that folds: «Más» takes it.
+        () => { view.anchor = "bottom-center"; view.compact = false; view.workspaceDisplayType = 0;
+                view.width = 1920; view.height = view.thickness;
+                root.mark = find(view.islands[3], "hubClock");
+                root.mark.forceActiveFocus();
+                verify(root.mark.activeFocus, "the clock has the keyboard");
+                view.width = 340;
+                return true; },
+        () => { if (!find(view.islands[5], "hubMore").activeFocus && ++root.waited < 12) return false;
+                root.waited = 0;
+                verify(find(view.islands[5], "hubMore").activeFocus, "«Más» has it now");
+                verify(!root.mark.visible, "and the clock takes no click");
+                view.width = 1920;
+                return true; },
+        () => { if (!view.launcherButton.activeFocus && ++root.waited < 12) return false;
+                root.waited = 0;
+                verify(view.launcherButton.activeFocus, "with room again the keyboard does not stay on what is not there");
+                find(view.islands[0], "workspace-3").forceActiveFocus();
+                view.width = 480;
+                return true; },
+        () => { if (!find(view.islands[5], "hubMore").activeFocus && ++root.waited < 12) return false;
+                root.waited = 0;
+                verify(find(view.islands[5], "hubMore").activeFocus, `a workspace that folds too (${view.folded})`);
+                view.width = 1280;
                 return true; },
         // The preview.
         () => { verify(preview.cardCount === 3, `three cards (${preview.cardCount})`);

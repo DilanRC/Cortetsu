@@ -66,6 +66,23 @@ Item {
     property alias notificationCountBadge: countBadge
 
     property bool vertical: false
+    // What waits behind «Más» here (HubLayout): the four system controls, and
+    // the clock. What each takes, and the whole island, is worked out and not
+    // read from what is drawn: folding one cannot ask for it back.
+    property bool controlsFolded: false
+    property bool dayFolded: false
+    readonly property real controlsLength: {
+        const sizes = [audioVisible, networkVisible, bluetoothVisible, batteryVisible].filter(shown => shown).map(() => metrics.statusButton);
+        if (showValues && networkVisible && networkValue)
+            sizes.push(networkText.implicitWidth);
+        if (showValues && batteryVisible && batteryValue)
+            sizes.push(batteryText.implicitWidth);
+        // With the line after them.
+        return sizes.length ? sizes.reduce((sum, size) => sum + size, 0) + sizes.length + 2 : 0;
+    }
+    readonly property real dayLength: (vertical ? metrics.button : metrics.clockWidth) + 1
+    readonly property real fullLength: 20 + (controlsLength || 3) + dayLength + metrics.button * 2 + 1 + 2
+        + (states.visible ? states.along + 1 : 0)
     // Signal and charge beside their glyphs, where the Hub has the width.
     readonly property bool showValues: !vertical && CortetsuConfig.bottomHub.statusCluster.showValues
     readonly property string networkValue: CortetsuNetwork.active ? `${Math.round(CortetsuNetwork.active.strength ?? 0)}%` : ""
@@ -114,6 +131,7 @@ Item {
         // between adjacent icons and while crossing into the popup window.
         HubFlow {
             id: systemControls
+            visible: !root.controlsFolded
             vertical: root.vertical
             width: implicitWidth
             height: implicitHeight
@@ -176,6 +194,7 @@ Item {
             // The reading, part of the button's hit area: a press opens the
             // same popout.
             CortetsuText {
+                id: networkText
                 objectName: "hubNetworkValue"
                 visible: root.showValues && root.networkValue.length > 0 && networkButton.visible
                 height: root.metrics.reading
@@ -283,6 +302,7 @@ Item {
             // The reading, part of the button's hit area: a press opens the
             // same popout.
             CortetsuText {
+                id: batteryText
                 objectName: "hubBatteryValue"
                 visible: root.showValues && root.batteryValue.length > 0 && batteryButton.visible
                 height: root.metrics.reading
@@ -301,7 +321,7 @@ Item {
             }
         }
 
-        Hairline {}
+        Hairline { visible: !root.controlsFolded }
 
         Item {
             id: bellButton
@@ -347,6 +367,7 @@ Item {
         }
 
         StatusPill {
+            id: states
             vertical: root.vertical
             metrics: root.metrics
             tooltipPlacement: root.tooltipPlacement
@@ -368,6 +389,7 @@ Item {
 
         Item {
             objectName: "hubClock"
+            visible: !root.dayFolded
             implicitWidth: root.vertical ? root.metrics.button : root.metrics.clockWidth
             implicitHeight: root.metrics.button
             width: implicitWidth

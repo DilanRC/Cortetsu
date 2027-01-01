@@ -255,6 +255,7 @@ ColumnLayout {
             textSize: CortetsuTypography.labelSmallPx
             color: CortetsuDesign.colorOnSurfaceVariant
             text: NetworkUsage.stale ? qsTr("La última lectura falló. Estos valores son de las %1.").arg(Qt.formatTime(new Date(NetworkUsage.readAt), "HH:mm:ss"))
+                : NetworkUsage.attribution === "partial" ? NetworkUsage.old.length > 0 ? qsTr("La última lectura llegó cortada. Lo de %1 es anterior y no hay total hasta la siguiente.").arg(NetworkUsage.old.join(", ")) : qsTr("La última lectura llegó cortada: no hay total hasta la siguiente.")
                 : NetworkUsage.attribution === "incomplete" ? qsTr("Atribución incompleta: no se sabe qué es %1 y podría contar dos veces, así que no hay total.").arg(NetworkUsage.pending.join(", "))
                 : NetworkUsage.apart.some(name => NetworkUsage.interfaces[name].rx + NetworkUsage.interfaces[name].tx > 0)
                     ? qsTr("Las VPN y las redes virtuales no se suman: su tráfico ya pasa por estas interfaces.") : ""
@@ -317,7 +318,8 @@ ColumnLayout {
                 readonly property var item: NetworkUsage.interfaces[modelData] ?? null
                 objectName: `traffic-${modelData}`
                 title: modelData
-                detail: NetworkUsage.counted.includes(modelData) ? qsTr("Física: cuenta en el total")
+                detail: NetworkUsage.old.includes(modelData) ? qsTr("Lectura anterior: la última no la nombra")
+                    : NetworkUsage.counted.includes(modelData) ? qsTr("Física: cuenta en el total")
                     : NetworkUsage.apart.includes(modelData) ? qsTr("Virtual: pasa por otra, no se suma") : qsTr("Sin identificar: no se suma")
                 value: item ? qsTr("↓ %1 · ↑ %2").arg(NetworkUsage.rateText(item.rxRate)).arg(NetworkUsage.rateText(item.txRate)) : ""
             }

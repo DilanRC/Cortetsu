@@ -19,6 +19,8 @@ Item {
     readonly property var metrics: HubMetrics.of(compact, CortetsuDesign.rowHeight)
     readonly property real centre: (vertical ? height : width) / 2
 
+    readonly property Item buttonItem: button
+
     signal openRequested(real centerX, bool byKeyboard)
     signal hoverRequested(real centerX)
     signal hoverEnded()

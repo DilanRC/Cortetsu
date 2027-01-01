@@ -19,13 +19,14 @@ function hidden(list) {
 }
 
 // What a Hub `room` long has no place for, in the order it goes: the media
-// island, the tray, the rail. Those wait behind «Más»; the preferences do not
-// change, and the way to Settings (mode, status) never folds.
-// `sizes`: { mode, status, apps, tray, media, more } along the edge, 0 for a
-// part that is not there. `spare` is what is left over; negative when not even
-// the rest fits.
-// ponytail: a lateral Hub of some 540 px (1080p at 2x) is shorter than mode
-// and status together. Fold workspaces too if a screen like that appears.
+// island, the tray, the rail, the workspaces that are not the one in use, the
+// four system controls and the clock. Those wait behind «Más»; the preferences
+// do not change. The launcher, the workspace in use, «Más» (Settings is in it),
+// the bell, what is being recorded and the session never fold.
+// `sizes`: { mode, status, apps, tray, media, more, spaces, controls, day }
+// along the edge, 0 for a part that is not there. The last three are what mode
+// and status give back. `spare` is what is left over; negative when not even
+// the rest fits: some 340 px (docs/BOTTOM-HUB.md).
 function folded(room, sizes, gap, pairGap) {
     var out = [];
     var joined = function (lengths, air) {
@@ -34,10 +35,11 @@ function folded(room, sizes, gap, pairGap) {
     };
     var size = function (part) { return out.indexOf(part) >= 0 ? 0 : sizes[part]; };
     var spare = function () {
-        return room - joined([joined([sizes.mode, size("media")], pairGap), size("apps"),
-            joined([out.length ? sizes.more : 0, size("tray"), sizes.status], pairGap)], gap);
+        var less = function (part) { return out.indexOf(part) >= 0 ? sizes[part] : 0; };
+        return room - joined([joined([sizes.mode - less("spaces"), size("media")], pairGap), size("apps"),
+            joined([out.length ? sizes.more : 0, size("tray"), sizes.status - less("controls") - less("day")], pairGap)], gap);
     };
-    ["media", "tray", "apps"].forEach(function (part) {
+    ["media", "tray", "apps", "spaces", "controls", "day"].forEach(function (part) {
         if (spare() < 0 && sizes[part] > 0)
             out.push(part);
     });

@@ -10,6 +10,8 @@ QtObject {
     property var details: ({})
     property string detailsState: "idle"
     property string lastError: ""
+    // When NetworkManager last answered with what it sees, 0 = not yet.
+    property double readAt: 0
     property string rawError: ""
     property var queue: []
     property var job: null
@@ -77,8 +79,26 @@ QtObject {
             }
         }
     }
+    // What was being asked is about a device, or a NetworkManager, that is no
+    // longer there: its answer is not kept. `device` "" is all of them.
+    function expire(device) {
+        const about = item => !["mutation", "save-secret"].includes(item?.kind)
+            && (!device || item.kind === "aps" || item.context.device === device);
+        queue = queue.filter(item => !about(item));
+        if (job && about(job)) job.stale = true;
+        const left = device ? Object.assign({}, details) : {};
+        delete left[device];
+        details = left;
+        accessPoints = device ? accessPoints.filter(point => point.device !== device) : [];
+        if (!device) radioReady = false;
+    }
+    function keepDevices(names) {
+        for (const device of Object.keys(details)) if (!names.includes(device)) expire(device);
+    }
     function monitorEvent(data) {
         backendEvent();
+        // Said by `nmcli monitor`, which lives on when the service does not.
+        if (/^NetworkManager is (not )?(running|stopped)/.test(data)) { expire(""); profileEventPending = true; }
         if (/^connection\b/i.test(data)) profileEventPending = true;
         if (!debounce.running) debounce.start();
     }
@@ -148,6 +168,12 @@ QtObject {
         job = null;
         if (!completed) return;
         if (completed.cancelled) { Qt.callLater(pump); return; }
+        if (completed.stale) {
+            // Asked again once, by whoever it was about now.
+            if (completed.kind !== "details" && completed.kind !== "profile") enqueue(completed.kind, completed.args, completed.context);
+            Qt.callLater(pump);
+            return;
+        }
         if (commandTimedOut || exitCode !== 0 || (completed.kind === "save-secret" && output.trim() !== "CREDENTIAL_SAVED")) {
             const error = commandTimedOut ? {code: "timeout", message: "NetworkManager tardó demasiado", retryable: true} : Policy.commandError(errorOutput, exitCode);
             rawError = errorOutput;
@@ -163,7 +189,7 @@ QtObject {
         } else {
             lastError = "";
             if (completed.kind === "radio") { radioEnabled = output.trim() === "enabled"; radioReady = true; }
-            else if (completed.kind === "aps") accessPoints = Policy.accessPoints(output);
+            else if (completed.kind === "aps") { accessPoints = Policy.accessPoints(output); readAt = Date.now(); }
             else if (completed.kind === "profiles") {
                 const previous = profiles;
                 profileGeneration++;

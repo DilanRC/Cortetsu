@@ -26,7 +26,7 @@ def main() -> int:
             def is_open(surface: str) -> bool:
                 return session.ipc("drawers", "isOpen", surface).stdout.strip() == "1"
 
-            screen = next(m for m in session.monitors() if m["name"] == session.headless()[0])
+            screen = session.area(next(m for m in session.monitors() if m["name"] == session.headless()[0]))
             centre_x = screen["x"] + screen["width"] // 2
             centre_y = screen["y"] + screen["height"] // 2
             session.ipc("drawers", "toggle", "session")

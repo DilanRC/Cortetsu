@@ -140,3 +140,9 @@ cambia el dibujo, y solo se construye la elegida, al mostrarse.
 Devolver las dos líneas de `keybinds.lua` a `hl.dsp.window.cycle_next()` (con
 `{ next = false }` para el anterior) y quitar `SwitcherController {}` de
 `cortetsu/shell.qml`; `cortetsu shell reload` adopta el cambio.
+
+## Corte con Hyprland (7.2)
+
+Si una ventana se cierra mientras Hyprland ha soltado al shell, su tarjeta se retira en
+cuanto el shell vuelve a leer la lista del compositor, y queda elegida la siguiente.
+Prueba: `scripts/features/test-compositor-cut-nested.py`, con un corte real.

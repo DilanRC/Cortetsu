@@ -611,6 +611,20 @@ Scope {
                     else if (part === "tray")
                         for (const item of win.trayViewItems)
                             rows.push({ id: `tray:${item.key}`, icon: "apps", iconSource: item.iconSource, title: item.title.split("\n")[0], detail: item.needsAttention ? qsTr("Pide atención") : qsTr("Bandeja") });
+                    else if (part === "spaces")
+                        for (let id = win.workspaceOffset + 1; id <= win.workspaceOffset + win.workspaceCount; ++id) {
+                            if (id !== bottomHubView.activeWsId)
+                                rows.push({ id: `space:${id}`, icon: "space_dashboard", iconSource: "", title: qsTr("Escritorio %1").arg(id), detail: bottomHubView.occupiedWorkspaceIds.includes(id) ? qsTr("Con ventanas") : qsTr("Vacío") });
+                        }
+                    else if (part === "controls")
+                        rows.push(...[
+                            [bottomHubView.audioVisible, "audio", bottomHubView.volumeIcon, qsTr("Sonido"), bottomHubView.volumeMuted ? qsTr("Silenciado") : qsTr("Volumen y dispositivos")],
+                            [bottomHubView.networkVisible, "network", bottomHubView.networkIcon, qsTr("Red"), bottomHubView.networkTooltip],
+                            [bottomHubView.bluetoothVisible, "bluetooth", bottomHubView.bluetoothIcon, qsTr("Bluetooth"), bottomHubView.bluetoothActive ? qsTr("Encendido") : qsTr("Apagado")],
+                            [bottomHubView.batteryVisible, "battery", bottomHubView.batteryIcon, qsTr("Batería"), bottomHubView.batteryTooltip]
+                        ].filter(row => row[0]).map(row => ({ id: `control:${row[1]}`, icon: row[2], iconSource: "", title: row[3], detail: row[4].split("\n")[0] })));
+                    else if (part === "day")
+                        rows.push({ id: "day", icon: "calendar_month", iconSource: "", title: Time.timeStr, detail: qsTr("Calendario") });
                     else
                         for (const item of win.dockViewItems)
                             rows.push({ id: `app:${item.key}`, icon: "apps", iconSource: item.iconSource, title: item.title, detail: item.running ? qsTr("Abierta") : qsTr("Fijada") });
@@ -624,11 +638,17 @@ Scope {
                 const key = id.slice(id.indexOf(":") + 1);
                 if (id === "media") {
                     hubRoot.openAttachedControlNow(modelData, "media", moreCentre);
+                } else if (id.startsWith("control:")) {
+                    hubRoot.openAttachedControlNow(modelData, key, moreCentre);
                 } else if (id.startsWith("tray:") && BottomHubTray.primaryAction(trayItemForKey(key)) === "menu") {
                     win.openTrayMenu(key, bottomHubView.moreAt + bottomHubView.metrics.island / 2);
                 } else {
                     CortetsuShellState.componentsFor(modelData)?.popouts?.close();
-                    if (id.startsWith("tray:"))
+                    if (id === "day")
+                        hubRoot.openCalendarFor(modelData);
+                    else if (id.startsWith("space:"))
+                        bottomHubView.workspaceRequested(Number(key));
+                    else if (id.startsWith("tray:"))
                         activateTrayItem(key);
                     else
                         activateDockKey(key);

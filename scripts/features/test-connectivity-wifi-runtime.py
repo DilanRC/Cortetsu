@@ -22,6 +22,11 @@ assert "example-only-passphrase" not in " ".join(args)
 state = Path(os.environ["CONNECTIVITY_FIXTURE"])
 data = json.loads(state.read_text())
 if args == ["monitor"]:
+    # The service stops and comes back, as nmcli tells it, when the test says.
+    # To every adapter listening: each one has its own monitor.
+    told = state.with_name("told")
+    while not told.exists(): time.sleep(.05)
+    print(told.read_text(), end="", flush=True)
     while True: time.sleep(60)
 if "wifi" in args and "radio" in args: print("enabled")
 elif "delete" in args:
@@ -42,6 +47,12 @@ elif "device" in args and "wifi" in args:
     print("*:AA\\\\:BB\\\\:CC\\\\:DD\\\\:EE\\\\:FF: Same SSID :82:5180 MHz:WPA2:wlan0")
     print(":AA\\\\:BB\\\\:CC\\\\:DD\\\\:EE\\\\:00: Same SSID :42:2412 MHz:WPA2:wlan0")
 elif "GENERAL.DBUS-PATH" in args: print("/device/" + args[-1])
+elif "device" in args and args[-1].startswith("usb"):
+    # Slow, and about whoever had the name when it was asked.
+    life = state.with_name("life").read_text()
+    with state.with_name("asked").open("a") as asked: asked.write(args[-1] + "\\n")
+    time.sleep(.6)
+    print("GENERAL.DEVICE:usb0\\nGENERAL.HWADDR:" + life + "\\nIP4.ADDRESS[1]:192.0.2.7/24")
 elif "device" in args:
     print("GENERAL.DEVICE:wlan0\\nGENERAL.CON-UUID:12345678-abcd-1234-abcd-123456789012\\nGENERAL.CONNECTION:Different profile name\\nIP4.ADDRESS[1]:192.0.2.1/24\\nIP4.DNS[1]:192.0.2.53")
 elif "uuid" in args:
@@ -80,6 +91,7 @@ esac
     probe.chmod(0o700)
     (root / "shell.qml").write_text('''import QtQuick
 import Quickshell
+import Quickshell.Io
 import "."
 ShellRoot {
     id: root
@@ -119,6 +131,41 @@ ShellRoot {
         }
         Component.onCompleted: { scan("wlan0"); root.check(scan("wlan1") && !scan("wlan2x".slice(0, 0)), "the new card waits for the old one"); }
     }
+    // A card that is replaced by another with its name, and a NetworkManager
+    // that stops, while the answer about the first is on its way.
+    ConnectivityNmAdapter {
+        id: reborn
+        property int part: 0
+        function put(name, text) { file.path = Quickshell.env("HOME") + "/" + name; file.setText(text); }
+        readonly property FileView file: FileView { blockWrites: true; atomicWrites: true; printErrors: false }
+        readonly property FileView asked: FileView { path: Quickshell.env("HOME") + "/asked"; blockAllReads: true; printErrors: false }
+        // At once: the next answers may be in before anybody looks.
+        onRadioReadyChanged: if (!radioReady && part === 5) {
+            part = 6;
+            Qt.callLater(() => root.check(!details.usb0, "the service before still speaks"));
+        }
+        readonly property Timer look: Timer {
+            interval: 30; running: true; repeat: true
+            onTriggered: {
+                const now = reborn.details.usb0?.macAddress ?? "";
+                if (reborn.part === 0 && reborn.radioReady && !reborn.busy) { reborn.put("life", "ONE"); reborn.refreshDetails("usb0"); reborn.part = 1; }
+                else if (reborn.part === 1 && reborn.job?.kind === "details" && reborn.asked.text() !== undefined) { reborn.part = 2; wait = 6; }
+                else if (reborn.part === 2 && --wait <= 0) { reborn.expire("usb0"); reborn.put("life", "TWO"); reborn.refreshDetails("usb0"); reborn.part = 3; }
+                else if (reborn.part === 3 && now) {
+                    if (!root.check(now === "TWO", "the answer about the card before: " + now)) return;
+                    reborn.keepDevices(["wlan0"]);
+                    if (!root.check(!reborn.details.usb0, "a card that is gone keeps its data")) return;
+                    reborn.refreshDetails("usb0"); reborn.part = 4; wait = 6;
+                } else if (reborn.part === 4 && reborn.job?.kind === "details" && --wait <= 0) {
+                    reborn.put("told", "NetworkManager is stopped\\nNetworkManager is running\\n"); reborn.part = 5;
+                } else if (reborn.part === 6 && reborn.radioReady && reborn.accessPoints.length === 2 && !reborn.busy) {
+                    root.check(!reborn.details.usb0, "and nobody asks for what is gone");
+                    console.log("PASS_REBORN"); reborn.part = 7;
+                }
+            }
+            property int wait: 0
+        }
+    }
     readonly property var wifi: ConnectivityWifi
     Component.onCompleted: console.log("TEST_STARTED", wifi.operation.state)
     function check(condition, message) {
@@ -128,10 +175,14 @@ ShellRoot {
     Timer {
         interval: 250; running: true; repeat: true
         onTriggered: {
-            if (root.step === 5 && root.scanned) Qt.quit();
+            if (root.step === 5 && root.scanned && reborn.part === 7) Qt.quit();
             if (root.step === 0) {
                 if (root.wifi.profiles.length !== 2 || !root.wifi.profiles[0].ssid || root.wifi.accessPoints.length !== 2) return;
                 if (!root.check(root.wifi.profiles[0].ssid === " Same SSID ", "SSID whitespace lost")) return;
+                if (!root.check(!root.wifi.staleText && root.wifi.nm?.readAt > 0, "a fresh list says nothing")) return;
+                root.wifi.nm.lastError = "parado";
+                if (!root.check(/^Última lectura a las \\d\\d:\\d\\d · parado$/.test(root.wifi.staleText), root.wifi.staleText)) return;
+                root.wifi.nm.lastError = "";
                 if (!root.check(root.wifi.accessPoints[0].bssid !== root.wifi.accessPoints[1].bssid, "BSSID collapsed")) return;
                 root.wifi.forgetProfile("12345678-abcd-1234-abcd-123456789012");
                 if (!root.check(root.wifi.operation.state === "forgetting", "forget optimistic completion")) return;
@@ -158,7 +209,7 @@ ShellRoot {
             }
         }
     }
-    Timer { interval: 20000; running: true; onTriggered: { console.error("FAIL", "adapter test deadline"); Qt.quit(); } }
+    Timer { interval: 20000; running: true; onTriggered: { console.error("FAIL", "adapter test deadline", root.step, root.scanned, reborn.part, reborn.radioReady, reborn.accessPoints.length, reborn.busy, JSON.stringify(reborn.details)); Qt.quit(); } }
 }
 ''')
     env = dict(os.environ, HOME=str(root), PATH=f"{root}:{os.environ['PATH']}", CONNECTIVITY_FIXTURE=str(state), QT_QPA_PLATFORM="offscreen")
@@ -172,6 +223,6 @@ ShellRoot {
     assert json.loads(state.read_text())["passwordReceived"] is True
     assert json.loads(state.read_text())["activatedAfterSave"] is True
     assert json.loads(state.read_text())["flags"] == 0
-    assert all(mark in result.stdout for mark in ("PASS_HIDDEN", "PASS_SCAN", "PASS_RELIEVED")), result.stdout
+    assert all(mark in result.stdout for mark in ("PASS_HIDDEN", "PASS_SCAN", "PASS_RELIEVED", "PASS_REBORN")), result.stdout
     assert "example-only-passphrase" not in result.stdout
 print("PASS: isolated nmcli runtime verifies profile operations without touching user profiles")

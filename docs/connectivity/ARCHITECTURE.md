@@ -64,3 +64,15 @@ Un timeout informa que no hubo confirmación; no garantiza que el daemon no comp
 Antes de promover, guardar la ruta resuelta de current. Para revertir solo la shell, volver a apuntar current atómicamente a esa generación conservada y recargar. No usar rollback global de dotfiles para revertir únicamente conectividad. La evidencia de entrega incluye ruta anterior y comandos exactos.
 
 El botón original de copiar contraseña crea una consulta efímera por UUID solo al pulsarlo. Destruye el proceso y su collector al terminar; el singleton conserva únicamente estado y error. Cancelar no modifica el portapapeles.
+
+## Proveedor o tarjeta que cambia a mitad de una consulta (7.2)
+
+- `ConnectivityNmAdapter.expire(device)` marca como vieja la consulta en curso sobre una
+  tarjeta que se fue, o todas si `nmcli monitor` dice que NetworkManager paró o volvió.
+  La respuesta se descarta y se pregunta una vez más, sin sondeo.
+- La red y el dispositivo Bluetooth elegidos en Ajustes van por identidad
+  (`modules/settings/StableSelection.js`). Si el elegido desaparece, queda el que ocupa
+  su sitio y no se ejecuta nada sobre él.
+- Una lista que ya no se renueva dice la hora de su última lectura y el motivo.
+
+Pruebas: `test-connectivity-wifi-runtime.py` y `test-connectivity-selection-runtime.py`.

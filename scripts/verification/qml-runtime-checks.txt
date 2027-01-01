@@ -113,4 +113,5 @@ test-kept-copy-runtime.py
 test-scene-recovery-runtime.py
 test-context-durability-runtime.py
 test-library-drafts-runtime.py
+test-connectivity-selection-runtime.py
 test-network-usage-runtime.py

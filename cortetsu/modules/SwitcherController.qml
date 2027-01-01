@@ -191,12 +191,15 @@ Scope {
     }
 
     // A window that closes by itself takes its card with it, so letting go of
-    // Alt always lands on one that exists.
+    // Alt always lands on one that exists. Quickshell keeps the ones whose
+    // closing it never heard of (a cut with Hyprland), so the compositor's own
+    // list counts too.
     function dropGone(): void {
         if (!root.open)
             return;
         const live = CortetsuHypr.toplevels.values;
-        const rest = Logic.withoutGone(root.entries, root.index, entry => live.includes(entry.client));
+        const rest = Logic.withoutGone(root.entries, root.index, entry => live.includes(entry.client)
+            && Toplevels.isLive(CortetsuHypr.liveAddresses, entry.address));
         if (rest.records.length === root.entries.length)
             return;
         root.entries = rest.records;
@@ -321,6 +324,12 @@ Scope {
     }
 
     onShownChanged: if (root.shown) root.shownAt = Date.now()
+
+    Connections {
+        target: CortetsuHypr
+        enabled: root.open
+        function onLiveAddressesChanged(): void { root.dropGone(); }
+    }
 
     Connections {
         target: CortetsuHypr

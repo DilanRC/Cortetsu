@@ -29,7 +29,9 @@ Singleton {
     readonly property var counted: Traffic.names(state, "physical")
     readonly property var apart: Traffic.names(state, "logical")
     readonly property var pending: Traffic.names(state, "pending")
-    // "none", "complete" or "incomplete".
+    // Those the last table did not get to say: their figures are older.
+    readonly property var old: state.old
+    // "none", "complete", "incomplete" or "partial".
     readonly property string attribution: state.attribution
     // The last read failed: the values shown are those of `readAt`.
     property bool stale: false
@@ -86,10 +88,16 @@ Singleton {
         const next = Traffic.classify(root.state, text, asked);
         if (next) {
             root.state = next;
-            root.classified = asked;
-            root.attempts = 0;
+            // An answer that leaves one out is used, and asked for once more.
+            const again = Traffic.unanswered(next).length > 0 && !(root.refused === asked && root.attempts >= 2);
+            root.classified = again ? "" : asked;
+            root.refused = again ? asked : "";
+            root.attempts = again ? 2 : 0;
             return;
         }
+        // Cut short because nobody looks any more: nothing was answered.
+        if (root.consumers === 0)
+            return;
         // Late for an interface that came or went: the next reading asks again.
         if (asked !== Traffic.topology(root.state))
             return;
@@ -103,6 +111,8 @@ Singleton {
         if (root.attribution !== "none")
             root.ask(Traffic.topology(root.state));
     }
+
+    onConsumersChanged: if (consumers === 0) kinds.running = false
 
     // Monotonic: setting the clock must not invent or hide traffic.
     ElapsedTimer { id: clock }

@@ -15,11 +15,15 @@ CortetsuPopupSurface {
 
     readonly property var hub: CortetsuShellState.forScreen(popouts.screen)?.cortetsuState?.bottomHub ?? null
     readonly property var rows: hub?.foldedRows ?? []
-    // The row the keyboard is on; -1 until a key is typed.
-    property int selected: -1
+    // The row the keyboard is on, by what it is; -1 until a key is typed. The
+    // rows change with the width of the screen and the choice stays on its own.
+    property string selectedId: ""
+    property int selectedAt: -1
+    readonly property int selected: rows.findIndex(row => row.id === selectedId)
+    function choose(at: int): void { selectedAt = at; selectedId = rows[at]?.id ?? ""; }
     // The list can outlive its closing: it opens again with nothing chosen.
     readonly property bool shown: popouts.hasCurrent && popouts.currentName === "hubmore"
-    onShownChanged: if (!shown) selected = -1
+    onShownChanged: if (!shown) choose(-1)
 
     implicitWidth: 300
     implicitHeight: body.implicitHeight + CortetsuDesign.spacingComfortable * 2
@@ -28,16 +32,16 @@ CortetsuPopupSurface {
     onRowsChanged: {
         if (rows.length === 0 && popouts.currentName === "hubmore")
             popouts.close();
-        else if (selected >= rows.length)
-            selected = rows.length - 1;
+        else if (selectedId && !rows.some(row => row.id === selectedId))
+            choose(Math.min(selectedAt, rows.length - 1));
     }
 
-    function selectInitial(): void { selected = rows.length > 0 ? 0 : -1; }
+    function selectInitial(): void { choose(0); }
 
     function handleKey(key: int, modifiers: int): bool {
         const back = key === Qt.Key_Up || key === Qt.Key_Backtab || (key === Qt.Key_Tab && (modifiers & Qt.ShiftModifier));
         if (rows.length > 0 && (back || key === Qt.Key_Down || key === Qt.Key_Tab)) {
-            selected = selected < 0 ? (back ? rows.length - 1 : 0) : (selected + (back ? rows.length - 1 : 1)) % rows.length;
+            choose(selected < 0 ? (back ? rows.length - 1 : 0) : (selected + (back ? rows.length - 1 : 1)) % rows.length);
         } else if (key === Qt.Key_Return || key === Qt.Key_Enter || key === Qt.Key_Space) {
             if (selected < 0)
                 selectInitial();

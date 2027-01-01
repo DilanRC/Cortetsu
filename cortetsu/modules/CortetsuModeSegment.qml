@@ -29,6 +29,19 @@ Item {
     readonly property var metrics: HubMetrics.of(compact, CortetsuDesign.rowHeight)
     readonly property real thickness: metrics.island
 
+    // Only the workspace in use; the others wait behind «Más» (HubLayout).
+    property bool brief: false
+    // What the whole island takes and how much of it are the others. Worked
+    // out, not read from what is drawn: folding them cannot ask for them back.
+    readonly property real spaces: {
+        let sum = 0;
+        for (let id = workspaceOffset + 1; id <= workspaceOffset + workspaceCount; ++id)
+            sum += id === activeWsId ? 0 : dots.lengthFor(id) + dots.spacing;
+        return sum;
+    }
+    readonly property real fullLength: 18 + metrics.button + 1 + HubMetrics.pillSpacing * 2
+        + 3 + 7 + dots.spacing * 2 + dots.lengthFor(activeWsId) + spaces
+
     signal launcherRequested()
     signal workspaceRequested(int workspaceId)
     readonly property Item launcherButtonItem: launcherButton
@@ -68,13 +81,14 @@ Item {
         }
 
         CortetsuWorkspaceDots {
+            id: dots
             vertical: root.vertical
-            workspaceCount: root.workspaceCount
+            workspaceCount: root.brief ? 1 : root.workspaceCount
             displayType: root.workspaceDisplayType
             showAppIcons: root.workspaceShowAppIcons
             monochromeAppIcons: root.workspaceMonochromeIcons
             appIconSources: root.workspaceAppIconSources
-            workspaceOffset: root.workspaceOffset
+            workspaceOffset: root.brief ? root.activeWsId - 1 : root.workspaceOffset
             activeWsId: root.activeWsId
             occupiedWorkspaceIds: root.occupiedWorkspaceIds
             onWorkspaceRequested: workspaceId => root.workspaceRequested(workspaceId)

@@ -66,20 +66,27 @@ Manda el que suena; elegir otro a mano gana mientras siga abierto.
 ## «Más»: lo que no cabe
 
 En una pantalla estrecha el Hub guarda detrás de un botón «Más» lo que no cabe, en
-este orden: la música, la bandeja y las aplicaciones. El modo y el estado se quedan
-siempre, porque son el camino a Ajustes. Las preferencias no cambian: al haber sitio
-otra vez, todo vuelve.
+este orden: la música, la bandeja, las aplicaciones, los escritorios que no son el actual,
+los cuatro controles del sistema (sonido, red, Bluetooth y batería) y el reloj. Se
+quedan siempre el lanzador, el escritorio actual, la campana, los avisos de grabación y
+micrófono, la sesión y «Más», que lleva a Ajustes en su cabecera. Las preferencias no
+cambian: al haber sitio otra vez, todo vuelve.
 
 - «Más» se abre con clic, `Intro` o dejando el puntero encima. Dentro, las flechas
   eligen, `Intro` hace lo mismo que haría el control en el Hub y `Escape` cierra. Si
-  algo guardado de la bandeja pide atención, el botón lo marca.
+  algo guardado de la bandeja pide atención o la batería está en las últimas, el botón
+  lo marca. La fila elegida se conserva aunque la lista cambie.
+- Si se pliega el control que tenía el teclado, el foco pasa a «Más»; si «Más»
+  desaparece, al lanzador.
 - La decisión es de `HubLayout.folded`: compara el sitio con lo que ocuparía cada
   parte, no con lo dibujado, para que un título corto no la haga ir y volver.
-- Límite: por debajo de unos 645 px (540 en un lateral) ya no caben ni el modo ni el
-  estado juntos, y se tocan.
+- Límite: lo que nunca se pliega ocupa unos 340 px. Por debajo se toca, y quedan el
+  teclado (`SUPER`, `SUPER+I`) y la lista de «Más», que se desplaza.
 
-Prueba: `scripts/features/test-screen-differences-nested.py` (720 px, ratón y teclado)
-y los anchos de 1920 a 680 en `test-cortetsu-hub-islands-runtime.py`.
+Pruebas: `cortetsu/tests/test-hub-layout.node.js` (orden y píxel exacto),
+`test-cortetsu-hub-islands-runtime.py` (de 1920 a 360 px, medidas calculadas contra las
+dibujadas) y `test-hub-fold-nested.py` (540, 720 y 1080 px, abajo y de lado, con escalas
+1, 1,25, 1,5 y 2, con ratón y teclado).
 
 ## Posición
 

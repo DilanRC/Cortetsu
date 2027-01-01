@@ -101,13 +101,23 @@ Item {
             topMargin: CortetsuDesign.spacingUnit
             bottomMargin: CortetsuDesign.spacingUnit
             model: root.page.shownDevices
-            currentIndex: root.page.shownDevices.findIndex(device => root.page.same(device, root.page.selectedDevice))
+            currentIndex: chosen
             // One Tab stop; Up and Down move the selection inside it. It stays
             // one while focused: Qt refuses to drop it from the focused item.
             activeFocusOnTab: count > 0 || activeFocus
-            keyNavigationEnabled: true
-            onCurrentIndexChanged: if (activeFocus && currentIndex >= 0)
-                root.page.selectedPath = root.page.shownDevices[currentIndex]?.dbusPath ?? ""
+            keyNavigationEnabled: false
+            // A new model moves it by itself; whoever chooses is the page.
+            readonly property int chosen: root.page.shownDevices.findIndex(device => root.page.same(device, root.page.selectedDevice))
+            onCurrentIndexChanged: if (currentIndex !== chosen) Qt.callLater(follow)
+            function follow(): void { currentIndex = Qt.binding(() => chosen); }
+            function step(by: int): bool {
+                const next = root.page.shownDevices[chosen + by];
+                if (next)
+                    root.page.selectedPath = next.dbusPath;
+                return !!next;
+            }
+            Keys.onUpPressed: event => event.accepted = step(-1)
+            Keys.onDownPressed: event => event.accepted = step(1)
             Keys.onReturnPressed: root.page.primaryAction(root.page.selectedDevice)
             Keys.onEnterPressed: root.page.primaryAction(root.page.selectedDevice)
             Accessible.role: Accessible.List

@@ -241,7 +241,9 @@ class Session:
         """
         values = [float(value) for value in scales.split(",")]
         names = sorted(self.headless(), key=lambda n: (n.rpartition("-")[0], int(n.rpartition("-")[2] or 0)))
-        assert len(values) <= len(names), f"{len(values)} escalas para {len(names)} salidas headless"
+        # A test with fewer outputs of its own takes as many scales as it has.
+        if len(values) > len(names):
+            print(f"escalas: {len(names)} de {len(values)}, esta prueba no tiene más salidas propias", flush=True)
         self.scaled = dict(zip(names, values))
         for name, scale in self.scaled.items():
             mode = "1280x720" if scale == 1 else "1920x1080"
@@ -404,6 +406,12 @@ class Session:
     def monitors(self) -> list[dict]:
         return self.hjson("monitors") or []
 
+    @staticmethod
+    def area(monitor: dict) -> dict:
+        """What a monitor takes in the layout: its pixels over its scale, turned if it is."""
+        width, height = (round(monitor[side] / monitor["scale"]) for side in (("height", "width") if monitor["transform"] % 2 else ("width", "height")))
+        return {"x": monitor["x"], "y": monitor["y"], "width": width, "height": height}
+
     def ipc(self, target: str, method: str, *args: str, timeout: float = 10) -> subprocess.CompletedProcess:
         return subprocess.run(["qs", "ipc", "-p", str(self.shell_dir), "call", target, method, *args],
                               text=True, capture_output=True, env=self.env(), timeout=timeout)
@@ -478,8 +486,9 @@ class Session:
 
     def move(self, x: int, y: int) -> None:
         """Absolute position in the layout of all monitors."""
-        width = max(m["x"] + m["width"] for m in self.monitors())
-        height = max(m["y"] + m["height"] for m in self.monitors())
+        areas = [self.area(m) for m in self.monitors()]
+        width = max(a["x"] + a["width"] for a in areas)
+        height = max(a["y"] + a["height"] for a in areas)
         self.send(f"move {x} {y} {width} {height}")
 
     def click(self, x: int, y: int) -> None:

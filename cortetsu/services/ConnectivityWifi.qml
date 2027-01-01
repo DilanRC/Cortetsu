@@ -30,6 +30,9 @@ Singleton {
     readonly property var accessPoints: adapter.accessPoints
     readonly property string detailsState: adapter.detailsState
     readonly property string metadataError: adapter.lastError
+    // For a list that is no longer being kept up to date: since when, and why.
+    readonly property string staleText: !metadataError || !adapter.readAt ? ""
+        : qsTr("Última lectura a las %1 · %2").arg(Qt.formatTime(new Date(adapter.readAt), "HH:mm")).arg(metadataError)
     property var operation: Policy.operation(0, "", {}, "idle", 0)
     property int nextOperationId: 0
     property var operationNetwork: null
@@ -200,6 +203,9 @@ Singleton {
 
     onScanningChanged: syncScanners()
     onWifiDevicesChanged: { syncScanners(); adapter.ensureMonitor(); adapter.refreshRadio(); observe(); }
+    // A card that goes away takes what was known of it, and another with its
+    // name starts from nothing.
+    onDevicesChanged: adapter.keepDevices(devices.map(device => device.name))
     onNetworksChanged: observe()
     // observe() may reassign `operation`, a dependency of operationConnected;
     // running it inside this notification re-enters the binding (a loop that
@@ -220,6 +226,7 @@ Singleton {
         if (refreshing) refreshState = outcome;
         adapter.refresh();
     }
+    readonly property alias nm: adapter
     ConnectivityNmAdapter {
         id: adapter
         // A device that is gone answers for itself, not for the current one:

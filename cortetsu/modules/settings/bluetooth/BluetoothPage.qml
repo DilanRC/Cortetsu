@@ -8,6 +8,7 @@ import "../.."
 import "../../../theme"
 import "../controls"
 import "BluetoothDevices.js" as Devices
+import "../StableSelection.js" as Selection
 
 // Bluetooth is a device manager laid out like Wi-Fi: the adapter on top, the
 // explorer on the left and the selected device's inspector on the right. Every
@@ -31,6 +32,15 @@ Item {
     property string filter: "all"
     property string query: ""
     property string selectedPath: ""
+    property int selectedAt: 0
+    onSelectedPathChanged: selectedAt = Math.max(0, shownDevices.findIndex(device => device.dbusPath === selectedPath))
+    onShownDevicesChanged: settle()
+    // One that goes away leaves it to the one in its place, not to the first.
+    function settle(): void {
+        const now = Selection.settle(shownDevices.map(device => device.dbusPath), selectedPath, selectedAt);
+        selectedAt = now.at;
+        selectedPath = now.key;
+    }
 
     // Only the selected adapter's devices: actions run on that adapter.
     readonly property var devices: root.ready ? [...(bluetooth.devices ?? [])] : []

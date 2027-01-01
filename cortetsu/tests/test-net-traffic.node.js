@@ -7,8 +7,8 @@ const fs = require("node:fs");
 const source = fs.readFileSync(`${__dirname}/../services/NetTraffic.js`, "utf8");
 const context = {};
 vm.runInNewContext(source.replace(".pragma library", "")
-    + "\nglobalThis.__exports = { empty, parse, sample, classify, names, topology, indices, stretches };", context);
-const { empty, parse, sample, classify, names, topology, indices, stretches } = context.__exports;
+    + "\nglobalThis.__exports = { empty, parse, sample, classify, names, topology, indices, stretches, unanswered };", context);
+const { empty, parse, sample, classify, names, topology, indices, stretches, unanswered } = context.__exports;
 
 const table = rows => "Inter-|\n face |\n" + Object.entries(rows)
     .map(([name, [rx, tx]]) => `  ${name}: ${rx} 1 0 0 0 0 0 0 ${tx} 1 0 0 0 0 0 0`).join("\n") + "\n";
@@ -53,7 +53,7 @@ assert.equal(still.downloadRate, null);
 // A failed or cut reading keeps the previous one.
 assert.equal(sample(s, "", 12000), null);
 assert.equal(sample(s, "Inter-|\n face |\n eth0: 1 2 3 4 5 6 7 8\n", 12000), null, "nine columns are not enough");
-assert.deepEqual(Object.keys(parse(table({ "eth0:1": [1, 2] }))), ["eth0:1"], "an alias keeps its name");
+assert.deepEqual(Object.keys(parse(table({ "eth0:1": [1, 2] })).rows), ["eth0:1"], "an alias keeps its name");
 
 // A VPN and its cable carry the same bytes: only the cable is added.
 s = run(classify(empty(), kinds), 0, { eth0: [1000, 500], tun0: [900, 400], lo: [7, 7] });
@@ -105,6 +105,45 @@ assert.equal(s.attribution, "incomplete", "nor its kind");
 assert.notEqual(topology(s), "usb0#4");
 // An index that cannot be read says nothing.
 assert.equal(sample(s, table({ usb0: [900020, 0] }), 6000, {}).interfaces.usb0.rxRate, 10);
+
+// A cut table (A72-05). eth0 and wlan0 are physical; tun0 goes through eth0.
+const cutRow = (rows, name, fields) => table(rows).split("\n").map(line => line.trim().startsWith(name + ":") ? line.trim().split(/\s+/).slice(0, fields + 1).join(" ") : line).join("\n");
+const ids2 = { eth0: 2, wlan0: 3, tun0: 9 };
+const at = (i, eth, wlan, tun) => ({ eth0: [100 + eth * i, 50 + i], wlan0: [1000 + wlan * i, 70 + i], tun0: [9000 + tun * i, 5] });
+for (const [name, fields] of [["wlan0", 8], ["wlan0", 9], ["wlan0", 15], ["wlan0", 0], ["eth0", 3]]) {
+    let c = classify(empty(), kinds);
+    c = sample(c, table(at(0, 20, 40, 20)), 0, ids2);
+    c = sample(c, table(at(1, 20, 40, 20)), 2000, ids2);
+    assert.equal(c.downloadRate, 30);
+    const epoch = c.interfaces[name].epoch, rx = c.interfaces[name].rx;
+    const set = topology(c);
+    c = sample(c, cutRow(at(2, 20, 40, 20), name, fields), 4000, ids2);
+    assert.deepEqual([c.attribution, c.downloadRate, c.download, [...c.old].join()], ["partial", null, null, name], `${name} ${fields}`);
+    assert.equal(topology(c), set, "it did not go away, so nobody is asked what it is");
+    assert.deepEqual([c.interfaces[name].rx, c.interfaces[name].rxRate], [rx, null], "what it had, as old");
+    const other = name === "eth0" ? "wlan0" : "eth0";
+    assert.ok(c.interfaces[other].rxRate > 0, "the whole rows go on");
+    c = sample(c, table(at(3, 20, 40, 20)), 6000, ids2);
+    assert.deepEqual([c.attribution, c.old.length, c.interfaces[name].rxRate, c.interfaces[name].epoch], ["complete", 0, null, epoch], "back: a base and no spike");
+    c = sample(c, table(at(4, 20, 40, 20)), 8000, ids2);
+    assert.equal(c.downloadRate, 30);
+    assert.deepEqual([...c.downloads].slice(0, 3), [null, 30, null], "the hole stays");
+}
+// Cut at the end, and a whole table that leaves out one that is up: not gone.
+let c = sample(sample(classify(empty(), kinds), table(at(0, 20, 40, 20)), 0, ids2), table(at(1, 20, 40, 20)).split("\n").slice(0, 3).join("\n"), 2000, ids2);
+assert.deepEqual([c.attribution, Object.keys(c.interfaces).length], ["partial", 3]);
+c = sample(c, table({ eth0: [200, 60] }), 4000, { eth0: 2, wlan0: 3 });
+assert.deepEqual([Object.keys(c.interfaces).sort().join(), c.attribution], ["eth0,wlan0", "partial"], "tun0 went away; wlan0 is up and was not said");
+c = sample(c, table({ eth0: [220, 60] }), 6000, { eth0: 2 });
+assert.deepEqual([Object.keys(c.interfaces).join(), c.attribution, c.downloadRate], ["eth0", "complete", 10]);
+// While it was away another took its name.
+c = sample(c, cutRow({ eth0: [240, 70] , wlan0: [1, 1] }, "eth0", 4), 8000, { eth0: 2, wlan0: 4 });
+c = sample(c, table({ eth0: [999999, 999999], wlan0: [5, 5] }), 10000, { eth0: 12, wlan0: 4 });
+assert.deepEqual([c.interfaces.eth0.rxRate, c.attribution], [null, "incomplete"]);
+// The kinds answered for some: those are used, and the rest is known to be missing.
+c = classify(c, JSON.stringify({ wlan0: "physical" }), topology(c));
+assert.deepEqual([...unanswered(c)], ["eth0"]);
+assert.deepEqual([...unanswered(classify(c, JSON.stringify({ wlan0: "physical", eth0: "unknown" })))], [], "not known is an answer");
 
 // The series has a bounded length.
 for (let i = 0; i < 80; i++) s = run(s, 10 + i * 2, { usb0: [900100 + i, 0] });

@@ -8,6 +8,7 @@ import "../../services"
 import ".."
 import "../../theme"
 import "../CortetsuTypography.js" as CortetsuTypography
+import "StableSelection.js" as Selection
 import "network"
 import "controls"
 
@@ -26,7 +27,29 @@ ColumnLayout {
     readonly property var wifi: Connectivity.wifi
     readonly property string scanOwner: "settings-wifi-" + String(root)
     property bool showingProfiles: false
-    property int selectedIndex: 0
+    // By who it is: the list changes order with every reading of the signal.
+    // Until somebody chooses, it is the network in use.
+    property string selectedKey: ""
+    property int selectedAt: 0
+    property bool chosen: false
+    readonly property var listed: showingProfiles ? profiles : filteredNetworks
+    readonly property int selectedIndex: Math.max(0, listed.findIndex(item => keyOf(item) === selectedKey))
+    function keyOf(item: var): string { return item?.uuid ?? `${item?.device?.name ?? ""}\n${item?.name ?? ""}`; }
+    function choose(index: int): void {
+        if (index < 0 || index >= listed.length)
+            return;
+        chosen = true;
+        selectedAt = index;
+        selectedKey = keyOf(listed[index]);
+    }
+    function settle(): void {
+        const active = chosen ? null : listed.find(item => item.connected);
+        const now = Selection.settle(listed.map(keyOf), active ? keyOf(active) : selectedKey, selectedAt);
+        selectedAt = now.at;
+        selectedKey = now.key;
+    }
+    onListedChanged: settle()
+    onPasswordChanged: if (password) chosen = true
     property string networkQuery: ""
     property bool strongestFirst: true
     property string copiedProfileUuid: ""
@@ -90,7 +113,10 @@ ColumnLayout {
     }
 
     function resetSelection(): void {
-        selectedIndex = 0;
+        chosen = false;
+        selectedKey = "";
+        selectedAt = 0;
+        settle();
         password = "";
         passwordVisible = false;
     }
@@ -150,14 +176,7 @@ ColumnLayout {
         target: CortetsuSettingsNetwork
 
         function onNetworksChanged(): void {
-            if (root.selectedIndex >= root.filteredNetworks.length)
-                root.resetSelection();
             root.refreshDetails();
-        }
-
-        function onProfilesChanged(): void {
-            if (root.showingProfiles && root.selectedIndex >= root.profiles.length)
-                root.resetSelection();
         }
 
         function onActiveSsidChanged(): void {

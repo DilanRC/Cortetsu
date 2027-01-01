@@ -99,9 +99,32 @@ ShellRoot {
             verify(!texts(rate).includes("Sin dato") && texts(panel).includes("Virtual"), `named: ${texts(panel)}`);
             NetworkUsage.answer('{"eth0":"physical","odd0":"physical"}', "eth0#9");
             verify(NetworkUsage.apart.join() === "odd0", "an answer about another set");
-            file.setText("nada");
+            // A row cut in half: the figure is a hole and the row is said to be old.
+            file.setText("h\nh\neth0: 9100 0 0 0 0 0 0 0 9100 0 0 0 0 0 0 0\nodd0: 700000 0 0 0 0 0 0 0 7\n");
             return true;
         },
+        () => NetworkUsage.attribution === "partial",
+        () => {
+            verify(NetworkUsage.downloadSpeed === null && NetworkUsage.old.join() === "odd0" && texts(rate).includes("Sin dato"), "a cut table has no total");
+            verify(texts(panel).includes("llegó cortada") && texts(panel).includes("odd0") && !texts(panel).includes("Reintentar"), `said: ${texts(panel)}`);
+            since = count();
+            put([["eth0", 9000], ["odd0", 700000]]);
+            return true;
+        },
+        () => NetworkUsage.attribution === "complete",
+        () => {
+            verify(count() === since, "nobody went away, nobody is asked about");
+            // An answer that leaves one out: asked once more, and no more.
+            kinds('{"eth0":"physical"}');
+            put([["eth0", 9000], ["odd0", 700000], ["odd1", 1]]);
+            return true;
+        },
+        () => NetworkUsage.pending.length > 0 && count() >= since + 2,
+        () => { wait = 8; return true; },
+        () => --wait <= 0,
+        () => { verify(count() === since + 2 && NetworkUsage.attribution === "incomplete", `one repair (${count() - since})`); kinds('{"eth0":"physical","odd0":"tunnel"}'); put([["eth0", 9000], ["odd0", 700000]]); return true; },
+        () => NetworkUsage.attribution === "complete",
+        () => { file.setText("nada"); return true; },
         () => NetworkUsage.stale,
         () => {
             verify(NetworkUsage.downloadTotal === 9000 && texts(panel).includes("La última lectura"), "the last one, said to be old");

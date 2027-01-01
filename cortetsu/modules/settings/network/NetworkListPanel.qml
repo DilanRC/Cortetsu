@@ -39,13 +39,16 @@ ColumnLayout {
 
         CortetsuText {
             Layout.fillWidth: true
-            text: root.page.showingProfiles
+            objectName: "networkListSummary"
+            text: root.page.wifi.staleText ? root.page.wifi.staleText : root.page.showingProfiles
                 ? qsTr("%1 perfiles guardados").arg(root.page.profiles.length)
                 : !CortetsuSettingsNetwork.wifiEnabled
                     ? qsTr("Enciende el Wi-Fi para buscar redes")
                     : qsTr("%1 a la vista").arg(root.page.filteredNetworks.length)
             textSize: CortetsuTypography.labelSmallPx
             color: CortetsuDesign.colorOnSurfaceVariant
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
             elide: Text.ElideRight
         }
 
@@ -97,13 +100,15 @@ ColumnLayout {
             : emptyState.implicitHeight + CortetsuDesign.spacingSpacious * 2
         clip: true
         interactive: count > root.maxRows
-        // Arrow keys follow `interactive` unless told otherwise, and a list
-        // short enough not to scroll still has to move its selection.
-        keyNavigationEnabled: true
+        keyNavigationEnabled: false
         boundsBehavior: Flickable.StopAtBounds
         model: root.page.showingProfiles ? root.page.profiles : root.page.filteredNetworks
         currentIndex: root.page.selectedIndex
-        onCurrentIndexChanged: if (currentIndex >= 0) root.page.selectedIndex = currentIndex
+        // A new model moves it by itself; whoever chooses is the page.
+        onCurrentIndexChanged: if (currentIndex !== root.page.selectedIndex) Qt.callLater(follow)
+        function follow(): void { currentIndex = Qt.binding(() => root.page.selectedIndex); }
+        Keys.onUpPressed: event => { event.accepted = root.page.selectedIndex > 0; root.page.choose(root.page.selectedIndex - 1); }
+        Keys.onDownPressed: event => { event.accepted = root.page.selectedIndex < count - 1; root.page.choose(root.page.selectedIndex + 1); }
         // One Tab stop; Up and Down move the selection inside it.
         // Qt will not drop the flag from the item that holds the focus.
         activeFocusOnTab: (count > 0) || activeFocus
@@ -222,7 +227,7 @@ ColumnLayout {
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     networkList.forceActiveFocus();
-                    root.page.selectedIndex = networkDelegate.index;
+                    root.page.choose(networkDelegate.index);
                 }
             }
         }

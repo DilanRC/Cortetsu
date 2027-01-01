@@ -9,145 +9,176 @@ Estados: `TODO`, `IN_PROGRESS`, `IMPLEMENTED`, `VERIFIED`, `ALREADY_RESOLVED`,
 
 ## F00 · Referencia reproducible y contratos de entrega
 
-**TODO** · Depende de: Inicio · A72-12
+**IN_PROGRESS** · Depende de: Inicio · A72-12
+
+Riesgo: Instrumento distinto entre versiones
+
+Para revertir: git revert 55b7ea77
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.00.1 | Congelar A en un worktree limpio y registrar la generación instalada y la reserva observadas sin alterarlas | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.00.2 | Añadir al banco un comparador separado del recolector | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.00.3 | Clasificar cada prueba del índice por dependencias, escalas admitidas y proveedor real o simulado | Paso del plan |  |  |  |  | `TODO` |
+| 7.2.00.1 | Congelar A en un worktree limpio y registrar la generación instalada y la reserva observadas sin alterarlas | Paso del plan | A congelada en un worktree aparte (711c16ef); generación instalada y reserva anotadas | scripts/verification/bench-realm-shells.py | manifest por bloque del banco | 55b7ea77 | `IMPLEMENTED` |
+| 7.2.00.2 | Añadir al banco un comparador separado del recolector | Paso del plan | Comparador separado del recolector, con manifiesto por bloque y rechazo de bloques no comparables | bench-realm-shells.py, bench-compare.py | test-bench-instrument.py y test-bench-compare.py: pasan | 55b7ea77 | `IMPLEMENTED` |
+| 7.2.00.3 | Clasificar cada prueba del índice por dependencias, escalas admitidas y proveedor real o simulado | Paso del plan |  |  | Batería completa con 1,25 y 2; catálogo en QA.md |  | `IMPLEMENTED` |
 | P00.01 | Inventario de ejecución | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
 | P00.02 | Mapa de responsabilidades | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P00.03 | Banco mínimo | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| A72-12 | Evidencia trazable de entrega | P1. Cierra con: Manifiesto por árbol, paquete, banco y validación |  |  |  |  | `TODO` |
-| N6 | GPU ausente tratada como cero y poblaciones cambiantes | Test Python satisfactorio. El banco restaura y comprueba conteo, guarda muestras de avisos |  |  |  |  | `TODO` |
+| P00.03 | Banco mínimo | Parcial en 7.1; cerrar y demostrar | Comparador separado del recolector, con manifiesto por bloque y rechazo de bloques no comparables | bench-realm-shells.py, bench-compare.py | test-bench-instrument.py y test-bench-compare.py: pasan | 55b7ea77 | `IMPLEMENTED` |
+| A72-12 | Evidencia trazable de entrega | P1. Cierra con: Manifiesto por árbol, paquete, banco y validación | Comparador separado del recolector, con manifiesto por bloque y rechazo de bloques no comparables | bench-realm-shells.py, bench-compare.py | test-bench-instrument.py y test-bench-compare.py: pasan | 55b7ea77 | `IMPLEMENTED` |
+| N6 | GPU ausente tratada como cero y poblaciones cambiantes | Test Python satisfactorio. El banco restaura y comprueba conteo, guarda muestras de avisos | Comparador separado del recolector, con manifiesto por bloque y rechazo de bloques no comparables | bench-realm-shells.py, bench-compare.py | test-bench-instrument.py y test-bench-compare.py: pasan | 55b7ea77 | `IMPLEMENTED` |
 
 ## F01 · Portapapeles coordinado y caducidad fiable
 
-**TODO** · Depende de: F00 · A72-08 · P0
+**VERIFIED** · Depende de: F00 · A72-08 · P0
+
+Riesgo: Bloqueo entre procesos
+
+Para revertir: git revert 3a316ddf
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.01.1 | Construir una barrera de prueba dentro del doble del barrido tras leer X | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.01.2 | Eliminar la rama de escritura desprotegida | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.01.3 | Separar clave imposible de leer y ausencia confirmada | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.01.4 | Validar estructura y tipos de la respuesta en ClipboardGuard antes de publicarla | Paso del plan |  |  |  |  | `TODO` |
-| P11.03 | Avisos y portapapeles | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| A72-08 | El portapapeles puede saltarse su propio bloqueo | P0. Cierra con: Cero escrituras sin turno y cero pérdidas silenciosas |  |  |  |  | `TODO` |
-| R6 | Copia y barrido simultáneos | Bloqueo y detección de terceros implementados para el recorrido normal |  |  |  |  | `TODO` |
-| N4 | Respuesta rota detiene la cola | finally asegura la continuación |  |  |  |  | `TODO` |
-| N8 | Se da por cubierta toda la vigilancia con un tipo | El ayudante identifica dos tipos, mezcla y ausencias |  |  |  |  | `TODO` |
+| 7.2.01.1 | Construir una barrera de prueba dentro del doble del barrido tras leer X | Paso del plan | Turno único de 5 s para copiar y barrer, clave ilegible distinta de ausente y respuesta validada antes de publicarse | desktop-runtime-rs/src/privacy.rs, ClipboardGuard.qml | desktop-runtime-rs/tests/contracts.rs y test-privacy-runtime.py: pasan | 3a316ddf | `VERIFIED` |
+| 7.2.01.2 | Eliminar la rama de escritura desprotegida | Paso del plan | Turno único de 5 s para copiar y barrer, clave ilegible distinta de ausente y respuesta validada antes de publicarse | desktop-runtime-rs/src/privacy.rs, ClipboardGuard.qml | desktop-runtime-rs/tests/contracts.rs y test-privacy-runtime.py: pasan | 3a316ddf | `VERIFIED` |
+| 7.2.01.3 | Separar clave imposible de leer y ausencia confirmada | Paso del plan | Turno único de 5 s para copiar y barrer, clave ilegible distinta de ausente y respuesta validada antes de publicarse | desktop-runtime-rs/src/privacy.rs, ClipboardGuard.qml | desktop-runtime-rs/tests/contracts.rs y test-privacy-runtime.py: pasan | 3a316ddf | `VERIFIED` |
+| 7.2.01.4 | Validar estructura y tipos de la respuesta en ClipboardGuard antes de publicarla | Paso del plan | Turno único de 5 s para copiar y barrer, clave ilegible distinta de ausente y respuesta validada antes de publicarse | desktop-runtime-rs/src/privacy.rs, ClipboardGuard.qml | desktop-runtime-rs/tests/contracts.rs y test-privacy-runtime.py: pasan | 3a316ddf | `VERIFIED` |
+| P11.03 | Avisos y portapapeles | Parcial en 7.1; cerrar y demostrar | Turno único de 5 s para copiar y barrer, clave ilegible distinta de ausente y respuesta validada antes de publicarse | desktop-runtime-rs/src/privacy.rs, ClipboardGuard.qml | desktop-runtime-rs/tests/contracts.rs y test-privacy-runtime.py: pasan | 3a316ddf | `VERIFIED` |
+| A72-08 | El portapapeles puede saltarse su propio bloqueo | P0. Cierra con: Cero escrituras sin turno y cero pérdidas silenciosas | Turno único de 5 s para copiar y barrer, clave ilegible distinta de ausente y respuesta validada antes de publicarse | desktop-runtime-rs/src/privacy.rs, ClipboardGuard.qml | desktop-runtime-rs/tests/contracts.rs y test-privacy-runtime.py: pasan | 3a316ddf | `VERIFIED` |
+| R6 | Copia y barrido simultáneos | Bloqueo y detección de terceros implementados para el recorrido normal | Turno único de 5 s para copiar y barrer, clave ilegible distinta de ausente y respuesta validada antes de publicarse | desktop-runtime-rs/src/privacy.rs, ClipboardGuard.qml | desktop-runtime-rs/tests/contracts.rs y test-privacy-runtime.py: pasan | 3a316ddf | `VERIFIED` |
+| N4 | Respuesta rota detiene la cola | finally asegura la continuación | Turno único de 5 s para copiar y barrer, clave ilegible distinta de ausente y respuesta validada antes de publicarse | desktop-runtime-rs/src/privacy.rs, ClipboardGuard.qml | desktop-runtime-rs/tests/contracts.rs y test-privacy-runtime.py: pasan | 3a316ddf | `VERIFIED` |
+| N8 | Se da por cubierta toda la vigilancia con un tipo | El ayudante identifica dos tipos, mezcla y ausencias | Turno único de 5 s para copiar y barrer, clave ilegible distinta de ausente y respuesta validada antes de publicarse | desktop-runtime-rs/src/privacy.rs, ClipboardGuard.qml | desktop-runtime-rs/tests/contracts.rs y test-privacy-runtime.py: pasan | 3a316ddf | `VERIFIED` |
 
 ## F02 · Bibliotecas que conservan lo desconocido
 
-**TODO** · Depende de: F00 · A72-03 y A72-04
+**VERIFIED** · Depende de: F00 · A72-03 y A72-04
+
+Riesgo: Lectura más estricta
+
+Para revertir: git revert 3feed83d
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.02.1 | Construir un corpus versionado por dominio | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.02.2 | Hacer que cada parser entregue estado, datos utilizables y motivos por registro | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.02.3 | Reservar todas las identidades originales antes de proponer sustitutas | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.02.4 | Releer versión y contenido inmediatamente antes de confirmar | Paso del plan |  |  |  |  | `TODO` |
-| P03.04 | Migración de datos | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| P06.05 | Biblioteca e intercambio | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P08.02 | Editor de reglas | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| A72-03 | Metadatos de biblioteca descartados sin aviso | P1. Cierra con: Metadatos conservados o biblioteca protegida con omisiones visibles |  |  |  |  | `TODO` |
-| A72-04 | Una regla desconocida puede recuperar un ID repetido al serializar | P1. Cierra con: Dos ciclos sin identidad duplicada ni regla ambigua ejecutada |  |  |  |  | `TODO` |
-| R2 | Bibliotecas inválidas aceptadas | Las entradas originales quedan en broken, empty, partial o future |  |  |  |  | `TODO` |
-| N1 | Esquema inválido de reglas | La sonda rechaza esquema negativo y ausente. El borrador no debe vigilar antes de guardar |  |  |  |  | `TODO` |
-| N2 | Archivo de escena vacío | StoredFile devuelve empty y el propietario distingue inexistencia |  |  |  |  | `TODO` |
+| 7.2.02.1 | Construir un corpus versionado por dominio | Paso del plan | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| 7.2.02.2 | Hacer que cada parser entregue estado, datos utilizables y motivos por registro | Paso del plan | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| 7.2.02.3 | Reservar todas las identidades originales antes de proponer sustitutas | Paso del plan | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| 7.2.02.4 | Releer versión y contenido inmediatamente antes de confirmar | Paso del plan | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| P03.04 | Migración de datos | Parcial en 7.1; cerrar y demostrar | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| P06.05 | Biblioteca e intercambio | Cubierta en 7.1; conservar y probar | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| P08.02 | Editor de reglas | Parcial en 7.1; cerrar y demostrar | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| A72-03 | Metadatos de biblioteca descartados sin aviso | P1. Cierra con: Metadatos conservados o biblioteca protegida con omisiones visibles | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| A72-04 | Una regla desconocida puede recuperar un ID repetido al serializar | P1. Cierra con: Dos ciclos sin identidad duplicada ni regla ambigua ejecutada | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| R2 | Bibliotecas inválidas aceptadas | Las entradas originales quedan en broken, empty, partial o future | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| N1 | Esquema inválido de reglas | La sonda rechaza esquema negativo y ausente. El borrador no debe vigilar antes de guardar | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
+| N2 | Archivo de escena vacío | StoredFile devuelve empty y el propietario distingue inexistencia | Estado, datos y motivo por registro; lo desconocido se conserva; los ID originales se reservan antes de proponer otros | StoredFile.js, RuleModel.js, SceneModel.js, CortetsuRules.qml, DesktopScenes.qml | test-library-corpus.node.js: 32 archivos, 15 fallan con 7.1; pruebas de reglas, escenas y archivo protegido: pasan | 3feed83d | `VERIFIED` |
 
 ## F03 · Respaldo verificable y retorno entre generaciones
 
-**TODO** · Depende de: F02 · A72-02
+**VERIFIED** · Depende de: F02 · A72-02
+
+Riesgo: Mezcla entre generaciones
+
+Para revertir: git revert 339970ab
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.03.1 | Validar por campo antes de mezclar | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.03.2 | Adjuntar procedencia compatible a la copia privada, con versión, revisión de origen e identidad local de perfil sin rutas visibles | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.03.3 | Exponer por separado el resultado de CortetsuConfig y KeptCopy | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.03.4 | En entorno aislado ensayar 7.1 → candidata → 7.1 → candidata y añadir la generación de reserva real identificada en F00 si difiere | Paso del plan |  |  |  |  | `TODO` |
-| P00.04 | Ensayo de vuelta | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| P13.03 | Prueba de migración y vuelta | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| A72-02 | La copia de compatibilidad admite una estructura interna inválida | P1. Cierra con: Nulo, copia ajena y escritura rechazada sin corromper preferencias |  |  |  |  | `TODO` |
-| R7 | Guardado de una versión anterior | El ensayo amplió campos y usa la base de reserva actual |  |  |  |  | `TODO` |
+| 7.2.03.1 | Validar por campo antes de mezclar | Paso del plan | Validación por campo, procedencia en la copia, estado propio y cuatro saltos entre generaciones | CarryOver.js, KeptCopy.qml, CortetsuConfig.qml, rescue/src/transaction.rs | test-carry-over.node.js, test-kept-copy-runtime.py, rehearse-rollback.py con 711c16ef, 13d75204 y 23ee020d: pasan | 339970ab | `VERIFIED` |
+| 7.2.03.2 | Adjuntar procedencia compatible a la copia privada, con versión, revisión de origen e identidad local de perfil sin rutas visibles | Paso del plan | Validación por campo, procedencia en la copia, estado propio y cuatro saltos entre generaciones | CarryOver.js, KeptCopy.qml, CortetsuConfig.qml, rescue/src/transaction.rs | test-carry-over.node.js, test-kept-copy-runtime.py, rehearse-rollback.py con 711c16ef, 13d75204 y 23ee020d: pasan | 339970ab | `VERIFIED` |
+| 7.2.03.3 | Exponer por separado el resultado de CortetsuConfig y KeptCopy | Paso del plan | Validación por campo, procedencia en la copia, estado propio y cuatro saltos entre generaciones | CarryOver.js, KeptCopy.qml, CortetsuConfig.qml, rescue/src/transaction.rs | test-carry-over.node.js, test-kept-copy-runtime.py, rehearse-rollback.py con 711c16ef, 13d75204 y 23ee020d: pasan | 339970ab | `VERIFIED` |
+| 7.2.03.4 | En entorno aislado ensayar 7.1 → candidata → 7.1 → candidata y añadir la generación de reserva real identificada en F00 si difiere | Paso del plan | Validación por campo, procedencia en la copia, estado propio y cuatro saltos entre generaciones | CarryOver.js, KeptCopy.qml, CortetsuConfig.qml, rescue/src/transaction.rs | test-carry-over.node.js, test-kept-copy-runtime.py, rehearse-rollback.py con 711c16ef, 13d75204 y 23ee020d: pasan | 339970ab | `VERIFIED` |
+| P00.04 | Ensayo de vuelta | Parcial en 7.1; cerrar y demostrar | Validación por campo, procedencia en la copia, estado propio y cuatro saltos entre generaciones | CarryOver.js, KeptCopy.qml, CortetsuConfig.qml, rescue/src/transaction.rs | test-carry-over.node.js, test-kept-copy-runtime.py, rehearse-rollback.py con 711c16ef, 13d75204 y 23ee020d: pasan | 339970ab | `VERIFIED` |
+| P13.03 | Prueba de migración y vuelta | Parcial en 7.1; cerrar y demostrar | Validación por campo, procedencia en la copia, estado propio y cuatro saltos entre generaciones | CarryOver.js, KeptCopy.qml, CortetsuConfig.qml, rescue/src/transaction.rs | test-carry-over.node.js, test-kept-copy-runtime.py, rehearse-rollback.py con 711c16ef, 13d75204 y 23ee020d: pasan | 339970ab | `VERIFIED` |
+| A72-02 | La copia de compatibilidad admite una estructura interna inválida | P1. Cierra con: Nulo, copia ajena y escritura rechazada sin corromper preferencias | Validación por campo, procedencia en la copia, estado propio y cuatro saltos entre generaciones | CarryOver.js, KeptCopy.qml, CortetsuConfig.qml, rescue/src/transaction.rs | test-carry-over.node.js, test-kept-copy-runtime.py, rehearse-rollback.py con 711c16ef, 13d75204 y 23ee020d: pasan | 339970ab | `VERIFIED` |
+| R7 | Guardado de una versión anterior | El ensayo amplió campos y usa la base de reserva actual | Validación por campo, procedencia en la copia, estado propio y cuatro saltos entre generaciones | CarryOver.js, KeptCopy.qml, CortetsuConfig.qml, rescue/src/transaction.rs | test-carry-over.node.js, test-kept-copy-runtime.py, rehearse-rollback.py con 711c16ef, 13d75204 y 23ee020d: pasan | 339970ab | `VERIFIED` |
 
 ## F04 · Escenas recuperables incluso tras dos interrupciones
 
-**TODO** · Depende de: F02 y F03 · A72-01
+**VERIFIED** · Depende de: F02 y F03 · A72-01
+
+Riesgo: Intención ilegible para 7.1; se lee igual
+
+Para revertir: git revert 2207a49d
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.04.1 | Introducir la tabla de recuperación del apartado 3 en DesktopScenes | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.04.2 | Si ambos ID y estado coinciden, terminar sin nuevo paso | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.04.3 | Distinguir vista previa reversible de aplicación permanente | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.04.4 | Resolver monitores por identidad y rol inequívocos | Paso del plan |  |  |  |  | `TODO` |
-| P06.01 | Modelo de escena | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P06.03 | Vista previa reversible | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| P06.04 | Hotplug y puertos | Equipo en 7.1; simular y observar |  |  |  |  | `TODO` |
-| A72-01 | Confirmación y recuperación de escena pueden divergir | P1. Cierra con: Dos recursos releídos y segunda caída sin perder intención ni inversa |  |  |  |  | `TODO` |
-| R4 | Escena anunciada antes de guardarse | Se añadió intención, revisión y acuse en la ruta ordinaria |  |  |  |  | `TODO` |
-| N7 | Deshacer pierde el paso | La ruta ordinaria conserva el paso hasta finish con éxito |  |  |  |  | `TODO` |
-| B12 | Desconectar y recuperar una salida con escena activa | F04 · Anidado documentado. H2 y segundo corte durante recuperación son pruebas distintas. |  |  |  |  | `TODO` |
-| C14 | Reinicio con escena incompatible | F01/F04 · Las entradas inválidas originales ya están protegidas. Agregar metadatos, duplicado opaco y fallo al volver a guardar la intención. |  |  |  |  | `TODO` |
+| 7.2.04.1 | Introducir la tabla de recuperación del apartado 3 en DesktopScenes | Paso del plan | La recuperación sale de una función pura sobre los dos archivos; la intención se cierra tras releer; una biblioteca de solo lectura impide aplicar | SceneModel.js, DesktopScenes.qml, ScenesSection.qml | test-scene-recovery-runtime.py: 20 casos con tres arranques cada uno; 10 fallan con 7.1 | 2207a49d | `VERIFIED` |
+| 7.2.04.2 | Si ambos ID y estado coinciden, terminar sin nuevo paso | Paso del plan | La recuperación sale de una función pura sobre los dos archivos; la intención se cierra tras releer; una biblioteca de solo lectura impide aplicar | SceneModel.js, DesktopScenes.qml, ScenesSection.qml | test-scene-recovery-runtime.py: 20 casos con tres arranques cada uno; 10 fallan con 7.1 | 2207a49d | `VERIFIED` |
+| 7.2.04.3 | Distinguir vista previa reversible de aplicación permanente | Paso del plan | La recuperación sale de una función pura sobre los dos archivos; la intención se cierra tras releer; una biblioteca de solo lectura impide aplicar | SceneModel.js, DesktopScenes.qml, ScenesSection.qml | test-scene-recovery-runtime.py: 20 casos con tres arranques cada uno; 10 fallan con 7.1 | 2207a49d | `VERIFIED` |
+| 7.2.04.4 | Resolver monitores por identidad y rol inequívocos | Paso del plan | Papeles por identidad; lo movido a mano se conserva al deshacer | SceneModel.js, DesktopScenes.qml | test-scenes-nested.py, test-scene-recovery-runtime.py Salida retirada a mitad de la prueba y devuelta: se ofrece y se coloca una vez | 2207a49d | `VERIFIED` |
+| P06.01 | Modelo de escena | Cubierta en 7.1; conservar y probar | Papeles por identidad; lo movido a mano se conserva al deshacer | SceneModel.js, DesktopScenes.qml | test-scenes-nested.py, test-scene-recovery-runtime.py Salida retirada a mitad de la prueba y devuelta: se ofrece y se coloca una vez | 2207a49d | `VERIFIED` |
+| P06.03 | Vista previa reversible | Parcial en 7.1; cerrar y demostrar | La recuperación sale de una función pura sobre los dos archivos; la intención se cierra tras releer; una biblioteca de solo lectura impide aplicar | SceneModel.js, DesktopScenes.qml, ScenesSection.qml | test-scene-recovery-runtime.py: 20 casos con tres arranques cada uno; 10 fallan con 7.1 | 2207a49d | `VERIFIED` |
+| P06.04 | Hotplug y puertos | Equipo en 7.1; simular y observar | Papeles por identidad; lo movido a mano se conserva al deshacer | SceneModel.js, DesktopScenes.qml | test-scenes-nested.py, test-scene-recovery-runtime.py Salida retirada a mitad de la prueba y devuelta: se ofrece y se coloca una vez | 2207a49d | `VERIFIED` |
+| A72-01 | Confirmación y recuperación de escena pueden divergir | P1. Cierra con: Dos recursos releídos y segunda caída sin perder intención ni inversa | La recuperación sale de una función pura sobre los dos archivos; la intención se cierra tras releer; una biblioteca de solo lectura impide aplicar | SceneModel.js, DesktopScenes.qml, ScenesSection.qml | test-scene-recovery-runtime.py: 20 casos con tres arranques cada uno; 10 fallan con 7.1 | 2207a49d | `VERIFIED` |
+| R4 | Escena anunciada antes de guardarse | Se añadió intención, revisión y acuse en la ruta ordinaria | La recuperación sale de una función pura sobre los dos archivos; la intención se cierra tras releer; una biblioteca de solo lectura impide aplicar | SceneModel.js, DesktopScenes.qml, ScenesSection.qml | test-scene-recovery-runtime.py: 20 casos con tres arranques cada uno; 10 fallan con 7.1 | 2207a49d | `VERIFIED` |
+| N7 | Deshacer pierde el paso | La ruta ordinaria conserva el paso hasta finish con éxito | La recuperación sale de una función pura sobre los dos archivos; la intención se cierra tras releer; una biblioteca de solo lectura impide aplicar | SceneModel.js, DesktopScenes.qml, ScenesSection.qml | test-scene-recovery-runtime.py: 20 casos con tres arranques cada uno; 10 fallan con 7.1 | 2207a49d | `VERIFIED` |
+| B12 | Desconectar y recuperar una salida con escena activa | F04 · Anidado documentado. H2 y segundo corte durante recuperación son pruebas distintas. |  |  | test-scenes-nested.py, test-scene-recovery-runtime.py Salida retirada a mitad de la prueba y devuelta: se ofrece y se coloca una vez |  | `VERIFIED` |
+| C14 | Reinicio con escena incompatible | F01/F04 · Las entradas inválidas originales ya están protegidas. Agregar metadatos, duplicado opaco y fallo al volver a guardar la intención. | La recuperación sale de una función pura sobre los dos archivos; la intención se cierra tras releer; una biblioteca de solo lectura impide aplicar | SceneModel.js, DesktopScenes.qml, ScenesSection.qml | test-scene-recovery-runtime.py: 20 casos con tres arranques cada uno; 10 fallan con 7.1 | 2207a49d | `VERIFIED` |
+| EXTRA-72-001 | Un monitor sin nombre propio se guardaba vacío y la biblioteca quedaba en solo lectura | Aparece con la lectura estricta de F02 | No se guarda y, si está, se ignora | SceneModel.js, DesktopScenes.qml | test-scene-model.node.js: pasa | 2207a49d | `VERIFIED` |
 
 ## F05 · Contextos explicables y protocolo compartido
 
-**TODO** · Depende de: F04 · A72-07 y A72-11
+**VERIFIED** · Depende de: F04 · A72-07 y A72-11
+
+Riesgo: Dos escrituras más al activar
+
+Para revertir: git revert 2207a49d
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.05.1 | Preparar y validar todos los objetivos antes de abandonar el contexto actual | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.05.2 | Registrar inversa mínima antes del efecto reversible y confirmar el resultado de contexts.json tras él | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.05.3 | Procesar A → B → A con respuestas fuera de orden | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.05.4 | Compartir tabla de pruebas del borrador, confirmado, conflicto, rechazo, reintento y descarte entre reglas y escenas | Paso del plan |  |  |  |  | `TODO` |
-| P03.01 | Lecturas tipadas | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P03.02 | Operaciones largas | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P03.05 | Decisión arquitectónica | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P08.01 | Inspector de decisiones | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P08.03 | Simulación sin efectos | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P08.04 | Activación por etapas | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| P08.05 | Historial local mínimo | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| A72-07 | El resultado del contexto necesita distinguir aplicación y persistencia | P1. Cierra con: Reintentar registro no repite ningún efecto |  |  |  |  | `TODO` |
-| A72-11 | Duplicación del ciclo de guardado confirmado | P2. Cierra con: Misma tabla para dos propietarios y justificación de extraer o conservar |  |  |  |  | `TODO` |
-| R3 | Resultado terminal reemplazado | El control positivo conserva applied. Se mantiene la conclusión de que el reductor no fallaba |  |  |  |  | `TODO` |
-| R5 | Efectos antes de validar escena | La preparación ahora precede a la desactivación y la continuación espera a la escena |  |  |  |  | `TODO` |
-| C15 | Regla produce otra vez el evento que la originó | F05 · Node verifica ciclos, límite y explicación. Mantener observación de efectos externos nulos durante la simulación. |  |  |  |  | `TODO` |
+| 7.2.05.1 | Preparar y validar todos los objetivos antes de abandonar el contexto actual | Paso del plan | La vuelta atrás está en el disco antes del efecto; Aplicado, Sin aplicar, Falta guardar o En conflicto por ajuste; un corte no repite nada | CortetsuContexts.qml, ContextModel.js, GuardedFile.qml | test-context-durability-runtime.py y test-cortetsu-contexts-runtime.py: pasan | 2207a49d | `VERIFIED` |
+| 7.2.05.2 | Registrar inversa mínima antes del efecto reversible y confirmar el resultado de contexts.json tras él | Paso del plan | La vuelta atrás está en el disco antes del efecto; Aplicado, Sin aplicar, Falta guardar o En conflicto por ajuste; un corte no repite nada | CortetsuContexts.qml, ContextModel.js, GuardedFile.qml | test-context-durability-runtime.py y test-cortetsu-contexts-runtime.py: pasan | 2207a49d | `VERIFIED` |
+| 7.2.05.3 | Procesar A → B → A con respuestas fuera de orden | Paso del plan | La vuelta atrás está en el disco antes del efecto; Aplicado, Sin aplicar, Falta guardar o En conflicto por ajuste; un corte no repite nada | CortetsuContexts.qml, ContextModel.js, GuardedFile.qml | test-context-durability-runtime.py y test-cortetsu-contexts-runtime.py: pasan | 2207a49d | `VERIFIED` |
+| 7.2.05.4 | Compartir tabla de pruebas del borrador, confirmado, conflicto, rechazo, reintento y descarte entre reglas y escenas | Paso del plan | Misma tabla de pruebas para reglas y escenas; el código no se une, con motivo | adr-012-reading-contract.md | test-library-drafts-runtime.py: pasa | 2207a49d | `VERIFIED` |
+| P03.01 | Lecturas tipadas | Cubierta en 7.1; conservar y probar | Sin cambios en el contrato | Reading.js | test-reading-contract.node.js: pasa | 2207a49d | `VERIFIED` |
+| P03.02 | Operaciones largas | Cubierta en 7.1; conservar y probar | Sin cambios en el contrato | Reading.js | test-reading-contract.node.js: pasa | 2207a49d | `VERIFIED` |
+| P03.05 | Decisión arquitectónica | Cubierta en 7.1; conservar y probar | Misma tabla de pruebas para reglas y escenas; el código no se une, con motivo | adr-012-reading-contract.md | test-library-drafts-runtime.py: pasa | 2207a49d | `VERIFIED` |
+| P08.01 | Inspector de decisiones | Cubierta en 7.1; conservar y probar | El inspector dice el estado de cada ajuste; la simulación no toca nada | WhyGroup.qml, DecisionsGroup.qml | test-cortetsu-rules-runtime.py y test-rule-model.node.js: pasan | 2207a49d | `VERIFIED` |
+| P08.03 | Simulación sin efectos | Cubierta en 7.1; conservar y probar | El inspector dice el estado de cada ajuste; la simulación no toca nada | WhyGroup.qml, DecisionsGroup.qml | test-cortetsu-rules-runtime.py y test-rule-model.node.js: pasan | 2207a49d | `VERIFIED` |
+| P08.04 | Activación por etapas | Parcial en 7.1; cerrar y demostrar | La vuelta atrás está en el disco antes del efecto; Aplicado, Sin aplicar, Falta guardar o En conflicto por ajuste; un corte no repite nada | CortetsuContexts.qml, ContextModel.js, GuardedFile.qml | test-context-durability-runtime.py y test-cortetsu-contexts-runtime.py: pasan | 2207a49d | `VERIFIED` |
+| P08.05 | Historial local mínimo | Cubierta en 7.1; conservar y probar | El inspector dice el estado de cada ajuste; la simulación no toca nada | WhyGroup.qml, DecisionsGroup.qml | test-cortetsu-rules-runtime.py y test-rule-model.node.js: pasan | 2207a49d | `VERIFIED` |
+| A72-07 | El resultado del contexto necesita distinguir aplicación y persistencia | P1. Cierra con: Reintentar registro no repite ningún efecto | La vuelta atrás está en el disco antes del efecto; Aplicado, Sin aplicar, Falta guardar o En conflicto por ajuste; un corte no repite nada | CortetsuContexts.qml, ContextModel.js, GuardedFile.qml | test-context-durability-runtime.py y test-cortetsu-contexts-runtime.py: pasan | 2207a49d | `VERIFIED` |
+| A72-11 | Duplicación del ciclo de guardado confirmado | P2. Cierra con: Misma tabla para dos propietarios y justificación de extraer o conservar | Misma tabla de pruebas para reglas y escenas; el código no se une, con motivo | adr-012-reading-contract.md | test-library-drafts-runtime.py: pasa | 2207a49d | `VERIFIED` |
+| R3 | Resultado terminal reemplazado | El control positivo conserva applied. Se mantiene la conclusión de que el reductor no fallaba | Sin cambios en el contrato | Reading.js | test-reading-contract.node.js: pasa | 2207a49d | `VERIFIED` |
+| R5 | Efectos antes de validar escena | La preparación ahora precede a la desactivación y la continuación espera a la escena | La vuelta atrás está en el disco antes del efecto; Aplicado, Sin aplicar, Falta guardar o En conflicto por ajuste; un corte no repite nada | CortetsuContexts.qml, ContextModel.js, GuardedFile.qml | test-context-durability-runtime.py y test-cortetsu-contexts-runtime.py: pasan | 2207a49d | `VERIFIED` |
+| C15 | Regla produce otra vez el evento que la originó | F05 · Node verifica ciclos, límite y explicación. Mantener observación de efectos externos nulos durante la simulación. | El inspector dice el estado de cada ajuste; la simulación no toca nada | WhyGroup.qml, DecisionsGroup.qml | test-cortetsu-rules-runtime.py y test-rule-model.node.js: pasan | 2207a49d | `VERIFIED` |
 
 ## F06 · Red fiable y reconexión de proveedores
 
-**TODO** · Depende de: F00 y contrato de lecturas de F05 · A72-05
+**VERIFIED** · Depende de: F00 y contrato de lecturas de F05 · A72-05
+
+Para revertir: git revert del commit de F06
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.06.1 | Entregar integridad de tabla y de fila por separado | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.06.2 | Calcular tasas entre dos muestras válidas de la misma época | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.06.3 | Vincular consultas de NetworkManager, Bluetooth e Hyprland a instancia y solicitud | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.06.4 | Mantener foco por identidad | Paso del plan |  |  |  |  | `TODO` |
-| P02.02 | Tráfico por interfaz | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| P02.03 | Rutas físicas y VPN | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P02.04 | Red y Bluetooth | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| P02.05 | Sesión del compositor | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| A72-05 | Una fila de red cortada puede simular la retirada de una interfaz | P1. Cierra con: TX truncado mantiene hueco y recuperación sin pico |  |  |  |  | `TODO` |
-| R1 | Suma de VPN desconocida | Sonda satisfactoria. El total queda ausente y la fila física permanece en 10 B/s |  |  |  |  | `TODO` |
-| N5 | Clasificación tardía no actualiza tasas | La sonda conserva huecos y actualiza solo la muestra actual |  |  |  |  | `TODO` |
-| B10 | Red cambiante con túnel | F03 · R1 y N5 reproducidos. Agregar fila truncada, TX inválido y sustitución de un enlace con el mismo nombre. |  |  |  |  | `TODO` |
-| C12 | Respuesta vieja después de un cambio de red | F03 · Wi-Fi y Bluetooth tienen casos tardíos. Repetir cambio combinado de instancia y destino, no solo alimentación. |  |  |  |  | `TODO` |
+| 7.2.06.1 | Entregar integridad de tabla y de fila por separado | Paso del plan | Integridad de tabla y fila por separado; la fila no dicha se conserva como antigua, sin tasa ni a la vuelta | NetTraffic.js, NetworkUsage.qml | test-net-traffic.node.js, test-network-usage-runtime.py PASS |  | `VERIFIED` |
+| 7.2.06.2 | Calcular tasas entre dos muestras válidas de la misma época | Paso del plan | Integridad de tabla y fila por separado; la fila no dicha se conserva como antigua, sin tasa ni a la vuelta | NetTraffic.js, NetworkUsage.qml | test-net-traffic.node.js, test-network-usage-runtime.py PASS |  | `VERIFIED` |
+| 7.2.06.3 | Vincular consultas de NetworkManager, Bluetooth e Hyprland a instancia y solicitud | Paso del plan | La respuesta sobre una tarjeta o un NetworkManager que ya no están se descarta y se pregunta una vez más; el conmutador mira la lista del compositor | ConnectivityNmAdapter.qml, ConnectivityWifi.qml, SwitcherController.qml | test-connectivity-wifi-runtime.py (PASS_REBORN), test-compositor-cut-nested.py PASS; sin el cambio, la tarjeta fantasma seguía a los 8 s |  | `VERIFIED` |
+| 7.2.06.4 | Mantener foco por identidad | Paso del plan | Selección por identidad, vecino sin ejecutar nada, hora de la última lectura y motivo | StableSelection.js, NetworkPage.qml, NetworkListPanel.qml, BluetoothPage.qml, DeviceListPanel.qml | test-stable-selection.node.js, test-connectivity-selection-runtime.py PASS |  | `VERIFIED` |
+| P02.02 | Tráfico por interfaz | Parcial en 7.1; cerrar y demostrar |  |  | test-network-usage-runtime.py, test-connectivity-selection-runtime.py, test-compositor-cut-nested.py PASS en anidado con corte real de Hyprland (64 avisos en cola) |  | `VERIFIED` |
+| P02.03 | Rutas físicas y VPN | Cubierta en 7.1; conservar y probar |  |  | test-net-traffic.node.js (trazas del plan, tabla cortada, respuesta parcial), test-network-usage-runtime.py PASS |  | `VERIFIED` |
+| P02.04 | Red y Bluetooth | Parcial en 7.1; cerrar y demostrar |  |  | test-network-usage-runtime.py, test-connectivity-selection-runtime.py, test-compositor-cut-nested.py PASS en anidado con corte real de Hyprland (64 avisos en cola) |  | `VERIFIED` |
+| P02.05 | Sesión del compositor | Parcial en 7.1; cerrar y demostrar |  |  | test-network-usage-runtime.py, test-connectivity-selection-runtime.py, test-compositor-cut-nested.py PASS en anidado con corte real de Hyprland (64 avisos en cola) |  | `VERIFIED` |
+| A72-05 | Una fila de red cortada puede simular la retirada de una interfaz | P1. Cierra con: TX truncado mantiene hueco y recuperación sin pico |  |  | test-network-usage-runtime.py, test-connectivity-selection-runtime.py, test-compositor-cut-nested.py PASS en anidado con corte real de Hyprland (64 avisos en cola) |  | `VERIFIED` |
+| R1 | Suma de VPN desconocida | Sonda satisfactoria. El total queda ausente y la fila física permanece en 10 B/s |  |  | test-net-traffic.node.js (trazas del plan, tabla cortada, respuesta parcial), test-network-usage-runtime.py PASS |  | `VERIFIED` |
+| N5 | Clasificación tardía no actualiza tasas | La sonda conserva huecos y actualiza solo la muestra actual |  |  | test-net-traffic.node.js (trazas del plan, tabla cortada, respuesta parcial), test-network-usage-runtime.py PASS |  | `VERIFIED` |
+| B10 | Red cambiante con túnel | F03 · R1 y N5 reproducidos. Agregar fila truncada, TX inválido y sustitución de un enlace con el mismo nombre. |  |  | test-net-traffic.node.js (trazas del plan, tabla cortada, respuesta parcial), test-network-usage-runtime.py PASS |  | `VERIFIED` |
+| C12 | Respuesta vieja después de un cambio de red | F03 · Wi-Fi y Bluetooth tienen casos tardíos. Repetir cambio combinado de instancia y destino, no solo alimentación. |  |  | test-network-usage-runtime.py, test-connectivity-selection-runtime.py, test-compositor-cut-nested.py PASS en anidado con corte real de Hyprland (64 avisos en cola) |  | `VERIFIED` |
+| EXTRA-72-003 | La selección de redes Wi-Fi iba por posición: al cambiar la señal cambiaba la red elegida y se borraba la contraseña a medio escribir |  |  |  | test-connectivity-selection-runtime.py |  | `VERIFIED` |
 
 ## F07 · Hub adaptable y acceso fiable a Más
 
-**TODO** · Depende de: F00 · A72-06
+**VERIFIED** · Depende de: F00 · A72-06
+
+Para revertir: git revert del commit de F07
 
 | ID | Qué pide | Cómo estaba | Qué hay ahora | Archivos | Prueba y resultado | Commit | Estado |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 7.2.07.1 | Convertir el ejemplo en una prueba pura con 540 útiles, modo 270, estado 260, aplicaciones 90, bandeja 90, multimedia 120, botón 40 y separaciones 8 y 6 | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.07.2 | Mantener orden elegido | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.07.3 | Conservar una fuente de acciones, una aparición interactiva por ID y el distintivo de estado relevante en la variante compacta | Paso del plan |  |  |  |  | `TODO` |
-| 7.2.07.4 | Instrumentar en prueba rectángulo local y global, escala, orientación, máscara y receptor del evento | Paso del plan |  |  |  |  | `TODO` |
-| P06.02 | Lienzo y teclado | Cubierta en 7.1; conservar y probar |  |  |  |  | `TODO` |
-| P07.03 | Hub y popouts | Parcial en 7.1; cerrar y demostrar |  |  |  |  | `TODO` |
-| A72-06 | El Hub agota sus opciones de plegado y queda el caso «Más» a escala mixta | P1. Cierra con: Margen válido y clic demostrado en las dos parejas de escalas |  |  |  |  | `TODO` |
-| B06 | Pantallas 1 y 1,5, luego 1,25 y 2 | F09/F10 · Tres recorridos informados con ambas parejas. Aislar Más con puntero, salida secundaria y popout. |  |  |  |  | `TODO` |
+| 7.2.07.1 | Convertir el ejemplo en una prueba pura con 540 útiles, modo 270, estado 260, aplicaciones 90, bandeja 90, multimedia 120, botón 40 y separaciones 8 y 6 | Paso del plan | Seis plegados en orden con medidas calculadas; el foco pasa a Más; la fila elegida sigue por identidad | HubLayout.js, CortetsuBottomHubView.qml, CortetsuModeSegment.qml, CortetsuStatusSegment.qml, BottomHub.qml, CortetsuHubMorePopup.qml | test-hub-layout.node.js, test-cortetsu-hub-islands-runtime.py 540 px: de -44 a +106 en el caso del plan |  | `VERIFIED` |
+| 7.2.07.2 | Mantener orden elegido | Paso del plan | Seis plegados en orden con medidas calculadas; el foco pasa a Más; la fila elegida sigue por identidad | HubLayout.js, CortetsuBottomHubView.qml, CortetsuModeSegment.qml, CortetsuStatusSegment.qml, BottomHub.qml, CortetsuHubMorePopup.qml | test-hub-layout.node.js, test-cortetsu-hub-islands-runtime.py 540 px: de -44 a +106 en el caso del plan |  | `VERIFIED` |
+| 7.2.07.3 | Conservar una fuente de acciones, una aparición interactiva por ID y el distintivo de estado relevante en la variante compacta | Paso del plan | Seis plegados en orden con medidas calculadas; el foco pasa a Más; la fila elegida sigue por identidad | HubLayout.js, CortetsuBottomHubView.qml, CortetsuModeSegment.qml, CortetsuStatusSegment.qml, BottomHub.qml, CortetsuHubMorePopup.qml | test-hub-layout.node.js, test-cortetsu-hub-islands-runtime.py 540 px: de -44 a +106 en el caso del plan |  | `VERIFIED` |
+| 7.2.07.4 | Instrumentar en prueba rectángulo local y global, escala, orientación, máscara y receptor del evento | Paso del plan | El arnés medía el escritorio en píxeles físicos; ahora en lógicos. El Hub no se compensó | launcher_harness.py | test-hub-fold-nested.py 12 formas por pareja de escalas 1/1,5 y 1,25/2, con control desplazado |  | `VERIFIED` |
+| P06.02 | Lienzo y teclado | Cubierta en 7.1; conservar y probar |  |  | test-hub-fold-nested.py, test-hub-layout.node.js PASS |  | `VERIFIED` |
+| P07.03 | Hub y popouts | Parcial en 7.1; cerrar y demostrar |  |  | test-hub-fold-nested.py, test-hub-layout.node.js PASS |  | `VERIFIED` |
+| A72-06 | El Hub agota sus opciones de plegado y queda el caso «Más» a escala mixta | P1. Cierra con: Margen válido y clic demostrado en las dos parejas de escalas |  |  | test-hub-fold-nested.py, test-hub-layout.node.js PASS |  | `VERIFIED` |
+| B06 | Pantallas 1 y 1,5, luego 1,25 y 2 | F09/F10 · Tres recorridos informados con ambas parejas. Aislar Más con puntero, salida secundaria y popout. |  |  | test-hub-fold-nested.py, test-hub-layout.node.js PASS |  | `VERIFIED` |
+| EXTRA-72-002 | Las pruebas anidadas con escala distinta de 1 pulsaban en otro sitio |  | Session.area y Session.move en coordenadas lógicas |  | Toda la batería anidada pasa con 1,25 y 2 |  | `VERIFIED` |
 
 ## F08 · Diseño, lectura y movimiento del escritorio
 

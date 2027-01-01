@@ -197,7 +197,7 @@ def main(session: H.Session) -> None:
             assert got == expected, f"Intro pegó {got!r} y no {expected!r}"
         # The mouse: the card is over the other window, and it still pastes in the
         # one that had the keyboard; one click only selects.
-        screen = next(m for m in session.monitors() if m["name"] == home)
+        screen = session.area(next(m for m in session.monitors() if m["name"] == home))
         middle, top = screen["x"] + screen["width"] // 2, screen["y"] + max(32, (screen["height"] - min(770, screen["height"] - 96)) // 2)
         other = session.base / "beta.txt"
         for x in (middle - 300, middle + 100):
@@ -250,7 +250,7 @@ def main(session: H.Session) -> None:
         session.tap(111)
         H.wait_for(lambda: not one.exists(), "Supr borra la imagen de esa entrada", 5)
         assert two.exists() and pinned.exists() and alien.exists(), "Supr borró de más"
-        monitor = next(m for m in session.monitors() if m["name"] == home)
+        monitor = session.area(next(m for m in session.monitors() if m["name"] == home))
         clear = (monitor["x"] + monitor["width"] // 2 + 389, monitor["y"] + max(32, (monitor["height"] - min(770, monitor["height"] - 96)) // 2) + 55)
         session.click(*clear)
         time.sleep(0.4)

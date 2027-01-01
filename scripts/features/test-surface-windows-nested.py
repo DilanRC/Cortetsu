@@ -116,7 +116,7 @@ def main() -> int:
             session.start(outputs=2)
             output = session.headless()[0]
             session.focus_monitor(output)
-            area = next(m for m in session.monitors() if m["name"] == output)
+            area = session.area(next(m for m in session.monitors() if m["name"] == output))
             home = session.hjson("activeworkspace")["id"]
 
             for target, title in WINDOWS.items():

@@ -16,6 +16,14 @@ HubFlow {
     property var appIconSources: ({})
     readonly property color appIconTint: CortetsuDesign.colorWashi
 
+    // What one takes along the Hub, drawn or not.
+    function showsIcon(wsId: int): bool {
+        return showAppIcons && displayType === 0 && occupiedWorkspaceIds.includes(wsId) && (appIconSources[String(wsId)] ?? "").length > 0;
+    }
+    function lengthFor(wsId: int): real {
+        return displayType === 1 ? 24 : showsIcon(wsId) ? 28 : wsId === activeWsId ? 20 : 6;
+    }
+
     signal workspaceRequested(int workspaceId)
 
     function focusWorkspace(workspaceId): void {
@@ -44,8 +52,7 @@ HubFlow {
             readonly property bool active: wsId === root.activeWsId
             readonly property bool occupied: root.occupiedWorkspaceIds.includes(wsId)
             readonly property string appIconSource: root.appIconSources[String(wsId)] ?? ""
-            readonly property bool showAppIcon: root.showAppIcons
-                && root.displayType === 0 && occupied && appIconSource.length > 0
+            readonly property bool showAppIcon: root.showsIcon(wsId)
 
             Accessible.role: Accessible.Button
             Accessible.name: occupied ? qsTr("Escritorio %1, con ventanas").arg(wsId) : qsTr("Escritorio %1, vacío").arg(wsId)
@@ -60,7 +67,7 @@ HubFlow {
             }
 
             // The dot grows along the Hub: wider in a row, taller in a column.
-            property real along: root.displayType === 1 ? 24 : showAppIcon ? 28 : active ? 20 : 6
+            property real along: root.lengthFor(wsId)
             width: root.vertical ? 36 : along
             height: root.vertical ? along : 36
             activeFocusOnTab: true

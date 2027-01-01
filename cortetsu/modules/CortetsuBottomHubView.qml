@@ -219,8 +219,11 @@ Item {
     // bring it back for one song.
     readonly property real mediaRoom: Math.min(200, Math.round(length * 0.09))
     readonly property var fit: HubLayout.folded(length - edgeGap * 2 - (position >= 0 ? HubAnchor.dragTravel(length) : 0), {
-        mode: modeVisible ? (vertical ? leftSegment.implicitHeight : leftSegment.implicitWidth) : 0,
-        status: statusVisible ? (vertical ? statusSegment.implicitHeight : statusSegment.implicitWidth) : 0,
+        mode: modeVisible ? leftSegment.fullLength : 0,
+        spaces: modeVisible ? leftSegment.spaces : 0,
+        status: statusVisible ? statusSegment.fullLength : 0,
+        controls: statusVisible ? statusSegment.controlsLength : 0,
+        day: statusVisible ? statusSegment.dayLength : 0,
         apps: appsVisible && dockItems.length > 0
             ? Math.min(position >= 0 ? thickness + CortetsuDesign.spacingStandard : 180,
                 dockItems.length * ((vertical ? metrics.appItemLong : metrics.appItem) + HubMetrics.pillSpacing) + 24) : 0,
@@ -234,6 +237,40 @@ Item {
     readonly property string foldedNames: fit.parts.join(",")
     readonly property var folded: foldedNames.length > 0 ? foldedNames.split(",") : []
     readonly property real mediaLength: along(mediaSegment)
+    // A control that had the keyboard and is folded leaves it to «Más», and
+    // «Más» to the launcher when nothing is behind it any more. One that hides
+    // keeps the keyboard in Qt; a workspace that goes away loses it.
+    readonly property Item keyboardItem: Window.activeFocusItem
+    property bool keyboardInside: false
+    function within(item: Item): bool {
+        for (let at = item; at; at = at.parent)
+            if (at === root)
+                return true;
+        return false;
+    }
+    function settleKeyboard(): void {
+        if (keyboardInside && (!keyboardItem?.visible || !within(keyboardItem)))
+            (moreSegment.visible ? moreSegment.buttonItem : leftSegment.launcherButtonItem).forceActiveFocus();
+        keyboardInside = within(keyboardItem);
+    }
+    onKeyboardItemChanged: {
+        if (within(keyboardItem))
+            keyboardInside = true;
+        else if (!settling)
+            keyboardInside = false;
+    }
+    // True from the moment something folds until the keyboard has its place.
+    property bool settling: false
+    onFoldedChanged: {
+        settling = true;
+        keyboardSettle.restart();
+    }
+    // Once everything that depends on what is folded has been told.
+    Timer {
+        id: keyboardSettle
+        interval: 0
+        onTriggered: { root.settleKeyboard(); root.settling = false; }
+    }
     readonly property real coreLength: along(leftSegment) + mediaLength + (along(leftSegment) > 0 && mediaLength > 0 ? pairGap : 0)
     readonly property real appsLength: along(appSegment)
     readonly property real trayLength: along(traySegment)
@@ -361,6 +398,7 @@ Item {
         Behavior on y { enabled: root.glide; HubGlide {} }
 
         visible: root.modeVisible
+        brief: root.folded.includes("spaces")
         vertical: root.vertical
         compact: root.compact
         banded: root.banded
@@ -443,7 +481,7 @@ Item {
     CortetsuMoreSegment {
         id: moreSegment
 
-        engaged: root.engagedPopout === "hubmore"
+        engaged: root.engagedPopout === "hubmore" || (statusSegment.controlsFolded && root.statusModes.includes(root.engagedPopout))
         transform: HubLean { engaged: moreSegment.engaged; inward: root.inward }
         // design-lint: allow motion-layout-property: an island glides to the place its neighbours left it; the input mask follows
         Behavior on x { enabled: root.glide; HubGlide {} }
@@ -455,7 +493,8 @@ Item {
         compact: root.compact
         banded: root.banded
         tooltipPlacement: root.tooltipPlacement
-        attention: root.folded.includes("tray") && root.trayItems.some(item => item.needsAttention)
+        attention: (root.folded.includes("tray") && root.trayItems.some(item => item.needsAttention))
+            || (statusSegment.controlsFolded && root.batteryVisible && root.batteryCritical)
         keyHandler: root.moreKeyHandler
         x: root.vertical ? root.across(moreSegment) : root.moreAt
         y: root.vertical ? root.moreAt : root.across(moreSegment)
@@ -496,7 +535,9 @@ Item {
     CortetsuStatusSegment {
         id: statusSegment
 
-        engaged: root.statusPanelOpen || root.statusModes.includes(root.engagedPopout)
+        engaged: root.statusPanelOpen || (!controlsFolded && root.statusModes.includes(root.engagedPopout))
+        controlsFolded: root.folded.includes("controls")
+        dayFolded: root.folded.includes("day")
         transform: HubLean { engaged: statusSegment.engaged; inward: root.inward }
         // design-lint: allow motion-layout-property: an island glides to the place its neighbours left it; the input mask follows
         Behavior on x { enabled: root.glide; HubGlide {} }
