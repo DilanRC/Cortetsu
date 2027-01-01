@@ -69,8 +69,11 @@ under `$XDG_STATE_HOME/cortetsu` is the bridge:
 - The owner answers with the count, the MD5 of the file before and after, and
   the submitted ids that did not stay. While the MD5 is the one it knows,
   neither Notifs nor `CortetsuNotifications` parses the file again; with
-  another one, another writer edited it and it is read whole. The facade also
-  parses it while the center shows the saved list (`readHistory`).
+  another one, another writer edited it and it is read whole. Only Notifs
+  compares the file with that MD5, once per change, and tells the facade the
+  count: every whole read is a copy of the history in memory, and with 1000
+  entries two per arrival made Qt collect on each of them. The facade parses
+  the file while the center shows the saved list (`readHistory`).
 - When the file changes, Notifs closes each notification that its last
   confirmed save or read listed and the edit removed. One that arrived after
   that is never closed by a stale read. «Clear all» is a separate revision in
