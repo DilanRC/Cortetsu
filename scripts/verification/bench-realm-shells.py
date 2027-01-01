@@ -433,7 +433,7 @@ class Conditions:
 
 
 # Not what is built or what builds it: they change without changing the shell.
-NOT_INPUTS = ('docs/', '.codebase-memory/', '.github/', 'CLAUDE.md', 'AGENTS.md')
+NOT_INPUTS = ('docs/', '.realm-data/', '.codebase-memory/', '.github/', 'CLAUDE.md', 'AGENTS.md')
 
 
 def digest(root, names):
