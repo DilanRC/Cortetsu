@@ -248,10 +248,10 @@ abre antes también queda entero (`test-early-open-nested.py`): en cada `Wrapper
 contenido se prepara al abrir y otra vez al terminar de cargar. Descartado por ahorrar
 poco para el riesgo que trae: reescribir la lectura inicial de `nmcli`, unos 30 ms.
 
-Desde 7.2 el lanzador y el menú de sesión, cerrados al arrancar, tampoco hacen esperar a la
-barra: se construyen 300 ms después, o al instante si alguien los pide antes. Las medidas
-están en [RENDIMIENTO.md](roadmap/7.2/RENDIMIENTO.md), y el reparto por archivo se saca con
-`scripts/verification/qml-trace.py`.
+En 7.2 se probó a construir el lanzador y el menú de sesión después de la barra y se retiró:
+adelantaba la barra unos 50 ms a cambio de más CPU
+([DECISIONES.md](roadmap/7.2/DECISIONES.md#f12-rendimiento-y-tecnología)). El reparto del
+arranque por archivo se saca con `scripts/verification/qml-trace.py`.
 
 `test-surface-cycles-nested.py` abre Hardware y Ajustes cien veces, quita la pantalla
 con Hardware abierto y recorre veinte veces (tres en 7.1) una carpeta con fondos 4K, rotos y sin
@@ -274,8 +274,14 @@ Antes, cada aviso serializaba el historial entero, el ayudante lo comparaba
 elemento a elemento y el shell lo interpretaba dos veces. Ahora viaja solo lo
 que cambia ([NOTIFICATIONS.md](NOTIFICATIONS.md#state-and-history-file)). El
 resto que aún crece, unos 0,016 ms por aviso guardado, es leer el archivo y
-calcular su MD5 en los dos lectores, y reescribirlo entero en el ayudante: el
+calcular su MD5, y reescribirlo entero en el ayudante: el
 formato sigue siendo un único array para que una generación anterior lo lea.
+
+Hasta 7.1 el MD5 lo calculaban dos lectores. Cada lectura es una copia del archivo en
+memoria (unos 440 KB con mil avisos), y Qt recoge cuando ese texto pasa de un umbral que
+fija al arrancar. Según dónde cayera, recogía en uno de cada tres avisos o en todos: 42 o
+50 ms por aviso con el mismo código. Desde 7.2 lo calcula uno. Para ver las recogidas:
+`qs --log-rules 'qt.qml.gc.allocatorStats=true'`.
 
 ## Diagnóstico de Cortetsu
 

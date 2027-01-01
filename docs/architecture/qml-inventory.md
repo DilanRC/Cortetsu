@@ -108,7 +108,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuScreenState.qml` | owned-first-party | modules | 117 | 1 | - | - | - | 10 |
 | `modules/CortetsuScreens.qml` | owned-first-party | modules | 15 | 24 | - | - | - | 13 |
 | `modules/CortetsuSearchBar.qml` | owned-first-party | modules | 103 | 18 | - | teclado, ratón | movimiento | 5 |
-| `modules/CortetsuShellState.qml` | owned-first-party | modules | 203 | 63 | - | - | - | 50 |
+| `modules/CortetsuShellState.qml` | owned-first-party | modules | 203 | 62 | - | - | - | 50 |
 | `modules/CortetsuShortcut.qml` | owned-first-party | modules | 8 | 11 | - | - | - | 11 |
 | `modules/CortetsuSpectrumView.qml` | owned-first-party | modules | 111 | 5 | CortetsuSpectrum | - | - | 2 |
 | `modules/CortetsuStateLayer.qml` | owned-first-party | modules | 11 | 3 | - | ratón | deshabilitado | 4 |
@@ -411,7 +411,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/screenshare/ScreenShare.qml` | owned-first-party | modules/screenshare | 200 | 1 | - | - | - | 0 |
 | `modules/screenshare/ScreenSharePanel.qml` | owned-first-party | modules/screenshare | 379 | 1 | - | teclado, ratón | vacío/error, deshabilitado, movimiento | 3 |
 | `modules/screenshare/ScreenSharePicker.qml` | owned-first-party | modules/screenshare | 53 | 1 | - | - | - | 2 |
-| `modules/session/Content.qml` | owned-first-party | modules/session | 286 | 30 | CortetsuSession | ratón | deshabilitado | 85 |
+| `modules/session/Content.qml` | owned-first-party | modules/session | 285 | 30 | CortetsuSession | ratón | deshabilitado | 85 |
 | `modules/session/Wrapper.qml` | owned-first-party | modules/session | 33 | 7 | - | - | movimiento | 54 |
 | `modules/settings/Content.qml` | owned-first-party | modules/settings | 391 | 30 | - | teclado, ratón | deshabilitado, movimiento | 85 |
 | `modules/settings/NetworkPage.qml` | owned-first-party | modules/settings | 272 | 1 | Connectivity, CortetsuSettingsNetwork | ratón | deshabilitado | 4 |
@@ -672,7 +672,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `services/integrations/VercelDeployments.qml` | owned-first-party | services | 54 | 1 | - | - | - | 2 |
 | `services/integrations/WeatherFeed.qml` | owned-first-party | services | 127 | 3 | Requests, Weather | - | - | 3 |
 | `services/integrations/WeatherWallpaper.qml` | owned-first-party | services | 82 | 1 | Orbital, Weather | - | deshabilitado | 2 |
-| `shell.qml` | owned-first-party | (raíz) | 135 | 91 | - | - | deshabilitado | 262 |
+| `shell.qml` | owned-first-party | (raíz) | 125 | 91 | - | - | deshabilitado | 262 |
 | `tests/qml/areapicker/tst_AnnotationEditor.qml` | harness/test | tests | 265 | 0 | - | teclado | - | 1 |
 | `tests/qml/areapicker/tst_ScreenshotPreview.qml` | harness/test | tests | 117 | 0 | - | - | - | 0 |
 | `tests/qml/bottomhub/fixture_ScriptModelIdentity.qml` | harness/test | tests | 51 | 0 | - | - | - | 0 |

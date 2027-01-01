@@ -58,13 +58,12 @@ def main() -> int:
                 session.ipc("calendar", "toggle")
                 healthy(f"arranque {turn}, a los {wait} s")
             print("ok  panel, calendario, centro de control y Ajustes abren enteros desde el primer segundo", flush=True)
-            # The launcher and the session menu are built after the bar. Asked
-            # for before that, they open at once and with the keyboard. The
-            # wait is made longer than the test, so only being asked builds them.
-            shell = session.shell_dir / "shell.qml"
-            soon, late = "interval: 300; running: true; onTriggered: root.barUp", "interval: 600000; running: true; onTriggered: root.barUp"
-            assert shell.read_text().count(soon) == 1
-            shell.write_text(shell.read_text().replace(soon, late))
+            # The first thing asked of a new shell: it opens with the keyboard.
+            # On a headless output: the other one is a window of the real
+            # session, which stops drawing in a workspace nobody is looking at,
+            # and a window that is kept mapped only changes layer as it draws.
+            session.hyprctl("output", "create", "headless")
+            session.focus_monitor(H.wait_for(session.headless, "salida headless")[0])
             for drawer in ("launcher", "session"):
                 session.restart_shell()
                 toggle(drawer)
@@ -75,7 +74,7 @@ def main() -> int:
                 session.tap(1)
                 H.wait_for(lambda: not opened(drawer), f"Escape cierra {drawer}", 6)
                 healthy(f"{drawer} recién arrancado")
-            print("ok  el lanzador y la sesión pedidos antes de estar abren con el teclado puesto", flush=True)
+            print("ok  el lanzador y la sesión recién arrancados abren con el teclado puesto", flush=True)
             for page in PAGES:
                 session.ipc("drawers", "settingsPage", page)
                 time.sleep(0.25)

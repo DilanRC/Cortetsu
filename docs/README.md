@@ -15,6 +15,7 @@ evidencia de una entrega cerrada.
 | Cortetsu 5.0: fases y estado | [roadmap/5.0-borrador/README.md](roadmap/5.0-borrador/README.md) |
 | Cortetsu 7.0: fases y estado | [roadmap/7.0/README.md](roadmap/7.0/README.md) |
 | Cortetsu 7.1: fases, decisiones e informe | [roadmap/7.1/README.md](roadmap/7.1/README.md), [INFORME.md](roadmap/7.1/INFORME.md) |
+| Cortetsu 7.2: fases, decisiones, medidas e informe | [roadmap/7.2/README.md](roadmap/7.2/README.md), [INFORME.md](roadmap/7.2/INFORME.md) |
 | Entrada para agentes (solo enruta) | [AGENTS.md](../AGENTS.md) |
 | Desarrollo, contribución y reglas para agentes | [DEVELOPMENT.md](DEVELOPMENT.md) |
 | Pruebas, CI, registro de comprobaciones y certificación | [TESTING.md](TESTING.md), [registro generado](../scripts/features/INDEX.md) |

@@ -107,9 +107,12 @@
 
 ## F12. Rendimiento y tecnología
 
-- **El lanzador y el menú de sesión se construyen 300 ms después de arrancar**, o al pedirlos.
-  Estaban cerrados y hacían esperar a la barra. La espera es fija: un aviso de «barra
-  pintada» no existe para todas las pantallas, y sin pantalla no llegaría.
+- **El arranque se queda como en 7.1.** Se probó a construir el lanzador y el menú de sesión
+  después de la barra, cargados por ruta o declarados dentro, los dos o uno solo, y con
+  esperas de 60, 300 y 1200 ms. La barra salía entre 35 y 60 ms antes y los cinco primeros
+  segundos costaban entre 42 y 84 ms más de CPU, con un ruido de 25. El plan manda retirar
+  un cambio que empeora dos veces por encima del ruido. Se revisa si Qt deja aplazar una
+  ventana sin ese coste.
 - **La traza del arranque es optativa y externa** (`qmlprofiler`). El shell no lleva código
   para medirse.
 
@@ -117,7 +120,7 @@
 | --- | --- | --- | --- |
 | P04.05 Presión y batería | No actuar | Sin ahorro medido en el equipo | Hay vatios medidos y una regla que no oscile |
 | P11.04 y P11.05 PhoneBox | Cero cambios | Ningún archivo del producto lo nombra | Dilan señala una tarea repetida |
-| P12.01 AOT, CXX-Qt | No se adopta | El arranque baja construyendo menos antes de la barra | La compilación vuelve a dominar con la caché hecha |
+| P12.01 AOT, CXX-Qt | No se adopta | Con la caché hecha, compilar no domina el arranque | La compilación vuelve a dominar con la caché hecha |
 | P12.02 Otro backend | No se adopta | Ninguna vista pasa su presupuesto por dibujar | Una lo pasa y un prototipo baja su p95 |
 | P12.03 Vídeo con la gráfica | Se queda la política | El motor sigue sin VA-API | La ofrece y se mide menos energía |
 | P12.04 FTS5 | Descartado | La biblioteca sigue dentro de su presupuesto | Una biblioteca real lo pasa |
