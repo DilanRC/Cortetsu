@@ -20,6 +20,10 @@ import "../modules/CarryOver.js" as CarryOver
 //   skipped   settings left to the automation coordinator
 //   scene     the step its scene made on the desktop, to take it back
 //   output    the audio output it chose and the one there was
+//   leaving   the scene and the output the one that left is still giving back
+//   going     the context a change was under way to, "" once it is over
+// What takes a change back is on disk before the change is made. So a cut can
+// always be undone, and writing the file again never does anything else.
 // A shell restart reads the file and keeps the context active; preferences
 // already hold the applied values, and Orbital's hold follows `orbitalHold`.
 Singleton {
@@ -230,20 +234,22 @@ Singleton {
             if (ready.reason) {
                 error = ({ missing: qsTr("La escena de «%1» ya no está; no se cambió nada"),
                     trial: qsTr("Hay una escena a prueba; termínala antes de activar «%1». No se cambió nada"),
+                    blocked: `${qsTr("«%1» no se activó.")} ${DesktopScenes.blockedText}`,
                     choose: qsTr("«%1» necesita saber qué monitor es cada uno: prueba su escena en Ajustes → Widgets → Escenas. No se cambió nada") })[ready.reason].arg(context.name);
                 DecisionLog.add("context", id, "scene", "failed", ready.reason);
                 CortetsuToaster.toast(qsTr("Contexto"), error, "warning");
                 return false;
             }
         }
+        // Nothing of the one there is moves until the disk takes the change.
+        if (record.active.length > 0 && !secure(Object.assign({}, record, { going: id })))
+            return refused(context, false);
         error = "";
         // Notifications and game mode answer asynchronously: what deactivate
         // just asked for counts as current, or a second context wanting the
         // same value would think it is already there.
-        outputBack = "";
-        const pending = record.active.length > 0 ? deactivate(false, true) : ({});
-        epoch++;
-        operation = Reading.begin(epoch, "context", id);
+        const left = record.active.length > 0;
+        const pending = left ? deactivate(false, true) : ({});
         const settings = Object.assign({}, context.settings);
         // Gaming asks for performance with the charger only: on battery the
         // power supply is the limit and the game lasts less.
@@ -254,9 +260,17 @@ Singleton {
         const now = {}, later = {};
         for (const key of Object.keys(step.apply))
             (context.scene && keys[key].effect ? later : now)[key] = step.apply[key];
+        if (!secure(Object.assign({}, record, { active: id, going: id, applied: step.apply, restore: step.restore, skipped: step.skipped, scene: null, output: null,
+            automatic, manualOverride: byRule ? record.manualOverride : !automatic, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }))) {
+            if (left) {
+                commit(Object.assign({}, record, idle(), { manualOverride: record.manualOverride }));
+                advance();
+            }
+            return refused(context, left);
+        }
+        epoch++;
+        operation = Reading.begin(epoch, "context", id);
         writeAll(now);
-        commit(Object.assign({}, record, { active: id, applied: step.apply, restore: step.restore, skipped: step.skipped, scene: null, output: null,
-            automatic, manualOverride: byRule ? record.manualOverride : !automatic, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
         failures = [];
         notice = "";
         asked = ({});
@@ -266,6 +280,16 @@ Singleton {
         stage = { epoch, id, scene: context.scene, output: context.output, effects: later };
         advance();
         return true;
+    }
+    function refused(context: var, left: bool): bool {
+        error = (left ? qsTr("No se pudo guardar cómo volver de «%1»: no se activó, y volvió lo que había") : qsTr("No se pudo guardar cómo volver de «%1»: no se activó. No se cambió nada")).arg(context.name);
+        DecisionLog.add("context", context.id, "", "failed", "unsaved");
+        CortetsuToaster.toast(qsTr("Contexto"), error, "error");
+        return false;
+    }
+    // A record with no context on.
+    function idle(): var {
+        return { active: "", going: "", applied: ({}), restore: ({}), skipped: [], scene: null, output: null, automatic: false, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() };
     }
     function note(id: string, values: var): void {
         const wanted = Object.assign({}, asked);
@@ -297,7 +321,12 @@ Singleton {
     // The scene is one change at a time and takes two writes: first what the
     // context that left has to take back, then the scene of the one coming.
     property var stage: null
-    property var sceneBack: null
+    readonly property var sceneBack: record.leaving?.scene ?? null
+    function leave(changes: var): var {
+        const left = Object.assign({ scene: null, output: null }, record.leaving ?? {}, changes);
+        return left.scene || left.output ? left : null;
+    }
+    function gaveBack(name: string): void { commit(Object.assign({}, record, { leaving: leave({ [name]: null }) })); }
     // Which of the two is under way: "", "back", "apply".
     property string sceneTurn: ""
     property int sceneEpoch: 0
@@ -307,14 +336,13 @@ Singleton {
         if (sceneBack) {
             if (DesktopScenes.state === "loading")
                 return;
-            const step = sceneBack;
-            sceneBack = null;
-            if (DesktopScenes.holds(step)) {
+            if (DesktopScenes.holds(sceneBack)) {
                 sceneTurn = "back";
-                if (DesktopScenes.takeBack(step))
+                if (DesktopScenes.takeBack(sceneBack))
                     return;
                 sceneTurn = "";
             }
+            gaveBack("scene");
         }
         if (!stage)
             return;
@@ -333,20 +361,25 @@ Singleton {
     function sceneEnded(ok: bool): void {
         const turn = sceneTurn;
         sceneTurn = "";
-        if (turn === "back" && !ok)
-            DecisionLog.add("context", "", "scene", "failed", "unconfirmed");
+        if (turn === "back") {
+            if (!ok)
+                DecisionLog.add("context", "", "scene", "failed", "unconfirmed");
+            gaveBack("scene");
+        }
         if (turn === "apply") {
-            const step = ok ? DesktopScenes.lastApplied : null;
+            // It was there already: whoever put it is who takes it back.
+            const step = ok && DesktopScenes.outcome?.reason !== "already" ? DesktopScenes.lastApplied : null;
             if (stage?.epoch !== sceneEpoch) {
                 // Another context was asked for meanwhile.
-                sceneBack = step;
+                if (step)
+                    commit(Object.assign({}, record, { leaving: leave({ scene: Model.cleanScene(step) }) }));
             } else if (!ok) {
                 sceneFailed("unconfirmed");
                 return;
             } else {
                 stage.scene = "";
                 DecisionLog.add("context", stage.id, "scene", "applied", "");
-                commit(Object.assign({}, record, { scene: Model.cleanScene(step) }));
+                commit(Object.assign({}, record, { scene: step ? Model.cleanScene(step) : null }));
             }
         }
         advance();
@@ -354,10 +387,14 @@ Singleton {
     // A context without its scene is not that context: what it had written
     // goes back, and nothing else is asked for.
     function sceneFailed(reason: string): void {
-        const { id, effects } = stage;
+        const { id, effects, again } = stage;
         const name = active?.name ?? "";
         stage = null;
         DecisionLog.add("context", id, "scene", "failed", reason);
+        if (again) {
+            failures = failures.concat(["scene"]);
+            return;
+        }
         const applied = Object.assign({}, record.applied);
         for (const key of Object.keys(effects))
             delete applied[key];
@@ -375,32 +412,32 @@ Singleton {
         const context = contexts.find(c => c.id === id);
         writeAll(effects);
         note(id, effects);
-        const sent = output ? sendTo(id, output) : true;
+        const unsent = output ? sendTo(id, output) : "";
         const lines = [record.skipped.length > 0 ? qsTr("%1 activo. La automatización conserva: %2").arg(context.name).arg(record.skipped.map(Model.describe).join(", "))
             : qsTr("%1 activo").arg(context.name)];
-        if (!sent)
-            lines.push(qsTr("Su salida de audio no está conectada: se queda la que hay"));
+        if (unsent)
+            lines.push(unsent === "missing" ? qsTr("Su salida de audio no está conectada: se queda la que hay") : qsTr("No se pudo guardar cómo volver a tu salida de audio: se queda la que hay"));
+        commit(Object.assign({}, record, { going: "" }));
         notice = lines.join(". ");
         CortetsuToaster.toast(qsTr("Contexto"), notice, context.icon);
         mark("accepted");
-        if (!sent)
+        if (unsent)
             failures = failures.concat(["output"]);
         if (!output && !Object.keys(record.applied).some(settled))
             mark("applied");
         settle.restart();
     }
 
-    // What leaving a context has just asked for: PipeWire has not answered yet.
-    property string outputBack: ""
-    function sendTo(id: string, name: string): bool {
+    // "" when it was asked for, or why it was not.
+    function sendTo(id: string, name: string): string {
         const node = CortetsuAudio.sinks.find(item => item.name === name);
-        DecisionLog.add("context", id, "output", node ? "asked" : "failed", node ? "" : "missing");
-        if (!node)
-            return false;
-        const before = record.output?.before ?? (outputBack || (CortetsuAudio.sink?.name ?? ""));
-        commit(Object.assign({}, record, { output: Model.cleanOutput({ before, after: name }) }));
-        CortetsuAudio.setAudioSink(node);
-        return true;
+        // What leaving the one before asked for may not have been answered yet.
+        const before = record.output?.before ?? record.leaving?.output?.before ?? (CortetsuAudio.sink?.name ?? "");
+        const why = !node ? "missing" : secure(Object.assign({}, record, { output: Model.cleanOutput({ before, after: name }), leaving: leave({ output: null }) })) ? "" : "unsaved";
+        DecisionLog.add("context", id, "output", why ? "failed" : "asked", why);
+        if (!why)
+            CortetsuAudio.setAudioSink(node);
+        return why;
     }
     // Settings of the active context whose owner did not do what was asked.
     property var failures: []
@@ -411,10 +448,17 @@ Singleton {
     function observed(key: string): var { return key === "gameMode" ? GameMode.enabled : read(key); }
     function retry(key: string): void {
         if (key === "output" && failures.includes(key) && active?.output) {
-            if (sendTo(activeId, active.output)) {
+            if (!sendTo(activeId, active.output)) {
                 failures = failures.filter(item => item !== key);
                 settle.restart();
             }
+            return;
+        }
+        if (key === "scene" && failures.includes(key) && active?.scene && !stage) {
+            failures = failures.filter(item => item !== key);
+            scenesUsed = true;
+            stage = { epoch, id: activeId, scene: active.scene, output: "", effects: ({}), again: true };
+            advance();
             return;
         }
         if (!failures.includes(key) || !(key in record.applied) || ownedByAutomation(key))
@@ -428,12 +472,18 @@ Singleton {
         id: settle
         interval: 6000
         onTriggered: {
+            if (root.record.leaving?.output) {
+                DecisionLog.add("context", "", "output", "failed", "unconfirmed");
+                root.gaveBack("output");
+            }
             const late = Object.keys(root.record.applied).filter(key => root.settled(key) && !root.failures.includes(key)
                 && root.observed(key) !== root.record.applied[key] && root.asked[key] === true);
             // Still on the one there was: any other is somebody's choice.
             const output = root.record.output;
             if (output && output.before !== output.after && !root.failures.includes("output") && CortetsuAudio.sink?.name === output.before)
                 late.push("output");
+            if (root.record.going && !root.stage)
+                late.push(...root.cutShort());
             root.mark(late.length + root.failures.length > 0 ? "partial" : "applied");
             if (late.length === 0)
                 return;
@@ -480,25 +530,26 @@ Singleton {
         for (const key of kept)
             DecisionLog.add("context", id, key, "skipped", "changed");
         const output = record.output;
+        let asking = null;
         if (output && output.before !== output.after) {
             const node = CortetsuAudio.sinks.find(item => item.name === output.before);
             // Still on the one before: the change was asked for and not answered.
             const ours = [output.before, output.after].includes(CortetsuAudio.sink?.name);
             if (node && ours) {
                 CortetsuAudio.setAudioSink(node);
-                outputBack = output.before;
+                asking = output;
+                outputAsked = true;
             }
             DecisionLog.add("context", id, "output", node && ours ? "restored" : "skipped", node && ours ? "" : ours ? "missing" : "changed");
         }
-        if (record.scene) {
+        if (record.scene)
             scenesUsed = true;
-            sceneBack = record.scene;
-        }
-        record = Object.assign({}, record, { scene: null, output: null });
+        record = Object.assign({}, record, { scene: null, output: null, leaving: leave(Object.assign(record.scene ? { scene: record.scene } : {}, asking ? { output: asking } : {})) });
         if (switching)
             return back;
-        commit(Object.assign({}, record, { active: "", applied: ({}), restore: ({}), skipped: [],
-            automatic: false, manualOverride: manual || manualOverride, wallpaperOverrides: [], wallpaperRevision: nextWallpaperRevision() }));
+        commit(Object.assign({}, record, idle(), { manualOverride: manual || manualOverride }));
+        if (record.leaving?.output)
+            settle.restart();
         notice = qsTr("%1 desactivado; se restauraron %2 ajustes").arg(name).arg(Object.keys(back).length)
             + (kept.length > 0 ? qsTr(". Se queda lo que cambiaste: %1").arg(kept.map(Model.describe).join(", ")) : "");
         advance();
@@ -512,9 +563,9 @@ Singleton {
                 || ownedByAutomation("powerProfile") || CortetsuPower.profile === "performance")
             return;
         const before = CortetsuPower.profile;
-        CortetsuPower.setProfile("performance");
-        commit(Object.assign({}, record, { applied: Object.assign({}, record.applied, { powerProfile: "performance" }),
-            restore: Object.assign({}, record.restore, { powerProfile: before }) }));
+        if (secure(Object.assign({}, record, { applied: Object.assign({}, record.applied, { powerProfile: "performance" }),
+            restore: Object.assign({}, record.restore, { powerProfile: before }) })))
+            CortetsuPower.setProfile("performance");
     }
 
     Connections {
@@ -656,15 +707,118 @@ Singleton {
     function commit(next: var): void {
         record = next;
         loaded = true;
-        store.setText(JSON.stringify(next, null, 2) + "\n");
+        store.write(serialize(next));
+    }
+    function serialize(value: var): string { return JSON.stringify(value, null, 2) + "\n"; }
+    // The same, for what has to be there before going on. If the disk does not
+    // take it nothing was said.
+    property bool securing: false
+    function secure(next: var): bool {
+        const before = record;
+        securing = true;
+        commit(next);
+        const ok = store.flush();
+        if (!ok)
+            record = before;
+        securing = false;
+        return ok;
+    }
+    // What is so and the file does not say. Only the file is written again.
+    // Trying again does not take it back: only having it on disk does.
+    property string saveProblem: ""
+    readonly property bool unsaved: loaded && saveProblem !== "" && serialize(record) !== store.base
+    readonly property bool saving: store.busy
+    readonly property bool changedOutside: saveProblem === "conflict"
+    onUnsavedChanged: if (unsaved && !securing) CortetsuToaster.toast(qsTr("Contexto"), qsTr("Falta guardar el estado de los contextos. Ajustes → Contextos lo vuelve a intentar"), "warning")
+    function saveAgain(): void {
+        if (unsaved && changedOutside)
+            store.reread();
+        else if (unsaved)
+            store.write(serialize(record));
+    }
+    // How one thing the active context asked for stands: "unapplied",
+    // "applied", "unsaved" or "conflict" (somebody changed it since).
+    function standing(key: string): string {
+        const due = stage && (key === "scene" && stage.scene || key === "output" && stage.output || key in stage.effects);
+        if (due || failures.includes(key))
+            return "unapplied";
+        const ours = key === "scene" ? DesktopScenes.holds(record.scene) : key === "output" ? CortetsuAudio.sink?.name === record.output?.after : observed(key) === record.applied[key];
+        return ours ? unsaved ? "unsaved" : "applied" : settling && (key === "output" || settled(key) && asked[key] === true) ? "unapplied" : "conflict";
     }
 
-    FileView {
+    function standingLabel(key: string): string { return Model.standing(standing(key)); }
+
+    // The shell went away in the middle of a change. What did happen is looked
+    // at, not done again: what is missing can be asked for.
+    function resumeCut(): void {
+        if (record.leaving?.scene) {
+            scenesUsed = true;
+            advance();
+        }
+        if (record.leaving?.output) {
+            settle.restart();
+            outputAnswered();
+        }
+        if (record.going && record.going !== record.active)
+            commit(Object.assign({}, record, { going: "" }));
+        if (!record.going)
+            return;
+        scenesUsed = scenesUsed || !!active?.scene;
+        epoch++;
+        operation = Reading.begin(epoch, "context", activeId);
+        mark("accepted");
+        const wanted = {};
+        for (const key of Object.keys(record.applied))
+            wanted[key] = true;
+        asked = wanted;
+        settle.restart();
+    }
+    function cutShort(): var {
+        const late = [];
+        const step = active?.scene && !record.scene && DesktopScenes.lastApplied?.id === active.scene ? Model.cleanScene(DesktopScenes.lastApplied) : record.scene;
+        if (active?.scene && !step && DesktopScenes.library.local.applied.id !== active.scene)
+            late.push("scene");
+        if (active?.output && !record.output && CortetsuAudio.sink?.name !== active.output)
+            late.push("output");
+        commit(Object.assign({}, record, { going: "", scene: step }));
+        return late;
+    }
+    Connections {
+        target: root.record.leaving?.output ? CortetsuAudio : null
+        function onSinkChanged(): void { root.outputAnswered(); }
+    }
+    function outputAnswered(): void {
+        const left = record.leaving?.output, now = CortetsuAudio.sink?.name;
+        if (left && now && now !== left.after)
+            gaveBack("output");
+        else if (left && now && !outputAsked) {
+            // Asked for by the shell that went away, and never answered.
+            outputAsked = true;
+            const node = CortetsuAudio.sinks.find(item => item.name === left.before);
+            if (node)
+                CortetsuAudio.setAudioSink(node);
+        }
+    }
+    property bool outputAsked: false
+
+    GuardedFile {
         id: store
         path: root.statePath
-        printErrors: false
-        onLoaded: {
-            const raw = text();
+        onOpened: reason => {
+            if (root.loaded) {
+                // The user said so: what there is goes over what somebody wrote.
+                Qt.callLater(() => write(root.serialize(root.record)));
+                return;
+            }
+            if (reason) {
+                root.error = qsTr("contexts.json no se pudo leer; no se modificará hasta que cambies un contexto");
+                return;
+            }
+            if (missing) {
+                root.loaded = true;
+                return;
+            }
+            const raw = base;
             let data = null, whole = null;
             try {
                 data = JSON.parse(raw);
@@ -682,15 +836,13 @@ Singleton {
                 Qt.callLater(() => root.commit(root.record));
             else
                 Qt.callLater(() => root.keptCopy.keep(raw));
+            Qt.callLater(root.resumeCut);
         }
-        onSaved: root.keptCopy.keep(text())
-        onLoadFailed: err => {
-            if (err === FileViewError.FileNotFound)
-                root.loaded = true;
-            else
-                root.error = FileViewError.toString(err);
+        onSaved: text => {
+            root.saveProblem = "";
+            root.keptCopy.keep(text);
         }
-        onSaveFailed: err => root.error = qsTr("No se pudo guardar contexts.json: %1").arg(FileViewError.toString(err))
+        onRefused: reason => root.saveProblem = reason
     }
 
     FileView {
@@ -731,7 +883,8 @@ Singleton {
         path: `${Quickshell.env("XDG_STATE_HOME") || `${Quickshell.env("HOME")}/.local/state`}/cortetsu/scene-step.json`
         printErrors: false
         watchChanges: false
-        onLoaded: if (text().includes("\"step\"")) DesktopScenes.resume()
+        // Anything but the {} of when nothing is under way.
+        onLoaded: if (text().replace(/\s/g, "") !== "{}") DesktopScenes.resume()
     }
 
     IpcHandler {

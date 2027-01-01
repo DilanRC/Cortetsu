@@ -69,6 +69,19 @@ ColumnLayout {
             value: !CortetsuContexts.active ? "" : CortetsuContexts.automaticActive ? qsTr("Automático · %1").arg(CortetsuContexts.situation()) : CortetsuContexts.situation()
         }
 
+        SettingActionRow {
+            objectName: "contextSaveAgain"
+            visible: CortetsuContexts.unsaved
+            title: qsTr("Falta guardar el estado de los contextos")
+            detail: CortetsuContexts.changedOutside ? qsTr("contexts.json cambió fuera de Cortetsu. Guardar escribe encima lo que hay ahora; no vuelve a aplicar nada")
+                : qsTr("Lo que ves está aplicado. Si cierras la sesión antes de guardarlo, Cortetsu no sabrá cómo volver. Guardar no vuelve a aplicar nada")
+            detailMaxLines: 3
+            status: "error"
+            actionLabel: qsTr("Guardar otra vez")
+            confirm: CortetsuContexts.changedOutside
+            onActivated: CortetsuContexts.saveAgain()
+        }
+
         Repeater {
             model: CortetsuContexts.failures
             delegate: SettingActionRow {

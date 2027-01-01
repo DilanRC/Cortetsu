@@ -37,7 +37,7 @@ SettingsGroup {
         if (rule)
             return { effective, wanted: effective, note: [qsTr("Lo puso la regla «%1»").arg(rule.name), when].filter(Boolean).join(" · ") };
         if (key in applied)
-            return { effective, wanted: applied[key], note: [applied[key] === effective ? qsTr("Lo puso el contexto «%1»").arg(CortetsuContexts.active?.name ?? "")
+            return { effective, wanted: applied[key], note: [CortetsuContexts.standingLabel(key), applied[key] === effective ? qsTr("Lo puso el contexto «%1»").arg(CortetsuContexts.active?.name ?? "")
                 : CortetsuContexts.failures.includes(key) ? qsTr("«%1» lo pidió y no se vio el cambio").arg(CortetsuContexts.active?.name ?? "")
                 : qsTr("Cambió después de «%1»; se conserva").arg(CortetsuContexts.active?.name ?? ""), when].filter(Boolean).join(" · ") };
         return { effective, wanted: undefined, note: [qsTr("Origen desconocido: ningún contexto ni regla lo tiene"), when].filter(Boolean).join(" · ") };
@@ -50,7 +50,7 @@ SettingsGroup {
         visible: CortetsuContexts.record.scene !== null
         title: CortetsuContexts.describe("scene")
         value: CortetsuContexts.record.scene?.label ?? ""
-        detail: DesktopScenes.holds(CortetsuContexts.record.scene) ? qsTr("La puso el contexto «%1»; al salir vuelve lo que había").arg(CortetsuContexts.active?.name ?? "") : qsTr("Cambió después de «%1»; se conserva").arg(CortetsuContexts.active?.name ?? "")
+        detail: `${CortetsuContexts.standingLabel("scene")} · ` + (DesktopScenes.holds(CortetsuContexts.record.scene) ? qsTr("La puso el contexto «%1»; al salir vuelve lo que había").arg(CortetsuContexts.active?.name ?? "") : qsTr("Cambió después de «%1»; se conserva").arg(CortetsuContexts.active?.name ?? ""))
     }
     SettingValueRow {
         objectName: "why-output"
@@ -58,8 +58,8 @@ SettingsGroup {
         visible: output !== null
         title: CortetsuContexts.describe("output")
         value: CortetsuAudio.nodeLabel(CortetsuAudio.sink)
-        detail: CortetsuAudio.sink?.name === output?.after ? qsTr("La puso el contexto «%1»; al salir vuelve %2").arg(CortetsuContexts.active?.name ?? "").arg(root.device(output?.before ?? ""))
-            : CortetsuContexts.failures.includes("output") ? qsTr("«%1» la pidió y no se vio el cambio").arg(CortetsuContexts.active?.name ?? "") : qsTr("Cambió después de «%1»; se conserva").arg(CortetsuContexts.active?.name ?? "")
+        detail: `${CortetsuContexts.standingLabel("output")} · ` + (CortetsuAudio.sink?.name === output?.after ? qsTr("La puso el contexto «%1»; al salir vuelve %2").arg(CortetsuContexts.active?.name ?? "").arg(root.device(output?.before ?? ""))
+            : CortetsuContexts.failures.includes("output") ? qsTr("«%1» la pidió y no se vio el cambio").arg(CortetsuContexts.active?.name ?? "") : qsTr("Cambió después de «%1»; se conserva").arg(CortetsuContexts.active?.name ?? ""))
         attention: CortetsuContexts.failures.includes("output")
     }
     Repeater {

@@ -110,4 +110,7 @@ test-cortetsu-rules-runtime.py
 test-audio-routes-runtime.py
 test-guarded-file-runtime.py
 test-kept-copy-runtime.py
+test-scene-recovery-runtime.py
+test-context-durability-runtime.py
+test-library-drafts-runtime.py
 test-network-usage-runtime.py

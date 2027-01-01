@@ -37,7 +37,7 @@ SettingsGroup {
         return ({ owned: qsTr("La automatización conserva este ajuste"), "too-soon": qsTr("Pasó hace poco; se respeta la espera entre repeticiones"),
             condition: qsTr("No se cumple una condición"), unknown: qsTr("Falta un dato para decidir"), "own-cycle": qsTr("La regla se habría disparado a sí misma"),
             conflict: qsTr("Otra regla con más prioridad ya lo cambió"), missing: qsTr("Lo que pide ya no está"), already: qsTr("Ya tenía ese valor"),
-            unconfirmed: qsTr("Se pidió y no se vio el cambio"), retry: qsTr("La volviste a pedir"), choose: qsTr("Falta elegir qué monitor es cada uno"),
+            unconfirmed: qsTr("Se pidió y no se vio el cambio"), unsaved: qsTr("No se pudo guardar cómo volver; no se pidió"), retry: qsTr("La volviste a pedir"), choose: qsTr("Falta elegir qué monitor es cada uno"),
             changed: qsTr("Cambió después; se conserva"), trial: qsTr("Había una escena a prueba") })[entry.reason] ?? "";
     }
     // What was asked for. Whether it is still so is said in «¿Por qué está así?».

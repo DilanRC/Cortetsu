@@ -99,6 +99,18 @@ QtObject {
             write(text);
     }
 
+    // Waits for what was sent, for who cannot go on without it: whether it is
+    // on disk. saved() and refused() are told from in here.
+    function flush(): bool {
+        while (busy) {
+            if (sending === null)
+                next();
+            else
+                file.waitForJob();
+        }
+        return problem === "";
+    }
+
     // The readable part, in a new private file. The original is not touched.
     function saveCopy(text: string): void { keep("recuperada", text); }
     // Goes on with `text`, after leaving the original beside, byte by byte.

@@ -150,7 +150,7 @@
     "id": "cortetsu:long-jobs-link",
     "name": "Long command hook for Fish",
     "source": "modules/LongJobs.qml",
-    "qmlId": "folders",
+    "qmlId": "makeFolder",
     "startupPhase": "conditional",
     "condition": "Con «Avisar al terminar una orden larga»: al arrancar y al encenderlo; crea el enlace que lee Fish y termina",
     "command": [

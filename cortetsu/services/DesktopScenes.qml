@@ -14,7 +14,8 @@ import "StoredFile.js" as Stored
 // and CortetsuConfig.screenPreview. Confirming writes the preferences and then
 // the library, and is one step back; closing the shell before that leaves them
 // as they were. Between the two writes scene-step.json says what was being
-// done, so a cut is finished or offered back at the next start.
+// done, so a cut is finished or offered back at the next start, however many
+// there are: it is emptied only once both files read back right.
 //
 // Scenes only place widgets and the Hub's islands. Resolution, scale and
 // refresh rate belong to DisplayTransaction, with its own countdown.
@@ -47,7 +48,7 @@ Singleton {
     // The step that can be taken back (SceneModel.stepOf), with the number of
     // the operation that made it. It stays until its undo is on disk.
     property var lastApplied: null
-    readonly property bool canUndo: lastApplied !== null && !previewing && !busy
+    readonly property bool canUndo: lastApplied !== null && !previewing && !busy && !unsaved && !stuck
 
     // The change under way: { number, kind, step, phase, want, before, after,
     // local }. One at a time.
@@ -58,6 +59,19 @@ Singleton {
     // request is not an ending.
     property var outcome: null
     signal finished(int number, bool ok, string reason)
+    // The desktop is right and the library does not say so yet: { kind, step,
+    // applied, undo }. It is written as soon as it can be, and nothing else is.
+    property var unsaved: null
+    // scene-step.json says something this version does not understand:
+    // "damaged" or "future". It stays until the user says.
+    property string stuck: ""
+    // Why a scene cannot be put on the desktop now, or "".
+    readonly property string blocked: stuck ? "intent" : unsaved ? "pending" : !writable && state !== "loading" ? "library" : ""
+    readonly property string blockedText: ({
+        intent: qsTr("Hay un cambio de escena anterior que no se entiende. Decide qué hacer con él en Ajustes → Fondo y widgets"),
+        pending: qsTr("Falta guardar el cambio de escena anterior"),
+        library: qsTr("La biblioteca de escenas está en solo lectura: la escena no se podría guardar. No se cambió nada")
+    })[blocked] ?? ""
     // A step whose values somebody changed in part before it could be finished.
     property var recovery: null
     // A monitor the applied scene was missing came back: { id, label, roles }.
@@ -127,7 +141,7 @@ Singleton {
         const roles = Object.assign({}, library.local.roles);
         const named = SceneModel.rolesFor(outputs, library.local.roles);
         for (const output of outputs) {
-            if (named[output.name] && outputs.filter(o => o.key === output.key).length === 1)
+            if (output.key && named[output.name] && outputs.filter(o => o.key === output.key).length === 1)
                 roles[named[output.name]] = output.key;
         }
         if (was)
@@ -248,12 +262,14 @@ Singleton {
     }
     // Whether the scene can go on the desktop now, and what it would do. It
     // changes nothing: the editor and the contexts both ask here.
-    // reason: "", "loading", "missing", "trial" (somebody has one open), "choose".
-    // A change under way is not one: the next waits for `finished`.
+    // reason: "", "loading", "missing", "blocked" (see `blockedText`), "trial"
+    // (somebody has one open), "choose". A change under way is not one: the
+    // next waits for `finished`.
     function prepare(id: string, picks = {}): var {
+        lookBack();
         const scene = find(id);
         const next = scene ? makePlan(scene, picks) : null;
-        return { plan: next, topology, reason: state === "loading" || !CortetsuConfig.loaded ? "loading" : !scene ? "missing" : previewing ? "trial" : next.ask.length > 0 ? "choose" : "" };
+        return { plan: next, topology, reason: state === "loading" || !CortetsuConfig.loaded ? "loading" : !scene ? "missing" : blocked ? "blocked" : previewing ? "trial" : next.ask.length > 0 ? "choose" : "" };
     }
     function omittedLine(item: var): string {
         return ({ "unavailable": qsTr("%1 no está disponible en este equipo"), "unknown": qsTr("Esta versión no conoce el widget «%1»"),
@@ -347,6 +363,11 @@ Singleton {
     function confirm(): bool {
         if (!previewing || busy)
             return false;
+        if (blocked) {
+            error = blockedText;
+            CortetsuToaster.toast(qsTr("Escena"), error, "warning");
+            return false;
+        }
         if (plannedFor !== topology || plan.revision !== JSON.stringify(trial)) {
             if (trial)
                 replan();
@@ -375,7 +396,11 @@ Singleton {
     // The same for a step kept by somebody else, as a context does.
     function takeBack(raw: var): bool {
         const step = SceneModel.cleanStep(raw);
-        return !!step && !busy && CortetsuConfig.loaded && begin("undo", step, Object.assign({}, library.local, { applied: { id: "", missing: [] } }));
+        if (!step || busy || unsaved || stuck || !CortetsuConfig.loaded)
+            return false;
+        // The scene that was there before this one is there again.
+        const before = step.link?.before;
+        return begin("undo", step, Object.assign({}, library.local, { applied: before && find(before.id) ? before : { id: "", missing: [] } }));
     }
 
     // Whether the desktop is still on that step: nobody has taken it back nor
@@ -424,6 +449,22 @@ Singleton {
 
     function begin(kind: string, step: var, local: var): bool {
         operation++;
+        if (kind === "apply") {
+            const roles = {};
+            for (const role of Object.keys(local.roles))
+                if (local.roles[role] !== library.local.roles[role])
+                    roles[role] = local.roles[role];
+            step.link = { before: library.local.applied, after: local.applied, roles };
+            const trial = DesktopWidgets.preview;
+            // All of it is so already: nothing to write, and the step there was stays.
+            if (SceneModel.sideOf(prefs(), step) === "none" && JSON.stringify(local) === JSON.stringify(library.local)
+                    && (!trial || JSON.stringify(trial) === JSON.stringify(prefs().items))) {
+                op = { number: operation, kind, step, phase: "already" };
+                clearTrial();
+                Qt.callLater(finish, true, "already");
+                return true;
+            }
+        }
         // What is on trial stays on screen until the preferences say the same.
         op = { number: operation, kind, step, phase: "intent", want: 0, before: null, after: null, local, localBefore: library.local, items: DesktopWidgets.preview };
         intent.put(JSON.stringify({ schema: 1, number: operation, when: Date.now(), kind, step }) + "\n");
@@ -448,9 +489,32 @@ Singleton {
     }
     function writeLibrary(): void {
         op.phase = "library";
-        // One that cannot be written keeps what it has: the desktop is what counts.
-        if (!writable || !store(withScenes(scenes, op.local)))
+        // What it says can only be trusted if it could be read.
+        if ((writable || state === "partial") && JSON.stringify(op.local) === JSON.stringify(library.local))
             finish(true, "");
+        else if (!store(withScenes(scenes, op.local)))
+            libraryAnswered(false);
+    }
+    // The text of a file as it is on disk, not as it was sent.
+    function onDisk(path: string): string {
+        probe.path = path;
+        probe.reload();
+        return probe.text();
+    }
+    readonly property FileView probe: FileView {
+        preload: false
+        blockAllReads: true
+        printErrors: false
+    }
+    // Whether the preferences on disk have the change, or what came after it.
+    function prefsLanded(): bool {
+        try {
+            const said = JSON.parse(onDisk(CortetsuConfig.path)), now = prefs();
+            const there = { items: said.desktopWidgets, screens: said.screens, list: said.wallpaperList };
+            return JSON.stringify(there) === JSON.stringify(now) || ["none", op.kind === "apply" ? "after" : "before"].includes(SceneModel.sideOf(there, op.step));
+        } catch (unreadable) {
+            return false;
+        }
     }
     // Back to what there was, and only where nobody has been since.
     function takePrefsBack(): void {
@@ -461,15 +525,18 @@ Singleton {
     function finish(ok: bool, reason: string): void {
         const done = op;
         op = null;
-        if (ok)
-            lastApplied = done.kind === "apply" ? Object.assign({ number: done.number }, done.step) : null;
+        if (ok && reason !== "already")
+            lastApplied = done.undo ?? done.kind === "apply" ? Object.assign({ number: done.number }, done.step) : null;
         if (reason === "recovery")
             recovery = done.step;
-        else
+        else if (reason === "pending")
+            unsaved = { kind: done.kind, step: done.step, applied: done.local.applied, undo: done.undo ?? false };
+        else if (reason !== "already")
             intent.put("{}\n");
         outcome = { number: done.number, kind: done.kind, id: done.step.id, ok, reason };
         if (!ok) {
             error = reason === "recovery" ? qsTr("No se pudo guardar ni volver atrás del todo. Elige qué dejar")
+                : reason === "pending" ? qsTr("«%1»: el escritorio está bien; falta guardarlo en la biblioteca").arg(done.step.label)
                 : done.kind === "apply" ? qsTr("No se pudo guardar «%1»; el escritorio sigue como estaba").arg(done.step.label)
                 : qsTr("No se pudo guardar; «%1» sigue puesta y puedes deshacerla otra vez").arg(done.step.label);
             CortetsuToaster.toast(qsTr("Escena"), error, "error");
@@ -483,7 +550,9 @@ Singleton {
             const op = root.op;
             if (!op || CortetsuConfig.storedRevision < op.want)
                 return;
-            if (op.phase === "prefs")
+            if (op.phase === "prefs" && !root.prefsLanded())
+                root.prefsFailed();
+            else if (op.phase === "prefs")
                 root.writeLibrary();
             else if (op.phase === "back")
                 root.finish(false, op.reason);
@@ -493,14 +562,17 @@ Singleton {
             if (!op || CortetsuConfig.failedRevision < op.want)
                 return;
             if (op.phase === "prefs") {
-                // The disk still says what it said: only the memory moved.
-                op.phase = "";
-                root.takePrefsBack();
-                root.finish(false, "prefs");
+                root.prefsFailed();
             } else if (op.phase === "back") {
                 root.finish(false, "recovery");
             }
         }
+    }
+    function prefsFailed(): void {
+        // The disk still says what it said: only the memory moved.
+        op.phase = "";
+        takePrefsBack();
+        finish(false, "prefs");
     }
     function libraryAnswered(ok: bool): void {
         if (op?.phase !== "library")
@@ -510,12 +582,34 @@ Singleton {
                 finish(true, "");
             return;
         }
-        op.phase = "back";
-        op.reason = "library";
         library = withScenes(scenes, op.localBefore);
         if (!pending && state === "failed")
             state = "ok";
+        // Taken back, or found so after a cut: the desktop is as it should be
+        // and only this is missing. A scene just put there goes back instead.
+        if (op.repair || op.kind === "undo") {
+            finish(false, "pending");
+            return;
+        }
+        op.phase = "back";
+        op.reason = "library";
         takePrefsBack();
+    }
+    // Writes what the library lacks, and touches nothing else.
+    function repair(kind: string, step: var, applied: var, undo: bool): void {
+        const local = applied === null ? library.local : Object.assign({}, library.local, { applied },
+            kind === "apply" && applied.id !== "" && applied.id === step.link?.after.id ? { roles: Object.assign({}, library.local.roles, step.link.roles) } : {});
+        operation++;
+        op = { number: operation, kind, step, phase: "library", repair: true, undo, local, localBefore: library.local };
+        writeLibrary();
+    }
+    // Again, when the library can be written or the user asks.
+    function settle(): void {
+        if (!unsaved || busy || !writable)
+            return;
+        const { kind, step, applied, undo } = unsaved;
+        unsaved = null;
+        repair(kind, step, applied, undo);
     }
 
     // --- A change that was cut short ----------------------------------------
@@ -544,6 +638,8 @@ Singleton {
         function answered(ok: bool): void {
             const mine = about;
             writing = false;
+            // It is there once it reads back.
+            ok = ok && root.onDisk(path) === text();
             if (next) {
                 const text = next;
                 next = "";
@@ -560,32 +656,47 @@ Singleton {
         }
         onSaved: Qt.callLater(answered, true)
         onSaveFailed: Qt.callLater(answered, false)
-        onLoaded: root.cut = text()
+        // The first time only: it is also read again after a refusal.
+        property bool read: false
+        onLoaded: if (!read) { read = true; root.cut = text(); }
+        onLoadFailed: read = true
     }
     // What the file said when the shell started.
     property string cut: ""
     readonly property bool canRecover: cut !== "" && CortetsuConfig.loaded && state !== "loading"
     onCanRecoverChanged: if (canRecover) Qt.callLater(recover)
+    // Before anything is written over it.
+    function lookBack(): void {
+        if (!intent.read)
+            intent.waitForJob();
+        if (canRecover)
+            recover();
+    }
+    function forgetStuck(): void { stuck = ""; intent.put("{}\n"); }
     function recover(): void {
         const text = cut;
         cut = "";
+        if (!text.trim())
+            return;
         let said = null;
         try { said = JSON.parse(text); } catch (error) {}
-        const step = said?.schema === 1 ? SceneModel.cleanStep(said.step) : null;
-        if (!step || busy)
+        // Nothing was under way.
+        if (said && typeof said === "object" && Object.keys(said).length === 0)
             return;
+        const step = said?.schema === 1 && ["apply", "undo"].includes(said.kind) ? SceneModel.cleanStep(said.step) : null;
+        if (!step) {
+            stuck = said?.schema > 1 ? "future" : "damaged";
+            CortetsuToaster.toast(qsTr("Escena"), blockedText, "warning");
+            return;
+        }
         const side = SceneModel.sideOf(prefs(), step);
-        if (side === "mixed") {
+        const next = SceneModel.settleCut(said.kind, step, side, library.local.applied.id);
+        if (next.ask) {
             recovery = step;
             return;
         }
-        // The preferences are written whole: what is left is the library.
-        const applied = side === "after" ? { id: step.id, missing: library.local.applied.id === step.id ? library.local.applied.missing : [] } : { id: "", missing: [] };
-        if (writable && find(step.id) && applied.id !== library.local.applied.id && (side === "after" || library.local.applied.id === step.id))
-            store(withScenes(scenes, Object.assign({}, library.local, { applied })));
-        if (side === "after")
-            lastApplied = Object.assign({ number: 0 }, step);
-        intent.put("{}\n");
+        // A scene that is no longer in the library is not linked to anything.
+        repair(said.kind, step, next.applied === null || next.applied.id === "" || find(next.applied.id) ? next.applied : { id: "", missing: [] }, next.undo);
     }
     // Asked for at the start by who saw the file: being here is enough.
     function resume(): void {}
@@ -613,7 +724,10 @@ Singleton {
                 : qsTr("No se pudo guardar la biblioteca de escenas; el archivo anterior sigue como estaba");
             root.libraryAnswered(false);
         }
-        onAdopted: root.state = "ok"
+        onAdopted: {
+            root.state = "ok";
+            Qt.callLater(root.settle);
+        }
     }
     function read(reason: string, text: string, missing: bool): void {
         const result = reason || missing ? { library: SceneModel.emptyLibrary(), state: reason || "ok", omitted: 0, adjusted: 0, notes: [] } : SceneModel.parseLibrary(text);
@@ -635,6 +749,7 @@ Singleton {
             denied: qsTr("No hay permiso para leer scenes.json"),
             unreadable: qsTr("No se pudo leer scenes.json")
         })[state] ?? "";
+        Qt.callLater(settle);
     }
     function reread(): void { state = "loading"; file.reread(); }
     function saveCopy(): void { file.saveCopy(stringify(library)); }

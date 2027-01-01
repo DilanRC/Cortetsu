@@ -15,7 +15,7 @@ const F = load("../../services/StoredFile.js", {}, "open, kept, result, rest, be
 const H = load("../HubLayout.js", {}, "order, hidden, GROUPS, PARTS");
 const O = load("../OverviewStyle.js", {}, "clean");
 const P = load("../ScreenPrefs.js", { HubLayout: H, OverviewStyle: O }, "clean, override, withValue, withoutOverride");
-const S = load("SceneModel.js", { DesktopLayout: L, Stored: F, HubLayout: H, ScreenPrefs: P }, "capture, plan, stepOf, cleanStep, sideOf, give, cleanHub, clean, parseLibrary, emptyLibrary, resolveRoles, rolesFor, exportText, importText, compare, newId, MAX_SCENES");
+const S = load("SceneModel.js", { DesktopLayout: L, Stored: F, HubLayout: H, ScreenPrefs: P }, "capture, plan, stepOf, cleanStep, sideOf, settleCut, give, cleanHub, clean, parseLibrary, emptyLibrary, resolveRoles, rolesFor, exportText, importText, compare, newId, MAX_SCENES");
 const plain = value => JSON.parse(JSON.stringify(value));
 const none = { top: 0, bottom: 0, left: 0, right: 0 };
 
@@ -202,4 +202,31 @@ const cutScene = plain(S.clean({ ...plain(work), label: longLabel }));
 assert.equal(cutScene.label, "a".repeat(59));
 for (const label of [cutScene.label, longLabel.slice(0, 60)])
     assert.equal(S.parseLibrary(JSON.stringify({ schema: 1, scenes: [{ ...cutScene, label }] })).state, "ok", JSON.stringify(label));
+// A change that was cut (7.2 F04): every state both files can be in. What is
+// decided, once done, decides the same again and asks for no other writing.
+const link = { before: { id: "scene-aaaa", missing: [] }, after: { id: "scene-bbbb", missing: ["external-1"] }, roles: {} };
+for (const kind of ["apply", "undo"]) for (const side of ["before", "after", "mixed", "none"]) for (const linked of [true, false]) for (const applied of ["", "scene-aaaa", "scene-bbbb", "scene-cccc"]) {
+    const step = { id: "scene-bbbb", ...(linked ? { link } : {}) };
+    const say = JSON.stringify({ kind, side, linked, applied });
+    const first = plain(S.settleCut(kind, step, side, applied));
+    assert.equal(first.ask, side === "mixed" || linked && (kind === "apply" ? side === "before" && applied === "scene-bbbb" : side === "after" && applied === "scene-aaaa"), say);
+    if (first.ask) { assert.equal(first.applied, null, say); continue; }
+    const now = first.applied === null ? applied : first.applied.id;
+    const again = plain(S.settleCut(kind, step, side, now));
+    assert.deepEqual([again.ask, again.undo, again.applied === null ? now : again.applied.id], [false, first.undo, now], `${say}: twice`);
+    // The way back is there exactly when the desktop has the scene.
+    if (side !== "none") assert.equal(first.undo, side === "after", say);
+    if (linked && applied === "scene-cccc") assert.equal(first.applied, null, `${say}: somebody else's stays`);
+}
+assert.deepEqual(plain(S.settleCut("apply", { id: "scene-bbbb", link }, "none", "scene-aaaa")), { ask: false, applied: link.after, undo: true }, "only the link was missing");
+assert.deepEqual(plain(S.settleCut("apply", { id: "scene-bbbb" }, "none", "scene-aaaa")), { ask: false, applied: null, undo: false }, "7.1 did not say: nothing is guessed");
+assert.equal(S.sideOf({ items: [], screens: {}, list: "" }, { id: "scene-bbbb", widgets: [], hub: [] }), "none");
+const withLink = S.cleanStep({ id: "scene-bbbb", label: "B", widgets: [], hub: [], link: { ...link, roles: { internal: "P", ceiling: "x", "external-1": 7 }, more: 1 } });
+assert.deepEqual(plain(withLink.link), { ...link, roles: { internal: "P" } });
+assert.equal(S.cleanStep({ id: "scene-bbbb", label: "B", widgets: [], hub: [], link: { before: 7 } }).link, undefined);
+// A monitor with no name of its own, as a virtual one: it was written as "" and
+// that is not damage.
+const nameless = S.parseLibrary(JSON.stringify({ schema: 1, scenes: [], local: { roles: { "external-1": "", internal: "P" } } }));
+assert.equal(nameless.state, "ok");
+assert.deepEqual(plain(nameless.library.local.roles), { internal: "P" });
 console.log("OK: scene model");

@@ -137,7 +137,7 @@ function cleanWallpaperProfiles(raw) {
 }
 
 function emptyState() {
-    return { version: 1, custom: [], active: "", applied: {}, restore: {}, skipped: [], scene: null, output: null, leftover: null,
+    return { version: 1, custom: [], active: "", applied: {}, restore: {}, skipped: [], scene: null, output: null, leaving: null, going: "", leftover: null,
         automation: cleanAutomation(null), automatic: false, manualOverride: false,
         wallpaperProfiles: {}, wallpaperOverrides: [], wallpaperRevision: 0 };
 }
@@ -166,6 +166,8 @@ function parseState(text) {
     state.active = typeof data.active === "string" ? data.active : "";
     state.scene = state.active ? cleanScene(data.scene) : null;
     state.output = state.active ? cleanOutput(data.output) : null;
+    state.leaving = cleanLeaving(data.leaving);
+    state.going = typeof data.going === "string" && /^[a-z0-9-]{1,32}$/.test(data.going) ? data.going : "";
     state.leftover = cleanLeftover(data.leftover);
     state.automation = cleanAutomation(data.automation);
     state.automatic = state.active !== "" && data.automatic === true;
@@ -212,6 +214,13 @@ function cleanOutput(raw) {
     return raw && name(raw.before) && name(raw.after) ? { before: raw.before, after: raw.after } : null;
 }
 
+// What the context that left still has to take back: it goes on being known
+// until its owner says it is done. null when there is nothing.
+function cleanLeaving(raw) {
+    var out = { scene: cleanScene(raw && raw.scene), output: cleanOutput(raw && raw.output) };
+    return out.scene || out.output ? out : null;
+}
+
 // What a context had changed when an older generation let go of it without
 // knowing (CarryOver.js). It stays as it is until somebody says.
 function cleanLeftover(raw) {
@@ -230,6 +239,11 @@ function cleanLeftover(raw) {
 function situation(state, touched) {
     return state === "sent" || state === "accepted" ? "Pendiente de confirmación" : state === "failed" ? "No se pudo aplicar"
         : state === "partial" ? "Aplicado en parte" : touched ? "Modificado fuera de Cortetsu" : "Aplicado";
+}
+
+// One setting, the scene or the output of the active context, in words.
+function standing(state) {
+    return ({ unapplied: "Sin aplicar", applied: "Aplicado", unsaved: "Falta guardar", conflict: "En conflicto" })[state] || "";
 }
 
 // What activating `settings` changes, given `current` values and the set of

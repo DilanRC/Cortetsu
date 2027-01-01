@@ -82,7 +82,9 @@ antes), exportarse e importarse.
 
 `$XDG_STATE_HOME/cortetsu/contexts.json`, `version: 1`:
 `custom`, `active`, `applied`, `restore`, `skipped`, y `scene` y `output` con lo justo
-para devolverlos. Una generación anterior ignora los dos últimos. Cualquier clave fuera de
+para devolverlos. `leaving` es la escena y la salida que el contexto anterior todavía está
+devolviendo, y `going` el contexto al que se estaba cambiando. Una generación anterior ignora
+los cuatro últimos. Cualquier clave fuera de
 `ContextModel.KEYS` se descarta al leer o importar. Un archivo roto o de otra
 versión deja los contextos desactivados con un error visible y no se
 sobrescribe hasta que el usuario cambie algo.
@@ -90,6 +92,22 @@ sobrescribe hasta que el usuario cambie algo.
 Exportación: `{ "kind": "cortetsu-context", "version": 1, name, icon,
 summary, settings }`. La exportación reemplaza el archivo si existe (la fila
 pide confirmación). La importación añade el contexto sin activarlo.
+
+### Qué se guarda antes y qué pasa si falla
+
+Lo que hace falta para volver está en el disco antes de cambiar nada.
+
+| Qué falla | Qué pasa |
+| --- | --- |
+| No se puede guardar al activar | No se activa y no cambia nada. El contexto que había sigue entero |
+| No se puede guardar antes de pedir la salida de audio | Se queda la que hay; «Volver a pedir» la pide cuando se pueda |
+| No se puede guardar al final, o al desactivar | El cambio está hecho y Ajustes dice «Falta guardar». **Guardar otra vez** solo escribe el archivo |
+| Alguien cambió `contexts.json` por fuera | No se escribe encima hasta que lo confirmes |
+| El shell se cierra a mitad | Al volver mira qué llegó a pasar. No repite nada: lo que falte sale con «Volver a pedir» |
+| Se cierra mientras devolvía la salida de audio | Si sigue puesta la del contexto, se pide la de antes. Si es otra, es tuya |
+
+«¿Por qué está así?» dice de cada ajuste si está **Aplicado**, **Sin aplicar**, **Falta
+guardar** o **En conflicto** (cambió después y se conserva).
 
 ## Superficies
 

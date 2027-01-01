@@ -79,6 +79,26 @@ ColumnLayout {
             }
         }
         SettingActionRow {
+            objectName: "sceneSettle"
+            visible: DesktopScenes.unsaved !== null
+            title: DesktopScenes.unsaved?.kind === "undo" && !DesktopScenes.unsaved.undo ? qsTr("Deshecha en pantalla · guardado pendiente") : qsTr("Aplicada en pantalla · guardado pendiente")
+            detail: qsTr("El escritorio está bien. Falta anotarlo en la biblioteca; se hará al volver a poder escribirla")
+            detailMaxLines: 3
+            actionLabel: qsTr("Guardar otra vez")
+            actionDisabled: DesktopScenes.busy || !DesktopScenes.writable
+            onActivated: DesktopScenes.settle()
+        }
+        SettingActionRow {
+            objectName: "sceneForgetStuck"
+            visible: DesktopScenes.stuck !== ""
+            title: DesktopScenes.stuck === "future" ? qsTr("Una versión más nueva dejó un cambio de escena a medias") : qsTr("El aviso de un cambio a medias está dañado")
+            detail: qsTr("No se aplican escenas hasta que decidas. Tu escritorio está como lo ves; olvidarlo no lo cambia")
+            detailMaxLines: 3
+            actionLabel: qsTr("Olvidarlo")
+            confirm: true
+            onActivated: DesktopScenes.forgetStuck()
+        }
+        SettingActionRow {
             objectName: "sceneGiveBack"
             visible: DesktopScenes.recovery !== null
             title: qsTr("«%1» quedó a medias").arg(DesktopScenes.recovery?.label ?? "")

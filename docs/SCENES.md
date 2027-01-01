@@ -78,6 +78,20 @@ siguiente inicio decide lo que haya en el disco:
 | Lo de antes | No se aplicó nada; se olvida |
 | Lo de la escena | Se completa la biblioteca y puedes deshacerla |
 | Una mezcla, porque algo cambió después | Ajustes pregunta: volver atrás o dejarlo así |
+| La escena no movía nada, solo cambiaba cuál está puesta | Lo decide la biblioteca, y se completa |
+
+Si la biblioteca dice otra escena que nadie esperaba, es un cambio tuyo y se respeta. El
+archivo se vacía cuando los dos se pueden volver a leer y dicen lo mismo: un segundo cierre
+durante la reparación empieza otra vez desde lo que haya. Repetir el arranque no escribe nada.
+
+- **Biblioteca en solo lectura.** No se aplica ninguna escena. Deshacer sí funciona: devuelve
+  el escritorio, Ajustes dice «Deshecha en pantalla · guardado pendiente» y lo anota en
+  cuanto se pueda escribir.
+- **`scene-step.json` dañado o de una versión más nueva.** No se toca ni se aplican escenas
+  hasta que pulses **Olvidarlo** en Ajustes → Fondo y widgets.
+- **Corte de corriente.** Las pruebas cortan el proceso, no la corriente. Qt sincroniza cada
+  archivo antes de cambiarlo por el anterior, pero no la carpeta: el último cambio podría
+  perderse, no quedar a medias.
 
 ## Traer una escena
 
@@ -110,6 +124,7 @@ anterior de Cortetsu lee eso e ignora el ancla.
 | Biblioteca, prueba y deshacer | `cortetsu/services/DesktopScenes.qml` |
 | Sección y mapa | `cortetsu/modules/settings/sections/ScenesSection.qml`, `SceneMap.qml` |
 | Modelo | `cortetsu/tests/test-scene-model.node.js` |
+| Recuperación tras uno o dos cortes, y biblioteca en solo lectura | `scripts/features/test-scene-recovery-runtime.py` |
 | Servicios reales, corte en cada paso, disco lleno y biblioteca cambiada desde fuera | `scripts/features/test-cortetsu-scenes-runtime.py` |
 | Escritura que no pisa cambios ajenos, copia privada y original intacto | `scripts/features/test-guarded-file-runtime.py` |
 | Monitor que se va y vuelve, y diez cambios seguidos | `scripts/features/test-scenes-nested.py` |

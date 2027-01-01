@@ -3,7 +3,7 @@
 Generado por `scripts/verification/feature-contracts-index.py`; no editar a mano.
 CI comprueba que está al día (`--check`, workflow «Cortetsu static validation»).
 
-- **305** se ejecutan en CI en cada push y pull request.
+- **308** se ejecutan en CI en cada push y pull request.
 - **60** solo se ejecutan en suites locales o en workflows manuales.
 - **5** no tienen ejecución y están archivadas con su estado en
   [`archived-checks.txt`](../verification/archived-checks.txt).
@@ -81,6 +81,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-connectivity-wifi-policy.cjs` | CI: Cortetsu static validation; cortetsu test |
 | `test-contentwindow-focusgrab-parity.py` | CI: Cortetsu static validation |
 | `test-contentwindow-overview-base.py` | CI: Cortetsu static validation |
+| `test-context-durability-runtime.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-context-model.node.js` | CI: Cortetsu static validation; cortetsu test |
 | `test-controller-boundaries.py` | CI: Cortetsu static validation |
 | `test-cortetsu-alarm-card-runtime.py` | CI: Cortetsu QML and native installation |
@@ -243,6 +244,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `test-launcher-fonts.py` | CI: Cortetsu static validation |
 | `test-launcher-process-scope.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-library-corpus.node.js` | CI: Cortetsu static validation |
+| `test-library-drafts-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-lid-monitor-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-lid-status-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-long-jobs.py` | CI: Cortetsu QML and native installation |
@@ -289,6 +291,7 @@ archivadas; si no, `--check` falla. Cómo se ejecuta cada suite:
 | `cortetsu/tests/test-rule-model.node.js` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-runtime-contract.py` | CI: Cortetsu static validation |
 | `cortetsu/tests/test-scene-model.node.js` | CI: Cortetsu static validation |
+| `test-scene-recovery-runtime.py` | CI: Cortetsu QML and native installation |
 | `test-scheme-catalog.py` | CI: Cortetsu QML and native installation |
 | `cortetsu/tests/test-sddm-greeter-compositor.sh` | CI: Cortetsu static validation; cortetsu test |
 | `test-session-host.py` | CI: Cortetsu static validation; build-regressions.sh |

@@ -122,8 +122,9 @@ function readLocal(raw, scenes) {
                 out[part][key] = value;
         });
     };
-    // A role nobody here plays yet is another version's, and harms nobody.
-    each("roles", function (role, key) { return typeof key === "string" && key.length > 0 && key.length <= 200; }, function () { return true; });
+    // A role nobody here plays yet is another version's, and harms nobody. One
+    // with no name is a monitor that did not say its own: nothing is lost.
+    each("roles", function (role, key) { return typeof key === "string" && key.length <= 200; }, function (role, key) { return key !== ""; });
     var projects = 0;
     each("projects", function (path, id) { return path[0] === "/" && path.length <= 4096 && validId(id) && (!has(id) || ++projects <= MAX_SCENES); }, function (path, id) { return has(id); });
     each("lists", function (id, list) { return validId(id) && typeof list === "string" && /^((folder|label):.{1,255})?$/.test(list); }, has);
@@ -358,7 +359,10 @@ function plan(scene, ctx) {
 //
 // A step holds only the values a scene wrote, before and after, so it can be
 // kept on disk: never the text of a note nor a list of what else there was.
-//   { id, label, widgets: [{ id, before, after }], hub: [{ key, name, label, path, before, after }], list }
+//   { id, label, widgets: [{ id, before, after }], hub: [{ key, name, label, path, before, after }], list, link }
+// `link`, what the library says of it: { before, after, roles }, the scene that
+// was applied, the one that will be, and the monitors it learns. 7.1 writes
+// none and does not look at it.
 // Preferences here are { items, screens, list }.
 
 var LAYOUT = ["type", "screen", "cx", "cy", "size", "anchor", "dx", "dy", "hidden", "showDate", "face", "hours"];
@@ -384,6 +388,22 @@ function stepOf(id, label, before, after, hub) {
     return step;
 }
 
+function isApplied(raw) {
+    return !!raw && typeof raw === "object" && (raw.id === "" || validId(raw.id)) && Array.isArray(raw.missing) && raw.missing.every(function (r) { return ROLES.indexOf(r) >= 0; });
+}
+
+function cleanLink(raw) {
+    if (!raw || typeof raw !== "object" || !isApplied(raw.before) || !isApplied(raw.after))
+        return undefined;
+    var roles = {};
+    ROLES.forEach(function (role) {
+        if (raw.roles && typeof raw.roles[role] === "string" && raw.roles[role] && raw.roles[role].length <= 200)
+            roles[role] = raw.roles[role];
+    });
+    var side = function (v) { return { id: v.id, missing: v.missing }; };
+    return { before: side(raw.before), after: side(raw.after), roles: roles };
+}
+
 // A step read from a file, or null.
 function cleanStep(raw) {
     var plain = function (v) { return !!v && typeof v === "object" && !Array.isArray(v); };
@@ -397,7 +417,7 @@ function cleanStep(raw) {
     }) && (raw.list === undefined || plain(raw.list) && typeof raw.list.before === "string" && typeof raw.list.after === "string");
     if (!good)
         return null;
-    return { id: raw.id, label: cleanLabel(raw.label), list: raw.list,
+    return { id: raw.id, label: cleanLabel(raw.label), list: raw.list, link: cleanLink(raw.link),
         widgets: raw.widgets.map(function (w) { return { id: w.id, before: w.before ? layoutOf(w.before) : null, after: layoutOf(w.after) }; }), hub: raw.hub };
 }
 
@@ -414,10 +434,13 @@ function values(prefs, step) {
         step.list ? [held(prefs.list, step.list)] : []);
 }
 
-// Which side of the step the preferences are on: "after", "before", or
-// "mixed" when somebody changed part of it since.
+// Which side of the step the preferences are on: "after", "before", "mixed"
+// when somebody changed part of it since, or "none": it moves nothing there,
+// so they say nothing of whether it was done.
 function sideOf(prefs, step) {
     var all = values(prefs, step);
+    if (all.length === 0)
+        return "none";
     return all.every(function (v) { return v === "after"; }) ? "after" : all.every(function (v) { return v === "before"; }) ? "before" : "mixed";
 }
 
@@ -448,6 +471,29 @@ function give(prefs, step, side) {
     if (step.list && held[at] === other)
         out.list = step.list[side];
     return out;
+}
+
+// What to do with a change that was cut, from what both files say now. It
+// depends on nothing else, so asking again after another cut says the same.
+//   kind: "apply" | "undo"; side: sideOf(); applied: the library's scene id
+// { ask, applied, undo }: ask the user; what the library must say, or null to
+// leave it; and whether the step can still be taken back.
+function settleCut(kind, step, side, applied) {
+    var link = step.link, none = { id: "", missing: [] };
+    var before = link ? link.before : none, after = link ? link.after : { id: step.id, missing: [] };
+    if (side === "mixed")
+        return { ask: true, applied: null, undo: false };
+    // It moves nothing and its writer (7.1) did not say what it linked.
+    if (side === "none" && !link)
+        return { ask: false, applied: kind === "undo" && applied === step.id ? none : null, undo: kind === "apply" && applied === step.id };
+    var done = kind === "apply" ? side !== "before" : side === "after";
+    var want = done ? after : before, other = done ? before : after;
+    // The library goes last: ahead of the preferences, somebody else moved one.
+    if (link && applied === other.id && applied !== want.id && (kind === "apply" ? side === "before" : side === "after"))
+        return { ask: true, applied: null, undo: false };
+    // Neither: the library was changed since, and that stays.
+    var theirs = link ? applied !== want.id && applied !== other.id : !done && applied !== step.id;
+    return { ask: false, applied: theirs ? null : want, undo: done };
 }
 
 // --- Exchange -----------------------------------------------------------------

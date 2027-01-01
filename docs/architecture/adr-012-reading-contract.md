@@ -35,6 +35,19 @@ lista de redes daba por terminada la búsqueda al pasar 8 s, hubiera búsqueda o
 Coinciden en el orden, en los errores y en un solo resultado final, así que
 comparten el vocabulario y la función que avanza la petición.
 
+## Qué comparten los tres que guardan un archivo (7.2, A72-11)
+
+Reglas, escenas y contextos escriben por `GuardedFile.qml`: comprobar el disco, escribir,
+releer, conflicto y cola. Reglas y escenas repiten además unas diez líneas de borrador
+(`store`, `retry`, `discard`, `pending`). Se dejan en cada uno:
+
+- apagar una regla vale desde ya aunque no se guarde, y una escena espera;
+- una escena tiene un segundo archivo y su propia recuperación;
+- una pieza común necesitaría preguntar quién la usa, y serían más ramas que ahora.
+
+Lo que se comparte es la prueba: `test-library-drafts-runtime.py` pasa la misma tabla por los
+dos. Un contexto no tiene borrador: ya está aplicado, y solo puede faltar escribirlo.
+
 ## Alternativas descartadas
 
 - Un servicio general de operaciones: sería otra autoridad y otro fallo posible.

@@ -40,3 +40,24 @@
   otro perfil no se mezcla sola ni se pierde.
 - **Una copia que no se guardó no invalida las preferencias.** Son dos resultados y Ajustes
   los dice por separado.
+
+## F04. Escenas
+
+- **La decisión es una función pura** (`settleCut`) de lo que dicen los dos archivos. Por eso
+  un segundo corte no necesita memoria del primero.
+- **El formato de `scene-step.json` sigue en `schema: 1`** con un campo nuevo, `link`. 7.1 lo
+  lee y lo ignora.
+- **Si falla la biblioteca al aplicar, el escritorio vuelve; al deshacer, no.** Quien deshace
+  quiere el escritorio de antes, y lo que falta es una anotación.
+- **Deshacer devuelve también cuál era la escena puesta**, en vez de dejarlo en ninguna.
+
+## F05. Contextos
+
+- **Activar espera al disco** (`GuardedFile.flush`, alrededor de 1 ms) en vez de volverse
+  asíncrono: lo que sigue depende de que la vuelta atrás esté guardada.
+- **Si no se puede guardar, no se activa.** Desactivar sí se puede: devuelve ajustes y no
+  necesita una vuelta atrás nueva.
+- **Tras un cierre a mitad no se continúa solo.** Pueden haber pasado horas; se dice qué falta
+  y se ofrece pedirlo.
+- **Reglas y escenas comparten la prueba, no el código**: el motivo está en
+  [ADR-012](../../architecture/adr-012-reading-contract.md).
