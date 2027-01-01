@@ -329,6 +329,8 @@ def inside(a):
             except subprocess.TimeoutExpired:
                 sender.kill(); told = False
             ms = (time.monotonic() - t) * 1000
+            # A popup under the pointer does not expire: the next ones would pile up below it.
+            subprocess.run(['/home/agent/realm-input', 'move', '200', '800', '1920', '1080'], env=sh.env, check=True, capture_output=True)
             time.sleep(0.5)
             return ms if told else None
 
