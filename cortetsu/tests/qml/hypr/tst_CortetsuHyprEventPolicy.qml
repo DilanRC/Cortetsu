@@ -88,4 +88,22 @@ TestCase {
         compare(HyprEventPolicy.monitorOf("workspace", "3"), "");
         compare(HyprEventPolicy.monitorOf("focusedmon", undefined), "");
     }
+
+    function test_a_focus_event_says_what_is_in_front() {
+        const said = (name, data) => { const s = HyprEventPolicy.focusOf(name, data); return `${s.monitor}|${s.workspace}`; };
+        compare(said("focusedmon", "HDMI-A-1,11"), "HDMI-A-1|11");
+        compare(said("focusedmon", "eDP-1,uno, dos"), "eDP-1|uno, dos", "a workspace's name may have commas");
+        compare(said("focusedmon", "eDP-1,?"), "eDP-1|", "no workspace there");
+        compare(said("workspace", "uno, dos"), "|uno, dos");
+    }
+
+    function test_only_something_else_in_front_contradicts_an_event() {
+        const said = HyprEventPolicy.focusOf("focusedmon", "eDP-1,2");
+        compare(HyprEventPolicy.contradicts(said, "eDP-1", "2"), false);
+        compare(HyprEventPolicy.contradicts(said, "HDMI-A-1", "2"), true);
+        compare(HyprEventPolicy.contradicts(said, "eDP-1", "3"), true);
+        compare(HyprEventPolicy.contradicts(said, undefined, undefined), false, "not known yet");
+        compare(HyprEventPolicy.contradicts(null, "eDP-1", "2"), false, "nothing said");
+        compare(HyprEventPolicy.contradicts(HyprEventPolicy.focusOf("focusedmon", "eDP-1,?"), "eDP-1", "7"), false);
+    }
 }
