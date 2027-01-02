@@ -66,7 +66,8 @@ ShellRoot {
             c.update(b, { name: "B", output: "z", scene: "", settings: { powerProfile: "performance" } });
             return true;
         },
-        () => !c.unsaved && disk().custom.length === 2,
+        // The first write makes the file: until then there is nothing to read.
+        () => !c.unsaved && look.fresh() !== "" && disk().custom.length === 2,
         // The first write of an activation: nothing of it happens.
         () => { full(); return true; },
         () => !outside.running,
