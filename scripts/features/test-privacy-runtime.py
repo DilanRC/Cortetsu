@@ -65,6 +65,7 @@ ShellRoot {
             const row = shell.find(page.item, name);
             return JSON.stringify(row && [row.title, row.detail, row.value ?? null, row.checked ?? null, row.disabled]);
         }
+        function saved(total: int): void { CortetsuNotifications.adopt(total); }
         function toggle(name: string, on: bool): void { shell.find(page.item, name).toggled(on); }
         function reread(): void { shell.find(page.item, "permissionsRead").activated(); }
         function permission(): string { return shell.find(page.item, "permission")?.value ?? ""; }
@@ -254,6 +255,10 @@ def main(native):
         until(lambda: [e["value"] for e in json.loads(history.read_text())["clipboardHistory"]] == ["dos"], "cleared but for the pinned one")
         history.write_text(good)
         until(lambda: len(state()["entries"]) == 1, "as it was")
+
+        # What was saved with nobody reading the list still counts.
+        ipc("saved", "7")
+        until(lambda: row("privacyNotices")[2] == "7", "saved notices are counted")
 
         # Pausing from Settings: nothing new gets in until it is resumed.
         until(lambda: row("clipboardKeep")[3:] == [True, False], "it can be paused")

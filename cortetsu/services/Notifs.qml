@@ -255,7 +255,7 @@ Singleton {
         if (digest === syncedDigest) return;
         // Invalid/unreadable state is never interpreted as a clear.
         const edit = HistoryModel.externalEdit(savedIds, readSnapshot());
-        if (edit === null) { CortetsuNotifications.readNotifications(); return; }
+        if (edit === null) { CortetsuNotifications.unreadable(); return; }
         closeRemoved(edit.removed);
         savedIds = new Set(edit.savedIds);
         syncedDigest = digest;

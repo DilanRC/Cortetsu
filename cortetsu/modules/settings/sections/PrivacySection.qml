@@ -89,7 +89,7 @@ SettingsFlow {
             objectName: "privacyNotices"
             title: qsTr("Avisos")
             detail: qsTr("Con su texto, hasta que los borres en el centro de avisos")
-            value: String(CortetsuNotifications.history.length)
+            value: String(CortetsuNotifications.count)
         }
         SettingValueRow {
             objectName: "privacyDecisions"

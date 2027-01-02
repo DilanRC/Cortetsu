@@ -97,7 +97,7 @@ prueba que lo nombran. `dead` es un QML propio que nada referencia.
 | `modules/CortetsuModeSegment.qml` | owned-first-party | modules | 98 | 1 | - | ratón | - | 11 |
 | `modules/CortetsuMoreSegment.qml` | owned-first-party | modules | 56 | 1 | - | teclado, ratón | - | 0 |
 | `modules/CortetsuNetwork.qml` | owned-first-party | modules | 17 | 7 | ConnectivityWifi | - | - | 11 |
-| `modules/CortetsuNotifications.qml` | owned-first-party | modules | 170 | 10 | Notifs | - | deshabilitado | 14 |
+| `modules/CortetsuNotifications.qml` | owned-first-party | modules | 173 | 10 | Notifs | - | deshabilitado | 15 |
 | `modules/CortetsuOverlayConfig.qml` | owned-first-party | modules | 36 | 3 | - | - | deshabilitado | 2 |
 | `modules/CortetsuPinButton.qml` | owned-first-party | modules | 16 | 3 | - | - | - | 0 |
 | `modules/CortetsuPlayerPicker.qml` | owned-first-party | modules | 31 | 2 | Players | ratón | - | 0 |

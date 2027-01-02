@@ -51,6 +51,8 @@ ShellRoot {
         function reading(on: bool): void { CortetsuNotifications.readHistory(on); }
         function appLimit(value: int): void { CortetsuConfig.notificationHistoryAppLimit = value; }
         function toggleDnd(): void { CortetsuNotifications.toggleDnd(); }
+        // Told before its own copy of the file is read again: the text it still has is the good one.
+        function toldBroken(): bool { CortetsuNotifications.unreadable(); return CortetsuNotifications.historyReady; }
         function clear(): void { CortetsuNotifications.clear(); }
         function missClearEnd(): void { Notifs.clearState = {revision: Notifs.clearState.revision, pending: true}; }
         function close(summary: string): void { Notifs.notClosed().find(item => item.summary === summary).close(); }
@@ -193,7 +195,7 @@ def main() -> int:
                         capture_output=True, text=True, timeout=4, env=env)
                     if result.returncode != 0:
                         return None
-                    return json.loads(result.stdout) if method == "state" else True
+                    return json.loads(result.stdout) if method in ("state", "toldBroken") else True
 
                 def start():
                     nonlocal proc
@@ -276,6 +278,8 @@ def main() -> int:
                 wait_for(lambda: (s := ipc()) and s["facadeCount"] == 2 and "Contada" not in s["live"], "edit counted unread")
                 # A file nobody can read is not counted as the last good one.
                 whole = history.read_text()
+                assert ipc("toldBroken") is False, "what is still in memory is not the file"
+                wait_for(lambda: (s := ipc()) and s["historyReady"] and s["facadeCount"] == 2, "and it is asked again")
                 history.write_text("{")
                 wait_for(lambda: (s := ipc()) and not s["historyReady"], "a broken file is said")
                 history.write_text(whole)

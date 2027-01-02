@@ -48,6 +48,9 @@ Singleton {
         count = total;
         historyReady = true;
     }
+    // The file cannot be read. This one may still hold the good text, so it
+    // is not parsed: the retry below loads what is there now.
+    function unreadable(): void { historyReady = false; }
     function historyLoaded(): void {
         historyAwaitingClear = false;
         if (historyReaders > 0 || !historyReady) readNotifications();
