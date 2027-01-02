@@ -200,7 +200,16 @@ ShellRoot {
     property int visits: 0
     Timer {
         interval: 420; repeat: true; triggeredOnStart: true; running: CortetsuConfig.loaded
-        onTriggered: { const all = CenterNav.all(), section = all[root.visits++ % all.length].id; center.go(section === "aur" ? { section, tab: "installed" } : { section }); }
+        property int stayed: 0
+        onTriggered: {
+            // A section stays until its answers are in: the map asks for its
+            // tiles only once the forecast is there, and has been still a while.
+            const here = CenterNav.all()[(root.visits - 1) % CenterNav.all().length]?.id, least = here === "weather" ? 3 : 1;
+            if (root.visits > 0 && ++stayed < (Requests.pending.length > 0 ? 8 : least))
+                return;
+            stayed = 0;
+            const all = CenterNav.all(), section = all[root.visits++ % all.length].id; center.go(section === "aur" ? { section, tab: "installed" } : { section });
+        }
     }
 
     // Everything a user could press that reaches an integration.
