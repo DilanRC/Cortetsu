@@ -62,7 +62,9 @@ ShellRoot {
             const next = {revision: known[0].revision + 1, pending: false};
             CortetsuNotifications.historyAwaitingClear = true;
             CortetsuNotifications.applyClearState(next);
+            CortetsuNotifications.applyClearState(next); // a late notice of the same marker
             Notifs.historyAwaitingClear = true;
+            Notifs.applyClearState(next);
             Notifs.applyClearState(next);
             const held = [CortetsuNotifications.history.length, Notifs.savedIds.size];
             CortetsuNotifications.clearState = known[0];

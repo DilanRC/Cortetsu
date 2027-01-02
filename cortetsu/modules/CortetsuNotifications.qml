@@ -74,8 +74,10 @@ Singleton {
         if (observed === null) return;
         clearState = observed.state;
         if (observed.clear || clearState.pending) { history = []; count = 0; }
-        if (historyAwaitingClear && !observed.moved) historyLoaded();
-        else if (notifications) notifications.reload();
+        if (historyAwaitingClear && !observed.moved) { historyLoaded(); return; }
+        // The text in hand no longer serves; the load below asks for the marker again.
+        historyAwaitingClear = false;
+        if (notifications) notifications.reload();
     }
 
     function dismiss(id: var): void {
