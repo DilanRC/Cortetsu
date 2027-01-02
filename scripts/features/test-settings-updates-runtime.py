@@ -74,7 +74,8 @@ ShellRoot {
         const button = find(get(name), "action");
         events.mouseClick(button, button.width / 2, button.height / 2, Qt.LeftButton, Qt.NoModifier, -1);
     }
-    function write(file, text) { writer.path = `${root.fixtures}/${file}`; writer.setText(text); }
+    // On disk before going on: what comes next reads it, or writes another with this same view.
+    function write(file, text) { writer.path = `${root.fixtures}/${file}`; writer.setText(text); writer.waitForJob(); }
     function publish(fields) {
         const base = { state: "running", mode: "all", phase: "sync", percent: 0, packages: [{ name: "linux", size: 10 }],
             download: 10, bytes: 0, speed: 0, step: [0, 0], current: "", pacnew: [], reboot: [], relogin: [], aur: [],
@@ -142,11 +143,13 @@ ShellRoot {
         }],
         [() => calls().length === 2, () => {
             verify(calls()[1] === "/fake/helper cancel", "cancel through the helper: " + calls()[1]);
+            root.marked = historyCalls();
             publish({ state: "cancelled", phase: "cancelled", percent: 0, cancellable: false, started_ms: 1,
                       steps: { repo: "done", aur: "cancelled", flatpak: "cancelled" },
                       error: "Cancelada: los repositorios quedaron actualizados; lo que faltaba de AUR o Flatpak no se instaló" });
         }],
-        [() => SystemUpgrade.status?.state === "cancelled", () => {
+        // Its one reload is counted once it got to the log.
+        [() => SystemUpgrade.status?.state === "cancelled" && historyCalls() > root.marked, () => {
             verify(get("upgradeProgress").title === "Actualización cancelada", "cancelled title");
             verify(!get("cancelUpgrade").visible, "no cancel once over");
             verify(section.handledRun === "1:cancelled", "a cancel after the repositories refreshes: " + section.handledRun);

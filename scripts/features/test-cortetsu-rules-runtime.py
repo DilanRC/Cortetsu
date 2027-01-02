@@ -231,6 +231,10 @@ ShellRoot {
             CortetsuPower.onBattery = true;
             verify(CortetsuToaster.toasts.join() === "borrador", "and runs");
             CortetsuRules.change("rule-3", { enabled: false });
+            return true;
+        },
+        () => !CortetsuRules.pending,
+        () => {
             // Changed by somebody else: neither side is lost.
             sh("cp $1/rules.json $1/kept; printf x >> $1/rules.json");
             return true;

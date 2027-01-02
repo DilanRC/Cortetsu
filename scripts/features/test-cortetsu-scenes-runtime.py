@@ -192,6 +192,10 @@ ShellRoot {
         onTriggered: {
             if (!CortetsuConfig.loaded || DesktopScenes.state === "loading")
                 return;
+            // A slow disk takes longer than a step. Without room a save stays pending for good.
+            const room = root.mode !== "readonly" && (root.mode !== "failing" || root.step < 2);
+            if (DesktopScenes.busy || CortetsuConfig.saveState === "saving" || room && CortetsuConfig.saveState === "pending")
+                return;
             if (root.mode === "future") {
                 root.need(DesktopScenes.state === "future" && DesktopScenes.save("x") === "", "a newer file was written over");
                 root.done();

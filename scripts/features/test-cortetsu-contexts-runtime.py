@@ -357,7 +357,8 @@ ShellRoot {
             catch (error) { console.log("CONTEXTS_FAIL", error); Qt.quit(); }
         }
     }
-    Timer { interval: 20000; running: true; onTriggered: { console.log("CONTEXTS_FAIL timeout at", root.step); Qt.quit(); } }
+    // Dozens of writes, each one waited for: a slow disk takes 40 s.
+    Timer { interval: 55000; running: true; onTriggered: { console.log("CONTEXTS_FAIL timeout at", root.step); Qt.quit(); } }
 }
 """
 

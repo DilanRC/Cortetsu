@@ -145,6 +145,7 @@ ShellRoot {
         () => {
             snap("alarms-list");
             writer.setText(dueFile());
+            writer.waitForJob(); // the helper reads it next
             Alarm.run(["list"]);
             return true;
         },
