@@ -76,6 +76,7 @@ test-cortetsu-brightness.py
 test-cortetsu-file-chooser-runtime.py
 test-cortetsu-file-chooser-e2e.py
 test-cortetsu-hypr-stream-check-runtime.py
+test-hypr-late-answer-runtime.py
 test-cortetsu-kblayout-switch-runtime.py
 
 # Alarms (F5 T-2): need dist/native, as the runtime job builds it.

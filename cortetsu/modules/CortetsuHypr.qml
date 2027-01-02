@@ -488,6 +488,8 @@ Singleton {
             root.refreshKeyboard();
         if (name === "configreloaded")
             root.configReloaded();
+        if (name === "focusedmon" || name === "workspace")
+            root.saidFocus = HyprEventPolicy.focusOf(name, data);
         const plan = HyprEventPolicy.refreshPlan(name, selfParsed);
         if (plan.refreshMonitors)
             Hyprland.refreshMonitors();
@@ -495,6 +497,19 @@ Singleton {
             Hyprland.refreshWorkspaces();
         if (plan.refreshToplevels)
             root.refreshToplevelsFromEvent(name);
+    }
+
+    // What the last focus or workspace event said. The answer to a question
+    // made before that event may arrive after it, and Quickshell takes it: the
+    // focus then goes back to where it was. Asked once more, and only then.
+    property var saidFocus: null
+    onFocusedMonitorChanged: Qt.callLater(root.checkFocus)
+    onFocusedWorkspaceChanged: Qt.callLater(root.checkFocus)
+    function checkFocus(): void {
+        if (!HyprEventPolicy.contradicts(root.saidFocus, root.focusedMonitor?.name, root.focusedWorkspace?.name))
+            return;
+        root.saidFocus = null;
+        Hyprland.refreshMonitors();
     }
 
     // Whole model from the request socket, which stays usable when the

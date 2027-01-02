@@ -46,7 +46,10 @@ Item {
     }
 
     // The tile chosen is still there to share.
-    readonly property bool usable: tab === 2 || (selected >= 0 && selected < count && !(tab === 0 ? outputs : windows)[selected].gone)
+    // Read from the list, not from `count`: when the request ends, the list
+    // empties before `count` says so.
+    readonly property var picked: tab === 2 ? null : (tab === 0 ? outputs : windows)[selected] ?? null
+    readonly property bool usable: tab === 2 || (picked !== null && !picked.gone)
 
     function share(index: int): void {
         if (tab === 0 && index >= 0 && index < outputs.length)

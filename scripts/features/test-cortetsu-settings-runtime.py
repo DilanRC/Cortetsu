@@ -2475,6 +2475,7 @@ ShellRoot {
     ]
 
     // The shared dropdown, driven only by keys, and the NavigationView marks.
+    function popupItem(select) { return Array.from(select.data).find(item => item.objectName === "selectPopup").contentItem.contentItem; }
     function indicator(name) { return find(get(name), "selectionIndicator"); }
     readonly property var fluent: [
         [() => CortetsuConfig.loaded, () => { select("display"); screenDouble.settings = true; }],
@@ -2534,7 +2535,18 @@ ShellRoot {
             memo.select.disabled = true;
             memo.select.open();
             verify(!memo.select.opened, "a disabled dropdown does not open");
+            // Names that differ at the end, as the outputs of one graphics card do.
+            memo.select.disabled = false;
+            memo.select.options = [1, 2, 3, 4].map(n => ({ value: n, label: `GA107 High Definition Audio Controller HDMI / DisplayPort ${n} Output (Stereo)` }));
+            memo.select.current = 2;
+            memo.select.open();
         }],
+        [() => memo.select.opened && waitedMs >= 150, () => {
+            const names = [1, 2, 3, 4].map(n => find(popupItem(memo.select), `choice-${n}`)).map(option => find(option, "optionLabel"));
+            verify(names.every(name => name && !name.truncated && name.height <= name.parent.height), "a long name in the list is read whole");
+            render("fluent-select-long");
+        }],
+        [() => waitedMs >= 100, () => memo.select.close()],
         [null, () => {
             const mark = indicator("nexus-page-display");
             verify(mark.visible && mark.width === 3 && mark.height === 16 && mark.x === 0, "the open subpage carries the 3 x 16 indicator on its left edge");
@@ -3276,7 +3288,7 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-settings-") as temporary:
     @chain
     def _chain_37() -> None:
         fluent = passed(run(folder, "shell.qml", "fluent")[0])
-        assert fluent == 22, fluent
+        assert fluent == 23, fluent
 
     @slow_chain
     def _chain_38() -> None:

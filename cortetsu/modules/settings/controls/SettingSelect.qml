@@ -196,7 +196,8 @@ Item {
 
                 objectName: modelData.name ?? `choice-${modelData.value}`
                 width: ListView.view.width
-                height: 36
+                // Two lines for a long name: what tells one from another may be at its end.
+                height: Math.max(36, optionLabel.implicitHeight + CortetsuDesign.spacingCompact * 2)
                 Accessible.role: Accessible.ListItem
                 Accessible.name: modelData.label
                 Accessible.selected: selected
@@ -240,9 +241,13 @@ Item {
                     }
 
                     CortetsuText {
+                        id: optionLabel
+                        objectName: "optionLabel"
                         Layout.fillWidth: true
                         text: option.modelData.label
                         textSize: CortetsuTypography.bodyPx
+                        wrapMode: Text.Wrap
+                        maximumLineCount: 2
                         elide: Text.ElideRight
                         Accessible.ignored: true
                         onImplicitWidthChanged: list.widest = Math.max(list.widest, implicitWidth + 60)

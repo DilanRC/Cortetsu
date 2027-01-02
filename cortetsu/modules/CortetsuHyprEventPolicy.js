@@ -48,6 +48,24 @@ function parseEventLine(line) {
     return /^[a-z0-9]+$/.test(name) ? { name, data: line.slice(split + 2) } : null;
 }
 
+// What a focus event says is in front: focusedmon "NAME,WORKSPACE" ("?" when
+// it has none) and workspace "NAME", which names no monitor. A workspace's
+// name may have commas.
+function focusOf(name, data) {
+    const text = String(data ?? "");
+    if (name === "workspace")
+        return { monitor: "", workspace: text };
+    const comma = text.indexOf(",");
+    const workspace = comma < 0 ? "" : text.slice(comma + 1);
+    return { monitor: comma < 0 ? text : text.slice(0, comma), workspace: workspace === "?" ? "" : workspace };
+}
+
+// Whether the model shows something else. What is not known contradicts nothing.
+function contradicts(said, monitor, workspace) {
+    const other = (a, b) => !!a && !!b && a !== b;
+    return !!said && (other(said.monitor, monitor) || other(said.workspace, workspace));
+}
+
 // SPWS-03: the monitor an event is about, so freshness is kept per monitor.
 // Hyprland's formats: focusedmon "NAME,WS", focusedmonv2 "NAME,WSID",
 // monitoradded/monitorremoved "NAME", their v2 forms "ID,NAME,DESC",
