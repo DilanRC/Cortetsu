@@ -76,11 +76,12 @@ test('DND accepts only confirmed booleans and exact optional revisions', () => {
 test('clear revisions identify explicit clears without replaying an old clear after restart', () => {
     assert.equal(typeof model.observeClear, 'function');
     const baseline = {revision: 7, pending: false};
-    assert.deepEqual(plain(model.observeClear(null, baseline)), {clear: false, state: baseline});
+    assert.deepEqual(plain(model.observeClear(null, baseline)), {clear: false, moved: false, state: baseline});
     const pending = {revision: 8, pending: true};
-    assert.deepEqual(plain(model.observeClear(baseline, pending)), {clear: true, state: pending});
+    assert.deepEqual(plain(model.observeClear(baseline, pending)), {clear: true, moved: true, state: pending});
     const complete = {revision: 8, pending: false};
-    assert.deepEqual(plain(model.observeClear(pending, complete)), {clear: false, state: complete});
+    assert.deepEqual(plain(model.observeClear(pending, complete)), {clear: false, moved: true, state: complete});
+    assert.deepEqual(plain(model.observeClear(complete, complete)), {clear: false, moved: false, state: complete});
     assert.equal(model.observeClear(complete, baseline), null);
     for (const invalid of [{revision: -1}, {revision: 0.5}, {revision: 9007199254740992}, {revision: 8, pending: 'false'}])
         assert.equal(model.observeClear(baseline, invalid), null);

@@ -74,7 +74,7 @@ Singleton {
         if (observed === null) return;
         clearState = observed.state;
         if (observed.clear || clearState.pending) { history = []; count = 0; }
-        if (historyAwaitingClear) historyLoaded();
+        if (historyAwaitingClear && !observed.moved) historyLoaded();
         else if (notifications) notifications.reload();
     }
 

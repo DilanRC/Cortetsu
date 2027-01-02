@@ -114,7 +114,9 @@ function observeClear(previous, next) {
         || (next.pending !== undefined && typeof next.pending !== "boolean")
         || (previous !== null && next.revision < previous.revision))
         return null;
+    // moved: what was read from the history before this marker may be older than the clear.
     return {clear: previous !== null && next.revision > previous.revision,
+        moved: previous !== null && (next.revision !== previous.revision || (next.pending === true) !== previous.pending),
         state: {revision: next.revision, pending: next.pending === true}};
 }
 

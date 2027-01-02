@@ -136,7 +136,7 @@ Singleton {
         }
         // A pending marker was durably written before []. Until the owner
         // completes that clear, the old disk array must not restore entries.
-        if (historyAwaitingClear) consumeHistory();
+        if (historyAwaitingClear && !observed.moved) consumeHistory();
         else if (history) history.reload();
     }
     function consumeHistory(): void {

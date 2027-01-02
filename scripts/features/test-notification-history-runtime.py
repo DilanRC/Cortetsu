@@ -55,6 +55,20 @@ ShellRoot {
         function toldBroken(): bool { CortetsuNotifications.unreadable(); return CortetsuNotifications.historyReady; }
         function clear(): void { CortetsuNotifications.clear(); }
         function missClearEnd(): void { Notifs.clearState = {revision: Notifs.clearState.revision, pending: true}; }
+        // The history was read, then a clear ran whole, then its marker is read.
+        // Says what each reader holds: the old text must serve neither.
+        function clearedInBetween(): string {
+            const known = [CortetsuNotifications.clearState, Notifs.clearState];
+            const next = {revision: known[0].revision + 1, pending: false};
+            CortetsuNotifications.historyAwaitingClear = true;
+            CortetsuNotifications.applyClearState(next);
+            Notifs.historyAwaitingClear = true;
+            Notifs.applyClearState(next);
+            const held = [CortetsuNotifications.history.length, Notifs.savedIds.size];
+            CortetsuNotifications.clearState = known[0];
+            Notifs.clearState = known[1];
+            return JSON.stringify(held);
+        }
         function close(summary: string): void { Notifs.notClosed().find(item => item.summary === summary).close(); }
         // What a popup does while it leaves the screen.
         function hold(summary: string): void { root.held = Notifs.notClosed().find(item => item.summary === summary); root.held.lock(holder); }
@@ -195,7 +209,7 @@ def main() -> int:
                         capture_output=True, text=True, timeout=4, env=env)
                     if result.returncode != 0:
                         return None
-                    return json.loads(result.stdout) if method in ("state", "toldBroken") else True
+                    return json.loads(result.stdout) if method in ("state", "toldBroken", "clearedInBetween") else True
 
                 def start():
                     nonlocal proc
@@ -320,6 +334,8 @@ def main() -> int:
 
                 # A previously completed clear is not replayed when the new
                 # notification's merge reads back the old empty array.
+                held = ipc("clearedInBetween")
+                assert held == [0, 0], f"the text read before the clear came back: {held}"
                 assert ipc("clear") is True
                 expect_live([])
                 # The end of a clear can go by unseen: two writes in a row, one
