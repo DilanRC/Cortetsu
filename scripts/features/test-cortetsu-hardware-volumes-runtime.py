@@ -292,9 +292,11 @@ with tempfile.TemporaryDirectory(prefix="cortetsu-volumes-") as temporary:
     if pid_file.exists():
         pid = int(pid_file.read_text())
         for _ in range(30):
+            # Dead but not collected (a container whose PID 1 reaps nobody) is dead.
             try:
-                os.kill(pid, 0)
-            except ProcessLookupError:
+                if Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z":
+                    break
+            except (FileNotFoundError, ProcessLookupError):
                 break
             time.sleep(0.1)
         else:
